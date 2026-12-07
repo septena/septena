@@ -95,10 +95,13 @@ struct SeptenaFirstRunView: View {
   @State private var copiedAction: RegistryFirstRunActionID?
   /// The agent row whose text is on the pasteboard.
   @State private var copiedChoice: String?
-  /// The person acted on the agent or devices step; its button then reads `afterDone`.
+  /// The person acted on the agent, devices or letters step; its button then reads `afterDone`.
   @State private var interacted = false
   /// The link to every app is on the pasteboard.
   @State private var copiedLink = false
+  @State private var lettersEmail = ""
+  @State private var lettersState: LettersState = .idle
+  private enum LettersState { case idle, sending, sent, badEmail, failed }
   #if os(iOS)
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   #endif
@@ -374,6 +377,8 @@ struct SeptenaFirstRunView: View {
       .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     case "devices":
       devicesContent(step)
+    case "letters":
+      lettersContent(step)
     case "beta":
       VStack(alignment: .leading, spacing: 18) {
         ForEach(step.points, id: \.self) { point in
@@ -452,6 +457,83 @@ struct SeptenaFirstRunView: View {
     .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
   }
 
+  // MARK: Letters opt-in
+
+  @ViewBuilder
+  private func lettersContent(_ step: RegistryFirstRunStep) -> some View {
+    if let letters = step.letters {
+      VStack(alignment: .leading, spacing: 12) {
+        if lettersState == .sent {
+          HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "checkmark.circle.fill")
+              .foregroundStyle(brand)
+              .accessibilityHidden(true)
+            Text(letters.sent)
+              .font(.subheadline)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+        } else {
+          TextField(letters.placeholder, text: $lettersEmail, prompt: Text(letters.placeholder))
+            .textContentType(.emailAddress)
+            #if os(iOS)
+            .keyboardType(.emailAddress)
+            .textInputAutocapitalization(.never)
+            #endif
+            .autocorrectionDisabled()
+            .textFieldStyle(.roundedBorder)
+            .onSubmit { submitLetters() }
+            .disabled(lettersState == .sending)
+          Button(lettersState == .sending ? letters.sending : letters.submit) {
+            submitLetters()
+          }
+          .buttonStyle(.bordered)
+          .disabled(lettersState == .sending || lettersEmail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+          if lettersState == .badEmail || lettersState == .failed {
+            Text(lettersState == .badEmail ? letters.badEmail : letters.failed)
+              .font(.footnote)
+              .foregroundStyle(.secondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+        }
+      }
+      .frame(maxWidth: 440, alignment: .leading)
+      .padding(20)
+      .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+  }
+
+  private func submitLetters() {
+    let trimmed = lettersEmail.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty, lettersState != .sending,
+          let url = URL(string: RegistryFirstRun.lettersUrl) else { return }
+    lettersState = .sending
+    Task {
+      var request = URLRequest(url: url)
+      request.httpMethod = "POST"
+      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      request.timeoutInterval = 15
+      let payload = [
+        "email": trimmed,
+        "source": "onboarding:\(SeptenaFirstRunGate.platform)",
+      ]
+      request.httpBody = try? JSONSerialization.data(withJSONObject: payload)
+      do {
+        let (_, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if (200..<300).contains(status) {
+          lettersState = .sent
+          interacted = true
+        } else if status == 400 {
+          lettersState = .badEmail
+        } else {
+          lettersState = .failed
+        }
+      } catch {
+        lettersState = .failed
+      }
+    }
+  }
+
   // MARK: Agent rows
 
   private func agentButtonTitle(_ choice: RegistryFirstRunChoice) -> String {
@@ -483,7 +565,7 @@ struct SeptenaFirstRunView: View {
     VStack(alignment: alignment, spacing: 12) {
       // An account step's buttons are the sign-in methods in its content.
       if !Self.isAccountKind(step.kind), let primary = step.primary {
-        let primaryTitle = ((step.id == .connectAgent || step.kind == "devices") && interacted ? step.afterDone?.title : nil) ?? primary.title
+        let primaryTitle = ((step.id == .connectAgent || step.kind == "devices" || step.id == .letters) && interacted ? step.afterDone?.title : nil) ?? primary.title
         Button { perform(primary.action) } label: {
           Text(copiedAction == primary.action ? RegistrySettings.copy("claude_connector", "copied") : primaryTitle)
             .font(.headline)
@@ -584,6 +666,9 @@ struct SeptenaFirstRunView: View {
     guard id != currentID else { return }
     copiedAction = nil
     interacted = false
+    copiedLink = false
+    lettersEmail = ""
+    lettersState = .idle
     let target = RegistryFirstRun.steps.first { $0.id == id }
     // Switching between the two account steps replaces the step, so Back
     // still returns to the welcome.

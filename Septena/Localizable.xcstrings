@@ -9606,6 +9606,10 @@
         }
       }
     },
+    "auth.email" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.icon. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Automatic" : {
       "comment" : "Generated from registry settings.keys.aiMode.options.1.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -11527,6 +11531,90 @@
     "Check off tasks from any list." : {
       "comment" : "Generated from registry widgets.kinds.tasks.description. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
+    },
+    "Check that email address and try again." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.badEmail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe diese E-Mail-Adresse und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa esa dirección de correo e inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez cette adresse e-mail et réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla questo indirizzo e-mail e riprova."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer dat e-mailadres en probeer het opnieuw."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confira esse endereço de e-mail e tente novamente."
+          }
+        }
+      }
+    },
+    "Check your inbox and press Confirm. The first letter arrives right after." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.sent. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieh in deinem Posteingang nach und drücke Bestätigen. Der erste Brief kommt direkt danach."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa tu bandeja de entrada y pulsa Confirmar. La primera carta llega enseguida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez votre boîte de réception et appuyez sur Confirmer. La première lettre arrive juste après."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla la casella di posta e premi Conferma. La prima lettera arriva subito dopo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer je inbox en druk op Bevestigen. De eerste brief komt direct daarna."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confira sua caixa de entrada e toque em Confirmar. A primeira carta chega logo em seguida."
+          }
+        }
+      }
     },
     "Checked" : {
       "comment" : "Generated from registry surfaces.checklistProjects.checked. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -15382,6 +15470,48 @@
     "Couldn't load the version history." : {
       "comment" : "Generated from registry settings.copy.open_changelog.failed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
+    },
+    "Couldn’t send right now. You can join anytime at septena.app/letters." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.failed. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senden gerade nicht möglich. Du kannst dich jederzeit unter septena.app/letters anmelden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo enviar ahora. Puedes unirte en cualquier momento en septena.app/letters."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoi impossible pour le moment. Vous pouvez vous inscrire à tout moment sur septena.app/letters."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile inviare ora. Puoi iscriverti in qualsiasi momento su septena.app/letters."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kon nu niet versturen. Je kunt je altijd aanmelden via septena.app/letters."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível enviar agora. Você pode entrar quando quiser em septena.app/letters."
+          }
+        }
+      }
     },
     "Couldn't send your message." : {
       "comment" : "Generated from registry surfaces.support.copy.sendFailed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -21595,6 +21725,48 @@
       "comment" : "Generated from registry surfaces.logbookRhythm.foundations.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Four short private notes over your first month on running your list with agents. Never posted on the web, no tracking, unsubscribe in one click." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vier kurze private Briefe in deinem ersten Monat über das Arbeiten mit Agenten. Nie im Web veröffentlicht, kein Tracking, Abmeldung mit einem Klick."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuatro notas privadas cortas durante tu primer mes sobre cómo llevar tu lista con agentes. Nunca se publican en la web, sin rastreo, baja con un clic."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quatre courtes notes privées pendant votre premier mois sur l’usage de votre liste avec des agents. Jamais publiées sur le web, aucun suivi, désinscription en un clic."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quattro brevi note private nel tuo primo mese su come gestire la lista con gli agenti. Mai pubblicate sul web, nessun tracciamento, disiscrizione in un clic."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vier korte privébrieven in je eerste maand over werken met je lijst en agenten. Nooit op het web geplaatst, geen tracking, uitschrijven in één klik."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quatro notas privadas curtas no seu primeiro mês sobre como usar sua lista com agentes. Nunca publicadas na web, sem rastreamento, descadastro em um clique."
+          }
+        }
+      }
+    },
     "Free" : {
       "localizations" : {
         "de" : {
@@ -27013,6 +27185,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deixe seu agente trabalhar na sua lista"
+          }
+        }
+      }
+    },
+    "letters" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.id. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Letters from Michell" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Briefe von Michell"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartas de Michell"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lettres de Michell"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lettere di Michell"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brieven van Michell"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartas do Michell"
           }
         }
       }
@@ -34920,7 +35138,7 @@
       }
     },
     "Open Today" : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.afterDone.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.afterDone.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -42047,8 +42265,50 @@
         }
       }
     },
+    "Send the first letter" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.submit. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersten Brief senden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar la primera carta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer la première lettre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia la prima lettera"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuur de eerste brief"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar a primeira carta"
+          }
+        }
+      }
+    },
     "Sending…" : {
-      "comment" : "Generated from registry surfaces.support.copy.sending.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.sending. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -45491,6 +45751,10 @@
     },
     "Sign-in token" : {
       "comment" : "Generated from registry settings.copy.import_sources.accountHeader.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "signedIn" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.requires. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Signing you in" : {
@@ -55539,6 +55803,48 @@
     "You’re in the beta" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.beta.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
+    },
+    "you@email.com" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.placeholder. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "du@email.de"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tu@correo.com"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vous@email.com"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tu@email.it"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "jij@email.nl"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "voce@email.com"
+          }
+        }
+      }
     },
     "you@example.com" : {
       "comment" : "Generated from registry signIn.email.emailPlaceholder. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

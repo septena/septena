@@ -17,10 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +46,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.text.style.TextAlign
@@ -60,6 +65,9 @@ import app.septena.ui.ChevronLeftGlyph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 // The first run on Android, as on iOS and the Mac (`SeptenaFirstRunView`, reworked 2026-11-29): a welcome
 // with two ways in, Create account and Sign in, each opening its account step with the sign-in methods in
@@ -92,6 +100,8 @@ private data class FirstRunStep(
     val afterDone: FirstRunButton? = null,
     /** The line under the QR code of the `devices` step (`qr.detail`). */
     val qrDetail: String? = null,
+    /** Copy for the `letters` opt-in step. */
+    val letters: FirstRunLetters? = null,
     /** Quiet text buttons under the primary one. */
     val links: List<FirstRunButton>,
     /** Lines for this platform only. */
@@ -102,6 +112,15 @@ private data class FirstRunStep(
 ) {
     val isAccount: Boolean get() = kind == "account" || kind == "createAccount"
 }
+
+private data class FirstRunLetters(
+    val placeholder: String,
+    val submit: String,
+    val sending: String,
+    val sent: String,
+    val badEmail: String,
+    val failed: String,
+)
 
 private data class FirstRunChoice(
     val id: String,
@@ -119,7 +138,7 @@ private data class FirstRunChoice(
 private val SUPPORTED_ACTIONS = setOf("next", "finish", "createAccount", "showSignIn", "importTasks") // septena-lint:allow registry-id-literal
 
 /** The step kinds this file draws. */
-private val RENDERED_KINDS = setOf("intro", "createAccount", "account", "connectAgent", "devices", "beta", "finish") // septena-lint:allow registry-id-literal
+private val RENDERED_KINDS = setOf("intro", "createAccount", "account", "connectAgent", "devices", "letters", "beta", "finish") // septena-lint:allow registry-id-literal
 
 private val firstRun: JsonValue.ObjectValue?
     get() = RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue
@@ -153,6 +172,16 @@ private fun firstRunSteps(languageTag: String): List<FirstRunStep> {
             secondary = button(f["secondary"]),
             afterDone = button(f["afterDone"]),
             qrDetail = ((f["qr"] as? JsonValue.ObjectValue)?.fields?.get("detail")).stringValue()?.let { registryText(it, languageTag) },
+            letters = (f["letters"] as? JsonValue.ObjectValue)?.fields?.let { lt ->
+                FirstRunLetters(
+                    placeholder = text(lt["placeholder"]),
+                    submit = text(lt["submit"]),
+                    sending = text(lt["sending"]),
+                    sent = text(lt["sent"]),
+                    badEmail = text(lt["badEmail"]),
+                    failed = text(lt["failed"]),
+                )
+            },
             links = (f["links"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull(::button),
             hints = (f["hints"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { hint ->
                 val h = (hint as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
@@ -202,6 +231,9 @@ private fun firstRunChrome(id: String, languageTag: String): String {
 /** The one-time line after the first task saved on Today (`firstRun.firstSaveCue`). */
 internal fun firstSaveCueText(languageTag: String): String =
     registryText(firstRun?.fields?.get("firstSaveCue").stringValue(), languageTag)
+
+private fun lettersUrl(): String =
+    firstRun?.fields?.get("lettersUrl").stringValue().orEmpty()
 
 /** How long the first run waits for the pull after sign-in before it goes on. */
 private const val SIGN_IN_PULL_WAIT_MS = 15_000L
@@ -426,10 +458,11 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                     step.id == RegistryFirstRunStepIds.CONNECT_AGENT ->
                         AgentChoices(step.choices, languageTag) { interacted = true }
                     step.id == RegistryFirstRunStepIds.OTHER_DEVICES -> DevicesContent(step.qrDetail, languageTag) { interacted = true }
+                    step.id == RegistryFirstRunStepIds.LETTERS -> step.letters?.let { LettersOptInCard(it) { interacted = true } }
                 }
             }
             val primaryTitleOverride =
-                if (interacted && (step.id == RegistryFirstRunStepIds.CONNECT_AGENT || step.id == RegistryFirstRunStepIds.OTHER_DEVICES)) {
+                if (interacted && (step.id == RegistryFirstRunStepIds.CONNECT_AGENT || step.id == RegistryFirstRunStepIds.OTHER_DEVICES || step.id == RegistryFirstRunStepIds.LETTERS)) {
                     step.afterDone?.title
                 } else {
                     null
@@ -552,6 +585,89 @@ private fun DevicesContent(qrDetail: String?, languageTag: String, onInteract: (
                         copied = true
                     },
                 ) { Text(settingsCopy(CLAUDE_CONNECTOR, if (copied) "copied" else "copy", languageTag)) }
+            }
+        }
+    }
+}
+
+private enum class LettersStatus { IDLE, SENDING, SENT, BAD_EMAIL, FAILED }
+
+@Composable
+private fun LettersOptInCard(letters: FirstRunLetters, onSubscribed: () -> Unit) {
+    var email by rememberSaveable { mutableStateOf("") }
+    var status by remember { mutableStateOf(LettersStatus.IDLE) }
+    val scope = rememberCoroutineScope()
+
+    fun submit() {
+        val trimmed = email.trim()
+        val endpoint = lettersUrl()
+        if (trimmed.isEmpty() || endpoint.isEmpty() || status == LettersStatus.SENDING) return
+        status = LettersStatus.SENDING
+        scope.launch {
+            val code = withContext(Dispatchers.IO) {
+                runCatching {
+                    val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                        requestMethod = "POST"
+                        connectTimeout = 15_000
+                        readTimeout = 15_000
+                        doOutput = true
+                        setRequestProperty("Content-Type", "application/json")
+                    }
+                    try {
+                        val body = JSONObject()
+                            .put("email", trimmed)
+                            .put("source", "onboarding:android")
+                            .toString()
+                        conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                        conn.responseCode
+                    } finally {
+                        conn.disconnect()
+                    }
+                }.getOrElse { 0 }
+            }
+            status = when (code) {
+                in 200..299 -> {
+                    onSubscribed()
+                    LettersStatus.SENT
+                }
+                400 -> LettersStatus.BAD_EMAIL
+                else -> LettersStatus.FAILED
+            }
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        tonalElevation = 1.dp,
+        modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (status == LettersStatus.SENT) {
+                Text(letters.sent, style = MaterialTheme.typography.bodyMedium)
+            } else {
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    placeholder = { Text(letters.placeholder) },
+                    singleLine = true,
+                    enabled = status != LettersStatus.SENDING,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { submit() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedButton(
+                    onClick = ::submit,
+                    enabled = status != LettersStatus.SENDING && email.trim().isNotEmpty(),
+                ) {
+                    Text(if (status == LettersStatus.SENDING) letters.sending else letters.submit)
+                }
+                if (status == LettersStatus.BAD_EMAIL || status == LettersStatus.FAILED) {
+                    Text(
+                        text = if (status == LettersStatus.BAD_EMAIL) letters.badEmail else letters.failed,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

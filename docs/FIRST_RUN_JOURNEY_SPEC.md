@@ -60,7 +60,8 @@ mz runs the checklist in §6 by hand. A journey ships when every row passes.
 | A4b | The shape of Septena | Four tour cards in the welcome modal (§3.1). Skip moves past the tour. | The person has seen or skipped every card. |
 | A5 | You're in the beta | Three points: Things to try, Tell me what you think, What I can see. No project is named. Only while the server says `member`. | Copy matches ADR 0079. |
 | A6 | Connect your agent | Journey B, step B1, inside the first run. Skip for now is always there. | Shows Connected when it worked (B5). |
-| A7 | Your other devices | A large screen shows a QR code to septena.app/get and the link with Copy. A phone-width screen shows the link with Copy. Skip for now, then Open Today after Copy. Every platform renders it (#1238). | |
+| A7 | Your other devices | A large screen shows a QR code to septena.app/get and the link with Copy. A phone-width screen shows the link with Copy. Skip for now, then Continue after Copy. Every platform renders it (#1238). | |
+| A7b | Letters from Michell | Optional email opt-in for four short first-month letters and rare private notes (`POST https://septena.app/api/letters/subscribe`). Skip for now, or Open Today after sending. | |
 | A8 | Today | The Inbox band shows the starter Inbox task and Today shows two starter tasks; each tour card has one starter task that practises it (§3.6). A one-line cue says where new tasks go. Never an empty white screen on day one (#1260). | |
 
 Sign in (returning person) is A1 ▸ Sign in ▸ the same methods. Its subtitle
@@ -94,7 +95,7 @@ whose `skipWhen` holds. No client keeps its own order.
 
 | Case | When | Path |
 |---|---|---|
-| `newAccount` | Signed in on this device, the account has no `onboardedAt` and no tasks | tour ▸ beta (`requires: betaMember`) ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ Today |
+| `newAccount` | Signed in on this device, the account has no `onboardedAt` and no tasks | tour ▸ beta (`requires: betaMember`) ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ letters ▸ Today |
 | `newDevice` | Signed in on this device, the account was set up before (`onboardedAt` or tasks) | tour ▸ Welcome back ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ Today |
 | `local` | Start without an account (ADR 0077) on a fresh device | tour ▸ Today |
 | `fromLocal` | Local mode creates or signs in to an account | beta (`requires: betaMember`) ▸ connectAgent ▸ otherDevices ▸ Today. No tour: this device saw it. |

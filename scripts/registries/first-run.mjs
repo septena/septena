@@ -9,7 +9,7 @@ import { L, LOpt, swiftCaseRef, swiftOptStr, swiftStr } from "./lib/swift.mjs";
 // `devices` points a new account at `getUrl` (QR on a large screen, the link
 // on a phone, ADR 0076).
 // `tour`: the shape tour at the start of the welcome (ADR 0087), drawn from `firstRun.tour`.
-export const FIRST_RUN_KINDS = new Set(["intro", "createAccount", "account", "tour", "beta", "choices", "connectAgent", "devices", "finish"]);
+export const FIRST_RUN_KINDS = new Set(["intro", "createAccount", "account", "tour", "beta", "choices", "connectAgent", "devices", "letters", "finish"]);
 // `createAccount` and `showSignIn` open the two account steps from the
 // welcome; `importTasks` opens the client's import picker (#814).
 export const FIRST_RUN_ACTIONS = new Set(["next", "finish", "signIn", "createAccount", "showSignIn", "importTasks", "importThings", "importReminders", "copySetupPrompt", "openClaudeDirectory", "copyConnectorUrl", "copy", "startLocal"]);
@@ -37,6 +37,7 @@ export function validateFirstRun(surfaces, icons, caps, settings, extra = {}) {
   // The one link to every app (ADR 0076): the devices step and the starter
   // devices task both point at it.
   assert(typeof fr.getUrl === "string" && fr.getUrl.startsWith("https://"), "surfaces.json: firstRun.getUrl must be an https URL");
+  assert(typeof fr.lettersUrl === "string" && fr.lettersUrl.startsWith("https://"), "surfaces.json: firstRun.lettersUrl must be an https URL");
   const getLink = fr.getUrl.replace(/^https:\/\//, "");
   const devicesTask = (fr.starterProject?.tasks ?? []).find((t) => t.key === "devices");
   assert(!devicesTask || (devicesTask.detail ?? "").includes(getLink), `surfaces.json: firstRun.starterProject.devices detail must name ${getLink} (firstRun.getUrl)`);
@@ -130,6 +131,11 @@ export function validateFirstRun(surfaces, icons, caps, settings, extra = {}) {
       for (const p of h.platforms ?? []) assert(platforms.has(p), `surfaces.json: firstRun ${st.id} hint unknown platform "${p}"`);
     }
     if (st.kind === "choices" || st.kind === "connectAgent") assert((st.choices ?? []).length > 0, `surfaces.json: firstRun ${st.id} needs choices`);
+    if (st.kind === "letters") {
+      for (const k of ["placeholder", "submit", "sending", "sent", "badEmail", "failed"]) {
+        assert(typeof st.letters?.[k] === "string" && st.letters[k].length > 0, `surfaces.json: firstRun ${st.id} needs letters.${k}`);
+      }
+    }
     for (const ch of st.choices ?? []) assert((ch.action === "copy") === (typeof ch.value === "string" && ch.value.length > 0), `surfaces.json: firstRun ${st.id}.${ch.id}: "value" goes with the copy action, and only with it`);
   }
   assert(fr.steps[fr.steps.length - 1].kind === "finish", "surfaces.json: firstRun last step must be kind finish");
@@ -143,13 +149,13 @@ function validateWelcome(fr, caps, settings, { castById, rules } = {}) {
   const stepIds = new Map(fr.steps.map((st) => [st.id, st]));
   assert(fr.paths && typeof fr.paths === "object", "surfaces.json: firstRun.paths missing");
   // The order after the tour never changes: beta, agent, devices (ADR 0087 decision 4).
-  const ORDER = ["tour", "done", "beta", "connectAgent", "otherDevices"];
+  const ORDER = ["tour", "done", "beta", "connectAgent", "otherDevices", "letters"];
   for (const name of FIRST_RUN_PATHS) {
     const pathSteps = fr.paths[name];
     assert(Array.isArray(pathSteps) && pathSteps.length > 0, `surfaces.json: firstRun.paths.${name} missing`);
     for (const id of pathSteps) assert(stepIds.has(id), `surfaces.json: firstRun.paths.${name} unknown step "${id}"`);
     const order = pathSteps.map((id) => ORDER.indexOf(id));
-    assert(order.every((n) => n >= 0) && order.every((n, i) => i === 0 || n > order[i - 1]), `surfaces.json: firstRun.paths.${name} must keep the order tour, beta, connectAgent, otherDevices`);
+    assert(order.every((n) => n >= 0) && order.every((n, i) => i === 0 || n > order[i - 1]), `surfaces.json: firstRun.paths.${name} must keep the order tour, beta, connectAgent, otherDevices, letters`);
     assert(pathSteps[0] === "tour", `surfaces.json: firstRun.paths.${name} starts with the tour`);
   }
   assert(!fr.paths.newDevice.includes("beta"), "surfaces.json: firstRun.paths.newDevice never shows the beta step");
@@ -261,6 +267,7 @@ export function swiftFirstRun(lines, bundle, ctx) {
   emitIdEnum("RegistryFirstRunStepID", "Canonical first-run step IDs (`registry/surfaces.json` `firstRun.steps`).", fr.steps.map((s) => s.id));
   emitIdEnum("RegistryFirstRunActionID", "Canonical first-run button action IDs (`registry/surfaces.json` `firstRun.steps`).", [...FIRST_RUN_ACTIONS]);
   const frButton = (b) => (b === undefined ? "nil" : `RegistryFirstRunButton(title: ${L(b.title, b, "title")}, action: ${swiftCaseRef(b.action)})`);
+  const frLetters = (lt) => (lt === undefined ? "nil" : `RegistryFirstRunLetters(placeholder: ${L(lt.placeholder, lt, "placeholder")}, submit: ${L(lt.submit, lt, "submit")}, sending: ${L(lt.sending, lt, "sending")}, sent: ${L(lt.sent, lt, "sent")}, badEmail: ${L(lt.badEmail, lt, "badEmail")}, failed: ${L(lt.failed, lt, "failed")})`);
   lines.push("/// One button in the first run. `action` is one of a closed set the client implements.");
   lines.push("struct RegistryFirstRunButton: Sendable, Hashable {");
   lines.push("  let title: String");
@@ -288,6 +295,16 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push("  /// The text the `copy` action puts on the pasteboard.");
   lines.push("  let value: String?");
   lines.push("  let platforms: [String]");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// Copy and error lines for the `letters` opt-in step.");
+  lines.push("struct RegistryFirstRunLetters: Sendable, Hashable {");
+  lines.push("  let placeholder: String");
+  lines.push("  let submit: String");
+  lines.push("  let sending: String");
+  lines.push("  let sent: String");
+  lines.push("  let badEmail: String");
+  lines.push("  let failed: String");
   lines.push("}");
   lines.push("");
   lines.push("/// One first-run step (`registry/surfaces.json` `firstRun.steps`). `kind` picks the view.");
@@ -318,6 +335,7 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push("  let hints: [RegistryFirstRunHint]");
   lines.push("  /// The line under the QR code of a `devices` step.");
   lines.push("  let qrDetail: String?");
+  lines.push("  let letters: RegistryFirstRunLetters?");
   lines.push("}");
   lines.push("");
   lines.push("/// One task of the starter project (`firstRun.starterProject.tasks`, #812).");
@@ -341,6 +359,7 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push(`  static let claudeDirectoryUrl: String = ${swiftStr(fr.claudeDirectoryUrl)}`);
   lines.push("  /// The one link to every app; the `devices` step shows it as a QR code and a link (ADR 0076).");
   lines.push(`  static let getUrl: String = ${swiftStr(fr.getUrl)}`);
+  lines.push(`  static let lettersUrl: String = ${swiftStr(fr.lettersUrl)}`);
   const frBack = fr.chrome.find((c) => c.id === "back");
   lines.push(`  static let backTitle: String = ${L(frBack.label, frBack, "label")}`);
   lines.push(`  static let setupPrompt: String = ${L(fr.prompts.setup, fr.prompts, "setup")}`);
@@ -363,7 +382,7 @@ export function swiftFirstRun(lines, bundle, ctx) {
   for (const st of fr.steps) {
     const points = (st.points ?? []).filter((pt) => !pt.platforms || pt.platforms.some((p) => ["ios", "ipados", "macos"].includes(p))).map((pt) => `RegistryFirstRunPoint(icon: ${swiftStr(pt.icon)}, title: ${L(pt.title, pt, "title")}, detail: ${L(pt.detail, pt, "detail")})`).join(", ");
     const choices = (st.choices ?? []).map((ch) => `RegistryFirstRunChoice(id: ${swiftStr(ch.id)}, icon: ${swiftStr(ch.icon)}, title: ${L(ch.title, ch, "title")}, detail: ${L(ch.detail, ch, "detail")}, action: ${swiftCaseRef(ch.action)}, value: ${swiftOptStr(ch.value)}, platforms: [${(ch.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ");
-    lines.push(`    RegistryFirstRunStep(id: ${swiftCaseRef(st.id)}, kind: ${swiftStr(st.kind)}, icon: ${swiftStr(st.icon)}, title: ${L(st.title, st, "title")}, body: ${st.body === undefined ? '""' : L(st.body, st, "body")}, footnote: ${LOpt(st.footnote, st, "footnote")}, returningTitle: ${LOpt(st.returningTitle, st, "returningTitle")}, returningBody: ${LOpt(st.returningBody, st, "returningBody")}, skipWhen: ${swiftOptStr(st.skipWhen)}, requires: ${swiftOptStr(st.requires)}, completesGetStartedStep: ${swiftOptStr(st.completesGetStartedStep)}, platforms: [${(st.platforms ?? []).map(swiftStr).join(", ")}], featureId: ${swiftOptStr(st.featureId)}, points: [${points}], choices: [${choices}], primary: ${frButton(st.primary)}, secondary: ${frButton(st.secondary)}, afterDone: ${frButton(st.afterDone)}, links: [${(st.links ?? []).filter((b) => !b.platforms || b.platforms.some((p) => ["ios", "ipados", "macos"].includes(p))).map(frButton).join(", ")}], hints: [${(st.hints ?? []).map((h) => `RegistryFirstRunHint(text: ${L(h.detail, h, "detail")}, platforms: [${(h.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ")}], qrDetail: ${LOpt(st.qr?.detail, st.qr ?? {}, "detail")}),`);
+    lines.push(`    RegistryFirstRunStep(id: ${swiftCaseRef(st.id)}, kind: ${swiftStr(st.kind)}, icon: ${swiftStr(st.icon)}, title: ${L(st.title, st, "title")}, body: ${st.body === undefined ? '""' : L(st.body, st, "body")}, footnote: ${LOpt(st.footnote, st, "footnote")}, returningTitle: ${LOpt(st.returningTitle, st, "returningTitle")}, returningBody: ${LOpt(st.returningBody, st, "returningBody")}, skipWhen: ${swiftOptStr(st.skipWhen)}, requires: ${swiftOptStr(st.requires)}, completesGetStartedStep: ${swiftOptStr(st.completesGetStartedStep)}, platforms: [${(st.platforms ?? []).map(swiftStr).join(", ")}], featureId: ${swiftOptStr(st.featureId)}, points: [${points}], choices: [${choices}], primary: ${frButton(st.primary)}, secondary: ${frButton(st.secondary)}, afterDone: ${frButton(st.afterDone)}, links: [${(st.links ?? []).filter((b) => !b.platforms || b.platforms.some((p) => ["ios", "ipados", "macos"].includes(p))).map(frButton).join(", ")}], hints: [${(st.hints ?? []).map((h) => `RegistryFirstRunHint(text: ${L(h.detail, h, "detail")}, platforms: [${(h.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ")}], qrDetail: ${LOpt(st.qr?.detail, st.qr ?? {}, "detail")}, letters: ${frLetters(st.letters)}),`);
   }
   lines.push("  ]");
   lines.push("}");

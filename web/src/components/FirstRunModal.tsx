@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { AccessSummary } from "@/lib/types";
-import { CircleCheck, FlaskConical, MessagesSquare, MonitorSmartphone } from "lucide-react";
+import { CircleCheck, FlaskConical, Mail, MessagesSquare, MonitorSmartphone } from "lucide-react";
 import { DESIGN_TOKENS, FIRST_RUN, SETTINGS_REGISTRY, registryText } from "@/lib/generated/registries";
 import type { WelcomeScreen, WelcomeStepKind } from "@/lib/welcome";
 import { hexWithAlpha } from "@/lib/headerWash";
@@ -69,6 +69,7 @@ interface Step {
   footnote?: string;
   choices?: readonly { id: string; title: string; detail: string; action: string; value?: string }[];
   qr?: { detail: string };
+  letters?: { placeholder: string; submit: string; sending: string; sent: string; badEmail: string; failed: string };
   primary?: { title: string; action: string };
   afterDone?: { title: string; action: string };
   connected?: { title: string; body: string };
@@ -100,10 +101,14 @@ export function FirstRunModal({ screens, index, language, isDark, onNext, onBack
   // A refused clipboard write shows a line instead of a false "Copied" (#1251).
   const [copyFailed, setCopyFailed] = useState(false);
   const [connectedAgent, setConnectedAgent] = useState<string | null>(null);
+  const [lettersEmail, setLettersEmail] = useState("");
+  const [lettersStatus, setLettersStatus] = useState<"idle" | "sending" | "sent" | "badEmail" | "failed">("idle");
   useEffect(() => {
     setCopied(null);
     setInteracted(false);
     setConnectedAgent(null);
+    setLettersEmail("");
+    setLettersStatus("idle");
   }, [kind, index]);
   // The agent step watches for a new connection: the agents the account had when the step opened
   // are the baseline, and the first one after that flips the step to "connected". It stops then.
@@ -151,17 +156,22 @@ export function FirstRunModal({ screens, index, language, isDark, onNext, onBack
   const body = tourCard ? tourCard.body : kind === "finish" ? step?.returningBody ?? step?.body : step?.body;
   // The primary button: Next on a tour card; the step's own words on a step. A finish button that is not
   // on the last screen says Continue and moves on (`firstRun.paths`).
-  const stepPrimary =
-    ((kind === "connectAgent" || kind === "devices") && (interacted || connectedAgent) ? step?.afterDone?.title : undefined) ??
-    step?.primary?.title ??
-    "";
+  const stepDone =
+    (kind === "connectAgent" && (interacted || Boolean(connectedAgent))) ||
+    (kind === "devices" && interacted) ||
+    (kind === "letters" && lettersStatus === "sent");
+  const stepPrimary = (stepDone ? step?.afterDone?.title : undefined) ?? step?.primary?.title ?? "";
   const primaryLabel = tourCard
     ? isLast
       ? registryText(OPEN_TODAY, language)
       : tourChrome("tourNext", language)
-    : step?.primary?.action === "finish" && !isLast
-      ? tourChrome("tourContinue", language)
-      : registryText(stepPrimary, language);
+    : isLast
+      ? stepDone
+        ? registryText(OPEN_TODAY, language)
+        : registryText(step?.primary?.title ?? "", language)
+      : step?.primary?.action === "finish"
+        ? tourChrome("tourContinue", language)
+        : registryText(stepPrimary, language);
   // Arrow keys move between screens; Return on the dialog itself is the primary button. A focused
   // button keeps its own Return, and a text field keeps its arrows.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -177,7 +187,27 @@ export function FirstRunModal({ screens, index, language, isDark, onNext, onBack
     }
   };
   const Icon =
-    tourCard ? CircleCheck : kind === "beta" ? FlaskConical : kind === "connectAgent" ? MessagesSquare : kind === "devices" ? MonitorSmartphone : CircleCheck;
+    tourCard ? CircleCheck : kind === "beta" ? FlaskConical : kind === "connectAgent" ? MessagesSquare : kind === "devices" ? MonitorSmartphone : kind === "letters" ? Mail : CircleCheck;
+  const submitLetters = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = lettersEmail.trim();
+    if (!email || lettersStatus === "sending") return;
+    setLettersStatus("sending");
+    try {
+      const res = await fetch(FIRST_RUN.lettersUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, source: "onboarding:web" }),
+      });
+      if (res.ok) {
+        setLettersStatus("sent");
+        return;
+      }
+      setLettersStatus(res.status === 400 ? "badEmail" : "failed");
+    } catch {
+      setLettersStatus("failed");
+    }
+  };
   // The link as a person types it: no scheme.
   const getLink = FIRST_RUN.getUrl.replace(/^https:\/\//, "");
   const copyValue = (id: string, value: string) =>
@@ -334,6 +364,41 @@ export function FirstRunModal({ screens, index, language, isDark, onNext, onBack
                   {connectorCopy(copied === "getUrl" ? "copied" : "copy", language)}
                 </button>
               </div>
+            </div>
+          )}
+          {kind === "letters" && step?.letters && (
+            <div className="mt-6 rounded-xl bg-[var(--bg-sidebar)] p-5">
+              {lettersStatus === "sent" ? (
+                <p role="status" className="flex items-start gap-2 text-sm leading-relaxed text-[var(--text-primary)]">
+                  <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" style={{ color: brand }} aria-hidden="true" />
+                  <span>{registryText(step.letters.sent, language)}</span>
+                </p>
+              ) : (
+                <form onSubmit={(e) => void submitLetters(e)} className="space-y-3">
+                  <input
+                    type="email"
+                    required
+                    value={lettersEmail}
+                    onChange={(e) => setLettersEmail(e.target.value)}
+                    placeholder={registryText(step.letters.placeholder, language)}
+                    aria-label={registryText(step.letters.placeholder, language)}
+                    autoComplete="email"
+                    className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={lettersStatus === "sending" || !lettersEmail.trim()}
+                    className="inline-flex w-full items-center justify-center rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-60"
+                  >
+                    {registryText(lettersStatus === "sending" ? step.letters.sending : step.letters.submit, language)}
+                  </button>
+                  {(lettersStatus === "badEmail" || lettersStatus === "failed") && (
+                    <p role="alert" className="text-xs text-[var(--text-secondary)]">
+                      {registryText(lettersStatus === "badEmail" ? step.letters.badEmail : step.letters.failed, language)}
+                    </p>
+                  )}
+                </form>
+              )}
             </div>
           )}
           {copyFailed && (
