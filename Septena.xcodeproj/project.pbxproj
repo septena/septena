@@ -614,6 +614,7 @@
 		9458361B44E25DF292289485 /* TaskComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80B38EAB1C301AF746926355 /* TaskComponents.swift */; };
 		94702073666C4968D36B96C5 /* RemindersBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 561130AE996F0E92FE02767D /* RemindersBridge.swift */; };
 		9519DDD227BBBB80FF78C2D2 /* TaskConvo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B9559BEC76161CBDBE76A10 /* TaskConvo.swift */; };
+		95AAA52C38A4ECFA64A3E589 /* StoredKeyMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D201864CE0CE59B431C6B32 /* StoredKeyMigration.swift */; };
 		95B7FCEBF22E51BD625835CE /* MicrosoftToDoMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38653049C5581D21000E709E /* MicrosoftToDoMapping.swift */; };
 		95E18D3C40F6ADE79D6254A9 /* SeptenaAppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82BF482D659A5EF073C91300 /* SeptenaAppGroup.swift */; };
 		963F348E6363CFA40382D00F /* SymbolMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1847C67D853101BD864E62 /* SymbolMotion.swift */; };
@@ -3261,6 +3262,7 @@
 				8B7923182C7EB13EB8AAFB56 /* RemindersSyncTests.swift in Sources */,
 				2DF1B62B5C03CA22068F2B18 /* SeptenaAppGroup.swift in Sources */,
 				FCCAE84A5BA79E0594251390 /* SharedCoreBridge.swift in Sources */,
+				95AAA52C38A4ECFA64A3E589 /* StoredKeyMigration.swift in Sources */,
 				B2729965D1D1D0BF632265E4 /* StoredKeyMigrationTests.swift in Sources */,
 				D3CC1699325C5D88167AE8C7 /* SyncedSettingsTests.swift in Sources */,
 				65BA75BE3FB6DE71EC876D55 /* TaskBackendLimits.swift in Sources */,
