@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import {
   drawHeaderWash,
   hexToRgbTriple,
@@ -36,7 +36,8 @@ export function HeaderWash({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const phaseRef = useRef(0);
 
-  useEffect(() => {
+  // A layout effect, so the wash is drawn before the list first paints and never pops in.
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || style === "none") return;
 

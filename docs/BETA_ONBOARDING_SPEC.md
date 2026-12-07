@@ -292,7 +292,9 @@ the other platforms).
   (item id to task id).
 - **The Today card:** the first time the app sees a tester, one card
   (`cardTitle`, `cardBody`) opens the project (`cardOpen`) or closes for good
-  (`cardDismiss`).
+  (`cardDismiss`). The app keeps the last answer on the device and draws the card
+  from it on launch, so the card is in place when Today first draws; a failed
+  read keeps that answer.
 
 ### 7.6 The open beta (every new account)
 

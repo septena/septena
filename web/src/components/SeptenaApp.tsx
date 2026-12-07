@@ -167,6 +167,7 @@ import { formatUpcomingDayLabel } from "@/lib/upcomingGroups";
 import { TOAST_DURATION_MS, UndoStack, type UndoSnapshot } from "@/lib/sync/undo";
 import { INBOX_ZERO_ANNOUNCEMENT, INBOX_ZERO_HOLD_MS, InboxZeroMotionTracker } from "@/lib/inboxZeroMotion";
 import { TodaySettleInGate, playTodaySettleIn } from "@/lib/todaySettleIn";
+import { playArrival } from "@/lib/arrival";
 import type {
   ActiveDestination,
   AreaRow,
@@ -194,6 +195,7 @@ import { KeyboardShortcutsModal, formatShortcutKeycaps } from "./KeyboardShortcu
 import { resolveRegistryMenu } from "./registryMenu";
 import { SupportModal, supportCopy, supportKey } from "./SupportModal";
 import { BetaCard, useBeta } from "./BetaCard";
+import { Arrival } from "./Arrival";
 import { QuickAddModal, type QuickAddInitial } from "./QuickAddModal";
 import { QuickFindModal, type CommandBarItem } from "./QuickFindModal";
 import { RegistryIcon } from "./RegistryIcon";
@@ -633,7 +635,7 @@ export function SeptenaApp() {
   const [supportUnread, setSupportUnread] = useState(0);
   // The beta Today card (docs/BETA_ONBOARDING_SPEC.md §7): testers only, read at sign-in.
   const betaController = useBeta(api, bootPhase === "signed_in");
-  const { beta, dismissCard: dismissBetaCard } = betaController;
+  const { beta, dismissCard: dismissBetaCard, clear: clearBeta } = betaController;
   // A failed read keeps the Beta tab, so its page can say why and offer Try again (every new account is
   // in the beta, ADR 0078).
   const betaTester = beta !== null || betaController.status === "failed";
@@ -1171,6 +1173,7 @@ export function SeptenaApp() {
     undoStack.clear();
     await engine.signOutAndWipe();
     accountAvatar.store.clear();
+    clearBeta();
     setExpandedTaskId(null);
     setTaskPageId(null);
     setSettingsOpen(false);
@@ -1184,12 +1187,13 @@ export function SeptenaApp() {
       window.history.replaceState({}, "", "/");
     }
     setBootPhase("signed_out");
-  }, [accountAvatar.store, engine, undoStack]);
+  }, [accountAvatar.store, clearBeta, engine, undoStack]);
 
   const handleDeleteAccount = useCallback(async () => {
     undoStack.clear();
     await engine.deleteAccountAndWipe();
     accountAvatar.store.clear();
+    clearBeta();
     setExpandedTaskId(null);
     setTaskPageId(null);
     setSettingsOpen(false);
@@ -1203,7 +1207,7 @@ export function SeptenaApp() {
       window.history.replaceState({}, "", "/");
     }
     setBootPhase("signed_out");
-  }, [accountAvatar.store, engine, undoStack]);
+  }, [accountAvatar.store, clearBeta, engine, undoStack]);
 
   const nowIso = new Date().toISOString();
   const utcOffsetSeconds = localUtcOffsetSeconds();
@@ -1419,9 +1423,11 @@ export function SeptenaApp() {
     if (bootPhase === "signed_in") engine.scheduleSync();
   }, [bootPhase, engine, todayYMD]);
 
-  // Timed reminder watcher using Rust WASM `shouldArmReminder`.
+  // Timed reminder watcher using Rust WASM `shouldArmReminder`. It runs while the boot view shows too
+  // (the tasks are read from disk by then), so a reminder that is already due is in place when Today
+  // first draws.
   useEffect(() => {
-    if (!appOpen) return;
+    if (bootPhase === "signed_out") return;
     const checkReminders = () => {
       const nowMs = Date.now();
       let found: TaskRow | null = null;
@@ -3534,6 +3540,19 @@ export function SeptenaApp() {
   ].join("|");
   const leaveContextRef = useRef({ origin: syncState.snapshotOrigin, chipOf: leaveChipOf, reviewGroupForSettle });
   leaveContextRef.current = { origin: syncState.snapshotOrigin, chipOf: leaveChipOf, reviewGroupForSettle };
+  // The list key that has drawn once. A notice above the list that mounts on that list after its first
+  // frame arrives with motion (Arrival); one there at the first frame, or on a list switch, is structure.
+  const [arrivalsLiveKey, setArrivalsLiveKey] = useState<string | null>(null);
+  const arrivalsLive = appOpen && arrivalsLiveKey === leaveListKey;
+  useEffect(() => {
+    if (!appOpen) return;
+    const frame = requestAnimationFrame(() => setArrivalsLiveKey(leaveListKey));
+    return () => cancelAnimationFrame(frame);
+  }, [appOpen, leaveListKey]);
+  // The snapshot the arrival check saw last: a row arrives only with a new snapshot from a sync, never
+  // when a local toggle (a band, Show completed) draws more rows of the same data.
+  const arrivalSeenSnapshotRef = useRef(syncState.snapshot);
+  const snapshotForArrival = syncState.snapshot;
   useLayoutEffect(() => {
     const rows = new Map<string, { task: TaskRow; pinned: boolean; proposal: boolean }>();
     for (const item of onScreenTasks) {
@@ -3546,9 +3565,21 @@ export function SeptenaApp() {
     }
     const prev = leaveBaselineRef.current;
     leaveBaselineRef.current = { key: leaveListKey, rows };
+    const newSnapshot = arrivalSeenSnapshotRef.current !== snapshotForArrival;
+    arrivalSeenSnapshotRef.current = snapshotForArrival;
     // §5.3: a change that lands while the page is hidden does not replay on return.
     if (!prev || prev.key !== leaveListKey || !appOpen) return;
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+
+    // A row a sync brings onto the open list opens its space and fades in (lib/arrival.ts), so the rows
+    // below slide down and never jump. The list's first draw and local writes are not arrivals.
+    if (newSnapshot && leaveContextRef.current.origin === "sync") {
+      for (const id of rows.keys()) {
+        if (prev.rows.has(id) || leave.isGestured(id)) continue;
+        const row = document.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(id)}"]`)?.closest<HTMLElement>(".septena-settle-row");
+        if (row && row.getBoundingClientRect().top < window.innerHeight) playArrival(row);
+      }
+    }
 
     const vanished: { id: string; before: TaskRow; proposal: boolean }[] = [];
     for (const [id, row] of prev.rows) {
@@ -3588,7 +3619,7 @@ export function SeptenaApp() {
       if (chip) words.push(chip.announce);
     }
     if (words.length > 0) setLeaveAnnouncement(words.join(". "));
-  }, [bootPhase, leave, leaveListKey, leaveSnap, onScreenTasks, settle, settleSnap, taskByIdForLeave, todayYMD]);
+  }, [bootPhase, leave, leaveListKey, leaveSnap, onScreenTasks, settle, settleSnap, snapshotForArrival, taskByIdForLeave, todayYMD]);
 
   // Remote moments (docs/HAPTICS_SPEC.md §3.1, lib/remoteMoments.ts): after a
   // sync, an agent reply pops the row's corner dot and a hand-back slides the
@@ -6239,22 +6270,27 @@ export function SeptenaApp() {
             {/* The beta welcome card (docs/BETA_ONBOARDING_SPEC.md §7): once, at
                 the top of Today, until either button closes it for good. */}
             {destination.kind === "smart" && destination.id === "today" && beta && beta.cardDismissedAt == null && (
-              <BetaCard
-                beta={beta}
-                onDismiss={dismissBetaCard}
-                onOpenChecklist={() => {
-                  setSettingsTab("beta");
-                  setSettingsOpen(true);
-                }}
-              />
+              <Arrival live={arrivalsLive}>
+                <BetaCard
+                  beta={beta}
+                  onDismiss={dismissBetaCard}
+                  onOpenChecklist={() => {
+                    setSettingsTab("beta");
+                    setSettingsOpen(true);
+                  }}
+                />
+              </Arrival>
             )}
 
             {destination.kind === "smart" && destination.id === "today" && dayOne && (
-              <p className="mb-3 text-xs text-[var(--text-secondary)]">{registryText(FIRST_RUN.todayCue, lang)}</p>
+              <Arrival live={arrivalsLive}>
+                <p className="mb-3 text-xs text-[var(--text-secondary)]">{registryText(FIRST_RUN.todayCue, lang)}</p>
+              </Arrival>
             )}
 
             {/* Due Timed Reminder Banner */}
             {dueReminderTask && (
+              <Arrival live={arrivalsLive}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-elevated)] px-4 py-2.5 text-xs shadow-sm">
                 <div className="flex min-w-0 items-center gap-2">
                   <Bell className="h-4 w-4 shrink-0 text-[var(--accent)]" />
@@ -6304,10 +6340,12 @@ export function SeptenaApp() {
                   </button>
                 </div>
               </div>
+              </Arrival>
             )}
 
             {/* Weekly sweep prompt on Today, on the sweep day only (docs/TASK_FADE_SPEC.md §5) */}
             {destination.kind === "smart" && destination.id === "today" && sweepDue && (
+              <Arrival live={arrivalsLive}>
               <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 px-4 py-2.5 text-xs">
                 <div className="flex items-center gap-2.5">
                   <RegistryIcon
@@ -6339,6 +6377,7 @@ export function SeptenaApp() {
                   </button>
                 </div>
               </div>
+              </Arrival>
             )}
 
             {/* The Get started checklist is retired (#812): the starter project's real tasks teach the same
@@ -6360,6 +6399,7 @@ export function SeptenaApp() {
               )}
 
             {syncState.lastError && (
+              <Arrival live={arrivalsLive}>
               <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-700 dark:text-amber-300">
                 <span>{syncState.lastError}</span>
                 {/* Get help: the support door, with the request id of the failed call (feedback standard §2). */}
@@ -6367,36 +6407,42 @@ export function SeptenaApp() {
                   {supportCopy("getHelp", lang)}
                 </button>
               </div>
+              </Arrival>
             )}
 
             {/* Today only, as on Apple (TaskNotices) and Android (TodayPlanNoticeCard). */}
             {showTrialEndBanner && trialEndMoment && destination.kind === "smart" && destination.id === "today" && (
-              <PlanUpsellBanner
-                moment={trialEndMoment}
-                lang={lang}
-                onSeePlan={() => {
-                  markUpsellSeen("trial_end");
-                  setUpsellSheet("trial_end");
-                }}
-                onDismiss={() => markUpsellSeen("trial_end")}
-              />
+              <Arrival live={arrivalsLive}>
+                <PlanUpsellBanner
+                  moment={trialEndMoment}
+                  lang={lang}
+                  onSeePlan={() => {
+                    markUpsellSeen("trial_end");
+                    setUpsellSheet("trial_end");
+                  }}
+                  onDismiss={() => markUpsellSeen("trial_end")}
+                />
+              </Arrival>
             )}
 
             {/* A plan limit the server named (HTTP 402): its registry line and the
                 plan sheet one click away. A quiet line, never a modal (spec §3.2). */}
             {effectiveSyncUpsell && upsellMoment(effectiveSyncUpsell) && (
-              <PlanUpsellBanner
-                moment={upsellMoment(effectiveSyncUpsell)!}
-                lang={lang}
-                showSyncAction={effectiveSyncUpsell === "second_device"}
-                syncDeviceBusy={syncDeviceBusy}
-                syncDeviceError={syncDeviceError}
-                onSyncThisDevice={() => void handleSyncThisDevice().catch(() => {})}
-                onSeePlan={() => setUpsellSheet(effectiveSyncUpsell)}
-              />
+              <Arrival live={arrivalsLive}>
+                <PlanUpsellBanner
+                  moment={upsellMoment(effectiveSyncUpsell)!}
+                  lang={lang}
+                  showSyncAction={effectiveSyncUpsell === "second_device"}
+                  syncDeviceBusy={syncDeviceBusy}
+                  syncDeviceError={syncDeviceError}
+                  onSyncThisDevice={() => void handleSyncThisDevice().catch(() => {})}
+                  onSeePlan={() => setUpsellSheet(effectiveSyncUpsell)}
+                />
+              </Arrival>
             )}
 
             {syncState.notSynced.length > 0 && (
+              <Arrival live={arrivalsLive}>
               <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-[var(--overdue-red)]/30 bg-[var(--overdue-red)]/10 px-3.5 py-2 text-xs text-[var(--overdue-red)]">
                 <span>
                   {syncState.notSynced.length} change(s) could not be synced:{" "}
@@ -6410,6 +6456,7 @@ export function SeptenaApp() {
                   {registryText("Dismiss", lang)}
                 </button>
               </div>
+              </Arrival>
             )}
 
             {/* Area / Project Notes (ADR 0012: brief + ## Log) */}
