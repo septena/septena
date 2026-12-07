@@ -202,6 +202,7 @@ jobs:
             -destination 'generic/platform=macOS' \
             -archivePath "$RUNNER_TEMP/SeptaskMacStore.xcarchive" \
             SEPTENA_DEVELOPMENT_TEAM="$TEAM_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY="Apple Distribution" \
             SEPTENA_MAS_PROFILE_APP="$APP_PROFILE" \
