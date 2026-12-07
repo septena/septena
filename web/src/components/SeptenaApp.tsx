@@ -991,6 +991,12 @@ export function SeptenaApp() {
   const accentHex = isDark ? activeFruit.dark : activeFruit.light;
   const accentCheckHex = isDark ? activeFruit.checkDark : activeFruit.checkLight;
   const isColorfulAccent = activeFruit.multicolor;
+  // The beta feedback button is a Jabuticaba disc on every accent, so testers find it and it never
+  // competes with Magic Plus (Persimmon) or the user's accent.
+  const betaButtonFruit =
+    DESIGN_TOKENS.fruitAccents.find((f) => f.id === "jabuticaba") ?? DESIGN_TOKENS.fruitAccents[0];
+  const betaButtonFill = isDark ? betaButtonFruit.dark : betaButtonFruit.light;
+  const betaButtonInk = isDark ? betaButtonFruit.checkDark : betaButtonFruit.checkLight;
 
   const canvasTexture = (
     typeof syncState.snapshot.settings.canvasTexture === "string"
@@ -7187,9 +7193,10 @@ export function SeptenaApp() {
             }}
             title={supportCopy("betaButtonLabel", lang)}
             aria-label={supportCopy("betaButtonLabel", lang)}
-            className="fixed right-4 bottom-4 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] shadow-lg hover:text-[var(--text-primary)]"
+            style={{ backgroundColor: betaButtonFill, color: betaButtonInk }}
+            className="fixed right-4 bottom-4 z-20 flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105"
           >
-            <RegistryIcon token="settings.feedback" className="h-4 w-4" />
+            <RegistryIcon token="settings.feedback" className="h-[18px] w-[18px]" />
           </button>
         )}
 
