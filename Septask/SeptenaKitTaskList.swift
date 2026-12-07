@@ -3264,7 +3264,18 @@ final class SeptenaKitTaskListController: NSViewController {
         // but never re-asks `heightOfRow`, so a row that just gained (or lost)
         // its context subtitle would draw two lines in a one-line slot and
         // clip. Invalidate first, then re-render.
-        tableView.noteHeightOfRows(withIndexesChanged: changed)
+        // A height that changes on a live update (a header detail or a
+        // task's subtitle that arrives with the first pull after launch)
+        // slides the rows below it. Outside an animation group they jumped.
+        // Reduce Motion keeps the instant change.
+        if moving {
+          NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = KitMotion.composerDuration
+            tableView.noteHeightOfRows(withIndexesChanged: changed)
+          }
+        } else {
+          tableView.noteHeightOfRows(withIndexesChanged: changed)
+        }
         tableView.reloadData(forRowIndexes: changed, columnIndexes: [0])
       }
       return
