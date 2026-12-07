@@ -9,6 +9,9 @@ import Combine
 /// state so opening a second Septena window never steers the first one.
 @main
 struct SeptenaApp: App {
+  /// Declared first: moves the keys stored under the old `septask` names before
+  /// any property below, window or `@AppStorage` reads one (#1449).
+  private let storedKeys: Void = StoredKeyRenames.run()
   @State private var theme = SectionTheme()
   @State private var dayClock = DayClock()
   @State private var iPadChrome = IPadChromeModel()
@@ -73,7 +76,7 @@ struct SeptenaApp: App {
     .commands { SeptenaCommandMenus() }
 
     #if os(macOS)
-    Window("Settings", id: "septask-settings") {
+    Window("Settings", id: "septena-settings") {
       SeptenaSettingsSceneRoot(
         settingsNavigation: settingsNavigation,
         theme: theme,

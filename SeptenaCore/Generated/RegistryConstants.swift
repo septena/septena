@@ -874,14 +874,20 @@ enum RegistrySettings {
     static let loggingAnimationsEnabled = "septena.ui.loggingAnimations"
     static let inboxZeroMotionEnabled = "septena.ui.inboxZeroMotion"
     static let textSizeStep = "septena.display.textSizeStep"
-    static let sidebarCounts = "septena.septask.sidebarCounts"
+    static let sidebarCounts = "septena.sidebarCounts"
     static let aiMode = "septena.ai.mode"
-    static let diagnosticsEnabled = "septask.diagnostics.enabled"
+    static let diagnosticsEnabled = "septena.diagnostics.enabled"
     static let showModelLabels = "septena.ai.showModelTags"
     static let pccRoutingEnabled = "septena.ai.pccRoutingEnabled"
     static let pccReasoning = "septena.ai.pccReasoning"
     static let betaFeedbackButton = "septena.beta.feedbackButton"
   }
+
+  /// Old storage keys: a value there moves to the current key once (`StoredKeyRenames`).
+  static let legacyStorageKeys: [(old: String, new: String)] = [
+    (old: "septena.septask.sidebarCounts", new: "septena.sidebarCounts"),
+    (old: "septask.diagnostics.enabled", new: "septena.diagnostics.enabled"),
+  ]
 
   enum Defaults {
     static let welcomeName: String = ""

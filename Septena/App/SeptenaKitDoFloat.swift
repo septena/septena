@@ -9,7 +9,7 @@ import AppKit
 final class SeptenaKitDoFloat {
   static let shared = SeptenaKitDoFloat()
 
-  private static let frameName = "septaskKit.do.float"
+  private static let frameName = "septenaKit.do.float"
   private static let size = NSSize(width: 260, height: 48)
 
   private var panel: KitSurfacePanel?

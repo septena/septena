@@ -481,16 +481,16 @@ final class KitConversationView: NSView {
     var lines: [String] = []
     if let acceptance = convo.acceptance, !acceptance.isEmpty {
       lines.append(String(localized: "Done when: \(acceptance)",
-                          comment: "SeptaskKit: conversation acceptance bar"))
+                          comment: "SeptenaKit: conversation acceptance bar"))
     }
     if let assignee = convo.assignee {
       let who = switch assignee {
       case .me: RegistrySurfaces.provenanceSelfLabel
-      case .local: String(localized: "On-device AI", comment: "SeptaskKit: conversation assignee")
-      case .claude: String(localized: "Claude", comment: "SeptaskKit: conversation assignee") // septena-lint:allow registry-owned-literal
+      case .local: String(localized: "On-device AI", comment: "SeptenaKit: conversation assignee")
+      case .claude: String(localized: "Claude", comment: "SeptenaKit: conversation assignee") // septena-lint:allow registry-owned-literal
       }
       lines.append(String(localized: "Assigned to \(who)",
-                          comment: "SeptaskKit: conversation assignee line"))
+                          comment: "SeptenaKit: conversation assignee line"))
     }
     guard !lines.isEmpty else { return nil }
     let block = NSStackView()
@@ -516,10 +516,10 @@ final class KitConversationView: NSView {
           openQuestion == nil,
           stopped || convo.assignee == .claude || convo.isClaimed(at: DayClock.appNow) else { return nil }
     let text = stopped
-      ? String(localized: "Agent work stopped", comment: "SeptaskKit: the user stopped agent work on a task")
+      ? String(localized: "Agent work stopped", comment: "SeptenaKit: the user stopped agent work on a task")
       : convo.isClaimed(at: DayClock.appNow)
-        ? String(localized: "Your agent is working…", comment: "SeptaskKit: an agent holds the task")
-        : String(localized: "Waiting for your agent", comment: "SeptaskKit: assigned to an agent, not picked up yet")
+        ? String(localized: "Your agent is working…", comment: "SeptenaKit: an agent holds the task")
+        : String(localized: "Waiting for your agent", comment: "SeptenaKit: assigned to an agent, not picked up yet")
     let label = NSTextField(labelWithString: text)
     label.font = SeptenaKitTheme.chip
     label.textColor = SeptenaKitTheme.inkSecondary
@@ -579,8 +579,8 @@ final class KitConversationView: NSView {
   private func terminalRow() -> NSView {
     let wontDo = convo.endState == .wontDo
     let heading = wontDo
-      ? String(localized: "Won't do", comment: "SeptaskKit: conversation end state")
-      : String(localized: "Resolved", comment: "SeptaskKit: conversation end state")
+      ? String(localized: "Won't do", comment: "SeptenaKit: conversation end state")
+      : String(localized: "Resolved", comment: "SeptenaKit: conversation end state")
     let block = NSStackView()
     block.orientation = .vertical
     block.alignment = .leading

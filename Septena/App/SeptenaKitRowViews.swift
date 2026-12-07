@@ -645,7 +645,7 @@ final class KitSuggestionChipView: NSButton {
     label.stringValue = title
     invalidateIntrinsicContentSize()
     setAccessibilityLabel(String(localized: "Move to \(title)",
-                                 comment: "SeptaskKit: filing suggestion capsule"))
+                                 comment: "SeptenaKit: filing suggestion capsule"))
     syncFill()
     window?.invalidateCursorRects(for: self)
   }
@@ -1110,7 +1110,7 @@ enum KitMoveMenu {
   /// Project ▸ Move… list — No Area, then every area in sidebar order.
   static func areaDestinations(areas: [Area]) -> [PickerRow] {
     var rows: [PickerRow] = [
-      PickerRow(title: String(localized: "No Area", comment: "SeptaskKit: project Move picker"),
+      PickerRow(title: String(localized: "No Area", comment: "SeptenaKit: project Move picker"),
                 target: .none, emoji: nil, indent: false, projectId: nil)
     ]
     for area in areas {
@@ -1169,14 +1169,14 @@ extension NSTableRowView {
   /// row, so the row has to be told to repaint. Registered per row view in
   /// `viewDidMoveToWindow`; NotificationCenter holds observers weakly, so
   /// there is nothing to unregister on dealloc.
-  @objc func septaskRedrawSelection() { needsDisplay = true }
+  @objc func septenaRedrawSelection() { needsDisplay = true }
 
   func septenaObserveKeyWindow() {
     let center = NotificationCenter.default
     for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
       center.removeObserver(self, name: name, object: nil)
       guard let window else { continue }
-      center.addObserver(self, selector: #selector(septaskRedrawSelection),
+      center.addObserver(self, selector: #selector(septenaRedrawSelection),
                          name: name, object: window)
     }
   }

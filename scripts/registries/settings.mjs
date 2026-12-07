@@ -319,6 +319,13 @@ export function swiftSettings(lines, bundle, ctx) {
   }
   lines.push("  }");
   lines.push("");
+  lines.push("  /// Old storage keys: a value there moves to the current key once (`StoredKeyRenames`).");
+  lines.push("  static let legacyStorageKeys: [(old: String, new: String)] = [");
+  for (const def of Object.values(settings.keys)) {
+    if (def.storageKey && def.legacyStorageKey) lines.push(`    (old: ${swiftStr(def.legacyStorageKey)}, new: ${swiftStr(def.storageKey)}),`);
+  }
+  lines.push("  ]");
+  lines.push("");
   lines.push("  enum Defaults {");
   for (const [k, def] of Object.entries(settings.keys)) {
     if (def.type === "bool") lines.push(`    static let ${k}: Bool = ${def.default}`);

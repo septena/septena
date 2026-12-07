@@ -299,7 +299,7 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
         # Scene lifecycle so Home Screen Quick Actions land: the cold-launch
-        # item rides UIScene.ConnectionOptions, delivered to SeptaskSceneDelegate
+        # item rides UIScene.ConnectionOptions, delivered to SeptenaSceneDelegate
         # (SeptenaQuickActions.swift). Without an explicit delegate class iOS
         # uses a no-op default and drops the tap. Mirrors the full app.
         UIApplicationSceneManifest:
@@ -307,7 +307,7 @@ targets:
           UISceneConfigurations:
             UIWindowSceneSessionRoleApplication:
               - UISceneConfigurationName: Default
-                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SeptaskSceneDelegate
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SeptenaSceneDelegate
         UIApplicationSupportsIndirectInputEvents: true
         # App Store validation rejects an iPad bundle without all four
         # orientations (iPad multitasking). This target writes its own

@@ -2049,7 +2049,7 @@
       }
     },
     "%@ · Completed" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -4039,7 +4039,7 @@
       }
     },
     "↩ Inbox    ⌘↩ Today    esc Cancel" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -6639,7 +6639,7 @@
       }
     },
     "Agenda" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -7439,7 +7439,7 @@
       }
     },
     "All day" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -8994,7 +8994,7 @@
       }
     },
     "Area name" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -10885,7 +10885,7 @@
       }
     },
     "Cancel" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -11052,7 +11052,7 @@
       }
     },
     "Cancel Task" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12311,7 +12311,7 @@
       }
     },
     "Clear (Anytime)" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12576,7 +12576,7 @@
       }
     },
     "Clear Schedule" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -13283,7 +13283,7 @@
       "extractionState" : "manual"
     },
     "Complete" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13324,7 +13324,7 @@
       }
     },
     "Complete Task" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -14647,7 +14647,7 @@
       "extractionState" : "manual"
     },
     "Copy" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -15590,7 +15590,7 @@
       }
     },
     "Create" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -16289,7 +16289,7 @@
       }
     },
     "Deadline" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -16330,7 +16330,7 @@
       }
     },
     "Deadline: %@" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -16365,7 +16365,7 @@
       }
     },
     "Deadline…" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -16542,7 +16542,7 @@
       }
     },
     "Delete" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -16799,7 +16799,7 @@
       }
     },
     "Delete %@?" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -17278,7 +17278,7 @@
       }
     },
     "Delete Permanently" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -17361,7 +17361,7 @@
       }
     },
     "Delete Section" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -17402,7 +17402,7 @@
       }
     },
     "Delete Task" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -17527,7 +17527,7 @@
       }
     },
     "Delete this section?" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -18586,7 +18586,7 @@
       }
     },
     "Due: %@" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -18621,7 +18621,7 @@
       }
     },
     "Duplicate" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23053,7 +23053,7 @@
       }
     },
     "Has notes" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -24972,7 +24972,7 @@
       "extractionState" : "manual"
     },
     "In %@" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -25954,7 +25954,7 @@
       }
     },
     "Its tasks stay in the project." : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -27324,7 +27324,7 @@
       }
     },
     "List" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -27365,7 +27365,7 @@
       }
     },
     "List: %@" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -27976,7 +27976,7 @@
       "extractionState" : "manual"
     },
     "Mark as Complete" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -29019,7 +29019,7 @@
       }
     },
     "Move" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -29060,7 +29060,7 @@
       }
     },
     "Move %lld Tasks" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -29389,7 +29389,7 @@
       }
     },
     "Move Task" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -29476,7 +29476,7 @@
       "extractionState" : "manual"
     },
     "Move to" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -29657,7 +29657,7 @@
       }
     },
     "Move to Today" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -30530,7 +30530,7 @@
       }
     },
     "New Area" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -30575,7 +30575,7 @@
       "extractionState" : "manual"
     },
     "New Project" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -30616,7 +30616,7 @@
       }
     },
     "New Project in %@" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -30741,7 +30741,7 @@
       }
     },
     "New Section" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -30988,7 +30988,7 @@
       }
     },
     "New task…" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -31472,7 +31472,7 @@
       }
     },
     "No Deadline" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -31685,7 +31685,7 @@
       "extractionState" : "manual"
     },
     "No list" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -32154,7 +32154,7 @@
       }
     },
     "No Selection" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -37380,7 +37380,7 @@
       }
     },
     "Project name" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -38357,7 +38357,7 @@
       "extractionState" : "manual"
     },
     "Recently Deleted" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39058,7 +39058,7 @@
       }
     },
     "Remove from Today" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39237,7 +39237,7 @@
       }
     },
     "Rename" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39320,7 +39320,7 @@
       }
     },
     "Rename Area" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39361,7 +39361,7 @@
       }
     },
     "Rename Project" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39444,7 +39444,7 @@
       }
     },
     "Rename Task" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -39485,7 +39485,7 @@
       }
     },
     "Reopen Task" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -39602,7 +39602,7 @@
       }
     },
     "Repeat" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -39685,7 +39685,7 @@
       }
     },
     "Repeat: %@" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -40216,7 +40216,7 @@
       }
     },
     "Restore" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -40341,7 +40341,7 @@
       }
     },
     "Restore Task" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -41490,7 +41490,7 @@
       }
     },
     "Search tasks, projects, areas…" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -41531,7 +41531,7 @@
       }
     },
     "Section name" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -44547,7 +44547,7 @@
       }
     },
     "Show Info" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -51423,7 +51423,7 @@
       }
     },
     "Tomorrow" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -54119,7 +54119,7 @@
       }
     },
     "When" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -54422,7 +54422,7 @@
       "extractionState" : "manual"
     },
     "When: %@" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
@@ -54457,7 +54457,7 @@
       }
     },
     "When…" : {
-      "comment" : "SeptaskKit localization pass 2026-08-09",
+      "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
         "de" : {
           "stringUnit" : {

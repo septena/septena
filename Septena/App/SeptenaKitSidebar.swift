@@ -861,7 +861,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
         before: scheduleBefore, context: context, mutator: mutator)
     case .scheduleTomorrow, .anytime:
       TaskUndo.recordScheduleChange(
-        name: String(localized: "Change When", comment: "SeptaskKit: undo action"),
+        name: String(localized: "Change When", comment: "SeptenaKit: undo action"),
         before: scheduleBefore, context: context, mutator: mutator)
     case .area, .project:
       TaskUndo.recordMove(before: filingBefore, context: context, mutator: mutator)
@@ -982,7 +982,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     let after = prefs.snapshot()
     guard after != before else { return true }
     recordStructure(
-      name: String(localized: "Reorder Lists", comment: "SeptaskKit: undo action"),
+      name: String(localized: "Reorder Lists", comment: "SeptenaKit: undo action"),
       undo: { SmartListPreferences.shared.restore(before) },
       redo: { SmartListPreferences.shared.restore(after) })
     return true
@@ -1052,7 +1052,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       ids.insert(area.id, at: to)
       guard ids != before else { return true }
       reorderAreas(ids)
-      recordStructure(name: String(localized: "Reorder Areas", comment: "SeptaskKit: undo action"),
+      recordStructure(name: String(localized: "Reorder Areas", comment: "SeptenaKit: undo action"),
                       undo: { [weak self] in self?.reorderAreas(before) },
                       redo: { [weak self] in self?.reorderAreas(ids) })
       return true
@@ -1117,8 +1117,8 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     apply(targetArea, forward)
     recordStructure(
       name: reparent
-        ? String(localized: "Move Project", comment: "SeptaskKit: undo action")
-        : String(localized: "Reorder Projects", comment: "SeptaskKit: undo action"),
+        ? String(localized: "Move Project", comment: "SeptenaKit: undo action")
+        : String(localized: "Reorder Projects", comment: "SeptenaKit: undo action"),
       undo: { apply(oldArea, backward) },
       redo: { apply(targetArea, forward) })
   }
@@ -1136,7 +1136,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     return .init { [weak self] in
       guard let self else { return }
       self.reorderAreas(ids)
-      self.recordStructure(name: String(localized: "Reorder Areas", comment: "SeptaskKit: undo action"),
+      self.recordStructure(name: String(localized: "Reorder Areas", comment: "SeptenaKit: undo action"),
                            undo: { [weak self] in self?.reorderAreas(before) },
                            redo: { [weak self] in self?.reorderAreas(ids) })
     }
@@ -1579,14 +1579,14 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       // the registry menu: Move Above/Below, Hide <list>, then Customize.
       menu.insertItem(.separator(), at: 0)
       menu.insertItem(smartListMenuItem(String(localized: "Customize Lists…",
-                                               comment: "SeptaskKit: sidebar context menu"),
+                                               comment: "SeptenaKit: sidebar context menu"),
                                         #selector(openSmartListsSettings)), at: 0)
       if case .filter(let filter, let title, _)? = node?.content,
          let destID = filter.destinationID,
          let dest = SmartListPreferences.sidebarById[destID] {
         if dest.canHide {
           let hideItem = smartListMenuItem(String(localized: "Hide \(title)",
-                                                  comment: "SeptaskKit: sidebar context menu"),
+                                                  comment: "SeptenaKit: sidebar context menu"),
                                            #selector(hideSmartList(_:)))
           hideItem.representedObject = destID
           menu.insertItem(hideItem, at: 0)
@@ -1594,8 +1594,8 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
         if dest.canMoveSection {
           let currentSection = SmartListPreferences.shared.section(for: destID)
           let moveTitle = currentSection == .top
-            ? String(localized: "Move Below Areas & Projects", comment: "SeptaskKit: sidebar context menu")
-            : String(localized: "Move Above Areas & Projects", comment: "SeptaskKit: sidebar context menu")
+            ? String(localized: "Move Below Areas & Projects", comment: "SeptenaKit: sidebar context menu")
+            : String(localized: "Move Above Areas & Projects", comment: "SeptenaKit: sidebar context menu")
           let moveItem = smartListMenuItem(moveTitle, #selector(toggleSmartListSection(_:)))
           moveItem.representedObject = destID
           menu.insertItem(moveItem, at: 0)
@@ -1621,7 +1621,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     guard after != before else { return }
     let title = SmartListPreferences.sidebarById[destID]?.title ?? "Smart List"
     recordStructure(
-      name: String(localized: "Move \(title)", comment: "SeptaskKit: undo action"),
+      name: String(localized: "Move \(title)", comment: "SeptenaKit: undo action"),
       undo: { SmartListPreferences.shared.restore(before) },
       redo: { SmartListPreferences.shared.restore(after) })
   }
@@ -1639,7 +1639,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     }
     let title = RegistryDestinations.byId[destID]?.title ?? "Smart List"
     recordStructure(
-      name: String(localized: "Hide \(title)", comment: "SeptaskKit: undo action"),
+      name: String(localized: "Hide \(title)", comment: "SeptenaKit: undo action"),
       undo: { SmartListPreferences.shared.restore(before) },
       redo: { SmartListPreferences.shared.restore(after) })
   }

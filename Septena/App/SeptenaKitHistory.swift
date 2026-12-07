@@ -91,7 +91,7 @@ final class KitHistoryView: NSStackView {
       return
     }
     loaded = id
-    status.stringValue = String(localized: "Loading…", comment: "SeptaskKit: history loading")
+    status.stringValue = String(localized: "Loading…", comment: "SeptenaKit: history loading")
     status.isHidden = false
     loadTask = Task { [weak self] in
       let result: Result<BackendChangesResponse, Error>
@@ -110,7 +110,7 @@ final class KitHistoryView: NSStackView {
           }
         }
         self.render([])
-        self.status.stringValue = String(localized: "Couldn’t load history.", comment: "SeptaskKit: history error")
+        self.status.stringValue = String(localized: "Couldn’t load history.", comment: "SeptenaKit: history error")
         self.status.isHidden = false
       }
     }
@@ -124,7 +124,7 @@ final class KitHistoryView: NSStackView {
     rows.isHidden = !expanded
     guard let items else { return }
     if items.isEmpty, edge == nil {
-      status.stringValue = String(localized: "No changes yet.", comment: "SeptaskKit: history empty")
+      status.stringValue = String(localized: "No changes yet.", comment: "SeptenaKit: history empty")
       return
     }
     status.isHidden = true

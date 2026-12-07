@@ -770,7 +770,8 @@
     },
     "sidebarCounts": {
       "scope": "device",
-      "storageKey": "septena.septask.sidebarCounts",
+      "storageKey": "septena.sidebarCounts",
+      "legacyStorageKey": "septena.septask.sidebarCounts",
       "type": "bool",
       "default": true,
       "platforms": [
@@ -819,7 +820,8 @@
     "diagnosticsEnabled": {
       "ui": false,
       "scope": "device",
-      "storageKey": "septask.diagnostics.enabled",
+      "storageKey": "septena.diagnostics.enabled",
+      "legacyStorageKey": "septask.diagnostics.enabled",
       "type": "bool",
       "default": false,
       "platforms": [
