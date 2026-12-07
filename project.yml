@@ -425,10 +425,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.septena.tasks.share
-        # Product and module name keep the pre-rename value, so the built
-        # SeptaskShare.appex and its Swift module do not change for installed
-        # copies (#1447). Widget kinds and intents move in #1450.
-        PRODUCT_NAME: SeptaskShare
+        PRODUCT_NAME: SeptenaShare
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: ShareExtension/SeptenaShare.entitlements
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SHARE_EXTENSION"
@@ -489,10 +486,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.septena.tasks.widgets
-        # Product and module name keep the pre-rename value, so the built
-        # SeptaskWidgets.appex and its Swift module do not change for installed
-        # copies (#1447). Widget kinds and intents move in #1450.
-        PRODUCT_NAME: SeptaskWidgets
+        PRODUCT_NAME: SeptenaWidgets
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: SeptenaWidgets/SeptenaWidgets.entitlements
       configs:
@@ -510,10 +504,7 @@ targets:
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: SeptenaWidgets/SeptenaMacWidgets.entitlements
-        # Product and module name keep the pre-rename value, so the built
-        # SeptaskMacWidgets.appex and its Swift module do not change for installed
-        # copies (#1447). Widget kinds and intents move in #1450.
-        PRODUCT_NAME: SeptaskMacWidgets
+        PRODUCT_NAME: SeptenaMacWidgets
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG WIDGET_EXTENSION"
@@ -529,10 +520,7 @@ targets:
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: SeptenaWidgets/SeptenaMacStoreWidgets.entitlements
-        # Product and module name keep the pre-rename value, so the built
-        # SeptaskMacStoreWidgets.appex and its Swift module do not change for installed
-        # copies (#1447). Widget kinds and intents move in #1450.
-        PRODUCT_NAME: SeptaskMacStoreWidgets
+        PRODUCT_NAME: SeptenaMacStoreWidgets
         PROVISIONING_PROFILE_SPECIFIER: $(SEPTENA_MAS_PROFILE_WIDGETS)
       configs:
         Debug:
@@ -702,10 +690,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.septena.tasks.watchkitapp.today
-        # Product and module name keep the pre-rename value, so the built
-        # SeptaskWatchComplication.appex and its Swift module do not change for installed
-        # copies (#1447). Widget kinds and intents move in #1450.
-        PRODUCT_NAME: SeptaskWatchComplication
+        PRODUCT_NAME: SeptenaWatchComplication
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: SeptenaWatchComplication/SeptenaWatchComplication.entitlements
 
