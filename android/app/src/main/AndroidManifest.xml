@@ -35,6 +35,15 @@
                 <data android:scheme="septask" android:host="join" />
                 <data android:scheme="septena" android:host="join" />
             </intent-filter>
+            <!-- The invite link itself opens the app (#560): a verified app link,
+                 backed by api.septena.app/.well-known/assetlinks.json. Its own
+                 filter, so the custom schemes above stay out of the verification. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="api.septena.app" android:pathPrefix="/join/" />
+            </intent-filter>
             <!-- OIDC sign-in & link return (ADR 0047, #640, #643). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

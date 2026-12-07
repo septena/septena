@@ -619,7 +619,16 @@ public enum TasksWidgetDeepLink: Equatable, Sendable {
   /// accept `septena://`, the scheme they move to (issue #856).
   public static let acceptedSchemes: Set<String> = ["septask", "septena"]
 
+  /// The host of invite links. A tap on `https://api.septena.app/join/<token>`
+  /// opens the app through a universal link (iOS, iPadOS, macOS) or a
+  /// verified app link (Android), issue #560. The backend serves the
+  /// association files.
+  public static let appLinkHost = "api.septena.app"
+
   public static func parse(_ url: URL) -> TasksWidgetDeepLink? {
+    if url.scheme?.lowercased() == "https" {
+      return parseAppLink(url)
+    }
     guard let scheme = url.scheme?.lowercased(), acceptedSchemes.contains(scheme) else { return nil }
     let host = url.host?.lowercased() ?? ""
     let pathParts = url.pathComponents.filter { $0 != "/" }
@@ -640,5 +649,14 @@ public enum TasksWidgetDeepLink: Equatable, Sendable {
     default:
       return nil
     }
+  }
+
+  /// `https://api.septena.app/join/<token>`: only the join path opens the
+  /// app; every other https URL is refused.
+  private static func parseAppLink(_ url: URL) -> TasksWidgetDeepLink? {
+    guard url.host?.lowercased() == appLinkHost else { return nil }
+    let pathParts = url.pathComponents.filter { $0 != "/" }
+    guard pathParts.count == 2, pathParts[0] == "join", !pathParts[1].isEmpty else { return nil }
+    return .join(token: pathParts[1])
   }
 }

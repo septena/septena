@@ -140,6 +140,13 @@ export interface Env {
   /// demo account. Both are secrets; either unset or malformed turns it off.
   STORE_REVIEWER_EMAIL?: string;
   STORE_REVIEWER_CODE?: string;
+  /// App links for invite URLs (src/api/appLinks.ts, #560). `APPLE_TEAM_ID`
+  /// is the Apple Developer team of `com.septena.tasks`; unset, the
+  /// apple-app-site-association file is 404. `ANDROID_CERT_SHA256` lists the
+  /// SHA-256 fingerprints of the certificates that sign the Android app,
+  /// comma separated; unset, assetlinks.json is 404.
+  APPLE_TEAM_ID?: string;
+  ANDROID_CERT_SHA256?: string;
   /// The OpenAI apps directory's domain verification token, served as plain
   /// text at /.well-known/openai-apps-challenge. Unset: that path is 404.
   OPENAI_APPS_CHALLENGE?: string;

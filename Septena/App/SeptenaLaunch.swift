@@ -312,6 +312,17 @@ final class SeptenaMacAppDelegate: NSObject, NSApplicationDelegate {
       SeptenaDeepLinkRouter.handleMac(url)
     }
   }
+
+  /// A universal link (`https://api.septena.app/join/<token>`, issue #560).
+  /// AppKit hands it over as a browsing activity, not through `open urls`.
+  func application(_ application: NSApplication, continue userActivity: NSUserActivity,
+                   restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void) -> Bool {
+    guard userActivity.activityType == NSUserActivityTypeBrowsingWeb,
+          let url = userActivity.webpageURL,
+          TasksWidgetDeepLink.parse(url) != nil else { return false }
+    SeptenaDeepLinkRouter.handleMac(url)
+    return true
+  }
 }
 #endif
 
