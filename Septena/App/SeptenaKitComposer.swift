@@ -592,8 +592,10 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     titleView.textContainer?.maximumNumberOfLines = 0
     titleView.textContainer?.lineBreakMode = .byWordWrapping
     // A pooled cell must not carry the last task's connect-first line over.
-    if configuredTaskID != task.id { revealedKinds = [] }
-    conversationView.notice = nil
+    if configuredTaskID != task.id {
+      revealedKinds = []
+      conversationView.notice = nil
+    }
     configuredTaskID = task.id
     committedTitle = task.title
     committedNotes = Self.normalizedNotes(task.notes)
