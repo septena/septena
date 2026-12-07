@@ -3576,8 +3576,13 @@ struct TaskListView: View {
     }
     .padding(.horizontal, Theme.hPadding)
     .padding(.top, headingTopPadding)
-    .padding(.bottom, 2)
+    .padding(.bottom, 8)
     .frame(maxWidth: .infinity, alignment: .leading)
+    // A hairline under the heading, card width, so a section reads as a
+    // section also when it is empty (DesignSpec §3 "Project headings").
+    .overlay(alignment: .bottom) {
+      Rectangle().fill(Theme.divider).frame(height: 0.5)
+    }
     .contentShape(Rectangle())
     .asListRow()
     .selectionDisabled()

@@ -2,7 +2,7 @@
 id: 2026-12-07-project-heading-line
 date: 2026-12-07
 kind: improved
-platforms: [web]
+platforms: [ios, ipad, mac, android, web]
 version: 0.9.1
 ---
 

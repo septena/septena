@@ -7623,6 +7623,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// the title: the same line as the SwiftUI `TaskRow` subtitle on iPhone,
   /// iPad and Android. Hidden where the page already names the list.
   private let subtitle = NSTextField(labelWithString: "")
+  private let headingRule = NSBox()
   /// Shared projects: who does this task, when that is somebody else.
   private let assigneeChip = KitChipView()
   /// "Waiting on Anna · 5 days" (docs/REVIEW_SPEC.md §6).
@@ -7931,11 +7932,21 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     contextHit.action = #selector(openContext)
     contextHit.kitA11yIgnore()
 
+    // A hairline under a project heading, card width (DesignSpec §3
+    // "Project headings"). Hidden on task rows.
+    headingRule.boxType = .custom
+    headingRule.borderWidth = 0
+    headingRule.fillColor = .separatorColor
+    headingRule.translatesAutoresizingMaskIntoConstraints = false
+    headingRule.isHidden = true
+    headingRule.kitA11yIgnore()
+
     addSubview(checkbox)
     addSubview(title)
     addSubview(subtitle)
     addSubview(trailing)
     addSubview(contextHit)
+    addSubview(headingRule)
     textField = title
     // Row announces as one unit (title + notes); the checkbox stays its own
     // element so VoiceOver can still toggle without hopping through glyphs.
@@ -7966,6 +7977,10 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       subtitle.leadingAnchor.constraint(equalTo: title.leadingAnchor),
       subtitle.trailingAnchor.constraint(lessThanOrEqualTo: trailing.leadingAnchor, constant: -8),
       subtitle.topAnchor.constraint(equalTo: title.bottomAnchor, constant: Self.subtitleGap),
+      headingRule.leadingAnchor.constraint(equalTo: leadingAnchor, constant: KitCardRowView.horizontalInset),
+      headingRule.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -KitCardRowView.horizontalInset),
+      headingRule.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
+      headingRule.heightAnchor.constraint(equalToConstant: 1),
     ])
   }
 
@@ -8191,6 +8206,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     subtitle.stringValue = hasSubtitle ? (contextText ?? "") : ""
     titleCenterConstraint.constant = hasSubtitle ? -Self.subtitleExtra / 2 : 0
 
+    headingRule.isHidden = !task.isHeading
     if task.isHeading {
       checkbox.isHidden = true
       checkbox.kitA11yIgnore()
