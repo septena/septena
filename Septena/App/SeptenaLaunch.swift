@@ -121,7 +121,7 @@ enum SeptenaLaunch {
 /// iOS only: `MXAppLaunchMetric` does not exist on macOS.
 final class SeptenaLaunchMetrics: NSObject, @unchecked Sendable {
   static let shared = SeptenaLaunchMetrics()
-  static let lastSummaryKey = "septask.launchMetrics.lastSummary"
+  static let lastSummaryKey = "septena.launchMetrics.lastSummary"
 
   /// Call once at launch. Idempotent (MetricKit keeps one entry per object).
   func start() {
@@ -189,7 +189,7 @@ extension SeptenaLaunchMetrics: MXMetricManagerSubscriber {
 /// `.nudgeOwner` in `group.com.septena.cloud`) stay: Septena still reads them.
 @MainActor
 enum SeptenaLegacyClaudeCleanup {
-  private static let doneKey = "septask.legacyClaudeGatewayCleanup.v1"
+  private static let doneKey = "septena.legacyClaudeGatewayCleanup.v1"
   /// `ClaudeReconnectNudge.notificationID` — literal, the type is not compiled here.
   private static let nudgeNotificationID = "septena.claude.connectionNudge"
   /// `ClaudeGatewayProvider.tokenKeychainAccount`.

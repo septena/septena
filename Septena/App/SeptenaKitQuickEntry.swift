@@ -83,7 +83,7 @@ final class SeptenaKitQuickEntry: NSObject, NSTextFieldDelegate, NSWindowDelegat
     if let panel { return panel }
 
     field.placeholderString = String(localized: "New task…",
-                                     comment: "SeptaskKit: quick entry placeholder")
+                                     comment: "SeptenaKit: quick entry placeholder")
     field.font = KitSurface.fieldFont
     field.isBordered = false
     field.drawsBackground = false
@@ -93,7 +93,7 @@ final class SeptenaKitQuickEntry: NSObject, NSTextFieldDelegate, NSWindowDelegat
 
     let hint = NSTextField(labelWithString: String(
       localized: "↩ Inbox    ⌘↩ Today    esc Cancel",
-      comment: "SeptaskKit: quick entry shortcut legend"))
+      comment: "SeptenaKit: quick entry shortcut legend"))
     hint.font = SeptenaKitTheme.meta
     hint.textColor = SeptenaKitTheme.iconMuted
     hint.translatesAutoresizingMaskIntoConstraints = false

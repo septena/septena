@@ -6127,7 +6127,7 @@ struct TaskListView: View {
     let agenda = todayAgenda
     if filter == .today, showCalendarEvents, !agenda.isEmpty {
       groupHeader(icon: "calendar",
-                  title: String(localized: "Agenda", comment: "SeptaskKit: Today calendar group"))
+                  title: String(localized: "Agenda", comment: "SeptenaKit: Today calendar group"))
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
       calendarEventsBlock(agenda)
         .taskCardChrome(.solo)

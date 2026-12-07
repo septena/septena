@@ -66,7 +66,7 @@ final class SeptenaAppDelegate: UIResponder, UIApplicationDelegate {
     return true
   }
 
-  /// Point new scenes at `SeptaskSceneDelegate`. Without an explicit
+  /// Point new scenes at `SeptenaSceneDelegate`. Without an explicit
   /// delegate class, iOS uses a no-op default and silently drops the
   /// cold-launch quick action.
   func application(
@@ -76,7 +76,7 @@ final class SeptenaAppDelegate: UIResponder, UIApplicationDelegate {
   ) -> UISceneConfiguration {
     let config = UISceneConfiguration(name: "Default",
                                       sessionRole: connectingSceneSession.role)
-    config.delegateClass = SeptaskSceneDelegate.self
+    config.delegateClass = SeptenaSceneDelegate.self
     return config
   }
 
@@ -116,7 +116,7 @@ final class SeptenaAppDelegate: UIResponder, UIApplicationDelegate {
   }
 }
 
-final class SeptaskSceneDelegate: NSObject, UIWindowSceneDelegate {
+final class SeptenaSceneDelegate: NSObject, UIWindowSceneDelegate {
   var window: UIWindow?
 
   /// Cold-launch / scene-reconnect entry point.

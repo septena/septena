@@ -208,7 +208,7 @@ final class KitContainerNotesCell: NSTableCellView {
     hit.refusesFirstResponder = true
     hit.target = self
     hit.action = #selector(pressText)
-    hit.toolTip = String(localized: "Edit notes", comment: "SeptaskKit: tooltip on project or area notes")
+    hit.toolTip = String(localized: "Edit notes", comment: "SeptenaKit: tooltip on project or area notes")
     hit.kitA11yIgnore()
 
     addSubview(label)
@@ -258,7 +258,7 @@ final class KitContainerNotesCell: NSTableCellView {
     label.attributedStringValue = KitContainerNotes.attributed(text, placeholder: placeholder)
     let a11y = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? placeholder : text
     kitA11yButton(label: String(localized: "Notes: \(a11y)",
-                                comment: "SeptaskKit: accessibility label of project or area notes"))
+                                comment: "SeptenaKit: accessibility label of project or area notes"))
     window?.invalidateCursorRects(for: self)
   }
 
@@ -627,8 +627,8 @@ final class KitContainerNotesPopover: NSObject {
 
   private func show(isArea: Bool, relativeTo anchor: NSView) {
     let heading = NSTextField(labelWithString: isArea
-      ? String(localized: "Area notes", comment: "SeptaskKit: notes popover heading")
-      : String(localized: "Project notes", comment: "SeptaskKit: notes popover heading"))
+      ? String(localized: "Area notes", comment: "SeptenaKit: notes popover heading")
+      : String(localized: "Project notes", comment: "SeptenaKit: notes popover heading"))
     heading.font = SeptenaKitTheme.chip
     heading.textColor = SeptenaKitTheme.inkSecondary
 

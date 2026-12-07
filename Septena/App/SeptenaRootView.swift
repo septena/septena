@@ -134,7 +134,7 @@ struct SeptenaRootView: View {
       #else
       .onChange(of: nav.showSettings) { _, open in
         guard open else { return }
-        openWindow(id: "septask-settings")
+        openWindow(id: "septena-settings")
         nav.showSettings = false
       }
       #endif
