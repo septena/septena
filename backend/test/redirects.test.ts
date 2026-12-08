@@ -1,5 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { installWorkerTestHooks } from "./taskStoreHarness.ts";
+
+installWorkerTestHooks();
 
 // The pinned OAuth redirect policy (src/oauth/redirects.ts): every vendor
 // callback is accepted, look-alikes, unknown schemes and near-miss paths fail.
@@ -75,4 +78,47 @@ describe("validateRedirectUri", () => {
       assert.notEqual(validateRedirectUri(uri), null);
     });
   }
+});
+
+// /oauth/register keeps the URIs that pass the policy and refuses only when
+// none pass (RFC 7591 lets the server change the metadata it returns).
+describe("registerClient redirect filtering", async () => {
+  const { Hono } = await import("hono");
+  const { registerClient } = await import("../src/oauth/register.ts");
+  const saved: { redirectUris: string[] }[] = [];
+  const app = new Hono();
+  app.post("/oauth/register", (c) =>
+    registerClient(c as never, async (_env, rec) => { saved.push(rec); }, "test_oauth_register"));
+  const register = (redirect_uris: string[]) =>
+    app.request("/oauth/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ redirect_uris, client_name: "probe" }),
+    });
+
+  it("registers only the allowed URIs of a mixed list", async () => {
+    const res = await register([
+      "cursor://anysphere.cursor-mcp/oauth/callback",
+      "https://www.cursor.com/agents/mcp/oauth/callback",
+      "http://localhost:8787/callback",
+    ]);
+    assert.equal(res.status, 200);
+    const body = await res.json() as { client_id: string; redirect_uris: string[] };
+    const kept = ["https://www.cursor.com/agents/mcp/oauth/callback", "http://localhost:8787/callback"];
+    assert.ok(body.client_id);
+    assert.deepEqual(body.redirect_uris, kept);
+    assert.deepEqual(saved.at(-1)?.redirectUris, kept);
+  });
+
+  it("refuses a list with no allowed URI", async () => {
+    const before = saved.length;
+    const res = await register([
+      "cursor://anysphere.cursor-mcp/oauth/callback",
+      "https://chatgpt.com.attacker.io/connector_platform_oauth_redirect",
+    ]);
+    assert.equal(res.status, 400);
+    const body = await res.json() as { error: string };
+    assert.equal(body.error, "invalid_redirect_uri");
+    assert.equal(saved.length, before);
+  });
 });
