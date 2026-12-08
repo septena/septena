@@ -118,6 +118,10 @@ struct TaskComposerCard: View {
   /// The quick editor's ⋯ task actions (docs/TASK_DISCLOSURE_SPEC.md §1),
   /// from the host list. Inline only.
   var quickActions: TaskQuickActions? = nil
+  /// A pill to run once when the card opens, as if the user pressed it. The
+  /// list's Add Checklist Item (⇧⌘C) opens the editor with `.checklist`, which
+  /// starts a new focused step (#611).
+  var openWithAttribute: TaskAttributeBar.Attribute? = nil
 
   @Environment(TaskMutator.self) private var mutator
   @Environment(\.modelContext) private var modelContext
@@ -245,7 +249,9 @@ struct TaskComposerCard: View {
        showsTodayIndicator: Bool = true,
        onDone: @escaping () -> Void,
        onVanish: (() -> Void)? = nil,
-       quickActions: TaskQuickActions? = nil) {
+       quickActions: TaskQuickActions? = nil,
+       openWithAttribute: TaskAttributeBar.Attribute? = nil) {
+    self.openWithAttribute = openWithAttribute
     self.mode = mode
     self.areas = areas
     self.projects = projects
@@ -330,7 +336,14 @@ struct TaskComposerCard: View {
 
   var body: some View {
     presentedContent
-      .onAppear(perform: seed)
+      .onAppear {
+        seed()
+        // Next turn, so the attribute bar is in the hierarchy and sees the
+        // change (it acts in `.onChange(of: activate)`).
+        if let attr = openWithAttribute {
+          DispatchQueue.main.async { pendingPillActivate = attr }
+        }
+      }
       // A host can point this same card at a different task without SwiftUI
       // tearing it down (a docked inspector moving between rows). Flush the
       // outgoing edit — `persist` writes to `seededMode`, so it lands on the

@@ -355,10 +355,6 @@
         "modifiers": [
           "primary",
           "shift"
-        ],
-        "excludePlatforms": [
-          "ios",
-          "ipados"
         ]
       },
       "availability": {
