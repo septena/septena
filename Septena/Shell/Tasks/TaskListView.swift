@@ -424,6 +424,9 @@ struct TaskListView: View {
   // `.inline` presentation, so the form is literally the same component the
   // create-drawer uses. Folding the row autosaves (see `collapseEdit`).
   @State private var expandedEditId: String?
+  /// The row whose editor owes a new checklist step (⇧⌘C, #611). The editor
+  /// clears it once it has started the step; every other open clears it too.
+  @State private var addChecklistOnOpenId: String?
   /// Uptime of the last inline-editor close: guards against a rapid second ⌘↩
   /// accidentally completing the task right after closing its editor.
   @State private var lastInlineEditClosedAt: TimeInterval = 0
@@ -947,7 +950,8 @@ struct TaskListView: View {
       openReminder: singleSelectedTask == nil ? nil : openReminderForSelected,
       moveSuggested: moveSuggestedSelectedAction,
       openWaiting: singleSelectedTask?.status == .open ? openWaitingForSelected : nil,
-      gotItBack: gotItBackSelectedAction
+      gotItBack: gotItBackSelectedAction,
+      addChecklistItem: addChecklistItemSelectedAction
     )
   }
 
@@ -1621,6 +1625,7 @@ struct TaskListView: View {
     // place — the equal title band (`CheckableRow.titleBandHeight`) keeps its
     // position identical, giving no flash and no move.
     selection = [task.id]
+    addChecklistOnOpenId = nil
     expandedEditId = task.id
   }
 
@@ -4110,6 +4115,24 @@ struct TaskListView: View {
     return { beginEdit(task) }
   }
 
+  /// The action behind Add Checklist Item (⇧⌘C): open the one selected open
+  /// row's editor (or use the one already open on it) with a new focused
+  /// checklist step, as the Mac does (#611). Nil while a composer, sheet or
+  /// another row's editor is active, or without exactly one open row selected.
+  private var addChecklistItemSelectedAction: (() -> Void)? {
+    guard !composerIsOpen, whenSheet == nil, !showingMoveSheet, !showingRepeatSheet,
+          !nav.showQuickFind, !showingRecentlyDeleted,
+          selection.count == 1,
+          let id = selection.first,
+          expandedEditId == nil || expandedEditId == id,
+          let task = currentTask(id: id), task.status == .open
+    else { return nil }
+    return {
+      if expandedEditId != id { beginEdit(task) }
+      addChecklistOnOpenId = id
+    }
+  }
+
   /// The action behind the ⌘D "Duplicate" menu command. Nil — so the menu item
   /// disables — while an editor / picker sheet is active, in Recently Deleted,
   /// or when no resolvable row is selected. Uses an EXPLICIT selection (not the
@@ -4814,7 +4837,9 @@ struct TaskListView: View {
         delete: { task in
           Haptics.warning()
           applyDelete(task.id)
-        })
+        }),
+      checklistAddPending: addChecklistOnOpenId == task.id,
+      onChecklistAddHandled: { addChecklistOnOpenId = nil }
     )
     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     // No own card or screen margin: the surrounding `TaskCardChrome` slice paints
