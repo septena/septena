@@ -91,6 +91,30 @@ function toCoreTask(task: TaskRow) {
   };
 }
 
+// ---- Do (docs/DO_SPEC.md §2.1, §2.2) ----
+
+/** One row as the core's Do rules read it. `taskStatus` null: the task is deleted or faded. */
+export interface CoreDoSessionInput {
+  id: string;
+  startedAt: string;
+  plannedMinutes: number | null;
+  confirmedAt: string | null;
+  endedAt: string | null;
+  taskStatus: string | null;
+}
+
+export interface CoreDoResolution {
+  /** How each other open row ends, oldest first. */
+  ends: Array<{ id: string; endedAt: string; exit: string; lapsed: boolean }>;
+  /** The open Do that stays open, or null. Times are milliseconds since 1970. */
+  current: { id: string; startedMs: number; plannedEndMs: number | null; staleAtMs: number; isStale: boolean } | null;
+}
+
+/** Which open Do stays open, and how each other one ends. The one seam to the core's Do rules. */
+export function resolveDoSessions(sessions: readonly CoreDoSessionInput[], now: string): CoreDoResolution {
+  return callCore<CoreDoResolution>("resolveDoSessions", { sessions, now });
+}
+
 // ---- Views & dates ----
 
 export interface CoreMembership {

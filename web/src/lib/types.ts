@@ -454,6 +454,25 @@ export interface ChecklistItemRow {
   [key: string]: unknown;
 }
 
+/** One Do (docs/DO_SPEC.md §2). The open row is the current Do; closed rows are the history. */
+export interface DoSessionRow {
+  id: string;
+  taskId: string;
+  startedAt: string;
+  plannedMinutes?: number | null;
+  confirmedAt?: string | null;
+  endedAt?: string | null;
+  /** A registry `doExit`, null while open. */
+  exit?: "done" | "stopped" | "later" | "replaced" | "closed" | string | null;
+  lapsed?: boolean | number | null;
+  note?: string | null;
+  sourceClient?: string | null;
+  deletedAt?: string | null;
+  updatedAt?: string | null;
+  rev?: number;
+  [key: string]: unknown;
+}
+
 export interface TagRow {
   id: string;
   name: string;
@@ -608,6 +627,7 @@ export type SyncedEntity =
   | "taskRef"
   | "convo"
   | "attachment"
+  | "doSession"
   | "setting";
 
 export type DeletableSyncedEntity =
@@ -663,6 +683,7 @@ export interface StoreSnapshot {
   convos: ConvoRow[];
   turns: TurnRow[];
   attachments: AttachmentRow[];
+  doSessions: DoSessionRow[];
   settings: Record<string, unknown>;
   /** The account's `stat_days`, replaced whole by each pull that carries them. */
   statDays: StatRow[];

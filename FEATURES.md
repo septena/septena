@@ -57,7 +57,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Repeat from schedule or after completion, pause | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
 | Notes | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
 | Attachments | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
-| Do: one task now, on every screen | ✓ | ✓ | ✓ | ○ | ✓ | ✓ | ✓ | ○ | septena#522, septena#518, septena#1385, septena#136, septena#773 |
+| Do: one task now, on every screen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | septena#522, septena#518, septena#1385, septena#136, septena#773 |
 | References: the email, link, issue or task that a task is about | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Per-task change history | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Who added a task: you or a named agent, on the row and the task page | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |

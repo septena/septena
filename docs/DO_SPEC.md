@@ -1,7 +1,9 @@
 ---
-verified: 2026-11-25
+verified: 2026-12-08
 owns:
   - registry/entities.json
+  - web/src/lib/doing.ts
+  - web/src/components/DoScreen.tsx
   - core/crates/septena-core
   - registry/conformance/do-session.json
   - registry/rules.json
@@ -10,7 +12,7 @@ owns:
 
 # Do: one task now
 
-Status: building (2026-11-25; D0 to D2 and the float of §4.2 are on `main`. Open: D3 to D8, see §10).
+Status: building (2026-12-08; D0 to D2, D8 and the float of §4.2 are on `main`. Open: D3 to D7, see §10).
 **Decision:** [ADR 0041](adr/0041-do-is-one-task-now-on-every-screen.md).
 **Builds on:** [ADR 0006](adr/0006-tasks-fade-by-default.md) (no guilt, stuck
 question), [ADR 0008](adr/0008-agent-loop-rules-live-in-the-store.md) (rules in
@@ -152,6 +154,21 @@ synced.
 | Time | Counts up, or down to the planned end. Tap to set: no length, 10, 25, 50 and the task's own duration if it has one |
 | Exits | Done, Stop for now, Later |
 
+**The new design (mz, 2026-12-08, #604).** Web has it first (D8). Apple and
+Android follow on #604 after mz approves the web screen. The parts, top to
+bottom:
+
+| Part | Content |
+|---|---|
+| Last time, or the count | "Where you stopped" when a row has a note. Without a note, from the second Do of the task: "3 times on this" (`doing.screen.count`). The core has no count, so the client counts the task's rows |
+| Title | Large |
+| First step | The first open checklist step, large; a click checks it. With no checklist: one line to type a first step (`doing.screen.firstStep`), which adds a checklist step |
+| Time | In the center with a thin ring in the accent color, never red. The ring empties over a planned length, or fills once an hour |
+| Lengths | 10, 25, 50 and the task's own duration as chips until one is picked. A click on the time shows them again, with No length |
+| Capture | One field above the exits (`doing.screen.capture`). What it takes is a new task in the Inbox |
+| Exits | Done full width; Stop for Now and Later smaller below |
+| After Done | One line (`doing.screen.afterDone`), then the next open task on Today with a Do button. Nothing starts by itself |
+
 - **Show the list** (Esc on the Mac, Back on Android) leaves the screen, not the
   Do. The device then shows the notice.
 - Quick Entry and Quick Add work.
@@ -196,7 +213,8 @@ Every signed-in device that does not show the Do screen.
 | iPhone, iPad, Android | One line at the top of every list: "Doing *title*" and the time |
 | Mac | The same line at the top of every list, and a menu bar item while a Do is open. The menu bar item also shows on the Mac with the Do screen |
 | Watch | One row at the top of Today and the complication. No takeover |
-| Web, Windows | Built with the client's own first version of Do |
+| Web | One line at the top of every list: "Doing *title*" and the time (D8). A stale Do asks "Still on *title*?" in the same line |
+| Windows | Built with the client's own first version of Do |
 | Locked iPhone (D5) | Live Activity |
 
 A tap offers Done, Stop for now, Later and Do here. The notice uses the notice
@@ -287,7 +305,7 @@ no slot. No new limit.
 | D5 | Locked iPhone: Live Activity with push updates; Siri and Shortcuts (Do, Stop for now, What am I doing) | D2, the APNs key (#38) | #519 |
 | D6 | Review: "Worked on, not finished" | D2, the done-first week (#56) | #520 |
 | D7 | An agent proposes a Do | D2 | #521 |
-| D8 | Web client | D1, the web client (#21) | #522 |
+| D8 | Web client: sync, start (menu, task page, ⌘J or Ctrl+J), the new Do screen, notice. Done 2026-12-08 | D1, the web client (#21) | #522 |
 
 D2 to D4 can run in parallel after D1. Windows (#136) takes Do from the Android
 code.
