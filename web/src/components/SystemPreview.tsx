@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, CircleCheck, Eye, FlaskConical, MessagesSquare, Moon, Paperclip, Sun, UserCheck } from "lucide-react";
+import { ArrowLeft, CircleCheck, Eye, FlaskConical, Mail, MessagesSquare, Moon, Paperclip, Sun, UserCheck } from "lucide-react";
 import {
   DESIGN_TOKENS,
   FIRST_RUN,
@@ -31,7 +31,7 @@ import {
   type PlanTier,
 } from "@/lib/plans";
 import { FirstRunModal } from "./FirstRunModal";
-import type { WelcomeScreen } from "@/lib/welcome";
+import { skipTarget, welcomeScreens, type WelcomeScreen } from "@/lib/welcome";
 import {
   InlinePlanUpsell,
   PlanBenefitRow,
@@ -113,6 +113,7 @@ export function SystemPreview({
   const [seenState, setSeenState] = useState<boolean>(false);
   const [trialDismissed, setTrialDismissed] = useState<boolean>(false);
   const [syncSimulated, setSyncSimulated] = useState<boolean>(false);
+  const [previewHasEmail, setPreviewHasEmail] = useState<boolean>(false);
   const [modalSheet, setModalSheet] = useState<{ upsellId: string | null; tier: PlanTier | null; forceLowerPlan?: boolean } | null>(null);
   const [firstRunPreview, setFirstRunPreview] = useState<{ screens: WelcomeScreen[]; index: number } | null>(null);
 
@@ -419,11 +420,40 @@ export function SystemPreview({
 
         {/* 2. Onboarding & first-run */}
         <section className="space-y-4">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight">2. Onboarding & first-run</h2>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Sign-in requirements, first-run modals, and the starter project tasks from FIRST_RUN.
-            </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold tracking-tight">2. Onboarding & first-run</h2>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Sign-in requirements, first-run modals, and the starter project tasks from FIRST_RUN.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
+                <input
+                  type="checkbox"
+                  checked={previewHasEmail}
+                  onChange={(e) => setPreviewHasEmail(e.target.checked)}
+                />
+                <span>Prefill account email</span>
+              </label>
+              <button
+                type="button"
+                onClick={() =>
+                  setFirstRunPreview({
+                    screens: welcomeScreens("newAccount", {
+                      signedIn: true,
+                      betaMember: true,
+                      welcomeSeen: false,
+                      agentConnected: false,
+                    }),
+                    index: 0,
+                  })
+                }
+                className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--accent)] hover:bg-[var(--bg-hover)]"
+              >
+                Preview full flow
+              </button>
+            </div>
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {firstRunSteps.map((step) => {
@@ -431,11 +461,11 @@ export function SystemPreview({
               const modalScreens: WelcomeScreen[] | null =
                 step.kind === "tour"
                   ? FIRST_RUN_TOUR.cards.map((card) => ({ kind: "tour" as const, card }))
-                  : step.kind === "connectAgent" || step.kind === "beta" || step.kind === "finish" || step.kind === "devices"
+                  : step.kind === "connectAgent" || step.kind === "beta" || step.kind === "finish" || step.kind === "devices" || step.kind === "letters"
                     ? [{ kind: step.kind }]
                     : null;
               const StepIcon =
-                step.kind === "beta" ? FlaskConical : step.kind === "connectAgent" ? MessagesSquare : step.kind === "finish" ? CircleCheck : UserCheck;
+                step.kind === "beta" ? FlaskConical : step.kind === "connectAgent" ? MessagesSquare : step.kind === "letters" ? Mail : step.kind === "finish" ? CircleCheck : UserCheck;
               return (
                 <div key={step.id} className={`${cardClass} flex flex-col justify-between gap-3`}>
                   <div className="space-y-2">
@@ -880,11 +910,19 @@ export function SystemPreview({
         index={firstRunPreview?.index ?? 0}
         language={lang}
         isDark={isDark}
+        accountEmail={previewHasEmail ? "mz@envisioning.com" : null} // septena-lint:allow contact-email — sample preview email for SystemPreview toggle
+        previewSubmitLetters
         onNext={() =>
           setFirstRunPreview((p) => (p && p.index + 1 < p.screens.length ? { ...p, index: p.index + 1 } : null))
         }
         onBack={() => setFirstRunPreview((p) => (p && p.index > 0 ? { ...p, index: p.index - 1 } : p))}
-        onSkip={() => setFirstRunPreview(null)}
+        onSkip={() =>
+          setFirstRunPreview((p) => {
+            if (!p) return null;
+            const next = skipTarget(p.screens, p.index);
+            return next < p.screens.length ? { ...p, index: next } : null;
+          })
+        }
         onClose={() => setFirstRunPreview(null)}
       />
     </div>

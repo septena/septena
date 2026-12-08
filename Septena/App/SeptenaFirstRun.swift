@@ -99,6 +99,7 @@ struct SeptenaFirstRunView: View {
   @State private var interacted = false
   /// The link to every app is on the pasteboard.
   @State private var copiedLink = false
+  @State private var lettersOptIn = false
   @State private var lettersEmail = ""
   @State private var lettersState: LettersState = .idle
   private enum LettersState { case idle, sending, sent, badEmail, failed }
@@ -473,26 +474,53 @@ struct SeptenaFirstRunView: View {
               .fixedSize(horizontal: false, vertical: true)
           }
         } else {
-          TextField(letters.placeholder, text: $lettersEmail, prompt: Text(letters.placeholder))
-            .textContentType(.emailAddress)
-            #if os(iOS)
-            .keyboardType(.emailAddress)
-            .textInputAutocapitalization(.never)
-            #endif
-            .autocorrectionDisabled()
-            .textFieldStyle(.roundedBorder)
-            .onSubmit { submitLetters() }
-            .disabled(lettersState == .sending)
-          Button(lettersState == .sending ? letters.sending : letters.submit) {
-            submitLetters()
+          Button {
+            lettersOptIn.toggle()
+            if !lettersOptIn, lettersState == .badEmail || lettersState == .failed {
+              lettersState = .idle
+            }
+          } label: {
+            HStack(alignment: .top, spacing: 10) {
+              Image(systemName: lettersOptIn ? "checkmark.square.fill" : "square")
+                .font(.title3)
+                .foregroundStyle(lettersOptIn ? brand : .secondary)
+                .accessibilityHidden(true)
+              VStack(alignment: .leading, spacing: 2) {
+                Text(letters.toggle)
+                  .font(.subheadline.weight(.semibold))
+                  .foregroundStyle(.primary)
+                  .fixedSize(horizontal: false, vertical: true)
+                Text(letters.toggleDetail)
+                  .font(.footnote)
+                  .foregroundStyle(.secondary)
+                  .fixedSize(horizontal: false, vertical: true)
+              }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
           }
-          .buttonStyle(.bordered)
-          .disabled(lettersState == .sending || lettersEmail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-          if lettersState == .badEmail || lettersState == .failed {
-            Text(lettersState == .badEmail ? letters.badEmail : letters.failed)
-              .font(.footnote)
-              .foregroundStyle(.secondary)
-              .fixedSize(horizontal: false, vertical: true)
+          .buttonStyle(.plain)
+          .accessibilityAddTraits(lettersOptIn ? [.isSelected] : [])
+          if lettersOptIn {
+            TextField(letters.placeholder, text: $lettersEmail, prompt: Text(letters.placeholder))
+              .textContentType(.emailAddress)
+              #if os(iOS)
+              .keyboardType(.emailAddress)
+              .textInputAutocapitalization(.never)
+              #endif
+              .autocorrectionDisabled()
+              .textFieldStyle(.roundedBorder)
+              .onSubmit { submitLetters() }
+              .disabled(lettersState == .sending)
+              .onChange(of: lettersEmail) { _, _ in
+                if lettersState == .badEmail || lettersState == .failed { lettersState = .idle }
+              }
+            if lettersState == .badEmail || lettersState == .failed {
+              Text(lettersState == .badEmail ? letters.badEmail : letters.failed)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
           }
         }
       }
@@ -565,8 +593,14 @@ struct SeptenaFirstRunView: View {
     VStack(alignment: alignment, spacing: 12) {
       // An account step's buttons are the sign-in methods in its content.
       if !Self.isAccountKind(step.kind), let primary = step.primary {
-        let primaryTitle = ((step.id == .connectAgent || step.kind == "devices" || step.id == .letters) && interacted ? step.afterDone?.title : nil) ?? primary.title
-        Button { perform(primary.action) } label: {
+        let lettersSendActive = step.id == .letters && step.letters != nil && lettersOptIn && lettersState != .sent
+        let primaryTitle = lettersSendActive
+          ? (lettersState == .sending ? (step.letters?.sending ?? primary.title) : (step.letters?.submit ?? primary.title))
+          : (((step.id == .connectAgent || step.kind == "devices" || step.id == .letters) && interacted ? step.afterDone?.title : nil) ?? primary.title)
+        let primaryDisabled = checkingAccount || (lettersSendActive && (lettersState == .sending || lettersEmail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+        Button {
+          if lettersSendActive { submitLetters() } else { perform(primary.action) }
+        } label: {
           Text(copiedAction == primary.action ? RegistrySettings.copy("claude_connector", "copied") : primaryTitle)
             .font(.headline)
             .frame(maxWidth: buttonWidth)
@@ -574,7 +608,7 @@ struct SeptenaFirstRunView: View {
         .buttonStyle(.borderedProminent)
         .controlSize(.extraLarge)
         .keyboardShortcut(.defaultAction)
-        .disabled(checkingAccount)
+        .disabled(primaryDisabled)
       }
       if let secondary = step.secondary {
         Button { perform(secondary.action) } label: {
@@ -667,6 +701,7 @@ struct SeptenaFirstRunView: View {
     copiedAction = nil
     interacted = false
     copiedLink = false
+    lettersOptIn = false
     lettersEmail = ""
     lettersState = .idle
     let target = RegistryFirstRun.steps.first { $0.id == id }

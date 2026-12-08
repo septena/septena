@@ -11620,6 +11620,48 @@
         }
       }
     },
+    "Check your inbox and press Confirm. The first note arrives right after." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.sent. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe dein Postfach und drücke auf Bestätigen. Die erste Notiz kommt direkt danach."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisa tu bandeja y pulsa Confirmar. La primera nota llega justo después."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez votre boîte de réception et cliquez sur Confirmer. La première note arrive juste après."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla la casella e premi Conferma. La prima nota arriva subito dopo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controleer je inbox en druk op Bevestigen. De eerste notitie komt direct daarna."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confira sua caixa de entrada e toque em Confirmar. A primeira nota chega logo em seguida."
+          }
+        }
+      }
+    },
     "Checked" : {
       "comment" : "Generated from registry surfaces.checklistProjects.checked. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -16300,6 +16342,48 @@
         }
       }
     },
+    "Days 0, 7, 14, and 21. Reply goes straight to Michell." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.toggleDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tag 0, 7, 14 und 21. Antworten gehen direkt an Michell."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Días 0, 7, 14 y 21. Al responder le llega directo a Michell."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jours 0, 7, 14 et 21. Votre réponse arrive directement chez Michell."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giorni 0, 7, 14 e 21. La risposta arriva direttamente a Michell."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dag 0, 7, 14 en 21. Een antwoord gaat rechtstreeks naar Michell."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dias 0, 7, 14 e 21. A resposta vai direto para Michell."
+          }
+        }
+      }
+    },
     "Deadline" : {
       "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
@@ -19473,6 +19557,48 @@
       "comment" : "Generated from registry signIn.existingAccount.button. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Email me the four weekly notes" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.toggle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schick mir die vier wöchentlichen Notizen per E-Mail"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviarme por correo las cuatro notas semanales"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "M’envoyer les quatre notes hebdomadaires par e-mail"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviami via email le quattro note settimanali"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mail mij de vier wekelijkse notities"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar as quatro notas semanais por e-mail"
+          }
+        }
+      }
+    },
     "Email thread" : {
       "comment" : "Generated from registry surfaces.taskReferences.kinds.thread.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -21736,6 +21862,48 @@
     "Foundations" : {
       "comment" : "Generated from registry surfaces.logbookRhythm.foundations.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
+    },
+    "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vier kurze Notizen von Michell dazu, wie du deine Liste mit Agenten führst. Eine kommt heute, dann an Tag 7, 14 und 21. Danach ist Schluss."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuatro notas breves de Michell sobre cómo llevar tu lista con agentes. Una llega hoy y luego los días 7, 14 y 21. Después se detiene."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quatre courtes notes de Michell sur la gestion de votre liste avec des agents. Une arrive aujourd’hui, puis les jours 7, 14 et 21. Ensuite, c’est fini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quattro brevi note di Michell su come gestire la tua lista con gli agenti. Una arriva oggi, poi ai giorni 7, 14 e 21. Dopo si ferma."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vier korte notities van Michell over het runnen van je lijst met agents. Eén komt vandaag, daarna op dag 7, 14 en 21. Daarna stopt het."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quatro notas curtas de Michell sobre como conduzir sua lista com agentes. Uma chega hoje, depois nos dias 7, 14 e 21. Depois disso, para."
+          }
+        }
+      }
     },
     "Four short private notes over your first month on running your list with agents. Never posted on the web, no tracking, unsubscribe in one click." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.letters.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -35162,7 +35330,7 @@
       }
     },
     "Open Today" : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.letters.afterDone.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.primary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -42285,6 +42453,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enviar feedback"
+          }
+        }
+      }
+    },
+    "Send first note" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.submit. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erste Notiz senden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar primera nota"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer la première note"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia prima nota"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eerste notitie sturen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar primeira nota"
           }
         }
       }
@@ -56590,6 +56800,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seus dados"
+          }
+        }
+      }
+    },
+    "Your first three weeks, by email" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine ersten drei Wochen per E-Mail"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus primeras tres semanas, por correo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos trois premières semaines, par e-mail"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue prime tre settimane, via email"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je eerste drie weken, per e-mail"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas três primeiras semanas, por e-mail"
           }
         }
       }

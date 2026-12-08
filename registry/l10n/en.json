@@ -1172,8 +1172,8 @@
       "surfaces.firstRun.steps.letters.letters.badEmail"
     ]
   },
-  "Check your inbox and press Confirm. The first letter arrives right after.": {
-    "text": "Check your inbox and press Confirm. The first letter arrives right after.",
+  "Check your inbox and press Confirm. The first note arrives right after.": {
+    "text": "Check your inbox and press Confirm. The first note arrives right after.",
     "paths": [
       "surfaces.firstRun.steps.letters.letters.sent"
     ]
@@ -1874,6 +1874,12 @@
       "surfaces.taskDetail.repeatUnits.0.title"
     ]
   },
+  "Days 0, 7, 14, and 21. Reply goes straight to Michell.": {
+    "text": "Days 0, 7, 14, and 21. Reply goes straight to Michell.",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.toggleDetail"
+    ]
+  },
   "Deadline": {
     "text": "Deadline",
     "paths": [
@@ -2319,6 +2325,12 @@
       "signIn.existingAccount.button"
     ]
   },
+  "Email me the four weekly notes": {
+    "text": "Email me the four weekly notes",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.toggle"
+    ]
+  },
   "Email thread": {
     "text": "Email thread",
     "paths": [
@@ -2655,8 +2667,8 @@
       "surfaces.logbookRhythm.foundations.title"
     ]
   },
-  "Four short private notes over your first month on running your list with agents. Never posted on the web, no tracking, unsubscribe in one click.": {
-    "text": "Four short private notes over your first month on running your list with agents. Never posted on the web, no tracking, unsubscribe in one click.",
+  "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops.": {
+    "text": "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops.",
     "paths": [
       "surfaces.firstRun.steps.letters.body"
     ]
@@ -3406,12 +3418,6 @@
     ],
     "paths": [
       "surfaces.webMessages.letGoFaded.label"
-    ]
-  },
-  "Letters from Michell": {
-    "text": "Letters from Michell",
-    "paths": [
-      "surfaces.firstRun.steps.letters.title"
     ]
   },
   "Light": {
@@ -4434,6 +4440,7 @@
   "Open Today": {
     "text": "Open Today",
     "paths": [
+      "surfaces.firstRun.steps.letters.primary.title",
       "surfaces.firstRun.steps.letters.afterDone.title",
       "surfaces.firstRun.steps.done.primary.title"
     ]
@@ -5573,8 +5580,8 @@
       "signIn.email.sendCode"
     ]
   },
-  "Send the first letter": {
-    "text": "Send the first letter",
+  "Send first note": {
+    "text": "Send first note",
     "paths": [
       "surfaces.firstRun.steps.letters.letters.submit"
     ]
@@ -6140,8 +6147,7 @@
     "text": "Skip for now",
     "paths": [
       "surfaces.firstRun.steps.connectAgent.primary.title",
-      "surfaces.firstRun.steps.otherDevices.primary.title",
-      "surfaces.firstRun.steps.letters.primary.title"
+      "surfaces.firstRun.steps.otherDevices.primary.title"
     ]
   },
   "Slow drift": {
@@ -7859,6 +7865,12 @@
     "text": "Your data",
     "paths": [
       "settings.pages.privacy.sections.data_locality.header"
+    ]
+  },
+  "Your first three weeks, by email": {
+    "text": "Your first three weeks, by email",
+    "paths": [
+      "surfaces.firstRun.steps.letters.title"
     ]
   },
   "Your free account syncs two devices. Plus syncs all of your devices.": {

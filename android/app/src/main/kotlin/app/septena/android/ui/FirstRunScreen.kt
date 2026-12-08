@@ -16,12 +16,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -114,6 +117,8 @@ private data class FirstRunStep(
 }
 
 private data class FirstRunLetters(
+    val toggle: String,
+    val toggleDetail: String,
     val placeholder: String,
     val submit: String,
     val sending: String,
@@ -174,6 +179,8 @@ private fun firstRunSteps(languageTag: String): List<FirstRunStep> {
             qrDetail = ((f["qr"] as? JsonValue.ObjectValue)?.fields?.get("detail")).stringValue()?.let { registryText(it, languageTag) },
             letters = (f["letters"] as? JsonValue.ObjectValue)?.fields?.let { lt ->
                 FirstRunLetters(
+                    toggle = text(lt["toggle"]),
+                    toggleDetail = text(lt["toggleDetail"]),
                     placeholder = text(lt["placeholder"]),
                     submit = text(lt["submit"]),
                     sending = text(lt["sending"]),
@@ -416,8 +423,51 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                 }
                 return@Column
             }
-            // The agent and devices steps swap their primary button once the person has acted (`afterDone`).
+            // The agent, devices and letters steps swap their primary button once the person has acted (`afterDone`).
             var interacted by remember(step.id) { mutableStateOf(false) }
+            var lettersOptIn by remember(step.id) { mutableStateOf(false) }
+            var lettersEmail by rememberSaveable(step.id) { mutableStateOf("") }
+            var lettersStatus by remember(step.id) { mutableStateOf(LettersStatus.IDLE) }
+            val scope = rememberCoroutineScope()
+
+            fun submitLetters() {
+                val trimmed = lettersEmail.trim()
+                val endpoint = lettersUrl()
+                if (trimmed.isEmpty() || endpoint.isEmpty() || lettersStatus == LettersStatus.SENDING) return
+                lettersStatus = LettersStatus.SENDING
+                scope.launch {
+                    val code = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                                requestMethod = "POST"
+                                connectTimeout = 15_000
+                                readTimeout = 15_000
+                                doOutput = true
+                                setRequestProperty("Content-Type", "application/json")
+                            }
+                            try {
+                                val body = JSONObject()
+                                    .put("email", trimmed)
+                                    .put("source", "onboarding:android")
+                                    .toString()
+                                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                                conn.responseCode
+                            } finally {
+                                conn.disconnect()
+                            }
+                        }.getOrElse { 0 }
+                    }
+                    lettersStatus = when (code) {
+                        in 200..299 -> {
+                            interacted = true
+                            LettersStatus.SENT
+                        }
+                        400 -> LettersStatus.BAD_EMAIL
+                        else -> LettersStatus.FAILED
+                    }
+                }
+            }
+
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -458,16 +508,39 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                     step.id == RegistryFirstRunStepIds.CONNECT_AGENT ->
                         AgentChoices(step.choices, languageTag) { interacted = true }
                     step.id == RegistryFirstRunStepIds.OTHER_DEVICES -> DevicesContent(step.qrDetail, languageTag) { interacted = true }
-                    step.id == RegistryFirstRunStepIds.LETTERS -> step.letters?.let { LettersOptInCard(it) { interacted = true } }
+                    step.id == RegistryFirstRunStepIds.LETTERS -> step.letters?.let {
+                        LettersOptInCard(
+                            letters = it,
+                            optIn = lettersOptIn,
+                            email = lettersEmail,
+                            status = lettersStatus,
+                            onToggleOptIn = { checked ->
+                                lettersOptIn = checked
+                                if (!checked && (lettersStatus == LettersStatus.BAD_EMAIL || lettersStatus == LettersStatus.FAILED)) {
+                                    lettersStatus = LettersStatus.IDLE
+                                }
+                            },
+                            onEmailChange = { next ->
+                                lettersEmail = next
+                                if (lettersStatus == LettersStatus.BAD_EMAIL || lettersStatus == LettersStatus.FAILED) {
+                                    lettersStatus = LettersStatus.IDLE
+                                }
+                            },
+                            onSubmit = ::submitLetters,
+                        )
+                    }
                 }
             }
-            val primaryTitleOverride =
-                if (interacted && (step.id == RegistryFirstRunStepIds.CONNECT_AGENT || step.id == RegistryFirstRunStepIds.OTHER_DEVICES || step.id == RegistryFirstRunStepIds.LETTERS)) {
-                    step.afterDone?.title
-                } else {
-                    null
-                }
-            StepButtons(step, checkingAccount, primaryTitleOverride, ::perform)
+            val lettersSendActive =
+                step.id == RegistryFirstRunStepIds.LETTERS && step.letters != null && lettersOptIn && lettersStatus != LettersStatus.SENT
+            val primaryTitleOverride = when {
+                lettersSendActive -> if (lettersStatus == LettersStatus.SENDING) step.letters?.sending else step.letters?.submit
+                interacted && (step.id == RegistryFirstRunStepIds.CONNECT_AGENT || step.id == RegistryFirstRunStepIds.OTHER_DEVICES || step.id == RegistryFirstRunStepIds.LETTERS) -> step.afterDone?.title
+                else -> null
+            }
+            val primaryEnabled = !checkingAccount && (!lettersSendActive || (lettersStatus != LettersStatus.SENDING && lettersEmail.trim().isNotEmpty()))
+            val primaryClickOverride: (() -> Unit)? = if (lettersSendActive) ::submitLetters else null
+            StepButtons(step, checkingAccount, primaryTitleOverride, primaryEnabled, primaryClickOverride, ::perform)
         }
     }
 }
@@ -593,49 +666,15 @@ private fun DevicesContent(qrDetail: String?, languageTag: String, onInteract: (
 private enum class LettersStatus { IDLE, SENDING, SENT, BAD_EMAIL, FAILED }
 
 @Composable
-private fun LettersOptInCard(letters: FirstRunLetters, onSubscribed: () -> Unit) {
-    var email by rememberSaveable { mutableStateOf("") }
-    var status by remember { mutableStateOf(LettersStatus.IDLE) }
-    val scope = rememberCoroutineScope()
-
-    fun submit() {
-        val trimmed = email.trim()
-        val endpoint = lettersUrl()
-        if (trimmed.isEmpty() || endpoint.isEmpty() || status == LettersStatus.SENDING) return
-        status = LettersStatus.SENDING
-        scope.launch {
-            val code = withContext(Dispatchers.IO) {
-                runCatching {
-                    val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                        requestMethod = "POST"
-                        connectTimeout = 15_000
-                        readTimeout = 15_000
-                        doOutput = true
-                        setRequestProperty("Content-Type", "application/json")
-                    }
-                    try {
-                        val body = JSONObject()
-                            .put("email", trimmed)
-                            .put("source", "onboarding:android")
-                            .toString()
-                        conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                        conn.responseCode
-                    } finally {
-                        conn.disconnect()
-                    }
-                }.getOrElse { 0 }
-            }
-            status = when (code) {
-                in 200..299 -> {
-                    onSubscribed()
-                    LettersStatus.SENT
-                }
-                400 -> LettersStatus.BAD_EMAIL
-                else -> LettersStatus.FAILED
-            }
-        }
-    }
-
+private fun LettersOptInCard(
+    letters: FirstRunLetters,
+    optIn: Boolean,
+    email: String,
+    status: LettersStatus,
+    onToggleOptIn: (Boolean) -> Unit,
+    onEmailChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         tonalElevation = 1.dp,
@@ -645,28 +684,49 @@ private fun LettersOptInCard(letters: FirstRunLetters, onSubscribed: () -> Unit)
             if (status == LettersStatus.SENT) {
                 Text(letters.sent, style = MaterialTheme.typography.bodyMedium)
             } else {
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    placeholder = { Text(letters.placeholder) },
-                    singleLine = true,
-                    enabled = status != LettersStatus.SENDING,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { submit() }),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedButton(
-                    onClick = ::submit,
-                    enabled = status != LettersStatus.SENDING && email.trim().isNotEmpty(),
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = optIn,
+                            role = Role.Checkbox,
+                            onValueChange = onToggleOptIn,
+                        ),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(if (status == LettersStatus.SENDING) letters.sending else letters.submit)
-                }
-                if (status == LettersStatus.BAD_EMAIL || status == LettersStatus.FAILED) {
-                    Text(
-                        text = if (status == LettersStatus.BAD_EMAIL) letters.badEmail else letters.failed,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Checkbox(
+                        checked = optIn,
+                        onCheckedChange = null,
+                        modifier = Modifier.padding(top = 2.dp),
                     )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(letters.toggle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            letters.toggleDetail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (optIn) {
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = onEmailChange,
+                        placeholder = { Text(letters.placeholder) },
+                        singleLine = true,
+                        enabled = status != LettersStatus.SENDING,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { onSubmit() }),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (status == LettersStatus.BAD_EMAIL || status == LettersStatus.FAILED) {
+                        Text(
+                            text = if (status == LettersStatus.BAD_EMAIL) letters.badEmail else letters.failed,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -712,6 +772,8 @@ private fun StepButtons(
     step: FirstRunStep,
     checkingAccount: Boolean,
     primaryTitleOverride: String?,
+    primaryEnabled: Boolean,
+    primaryClickOverride: (() -> Unit)?,
     perform: (String) -> Unit,
 ) {
     Column(
@@ -723,8 +785,8 @@ private fun StepButtons(
         if (!step.isAccount) {
             step.primary?.takeIf { it.action in SUPPORTED_ACTIONS }?.let { primary ->
                 Button(
-                    onClick = { perform(primary.action) },
-                    enabled = !checkingAccount,
+                    onClick = { primaryClickOverride?.invoke() ?: perform(primary.action) },
+                    enabled = primaryEnabled,
                     contentPadding = ButtonDefaults.ContentPadding,
                     modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth().heightIn(min = 52.dp),
                 ) { Text(primaryTitleOverride ?: primary.title, style = MaterialTheme.typography.titleMedium) }

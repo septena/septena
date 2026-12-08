@@ -682,7 +682,26 @@ export function SeptenaApp() {
    * ends (an account stamps `onboardedAt` and seeds the starter project; local mode did both already).
    * Null: closed. */
   const [welcome, setWelcome] = useState<{ screens: WelcomeScreen[]; index: number; ends: "account" | "local" } | null>(null);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const firstRunOpen = welcome !== null;
+  const welcomeNeedsAccountEmail = Boolean(
+    bootPhase === "signed_in" && welcome?.screens.some((s) => s.kind === "letters"),
+  );
+  useEffect(() => {
+    if (!welcomeNeedsAccountEmail) return;
+    let cancelled = false;
+    void api
+      .listIdentities()
+      .then((res) => {
+        if (cancelled) return;
+        const email = res.identities.find((i) => i.provider === "email")?.label ?? null;
+        setAccountEmail(email);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [api, welcomeNeedsAccountEmail]);
   /** The session began on the sign-in screen in this tab, not from a stored session. */
   const signedInHereRef = useRef(false);
   /**
@@ -7510,6 +7529,7 @@ export function SeptenaApp() {
         index={welcome?.index ?? 0}
         language={lang}
         isDark={isDark}
+        accountEmail={accountEmail}
         loadAccess={loadAccess}
         onNext={() => welcomeMove((welcome?.index ?? 0) + 1)}
         onBack={() => welcomeMove((welcome?.index ?? 0) - 1)}

@@ -799,18 +799,20 @@
         "kind": "letters",
         "icon": "auth.email",
         "requires": "signedIn",
-        "title": "Letters from Michell",
-        "body": "Four short private notes over your first month on running your list with agents. Never posted on the web, no tracking, unsubscribe in one click.",
+        "title": "Your first three weeks, by email",
+        "body": "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops.",
         "letters": {
+          "toggle": "Email me the four weekly notes",
+          "toggleDetail": "Days 0, 7, 14, and 21. Reply goes straight to Michell.",
           "placeholder": "you@email.com",
-          "submit": "Send the first letter",
+          "submit": "Send first note",
           "sending": "Sending…",
-          "sent": "Check your inbox and press Confirm. The first letter arrives right after.",
+          "sent": "Check your inbox and press Confirm. The first note arrives right after.",
           "badEmail": "Check that email address and try again.",
           "failed": "Couldn’t send right now. You can join anytime at septena.app/letters."
         },
         "primary": {
-          "title": "Skip for now",
+          "title": "Open Today",
           "action": "finish"
         },
         "afterDone": {
