@@ -302,6 +302,29 @@ describe("reopen of a repeating task (#1129)", () => {
     assert.equal(openRows(store).length, 1);
   });
 
+  it("complete again in one push: the respawn may come before the close (#1132)", async () => {
+    const { store, call, push, task } = await device();
+    task("r", daily);
+    await call("POST", "/tasks/r/complete");
+    const spawned = openRows(store).find((r: any) => r.id !== "r")!;
+    const s = store.readTask(spawned.id)!.task as Record<string, unknown>;
+    await call("POST", "/tasks/r/reopen");
+    assert.deepEqual(openRows(store).map((r: any) => r.id), ["r"]);
+    await push(
+      {
+        op: "upsert", entity: "task", id: spawned.id,
+        fields: {
+          title: "Task r", status: "open", source: "app", createdAt: new Date().toISOString(),
+          recurrenceSeriesID: s.recurrenceSeriesID, recurrenceAnchorDate: s.recurrenceAnchorDate,
+          scheduled: s.scheduled, recurrenceUnit: "day", recurrenceInterval: 1,
+        },
+      },
+      { op: "upsert", entity: "task", id: "r", fields: { status: "done", completedAt: new Date().toISOString() } },
+    );
+    assert.deepEqual(openRows(store).map((r: any) => r.id), [spawned.id]);
+    assert.equal(store.readTask("r")!.task.status, "done");
+  });
+
   it("a stale edit of a deleted occurrence stays dropped", async () => {
     const { store, call, push, task } = await device();
     task("r", daily);

@@ -496,6 +496,10 @@ export class TaskStore extends DurableObject<Env> {
   private drainingShares = false;
   /// Shared projects this push asks to delete (`shareRefusal`).
   private doomedShares = new Set<string>();
+  /// The repeat series a push closes a task of (an upsert to `done`): the
+  /// respawn of an undone occurrence in the same push may come before the
+  /// close (#1132, #1378).
+  private closingSeries = new Set<string>();
   private sseSubscribers = new Set<{
     send: (chunk: string) => boolean;
     close: () => void;
@@ -1099,6 +1103,11 @@ export class TaskStore extends DurableObject<Env> {
     this.doomedShares = new Set(sharing
       ? ops.flatMap((op) => (op.op === "delete" && op.entity === "project" && this.shares.forProject(op.id) ? [op.id] : []))
       : []);
+    this.closingSeries = new Set(ops.flatMap((op) => {
+      if (op.op !== "upsert" || op.entity !== "task" || op.fields.status !== "done") return [];
+      const series = op.fields.recurrenceSeriesID;
+      return typeof series === "string" ? [op.id, series] : [op.id];
+    }));
     let results: OpResult[];
     try {
       results = this.ctx.storage.transactionSync(() => ops.map((op) => {
@@ -1111,6 +1120,7 @@ export class TaskStore extends DurableObject<Env> {
     } finally {
       this.reason = null;
       this.doomedShares.clear();
+      this.closingSeries.clear();
       this.statClockCache = null;
     }
     if (sharing) this.kickShares();
@@ -1185,6 +1195,10 @@ export class TaskStore extends DurableObject<Env> {
           (op.id.startsWith("recur-") &&
             row?.recurrenceSeriesID === fields.recurrenceSeriesID &&
             row?.recurrenceAnchorDate === fields.recurrenceAnchorDate));
+      // Not `advancesBySchedule`: the apps' fixed-schedule catch-up also
+      // advances a series with no `recurrenceMissed` (keep one open, the
+      // default), and its stale creations are the #1378 case. Every fixed
+      // schedule counts; after-completion repeats never catch up.
       const staleCreation = row && !row.deletedAt && row.status !== "open" && fields.status === "open" &&
         typeof fields.createdAt === "string" && fields.recurrenceAfterCompletion !== true && sameSlot;
       if (staleExpiry || staleCreation) {
@@ -2070,6 +2084,7 @@ export class TaskStore extends DurableObject<Env> {
     // occurrence was deleted (complete → undo → complete, #1132); otherwise a
     // stale catch-up creation would resurrect a deleted occurrence (#1378).
     const seriesId = f.recurrenceSeriesID;
+    if (this.closingSeries.has(seriesId)) return true;
     const rowRev = typeof row.rev === "number" ? row.rev : 0;
     return this.sql.exec(
       "SELECT 1 FROM tasks WHERE (id = ? OR recurrenceSeriesID = ?) AND deletedAt IS NULL AND status = 'done' AND rev > ? LIMIT 1",
