@@ -4,7 +4,6 @@ import { ApiError, SeptenaApiClient } from "../src/lib/api/client.ts";
 import {
   findProjectByShareId,
   formatShareInviteExpiry,
-  orderedShareMembers,
   parseShareError,
   parseShareInviteToken,
 } from "../src/lib/sharing.ts";
@@ -45,17 +44,6 @@ describe("share member and project helpers", () => {
       { id: "m_cccccccccccccccc", name: "Cara", role: "editor" },
     ],
   };
-
-  it("orders current member first when meFirst is enabled", () => {
-    assert.deepEqual(
-      orderedShareMembers(share, true).map((m) => m.id),
-      ["m_bbbbbbbbbbbbbbbb", "m_aaaaaaaaaaaaaaaa", "m_cccccccccccccccc"],
-    );
-    assert.deepEqual(
-      orderedShareMembers(share, false).map((m) => m.id),
-      ["m_aaaaaaaaaaaaaaaa", "m_bbbbbbbbbbbbbbbb", "m_cccccccccccccccc"],
-    );
-  });
 
   it("finds active project replica by share id and ignores deleted rows", () => {
     const deleted: ProjectRow = {

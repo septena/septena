@@ -1,5 +1,5 @@
 import { ApiError } from "./api/client.ts";
-import type { ProjectRow, ProjectShareInfo, ShareMember } from "./types.ts";
+import type { ProjectRow, ProjectShareInfo } from "./types.ts";
 import { projectShareOf, sharingCopy } from "./waiting.ts";
 
 // Shared projects helpers (docs/PROJECT_SHARING_SPEC.md).
@@ -50,15 +50,6 @@ export function parseShareInviteToken(input: string): string | null {
     return null;
   }
   return null;
-}
-
-/** Orders members with the current user first (for filters and assignee menus). */
-export function orderedShareMembers(share: ProjectShareInfo, meFirst = true): ShareMember[] {
-  if (!meFirst) return [...share.members];
-  return [
-    ...share.members.filter((m) => m.id === share.me),
-    ...share.members.filter((m) => m.id !== share.me),
-  ];
 }
 
 /** Finds the active local replica project matching a server `shareId`. */

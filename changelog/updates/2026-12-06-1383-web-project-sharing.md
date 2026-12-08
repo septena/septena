@@ -7,4 +7,4 @@ refs: [septena#1383]
 feature: sharing.projects
 ---
 
-**Shared projects now work on the web.** You can start sharing a project, create and revoke single-use invite links, remove members or leave, join from an invite link or `/join/…` URL, and assign shared tasks to any member from the project list, quick editor, or task page.
+**Shared projects now work on the web.** You can start sharing a project, create and revoke single-use invite links, remove members or leave, or join from an invite link or `/join/…` URL.
