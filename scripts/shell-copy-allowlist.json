@@ -509,11 +509,6 @@
     },
     {
       "file": "Septena/App/SeptenaDataTransfer.swift",
-      "literal": "Imports a Septena JSON backup into this device. Items with the same ID are replaced by the backup’s version, new items are added, and nothing is deleted. For a .zip backup, unzip it and choose the JSON file inside; its attachments are not restored yet.",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/App/SeptenaDataTransfer.swift",
       "literal": "Ready to import",
       "reasonId": "predates-rule"
     },
