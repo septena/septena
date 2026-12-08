@@ -45,7 +45,15 @@
     },
     "2" : {
       "comment" : "Generated from registry plans.outcomes.everywhere.rows.devices.cells.free. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2"
+          }
+        }
+      }
     },
     "3" : {
       "comment" : "Generated from registry plans.outcomes.agents.rows.connected.cells.plus. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -91,7 +99,15 @@
     },
     "€99 once" : {
       "comment" : "Generated from registry plans.pass.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "€99 uma vez"
+          }
+        }
+      }
     },
     "€15 a year for 7 years. Pay for 3 years, get 7." : {
       "comment" : "Generated from registry plans.pass.rateDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -99,11 +115,27 @@
     },
     "€35 a year" : {
       "comment" : "Generated from registry plans.prices.annual.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "€35 por ano"
+          }
+        }
+      }
     },
     "€35 a year or €7 a month" : {
       "comment" : "Generated from registry plans.levels.plus.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "€35 por ano ou €7 por mês"
+          }
+        }
+      }
     },
     "€105 once" : {
       "comment" : "Generated from registry plans.pass.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -371,7 +403,15 @@
     },
     "1 person" : {
       "comment" : "Generated from registry plans.outcomes.agents.rows.people.cells.plus. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 pessoa"
+          }
+        }
+      }
     },
     "€139.99 a year" : {
       "comment" : "Generated from registry plans.proPrices.pro_annual.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -629,11 +669,27 @@
     },
     "€140 a year" : {
       "comment" : "Generated from registry plans.proPrices.pro_annual.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "€140 por ano"
+          }
+        }
+      }
     },
     "€140 a year or €14 a month" : {
       "comment" : "Generated from registry plans.levels.pro.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "€140 por ano ou €14 por mês"
+          }
+        }
+      }
     },
     "%@ can read and change your tasks. You can pause it in Agents." : {
       "comment" : "Generated from registry settings.copy.sign_in_approval.detailConnector.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -755,7 +811,15 @@
     },
     "€14 a month" : {
       "comment" : "Generated from registry plans.proPrices.pro_monthly.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "€14 por mês"
+          }
+        }
+      }
     },
     "€120 a year or €14 a month" : {
       "comment" : "Generated from registry plans.levels.pro.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -4377,7 +4441,15 @@
     },
     "10 GB of synced files" : {
       "comment" : "Generated from registry plans.benefits.plus.files.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 GB de arquivos sincronizados"
+          }
+        }
+      }
     },
     "10 GB synced" : {
       "comment" : "Generated from registry plans.outcomes.nothing_lost.rows.files.cells.plus. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -4423,7 +4495,15 @@
     },
     "10 people" : {
       "comment" : "Generated from registry plans.outcomes.agents.rows.people.cells.pro. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "10 pessoas"
+          }
+        }
+      }
     },
     "12 months" : {
       "localizations" : {
@@ -4512,7 +4592,15 @@
     },
     "50 GB of synced files" : {
       "comment" : "Generated from registry plans.benefits.pro.files.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "50 GB de arquivos sincronizados"
+          }
+        }
+      }
     },
     "50 GB synced" : {
       "comment" : "Generated from registry plans.outcomes.nothing_lost.rows.files.cells.pro. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -4630,7 +4718,15 @@
     },
     "A free account lets you join projects other people share. Plus lets you share your own." : {
       "comment" : "Generated from registry plans.noAccount.upsells.local_share.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma conta gratuita permite participar de projetos que outras pessoas compartilham. O Plus permite compartilhar os seus."
+          }
+        }
+      }
     },
     "A free account remembers 30 days. Plus remembers a year, and Pro remembers everything. Nothing was deleted." : {
       "comment" : "Generated from registry plans.upsells.history_edge.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -4730,15 +4826,39 @@
     },
     "A free account syncs two devices. Plus syncs all of them, with a year of memory and 10 GB of files." : {
       "comment" : "Generated from registry plans.upsells.devices_full.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma conta gratuita sincroniza dois dispositivos. O Plus sincroniza todos eles, com um ano de memória e 10 GB de arquivos."
+          }
+        }
+      }
     },
     "A free account syncs two devices. Plus syncs all of them. You can also move one of your free slots to this device." : {
       "comment" : "Generated from registry plans.upsells.second_device.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma conta gratuita sincroniza dois dispositivos. O Plus sincroniza todos eles. Você também pode mover uma das vagas gratuitas para este dispositivo."
+          }
+        }
+      }
     },
     "A free account syncs your list on two devices. When you sign in, the tasks on this device move into it." : {
       "comment" : "Generated from registry plans.noAccount.upsells.local_device.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma conta gratuita sincroniza sua lista em dois dispositivos. Ao entrar, as tarefas deste dispositivo vão para ela."
+          }
+        }
+      }
     },
     "A project with its notes above the tasks. Your agent reads the notes before it starts on a task." : {
       "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourNotes.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -4778,7 +4898,15 @@
     },
     "A year of memory" : {
       "comment" : "Generated from registry plans.benefits.plus.memory.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um ano de memória"
+          }
+        }
+      }
     },
     "A year of Pro" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.2.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -6903,7 +7031,15 @@
     },
     "Agents and people" : {
       "comment" : "Generated from registry plans.outcomes.agents.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agentes e pessoas"
+          }
+        }
+      }
     },
     "Agents on this account made 500 changes today. They can make changes again tomorrow." : {
       "comment" : "Generated from registry plans.upsells.connector_cap.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -6949,7 +7085,15 @@
     },
     "Agents on this account reached today's change limit. They can make changes again after midnight UTC." : {
       "comment" : "Generated from registry plans.upsells.connector_cap.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os agentes desta conta atingiram o limite diário de alterações. Eles podem fazer alterações novamente após a meia-noite UTC."
+          }
+        }
+      }
     },
     "Agents paused" : {
       "comment" : "Generated from registry surfaces.webMessages.agentsPaused.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -6995,7 +7139,15 @@
     },
     "Agents work through a free account" : {
       "comment" : "Generated from registry plans.noAccount.upsells.local_agent.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os agentes funcionam com uma conta gratuita"
+          }
+        }
+      }
     },
     "AI & Agents" : {
       "comment" : "Generated from registry settings.desktopTabs.ai_agents.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -8079,7 +8231,15 @@
     },
     "An agent reads and changes your list through the Septena server, so it needs an account. A free account connects every agent you use, and the tasks on this device move into it." : {
       "comment" : "Generated from registry plans.noAccount.upsells.local_agent.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um agente lê e altera sua lista pelo servidor do Septena, por isso precisa de uma conta. Uma conta gratuita conecta todos os agentes que você usa, e as tarefas deste dispositivo vão para ela."
+          }
+        }
+      }
     },
     "An agent says this is done. Accept it or send it back." : {
       "comment" : "Generated from registry destinations.destinations.review.groups.finished.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -8367,7 +8527,15 @@
     },
     "Anyone can join a shared project for free. Plus lets you share with one person, and Pro with 10." : {
       "comment" : "Generated from registry plans.upsells.share_create.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualquer pessoa pode entrar gratuitamente em um projeto compartilhado. O Plus permite compartilhar com uma pessoa, e o Pro com 10."
+          }
+        }
+      }
     },
     "Anything only you can do (pay, send) becomes one clear button." : {
       "comment" : "Generated from registry settings.copy.ai_explainer.handOffDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -9524,7 +9692,15 @@
     },
     "Attach a file once and it opens on every device." : {
       "comment" : "Generated from registry plans.benefits.plus.files.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anexe um arquivo uma vez e ele abre em todos os dispositivos."
+          }
+        }
+      }
     },
     "Attach file" : {
       "comment" : "Generated from registry surfaces.webMessages.attachFile.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -10422,7 +10598,15 @@
     },
     "Both free sync slots are in use" : {
       "comment" : "Generated from registry plans.upsells.devices_full.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As duas vagas gratuitas de sincronização estão em uso"
+          }
+        }
+      }
     },
     "Bring Back" : {
       "comment" : "Generated from registry actions.actions.task.bringBack.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -10514,7 +10698,15 @@
     },
     "Bring your team into your projects. Joining is free for them." : {
       "comment" : "Generated from registry plans.benefits.pro.people.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traga sua equipe para os seus projetos. Participar é gratuito para eles."
+          }
+        }
+      }
     },
     "Brings reminders from one list into your Inbox." : {
       "comment" : "Generated from registry importSources.sources.reminders.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -11840,7 +12032,15 @@
     },
     "Choose a plan" : {
       "comment" : "Generated from registry plans.paywall.choosePlan. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha um plano"
+          }
+        }
+      }
     },
     "Choose a Reminders list. Its open reminders appear in your Inbox, ready to import." : {
       "comment" : "Generated from registry settings.copy.reminders_inbox.intro.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -13326,7 +13526,15 @@
     },
     "Compare every plan" : {
       "comment" : "Generated from registry plans.paywall.compareAll. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparar todos os planos"
+          }
+        }
+      }
     },
     "Complete" : {
       "comment" : "SeptenaKit localization pass 2026-08-09",
@@ -13896,7 +14104,15 @@
     },
     "Connect Claude or another agent to your list. It asks before it acts, and you can stop it at any time. Share projects with the people you work with." : {
       "comment" : "Generated from registry plans.outcomes.agents.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conecte o Claude ou outro agente à sua lista. Ele pergunta antes de agir e você pode pará-lo a qualquer momento. Compartilhe projetos com quem trabalha com você."
+          }
+        }
+      }
     },
     "Connect the agent you already use. You choose what it works on, and only you mark work done." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.agentSetup.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -15686,7 +15902,15 @@
     },
     "Create a free account" : {
       "comment" : "Generated from registry plans.noAccount.action. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar conta gratuita"
+          }
+        }
+      }
     },
     "Create account" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.welcome.primary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -16060,7 +16284,15 @@
     },
     "Daily agent change limit reached" : {
       "comment" : "Generated from registry plans.upsells.connector_cap.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite diário de alterações por agentes atingido"
+          }
+        }
+      }
     },
     "Daily change limit reached" : {
       "comment" : "Generated from registry plans.upsells.connector_cap.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -19987,7 +20219,15 @@
     },
     "Every device and every agent." : {
       "comment" : "Generated from registry plans.benefits.pro.everything.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos os dispositivos e todos os agentes."
+          }
+        }
+      }
     },
     "Every device, a year of history and shared projects." : {
       "comment" : "Generated from registry plans.benefits.pro.everything.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -19995,7 +20235,15 @@
     },
     "Every device, always current" : {
       "comment" : "Generated from registry plans.benefits.plus.devices.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todos os dispositivos sempre atualizados"
+          }
+        }
+      }
     },
     "Every list, from Today to the Logbook" : {
       "comment" : "Generated from registry plans.fullApp.points.lists.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -20087,7 +20335,15 @@
     },
     "Every new account starts with 14 days of Pro" : {
       "comment" : "Generated from registry plans.trial.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toda conta nova começa com 14 dias de Pro"
+          }
+        }
+      }
     },
     "Every plan has the full task app" : {
       "comment" : "Generated from registry plans.fullApp.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -20187,7 +20443,15 @@
     },
     "Everything" : {
       "comment" : "Generated from registry plans.outcomes.nothing_lost.rows.memory.cells.pro. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tudo"
+          }
+        }
+      }
     },
     "Everything in Free is included." : {
       "comment" : "Generated from registry plans.cards.plus.footnote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -20233,7 +20497,15 @@
     },
     "Everything in Plus" : {
       "comment" : "Generated from registry plans.benefits.pro.everything.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tudo do plano Plus"
+          }
+        }
+      }
     },
     "Everything in Plus is included." : {
       "comment" : "Generated from registry plans.cards.pro.footnote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -20903,7 +21175,15 @@
     },
     "Export works on every plan. Memory hides older items. It never deletes them, and an upgrade shows them again." : {
       "comment" : "Generated from registry plans.promises.no_hostage.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A exportação funciona em todos os planos. A Memória oculta os itens mais antigos. Ela nunca os apaga, e um upgrade os mostra novamente."
+          }
+        }
+      }
     },
     "Exported %@" : {
       "localizations" : {
@@ -21733,7 +22013,15 @@
     },
     "For teams, with memory that keeps everything." : {
       "comment" : "Generated from registry plans.cards.pro.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para equipes, com memória que guarda tudo."
+          }
+        }
+      }
     },
     "Format" : {
       "localizations" : {
@@ -22085,7 +22373,15 @@
     },
     "Free on two devices. Plus on all of them." : {
       "comment" : "Generated from registry plans.headline. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grátis em dois dispositivos. Plus em todos eles."
+          }
+        }
+      }
     },
     "Friday" : {
       "comment" : "Generated from registry surfaces.taskDetail.weekdays.4.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -22405,7 +22701,15 @@
     },
     "Get Plus Once" : {
       "comment" : "Generated from registry plans.pass.action. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprar Plus uma vez"
+          }
+        }
+      }
     },
     "Get Septena on every device" : {
       "comment" : "Generated from registry signIn.stage.getApps. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -24167,7 +24471,15 @@
     },
     "How far back you and your agents can look in your finished work. Older items are hidden from both of you, never deleted. An upgrade brings them back at once." : {
       "comment" : "Generated from registry plans.outcomes.nothing_lost.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Até onde você e seus agentes podem ver o trabalho concluído. Itens mais antigos ficam ocultos para vocês, nunca apagados. Um upgrade traz tudo de volta na hora."
+          }
+        }
+      }
     },
     "How far back your list goes, for you and your agents. Older items are hidden, never deleted." : {
       "comment" : "Generated from registry plans.outcomes.nothing_lost.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -26356,7 +26668,15 @@
     },
     "Join only" : {
       "comment" : "Generated from registry plans.outcomes.agents.rows.people.cells.free. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só participar"
+          }
+        }
+      }
     },
     "Joining is free." : {
       "comment" : "Generated from registry surfaces.sharing.copy.joinDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -28655,11 +28975,27 @@
     },
     "Memory" : {
       "comment" : "Generated from registry plans.outcomes.nothing_lost.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memória"
+          }
+        }
+      }
     },
     "Memory with no limit" : {
       "comment" : "Generated from registry plans.benefits.pro.memory.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memória sem limite"
+          }
+        }
+      }
     },
     "Merge" : {
       "localizations" : {
@@ -33827,7 +34163,15 @@
     },
     "Older work is hidden" : {
       "comment" : "Generated from registry plans.upsells.history_edge.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O trabalho antigo está oculto"
+          }
+        }
+      }
     },
     "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:" : {
       "comment" : "Generated from registry surfaces.deviceSignIn.copy.approve.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -33915,7 +34259,15 @@
     },
     "On a free account, you and your agents see the last 30 days of finished work. Older items are hidden, not deleted. Plus shows a year, Pro shows everything, and an upgrade brings it all back at once." : {
       "comment" : "Generated from registry plans.upsells.history_edge.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em uma conta gratuita, você e seus agentes veem os últimos 30 dias de trabalho concluído. Itens mais antigos ficam ocultos, não apagados. O Plus mostra um ano, o Pro mostra tudo, e um upgrade traz tudo de volta na hora."
+          }
+        }
+      }
     },
     "On another device where you are signed in, open Septena and go to Settings ▸ Account ▸ Approve a sign-in. Tap Scan Code and point the camera at this screen, or enter this code:" : {
       "comment" : "Generated from registry surfaces.deviceSignIn.copy.approve.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -36173,7 +36525,15 @@
     },
     "Pay once for Plus" : {
       "comment" : "Generated from registry plans.pass.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pague uma vez pelo Plus"
+          }
+        }
+      }
     },
     "Pay once for seven years of Plus" : {
       "comment" : "Generated from registry plans.pass.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -36181,11 +36541,27 @@
     },
     "Pay once, no subscription." : {
       "comment" : "Generated from registry plans.pass.rateDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagamento único, sem assinatura."
+          }
+        }
+      }
     },
     "People you share with" : {
       "comment" : "Generated from registry plans.outcomes.agents.rows.people.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com quem você compartilha"
+          }
+        }
+      }
     },
     "Persimmon" : {
       "comment" : "Generated from registry tokens.fruitAccents.persimmon.name. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -36705,7 +37081,15 @@
     },
     "Plus shares your projects with one person. Pro shares them with up to 10." : {
       "comment" : "Generated from registry plans.upsells.share_people.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Plus compartilha seus projetos com uma pessoa. O Pro compartilha com até 10."
+          }
+        }
+      }
     },
     "Plus syncs files and images to all your devices." : {
       "comment" : "Generated from registry plans.upsells.file_elsewhere.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -36927,6 +37311,18 @@
       "comment" : "Generated from registry plans.pass.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. It includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks stay yours." : {
+      "comment" : "Generated from registry plans.pass.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prefere não manter uma assinatura? Um pagamento cobre o Septena Plus em todos os dispositivos, sem cobrança recorrente. Inclui sincronização hospedada enquanto o Septena operar, além de exportação em JSON gratuita e servidor open-source para você mesmo hospedar e manter suas tarefas suas."
+          }
+        }
+      }
+    },
     "Prefer your connected Claude for reasoning (your account, your data). %@ still never runs AI on your tasks." : {
       "comment" : "Generated from registry settings.copy.aiMode.useMyClaude.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -37143,7 +37539,15 @@
     },
     "Prices include VAT where it applies. In the US, prices are the same numbers in USD plus applicable local sales tax. Elsewhere, the App Store and Google Play charge their matching local price." : {
       "comment" : "Generated from registry plans.priceFootnote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os preços incluem IVA onde aplicável. Nos EUA, os preços mantêm os mesmos valores em USD mais impostos locais sobre vendas. Nos demais países, a App Store e o Google Play cobram o preço local equivalente."
+          }
+        }
+      }
     },
     "Prices include VAT where it applies. Outside EUR, USD, GBP and BRL, the App Store and Google Play charge their matching local price." : {
       "comment" : "Generated from registry plans.currencies.0.footnote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -37463,11 +37867,27 @@
     },
     "Pro is on until %@." : {
       "comment" : "Generated from registry plans.paywall.trialStarted. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Pro está ativo até %@."
+          }
+        }
+      }
     },
     "Pro starts right away. The App Store refunds the unused part of your Plus." : {
       "comment" : "Generated from registry plans.paywall.upgradeNote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Pro começa na hora. A App Store reembolsa a parte não usada do seu Plus."
+          }
+        }
+      }
     },
     "Pro starts right away. Upgrading to Pro does not refund a 7-Year Pass. If you cancel Pro later, you return to the time remaining on your pass." : {
       "comment" : "Generated from registry plans.paywall.upgradeFromPassNote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -37475,7 +37895,15 @@
     },
     "Pro starts right away. Upgrading to Pro does not refund a one-time Plus purchase. If you cancel Pro later, you return to Plus." : {
       "comment" : "Generated from registry plans.paywall.upgradeFromPassNote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Pro começa na hora. Fazer upgrade para o Pro não reembolsa uma compra única do Plus. Se você cancelar o Pro depois, volta para o Plus."
+          }
+        }
+      }
     },
     "Pro through %@" : {
       "comment" : "Generated from registry plans.status.proThrough. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -37521,11 +37949,27 @@
     },
     "Pro trial" : {
       "comment" : "Generated from registry plans.status.trial. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teste do Pro"
+          }
+        }
+      }
     },
     "Pro trial until %@" : {
       "comment" : "Generated from registry plans.status.trialEnds. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teste do Pro até %@"
+          }
+        }
+      }
     },
     "Produce" : {
       "comment" : "Generated from registry surfaces.checklistProjects.groups.produce. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -41013,7 +41457,15 @@
     },
     "Room for scans, screenshots and long documents." : {
       "comment" : "Generated from registry plans.benefits.pro.files.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espaço para documentos escaneados, capturas e arquivos longos."
+          }
+        }
+      }
     },
     "Roomy" : {
       "comment" : "Generated from registry widgets.options.density.values.roomy.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -41889,7 +42341,15 @@
     },
     "See Pro" : {
       "comment" : "Generated from registry plans.paywall.seePro. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver o Pro"
+          }
+        }
+      }
     },
     "See what Plus adds" : {
       "comment" : "Generated from registry plans.actions.learnMore. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -43812,7 +44272,15 @@
     },
     "Seven months free. You save €49 against paying monthly." : {
       "comment" : "Generated from registry plans.prices.annual.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sete meses grátis. Você economiza €49 em relação ao plano mensal."
+          }
+        }
+      }
     },
     "Share Project" : {
       "comment" : "Generated from registry surfaces.sharing.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -43900,7 +44368,15 @@
     },
     "Share projects with a partner or a colleague. Joining is free for them." : {
       "comment" : "Generated from registry plans.benefits.plus.people.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhe projetos com uma pessoa parceira ou colega. Participar é gratuito para ela."
+          }
+        }
+      }
     },
     "Share this ID with support if you need help with your account." : {
       "comment" : "Generated from registry settings.copy.sync_account_status.accountIdFooter.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -43946,11 +44422,27 @@
     },
     "Share with 10 people" : {
       "comment" : "Generated from registry plans.benefits.pro.people.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar com 10 pessoas"
+          }
+        }
+      }
     },
     "Share with one person" : {
       "comment" : "Generated from registry plans.benefits.plus.people.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar com uma pessoa"
+          }
+        }
+      }
     },
     "Share…" : {
       "comment" : "Generated from registry actions.actions.task.share.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -44122,7 +44614,15 @@
     },
     "Sharing starts with a free account" : {
       "comment" : "Generated from registry plans.noAccount.upsells.local_share.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O compartilhamento começa com uma conta gratuita"
+          }
+        }
+      }
     },
     "Sharp" : {
       "localizations" : {
@@ -46746,7 +47246,15 @@
     },
     "Start on one device without an account. A free account syncs two devices, connects every agent and keeps a backup. You and your agents see the last 30 days of finished work. Plus covers all your devices, a year of memory, synced files and sharing with one person." : {
       "comment" : "Generated from registry plans.subhead. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comece em um dispositivo sem conta. Uma conta gratuita sincroniza dois dispositivos, conecta todos os agentes e mantém backup. Você e seus agentes veem os últimos 30 dias de trabalho concluído. O Plus cobre todos os dispositivos, um ano de memória, arquivos sincronizados e compartilhamento com uma pessoa."
+          }
+        }
+      }
     },
     "Start over" : {
       "comment" : "Generated from registry settings.copy.import_sources.startOver.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -49684,11 +50192,27 @@
     },
     "The full task app on this device. It works offline, and your tasks never leave the device." : {
       "comment" : "Generated from registry plans.noAccount.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O app completo de tarefas neste dispositivo. Funciona offline e suas tarefas nunca saem dele."
+          }
+        }
+      }
     },
     "The full task app on two devices, with backup and every agent. You and your agents see the last 30 days of finished work." : {
       "comment" : "Generated from registry plans.cards.free.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O app completo de tarefas em dois dispositivos, com backup e todos os agentes. Você e seus agentes veem os últimos 30 dias de trabalho concluído."
+          }
+        }
+      }
     },
     "The full task app on two devices, with backup, every agent and 30 days of memory." : {
       "comment" : "Generated from registry plans.cards.free.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -50526,7 +51050,15 @@
     },
     "This copy of Septena does not sell plans. Buy Plus or Pro in the App Store version on any device. It turns on here when you sign in to the same account." : {
       "comment" : "Generated from registry plans.paywall.buyElsewhere. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta cópia do Septena não vende planos. Compre o Plus ou o Pro na versão da App Store em qualquer dispositivo. Ele é ativado aqui ao entrar com a mesma conta."
+          }
+        }
+      }
     },
     "This deletes the following from the Septena server:" : {
       "comment" : "Generated from registry settings.copy.delete_account.intro.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -51161,7 +51693,15 @@
     },
     "To move to Pro, change your plan in the store where you bought Plus." : {
       "comment" : "Generated from registry plans.paywall.upgradeElsewhere. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para mudar para o Pro, altere seu plano na loja onde você comprou o Plus."
+          }
+        }
+      }
     },
     "To show the button again, open Settings, then Beta." : {
       "comment" : "Generated from registry surfaces.support.copy.betaButtonHidden.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -52055,7 +52595,15 @@
     },
     "Try Pro free for 14 days" : {
       "comment" : "Generated from registry plans.paywall.startTrial. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Testar o Pro grátis por 14 dias"
+          }
+        }
+      }
     },
     "Try Septena on a second device" : {
       "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.2.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -52149,7 +52697,15 @@
     },
     "Two months free. You save €28 against paying monthly." : {
       "comment" : "Generated from registry plans.proPrices.pro_annual.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dois meses grátis. Você economiza €28 em relação ao plano mensal."
+          }
+        }
+      }
     },
     "Type “%@” to confirm" : {
       "comment" : "Generated from registry surfaces.webMessages.typeToConfirm.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -54949,11 +55505,27 @@
     },
     "With %@" : {
       "comment" : "Generated from registry plans.paywall.youGet. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com %@"
+          }
+        }
+      }
     },
     "Without an account" : {
       "comment" : "Generated from registry plans.noAccount.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem conta"
+          }
+        }
+      }
     },
     "Work" : {
       "comment" : "Generated from registry settings.copy.ai_explainer.workTitle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -55401,15 +55973,39 @@
     },
     "You already share with one person" : {
       "comment" : "Generated from registry plans.upsells.share_people.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você já compartilha com uma pessoa"
+          }
+        }
+      }
     },
     "You and your agents see a year of finished tasks, changes and conversations." : {
       "comment" : "Generated from registry plans.benefits.plus.memory.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você e seus agentes veem um ano de tarefas concluídas, alterações e conversas."
+          }
+        }
+      }
     },
     "You and your agents see every finished task and conversation since you started." : {
       "comment" : "Generated from registry plans.benefits.pro.memory.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você e seus agentes veem todas as tarefas concluídas e conversas desde o início."
+          }
+        }
+      }
     },
     "You and your agents see every finished task, change and conversation since you started." : {
       "comment" : "Generated from registry plans.benefits.pro.memory.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -55685,7 +56281,15 @@
     },
     "You do not need a card. After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are." : {
       "comment" : "Generated from registry plans.trial.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não precisa de cartão. Após 14 dias você escolhe Plus ou Pro, ou a conta passa a ser gratuita. Suas tarefas continuam onde estão."
+          }
+        }
+      }
     },
     "You finished %@ and let go of %@." : {
       "comment" : "Generated from registry surfaces.weeklyReflection.notes.lighter_list.text. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -56132,7 +56736,15 @@
     },
     "Your 14 days of Pro have ended" : {
       "comment" : "Generated from registry plans.upsells.trial_end.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus 14 dias de Pro terminaram"
+          }
+        }
+      }
     },
     "Your account becomes a free account. Every device keeps its tasks, and the server keeps your synced copy for 12 months." : {
       "comment" : "Generated from registry plans.promises.cancel.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -56262,7 +56874,15 @@
     },
     "Your account is now a free account. Two devices keep syncing. Your tasks on every device stay where they are." : {
       "comment" : "Generated from registry plans.upsells.trial_end.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua conta agora é gratuita. Dois dispositivos continuam sincronizando. Suas tarefas em todos os dispositivos permanecem onde estão."
+          }
+        }
+      }
     },
     "Your agent asks" : {
       "comment" : "Generated from registry surfaces.taskPage.blocks.taskPage.conversation.askKicker. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -56902,11 +57522,27 @@
     },
     "Your list on all your devices, updated as you type." : {
       "comment" : "Generated from registry plans.benefits.plus.devices.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua lista em todos os dispositivos, atualizada enquanto você digita."
+          }
+        }
+      }
     },
     "Your list on another device" : {
       "comment" : "Generated from registry plans.noAccount.upsells.local_device.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua lista em outro dispositivo"
+          }
+        }
+      }
     },
     "Your list on every device, updated live." : {
       "comment" : "Generated from registry plans.cards.plus.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -57166,7 +57802,15 @@
     },
     "Your plan includes" : {
       "comment" : "Generated from registry plans.paywall.yourPlanIncludes. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu plano inclui"
+          }
+        }
+      }
     },
     "Your Profile" : {
       "comment" : "Generated from registry settings.copy.account_profile_card.yourProfile.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
