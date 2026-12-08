@@ -1,4 +1,4 @@
-import { ApiError, SeptenaApiClient } from "../api/client";
+import { ApiError, SeptenaApiClient } from "../api/client.ts";
 import {
   applyDateAction,
   callCore,
@@ -18,26 +18,26 @@ import {
   shiftReminderOnReschedule,
   shouldFade,
   taskRefId,
-} from "../core";
-import { evaluateConversation, groupTurnsByTask } from "../conversation";
-import { resolveDo } from "../doing";
-import { fadeInput, fadeSettings, isProposal, type FadeClock } from "../fade";
-import { nextStructurePosition } from "../listOrder";
-import { clearWaitingFields, isAssignedToOther, projectShareOf, setWaitingFields, sharedWaitingTarget, waitingName } from "../waiting";
+} from "../core/index.ts";
+import { evaluateConversation, groupTurnsByTask } from "../conversation.ts";
+import { resolveDo } from "../doing.ts";
+import { fadeInput, fadeSettings, isProposal, type FadeClock } from "../fade.ts";
+import { nextStructurePosition } from "../listOrder.ts";
+import { clearWaitingFields, isAssignedToOther, projectShareOf, setWaitingFields, sharedWaitingTarget, waitingName } from "../waiting.ts";
 import {
   needsFixedRepeatPrompt,
   planFixedSeriesRebase,
   type RescheduleMode,
-} from "../fixedRepeat";
+} from "../fixedRepeat.ts";
 import {
   AccountSwitchReplaceFailedError,
   AccountSwitchRequiredError,
   decideAccountSwitch,
   type AccountSwitchSummary,
-} from "./accountSwitch";
-import { clearStarterMark, readStarterMark, starterToDrop } from "./starterOnSignIn";
-import { LocalStore, pendingFieldsFor, turnSyntheticId, type LocalMutation } from "../store/db";
-import type { ParsedBackupPreview } from "../export";
+} from "./accountSwitch.ts";
+import { clearStarterMark, readStarterMark, starterToDrop } from "./starterOnSignIn.ts";
+import { LocalStore, pendingFieldsFor, turnSyntheticId, type LocalMutation } from "../store/db.ts";
+import type { ParsedBackupPreview } from "../export.ts";
 import type {
   AreaRow,
   AttachmentRow,
@@ -59,7 +59,7 @@ import type {
   TurnRow,
   AgentAnswer,
   WireTurn,
-} from "../types";
+} from "../types.ts";
 
 // Full WB2 sync engine & mutator boundary (docs/WEB_CLIENT_SPEC.md §6, SEPTENA_BACKEND.md §6).
 // - Mutators are the single write path: optimistic local IndexedDB write + queued outbox op.

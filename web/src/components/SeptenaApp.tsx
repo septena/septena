@@ -6711,6 +6711,8 @@ export function SeptenaApp() {
                   lang={lang}
                   onOpenMenu={(e) => {
                     const state = doing;
+                    // Read the anchor now: React clears currentTarget once this handler returns.
+                    const laterAnchor = anchorOf(e.currentTarget);
                     const item = (id: "do.done" | "do.stop" | "do.later" | "do.here" | "do.confirm", onSelect: () => void): ContextMenuEntry => ({
                       kind: "item",
                       label: registryText(ACTIONS_CATALOG.actions[id].title, lang),
@@ -6728,7 +6730,7 @@ export function SeptenaApp() {
                             done,
                             stop,
                             item("do.later", () =>
-                              setDatePicker({ attribute: "when", taskIds: [state.taskId], anchor: anchorOf(e.currentTarget), doSessionId: state.sessionId }),
+                              setDatePicker({ attribute: "when", taskIds: [state.taskId], anchor: laterAnchor, doSessionId: state.sessionId }),
                             ),
                             { kind: "divider" },
                             item("do.here", () => setFullDoSession(state.sessionId)),
