@@ -4,6 +4,7 @@ date: 2026-12-06
 kind: new
 platforms: [android]
 refs: [septena#1114]
+version: 0.9.2
 feature: widgets.controls
 ---
 
