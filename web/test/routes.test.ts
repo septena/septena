@@ -51,6 +51,7 @@ describe("web URL routing", () => {
       settingsOpen: false,
       settingsTab: undefined,
       expandFaded: false,
+      joinInviteToken: null,
       systemPreview: false,
       canonicalize: true,
     });
@@ -212,5 +213,20 @@ describe("web URL routing", () => {
     assert.equal(isPlainLeftClick({ button: 0, metaKey: true, ctrlKey: false, shiftKey: false, altKey: false }), false);
     assert.equal(isPlainLeftClick({ button: 0, metaKey: false, ctrlKey: true, shiftKey: false, altKey: false }), false);
     assert.equal(isPlainLeftClick({ button: 1, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false }), false);
+  });
+
+  it("parses valid /join/<token> invite routes and rejects malformed tokens", () => {
+    const token = `sp_${"a".repeat(32)}.${"b".repeat(32)}`;
+    const valid = parseWebRoute(`/join/${token}`);
+    assert.equal(valid.joinInviteToken, token);
+    assert.equal(valid.canonicalize, false);
+
+    const upper = parseWebRoute(`/Join/${token}/`);
+    assert.equal(upper.joinInviteToken, token);
+    assert.equal(upper.canonicalize, true);
+
+    const invalid = parseWebRoute("/join/not-a-valid-token");
+    assert.equal(invalid.joinInviteToken, null);
+    assert.equal(invalid.canonicalize, true);
   });
 });

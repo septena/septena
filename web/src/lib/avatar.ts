@@ -1,4 +1,4 @@
-import { DESIGN_TOKENS, SURFACES_CATALOG, registryText } from "./generated/registries";
+import { DESIGN_TOKENS, SURFACES_CATALOG, registryText } from "./generated/registries.ts";
 import type { Avatar } from "./types";
 import type { AvatarPatch, SeptenaApiClient } from "./api/client";
 
@@ -143,11 +143,13 @@ function isNetworkError(err: unknown): boolean {
 }
 
 export class AccountAvatarStore {
+  private readonly api: SeptenaApiClient;
   private state: AccountAvatarState = { avatar: null, pendingPhotoUrl: null, photoProblem: null };
   private listeners = new Set<() => void>();
   private flushing: Promise<void> | null = null;
 
-  constructor(private readonly api: SeptenaApiClient) {
+  constructor(api: SeptenaApiClient) {
+    this.api = api;
     if (typeof window === "undefined") return;
     const cached = readJson<{ userId: string | null; avatar: unknown }>(CACHE_KEY);
     const pending = readJson<PendingEdit>(PENDING_KEY);

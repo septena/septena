@@ -6,6 +6,7 @@
 // task page, and settings tab gets a clean, bookmarkable URL without server
 // rendering task data (docs/WEB_CLIENT_SPEC.md §2).
 
+import { parseShareInviteToken } from "./sharing.ts";
 import type { ActiveDestination, SmartDestination } from "./types";
 
 export type LogbookTab = "completed" | "deleted";
@@ -31,6 +32,8 @@ export interface ParsedWebRoute {
   settingsTab: SettingsTabId | undefined;
   /** True when `/faded` was visited so Review opens with Faded expanded. */
   expandFaded: boolean;
+  /** Token from `/join/<token>` when opening a shared project invite link. */
+  joinInviteToken: string | null;
   /** True when `/system` (or `/preview`) is open for UI/plan inspection. */
   systemPreview: boolean;
   /** True when the URL was `/` or an alias/unknown path and should be canonicalized via replaceState. */
@@ -174,6 +177,7 @@ export function parseWebRoute(pathname: string, search = ""): ParsedWebRoute {
     settingsOpen: false,
     settingsTab: undefined,
     expandFaded: false,
+    joinInviteToken: null,
     systemPreview: false,
     canonicalize: false,
   };
@@ -313,6 +317,16 @@ export function parseWebRoute(pathname: string, search = ""): ParsedWebRoute {
         tagFilterId: null,
         taskPageId: id,
         canonicalize: segments[0] !== "task" || segments.length > 2 || hasTrailingSlash,
+      };
+    }
+    case "join": {
+      const rawToken = segments[1] ? safeDecode(segments[1]) : "";
+      const token = parseShareInviteToken(rawToken);
+      if (!token) return { ...base, canonicalize: true };
+      return {
+        ...base,
+        joinInviteToken: token,
+        canonicalize: segments[0] !== "join" || segments.length > 2 || hasTrailingSlash,
       };
     }
     case "settings": {
