@@ -157,10 +157,11 @@ synced.
 | Exits | Done, Stop for now, Later |
 
 **The new design (mz, 2026-12-08, #604).** Web has it first (D8). mz decided
-on 2026-12-08 that it ships on every platform now (#604). Windows and Linux
-have it (`desktop/DesktopDoScreen.kt`, the same reads as web `lib/doing.ts` in
-`DesktopDoScreenRules`). The parts, top to
-bottom:
+on 2026-12-08 that it ships on every platform now (#604). Android has it
+(2026-12-09): the Do screen shows no task page block, as on web. Windows and
+Linux have it (`desktop/DesktopDoScreen.kt`, the same reads as web
+`lib/doing.ts` in `DesktopDoScreenRules`). Apple follows on #604. The parts,
+top to bottom:
 
 | Part | Content |
 |---|---|
