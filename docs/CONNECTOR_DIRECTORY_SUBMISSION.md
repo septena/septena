@@ -224,7 +224,7 @@ Status as of 2026-12-08. The listing home for the open MCP directories is the pu
 | Grok marketplace | Form at `https://grok.com/marketplace/submit-a-plugin`. Lists to Grok Bot and Cursor. | blocked 2026-12-08 at a Cloudflare human check; mz submits the filled form |
 | Gemini CLI extension gallery | Crawls `septena/mcp` (topic `gemini-cli-extension`, `gemini-extension.json` at the root). | indexed by crawl (repo topic set 2026-12-08) |
 | Smithery | Indexes `septena/mcp`. | closed: Smithery stopped submissions on 2026-10-31 |
-| Glama | Indexes `septena/mcp`. | live 2026-12-08 ([listing](https://glama.ai/mcp/connectors/app.septena.api/septena)); unclaimed |
+| Glama | Indexes `septena/mcp`. | live 2026-12-08 ([listing](https://glama.ai/mcp/connectors/app.septena.api/septena)); claim served at api.septena.app/.well-known/glama.json (secret `GLAMA_CLAIM`) |
 | PulseMCP | Indexes `septena/mcp` and the official registry. | paused since 2026-09-03; imports from the official registry when it reopens |
 | mcp.so | Indexes `septena/mcp`. | in review ([issue](https://github.com/chatmcp/mcpso/issues/9216)) |
 | Docker MCP catalog | Pull request on `docker/mcp-registry` for the remote server. | in review ([PR](https://github.com/docker/mcp-registry/pull/8457)) |
