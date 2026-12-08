@@ -220,6 +220,9 @@ import { ReviewRow } from "./ReviewRow";
 import { trackedLink } from "@/lib/tracked";
 import { reviewAge, reviewContext, reviewMeta } from "@/lib/reviewRow";
 import { MovePickerDialog } from "./MovePickerDialog";
+import { JoinShareModal } from "./JoinShareModal";
+import { ShareProjectModal } from "./ShareProjectModal";
+import { findProjectByShareId } from "@/lib/sharing";
 import { MemberAvatar, useAccountAvatar } from "./Avatar";
 import {
   TaskRowItem,
@@ -678,6 +681,11 @@ export function SeptenaApp() {
   const [waitingTaskId, setWaitingTaskId] = useState<string | null>(null);
   /** Project ▸ Move… (`project.move`): the project whose area picker is open. */
   const [movingProjectId, setMovingProjectId] = useState<string | null>(null);
+  /** Project ▸ Share Project… (`project.share`): the project whose share sheet is open. */
+  const [shareProjectId, setShareProjectId] = useState<string | null>(null);
+  /** Join a Shared Project… (`sidebar.joinShared` or `/join/<token>`). */
+  const [joinShareOpen, setJoinShareOpen] = useState(false);
+  const [pendingJoinToken, setPendingJoinToken] = useState<string | null>(null);
   /** The welcome after sign-in or a local start (ADR 0087): its screens, the one on show, and how it
    * ends (an account stamps `onboardedAt` and seeds the starter project; local mode did both already).
    * Null: closed. */
@@ -810,6 +818,10 @@ export function SeptenaApp() {
       if (parsed.taskPageId && !parsed.destination) {
         deepLinkTaskIdRef.current = parsed.taskPageId;
       }
+      if (parsed.joinInviteToken) {
+        setPendingJoinToken(parsed.joinInviteToken);
+        setJoinShareOpen(true);
+      }
     },
     [handleChangePref],
   );
@@ -837,6 +849,7 @@ export function SeptenaApp() {
     if (typeof window === "undefined" || !routeReady) return;
     if (!systemPreview && !appOpen) return;
     if (hasPendingAuthOrShareParams(window.location.search)) return;
+    if (joinShareOpen && pendingJoinToken) return;
     const nextUrl = buildWebUrl({
       destination,
       logbookTab,
@@ -866,7 +879,7 @@ export function SeptenaApp() {
     } else {
       window.history.pushState({}, "", nextUrl);
     }
-  }, [bootPhase, destination, logbookTab, routeReady, settingsOpen, settingsTab, systemPreview, tagFilterId, taskPageId]);
+  }, [bootPhase, destination, joinShareOpen, logbookTab, pendingJoinToken, routeReady, settingsOpen, settingsTab, systemPreview, tagFilterId, taskPageId]);
 
   // Register offline shell Service Worker.
   useEffect(() => {
@@ -3700,6 +3713,7 @@ export function SeptenaApp() {
     return () => clearTimeout(timer);
   }, [remoteMoments]);
   const movingProject = movingProjectId ? (projectById.get(movingProjectId) ?? null) : null;
+  const shareProject = shareProjectId ? (projectById.get(shareProjectId) ?? null) : null;
   const waitingTask = waitingTaskId
     ? (syncState.snapshot.tasks.find((t) => t.id === waitingTaskId && t.status === "open" && !t.deletedAt) ?? null)
     : null;
@@ -4007,6 +4021,7 @@ export function SeptenaApp() {
         setDestination({ kind: "smart", id: "today" });
       }
     };
+    const isShared = Boolean(projectShareOf(proj));
     const handlers: Partial<Record<keyof typeof ACTIONS_CATALOG.actions, () => void>> = {
       "project.rename": () => {
         const next = window.prompt(registryText("Rename Project", lang), proj.title)?.trim();
@@ -4019,16 +4034,19 @@ export function SeptenaApp() {
       "project.useAsChecklist": isChecklistProject(proj)
         ? undefined
         : () => void engine.updateProject(proj, { checklistMode: "plain" }),
+      "project.share": () => setShareProjectId(proj.id),
       "project.markDone": () => finishProject("done"),
       "project.cancel": () => finishProject("cancelled"),
-      "project.delete": () => {
-        if (window.confirm(registryText("Delete “{name}”?", lang, { name: proj.title }))) {
-          void engine.deleteProject(proj);
-          if (destination.kind === "project" && destination.id === proj.id) {
-            setDestination({ kind: "smart", id: "today" });
-          }
-        }
-      },
+      "project.delete": isShared
+        ? undefined
+        : () => {
+            if (window.confirm(registryText("Delete “{name}”?", lang, { name: proj.title }))) {
+              void engine.deleteProject(proj);
+              if (destination.kind === "project" && destination.id === proj.id) {
+                setDestination({ kind: "smart", id: "today" });
+              }
+            }
+          },
     };
     setContextMenu({ x: e.clientX, y: e.clientY, items: registryMenuItems("sidebar.project", handlers) });
   };
@@ -5069,10 +5087,23 @@ export function SeptenaApp() {
         },
         { keywords: ["add", "create", "area"] },
       ),
+      makeCmd(
+        "sidebar.joinShared",
+        () => {
+          setPendingJoinToken(null);
+          setJoinShareOpen(true);
+        },
+        { keywords: ["share", "join", "invite", "collaborate"] },
+      ),
     );
 
     if (destination.kind === "project") {
       items.push(
+        makeCmd(
+          "project.share",
+          () => setShareProjectId(destination.id),
+          { keywords: ["share", "invite", "members", "collaborate"] },
+        ),
         makeCmd(
           "section.new",
           () => {
@@ -5286,7 +5317,56 @@ export function SeptenaApp() {
           onSignedIn={handleSignedIn}
           onStartLocal={syncState.snapshot.userId ? undefined : () => void handleStartLocal()}
         />
-        {settingsModal}
+        <ShareProjectModal
+        open={shareProject !== null}
+        project={shareProject}
+        api={api}
+        engine={engine}
+        bootPhase={bootPhase}
+        welcomeName={
+          typeof syncState.snapshot.settings.welcomeName === "string"
+            ? syncState.snapshot.settings.welcomeName.trim()
+            : ""
+        }
+        language={lang}
+        isDark={isDark}
+        onClose={() => setShareProjectId(null)}
+        onOpenPlanSheet={(id) => setUpsellSheet(id)}
+        onOpenAccount={(card) => setLocalSignIn(card)}
+        onLeftProject={(leftId) => {
+          if (destination.kind === "project" && destination.id === leftId) {
+            setDestination({ kind: "smart", id: "today" });
+          }
+        }}
+      />
+
+      <JoinShareModal
+        open={joinShareOpen}
+        initialToken={pendingJoinToken}
+        api={api}
+        engine={engine}
+        bootPhase={bootPhase}
+        welcomeName={
+          typeof syncState.snapshot.settings.welcomeName === "string"
+            ? syncState.snapshot.settings.welcomeName.trim()
+            : ""
+        }
+        language={lang}
+        onClose={() => {
+          setJoinShareOpen(false);
+          setPendingJoinToken(null);
+        }}
+        onJoined={(result) => {
+          setPendingJoinToken(null);
+          const joinedProject = findProjectByShareId(engine.getState().snapshot.projects, result.shareId);
+          if (joinedProject) {
+            navigateTo({ kind: "project", id: joinedProject.id });
+          }
+        }}
+        onOpenAccount={(card) => setLocalSignIn(card)}
+      />
+
+      {settingsModal}
       </>
     );
   }
@@ -5966,6 +6046,18 @@ export function SeptenaApp() {
                 <FolderPlus className="h-3 w-3" />
                 {registryText("Area", lang)}
               </button>
+              <button
+                type="button"
+                title={registryText(ACTIONS_CATALOG.actions["sidebar.joinShared"].title, lang)}
+                aria-label={registryText(ACTIONS_CATALOG.actions["sidebar.joinShared"].title, lang)}
+                onClick={() => {
+                  setPendingJoinToken(null);
+                  setJoinShareOpen(true);
+                }}
+                className="ml-auto inline-flex items-center rounded p-1 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              >
+                <RegistryIcon token={ACTIONS_CATALOG.actions["sidebar.joinShared"].icon} className="h-3.5 w-3.5" />
+              </button>
             </div>
           )}
         </div>
@@ -6253,7 +6345,34 @@ export function SeptenaApp() {
               <h1 className="truncate text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
                 {pageMeta.title}
               </h1>
-              {destination.kind === "project" && renderSharedMark(projectById.get(destination.id), "h-4 w-4")}
+              {destination.kind === "project" && (() => {
+                const proj = projectById.get(destination.id);
+                const share = projectShareOf(proj);
+                if (!proj || !share) return null;
+                const shown = share.members.slice(0, 3);
+                const extra = share.members.length - shown.length;
+                const label = shareMembersLabel(share, lang);
+                return (
+                  <button
+                    type="button"
+                    title={label}
+                    aria-label={label}
+                    onClick={() => setShareProjectId(proj.id)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pl-0.5 pr-1.5 transition-colors hover:bg-[var(--bg-hover)]"
+                  >
+                    <span className="inline-flex items-center -space-x-1.5">
+                      {shown.map((member) => (
+                        <MemberAvatar key={member.id} api={api} share={share} member={member} isDark={isDark} size={22} />
+                      ))}
+                    </span>
+                    {extra > 0 && (
+                      <span className="font-mono-tabular text-[11px] font-medium text-[var(--text-secondary)]">
+                        {`+${extra}`}
+                      </span>
+                    )}
+                  </button>
+                );
+              })()}
             </div>
             {currentListSort !== "manual" && (
               <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{sortedByLine(currentListSort, lang)}</p>
@@ -6400,16 +6519,26 @@ export function SeptenaApp() {
             )}
 
             {destination.kind === "project" && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCreatingKind("heading");
-                  setNewContainerTitle("");
-                }}
-                className="rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              >
-                + Section
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShareProjectId(destination.id)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  <RegistryIcon token={ACTIONS_CATALOG.actions["project.share"].icon} className="h-3.5 w-3.5" />
+                  {registryText(ACTIONS_CATALOG.actions["project.share"].title, lang)}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCreatingKind("heading");
+                    setNewContainerTitle("");
+                  }}
+                  className="rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  + Section
+                </button>
+              </>
             )}
 
             {destination.kind === "smart" && destination.id === "review" && (
@@ -7796,6 +7925,55 @@ export function SeptenaApp() {
           </button>
         </div>
       )}
+
+      <ShareProjectModal
+        open={shareProject !== null}
+        project={shareProject}
+        api={api}
+        engine={engine}
+        bootPhase={bootPhase}
+        welcomeName={
+          typeof syncState.snapshot.settings.welcomeName === "string"
+            ? syncState.snapshot.settings.welcomeName.trim()
+            : ""
+        }
+        language={lang}
+        isDark={isDark}
+        onClose={() => setShareProjectId(null)}
+        onOpenPlanSheet={(id) => setUpsellSheet(id)}
+        onOpenAccount={(card) => setLocalSignIn(card)}
+        onLeftProject={(leftId) => {
+          if (destination.kind === "project" && destination.id === leftId) {
+            setDestination({ kind: "smart", id: "today" });
+          }
+        }}
+      />
+
+      <JoinShareModal
+        open={joinShareOpen}
+        initialToken={pendingJoinToken}
+        api={api}
+        engine={engine}
+        bootPhase={bootPhase}
+        welcomeName={
+          typeof syncState.snapshot.settings.welcomeName === "string"
+            ? syncState.snapshot.settings.welcomeName.trim()
+            : ""
+        }
+        language={lang}
+        onClose={() => {
+          setJoinShareOpen(false);
+          setPendingJoinToken(null);
+        }}
+        onJoined={(result) => {
+          setPendingJoinToken(null);
+          const joinedProject = findProjectByShareId(engine.getState().snapshot.projects, result.shareId);
+          if (joinedProject) {
+            navigateTo({ kind: "project", id: joinedProject.id });
+          }
+        }}
+        onOpenAccount={(card) => setLocalSignIn(card)}
+      />
 
       {settingsModal}
     </div>

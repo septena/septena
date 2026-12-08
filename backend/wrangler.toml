@@ -255,6 +255,8 @@ bucket_name = "septena-backups"
 # OPENAI_APPS_CHALLENGE — optional. The token platform.openai.com/apps-manage
 #                   gives for domain verification, served at
 #                   /.well-known/openai-apps-challenge.
+# GLAMA_CLAIM — optional. The glama_claim_… token from the Glama listing's
+#                   "claim ownership" dialog, served at /.well-known/glama.json.
 # OIDC sign-in providers (ADR 0047, #637, #638) — each stays off until set:
 # GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_ANDROID_CLIENT_ID, GOOGLE_IOS_CLIENT_ID
 # MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET
