@@ -56,7 +56,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | When and Deadline as separate dates | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
 | Repeat from schedule or after completion, pause | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
 | Notes | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Attachments | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Attachments | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Do: one task now, on every screen | ✓ | ✓ | ✓ | ○ | ✓ | ✓ | ✓ | ○ | septena#522, septena#518, septena#1385, septena#136, septena#773 |
 | References: the email, link, issue or task that a task is about | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Per-task change history | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
@@ -87,7 +87,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Share a project with other people (invite link, members, assign) | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1383, septena#136, septena#773 |
+| Share a project with other people (invite link, members, assign) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#1383, septena#136, septena#773 |
 | Invite links open the app (universal links, Android app links) | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | – | septena#560, septena#136, septena#773 |
 
 ## Editing

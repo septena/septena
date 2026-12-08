@@ -733,8 +733,10 @@ internal fun DesktopPlaceContextMenu(
     onDismissRequest: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    isShared: Boolean = false,
     onNewProjectInArea: (() -> Unit)? = null,
     onMoveProject: (() -> Unit)? = null,
+    onShareProject: (() -> Unit)? = null,
     onUseAsChecklist: (() -> Unit)? = null,
     onMarkProjectDone: (() -> Unit)? = null,
     onCancelProject: (() -> Unit)? = null,
@@ -771,6 +773,12 @@ internal fun DesktopPlaceContextMenu(
                         onClick = { onDismissRequest(); onMoveProject() },
                     )
                 }
+                if (onShareProject != null) {
+                    DropdownMenuItem(
+                        text = { Text(action(RegistryActionIds.PROJECT_SHARE)) },
+                        onClick = { onDismissRequest(); onShareProject() },
+                    )
+                }
                 if (!isChecklist && onUseAsChecklist != null) {
                     DropdownMenuItem(
                         text = { Text(action(RegistryActionIds.PROJECT_USE_AS_CHECKLIST)) },
@@ -792,11 +800,13 @@ internal fun DesktopPlaceContextMenu(
                         onClick = { onDismissRequest(); onCancelProject() },
                     )
                 }
-                HorizontalDivider()
-                DropdownMenuItem(
-                    text = { Text(action(RegistryActionIds.PROJECT_DELETE), color = MaterialTheme.colorScheme.error) },
-                    onClick = { onDismissRequest(); onDelete() },
-                )
+                if (!isShared) {
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text(action(RegistryActionIds.PROJECT_DELETE), color = MaterialTheme.colorScheme.error) },
+                        onClick = { onDismissRequest(); onDelete() },
+                    )
+                }
             }
             is DesktopLocation.Section -> {
                 DropdownMenuItem(

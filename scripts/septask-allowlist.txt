@@ -18,6 +18,8 @@ Septena/App/Info.plist # CFBundleURLSchemes
 Septena/App/Info-Mac.plist # CFBundleURLSchemes
 Septena/App/Info-MacStore.plist # CFBundleURLSchemes
 project.yml # CFBundleURLSchemes, external studio product names
+desktop/src/main/kotlin/app/septena/desktop/DesktopProjectSharing.kt # reads pasted septask://join invite links from old installs
+desktop/src/test/kotlin/app/septena/desktop/DesktopPlansAndSharingTest.kt # tests old septask://join invite links
 desktop/src/main/kotlin/app/septena/desktop/DesktopAccountServices.kt # names devices of old septask-* clients
 desktop/src/main/kotlin/app/septena/desktop/DesktopTaskHistory.kt # reads app:septask-* actors in old history
 web/src/lib/sharing.ts # reads pasted septask://join invite links from old installs

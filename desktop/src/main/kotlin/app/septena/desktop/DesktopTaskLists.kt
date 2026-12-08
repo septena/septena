@@ -6,6 +6,7 @@ import app.septena.core.JsonValue
 import app.septena.core.LeaveRow
 import app.septena.core.ListBands
 import app.septena.core.ListSortPreferences
+import app.septena.core.ProjectShare
 import app.septena.core.RegistryCatalog
 import app.septena.core.ReviewGroupIds
 import app.septena.core.SyncRecord
@@ -59,6 +60,7 @@ internal data class DesktopTaskLists(
     val areaRecords: List<SyncRecord> = emptyList(),
     val projectRecords: List<SyncRecord> = emptyList(),
     val snapshotsById: Map<String, TaskSnapshot> = emptyMap(),
+    val projectShares: Map<String, ProjectShare> = emptyMap(),
 ) {
     val hasReviewItems: Boolean get() = rows(RegistryDestinationIds.REVIEW).isNotEmpty()
 
@@ -164,7 +166,7 @@ internal fun desktopTaskLists(
         // row-mark: taskRow.box.open, taskRow.box.proposal, taskRow.box.today, taskRow.box.faded, taskRow.box.unread
         val conversation = conversations[task.id]
         val convoState = convoStates[task.id]
-        fun rowFor(showTodayIndicator: Boolean) = buildTaskListItem(
+        fun rowFor(showTodayIndicator: Boolean, showsOwnAssignee: Boolean = false) = buildTaskListItem(
             record = record,
             snapshot = task,
             membership = membership,
@@ -173,6 +175,7 @@ internal fun desktopTaskLists(
             today = today,
             now = now,
             showTodayIndicator = showTodayIndicator,
+            showsOwnAssignee = showsOwnAssignee,
             languageTag = languageTag,
         ).withFade(task, conversation, now, today, showAging)
             .withUnreadContext(conversation, now)
@@ -186,7 +189,10 @@ internal fun desktopTaskLists(
         val location = section?.takeIf { it in headings }
             ?: projectId?.let(DesktopLocation::Project)
             ?: task.area?.let(DesktopLocation::Area)
-        if (location != null) placeTasks.getOrPut(location) { mutableListOf() } += row
+        if (location != null) {
+            val placeRow = if (projectId != null) rowFor(showTodayIndicator = true, showsOwnAssignee = true) else row
+            placeTasks.getOrPut(location) { mutableListOf() } += placeRow
+        }
 
         for ((destination, rows) in lists) {
             when (destination) {
@@ -341,6 +347,7 @@ internal fun desktopTaskLists(
         areaRecords = areaRecords,
         projectRecords = projectRecords,
         snapshotsById = snapshotsById,
+        projectShares = effectiveCatalog.shares,
     )
 }
 

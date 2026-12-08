@@ -441,6 +441,7 @@ class DesktopTaskAttributesTest {
                 TaskPageBlockKinds.NOTES,
                 TaskPageBlockKinds.ATTRIBUTES,
                 TaskPageBlockKinds.CHECKLIST,
+                TaskPageBlockKinds.ATTACHMENTS,
                 TaskPageBlockKinds.REFERENCES,
                 TaskPageBlockKinds.CONVERSATION,
                 TaskPageBlockKinds.PROVENANCE,

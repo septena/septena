@@ -602,8 +602,8 @@
       "macos": "ships",
       "web": "ships",
       "android": "ships",
-      "windows": "planned",
-      "linux": "planned",
+      "windows": "ships",
+      "linux": "ships",
       "watchos": "not_applicable",
       "refs": [
         "septena#136",
@@ -865,8 +865,8 @@
       "macos": "ships",
       "web": "ships",
       "android": "ships",
-      "windows": "planned",
-      "linux": "planned",
+      "windows": "ships",
+      "linux": "ships",
       "watchos": "not_applicable",
       "refs": [
         "septena#1383",

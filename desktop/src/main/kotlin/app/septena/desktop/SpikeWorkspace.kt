@@ -9,6 +9,7 @@ import app.septena.core.DoSessionMutator
 import app.septena.core.JsonValue
 import app.septena.core.ListSortPreferences
 import app.septena.core.NotesBase
+import app.septena.core.ProjectShare
 import app.septena.core.QuickFindSearch
 import app.septena.core.RecurrenceRule
 import app.septena.core.RegistryCatalog
@@ -52,6 +53,7 @@ import app.septena.store.db.SeptenaDatabase
 import app.septena.sharedcore.RescheduleMode
 import app.septena.desktop.platform.ClientIdentity
 import app.septena.desktop.platform.DesktopHost
+import app.septena.transport.SeptenaTaskBackendClient
 import java.util.Locale
 import java.io.IOException
 import java.nio.file.Files
@@ -70,6 +72,8 @@ internal open class DesktopTaskWorkspace(
     private val activeTasks: suspend () -> List<SyncRecord>,
     private val clock: DayClock,
     identity: ClientIdentity,
+    attachmentRoot: Path? = null,
+    attachmentBackend: SeptenaTaskBackendClient? = null,
 ) {
     private val ids = UuidTaskIdGenerator()
     private val doSessionMutator = DoSessionMutator(store, clock, ids)
@@ -81,6 +85,12 @@ internal open class DesktopTaskWorkspace(
     private val settingsMutator = SyncedSettingsMutator(store, ids, RegistryPlatformIds.WINDOWS)
     private val undoHistory = TaskUndoHistory()
     private val doController = DesktopDoController(store, doSessionMutator, mutator, clock)
+    private val resolvedAttachmentRoot: Path by lazy {
+        attachmentRoot ?: Files.createTempDirectory("septena-desktop-attachments-")
+    }
+    val attachmentStore: DesktopTaskAttachmentStore by lazy {
+        DesktopTaskAttachmentStore(resolvedAttachmentRoot, store, entityMutator, clock, attachmentBackend)
+    }
     val taskStore: TaskStore get() = store
     val undoState = undoHistory.state
 
@@ -252,6 +262,30 @@ internal open class DesktopTaskWorkspace(
 
     suspend fun removeReference(refId: String): SyncRecord? =
         DesktopTaskReferences.remove(entityMutator, refId)
+
+    suspend fun attachments(taskId: String): List<DesktopAttachmentItem> =
+        attachmentStore.items(taskId)
+
+    suspend fun attachFile(taskId: String, source: Path, contentType: String? = null): SyncRecord =
+        attachmentStore.attachFile(taskId, source, contentType)
+
+    suspend fun removeAttachment(record: SyncRecord): SyncRecord? =
+        attachmentStore.remove(record)
+
+    suspend fun openAttachment(record: SyncRecord): Path =
+        attachmentStore.openableFile(record)
+
+    suspend fun downloadAttachment(record: SyncRecord, destination: Path): Path =
+        attachmentStore.downloadTo(record, destination)
+
+    suspend fun syncAttachments(): Boolean =
+        attachmentStore.afterSync()
+
+    suspend fun projectShare(projectId: String): ProjectShare? =
+        DesktopProjectSharing.projectShare(store, projectId)
+
+    suspend fun assignTask(taskId: String, memberId: String?): TaskRecord? =
+        editTaskOrNull(taskId) { DesktopProjectSharing.assignTask(mutator, taskId, memberId) }
 
     suspend fun resolveDo(): DesktopDoState? =
         if (doController.isAvailable) doController.resolveCurrent() else null
@@ -599,16 +633,28 @@ internal class SpikeWorkspace private constructor(
     transport: FixtureTransport,
     clock: DayClock,
     identity: ClientIdentity,
-) : DesktopTaskWorkspace(sqlStore, { sqlStore.activeTasks() }, clock, identity), AutoCloseable {
+    attachmentRoot: Path,
+) : DesktopTaskWorkspace(sqlStore, { sqlStore.activeTasks() }, clock, identity, attachmentRoot), AutoCloseable {
     constructor(
         path: Path,
         transport: FixtureTransport,
         clock: DayClock = SystemDayClock(),
         identity: ClientIdentity = DesktopHost.current().identity,
-    ) : this(openDatabase(path), transport, clock, identity)
+    ) : this(
+        openDatabase(path),
+        transport,
+        clock,
+        identity,
+        path.toAbsolutePath().parent.resolve("attachments-${path.fileName}"),
+    )
 
-    private constructor(driver: JdbcSqliteDriver, transport: FixtureTransport, clock: DayClock, identity: ClientIdentity) :
-        this(driver, SqlDelightTaskStore(SeptenaDatabase(driver)), transport, clock, identity)
+    private constructor(
+        driver: JdbcSqliteDriver,
+        transport: FixtureTransport,
+        clock: DayClock,
+        identity: ClientIdentity,
+        attachmentRoot: Path,
+    ) : this(driver, SqlDelightTaskStore(SeptenaDatabase(driver)), transport, clock, identity, attachmentRoot)
 
     private val syncEngine = TaskSyncEngine(sqlStore, transport, clock)
 

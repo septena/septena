@@ -37,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,6 +67,7 @@ import androidx.compose.ui.window.rememberWindowState
 import app.septena.core.Leave
 import app.septena.core.LeaveCause
 import app.septena.core.LeaveRow
+import app.septena.core.ProjectShare
 import app.septena.core.RegistryCatalog
 import app.septena.core.TaskLeave
 import app.septena.core.TaskLeaveEntry
@@ -118,7 +120,9 @@ import app.septena.ui.TaskRowMenuAction
 import app.septena.desktop.platform.AuthCallback
 import app.septena.desktop.platform.AuthCallbackInbox
 import app.septena.desktop.platform.DesktopHost
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.map
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.key
@@ -127,6 +131,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.window.ApplicationScope
 import app.septena.transport.SeptenaAccessClient
 import app.septena.transport.SeptenaAuthClient
+import app.septena.transport.SeptenaShareClient
 import app.septena.transport.SeptenaSupportClient
 import app.septena.transport.SeptenaTaskBackendClient
 import app.septena.desktop.account.AccountSession
@@ -150,6 +155,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
+import java.awt.event.WindowEvent
+import java.awt.event.WindowFocusListener
 import java.io.IOException
 import java.nio.file.Files
 import java.time.Instant
@@ -188,6 +195,9 @@ private fun runLive(host: DesktopHost) {
     try {
         application(exitProcessOnExit = false) {
             var preferences by remember { mutableStateOf(prefsStore.load()) }
+            val windowActivated = remember {
+                MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+            }
             val updatePreferences: (DesktopPreferences) -> Unit = { next ->
                 preferences = next
                 scope.launch(Dispatchers.IO) { runCatching { prefsStore.save(next) } }
@@ -196,6 +206,7 @@ private fun runLive(host: DesktopHost) {
                 preferences = preferences,
                 onExit = { exitApplication() },
                 raise = inbox?.callbacks?.map { },
+                onWindowActivated = { windowActivated.tryEmit(Unit) },
             ) { shortcutSignal, isDarkTheme, onBusyChange, onModalChange ->
                 LiveDesktop(
                     host,
@@ -203,6 +214,7 @@ private fun runLive(host: DesktopHost) {
                     session,
                     shell,
                     inbox,
+                    windowActivated,
                     shortcutSignal,
                     isDarkTheme,
                     preferences,
@@ -290,6 +302,7 @@ private fun ApplicationScope.DesktopWindow(
     onExit: () -> Unit,
     /** Each value brings the window to the front: the browser handed the sign-in back. */
     raise: Flow<Unit>? = null,
+    onWindowActivated: (() -> Unit)? = null,
     content: @Composable (
         shortcutSignal: Pair<Int, DesktopShortcut>?,
         isDarkTheme: Boolean,
@@ -321,6 +334,23 @@ private fun ApplicationScope.DesktopWindow(
         },
     ) {
         LaunchedEffect(Unit) { window.minimumSize = Dimension(640, 480) }
+        if (onWindowActivated != null) {
+            DisposableEffect(window, onWindowActivated) {
+                var hadInitialFocus = false
+                val listener = object : WindowFocusListener {
+                    override fun windowGainedFocus(e: WindowEvent?) {
+                        if (!hadInitialFocus) {
+                            hadInitialFocus = true
+                            return
+                        }
+                        onWindowActivated()
+                    }
+                    override fun windowLostFocus(e: WindowEvent?) = Unit
+                }
+                window.addWindowFocusListener(listener)
+                onDispose { window.removeWindowFocusListener(listener) }
+            }
+        }
         if (raise != null) {
             LaunchedEffect(raise) {
                 raise.collect {
@@ -378,6 +408,7 @@ private fun LiveDesktop(
     session: AccountSession,
     shell: DesktopAccountShell,
     inbox: AuthCallbackInbox?,
+    windowActivated: Flow<Unit>,
     shortcutSignal: Pair<Int, DesktopShortcut>?,
     isDarkTheme: Boolean,
     preferences: DesktopPreferences,
@@ -442,9 +473,6 @@ private fun LiveDesktop(
         is ShellState.Open -> key(current.workspace) {
             val account = current.workspace
             val clientVersion = desktopClientVersion()
-            val tasks = remember(account) {
-                DesktopTaskWorkspace(account.store, { account.withStore { it.activeTasks() } }, account.clock, host.identity)
-            }
             val accessClient = remember(account) {
                 SeptenaAccessClient(session, clientVersion, identity = host.identity)
             }
@@ -453,6 +481,19 @@ private fun LiveDesktop(
             }
             val taskBackendClient = remember(account) {
                 SeptenaTaskBackendClient(session, clientVersion)
+            }
+            val shareClient = remember(accessClient) {
+                SeptenaShareClient(accessClient)
+            }
+            val tasks = remember(account, taskBackendClient) {
+                DesktopTaskWorkspace(
+                    store = account.store,
+                    activeTasks = { account.withStore { it.activeTasks() } },
+                    clock = account.clock,
+                    identity = host.identity,
+                    attachmentRoot = account.databasePath.parent.resolve("attachments"),
+                    attachmentBackend = taskBackendClient,
+                )
             }
             DesktopTasks(
                 tasks,
@@ -465,6 +506,7 @@ private fun LiveDesktop(
                     accessClient = accessClient,
                     supportClient = supportClient,
                     taskBackendClient = taskBackendClient,
+                    shareClient = shareClient,
                     openExternalUrl = host.system::openExternalUrl,
                 ),
                 shortcutSignal,
@@ -474,6 +516,7 @@ private fun LiveDesktop(
                 computerName() ?: host.identity.defaultDeviceName,
                 onBusyChange,
                 onModalChange,
+                windowActivated = windowActivated,
             )
         }
     }
@@ -501,6 +544,7 @@ internal sealed interface DesktopSyncMode {
         val accessClient: SeptenaAccessClient,
         val supportClient: SeptenaSupportClient,
         val taskBackendClient: SeptenaTaskBackendClient,
+        val shareClient: SeptenaShareClient = SeptenaShareClient(accessClient),
         val openExternalUrl: (String) -> Unit = DesktopAwtActions::openExternalUrl,
     ) : DesktopSyncMode
 }
@@ -654,6 +698,8 @@ private data class OpenTaskEditorState(
     val availableTags: List<DesktopTag>,
     val references: List<TaskRefRecord>,
     val liveTaskIds: Set<String>,
+    val projectShare: ProjectShare?,
+    val attachments: List<DesktopAttachmentItem>,
 )
 
 @Composable
@@ -667,6 +713,7 @@ internal fun DesktopTasks(
     deviceName: String,
     onBusyChange: (Boolean) -> Unit,
     onModalChange: (Boolean) -> Unit,
+    windowActivated: Flow<Unit>? = null,
 ) {
     val scope = rememberCoroutineScope()
     val languageTag = remember { Locale.getDefault().toLanguageTag() }
@@ -689,6 +736,10 @@ internal fun DesktopTasks(
     var editingPlaceNotes by remember { mutableStateOf<DesktopLocation?>(null) }
     var movingProjectId by remember { mutableStateOf<String?>(null) }
     var deletingPlace by remember { mutableStateOf<Pair<DesktopLocation, DesktopDeletePrompt>?>(null) }
+    var sharingProjectId by remember { mutableStateOf<String?>(null) }
+    var showJoinShareDialog by remember { mutableStateOf(false) }
+    var assigningTaskId by remember { mutableStateOf<String?>(null) }
+    var planSheetRequest by remember { mutableStateOf<Pair<String?, DesktopPlanTier?>?>(null) }
     var sidebarMenuFor by remember { mutableStateOf<DesktopLocation?>(null) }
     var headerPlaceMenuOpen by remember { mutableStateOf(false) }
     val selectionController = remember { DesktopSelectionController() }
@@ -705,6 +756,7 @@ internal fun DesktopTasks(
     val undo by workspace.undoState.collectAsState()
     val live = mode as? DesktopSyncMode.Live
     val openExternalUrl = live?.openExternalUrl ?: (mode as DesktopSyncMode.Fixture).openExternalUrl
+    val planModel = remember(live?.accessClient) { live?.accessClient?.let(::DesktopPlanModel) }
     // The live account's sync (Android `SyncController`): its state for the sync line and notices, and a
     // version that moves after every sync and local write, so pulled changes show without a click.
     val liveSync = live?.account?.syncState?.collectAsState()
@@ -730,6 +782,10 @@ internal fun DesktopTasks(
         editingPlaceNotes,
         movingProjectId,
         deletingPlace,
+        sharingProjectId,
+        showJoinShareDialog,
+        assigningTaskId,
+        planSheetRequest,
     ) {
         onModalChange(
             editor != null ||
@@ -744,13 +800,18 @@ internal fun DesktopTasks(
                 showNewProjectDialog ||
                 editingPlaceNotes != null ||
                 movingProjectId != null ||
-                deletingPlace != null,
+                deletingPlace != null ||
+                sharingProjectId != null ||
+                showJoinShareDialog ||
+                assigningTaskId != null ||
+                planSheetRequest != null,
         )
     }
 
     suspend fun loadEditorState(id: String): OpenTaskEditorState {
         val task = workspace.task(id)?.takeIf { it.deletedAt == null }
             ?: throw ShownFailure(localized("Task is no longer available.", languageTag))
+        val projectId = task.fields[RegistryEntityFields.Task.PROJECT].stringValue()
         return OpenTaskEditorState(
             task = task.asTaskRecord(),
             conversation = workspace.conversation(id),
@@ -758,6 +819,8 @@ internal fun DesktopTasks(
             availableTags = workspace.tags(),
             references = workspace.references(id),
             liveTaskIds = workspace.liveTaskIds(),
+            projectShare = projectId?.let { workspace.projectShare(it) },
+            attachments = workspace.attachments(id),
         )
     }
 
@@ -815,7 +878,8 @@ internal fun DesktopTasks(
     fun openQuickFind() {
         if (!loaded || editor != null || editingTask != null || movingTask != null || batchMoving != null ||
             quickFind != null || showSettings || showShortcuts || showFadeSweep || stopNoteSessionId != null ||
-            showNewProjectDialog || editingPlaceNotes != null || movingProjectId != null || deletingPlace != null
+            showNewProjectDialog || editingPlaceNotes != null || movingProjectId != null || deletingPlace != null ||
+            sharingProjectId != null || showJoinShareDialog || assigningTaskId != null || planSheetRequest != null
         ) return
         work({ workspace.quickFindSnapshot() }, refresh = false) { quickFind = it }
     }
@@ -964,6 +1028,9 @@ internal fun DesktopTasks(
                 leaveStore.noteLocal(listOf(id))
                 work({ workspace.reopen(id) }) { status = savedStatus }
             }
+            ASSIGN_ROW_ACTION_ID -> {
+                assigningTaskId = id
+            }
         }
     }
 
@@ -1020,17 +1087,31 @@ internal fun DesktopTasks(
             is DesktopSyncMode.Live -> work({ Unit }, writes = false)
         }
     }
+    LaunchedEffect(planModel) {
+        planModel?.refresh()
+    }
+    if (windowActivated != null && planModel != null) {
+        LaunchedEffect(windowActivated, planModel) {
+            windowActivated.collect {
+                planModel.refreshOnWindowActivated()
+            }
+        }
+    }
     // A sync pulled rows or a write landed: read the lists again. Never blocks the controls.
     LaunchedEffect(liveData?.value) {
         if (live == null || !loaded) return@LaunchedEffect
         try {
-            val (rows, currentDo) = withContext(Dispatchers.IO) {
-                workspace.lists(languageTag) to workspace.resolveDo()
+            val (rows, currentDo, uploadedAttachments) = withContext(Dispatchers.IO) {
+                val rows = workspace.lists(languageTag)
+                val currentDo = workspace.resolveDo()
+                val uploaded = workspace.syncAttachments()
+                Triple(rows, currentDo, uploaded)
             }
             lists = rows
             doing = currentDo
             selectionController.retain(rows.snapshotsById.keys)
             if (destination !is DesktopLocation.Smart && rows.places.place(destination) == null) destination = today
+            if (uploadedAttachments) live.account.sync.requestSync()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -1190,6 +1271,7 @@ internal fun DesktopTasks(
                                 onDismissRequest = { sidebarMenuFor = null },
                                 onRename = { openPlaceRename(item.location) },
                                 onDelete = { openPlaceDelete(item.location) },
+                                isShared = itemProjectId != null && itemProjectId in lists.projectShares,
                                 onNewProjectInArea = (item.location as? DesktopLocation.Area)?.let { areaLoc ->
                                     {
                                         newProjectInitialAreaId = areaLoc.id
@@ -1198,6 +1280,9 @@ internal fun DesktopTasks(
                                     }
                                 },
                                 onMoveProject = itemProjectId?.let { pid -> { movingProjectId = pid } },
+                                onShareProject = if (live != null) {
+                                    itemProjectId?.let { pid -> { sharingProjectId = pid } }
+                                } else null,
                                 onUseAsChecklist = itemProjectId?.let { pid ->
                                     { work({ workspace.toggleProjectChecklistMode(pid) }) { status = savedStatus } }
                                 },
@@ -1227,6 +1312,11 @@ internal fun DesktopTasks(
                     newProjectInitialChecklistMode = null
                     showNewProjectDialog = true
                 }) { Text(actionTitle(RegistryActionIds.SIDEBAR_NEW_PROJECT, languageTag)) }
+                if (live != null) {
+                    TextButton(enabled = loaded && !busy, onClick = { showJoinShareDialog = true }) {
+                        Text(actionTitle(RegistryActionIds.SIDEBAR_JOIN_SHARED, languageTag))
+                    }
+                }
                 TextButton(enabled = loaded && !busy, onClick = { showSettings = true }) {
                     Text(actionTitle(RegistryActionIds.APP_SETTINGS, languageTag).removeSuffix("…"))
                 }
@@ -1313,6 +1403,7 @@ internal fun DesktopTasks(
                             onDismissRequest = { headerPlaceMenuOpen = false },
                             onRename = { openPlaceRename(place.location) },
                             onDelete = { openPlaceDelete(place.location) },
+                            isShared = currentPlaceProjectId != null && currentPlaceProjectId in lists.projectShares,
                             onNewProjectInArea = (place.location as? DesktopLocation.Area)?.let { areaLoc ->
                                 {
                                     newProjectInitialAreaId = areaLoc.id
@@ -1321,6 +1412,9 @@ internal fun DesktopTasks(
                                 }
                             },
                             onMoveProject = currentPlaceProjectId?.let { pid -> { movingProjectId = pid } },
+                            onShareProject = if (live != null) {
+                                currentPlaceProjectId?.let { pid -> { sharingProjectId = pid } }
+                            } else null,
                             onUseAsChecklist = currentPlaceProjectId?.let { pid ->
                                 { work({ workspace.toggleProjectChecklistMode(pid) }) { status = savedStatus } }
                             },
@@ -1374,6 +1468,16 @@ internal fun DesktopTasks(
                 )
             }
             if (place != null) {
+                val currentProjectId = project?.id
+                val currentProjectShare = currentProjectId?.let { lists.projectShares[it] }
+                if (currentProjectShare != null && currentProjectId != null) {
+                    DesktopSharedProjectStrip(
+                        share = currentProjectShare,
+                        languageTag = languageTag,
+                        enabled = !busy,
+                        onClick = { sharingProjectId = currentProjectId },
+                    )
+                }
                 val notesTarget = when (val loc = place.location) {
                     is DesktopLocation.Section -> DesktopLocation.Project(loc.projectId)
                     else -> loc
@@ -1654,6 +1758,49 @@ internal fun DesktopTasks(
                 loadHistory = live?.let { l ->
                     { tid -> loadTaskHistory(l.taskBackendClient, workspace.taskStore, tid) }
                 },
+                projectShare = state.projectShare,
+                onAssignMember = { memberId ->
+                    work({
+                        workspace.assignTask(task.id, memberId)
+                        loadEditorState(task.id)
+                    }) { refreshed ->
+                        editingTask = refreshed
+                        status = savedStatus
+                    }
+                },
+                attachments = state.attachments,
+                fileSyncInPlan = planModel?.let { model ->
+                    if (model.plan == null) null else model.isPlusOrHigher || (model.attachmentsGb ?: 0.0) > 0.0
+                },
+                onAttachFile = { path ->
+                    work({
+                        workspace.attachFile(task.id, path)
+                        loadEditorState(task.id)
+                    }) { refreshed ->
+                        editingTask = refreshed
+                        status = savedStatus
+                    }
+                },
+                onOpenAttachment = { item ->
+                    val path = withContext(Dispatchers.IO) { workspace.openAttachment(item.record) }
+                    DesktopAwtActions.openFile(path)
+                },
+                onDownloadAttachment = { item, destinationPath ->
+                    withContext(Dispatchers.IO) { workspace.downloadAttachment(item.record, destinationPath) }
+                    status = savedStatus
+                },
+                onRemoveAttachment = { item ->
+                    work({
+                        workspace.removeAttachment(item.record)
+                        loadEditorState(task.id)
+                    }) { refreshed ->
+                        editingTask = refreshed
+                        status = savedStatus
+                    }
+                },
+                onOpenPlanUpsell = { upsellId ->
+                    planSheetRequest = upsellId to DesktopPlanRegistry.recommendedTier(upsellId, planModel?.plan)
+                },
             ),
         ) { change, done ->
             leaveStore.noteLocal(listOf(task.id))
@@ -1862,6 +2009,81 @@ internal fun DesktopTasks(
                 showSettings = false
                 showShortcuts = true
             },
+            planModel = planModel,
+            onOpenPlanSheet = { upsellId, initialTier ->
+                planSheetRequest = upsellId to initialTier
+            },
+        )
+    }
+    sharingProjectId?.let { sharedProjectId ->
+        DesktopShareProjectDialog(
+            projectId = sharedProjectId,
+            taskStore = workspace.taskStore,
+            shareClient = live?.shareClient,
+            languageTag = languageTag,
+            onBeforeCreate = live?.let { l -> { l.account.sync.syncAndWait() } },
+            onAfterMutation = {
+                live?.account?.sync?.requestSync()
+                work({ Unit }, writes = false)
+            },
+            onOpenPlanUpsell = { upsellId ->
+                sharingProjectId = null
+                planSheetRequest = upsellId to DesktopPlanRegistry.recommendedTier(upsellId, planModel?.plan)
+            },
+            onDismiss = { sharingProjectId = null },
+            onEnded = {
+                if ((destination as? DesktopLocation.Project)?.id == sharedProjectId ||
+                    (destination as? DesktopLocation.Section)?.projectId == sharedProjectId
+                ) {
+                    destination = today
+                }
+            },
+        )
+    }
+    if (showJoinShareDialog) {
+        DesktopJoinShareDialog(
+            taskStore = workspace.taskStore,
+            shareClient = live?.shareClient,
+            languageTag = languageTag,
+            onJoined = {
+                live?.account?.sync?.requestSync()
+                work({ Unit }, writes = false)
+            },
+            onDismiss = { showJoinShareDialog = false },
+        )
+    }
+    assigningTaskId?.let { taskId ->
+        val snapshot = lists.snapshotsById[taskId]
+        val projectShare = snapshot?.project?.let { lists.projectShares[it] }
+        if (projectShare != null) {
+            DesktopAssignTaskDialog(
+                share = projectShare,
+                currentAssigneeId = snapshot.assignedTo,
+                languageTag = languageTag,
+                busy = busy,
+                onDismiss = { assigningTaskId = null },
+                onPick = { memberId ->
+                    assigningTaskId = null
+                    leaveStore.noteLocal(listOf(taskId))
+                    work({ workspace.assignTask(taskId, memberId) }) { status = savedStatus }
+                },
+            )
+        } else {
+            assigningTaskId = null
+        }
+    }
+    planSheetRequest?.let { (upsellId, initialTier) ->
+        DesktopPlanSheet(
+            model = planModel,
+            upsellId = upsellId,
+            initialTier = initialTier,
+            languageTag = languageTag,
+            onOpenUrl = { url ->
+                openExternalUrl(url)
+                true
+            },
+            onSyncThisDevice = live?.account?.let { it::syncThisDevice },
+            onDismiss = { planSheetRequest = null },
         )
     }
 }
@@ -1939,6 +2161,12 @@ private fun desktopRowMenuGroups(smartId: String?, languageTag: String): List<Li
                 RegistryActionIds.TASK_MOVE,
                 actionTitle(RegistryActionIds.TASK_MOVE, languageTag),
                 icon = TaskMenuActionIcon.Move,
+            ),
+            TaskRowMenuAction(
+                ASSIGN_ROW_ACTION_ID,
+                DesktopProjectSharing.assignActionTitle(languageTag),
+                needsAssignees = true,
+                icon = TaskMenuActionIcon.Assign,
             ),
             TaskRowMenuAction(
                 RegistryActionIds.TASK_SELECT,
@@ -2102,6 +2330,8 @@ private fun sentStatus(count: Int, languageTag: String): String = when (count) {
     1 -> localized("1 change sent", languageTag)
     else -> localized("{count} changes sent", languageTag).replace("{count}", count.toString())
 }
+
+private const val ASSIGN_ROW_ACTION_ID = "assign"
 
 /** The Checked group title (registry `checklistProjects.checked`). */
 private fun checklistChecked(languageTag: String): String {

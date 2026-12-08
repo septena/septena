@@ -323,6 +323,19 @@ class SeptenaAccessClient(
         return url
     }
 
+    /** The customer portal for a plan bought on the web, or null (`GET /v1/entitlement/manage`). */
+    suspend fun manageSubscriptionUrl(): String? {
+        val body = try {
+            request("/v1/entitlement/manage", "GET", body = null)
+        } catch (failure: AccessHttpException) {
+            if (failure.statusCode == HttpURLConnection.HTTP_NOT_FOUND) return null
+            throw failure
+        }
+        if (body.isBlank()) return null
+        val json = JsonValue.parse(body) as? JsonValue.ObjectValue ?: return null
+        return json.fields["url"].stringValue()?.takeIf { it.startsWith("https://") }
+    }
+
     /** Pulls the account's RevenueCat purchases onto the server after a purchase (ADR 0060). */
     suspend fun syncPurchases() {
         request("/v1/entitlement/revenuecat/sync", "POST", "{}")
