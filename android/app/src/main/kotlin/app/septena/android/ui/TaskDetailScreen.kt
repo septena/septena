@@ -2143,8 +2143,17 @@ internal fun ChecklistRow(
     onToggle: (Boolean) -> Unit,
     onDelete: () -> Unit,
     horizontalPadding: Dp = TaskCardMetrics.ContentInset,
+    /** A step just added by Add Checklist Item: its field takes focus once, then `onAutoFocused` runs. */
+    autoFocus: Boolean = false,
+    onAutoFocused: () -> Unit = {},
 ) {
     var wasFocused by remember(item.id) { mutableStateOf(false) }
+    val focusRequester = remember(item.id) { FocusRequester() }
+    LaunchedEffect(autoFocus) {
+        if (!autoFocus) return@LaunchedEffect
+        runCatching { focusRequester.requestFocus() }
+        onAutoFocused()
+    }
     val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant
     val accent = MaterialTheme.colorScheme.primary
     Row(
@@ -2186,6 +2195,7 @@ internal fun ChecklistRow(
                 keyboardActions = KeyboardActions(onDone = { onCommitTitle() }),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .focusRequester(focusRequester)
                     .onFocusChanged { focus ->
                         onFocusChange(focus.isFocused)
                         if (wasFocused && !focus.isFocused) onCommitTitle()

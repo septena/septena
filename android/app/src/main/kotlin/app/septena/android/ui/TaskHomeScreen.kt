@@ -706,6 +706,19 @@ fun TaskHomeScreen(
                 quickFindOpen = !quickFindOpen
                 true
             }
+            // task.addChecklistItem (⇧⌘C / Ctrl+Shift+C): the one selected open
+            // task, or the open foldout, gets a new focused checklist step (#1481).
+            primary && event.isShiftPressed && event.key == Key.C && openedTaskId == null && !quickFindOpen && !settingsOpen -> {
+                val id = state.selectedIds.singleOrNull()
+                    ?: expandedTaskId.takeIf { state.selectedIds.isEmpty() }
+                    ?: return@onPreviewKeyEvent false
+                val item = state.tasks.firstOrNull { it.id == id }
+                if (item == null || item.isCompleted) return@onPreviewKeyEvent false
+                if (state.selectedIds.isNotEmpty()) homeViewModel.clearSelection()
+                expandedTaskId = id
+                inlineReveal = id to CHECKLIST_ADD_REQUEST
+                true
+            }
             primary && event.key == Key.Comma -> {
                 quickFindOpen = false
                 expandedTaskId = null
