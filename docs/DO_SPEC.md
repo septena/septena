@@ -1,9 +1,11 @@
 ---
-verified: 2026-12-08
+verified: 2026-12-09
 owns:
   - registry/entities.json
   - web/src/lib/doing.ts
   - web/src/components/DoScreen.tsx
+  - desktop/src/main/kotlin/app/septena/desktop/DesktopDoScreen.kt
+  - desktop/src/main/kotlin/app/septena/desktop/DesktopDoBar.kt
   - core/crates/septena-core
   - registry/conformance/do-session.json
   - registry/rules.json
@@ -154,8 +156,10 @@ synced.
 | Time | Counts up, or down to the planned end. Tap to set: no length, 10, 25, 50 and the task's own duration if it has one |
 | Exits | Done, Stop for now, Later |
 
-**The new design (mz, 2026-12-08, #604).** Web has it first (D8). Apple and
-Android follow on #604 after mz approves the web screen. The parts, top to
+**The new design (mz, 2026-12-08, #604).** Web has it first (D8). mz decided
+on 2026-12-08 that it ships on every platform now (#604). Windows and Linux
+have it (`desktop/DesktopDoScreen.kt`, the same reads as web `lib/doing.ts` in
+`DesktopDoScreenRules`). The parts, top to
 bottom:
 
 | Part | Content |
@@ -214,7 +218,7 @@ Every signed-in device that does not show the Do screen.
 | Mac | The same line at the top of every list, and a menu bar item while a Do is open. The menu bar item also shows on the Mac with the Do screen |
 | Watch | One row at the top of Today and the complication. No takeover |
 | Web | One line at the top of every list: "Doing *title*" and the time (D8). A stale Do asks "Still on *title*?" in the same line |
-| Windows | Built with the client's own first version of Do |
+| Windows, Linux | One line at the top of every list: "Doing *title*", the time, Done and Stop for Now. A click on the title is Do Here. A stale Do asks "Still on *title*?" in the same line |
 | Locked iPhone (D5) | Live Activity |
 
 A tap offers Done, Stop for now, Later and Do here. The notice uses the notice
