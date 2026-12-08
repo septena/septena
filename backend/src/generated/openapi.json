@@ -6853,7 +6853,8 @@
                                           "when",
                                           "deadline",
                                           "title",
-                                          "created"
+                                          "created",
+                                          "touched"
                                         ]
                                       }
                                     },
@@ -6872,7 +6873,8 @@
                                           "when",
                                           "deadline",
                                           "title",
-                                          "created"
+                                          "created",
+                                          "touched"
                                         ]
                                       },
                                       {

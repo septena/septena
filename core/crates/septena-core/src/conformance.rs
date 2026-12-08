@@ -59,9 +59,13 @@ pub fn run_conformance(fixture: String, json: String) -> Result<ConformanceRepor
             }
         }
         "list-sort" => {
-            for case in cases(&doc, "cases") {
-                let input = json!({ "tasks": case["tasks"], "sort": case["sort"] });
-                run.check("cases", case, "sortTasks", input, false);
+            // `touched` holds the Last touched vectors in a section of their
+            // own: a pinned core older than the sort skips it (#908).
+            for section in ["cases", "touched"] {
+                for case in cases(&doc, section) {
+                    let input = json!({ "tasks": case["tasks"], "sort": case["sort"] });
+                    run.check(section, case, "sortTasks", input, false);
+                }
             }
             for case in cases(&doc, "bands") {
                 run.check("bands", case, "bandTasks", json!({ "tasks": case["tasks"] }), false);

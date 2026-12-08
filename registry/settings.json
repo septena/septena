@@ -415,6 +415,10 @@
         {
           "value": "created",
           "title": "Created"
+        },
+        {
+          "value": "touched",
+          "title": "Last touched"
         }
       ],
       "ui": false,

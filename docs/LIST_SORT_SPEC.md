@@ -1,5 +1,5 @@
 ---
-verified: 2026-11-30
+verified: 2026-12-08
 owns:
   - registry/destinations.json
   - registry/entities.json
@@ -43,6 +43,7 @@ The `listSort` enum in `registry/entities.json`:
 | `deadline` | Deadline | earliest deadline first | at the bottom |
 | `title` | Title | A to Z, ignoring case and accents (case folding covers Latin letters) | an empty title at the bottom |
 | `created` | Created | newest first (`createdAt`, else the `created` day) | at the bottom |
+| `touched` | Last touched | newest touch first (`touchedAt`), so the task nobody touched for longest is at the bottom (#908) | read as touched at creation (`createdAt`, else the `created` day); with neither, at the bottom |
 
 ## 3. The rule (shared core)
 
@@ -54,6 +55,7 @@ the native slices over their size budget. Vectors:
 `registry/conformance/list-sort.json`.
 
 - The host passes the tasks of **one group**, already in manual order.
+- Each snapshot carries `touchedAt` for Last touched, as fade reads it.
 - The sort is stable: manual order breaks every tie.
 - An invalid stored day reads as no date.
 - Never re-implement the comparison in Swift, Kotlin or TypeScript.
@@ -96,8 +98,10 @@ One synced record setting, `listSort` in `registry/settings.json`:
 
 ## 6. Interaction
 
-- **Menu.** Each list that takes a sort has a Sort By menu with the five
-  choices and a check on the current one. It sits where the list keeps its
+- **Menu.** Each list that takes a sort has a Sort By menu with every
+  choice of §2 and a check on the current one. A client leaves out a choice
+  its pinned core cannot sort by yet (the core refuses it), and shows a stored
+  choice of that kind as Manual. It sits where the list keeps its
   other list-level commands: the list's toolbar or header menu on iPhone,
   iPad, Android and web, and a Sort By submenu in the Mac View menu for the
   list in focus.

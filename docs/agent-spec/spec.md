@@ -261,7 +261,7 @@ One step of a task's conversation, in its `thread`. Turns are appended, never ch
 | `taskAddedVia` | `typed`, `quick_entry`, `quick_add`, `share`, `shortcut`, `import`, `agent`, `api` |
 | `projectStatus` | `active`, `done`, `cancelled` |
 | `taskKind` | `heading` |
-| `listSort` | `manual`, `when`, `deadline`, `title`, `created` |
+| `listSort` | `manual`, `when`, `deadline`, `title`, `created`, `touched` |
 | `recurrenceUnit` | `day`, `week`, `month`, `year` |
 | `reminderMode` | `floating`, `fixed` |
 | `convoAssignee` | `me`, `local`, `claude` |
@@ -439,7 +439,7 @@ The conformance vectors are the cases every Septena implementation passes: the a
 | [`convo-derived.json`](https://septena.app/spec/conformance/convo-derived.json) | `cases` (12), `conversationState` (15) |
 | [`do-session.json`](https://septena.app/spec/conformance/do-session.json) | `resolve` (16), `endWins` (4) |
 | [`interop.json`](https://septena.app/spec/conformance/interop.json) | `toJscalendar` (5), `fromJscalendar` (5), `roundTripJscalendar` (1), `toVtodo` (7), `fromVtodo` (4), `roundTripVtodo` (3), `toTodotxt` (6) |
-| [`list-sort.json`](https://septena.app/spec/conformance/list-sort.json) | `cases` (15), `bands` (6) |
+| [`list-sort.json`](https://septena.app/spec/conformance/list-sort.json) | `cases` (15), `touched` (4), `bands` (6) |
 | [`project-checklist.json`](https://septena.app/spec/conformance/project-checklist.json) | `layout` (4), `check` (2), `heading` (10) |
 | [`recurrence.json`](https://septena.app/spec/conformance/recurrence.json) | `missedWindows` (7), `nextScheduledDate` (36), `occurrenceID` (3), `checklistOccurrenceID` (3) |
 | [`refs.json`](https://septena.app/spec/conformance/refs.json) | `parseRef` (116), `normalizeRefKey` (64), `findIssueRefs` (10), `emailRefKeys` (12), `taskRefId` (3) |

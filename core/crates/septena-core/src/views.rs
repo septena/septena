@@ -58,6 +58,10 @@ pub struct TaskSnapshot {
     /// working lists.
     #[cfg_attr(feature = "ffi", uniffi(default = None))]
     pub end_state: Option<String>,
+    /// The last user gesture on the task (ISO-8601), as fade reads it. None on
+    /// a task never touched after creation. Sort By Last touched reads it.
+    #[cfg_attr(feature = "ffi", uniffi(default = None))]
+    pub touched_at: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
