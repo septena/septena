@@ -88,7 +88,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0082](0082-connectors-are-allowed.md) | Connectors are allowed; agents stay one way in (supersedes 0038, amends 0033, 0003) | accepted |
 | [0083](0083-system-list-and-swipe-on-task-rows.md) | Task lists use the system list on iPhone and iPad; task rows swipe to select or delete | accepted |
 | [0084](0084-restore-revives-a-deleted-task.md) | A restore revives a deleted task on the backend | accepted |
-| [0085](0085-webmcp-on-the-web-app.md) | Expose page-aware tools on the web app through WebMCP, generated from the connector schemas (extends 0050, 0082) | proposed |
+| [0085](0085-webmcp-on-the-web-app.md) | Expose page-aware tools on the web app through WebMCP, generated from the connector schemas (extends 0050, 0082) | accepted |
 | [0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) | Set Septena Plus launch pricing to €35 a year and €105 for the 7-Year Pass, keeping Pro at €140 a year (amends 0060, 0061, 0075) | accepted, one-time pass amended by 0088 |
 | [0087](0087-onboarding-shape-tour-on-every-device.md) | Onboarding: a shape tour on every device (amends 0076, 0078, 0079) | accepted, web first |
 | [0088](0088-plus-pay-once-99.md) | Replace the €105 7-Year Pass with €99 Pay once for Plus (supersedes 0061, amends 0060, 0086) | accepted |
