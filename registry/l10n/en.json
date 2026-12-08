@@ -2230,6 +2230,12 @@
       "surfaces.doing.screen.afterDone.title"
     ]
   },
+  "Done. Today is clear.": {
+    "text": "Done. Today is clear.",
+    "paths": [
+      "surfaces.doing.screen.afterDone.empty.title"
+    ]
+  },
   "Download failed": {
     "text": "Download failed",
     "paths": [

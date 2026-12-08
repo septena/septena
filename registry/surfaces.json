@@ -1783,7 +1783,9 @@
       },
       "afterDone": {
         "title": "Done. Here’s the next one on Today.",
-        "emptyTitle": "Done. Today is clear."
+        "empty": {
+          "title": "Done. Today is clear."
+        }
       },
       "length": {
         "title": "Length",

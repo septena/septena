@@ -288,7 +288,7 @@ export function DoAfterDone({
       <ShowListButton lang={lang} onShowList={onShowList} />
       <div className="mt-16 flex flex-col gap-5">
         <p className="text-lg text-[var(--text-primary)]">
-          {registryText(next ? DOING.screen.afterDone.title : DOING.screen.afterDone.emptyTitle, lang)}
+          {registryText(next ? DOING.screen.afterDone.title : DOING.screen.afterDone.empty.title, lang)}
         </p>
         {next && (
           <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3">
