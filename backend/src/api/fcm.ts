@@ -1,5 +1,6 @@
 import type { Env } from "../env.js";
-import { base64url, logEvent } from "../util.js";
+import { logEvent } from "../util.js";
+import { rs256Jwt } from "../vendor/factory/service-jwt.js";
 
 // FCM HTTP v1 sender for Android widget pushes (docs/WIDGETS_V2_SPEC.md §5.3).
 //
@@ -61,40 +62,13 @@ export function readFcmConfig(env: Partial<Env>): { account: FcmServiceAccount |
   }
 }
 
-function pemToDer(pem: string): Uint8Array<ArrayBuffer> {
-  const stripped = pem
-    .replace(/\\n/g, "\n")
-    .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----/g, "")
-    .replace(/-----END [A-Z ]*PRIVATE KEY-----/g, "")
-    .replace(/\s+/g, "");
-  if (!stripped) throw new Error("FCM private key PEM is empty");
-  const bin = atob(stripped);
-  const out = new Uint8Array(new ArrayBuffer(bin.length));
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
-
-const b64json = (v: unknown) => base64url(new TextEncoder().encode(JSON.stringify(v)));
-
 /// Signs the RS256 assertion JWT that Google trades for an access token.
 export async function signFcmAssertion(account: FcmServiceAccount, nowMs: number): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    "pkcs8",
-    pemToDer(account.privateKeyPem),
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
   const iat = Math.floor(nowMs / 1000);
-  const signingInput = `${b64json({ alg: "RS256", typ: "JWT" })}.${b64json({
-    iss: account.clientEmail,
-    scope: FCM_SCOPE,
-    aud: account.tokenUri,
-    iat,
-    exp: iat + 3600,
-  })}`;
-  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(signingInput));
-  return `${signingInput}.${base64url(new Uint8Array(sig))}`;
+  return rs256Jwt({
+    pem: account.privateKeyPem,
+    claims: { iss: account.clientEmail, scope: FCM_SCOPE, aud: account.tokenUri, iat, exp: iat + 3600 },
+  });
 }
 
 /// Returns a cached OAuth2 access token, or trades a fresh assertion for one.

@@ -17,15 +17,20 @@ interface StarterTask {
   title: string;
   detail?: string;
   today?: boolean;
+  /** Starts in the Inbox, with no project, so the Inbox band shows on the first screen (ADR 0087). */
+  inbox?: boolean;
+  /** `signedIn`: only for an account (local mode has no agents and no second device). */
+  requires?: string;
   discuss?: { body: string; options: readonly { label: string }[] };
 }
 
 export async function seedStarterProject(
   engine: WebSyncEngine,
   language: string,
-  options?: { includeAgentTask?: boolean },
+  options?: { includeAgentTask?: boolean; signedIn?: boolean },
 ): Promise<{ projectId: string; taskIds: string[] }> {
   const includeAgentTask = options?.includeAgentTask ?? true;
+  const signedIn = options?.signedIn ?? true;
   const starter = FIRST_RUN.starterProject;
   const t = (s: string) => registryText(s, language);
   const project = await engine.createProject(t(starter.title));
@@ -34,11 +39,12 @@ export async function seedStarterProject(
   const taskIds: string[] = [];
   for (const item of tasks) {
     if (item.key === "agent" && !includeAgentTask) continue;
+    if (item.requires === "signedIn" && !signedIn) continue;
     const task = await engine.createTask({
       title: t(item.title),
       notes: item.detail ? t(item.detail) : undefined,
       today: item.today === true,
-      project: project.id,
+      project: item.inbox ? undefined : project.id,
     });
     taskIds.push(task.id);
     if (item.discuss && item.discuss.options.length > 0) {

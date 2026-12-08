@@ -1,6 +1,6 @@
 # 0061. Offer a 7-year one-time Plus pass at half the annual rate
 
-- Status: accepted (2026-11-27); pass price amended by [ADR 0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) (2026-12-06: €210 → €105 / €15 a year)
+- Status: superseded by [ADR 0088](0088-plus-pay-once-99.md) (2026-12-07: replaced with €99 Pay once for Plus Non-Consumable); previously accepted (2026-11-27) and amended by [ADR 0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) (2026-12-06)
 - Date: 2026-11-27
 - Deciders: mz
 - Amends: [ADR 0023](0023-sync-across-devices-is-plus.md) (adds a one-time Plus option), [ADR 0060](0060-revenuecat-subscriptions-and-pinned-currencies.md) (adds the 7-year Plus product and pinned prices)

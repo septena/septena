@@ -1,6 +1,6 @@
 # 0086. Set Plus launch pricing to €35 a year and €105 for the 7-Year Pass
 
-- Status: accepted (2026-12-06)
+- Status: accepted (2026-12-06); one-time pass amended by [ADR 0088](0088-plus-pay-once-99.md) (2026-12-07: €105 7-Year Pass replaced with €99 Pay once for Plus Non-Consumable)
 - Date: 2026-12-06
 - Deciders: mz
 - Amends: [ADR 0060](0060-revenuecat-subscriptions-and-pinned-currencies.md) (Plus EUR/USD baseline), [ADR 0061](0061-seven-year-plus-pass.md) (7-Year Plus Pass price), [ADR 0075](0075-plans-sell-memory-not-agents.md) (Plus price row)

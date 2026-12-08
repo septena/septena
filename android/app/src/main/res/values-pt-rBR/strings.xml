@@ -6,11 +6,14 @@
     <string name="widget_today_description">Tarefas de hoje com conclusão em um toque.</string>
     <string name="widget_upcoming_name">Próximas</string>
     <string name="widget_upcoming_description">Tarefas agendadas para os próximos dias.</string>
+    <string name="widget_quick_add_name">Adição rápida</string>
+    <string name="widget_quick_add_description">Adicione uma tarefa com um toque.</string>
+    <string name="widget_do_name">Fazer</string>
+    <string name="widget_do_description">A tarefa que você faz agora.</string>
     <string name="widget_add_task">Nova tarefa</string>
     <string name="widget_complete_task">Concluir tarefa</string>
     <string name="shortcut_inbox_label">Caixa de entrada</string>
     <string name="process_text_add_to_septena">Adicionar ao Septena</string>
-    <string name="tile_quick_add_label">Nova tarefa</string>
     <!-- TalkBack, when a gesture empties the Inbox on Today (docs/INBOX_ZERO_MOTION_SPEC.md §6). -->
     <string name="inbox_zero_announcement">Caixa de entrada vazia</string>
     <string name="widget_progress_name">Progresso de hoje</string>

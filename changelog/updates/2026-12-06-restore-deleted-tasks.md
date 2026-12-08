@@ -3,6 +3,7 @@ id: 2026-12-06-restore-deleted-tasks
 date: 2026-12-06
 kind: fixed
 platforms: [ios, ipad, mac, android, web]
+version: 0.9.1
 feature: lists.recently-deleted
 ---
 

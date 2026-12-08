@@ -9,7 +9,12 @@ import SwiftUI
 /// Septena never writes events (`CalendarBridge` is read-only), so these rows are
 /// here purely to read the day's agenda at a glance alongside its tasks.
 struct CalendarEventRow: View {
-  let event: EKEvent
+  /// A value, not the `EKEvent`: the Today launch snapshot draws the same row
+  /// before EventKit opens (docs/LAUNCH_PERF.md).
+  let event: CalendarAgendaItem
+
+  init(event: CalendarAgendaItem) { self.event = event }
+  init(event: EKEvent) { self.event = CalendarAgendaItem(event) }
 
   @Environment(\.rowHInset) private var rowHInset
 
@@ -20,13 +25,12 @@ struct CalendarEventRow: View {
     return Self.timeFormatter.string(from: event.startDate)
   }
 
-  /// The event's title, never blank. `EKEvent.title` is an implicitly-unwrapped
-  /// `String!`, so `?? "Event"` only catches a true nil — but busy blocks,
-  /// private/declined invites, and some imported calendars hand us an *empty*
-  /// (or whitespace-only) string, which slid past that guard and drew a blank
-  /// agenda line. Trim and fall back so every row reads as something.
+  /// The event's title, never blank. Busy blocks, private or declined
+  /// invites and some imported calendars hand us a nil, empty or
+  /// whitespace-only title, which drew a blank agenda line. Trim and fall back
+  /// so every row reads as something.
   private var displayTitle: String {
-    let trimmed = (event.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    let trimmed = event.title.trimmingCharacters(in: .whitespacesAndNewlines)
     return trimmed.isEmpty ? "Event" : trimmed
   }
 

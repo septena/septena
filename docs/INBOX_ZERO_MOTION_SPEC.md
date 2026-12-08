@@ -30,7 +30,7 @@ The animation plays when ALL of these are true:
    `triageBand(_:)` puts on the `.header(id: "inbox")` row (band plus pending
    Apple Reminders).
 3. A user gesture on an Inbox row caused the drop, in this session. Gestures:
-   complete (checkbox, ⌘K), move or file (menu, ⌘M, drag, filing-suggestion
+   complete (checkbox, ⌘↩), move or file (menu, ⌘M, drag, filing-suggestion
    chip), move to Today when that removes it from the Inbox, schedule (When),
    delete or drop, and accept or import of a pending Apple Reminder.
 
@@ -141,12 +141,12 @@ adds its platform to the setting's `platforms` list. The hold comes from
 | Surface | File | Work |
 |---|---|---|
 | Septena iOS / iPadOS (SwiftUI) | `Septena/Shell/Tasks/TaskListView.swift` (`inboxHeader`, `foldableSectionHeader`, the toggle / move / delete paths) | Trigger, header icon motion, haptic, announce. |
-| Septena Mac (AppKit) | `Septask/SeptenaKitTaskList.swift` (`triageBand`, the header row cell) | Same trigger rules; symbol effect on the header's image view; announce. |
+| Septena Mac (AppKit) | `Septena/App/SeptenaKitTaskList.swift` (`triageBand`, the header row cell) | Same trigger rules; symbol effect on the header's image view; announce. |
 | Settings | `registry/settings.json`, `registry/l10n/*.json`, generated constants | New toggle. |
-| Septena Life | none | Out of scope. It shares `TaskListView`; the code path is the same, so no `#if SEPTASK` is needed. |
+| Septena Life | none | Out of scope. It shares `TaskListView`; the code path is the same, so no per-app gate is needed. |
 
 Put the trigger rule (§2) in one shared helper that both shells call, so the
-iOS and Mac rules cannot drift. Shared code: build all four Apple schemes.
+iOS and Mac rules cannot drift. Shared code: build `Septena`, `SeptenaMac`, `SeptenaMacStore` and `SeptenaWatch`.
 
 ## 9. Done when
 
@@ -156,7 +156,7 @@ iOS and Mac rules cannot drift. Shared code: build all four Apple schemes.
 - Turning the setting off stops the motion and the extra haptic, and keeps the
   VoiceOver announcement.
 - Reduce Motion stops the symbol effects.
-- `scripts/lint-design.sh` passes and all four Apple schemes compile.
+- `scripts/lint-design.sh` passes and `Septena`, `SeptenaMac`, `SeptenaMacStore` and `SeptenaWatch` compile.
 - The feature map row for the Inbox (Starlings Docs
   `/product/feature-map-septena-task-app`) mentions the setting.
 

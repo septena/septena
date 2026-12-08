@@ -2952,7 +2952,7 @@
                     "type": "object",
                     "properties": {
                       "dismissCard": {
-                        "const": true
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -9514,6 +9514,10 @@
                       "platform"
                     ],
                     "additionalProperties": false
+                  },
+                  "request_id": {
+                    "type": "string",
+                    "pattern": "^req_[A-Za-z0-9_-]{8,40}$"
                   },
                   "screenshot": {
                     "type": "object",

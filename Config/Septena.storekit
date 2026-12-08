@@ -4,24 +4,24 @@
     "policies" : []
   },
   "identifier" : "SeptenaPlus",
-  "nonRenewingSubscriptions" : [
+  "nonRenewingSubscriptions" : [],
+  "products" : [
     {
-      "displayPrice" : "104.99",
+      "displayPrice" : "99.00",
       "familyShareable" : false,
       "internalID" : "30006",
       "localizations" : [
         {
-          "description" : "Seven years of Septena Plus across your devices, paid once.",
-          "displayName" : "Septena Plus 7-Year Pass",
+          "description" : "One payment for Septena Plus on all your devices, with no recurring bill.",
+          "displayName" : "Septena Plus (One-Time)",
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.septena.tasks.sync.plus.7year",
-      "referenceName" : "Septena Plus 7-Year Pass",
-      "type" : "NonRenewingSubscription"
+      "productID" : "com.septena.tasks.sync.plus.once",
+      "referenceName" : "Septena Plus One-Time",
+      "type" : "NonConsumable"
     }
   ],
-  "products" : [],
   "settings" : {
     "_failTransactionsEnabled" : false,
     "_storeKitErrors" : [],

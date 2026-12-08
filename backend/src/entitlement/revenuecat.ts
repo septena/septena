@@ -118,18 +118,18 @@ export function revenueCatPlan(
   return null;
 }
 
-/// Identifies fixed-duration 7-Year Plus Passes from registry product id or
-/// RevenueCat non-renewing purchase metadata without an expiration timestamp (ADR 0061).
+/// Identifies one-time Plus passes from registry product id or RevenueCat
+/// non-renewing/non-subscription purchase metadata without an expiration timestamp (ADR 0088).
 export function revenueCatPass(
   event: Pick<RevenueCatEvent, "product_id" | "type" | "period_type" | "expiration_at_ms">,
   plan: PaidPlanId | null,
-): { plan: PaidPlanId; years: number } | null {
+): { plan: PaidPlanId; years: number | null } | null {
   if (event.product_id) {
     const pass = passForProduct(event.product_id);
     if (pass) return pass;
   }
   if ((event.type === "NON_RENEWING_PURCHASE" || event.period_type === "NON_RENEWING") && plan === "plus" && event.expiration_at_ms == null) {
-    return { plan: "plus", years: 7 };
+    return { plan: "plus", years: null };
   }
   return null;
 }
@@ -145,7 +145,7 @@ export interface RevenueCatRowOptions {
   source: RevenueCatSource;
   environment: "Production" | "Sandbox";
   plan: PaidPlanId;
-  pass: { plan: PaidPlanId; years: number } | null;
+  pass: { plan: PaidPlanId; years: number | null } | null;
   now?: number;
   existingExpiresAt?: number | null;
   stackFrom?: number;
@@ -154,6 +154,7 @@ export interface RevenueCatRowOptions {
 function resolveExpiresAt(event: RevenueCatEvent, opts: RevenueCatRowOptions, signedAt: number): number | null {
   if (event.expiration_at_ms != null) return event.expiration_at_ms;
   if (opts.pass) {
+    if (opts.pass.years === null) return null;
     if (opts.existingExpiresAt != null) return opts.existingExpiresAt;
     const base = Math.max(event.purchased_at_ms ?? signedAt, opts.stackFrom ?? 0);
     return addCalendarYears(base, opts.pass.years);
@@ -456,9 +457,9 @@ export async function syncRevenueCatSubscriber(
       } else {
         // Standard RevenueCat REST v1 `non_subscriptions` entries omit `store_transaction_id`
         // and expose only an opaque RevenueCat `id`. Pair against an unmatched canonical row
-        // for the same source + product when one exists so Restore never creates a duplicate
-        // or double-stacks +7y; otherwise write a provisional `rcnon:` row until webhook arrives.
-        const expectedExpiry = pass ? addCalendarYears(purchaseMs, pass.years) : null;
+        // for the same source + product when one exists so Restore never creates a duplicate;
+        // otherwise write a provisional `rcnon:` row until webhook arrives.
+        const expectedExpiry = pass && pass.years !== null ? addCalendarYears(purchaseMs, pass.years) : null;
         const candidates = existing
           .filter((r) => !r.id.startsWith("rcnon:") && !seenRowIds.has(r.id) && r.source === source && r.productId === productId)
           .sort((a, b) => (a.expiresAt ?? a.signedAt) - (b.expiresAt ?? b.signedAt));

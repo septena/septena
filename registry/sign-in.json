@@ -96,7 +96,9 @@
     "tooManyTries": "Too many wrong codes. Get a new code and try again.",
     "codeExpired": "This code has expired. Get a new code and try again.",
     "rateLimited": "Too many requests. Try again later.",
-    "network": "Can't reach Septena. Check your connection and try again."
+    "network": "Can't reach Septena. Check your connection and try again.",
+    "adminConsent": "Your organization has to approve Septena first. Ask your admin, or sign in another way.",
+    "signInFailed": "Sign-in didn't finish. Try again, or sign in another way."
   },
   "existingAccount": {
     "title": "This email already has a Septena account",

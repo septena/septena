@@ -29,7 +29,7 @@ opens the link in TestFlight for Mac and gets the Mac app.
 
 | | Download (Developer ID) | Mac App Store and TestFlight |
 |---|---|---|
-| Target | `SeptaskMac` (as today) | `SeptaskMacStore` (new) |
+| Target | `SeptenaMac` (as today) | `SeptenaMacStore` (new) |
 | Signing | Developer ID, notarized | Apple Distribution + Mac Installer Distribution |
 | Updates | Sparkle, from GitHub Releases | The App Store and TestFlight |
 | Sandbox | No | Yes (required by the store) |
@@ -55,8 +55,8 @@ the entitlements file, the Sparkle package and the `SU*` Info.plist keys, and
 the compilation condition. The source list is written once, so the lockstep
 rule in `AGENTS.md` keeps one list, not three.
 
-**Compilation condition:** `MAC_APP_STORE` is set on `SeptaskMacStore` and
-`SeptaskMacStoreWidgets` only. `SeptenaUpdater.swift`, its menu and Settings
+**Compilation condition:** `MAC_APP_STORE` is set on `SeptenaMacStore` and
+`SeptenaMacStoreWidgets` only. `SeptenaUpdater.swift`, its menu and Settings
 callers and the launch-time updater start compile inside
 `#if os(macOS) && !MAC_APP_STORE`. The store build shows no "Check for
 Updates" item. `PlusStore.isDirectDownload` already reads `SUFeedURL`, which
@@ -79,8 +79,8 @@ needs:
 | Attachments, import, export | `files.user-selected.read-write`; the 10 `NSOpenPanel` / `NSSavePanel` / file importer call sites already go through the system panel | Entitlement. Check each call site keeps no path past the panel without a security-scoped bookmark |
 | Local store `~/Library/Septena/` | `FileManager` `.libraryDirectory` resolves to the container, so `TaskStoreLocation` and `TaskSyncStore` land in `~/Library/Containers/com.septena.tasks/Data/Library/Septena/` with no code change | None. See "Data" |
 | Shared defaults `com.septena.shared` (`SeptenaAppGroup`) | The temporary shared-preference exception would draw App Review questions | Store build uses the real app group `group.com.septena.cloud`: the App Data prompt that drove the Mac off the group applies only to unsandboxed apps |
-| Desktop widgets `SeptaskMacWidgets` | Already sandboxed, with the temporary exception | Store variant of the widget (same template pattern) with the app group in place of the exception |
-| Widget check-off writes through (WV3, `docs/WIDGETS_V2_SPEC.md` §4) | The store widget has the app group, so the app and the widget share the widget session Keychain item (access group `group.com.septena.cloud`) and `network.client` | Store build writes through. **Gap:** the Developer ID widget (`SeptaskMacWidgets`) has no app group, so it cannot share the item. It compiles the queue-only path (`WidgetSession.canShareKeychain` is false) and the queue stays in the `com.septena.shared` preference domain. A build gap, not a product rule: it ends when that profile carries a Keychain access group both targets share |
+| Desktop widgets `SeptenaMacWidgets` | Already sandboxed, with the temporary exception | Store variant of the widget (same template pattern) with the app group in place of the exception |
+| Widget check-off writes through (WV3, `docs/WIDGETS_V2_SPEC.md` §4) | The store widget has the app group, so the app and the widget share the widget session Keychain item (access group `group.com.septena.cloud`) and `network.client` | Store build writes through. **Gap:** the Developer ID widget (`SeptenaMacWidgets`) has no app group, so it cannot share the item. It compiles the queue-only path (`WidgetSession.canShareKeychain` is false) and the queue stays in the `com.septena.shared` preference domain. A build gap, not a product rule: it ends when that profile carries a Keychain access group both targets share |
 | Custom app icon on the bundle (`AppIconCatalog.applyMacIcon`) | `NSWorkspace.setIcon(_:forFile:)` on a read-only bundle fails | No Mac build writes the bundle (#598). The Dock icon still changes while the app runs |
 | Support diagnostics (`SupportDiagnostics`, `NSHomeDirectory()`) | Returns the container | Check that the report still reads the right files |
 | The in-app MCP server | Removed on 2026-11-21 | None |
@@ -118,7 +118,7 @@ It is dispatched by hand from `main` in the same release window as iOS
 (`docs/TESTFLIGHT_RELEASES.md`), and builds the newest `main` commit with
 green CI. There are no Mac device builds.
 
-1. Install the profiles (step 2) first, then archive `SeptaskMacStore` with
+1. Install the profiles (step 2) first, then archive `SeptenaMacStore` with
    MANUAL signing (Apple Distribution and the two profiles, named through
    `SEPTENA_MAS_PROFILE_APP` / `SEPTENA_MAS_PROFILE_WIDGETS`, empty
    elsewhere). Automatic signing would register every new runner as a
@@ -139,7 +139,7 @@ build train in App Store Connect, so the iOS and Mac numbers do not collide.
 
 ## Phases
 
-1. **Target split.** The XcodeGen template, `SeptaskMacStore`, the store
+1. **Target split.** The XcodeGen template, `SeptenaMacStore`, the store
    entitlements, `MAC_APP_STORE`, the store widget variant, the app group
    switch and the icon guard. Gate: both Mac
    schemes compile in CI. The download build is unchanged byte for byte in

@@ -27,7 +27,7 @@ errors=0
 scan() {
   local rule="$1" sev="$2" pattern="$3" msg="$4" exclude="${5:-}"
   local hits
-  hits=$(grep -rnE "$pattern" --include="*.swift" Septena Septask SeptenaCore 2>/dev/null \
+  hits=$(grep -rnE "$pattern" --include="*.swift" Septena SeptenaCore 2>/dev/null \
          | grep -v "septena-lint:allow $rule")
   [ -n "$exclude" ] && hits=$(printf '%s\n' "$hits" | grep -vE "$exclude")
   hits=$(printf '%s\n' "$hits" | grep -v '^\s*$')
@@ -72,7 +72,7 @@ scan motion-animation-modifier error \
 scan haptics-direct-generator error \
   'UI(Impact|Selection|Notification|Canvas)FeedbackGenerator|CHHapticEngine[[:space:]]*\(|NSHapticFeedbackManager' \
   'Call a Haptics verb (press/selection/commit/threshold/success/warning/play), or .sensoryFeedback for local view state. In the AppKit shell, call a KitHaptics verb at a trackpad gesture.' \
-  'SeptenaCore/Haptics\.swift|Septask/SeptenaKitHaptics\.swift'
+  'SeptenaCore/Haptics\.swift|Septena/App/SeptenaKitHaptics\.swift'
 
 # ── One red (registry/tokens.json overdueRed, mz 2026-11-30) ─────────────────
 # Every warning, error and destructive red the app draws is the one soft red
@@ -187,7 +187,7 @@ fi
 
 # ── AppKit transient surfaces (docs/SEPTENA_APPKIT_SURFACES.md) ─────────────
 # Every popover, floating panel and filter list in the Septena AppKit shell is
-# built in Septask/SeptenaKitSurface.swift, so material, corner radius, field
+# built in Septena/App/SeptenaKitSurface.swift, so material, corner radius, field
 # face and row height have one source of truth. They did not before: the shell
 # carried two corner radii, three placements for the same scope of edit, a
 # hardcoded systemBlue badge, and eighty lines of panel construction copied
@@ -195,10 +195,10 @@ fi
 # KitSurfacePanel / KitFilterSurface instead of hand-rolling one.
 scan appkit-surface-chrome error \
   '(NSPopover\(\)|material = \.popover|styleMask: \[\.borderless)' \
-  'Build transient surfaces via KitPopover / KitSurfacePanel (Septask/SeptenaKitSurface.swift) — do not hand-roll popover or panel chrome.' \
-  'Septask/SeptenaKitSurface\.swift'
+  'Build transient surfaces via KitPopover / KitSurfacePanel (Septena/App/SeptenaKitSurface.swift) — do not hand-roll popover or panel chrome.' \
+  'Septena/App/SeptenaKitSurface\.swift'
 
-# ── AppKit windows around SwiftUI (Septask/SeptenaKitHostingWindow.swift) ──
+# ── AppKit windows around SwiftUI (Septena/App/SeptenaKitHostingWindow.swift) ──
 # A window whose content is an NSHostingController takes its toolbar from
 # SwiftUI: SwiftUI swaps in a toolbar while the page has toolbar items and sets
 # it to nil when the page has none. The title bar height followed, so the
@@ -206,8 +206,8 @@ scan appkit-surface-chrome error \
 # KitHostingWindow never accepts a nil toolbar. Build every such window with it.
 scan appkit-hosting-window error \
   '(NSWindow|NSPanel)\(contentViewController' \
-  'Build windows around SwiftUI with KitHostingWindow(hosting:chrome:) (Septask/SeptenaKitHostingWindow.swift); a plain NSWindow lets SwiftUI change the title bar height.' \
-  'Septask/SeptenaKitHostingWindow\.swift'
+  'Build windows around SwiftUI with KitHostingWindow(hosting:chrome:) (Septena/App/SeptenaKitHostingWindow.swift); a plain NSWindow lets SwiftUI change the title bar height.' \
+  'Septena/App/SeptenaKitHostingWindow\.swift'
 
 # ── Row tap targets ─────────────────────────────────────────────────────────
 # `.plain` (and the plain-derived row styles) opt a Button out of the list
@@ -283,13 +283,13 @@ require checkbox-space-guard Septena/Shell/Tasks/TaskCheckbox.swift \
   '\.focusable\(false\)' \
   'TaskCheckbox must stay .focusable(false) — a focusable checkbox in a selected List row is completed by Space.'
 
-require checkbox-space-guard Septask/SeptenaKitRowViews.swift \
+require checkbox-space-guard Septena/App/SeptenaKitRowViews.swift \
   'refusesFirstResponder = true' \
   'KitCheckboxView must keep refusesFirstResponder = true — otherwise Space activates the completion.'
 
 space_bound=$(grep -rnE '(onKeyPress\(\.space|keyboardShortcut\(\.space)' --include="*.swift" \
   Septena/Shell/Tasks Septena/Shell/UI/SelectableScrollList.swift \
-  Septena/Shell/UI/ListKeyboardNavigation.swift Septask 2>/dev/null \
+  Septena/Shell/UI/ListKeyboardNavigation.swift Septena/App 2>/dev/null \
   | grep -v 'septena-lint:allow task-space-binding')
 if [ -n "$space_bound" ]; then
   printf '%s✗ %s%s\n' "$RED" "task-space-binding" "$OFF"
@@ -306,7 +306,7 @@ fi
 # after a save (Core Data's own method shadowed it). Only files that declare a
 # @Model are read. Check any other new name with
 # `NSManagedObject.instancesRespond(to: NSSelectorFromString("name"))`.
-reserved_model=$(grep -rlE --include="*.swift" '@Model' Septena Septask SeptenaCore 2>/dev/null \
+reserved_model=$(grep -rlE --include="*.swift" '@Model' Septena SeptenaCore 2>/dev/null \
   | xargs grep -nHE '^[[:space:]]*(@[A-Za-z]+(\([^)]*\))?[[:space:]]+)*((public|private|fileprivate|internal)[[:space:]]+)?var[[:space:]]+(entity|entityName|objectID|description|isDeleted|managedObjectContext|isFault|hasChanges)\b' 2>/dev/null \
   | grep -v 'septena-lint:allow model-reserved-name')
 if [ -n "$reserved_model" ]; then

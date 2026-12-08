@@ -159,7 +159,7 @@ Create Next Copy.
 5. **Android.** `TaskDetailScreen` renders from the blocks; the row menu
    (#300) opens the same dialogs.
 
-Each phase builds all four Apple schemes (or `SeptaskMac` where the watch
+Each phase builds all four Apple schemes (or `SeptenaMac` where the watch
 runtime gap blocks iOS). Phase 5 builds through the Android workflow.
 
 ## 6. Unknowns

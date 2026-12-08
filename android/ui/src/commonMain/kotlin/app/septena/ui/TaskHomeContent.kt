@@ -1,5 +1,6 @@
 package app.septena.ui
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -404,7 +405,14 @@ fun TaskHomeContent(
         ) {
             if (headerContent != null) {
                 item(key = "list-screen-header") {
-                    headerContent()
+                    // Cards in the header (notices, banners) can arrive after the first frame: the
+                    // header grows into them and the rows below slide, never jump. Keyed on the
+                    // list, so a list switch draws the new header at its size at once.
+                    key(listKey) {
+                        Column(Modifier.fillMaxWidth().animateContentSize()) {
+                            headerContent()
+                        }
+                    }
                 }
             }
 
@@ -413,26 +421,29 @@ fun TaskHomeContent(
                     val prevDay = calendarEvents.getOrNull(index - 1)?.dayLabel
                     val showDayHeader = event.dayLabel != null && event.dayLabel != prevDay
                     val slicePos = calendarSlicePosition(calendarEvents, index)
-                    if (showDayHeader && event.dayLabel != null) {
-                        Text(
-                            text = event.dayLabel,
-                            fontSize = 12.5.sp,
-                            lineHeight = 16.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(
-                                start = TaskCardMetrics.HeaderLeading,
-                                end = TaskCardMetrics.Margin,
-                                top = if (index == 0) 4.dp else 10.dp,
-                                bottom = 4.dp,
-                            ),
+                    // An agenda that changes after the first frame fades and slides like the rows.
+                    Column(modifier = taskListMotion()) {
+                        if (showDayHeader && event.dayLabel != null) {
+                            Text(
+                                text = event.dayLabel,
+                                fontSize = 12.5.sp,
+                                lineHeight = 16.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(
+                                    start = TaskCardMetrics.HeaderLeading,
+                                    end = TaskCardMetrics.Margin,
+                                    top = if (index == 0) 4.dp else 10.dp,
+                                    bottom = 4.dp,
+                                ),
+                            )
+                        }
+                        CalendarAgendaCardRow(
+                            event = event,
+                            position = slicePos,
+                            isDark = isDarkTheme,
+                            hasActiveTexture = hasActiveTexture,
                         )
                     }
-                    CalendarAgendaCardRow(
-                        event = event,
-                        position = slicePos,
-                        isDark = isDarkTheme,
-                        hasActiveTexture = hasActiveTexture,
-                    )
                 }
             }
 

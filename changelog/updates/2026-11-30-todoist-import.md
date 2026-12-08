@@ -4,6 +4,7 @@ date: 2026-11-30
 kind: new
 platforms: [ios, ipad, mac]
 refs: [septena#100, septena#1033]
+version: 0.9.1
 feature: import.todoist
 ---
 

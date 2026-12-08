@@ -10,11 +10,12 @@ import { Hono, type Context } from "hono";
 import { z } from "zod";
 import type { Env } from "../env.js";
 import { authenticate } from "../api/session.js";
-import { logEvent, sha256Base64Url } from "../util.js";
+import { logEvent, REQUEST_ID_PATTERN, sha256Base64Url } from "../util.js";
 import { ipLimitTake } from "../limits/ipLimits.js";
 import { accountStoreFor } from "../store/AccountStore.js";
 import { supportStoreFor, SUPPORT_RETENTION_MS, type SupportStore } from "./store.js";
 import { APP_INTAKE_SIGNATURE_HEADER, APP_INTAKE_TIMESTAMP_HEADER, appIntakeKey, appIntakeVerify, checkAppIntakeReply } from "../vendor/factory/app-intake.js";
+import { draftFixNotices } from "./fixNotice.js";
 import { forward, zDiagnostics, type SupportSource } from "./starlings.js";
 
 export const SUPPORT_KEY_HEADER = "X-Septena-Support-Key";
@@ -36,6 +37,8 @@ export const zSupportMessageBody = z.object({
   email: z.string().trim().toLowerCase().email().max(320).optional(),
   name: z.string().trim().min(1).max(120).optional(),
   diagnostics: zDiagnostics.optional(),
+  /// The id of the last failed request in the past 10 minutes (the X-Request-Id of its answer). Always sent, no switch.
+  request_id: z.string().regex(REQUEST_ID_PATTERN).optional(),
   /// One image, base64. The app offers a picture of its own window.
   screenshot: z.object({
     type: z.enum(Object.keys(SCREENSHOT_TYPES) as [keyof typeof SCREENSHOT_TYPES]),
@@ -170,6 +173,7 @@ support.post("/messages", async (c) => {
     diagnostics,
     source,
     screenshot: shotKey,
+    requestId: msg.request_id ?? null,
     now,
   });
   if ("conflict" in added) return c.json({ error: "message_id_taken" }, 409);
@@ -177,7 +181,7 @@ support.post("/messages", async (c) => {
   if (created) {
     background(c, (async () => {
       const pending = { id: message.id, reporterRef: who.ref, text: msg.text, email: msg.email ?? null, name: msg.name ?? null,
-        diagnostics, source, screenshot: shotKey };
+        diagnostics, source, screenshot: shotKey, requestId: msg.request_id ?? null };
       if (await forward(c.env, pending)) await stub.markSent(message.id);
     })());
   }
@@ -268,6 +272,7 @@ export async function sweepSupport(env: Env): Promise<{ sent: number; purged: nu
   }
   const { purged, screenshots } = await stub.purgeBefore(Date.now() - SUPPORT_RETENTION_MS);
   if (screenshots.length) await env.ATTACHMENTS.delete(screenshots).catch(() => undefined);
+  await draftFixNotices(env);
   if (sent || purged) logEvent("support_sweep", { sent, purged });
   return { sent, purged };
 }

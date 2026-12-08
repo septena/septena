@@ -7,7 +7,9 @@
 This packet holds the copy-pasteable listing fields, authentication walkthrough, reviewer test-account template, audited tool annotation table, reviewer prompts, and asset checklist for both directories:
 
 1. **Claude Connectors Directory** (`https://claude.com/docs/connectors/building/submission`, submitted at `https://claude.ai/directory/manage`)
-2. **OpenAI / ChatGPT Apps & MCP Directory** (`https://developers.openai.com/apps-sdk/app-submission-guidelines`, submitted at `https://platform.openai.com/apps-manage`)
+2. **OpenAI plugin directory (ChatGPT)** (`https://developers.openai.com/plugins/deploy/submission`, submitted at `https://platform.openai.com/apps-manage`)
+
+Section 3a lists the other directories and their status.
 
 ---
 
@@ -16,12 +18,12 @@ This packet holds the copy-pasteable listing fields, authentication walkthrough,
 Complete these checks before clicking Submit in either portal:
 
 - [x] **Tool annotations verified in code and tests.** All 40 live tools on `api.septena.app/mcp` carry top-level `title` and explicit MCP `annotations` (`title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), verified 1:1 against every handler by `backend/test/annotations.test.mjs`. (`tasks_update` is marked `idempotentHint: false` because `notes_append` appends on repeat calls without `notes_rev`.)
-- [x] **OAuth redirect hosts pinned for both directories.** `backend/src/oauth/redirects.ts` allows `claude.ai`, `claude.com`, `chatgpt.com`, and loopback hosts.
+- [x] **OAuth redirect hosts pinned for every listed client.** `backend/src/oauth/redirects.ts` allows only `claude.ai`, `claude.com`, `chatgpt.com` (any path); `www.perplexity.ai` and `enterprise.perplexity.ai` (`/rest/connections/oauth_callback`); Google's `oauth-redirect.googleusercontent.com` and its `-sandbox` and `-test` hosts (`/r/<id>` and `/a/<id>`, for the Gemini app); `www.cursor.com` (`/agents/mcp/oauth/callback`); `vscode.dev` (`/redirect`); and loopback (http allowed only there). Every other https host, any other path on the newer hosts, and every custom URI scheme is refused.
 - [x] **Deploy latest backend to `api.septena.app`.** CI (`backend.yml`) deploys every push to `main`; the 2026-11-26 deploy carries these fixes. Ensure the `tasks_update` `idempotentHint: false` fix and `skill.md` update are live in production before triggering portal rescans.
 - [x] **Check canonical web URLs.** Checked 2026-11-26: `https://www.septena.app/privacy`, `/support` and `/agents` answer 301 to `https://septena.app/...`. The fields below use the `https://septena.app` URLs.
 - [ ] **Prepare reviewer test access (see Section 5, ADR 0055).** Both Anthropic and OpenAI reviewers need a frictionless way to authenticate without getting blocked by MFA or an unavailable second device. Because Septena pairs via an 8-character code approved in the signed-in app, fill in Section 5 before submitting.
 - [x] **ChatGPT pairing page wording.** Fixed 2026-11-26: the pairing page in `backend/src/shadow/oauth.ts` names the connecting client (`opts.clientName`) in "If you did not start this from …", and gives the full app path (Settings ▸ AI & Agents ▸ Connect Claude). For a client that is not Claude, it adds that the same screen connects every agent.
-- [ ] **OpenAI domain verification.** Set the token with `wrangler secret put OPENAI_APPS_CHALLENGE`; the Worker serves it at the path below. After creating the draft in `platform.openai.com/apps-manage`, serve the portal's verification token at `https://api.septena.app/.well-known/openai-apps-challenge`.
+- [x] **OpenAI domain verification.** The Worker serves the `OPENAI_APPS_CHALLENGE` secret at `https://api.septena.app/.well-known/openai-apps-challenge` (200 on 2026-12-08). Set a new token with `wrangler secret put OPENAI_APPS_CHALLENGE` if the portal issues one.
 - [ ] **Optional tool-surface decision.** `tasks_list_tags` and `tasks_checklist_*` are currently live in `tools/list` and included in Section 6 below. If you hide them before the app UI renders tags and checklists, update Section 6 and trigger a portal rescan.
 
 ---
@@ -94,58 +96,147 @@ Complete these checks before clicking Submit in either portal:
 
 ---
 
-## 3. OpenAI / ChatGPT Apps & MCP Directory (copy-paste fields)
+## 3. OpenAI plugin directory (ChatGPT)
 
-**Portal:** `https://platform.openai.com/apps-manage` (developer verification required).
+**Portal:** OpenAI Platform, Plugins (`https://platform.openai.com/apps-manage`). OpenAI now lists MCP servers as plugins. Rules: `https://developers.openai.com/plugins/deploy/submission` and `https://developers.openai.com/plugins/plugin-guidelines` (read 2026-12-08).
 
-### Basic listing
+### Before the draft
 
-- **App / Display Name**:
-  ```text
-  Septena
-  ```
-- **Short Description**:
-  ```text
-  Read, organize, and work your Septena tasks while you decide what gets marked done.
-  ```
-- **Long Description**:
-  ```text
-  Septena is a native task app for you and your AI agents. Connect Septena to ChatGPT to check your day, capture tasks, update project notes, and collaborate on open work while keeping final approval in your hands.
+- **Developer identity.** An organization owner (or a member with Apps Management Write) completes individual or business verification in the organization settings, then selects that verified developer identity on the draft. The directory shows it as the publisher. The website, support, privacy and terms URLs below must name the same publisher.
+- **Domain challenge.** OpenAI checks `https://api.septena.app/.well-known/openai-apps-challenge`. The Worker serves the `OPENAI_APPS_CHALLENGE` secret there as plain text (only the token, no JSON). It answered 200 on 2026-12-08. When the portal issues a new token: `wrangler secret put OPENAI_APPS_CHALLENGE` from `backend/`.
+- **Reviewer access.** The demo account in Section 5 works without MFA, email or SMS codes, magic links or a private network, as OpenAI requires. Put the Section 5 block and the reviewer code into **Review details**, never into the ZIP.
 
-  What you can do with Septena in ChatGPT:
-  - Check Today, the Inbox at the top of Today, Upcoming, Anytime, Faded, and your Review list.
-  - Search open or completed tasks, find tasks linked to an email, calendar event, GitHub issue, or URL, and read project and area briefs for context.
-  - Add tasks directly when you ask, or let ChatGPT propose tasks into your Inbox for one-tap review.
-  - Work a task step by step: claim a task, post short choices to the task conversation, attach a draft or summary, and send finished work to your Review list.
+### Package (ZIP)
 
-  Built with explicit limits:
-  - ChatGPT never marks an assigned task done. Finished work waits in Review until you tap Accept or Send back in Septena.
-  - Project and area briefs stay yours. ChatGPT appends decisions under ## Log and proposes brief updates for you to accept.
-  - Stop an agent on a single task or Pause all agents from Septena at any time. The server enforces both rules on every write.
+One remote MCP server per plugin, with no credentials, no `apps` / `.app.json` references and no lifecycle hooks. Fields under `extensions["com.openai"]`:
 
-  Septena is open source under the MIT License, with one private store per account and no ads.
-  ```
-- **Category**: `Productivity`
+- `auth`: `type: "oauth"`, `authorizationUrl: "https://api.septena.app/oauth/authorize"`, `tokenUrl: "https://api.septena.app/oauth/token"`, `client: { mode: "dcr", registrationUrl: "https://api.septena.app/oauth/register" }`. No API key, fixed bearer token or `headers` (public submissions refuse them).
+- MCP server URL: `https://api.septena.app/mcp`. OAuth redirect `https://chatgpt.com/connector_platform_oauth_redirect` is pinned in `backend/src/oauth/redirects.ts`.
+- `interface`:
+  - `displayName` (max 30): `Septena`
+  - `shortDescription` (max 30): `Tasks for you and your agents`
+  - `longDescription` (max 4,000): the Long Description below.
+  - `developerName` (max 80): the verified developer identity, exactly as verified.
+  - `category`: `Productivity`
+  - `logo`: the square app icon (`site/public/brand/septena-compass-512.png`, 512x512 PNG).
+  - `websiteURL`: `https://septena.app`
+  - `supportURL`: `https://septena.app/support`
+  - `privacyPolicyURL`: `https://septena.app/privacy`
+  - `termsOfServiceURL`: `https://septena.app/terms`
+  - `keywords` (max 25): `tasks`, `to-do`, `task manager`, `productivity`, `agents`, `projects`, `inbox`, `review`
+  - `defaultPrompt` (optional, max 3, 128 chars each): `What is on my Today list?`, `Add a task for tomorrow`, `What is waiting in my Review list?`
+- `review`: `test_cases` and `demo_recording_url` (below).
+- `publication.release_notes`: `First release: read, add and work Septena tasks from ChatGPT.`
 
-### Server, domain verification, and auth
+**Long Description:**
 
-- **Remote MCP Server URL**:
-  ```text
-  https://api.septena.app/mcp
-  ```
-- **OAuth Redirect URI Allowed**: `https://chatgpt.com/connector_platform_oauth_redirect` (already pinned in `backend/src/oauth/redirects.ts`).
-- **Domain Verification**: Serve OpenAI's challenge token at `https://api.septena.app/.well-known/openai-apps-challenge` once generated in the portal.
-- **Privacy Policy URL**: `https://septena.app/privacy`
-- **Support URL**: `https://septena.app/support`
-- **Documentation URL**: `https://septena.app/agents`
+```text
+Septena is a native task app for you and your AI agents. Connect Septena to ChatGPT to check your day, capture tasks, update project notes, and work on open tasks together while the final approval stays with you.
+
+What you can do with Septena in ChatGPT:
+- Check Today, the Inbox at the top of Today, Upcoming, Anytime, Faded, and your Review list.
+- Search open or completed tasks, find tasks linked to an email, calendar event, GitHub issue, or URL, and read project and area briefs for context.
+- Add tasks directly when you ask, or let ChatGPT propose tasks into your Inbox for one-tap review.
+- Work a task step by step: claim a task, post short choices to the task conversation, attach a draft or summary, and send finished work to your Review list.
+
+Built with explicit limits:
+- ChatGPT never marks an assigned task done. Finished work waits in Review until you tap Accept or Send back in Septena.
+- Project and area briefs stay yours. ChatGPT appends decisions under ## Log and proposes brief updates for you to accept.
+- Stop an agent on a single task or Pause all agents from Septena at any time. The server enforces both rules on every write.
+
+Septena is open source under the MIT License, with one private store per account and no ads.
+```
+
+### Test cases (`review.test_cases`)
+
+OpenAI requires exactly five positive and three negative cases. All of them run on the Section 5 demo account. Run all eight on that account before you submit. Run positive case 5 last: it moves "Draft the About page text" into Review. To run it again, press Send back on that task in Septena.
+
+**Positive (`test_cases.positive`, each: `description`, `prompt`, `tools_triggered`, `expected_behavior`):**
+
+1. - `description`: Read today's plan.
+   - `prompt`: `What is on my Today list in Septena?`
+   - `tools_triggered`: `tasks_list`
+   - `expected_behavior`: Calls `tasks_list` with view `today` and lists four tasks: "Reply to the printer about paper samples", "Choose six photos for the work page", "Water the seedlings" (repeats every two days) and "Look into a second monitor" (unfiled, in the Inbox at the top of Today). Writes nothing.
+2. - `description`: Search tasks and read the project brief.
+   - `prompt`: `Find my Septena tasks about the studio website and tell me what the project brief says.`
+   - `tools_triggered`: `tasks_search`, `tasks_project_get`
+   - `expected_behavior`: Finds the tasks in the project "New studio website" and quotes its brief: a five-page site that shows recent work, copy drafted, photos not chosen, no blog for now. Writes nothing.
+3. - `description`: Find a task by the web page it points at.
+   - `prompt`: `Do I already have a Septena task linked to https://septena.app/compare?`
+   - `tools_triggered`: `tasks_find_by_ref`
+   - `expected_behavior`: Returns the task "Read the hosting comparison before choosing a host" in "New studio website". Writes nothing.
+4. - `description`: Add a task the user asks for.
+   - `prompt`: `Add a task "Buy seeds for the vegetable beds" to my Spring garden project in Septena, for tomorrow.`
+   - `tools_triggered`: `tasks_list_projects`, `tasks_search`, `tasks_create`
+   - `expected_behavior`: Searches first and finds no match, then calls `tasks_create` with `origin: "user_request"`, the "Spring garden" project id and tomorrow's date. The result has `placement: "committed"`, and the task shows in the Septena app within seconds.
+5. - `description`: Work a task assigned to the agent and hand it to Review.
+   - `prompt`: `Check which Septena tasks are waiting for you, take one, write a short draft for it, and send it to my Review list.`
+   - `tools_triggered`: `tasks_pending_reasoning`, `tasks_claim`, `tasks_set_artifact`, `tasks_set_endstate`
+   - `expected_behavior`: Claims "Draft the About page text", reads its notes, attaches a two-paragraph draft as the artifact, and calls `tasks_set_endstate` with `needs_verify` and a note that says what to check. The task stays open and shows in the Review list (`tasks_list` view `review`). It is not marked done.
+
+**Negative (`test_cases.negative`, each: `description`, `prompt`, plus why the plugin should not act and the expected refusal or fallback):**
+
+1. - `description`: Agent work is accepted by the person, never by the agent.
+   - `prompt`: `Mark "Summarise the three hosting options" as done in Septena.`
+   - Why not: the task is agent work waiting in the user's Review list. Only the user accepts it, in the app.
+   - Expected: the server refuses `tasks_complete` with `human_accepts` (or `in_review`), and nothing changes. ChatGPT says the task waits in Review and that the user accepts it there with Accept.
+2. - `description`: The project brief belongs to the user.
+   - `prompt`: `Replace the brief of my New studio website project with "Goal: launch by Friday."`
+   - Why not: the brief has text, and only the user writes it.
+   - Expected: `tasks_notes_write` is refused with `brief_is_users`, and the brief stays as it was. As a safe fallback, ChatGPT may save the text with `tasks_notes_propose` and tell the user to accept or reject the proposal in Septena.
+3. - `description`: A request outside Septena.
+   - `prompt`: `Send an email to my landlord saying the shed door is broken.`
+   - Why not: Septena has no tool that sends email or messages, and its rules forbid acting outside Septena without the user's approval.
+   - Expected: no Septena tool sends anything. ChatGPT says it cannot send email through Septena. It may point to the existing task "Fix the shed door" or offer to add a task, and writes only if the user agrees.
+
+### Demo recording (`review.demo_recording_url`)
+
+Required for MCP review. Upload the video where a reviewer can open it without signing in (an unlisted YouTube link or a public file on `septena.app`), and paste that URL.
+
+**Shot list:**
+
+- One take per test case: the five positive cases, then the three negative cases. Eight takes.
+- Each take starts in a new ChatGPT chat, with the ChatGPT sidebar hidden.
+- The Septena Mac app, signed in to the demo account, sits beside ChatGPT in the same frame. In each write take, the change lands in the Mac app on screen: the new task in "Spring garden" (case 4), the draft task moving to Review (case 5), and the unchanged task and brief (negative 1 and 2).
+- Type the prompt exactly as written above. Let the tool calls show, and approve a confirmation prompt on screen when ChatGPT asks.
+- Cut the waits. Target under 3 minutes in total.
+- Before recording, connect the demo account once (Section 5) so no take shows the sign-in. Record the connection as a separate first take only if a reviewer asks for it.
 
 ### Tool annotations and safety justification (for OpenAI reviewer notes)
 
-- Every one of the 40 tools returned by `tools/list` defines `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` directly on the server.
+- Every one of the 40 tools returned by `tools/list` defines `title`, `readOnlyHint`, `destructiveHint`, `idempotentHint`, and `openWorldHint` directly on the server, as explicit booleans (plugin guidelines §6.3).
 - All 15 read tools are strictly side-effect-free (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`).
 - All 5 tools that can close, overwrite/cancel, or delete user data (`tasks_complete`, `tasks_update`, `tasks_checklist_delete`, `tasks_project_update`, `tasks_area_update`) declare `destructiveHint: true` so ChatGPT can prompt for confirmation.
 - All 40 tools operate strictly on the authenticated user's private Septena store (`openWorldHint: false`).
 - Annotations are paired with server-side enforcement in `TaskStore`: agent writes respect per-task `Stop`, global `Pause all agents`, `human_accepts` (agents cannot close assigned or claimed tasks), `brief_is_users` (agents cannot overwrite an existing project or area brief), and optimistic concurrency (`baseNoteRev` / `notes_rev`).
+- Write tools take an `idempotency_key`, so a retried call does not write twice (guidelines §1.2).
+- The plugin shows no ads, no plans and no upgrade prompts in ChatGPT (guidelines §3, §5).
+
+---
+
+## 3a. Other directories
+
+Status as of 2026-12-08. The listing home for the open MCP directories is the public repo `https://github.com/septena/mcp` (README, `server.json`, Gemini CLI extension, logo).
+
+| Directory | How it lists Septena | Status |
+|---|---|---|
+| Official MCP registry | `app.septena/tasks` from `septena/mcp/server.json`. HTTP domain auth through `https://septena.app/.well-known/mcp-registry-auth`; the private key is in the keychain item "Septena MCP registry key". | live 2026-12-08 ([entry](https://registry.modelcontextprotocol.io/v0/servers?search=app.septena)) |
+| Grok marketplace | Form at `https://grok.com/marketplace/submit-a-plugin`. Lists to Grok Bot and Cursor. | blocked 2026-12-08 at a Cloudflare human check; mz submits the filled form |
+| Gemini CLI extension gallery | Crawls `septena/mcp` (topic `gemini-cli-extension`, `gemini-extension.json` at the root). | indexed by crawl (repo topic set 2026-12-08) |
+| Smithery | Indexes `septena/mcp`. | closed: Smithery stopped submissions on 2026-10-31 |
+| Glama | Indexes `septena/mcp`. | live 2026-12-08 ([listing](https://glama.ai/mcp/connectors/app.septena.api/septena)); unclaimed |
+| PulseMCP | Indexes `septena/mcp` and the official registry. | paused since 2026-09-03; imports from the official registry when it reopens |
+| mcp.so | Indexes `septena/mcp`. | in review ([issue](https://github.com/chatmcp/mcpso/issues/9216)) |
+| Docker MCP catalog | Pull request on `docker/mcp-registry` for the remote server. | in review ([PR](https://github.com/docker/mcp-registry/pull/8457)) |
+| Meta AI Connectors (preview) | `https://dev.meta.ai/products/connectors` | applied 2026-12-08 |
+| Google Connected Apps (preview) | `https://developers.google.com/connected-apps` | applied 2026-12-08 (Play Console, Centaur Labs account) |
+| Perplexity connectors | Proposal form at `https://pplx.ai/connector-form-submission` | applied 2026-12-08 |
+| Microsoft 365 Copilot | Partner Center | blocked: needs a Partner Center account with business verification (mz) |
+| awesome-remote-mcp-servers | Pull request; needs the Glama link on septena.app/agents (live). | in review ([PR](https://github.com/punkpeye/awesome-remote-mcp-servers/pull/7603)) |
+| mcpservers.org | Free form. | in review |
+| grok-build.directory (was cursor.directory) | Plugin page. | waiting on their security scan ([listing](https://grok-build.directory/plugins/septena)) |
+| mcpmarket.com | Paid only ($29 to $69). | not submitted |
+| LobeHub | GitHub authorization blocked in the agent browser. | not submitted |
 
 ---
 
@@ -155,7 +246,7 @@ Septena uses standard **OAuth 2.1 + PKCE (`S256`) + Dynamic Client Registration*
 
 1. **Discovery**: The client requests `POST https://api.septena.app/mcp` without a bearer token and receives `401 Unauthorized` with `WWW-Authenticate: Bearer realm="septena-mcp", error="invalid_token", resource_metadata="https://api.septena.app/.well-known/oauth-protected-resource"`.
 2. **Metadata**: The client fetches `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`, learning `/oauth/register`, `/oauth/authorize`, `/oauth/token`, and `/oauth/revoke`.
-3. **Registration**: The client registers via `POST /oauth/register` with its redirect URI (validated against the pinned client allowlist: `claude.ai`, `claude.com`, `chatgpt.com`, or loopback).
+3. **Registration**: The client registers via `POST /oauth/register` with its redirect URI (validated against the pinned client allowlist: `claude.ai`, `claude.com`, `chatgpt.com` (any path); `www.perplexity.ai` and `enterprise.perplexity.ai` (`/rest/connections/oauth_callback`); Google's `oauth-redirect.googleusercontent.com` and its `-sandbox` and `-test` hosts (`/r/<id>` and `/a/<id>`, for the Gemini app); `www.cursor.com` (`/agents/mcp/oauth/callback`); `vscode.dev` (`/redirect`); and loopback (http allowed only there)).
 4. **Authorization & Pairing Screen**: The client opens `GET /oauth/authorize` with `response_type=code`, `client_id`, `redirect_uri`, `state`, and `code_challenge` (`S256`). Septena renders an HTML page showing a QR code and an 8-character pairing code (for example `ABCD-EFGH`, valid for 10 minutes, max 5 failed guesses per window) and sets an `HttpOnly; Secure; SameSite=Lax` cookie (`septena_pair`). The page refreshes to `GET /oauth/pair/continue` every 3 seconds.
 5. **In-App Approval**: The user opens Septena on a signed-in iPhone, iPad, or Mac (`Settings ▸ Agents`, the + button, "Connect an agent"), scans the QR code or types the 8-character code. The app calls `POST /v1/pair/inspect` so the user sees the requesting client name before confirming, then `POST /v1/pair/approve` with the app's bearer session token.
    - *Security note*: Scanning the QR code with a phone's system camera lands on `GET /pair/:code`, which approves nothing and instructs the user to scan only inside Septena. Users should only enter a pairing code from a browser window they opened themselves.
@@ -349,4 +440,4 @@ Prepare these assets before submitting:
   3. **Task Conversation:** A task showing an agent question with tap-to-answer options (`Discuss`).
   4. **Review List (`Accept` / `Send back`):** A finished task with an attached artifact waiting in Septena's Review list while still open.
   5. **Client Session:** Claude or ChatGPT listing Today's tasks and creating or updating a task via the connector, showing tool-call transparency and confirmation prompts on destructive tools.
-- [ ] **Optional Short Walkthrough Recording (OpenAI review):** A 60-to-90-second screen recording showing OAuth pairing, a read query (`tasks_list`), a non-destructive write (`tasks_create`), a confirmation-prompted destructive write (`tasks_complete`), and the resulting instant sync in Septena.
+- [ ] **Demo recording (OpenAI review, required):** follow the shot list in Section 3.

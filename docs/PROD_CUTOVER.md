@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-05
+verified: 2026-12-07
 owns:
   - scripts/build.sh
   - vendor/factory/version.mjs
@@ -37,7 +37,7 @@ release verification + new testers. The **MCP gateway stays on Development** too
 ## Phase 0 — Preflight (green gate)
 
 - [ ] All schemes build green via `scripts/build.sh` (serialize; don't run
-      concurrent with the cron): `Septena`, `SeptenaMac`, `Septask`, `SeptaskMac`,
+      concurrent with the cron): `Septena`, `SeptenaMac`, `SeptenaMacStore`,
       `SeptenaWatch`.
 - [ ] `SeptenaCoreTests` pass.
 - [ ] Working tree clean / cron caught up (no half-landed work).

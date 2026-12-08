@@ -13,7 +13,9 @@ device; changes §1, §3, §3.2, §4 on 2026-11-22),
 [ADR 0059](adr/0059-pro-sells-like-plus.md) (Pro sells like Plus on 2026-11-26),
 [ADR 0060](adr/0060-revenuecat-subscriptions-and-pinned-currencies.md) (RevenueCat across stores and pinned EUR/USD/GBP currencies on 2026-11-26),
 [ADR 0075](adr/0075-plans-sell-memory-not-agents.md) (memory and people instead of agents, Pro trial; changes §1, §3, §3.1, §3.2, §6, §7.1 on 2026-12-02),
-[ADR 0061](adr/0061-seven-year-plus-pass.md) (7-Year Plus Pass at half the annual rate on 2026-11-27),
+[ADR 0061](adr/0061-seven-year-plus-pass.md) (superseded by ADR 0088),
+[ADR 0086](adr/0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) (€35/yr Plus wedge on 2026-12-06),
+[ADR 0088](adr/0088-plus-pay-once-99.md) (€99 Pay once for Plus on 2026-12-07),
 [ADR 0077](adr/0077-start-without-an-account.md) (start without an account; a free account syncs two devices; changes §1, §3, §3.2, §3.3, §7, §7.1 on 2026-12-04).
 **Builds on:** the backend (`docs/SEPTENA_BACKEND.md`, auth in §7), the
 existing tip jar (`Septena/Shell/Settings/SupportStore.swift`,
@@ -187,9 +189,9 @@ party. No per-user tracking, no SDKs.
 - No StoreKit introductory offer. The trial is the server-side 14-day reverse
   trial (§3), with no card. Two trials would confuse the paywall. *(default,
   2026-11-22)*
-- One non-renewing pass for Plus only (ADR 0061):
-  - `com.septena.tasks.sync.plus.7year` — Apple **Non-Renewing Subscription** (never a Non-Consumable), Google Play one-time product, Stripe one-time Checkout. Grants 7 years of Plus (`expiresAt = max(now, currentPlusExpiresAt) + 7 years`). No 7-year Pro pass.
-- No lifetime product (7-Year Pass replaces open-ended lifetime, ADR 0061).
+- One one-time purchase for Plus only (ADR 0088, superseding ADR 0061):
+  - `com.septena.tasks.sync.plus.once` — Apple **Non-Consumable**, Google Play one-time product, Stripe / RevenueCat Web Billing one-time Non-Consumable. Grants non-expiring Plus (`expiresAt = null`, revoked only on refund/support cancellation). No one-time Pro option.
+- No "lifetime" marketing copy ("Pay once for Plus" covers hosted sync while Septena operates, paired with free JSON export and MIT open-source self-hosting per ADR 0011).
 - *(default)* Family Sharing off at launch (it needs per-member backend
   accounts; revisit after sharing ships).
 - One subscription covers Septena Life too, when Septena Life moves to the
@@ -680,10 +682,10 @@ on every device.
   verifier (`backend/src/entitlement/appleJws.ts`) is superseded once
   RevenueCat integration ships. Task data and sync traffic never touch
   RevenueCat.
-- **Currencies (ADR 0060, amended 2026-11-27 & 2026-12-06 in ADR 0086):** EUR is the canonical baseline
-  and **USD uses exact 1:1 numeric parity** (`€7 / €35 / €105 (7 yrs)` and
-  `$7 / $35 / $105 (7 yrs)` Plus; `€14 / €140` and `$14 / $140` Pro; 7-Year Pass
-  decided in ADR 0061, repriced in ADR 0086). EU prices include VAT while US prices exclude local
+- **Currencies (ADR 0060, amended 2026-12-06 in ADR 0086 & 2026-12-07 in ADR 0088):** EUR is the canonical baseline
+  and **USD uses exact 1:1 numeric parity** (`€7 / €35 / €99 once` and
+  `$7 / $35 / $99 once` Plus; `€14 / €140` and `$14 / $140` Pro; Pay once for Plus
+  decided in ADR 0088). EU prices include VAT while US prices exclude local
   sales tax; App Store Connect and Google Play auto-equalize or PPP-adjust other
   storefronts from the EUR base.
   - **Web & Windows:** EUR and 1:1 USD via RevenueCat / Stripe; Stripe Tax
@@ -736,10 +738,10 @@ on every device.
 (a `trial` entitlement row written once at the first sign-in, `trialEndsAt`
 on `GET /v1/entitlement`), `PlusStore` (purchase with `appAccountToken`,
 the `Transaction.updates` listener from launch, Restore Purchases, finish
-only after the server answered), the Plus sheet (`Septask/SeptenaPlusSheet.swift`)
+only after the server answered), the Plus sheet (`Septena/App/SeptenaPlusSheet.swift`)
 with its registry `paywall` copy, the plan states in `PlanStatus` (trial,
 lapsed, source), and a local StoreKit file (`Config/Septena.storekit`) on
-the `Septask` and `SeptaskMac` schemes. Upsell moments built in the app
+the `Septena` and `SeptenaMac` schemes. Upsell moments built in the app
 (2026-11-22): `second_device` and `trial_end` as Today notices (at most one
 at a time, trial_end first), `history_edge` as a quiet last line under a
 task's history (`/v1/changes` sends `upsell: "history_edge"` only on the
@@ -769,7 +771,7 @@ before any public release that uses the backend.
 | Trial length | Decided 2026-11-19: 14 days |
 | Does the watch need the subscription? | No, it syncs through the paired phone |
 | Is the hosted Claude connector paid? | Yes, it runs on our server |
-| Lifetime / one-time product | No lifetime product. 7-Year Plus Pass at €105 / $105 (`€104.99 / $104.99` App Store grid; 3× annual — pay for 3 years, get 7; Plus only; Apple Non-Renewing Subscription, Play/Stripe one-time), paired with free Cloudflare self-hosting (ADR 0011, ADR 0061, repriced 2026-12-06 in ADR 0086) |
+| Lifetime / one-time product | Pay once for Plus at €99 / $99 (Plus only; Apple/Play/Web Non-Consumable `com.septena.tasks.sync.plus.once`, `expiresAt = null`), framed honestly as hosted sync while Septena operates and paired with free export + Cloudflare self-hosting (ADR 0011, ADR 0088, superseding ADR 0061) |
 | Family Sharing | Off at launch |
 | How long the server keeps a lapsed user's data | Tasks: always (it is a free account). Attachment bytes and old history: 12 months, with a warning mail first (§6.4) |
 | Tip jar in the task app | Removed |

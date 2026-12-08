@@ -44,7 +44,7 @@ final class PlusStore {
 
   private init() {}
 
-  /// Every product the sheet sells, Plus (subscriptions + 7-Year Pass, ADR 0061)
+  /// Every product the sheet sells, Plus (subscriptions + one-time pass, ADR 0088)
   /// and Pro, from `registry/plans.json` (ADR 0059).
   static var productIDs: [String] { PlanTier.allCases.flatMap(\.productIDs) + [RegistryPlans.pass.productId] }
 
@@ -59,7 +59,7 @@ final class PlusStore {
   }
 
   /// The sheet offers a purchase when checkout is open on a build the App
-  /// Store sold, or in a run Xcode launched with the `Septask` scheme, where
+  /// Store sold, or in a run Xcode launched with the `Septena` scheme, where
   /// `Config/Septena.storekit` stands in for App Store Connect (the scheme
   /// sets `SEPTENA_STOREKIT_TEST`). The Mac sells through the Mac App Store
   /// like the iPhone (ADR 0026).

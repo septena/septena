@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent } from "react";
 import { ExternalLink, X } from "lucide-react";
 import { HELP_URL, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
-import { ApiError, type SeptenaApiClient, type SupportMessage, type SupportScreenshot } from "@/lib/api/client";
+import { ApiError, lastFailedRequestId, type SeptenaApiClient, type SupportMessage, type SupportScreenshot } from "@/lib/api/client";
 import { supportDiagnostics, type SupportContext } from "@/lib/supportDiagnostics";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 
@@ -167,6 +167,7 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange, mod
           message_id: crypto.randomUUID(),
           text: text.trim().slice(0, SUPPORT_MESSAGE_MAX_CHARS),
           ...(needsEmail ? { email: email.trim() } : {}),
+          ...(lastFailedRequestId() ? { request_id: lastFailedRequestId() } : {}),
           ...(beta || includeDiagnostics ? { diagnostics: supportDiagnostics(signedIn, context) } : {}),
           ...(screenshot ? { screenshot: { type: screenshot.type, data: screenshot.data } } : {}),
         },

@@ -6,7 +6,7 @@ export function generateTS(bundle) {
   const { entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans } = bundle;
   const lines = [];
   lines.push("// GENERATED FILE — DO NOT EDIT BY HAND.");
-  lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,beta,mails}.json");
+  lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,beta,mails,analytics}.json");
   lines.push("// Regenerate: node scripts/gen-registries.mjs");
   lines.push("");
   lines.push("export const ENTITY_PATTERNS = {");
@@ -69,15 +69,17 @@ export function generateTS(bundle) {
   const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
   lines.push(`export const CAPABILITIES = ${JSON.stringify(capsForClients)} as const;`);
   lines.push(`export const ACTIONS_CATALOG = ${JSON.stringify({ actions: actions.actions, contextMenus: actions.contextMenus, menuBar: actions.menuBar, swipeActions: actions.swipeActions, shortcutsSheet: actions.shortcutsSheet })} as const;`);
-  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, taskReferences: surfaces.taskReferences, waiting: surfaces.waiting, reviewRow: surfaces.reviewRow, taskRow: surfaces.taskRow, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, missedRepeat: surfaces.missedRepeat, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep, weeklyReflection: surfaces.weeklyReflection, logbookRhythm: surfaces.logbookRhythm })} as const;`);
+  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, taskReferences: surfaces.taskReferences, taskDetail: { controls: { conversationConnectFirst: surfaces.taskDetail.controls.conversationConnectFirst, conversationCheckFailed: surfaces.taskDetail.controls.conversationCheckFailed } }, waiting: surfaces.waiting, reviewRow: surfaces.reviewRow, taskRow: surfaces.taskRow, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, missedRepeat: surfaces.missedRepeat, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep, weeklyReflection: surfaces.weeklyReflection, logbookRhythm: surfaces.logbookRhythm })} as const;`);
   lines.push(`export const FIRST_RUN = ${JSON.stringify(surfaces.firstRun)} as const;`);
+  lines.push("/** The shape tour's cards with their cast samples resolved (ADR 0087, FIRST_RUN_JOURNEY_SPEC §3.4). */");
+  lines.push(`export const FIRST_RUN_TOUR = ${JSON.stringify(bundle.firstRunTour)} as const;`);
   lines.push("/** Plan limits (registry/plans.json). The server's plan table: every gate reads these, never a plan name. */");
   lines.push(`export const PLAN_LIMITS = ${JSON.stringify(plans.limits)} as const;`);
   lines.push(`export const PLAN_TRIAL_DAYS = ${plans.trial.days};`);
   lines.push(`export const PLAN_PRODUCTS = ${JSON.stringify(plans.prices.map((p) => p.productId))} as const;`);
   lines.push("/** The plan each store product gives (ADR 0059, ADR 0061). A product not listed gives nothing. */");
   lines.push(`export const PLAN_PRODUCT_PLANS = ${JSON.stringify(Object.fromEntries([...plans.prices.map((p) => [p.productId, "plus"]), ...plans.proPrices.map((p) => [p.productId, "pro"]), [plans.pass.productId, plans.pass.plan]]))} as const;`);
-  lines.push("/** Fixed-duration non-renewing pass products (ADR 0061). Apple omits expiresDate on these; the server computes expiry from purchaseDate + years. */");
+  lines.push("/** One-time Plus pass products (ADR 0088). `years === null` grants non-expiring Plus (`expiresAt = null`); fixed-year passes compute expiry from purchaseDate + years. */");
   lines.push(`export const PLAN_PASS_PRODUCTS = ${JSON.stringify({ [plans.pass.productId]: { plan: plans.pass.plan, years: plans.pass.years } })} as const;`);
   lines.push("/** The plan page and the plan sheet's words, prices and benefits (registry/plans.json, docs/PREMIUM_LANGUAGE.md). English; localize with registryText(). */");
   lines.push(`export const PLAN_UI = ${JSON.stringify({ name: plans.name, shortName: plans.shortName, proName: plans.proName, headline: plans.headline, subhead: plans.subhead, checkout: plans.checkout, trial: { title: plans.trial.title, detail: plans.trial.detail }, priceFootnote: plans.priceFootnote, prices: plans.prices, proPrices: plans.proPrices, pass: plans.pass, cards: plans.cards, benefits: { plus: plans.benefits.plus, pro: plans.benefits.pro }, upsells: plans.upsells, noAccount: plans.noAccount, actions: plans.actions, promises: plans.promises, paywall: plans.paywall, status: plans.status, compareURL: plans.compareURL })} as const;`);
@@ -93,6 +95,9 @@ export function generateTS(bundle) {
   lines.push(`export const STATS_CATALOG = ${JSON.stringify({ metrics: bundle.stats.metrics, roles: bundle.stats.roles, notes: bundle.stats.notes.map(({ when, ...n }) => n), rules: bundle.stats.rules })} as const;`);
   lines.push("/** Widgets, controls and their options (registry/widgets.json, docs/WIDGETS_V2_SPEC.md, ADR 0073). English copy; localize with registryText(). The widget view and the snapshot limits read this. */");
   lines.push(`export const REGISTRY_WIDGETS = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.widgets))} as const;`);
+  lines.push("/** The site events (registry/analytics.json, factory telemetry standard §3). The admin page's goal list and the site Worker's allowlist read this. */");
+  lines.push(`export const SITE_EVENTS = ${JSON.stringify(bundle.analytics.events)} as const;`);
+  lines.push(`export const CTA_GOALS: readonly string[] = SITE_EVENTS.map((e) => e.name);`);
   lines.push("");
   lines.push(`export const REGISTRY_INTEROP = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.interop))} as const;`);
   lines.push("");

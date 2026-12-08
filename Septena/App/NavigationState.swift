@@ -318,7 +318,8 @@ enum AppModal: Identifiable, Hashable {
 
   var id: String {
     switch self {
-    case .quickFind:          return "quickFind"
+    // The route's own id; it matches the registry destination only by name.
+    case .quickFind:          return "quickFind" // septena-lint:allow registry-id-literal
     case .addInfo:            return "addInfo"
     case .keyboardShortcuts:  return "keyboardShortcuts"
     }

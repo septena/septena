@@ -5,7 +5,7 @@ owns:
   - registry/destinations.json
   - web/src/lib/destinations.ts
   - web/src/components/SeptenaApp.tsx
-  - Septask/SeptenaApp.swift
+  - Septena/App/SeptenaApp.swift
 ---
 
 # Task Drag &amp; Drop — Design Note
@@ -170,7 +170,7 @@ failures:
 1. **Environment injection.** Anything the drag path reads via
    `@Environment` (today: `taskMutator`, `usesPushNavigation`, `theme`) must be
    published from **both** roots — `Septena/App/App.swift` /
-   `RootTabView.swift` **and** `Septask/SeptenaApp.swift`. `taskMutator`,
+   `RootTabView.swift` **and** `Septena/App/SeptenaApp.swift`. `taskMutator`,
    `areasMutator`, `projectsMutator`, `ckEngine` are injected in both today.
    `usesPushNavigation` has a **default value**, so a root that forgets to
    publish it doesn't crash — it silently disables sidebar drop. That's a
@@ -181,7 +181,7 @@ failures:
    No drag capability may depend on a provider store.
 
 **Verification gate:** after any change here, build **and launch** all four
-schemes — `Septena`, `SeptenaMac`, `Septask`, `SeptaskMac`. The compiler catches
+schemes — `Septena`, `SeptenaMac`, `SeptenaMacStore`, `SeptenaWatch`. The compiler catches
 type seams; only a launch catches a missing injection.
 
 ---
@@ -267,7 +267,7 @@ both. **The two paths must converge on this table.**
   the price is that auto-scroll and a11y (gaps 6, 7) must be added by hand.
 - **Don't branch on device/app.** Every conditional in the drag path should read
   `usesPushNavigation` (co-visibility) or a capability of the target — never
-  `#if SEPTASK` and never `UIDevice.idiom`.
+  a per-app compile condition and never `UIDevice.idiom`.
 
 ---
 

@@ -191,7 +191,7 @@ struct DoScreen: View {
     Haptics.press()
     discussWorking = true
     Task {
-      _ = await ConversationEngine.advance(task: task)
+      _ = await ConversationEngine.discuss(task: task)
       discussWorking = false
       reload()
       discussing = mutator.conversation(id: doing.taskID)?.hasStarted == true

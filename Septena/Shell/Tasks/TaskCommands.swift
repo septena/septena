@@ -38,6 +38,9 @@ struct TaskActions {
   var openWaiting: (() -> Void)? = nil
   /// Got It Back for the selected waiting rows.
   var gotItBack: (() -> Void)? = nil
+  /// Add Checklist Item — ⇧⌘C: opens the one selected row's editor with a new
+  /// focused checklist step (the Mac `addChecklistItemToSelection`, #611).
+  var addChecklistItem: (() -> Void)? = nil
 
   /// The registry actions this type can serve, in shortcuts-sheet order. The
   /// iPad hidden shortcut buttons render these.
@@ -80,6 +83,7 @@ struct TaskActions {
     case .taskMoveSuggested: return \.moveSuggested
     case .taskWaitingOn: return \.openWaiting
     case .taskGotItBack: return \.gotItBack
+    case .taskAddChecklistItem: return \.addChecklistItem
     case .taskDelete: return \.delete
     default: return nil
     }

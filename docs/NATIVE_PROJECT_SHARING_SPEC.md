@@ -19,7 +19,7 @@ untouched), so the initial Dev→Prod cutover ships WITHOUT sharing and Phase 6
 becomes a later, separate additive deploy. Do not fold this multi-database
 migration + identity-namespace rewrite into the pre-launch critical path.
 
-Goal: add Apple-native collaboration for Septask/Septena task projects using
+Goal: add Apple-native collaboration for Septena/App/Septena task projects using
 CloudKit sharing (`CKShare`), while preserving Septena's requirement that
 private data stays in the user's CloudKit account. Native sharing is for trusted
 iCloud collaborators. Web links are a separate feature and must not be conflated
@@ -64,7 +64,7 @@ Expected user behavior:
   iPadOS; platform equivalent/custom wrapper on macOS if needed).
 - Owner invites people through Messages/Mail/contacts.
 - Participant accepts with iCloud.
-- Shared project appears in participant's Septask/Septena task lists.
+- Shared project appears in participant's Septena/App/Septena task lists.
 - Participant can add/edit/complete tasks if permission allows.
 - Owner can manage participants and revoke sharing.
 
@@ -72,7 +72,7 @@ UI should distinguish native sharing from web links:
 
 ```text
 Share with iCloud users
-Invite people to collaborate in Septask.
+Invite people to collaborate in Septena.
 
 Create web link
 Let anyone with the link view or update this project.

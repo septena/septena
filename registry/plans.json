@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Plans and pricing for Septena, the task app (ADR 0010, ADR 0023, ADR 0036, ADR 0037, ADR 0045, ADR 0052, ADR 0059, ADR 0075, ADR 0077, ADR 0086). One source for the pricing page, the in-app Septena Plus page and the upsell moments. `limits` holds the machine values per plan; the server plan table reads the same values. `cells` is the copy for each level, and the generator checks that every numeric limit appears in its cell. `prices` sell Plus and `proPrices` sell Pro (ADR 0059): both sit in one store subscription group, with Pro the higher level.",
+  "description": "Plans and pricing for Septena, the task app (ADR 0010, ADR 0023, ADR 0036, ADR 0037, ADR 0045, ADR 0052, ADR 0059, ADR 0075, ADR 0077, ADR 0086, ADR 0088). One source for the pricing page, the in-app Septena Plus page and the upsell moments. `limits` holds the machine values per plan; the server plan table reads the same values. `cells` is the copy for each level, and the generator checks that every numeric limit appears in its cell. `prices` sell Plus and `proPrices` sell Pro (ADR 0059): both sit in one store subscription group, with Pro the higher level.",
   "featureId": "sync.backend",
   "name": "Septena Plus",
   "shortName": "Plus",
@@ -66,18 +66,18 @@
     }
   ],
   "pass": {
-    "id": "plus_7year",
+    "id": "plus_once",
     "plan": "plus",
-    "productId": "com.septena.tasks.sync.plus.7year",
-    "webPackage": "plus_7year",
-    "years": 7,
-    "amountMinor": 10499,
+    "productId": "com.septena.tasks.sync.plus.once",
+    "webPackage": "plus_once",
+    "years": null,
+    "amountMinor": 9900,
     "currency": "EUR",
-    "title": "Pay once for seven years of Plus",
-    "detail": "If you prefer not to keep a subscription, one payment covers seven years of Septena Plus across your devices, for the price of three annual years. When the seven years end, your tasks stay on your devices, and you can extend, move to a free account, or export everything. Support for running the open-source sync server on your own Cloudflare account is on the roadmap.",
-    "label": "€105 once",
-    "rateDetail": "€15 a year for 7 years. Pay for 3 years, get 7.",
-    "action": "Get 7-Year Pass"
+    "title": "Pay once for Plus",
+    "detail": "Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. It includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks stay yours.",
+    "label": "€99 once",
+    "rateDetail": "Pay once, no subscription.",
+    "action": "Get Plus Once"
   },
   "priceFootnote": "Prices include VAT where it applies. In the US, prices are the same numbers in USD plus applicable local sales tax. Elsewhere, the App Store and Google Play charge their matching local price.",
   "levels": [
@@ -165,8 +165,7 @@
       "rows": [
         { "id": "devices", "label": "Devices", "limit": "devices", "featureId": "sync.backend", "cells": { "free": "2", "plus": "All your devices", "pro": "All your devices" } },
         { "id": "backup", "label": "Backup on our server", "featureId": "sync.backend", "cells": { "free": true, "plus": true, "pro": true } },
-        { "id": "new_device", "label": "Move to a new device", "featureId": "sync.backend", "cells": { "free": true, "plus": true, "pro": true } },
-        { "id": "beta", "label": "Early builds on TestFlight", "cells": { "free": false, "plus": true, "pro": true } }
+        { "id": "new_device", "label": "Move to a new device", "featureId": "sync.backend", "cells": { "free": true, "plus": true, "pro": true } }
       ]
     },
     {
@@ -281,7 +280,7 @@
     "choosePlan": "Choose a plan",
     "youGet": "With {plan}",
     "upgradeNote": "Pro starts right away. The App Store refunds the unused part of your Plus.",
-    "upgradeFromPassNote": "Pro starts right away. Upgrading to Pro does not refund a 7-Year Pass. If you cancel Pro later, you return to the time remaining on your pass.",
+    "upgradeFromPassNote": "Pro starts right away. Upgrading to Pro does not refund a one-time Plus purchase. If you cancel Pro later, you return to Plus.",
     "upgradeElsewhere": "To move to Pro, change your plan in the store where you bought Plus.",
     "yourPlanIncludes": "Your plan includes",
     "compareAll": "Compare every plan",

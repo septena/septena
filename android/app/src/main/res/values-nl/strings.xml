@@ -6,6 +6,10 @@
     <string name="widget_today_description">Taken voor vandaag, met één tik af te vinken.</string>
     <string name="widget_upcoming_name">Binnenkort</string>
     <string name="widget_upcoming_description">Binnenkort geplande taken.</string>
+    <string name="widget_quick_add_name">Snel toevoegen</string>
+    <string name="widget_quick_add_description">Voeg een taak toe met één tik.</string>
+    <string name="widget_do_name">Doen</string>
+    <string name="widget_do_description">De taak die je nu doet.</string>
     <string name="widget_add_task">Nieuwe taak</string>
     <string name="widget_complete_task">Taak voltooien</string>
     <!-- TalkBack, when a gesture empties the Inbox on Today (docs/INBOX_ZERO_MOTION_SPEC.md §6). -->

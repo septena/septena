@@ -152,6 +152,7 @@ struct TaskListView: View {
       ?? StructureCache.snapshot(in: LocalStore.shared.container.mainContext)
     _areas = State(initialValue: structure.areas)
     _projects = State(initialValue: structure.projects)
+    seedLaunchDecorations(filter: filter, embedded: embedded)
   }
 
   init(
@@ -168,6 +169,7 @@ struct TaskListView: View {
       ?? StructureCache.snapshot(in: LocalStore.shared.container.mainContext)
     _areas = State(initialValue: structure.areas)
     _projects = State(initialValue: structure.projects)
+    seedLaunchDecorations(filter: filter, embedded: embedded)
   }
 
   private var items: [SeptenaTask] {
@@ -281,6 +283,19 @@ struct TaskListView: View {
   private var launchSnapshot: TodaySnapshotStore.Rows? {
     guard filter == .today, !embedded, storageFilter != filter else { return nil }
     return TodaySnapshotStore.launchRows(day: clock.today)
+  }
+
+  /// The parts of a Today row and header that `load()` reads after the rows
+  /// (tag chips, checklist counts, the `from` glyph, the agenda). On the
+  /// launch frame they come from the snapshot too, so the first frame has its
+  /// final layout and nothing shifts when the live reads land.
+  private mutating func seedLaunchDecorations(filter: TaskFilter, embedded: Bool) {
+    guard filter == .today, !embedded,
+          let rows = TodaySnapshotStore.launchRows(day: SeptenaDate.today) else { return }
+    _tagsByID = State(initialValue: rows.tagsByID)
+    _checklistCounts = State(initialValue: rows.checklistCounts)
+    _fromRefKinds = State(initialValue: rows.fromKinds)
+    _launchAgenda = State(initialValue: rows.agenda)
   }
 
   /// `init` runs before the environment exists, so it checks the day with
@@ -409,6 +424,9 @@ struct TaskListView: View {
   // `.inline` presentation, so the form is literally the same component the
   // create-drawer uses. Folding the row autosaves (see `collapseEdit`).
   @State private var expandedEditId: String?
+  /// The row whose editor owes a new checklist step (⇧⌘C, #611). The editor
+  /// clears it once it has started the step; every other open clears it too.
+  @State private var addChecklistOnOpenId: String?
   /// Uptime of the last inline-editor close: guards against a rapid second ⌘↩
   /// accidentally completing the task right after closing its editor.
   @State private var lastInlineEditClosedAt: TimeInterval = 0
@@ -495,7 +513,7 @@ struct TaskListView: View {
   @State private var suppressActivationAfterSelectionCloseId: String?
 
   /// True between this list's `onAppear` and `onDisappear`. Several task lists
-  /// stay mounted at once (Septask's iPhone tabs, a list under a pushed one), so
+  /// stay mounted at once (Septena's iPhone tabs, a list under a pushed one), so
   /// the app-global one-shots (`nav.shouldStartCreating`,
   /// `nav.pendingTaskReveal`) are consumed only by the list on screen. A hidden
   /// list used to eat them.
@@ -623,6 +641,9 @@ struct TaskListView: View {
   @State private var tagsByID: [String: TaskTag] = [:]
   @State private var checklistCounts: [String: (done: Int, total: Int)] = [:]
   @State private var fromRefKinds: [String: String] = [:]
+  /// Today's agenda from the launch snapshot, held until the first live
+  /// calendar read (`refreshCalendarEvents`). nil everywhere else.
+  @State private var launchAgenda: [CalendarAgendaItem]?
   /// Review ▸ Tracked: each tracked task's link (`LocalCache.trackedLinkRefs`).
   @State private var trackedLinks: [String: TaskRefRow] = [:]
   /// The task whose Add Reference sheet is open (row menu).
@@ -929,7 +950,8 @@ struct TaskListView: View {
       openReminder: singleSelectedTask == nil ? nil : openReminderForSelected,
       moveSuggested: moveSuggestedSelectedAction,
       openWaiting: singleSelectedTask?.status == .open ? openWaitingForSelected : nil,
-      gotItBack: gotItBackSelectedAction
+      gotItBack: gotItBackSelectedAction,
+      addChecklistItem: addChecklistItemSelectedAction
     )
   }
 
@@ -1153,11 +1175,11 @@ struct TaskListView: View {
     // Calendar, a remote calendar sync). Re-read so the woven agenda stays live
     // without leaving and returning to the list. A plain re-fetch — no task load.
     .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
-      refreshCalendarEvents()
+      refreshCalendarEvents(animated: true)
     }
     // Flipping the opt-in in Settings should land immediately — fetch on, clear
     // off — without waiting for the next load.
-    .onChange(of: showCalendarEvents) { _, _ in refreshCalendarEvents() }
+    .onChange(of: showCalendarEvents) { _, _ in refreshCalendarEvents(animated: true) }
     .onChange(of: showFadedInLists) { _, _ in Task { await load() } }
     .onChange(of: clock.today) { _, _ in
       guard filter == .today else { return }
@@ -1603,6 +1625,7 @@ struct TaskListView: View {
     // place — the equal title band (`CheckableRow.titleBandHeight`) keeps its
     // position identical, giving no flash and no move.
     selection = [task.id]
+    addChecklistOnOpenId = nil
     expandedEditId = task.id
   }
 
@@ -2540,7 +2563,7 @@ struct TaskListView: View {
       }
   }
 
-  /// On Septask iPhone/iPad the Starred filter is a toolbar toggle
+  /// On Septena iPhone/iPad the Starred filter is a toolbar toggle
   /// (`StarFilterToolbarButton`), never a chip: Today, Anytime and the
   /// embedded area / project pages all publish it into the nav bar. macOS has
   /// no slot there, so the SwiftUI Mac shell keeps the chip.
@@ -3558,8 +3581,13 @@ struct TaskListView: View {
     }
     .padding(.horizontal, Theme.hPadding)
     .padding(.top, headingTopPadding)
-    .padding(.bottom, 2)
+    .padding(.bottom, 8)
     .frame(maxWidth: .infinity, alignment: .leading)
+    // A hairline under the heading, card width, so a section reads as a
+    // section also when it is empty (DesignSpec §3 "Project headings").
+    .overlay(alignment: .bottom) {
+      Rectangle().fill(Theme.divider).frame(height: 0.5)
+    }
     .contentShape(Rectangle())
     .asListRow()
     .selectionDisabled()
@@ -4085,6 +4113,24 @@ struct TaskListView: View {
           let task = currentTask(id: id), task.status != .done
     else { return nil }
     return { beginEdit(task) }
+  }
+
+  /// The action behind Add Checklist Item (⇧⌘C): open the one selected open
+  /// row's editor (or use the one already open on it) with a new focused
+  /// checklist step, as the Mac does (#611). Nil while a composer, sheet or
+  /// another row's editor is active, or without exactly one open row selected.
+  private var addChecklistItemSelectedAction: (() -> Void)? {
+    guard !composerIsOpen, whenSheet == nil, !showingMoveSheet, !showingRepeatSheet,
+          !nav.showQuickFind, !showingRecentlyDeleted,
+          selection.count == 1,
+          let id = selection.first,
+          expandedEditId == nil || expandedEditId == id,
+          let task = currentTask(id: id), task.status == .open
+    else { return nil }
+    return {
+      if expandedEditId != id { beginEdit(task) }
+      addChecklistOnOpenId = id
+    }
   }
 
   /// The action behind the ⌘D "Duplicate" menu command. Nil — so the menu item
@@ -4791,7 +4837,9 @@ struct TaskListView: View {
         delete: { task in
           Haptics.warning()
           applyDelete(task.id)
-        })
+        }),
+      checklistAddPending: addChecklistOnOpenId == task.id,
+      onChecklistAddHandled: { addChecklistOnOpenId = nil }
     )
     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     // No own card or screen margin: the surrounding `TaskCardChrome` slice paints
@@ -5636,7 +5684,7 @@ struct TaskListView: View {
     let pool = base.filter { $0.status == .open || model.settle.isSettling($0.id) }
     // Sidebar order, not due-first: flat drops the headers, not the sequence
     // (`TaskListOrder.byList`, shared with `groupedOpenItems`' emission order
-    // and Septask's AppKit list).
+    // and Septena's AppKit list).
     // A sorted flat Today is one sorted list (docs/LIST_SORT_SPEC.md §4):
     // `items` already arrives in that order.
     let filed = pool.filter { $0.project != nil || $0.area != nil }
@@ -6040,7 +6088,7 @@ struct TaskListView: View {
 
   /// Stable agenda order for a day's events: all-day items first (they frame the
   /// day), then timed events by start. Used by both Today and each Upcoming day.
-  private func sortedEvents(_ events: [EKEvent]) -> [EKEvent] {
+  private func sortedEvents(_ events: [CalendarAgendaItem]) -> [CalendarAgendaItem] {
     events.sorted { a, b in
       if a.isAllDay != b.isAllDay { return a.isAllDay }   // all-day first
       return a.startDate < b.startDate
@@ -6052,9 +6100,9 @@ struct TaskListView: View {
   /// per-event rows balloon into a very airy block. As one row the internal
   /// spacing is ours, giving the calm, dense Things-style strip.
   @ViewBuilder
-  private func calendarEventsBlock(_ events: [EKEvent]) -> some View {
+  private func calendarEventsBlock(_ events: [CalendarAgendaItem]) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      ForEach(sortedEvents(events), id: \.calendarRowID) { event in
+      ForEach(sortedEvents(events), id: \.id) { event in
         CalendarEventRow(event: event)
       }
     }
@@ -6087,17 +6135,26 @@ struct TaskListView: View {
     return keys
   }
 
+  /// The agenda Today draws. On the cold-launch frame EventKit is not open
+  /// yet, so the agenda comes from the Today snapshot; the decoration pass
+  /// then reads the live events (docs/LAUNCH_PERF.md). Without this the
+  /// Agenda card arrived a beat after the rows and pushed them down.
+  private var todayAgenda: [CalendarAgendaItem] {
+    launchAgenda ?? model.calendarEvents.map(CalendarAgendaItem.init)
+  }
+
   /// Today's calendar agenda — an "Agenda" group header over one solo card,
   /// the same anatomy as every other Today group, each Upcoming day's events,
   /// and the Mac Today list (`SeptenaKitTaskList.agenda()`). It used to sit as
   /// bare text on the gray canvas, which read as floating between the cards.
   @ViewBuilder
   private var todayCalendarRow: some View {
-    if filter == .today, showCalendarEvents, !model.calendarEvents.isEmpty {
+    let agenda = todayAgenda
+    if filter == .today, showCalendarEvents, !agenda.isEmpty {
       groupHeader(icon: "calendar",
-                  title: String(localized: "Agenda", comment: "SeptaskKit: Today calendar group"))
+                  title: String(localized: "Agenda", comment: "SeptenaKit: Today calendar group"))
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
-      calendarEventsBlock(model.calendarEvents)
+      calendarEventsBlock(agenda)
         .taskCardChrome(.solo)
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
     }
@@ -6119,7 +6176,7 @@ struct TaskListView: View {
       // The day's calendar events frame it first (the agenda), then the tasks
       // scheduled for that day — matching Today, where the agenda sits on top.
       if !bucket.events.isEmpty {
-        calendarEventsBlock(bucket.events)
+        calendarEventsBlock(bucket.events.map(CalendarAgendaItem.init))
           .taskCardChrome(.solo)
           .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
       }
@@ -6698,9 +6755,12 @@ struct TaskListView: View {
         }
       }
     }
-    // A synced dismissal from another device lands on the next read.
-    noticeEpoch &+= 1
-    refreshTodayNotices()
+    // A synced dismissal from another device lands on the next read. A notice
+    // that comes or goes with a load animates, as a dismissal does.
+    motion.run(.easeOut(duration: 0.2)) {
+      noticeEpoch &+= 1
+      refreshTodayNotices()
+    }
     // Filing suggestions and the calendar agenda come one frame after the
     // rows (scheduleDecorationPass, docs/LAUNCH_PERF.md).
     consumePendingTaskReveal()
@@ -6721,8 +6781,10 @@ struct TaskListView: View {
       // Rebuild the Inbox filing-suggestion snapshot (the "→ Suggested"
       // capsule). The engine's model build is memoized, so a reload that
       // changed nothing does not retrain it.
-      refreshFilingSuggestions()
-      refreshCalendarEvents()
+      // Animated: whatever these change on screen (a filing capsule, the
+      // Agenda card) moves into place rather than popping.
+      motion.run(Theme.Motion.quick) { refreshFilingSuggestions() }
+      refreshCalendarEvents(animated: true)
     }
   }
 
@@ -6730,7 +6792,7 @@ struct TaskListView: View {
   /// Other still-mounted tab panes must leave the one-shot alone for the active
   /// destination to consume.
   private func consumePendingTaskReveal() {
-    // On-screen only: Septask's iPhone tabs keep a second list for the same
+    // On-screen only: Septena's iPhone tabs keep a second list for the same
     // route mounted (a hidden copy must leave the reveal to the visible one).
     // A list whose own task page covers it is off screen but still active: a
     // reference on that page can point at another of its tasks.
@@ -6805,8 +6867,18 @@ struct TaskListView: View {
   /// Pull the day's calendar events for the lists that weave them in. Owned by
   /// `TaskListModel`; kept as a one-line forwarder because several call sites
   /// (appear, filter swap, EventKit change) refresh it synchronously.
-  private func refreshCalendarEvents() {
-    model.refreshCalendarEvents(filter: filter, enabled: showCalendarEvents)
+  ///
+  /// `animated`: the read can change what is on screen (a calendar change,
+  /// the decoration pass after a load), so the Agenda card grows, shrinks or
+  /// arrives with motion instead of jumping. The synchronous reads on appear
+  /// and on a filter swap stay unanimated: they set the first frame.
+  private func refreshCalendarEvents(animated: Bool = false) {
+    let apply = {
+      model.refreshCalendarEvents(filter: filter, enabled: showCalendarEvents)
+      // The live read owns the agenda from now on (also when it is empty).
+      if launchAgenda != nil { launchAgenda = nil }
+    }
+    if animated { motion.run(Theme.Motion.expand, apply) } else { apply() }
   }
 
   /// Rebuild the per-row filing-suggestion snapshot (the Inbox "→ Suggested"

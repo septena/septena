@@ -89,7 +89,7 @@ enum SupportWindowCapture {
   /// The window identifiers that never count as "the screen you were on"
   /// (the support form and Settings). A prefix match, because SwiftUI adds a
   /// suffix to a scene's window identifier.
-  static let excludedWindowPrefixes = ["septask-support", "septask-settings"]
+  static let excludedWindowPrefixes = ["septena-support", "septena-settings"]
 
   /// The main app window as an image. `belowPresented`: draw only the root
   /// view, under any sheet (the form opens from a Settings sheet on iOS).

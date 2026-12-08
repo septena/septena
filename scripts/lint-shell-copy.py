@@ -11,7 +11,7 @@ It fails on a capitalized string literal in a text position:
     `SecureField` (first argument), `.navigationTitle`, `.help`.
   - AppKit: `NSMenuItem(title:)`, `.title =`, `.placeholderString =`.
   - Compose (Android UI): `Text("…")` and `Text(text = "…")`.
-in `Septena/Shell`, `Septask`, `android/app/src/main` and `android/ui/src`.
+in `Septena/Shell`, `Septena/App`, `android/app/src/main` and `android/ui/src`.
 
 Platform button chrome (`Cancel`, `Done`, ...) is out of scope, as in
 registry-owned-literal: the system words come translated from the catalog.
@@ -32,7 +32,7 @@ import re
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-SWIFT_DIRS = ["Septena/Shell", "Septask"]
+SWIFT_DIRS = ["Septena/Shell", "Septena/App"]
 KOTLIN_DIRS = ["android/app/src/main", "android/ui/src"]
 RULE = "septena-lint:allow shell-copy-literal"
 ALLOWLIST = "scripts/shell-copy-allowlist.json"

@@ -3,8 +3,8 @@ verified: 2026-12-01
 owns:
   - SeptenaCore/Haptics.swift
   - registry/tokens.json
-  - Septask/SeptenaKitHaptics.swift
-  - SeptaskWatch/WatchStore.swift
+  - Septena/App/SeptenaKitHaptics.swift
+  - SeptenaWatch/WatchStore.swift
   - scripts/lint-design.sh
 ---
 
@@ -158,7 +158,7 @@ follow.
     `selection` → `alignment`, `commit` / `success` / `warning` → `generic`,
     `threshold` → `levelChange`, `press` → none (the trackpad already clicks
     at touch-down). The generator emits `RegistryTokens.MacHapticFeels`.
-  - `KitHaptics` (`Septask/SeptenaKitHaptics.swift`) is the player: the six
+  - `KitHaptics` (`Septena/App/SeptenaKitHaptics.swift`) is the player: the six
     verbs, each played with `performanceTime: .now`. `KitDropTargetFeel`
     plays one `selection` each time a drag snaps to a new target, never while
     it stays on the same one.
@@ -191,7 +191,7 @@ follow.
   with the two live moments of §3.1 as the one exception.
   Not wired yet: area and project page writes, checklist edits, the Undo tap,
   dialog opens, navigation.
-- **watchOS.** `SeptaskWatch/WatchStore.swift` calls
+- **watchOS.** `SeptenaWatch/WatchStore.swift` calls
   `WKInterfaceDevice.current().play(_:)`. That is the current watch API, and
   its mapping (`success` for complete and add, `click` for moves and cancel,
   `retry` for undo) matches the table above. No change.
@@ -201,7 +201,7 @@ follow.
 `scripts/lint-design.sh` rule `haptics-direct-generator` fails the build on
 any `UI…FeedbackGenerator` or `CHHapticEngine(` outside
 `SeptenaCore/Haptics.swift`, and on any `NSHapticFeedbackManager` outside
-`Septask/SeptenaKitHaptics.swift`.
+`Septena/App/SeptenaKitHaptics.swift`.
 
 ## 6. Plan
 

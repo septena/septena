@@ -238,6 +238,24 @@
       ],
       "featureId": "onboarding.first-run"
     },
+    "welcomeSeenAt": {
+      "scope": "device",
+      "storageKey": "septena.onboarding.welcomeSeenAt",
+      "type": "string",
+      "format": "stamp",
+      "default": null,
+      "ui": false,
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
+      "featureId": "onboarding.first-run"
+    },
     "accentColor": {
       "scope": "synced",
       "storageKey": "septena.appearance.accentColor",
@@ -752,7 +770,8 @@
     },
     "sidebarCounts": {
       "scope": "device",
-      "storageKey": "septena.septask.sidebarCounts",
+      "storageKey": "septena.sidebarCounts",
+      "legacyStorageKey": "septena.septask.sidebarCounts",
       "type": "bool",
       "default": true,
       "platforms": [
@@ -801,7 +820,8 @@
     "diagnosticsEnabled": {
       "ui": false,
       "scope": "device",
-      "storageKey": "septask.diagnostics.enabled",
+      "storageKey": "septena.diagnostics.enabled",
+      "legacyStorageKey": "septask.diagnostics.enabled",
       "type": "bool",
       "default": false,
       "platforms": [
@@ -2911,7 +2931,7 @@
               "label": "Checklist",
               "icon": "settings.beta",
               "featureId": "support.contact",
-              "detail": "The parts of the app the beta asks you to try. Tick each one when you have tried it."
+              "detail": "The checklist sits on a card at the top of Today."
             }
           ]
         },

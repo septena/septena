@@ -69,7 +69,7 @@ val linuxLicense = "MIT" // the repo LICENSE
 // Septena.desktop names it as StartupWMClass. Change all three together.
 val linuxWmClass = "Septena"
 // The app icon, reused from the Apple asset catalog: one source of truth, no second copy of the artwork.
-val appIconPng = file("../Septask/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png")
+val appIconPng = file("../Septena/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png")
 val copyDesktopIcon = tasks.register<Copy>("copyDesktopIcon") {
     from(appIconPng)
     into(layout.buildDirectory.dir("generated-resources/icon"))

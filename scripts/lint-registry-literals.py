@@ -5,11 +5,11 @@ ADR 0020: every string that more than one shell shows comes from
 `registry/*.json`, so it is translated once and the SwiftUI and AppKit shells
 cannot drift. This check reads every registry string (`registry/l10n/en.json`,
 written by `node scripts/gen-registries.mjs`) and fails on a Swift string
-literal in `Septena/Shell/` or `Septask/` whose text is exactly one of them.
+literal in `Septena/Shell/` or `Septena/App/` whose text is exactly one of them.
 Read the generated value instead (`RegistryActions.title`, `RegistrySettings.
 label`, `RegistryPrompts.prompt`, ...).
 
-The Swift (`Septena/Shell`, `Septask`, `SeptenaCore`, ADR 0028, #287) and
+The Swift (`Septena/Shell`, `Septena/App`, `SeptenaCore`, ADR 0028, #287) and
 Android (`android/app`, `android/ui`, ADR 0028, #283) UIs also get
 `registry-id-literal`: a string literal that equals a registry action,
 destination or surface ID fails. Pass the generated typed ID enum on Swift
@@ -34,8 +34,8 @@ import re
 import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-DIRS = ["Septena/Shell", "Septask"]
-SWIFT_ID_DIRS = ["Septena/Shell", "Septask", "SeptenaCore"]
+DIRS = ["Septena/Shell", "Septena/App"]
+SWIFT_ID_DIRS = ["Septena/Shell", "Septena/App", "SeptenaCore"]
 KOTLIN_DIRS = ["android/app/src/main", "android/ui/src"]
 RULE = "septena-lint:allow registry-owned-literal"
 ID_RULE = "septena-lint:allow registry-id-literal"

@@ -69,6 +69,14 @@ export function shouldLogEvent(
   return rand() < rate;
 }
 
+/** The header that carries a request's id on every answer (docs/SUPPORT_SPEC.md §12). */
+export const REQUEST_ID_HEADER = "X-Request-Id";
+/** A request id: `req_` and 16 random characters. A support message carries it. */
+export const REQUEST_ID_PATTERN = /^req_[A-Za-z0-9_-]{8,40}$/;
+export function newRequestId(): string {
+  return `req_${randomId(12)}`;
+}
+
 export function logEvent(evt: string, fields: Record<string, unknown> = {}): void {
   try {
     if (!shouldLogEvent(evt, fields)) return;

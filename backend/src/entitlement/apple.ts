@@ -6,8 +6,8 @@ import { PLAN_PASS_PRODUCTS, PLAN_PRODUCT_PLANS } from "../generated/registries.
 // App Store transaction / notification → entitlement row.
 
 /// Only the sync products grant sync (spec §4). Plus sells as
-/// com.septena.tasks.sync.monthly / .annual plus the 7-Year Pass
-/// com.septena.tasks.sync.plus.7year (ADR 0061), and Pro as
+/// com.septena.tasks.sync.monthly / .annual plus the one-time purchase
+/// com.septena.tasks.sync.plus.once (ADR 0088), and Pro as
 /// com.septena.tasks.sync.pro.monthly / .annual (ADR 0059). Any later product
 /// on the same record needs its own decision before it counts.
 export const SYNC_PRODUCT_PREFIX = "com.septena.tasks.sync.";
@@ -18,10 +18,10 @@ export function planForProduct(productId: string): PaidPlanId | null {
   return (PLAN_PRODUCT_PLANS as Record<string, PaidPlanId>)[productId] ?? null;
 }
 
-/// Fixed-duration non-renewing pass metadata for a product, or null for
-/// auto-renewing subscriptions (ADR 0061).
-export function passForProduct(productId: string): { plan: PaidPlanId; years: number } | null {
-  return (PLAN_PASS_PRODUCTS as Record<string, { plan: PaidPlanId; years: number }>)[productId] ?? null;
+/// One-time pass metadata for a product (`years: null` for non-expiring
+/// Non-Consumable per ADR 0088), or null for auto-renewing subscriptions.
+export function passForProduct(productId: string): { plan: PaidPlanId; years: number | null } | null {
+  return (PLAN_PASS_PRODUCTS as Record<string, { plan: PaidPlanId; years: number | null }>)[productId] ?? null;
 }
 
 const list = (v: string | undefined) => (v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -67,7 +67,7 @@ function resolvedExpiresDate(
 ): number | undefined {
   if (tx.expiresDate !== undefined) return tx.expiresDate;
   const pass = passForProduct(tx.productId);
-  if (!pass) return undefined;
+  if (!pass || pass.years === null) return undefined;
   if (opts.existingExpiresAt !== undefined && opts.existingExpiresAt !== null) return opts.existingExpiresAt;
   const base = Math.max(tx.purchaseDate ?? tx.signedDate, opts.stackFrom ?? 0);
   return addCalendarYears(base, pass.years);

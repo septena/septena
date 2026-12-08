@@ -18,7 +18,7 @@ Out of scope for v1: iPad, Android, Windows, the planned web app, screen recordi
 
 1. **Fixture.** The app launches with `-SeptenaSeed marketing`: an in-memory store, no sync, a fixed day and time, and the data every scene needs.
 2. **Scene scripts** (`appstore/scenes/scenes.json`, app repo) list each scene's steps. A step has actions (open a destination, open a task, type a title, toggle a task), an `expect` identifier that proves the screen is right, and a `spotlight` identifier.
-3. **Scene runner** (one XCUITest per platform: `SeptaskUITests/SceneCaptureTests`, `SeptaskMacUITests/SceneCaptureTests`) reads the scripts, runs each step, asserts `expect`, then saves the screenshot and the frames of every identifier the step names.
+3. **Scene runner** (one XCUITest per platform: `SeptenaUITests/SceneCaptureTests`, `SeptenaMacUITests/SceneCaptureTests`) reads the scripts, runs each step, asserts `expect`, then saves the screenshot and the frames of every identifier the step names.
 4. **Exporter** (`appstore/export-scenes.mjs`) turns the test attachments into the site's existing manifest format: `<scene>/<layout>/<appearance>/<step>.png` plus `.elements.json`, with provenance (source revision, scheme, OS, device, appearance, digest).
 5. **Site import** (`septena-site/scripts/import-native-scenes.mjs`) copies the export into `public/scenes/`. `check-scenes.mjs` validates digests, sizes and provenance, and fails on a scene that a script lists but the export lacks.
 6. **Site player** shows the PNG in device chrome, draws the spotlight from the element frame, crossfades between steps, and shows the caption from `septena-site/content/scene-captions.json`.

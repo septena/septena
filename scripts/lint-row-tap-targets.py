@@ -16,7 +16,7 @@ import os
 import re
 import sys
 
-ROOTS = ("Septena", "Septask", "SeptenaCore")
+ROOTS = ("Septena", "SeptenaCore")
 # Row components that already carry their own content shape.
 ROW_VIEWS = r"\b(LogRow|LogEntryRow|CheckableRow|TaskRow)\b"
 # Button styles that drop the cell-wide tap target.

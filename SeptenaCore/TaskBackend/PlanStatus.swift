@@ -119,7 +119,7 @@ final class PlanStatus {
   /// Subscription must stay reachable. Non-renewing passes (ADR 0061) do not
   /// appear in Apple's subscription management sheet.
   private(set) var hasAppleSubscription = false
-  /// The account holds an active 7-Year Plus Pass (ADR 0061).
+  /// The account holds an active one-time Plus pass (ADR 0088).
   private(set) var hasPlusPass = false
 
   private init() {}
@@ -150,7 +150,7 @@ final class PlanStatus {
     answer.entitlements.contains { $0.active && $0.source == "apple" && $0.productId != RegistryPlans.pass.productId }
   }
 
-  /// The account holds an active 7-Year Plus Pass (ADR 0061).
+  /// The account holds an active one-time Plus pass (ADR 0088).
   nonisolated static func hasPlusPass(_ answer: BackendEntitlement) -> Bool {
     answer.entitlements.contains { $0.active && $0.productId == RegistryPlans.pass.productId }
   }

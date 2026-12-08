@@ -414,7 +414,7 @@ final class CloudKitTasksBackend {
       : TaskOrder.topPosition(in: context)
     // One instant for both stamps so a committed MCP create is a single
     // CloudKit write — a follow-up `acknowledge` would flash the row through
-    // Inbox on sibling apps (Septask) before yanking it. Spec: solicited mcp
+    // Inbox on sibling apps before yanking it. Spec: solicited mcp
     // tasks are born already-acknowledged (`docs/TASK_ROW_LANGUAGE_SPEC.md`).
     let now = Date()
     let entity = TaskEntity(

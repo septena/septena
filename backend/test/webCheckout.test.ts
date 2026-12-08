@@ -32,7 +32,7 @@ function row(over: Partial<EntitlementRow>): EntitlementRow {
 describe("web checkout link (#43)", () => {
   it("sells every registry price, each with its own package", () => {
     const ids = webPrices().map((p) => p.id).sort();
-    assert.deepEqual(ids, ["annual", "monthly", "plus_7year", "pro_annual", "pro_monthly"]);
+    assert.deepEqual(ids, ["annual", "monthly", "plus_once", "pro_annual", "pro_monthly"]);
     assert.equal(new Set(webPrices().map((p) => p.webPackage)).size, 5);
   });
 
@@ -63,14 +63,14 @@ describe("web checkout link (#43)", () => {
     const rows = [
       row({ source: "trial", productId: null }),
       row({ source: "grant", productId: null, expiresAt: null }),
-      row({ source: "apple", productId: "com.septena.tasks.sync.plus.7year" }),
+      row({ source: "apple", productId: "com.septena.tasks.sync.plus.once" }),
       row({ source: "stripe", status: "expired", expiresAt: NOW - 10 * 86_400_000 }),
     ];
     assert.ok("url" in webCheckoutLink(env, USER, "pro_monthly", rows, NOW, true));
   });
 
-  it("sells the pass on top of a subscription (ADR 0061 stacking)", () => {
-    assert.ok("url" in webCheckoutLink(env, USER, "plus_7year", [row({ source: "apple" })], NOW, true));
+  it("sells the pass on top of a subscription (ADR 0088)", () => {
+    assert.ok("url" in webCheckoutLink(env, USER, "plus_once", [row({ source: "apple" })], NOW, true));
   });
 });
 

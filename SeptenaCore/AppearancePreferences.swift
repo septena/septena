@@ -355,6 +355,24 @@ final class AppearancePreferences {
     return Self.dynamicColor(light: RGBTriple.fromHex(f.lightHex), dark: RGBTriple.fromHex(f.darkHex))
   }
 
+  /// Jabuticaba, the beta feedback button's disc. It wears this on every
+  /// accent, so testers find it and it never competes with Magic Plus.
+  private static var jabuticaba: RegistryFruitAccent? {
+    RegistryTokens.fruitAccents.first(where: { $0.id == "jabuticaba" })
+  }
+
+  /// Fill for the beta feedback button: Jabuticaba in light and dark.
+  static var betaButtonSwiftUIColor: Color {
+    guard let f = jabuticaba else { return .primary }
+    return dynamicColor(light: RGBTriple.fromHex(f.lightHex), dark: RGBTriple.fromHex(f.darkHex))
+  }
+
+  /// Glyph ink on the beta feedback button, paired with `betaButtonSwiftUIColor`.
+  static var betaButtonInkSwiftUIColor: Color {
+    guard let f = jabuticaba else { return .white }
+    return dynamicColor(light: RGBTriple.fromHex(f.checkLightHex), dark: RGBTriple.fromHex(f.checkDarkHex))
+  }
+
   /// Fill for the Magic Plus orb: Persimmon under Colorful, else the accent.
   var magicPlusSwiftUIColor: Color {
     let f = brandFruit
@@ -432,16 +450,18 @@ final class AppearancePreferences {
     let dark = RGBTriple.fromHex(f.darkHex)
     return NSColor(name: nil) { appearance in
       let isDark = appearance.bestMatch(from: [.darkAqua, .vibrantDark]) != nil
+      // Both states are a wash of the accent. An inactive selection is a
+      // lighter wash, never a neutral gray: a gray wash on a white card reads
+      // as the canvas showing through, so the selected row looked like a hole
+      // in the card.
+      let c = isDark ? dark : light
+      let alpha: Double
       if emphasized {
-        let c = isDark ? dark : light
-        let alpha = isDark
-          ? CGFloat(RegistryTokens.Selection.emphasizedAlphaDark)
-          : CGFloat(RegistryTokens.Selection.emphasizedAlphaLight)
-        return NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: alpha)
+        alpha = isDark ? RegistryTokens.Selection.emphasizedAlphaDark : RegistryTokens.Selection.emphasizedAlphaLight
+      } else {
+        alpha = isDark ? RegistryTokens.Selection.unemphasizedAlphaDark : RegistryTokens.Selection.unemphasizedAlphaLight
       }
-      return isDark
-        ? NSColor(white: 1, alpha: CGFloat(RegistryTokens.Selection.unemphasizedAlphaDark))
-        : NSColor(white: 0, alpha: CGFloat(RegistryTokens.Selection.unemphasizedAlphaLight))
+      return NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: CGFloat(alpha))
     }
   }
 

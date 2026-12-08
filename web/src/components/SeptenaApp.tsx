@@ -12,7 +12,6 @@ import {
   Folder,
   FolderPlus,
   Keyboard,
-  Menu,
   PanelLeft,
   PauseCircle,
   Plus,
@@ -167,6 +166,7 @@ import { formatUpcomingDayLabel } from "@/lib/upcomingGroups";
 import { TOAST_DURATION_MS, UndoStack, type UndoSnapshot } from "@/lib/sync/undo";
 import { INBOX_ZERO_ANNOUNCEMENT, INBOX_ZERO_HOLD_MS, InboxZeroMotionTracker } from "@/lib/inboxZeroMotion";
 import { TodaySettleInGate, playTodaySettleIn } from "@/lib/todaySettleIn";
+import { playArrival } from "@/lib/arrival";
 import type {
   ActiveDestination,
   AreaRow,
@@ -183,7 +183,8 @@ import { DateBoardPopover, anchorOf, type DateBoardAnchor } from "./DateBoard";
 import { DayClearedBurst } from "./DayClearedBurst";
 import { InboxZeroIcon, type InboxZeroIconPhase } from "./InboxZeroIcon";
 import { FadeSweepModal } from "./FadeSweepModal";
-import { FirstRunModal, type FirstRunStepKind } from "./FirstRunModal";
+import { FirstRunModal } from "./FirstRunModal";
+import { readWelcomeSeen, skipTarget, welcomeScreens, writeWelcomeSeen, type WelcomeCase, type WelcomeScreen } from "@/lib/welcome";
 import { seedStarterProject, starterMarkFor } from "@/lib/starterProject";
 import { writeStarterMark } from "@/lib/sync/starterOnSignIn";
 import { phaseWithoutSession, readLocalMode, writeLocalMode } from "@/lib/localMode";
@@ -193,6 +194,7 @@ import { KeyboardShortcutsModal, formatShortcutKeycaps } from "./KeyboardShortcu
 import { resolveRegistryMenu } from "./registryMenu";
 import { SupportModal, supportCopy, supportKey } from "./SupportModal";
 import { BetaCard, useBeta } from "./BetaCard";
+import { Arrival } from "./Arrival";
 import { QuickAddModal, type QuickAddInitial } from "./QuickAddModal";
 import { QuickFindModal, type CommandBarItem } from "./QuickFindModal";
 import { RegistryIcon } from "./RegistryIcon";
@@ -211,7 +213,7 @@ import {
 } from "@/lib/planPreview";
 import { accountPlan, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, memoryEdge, planBrandHex, planColors, trialEnded, upsellMoment } from "@/lib/plans";
 import { BootSplash } from "./BootSplash";
-import { SignInScreen } from "./SignInScreen";
+import { SignInScreen, oidcReturnCard } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
 import { WaitingOnDialog } from "./WaitingOnDialog";
 import { ReviewRow } from "./ReviewRow";
@@ -228,7 +230,7 @@ import {
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { reflectionShown, weeklyReflection, type WeeklyReflection } from "@/lib/reflection";
 import { LogbookRhythmCard } from "./LogbookRhythmCard";
-import { taskPageBlockText } from "@/lib/taskPage";
+import { claudeConnected, taskPageBlockText } from "@/lib/taskPage";
 import type { InlineReveal } from "./TaskRowItem";
 import { AnswerHold, answerTurnInput, tapAnswers, turnQuestions, type HeldAnswer } from "@/lib/agentQuestions";
 
@@ -245,8 +247,9 @@ function sumRows(groups: Array<{ items: unknown[] }>): number {
 }
 
 const NOTICES = SURFACES_CATALOG.notices.items;
-/** The first run's "Your other devices" step (registry `firstRun`, ADR 0076). */
-const WEB_DEVICES_STEP = (FIRST_RUN.steps as ReadonlyArray<{ kind: string }>).find((s) => s.kind === "devices");
+const TOP_BAR = SURFACES_CATALOG.topBar;
+/** The welcome's question about agents is bounded: no answer means "no agent yet" (ADR 0087). */
+const WELCOME_ACCESS_MS = 2000;
 /** Task fields whose change can take a row out of the Inbox (file, schedule, close). */
 /** The bound on the first-run beta read and on the splash hold after a sign-in on this page. */
 const FIRST_RUN_HOLD_MS = 8000;
@@ -632,7 +635,7 @@ export function SeptenaApp() {
   const [supportUnread, setSupportUnread] = useState(0);
   // The beta Today card (docs/BETA_ONBOARDING_SPEC.md §7): testers only, read at sign-in.
   const betaController = useBeta(api, bootPhase === "signed_in");
-  const { beta, dismissCard: dismissBetaCard } = betaController;
+  const { beta, clear: clearBeta } = betaController;
   // A failed read keeps the Beta tab, so its page can say why and offer Try again (every new account is
   // in the beta, ADR 0078).
   const betaTester = beta !== null || betaController.status === "failed";
@@ -675,9 +678,30 @@ export function SeptenaApp() {
   const [waitingTaskId, setWaitingTaskId] = useState<string | null>(null);
   /** Project ▸ Move… (`project.move`): the project whose area picker is open. */
   const [movingProjectId, setMovingProjectId] = useState<string | null>(null);
-  /** What follows sign-in: the beta screen or "Welcome back". Null: closed. */
-  const [firstRunStep, setFirstRunStep] = useState<FirstRunStepKind | null>(null);
-  const firstRunOpen = firstRunStep !== null;
+  /** The welcome after sign-in or a local start (ADR 0087): its screens, the one on show, and how it
+   * ends (an account stamps `onboardedAt` and seeds the starter project; local mode did both already).
+   * Null: closed. */
+  const [welcome, setWelcome] = useState<{ screens: WelcomeScreen[]; index: number; ends: "account" | "local" } | null>(null);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
+  const firstRunOpen = welcome !== null;
+  const welcomeNeedsAccountEmail = Boolean(
+    bootPhase === "signed_in" && welcome?.screens.some((s) => s.kind === "letters"),
+  );
+  useEffect(() => {
+    if (!welcomeNeedsAccountEmail) return;
+    let cancelled = false;
+    void api
+      .listIdentities()
+      .then((res) => {
+        if (cancelled) return;
+        const email = res.identities.find((i) => i.provider === "email")?.label ?? null;
+        setAccountEmail(email);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [api, welcomeNeedsAccountEmail]);
   /** The session began on the sign-in screen in this tab, not from a stored session. */
   const signedInHereRef = useRef(false);
   /**
@@ -704,6 +728,8 @@ export function SeptenaApp() {
   const [creatingInsertIndex, setCreatingInsertIndex] = useState<number | null>(null);
   const [newContainerTitle, setNewContainerTitle] = useState("");
   const [showContainerNotes, setShowContainerNotes] = useState(false);
+  // The phone top bar's Star: show only starred tasks of the open list (registry topBar `star`).
+  const [starredOnly, setStarredOnly] = useState(false);
   const [containerNotesDraft, setContainerNotesDraft] = useState("");
 
   // Drag-and-drop state
@@ -957,6 +983,12 @@ export function SeptenaApp() {
         await engine.start(disk.userId);
       } else if (phase === "local") {
         await engine.startLocal();
+        // This device used Septena before: it counts as having seen the welcome (ADR 0087).
+        writeWelcomeSeen();
+        // A provider sign-in started in local mode returns here: its card redeems the code and
+        // moves this device's tasks into the account (#1416).
+        const returnCard = oidcReturnCard();
+        if (returnCard) setLocalSignIn(returnCard);
         setBootPhase("local");
       } else {
         setBootPhase("signed_out");
@@ -980,6 +1012,12 @@ export function SeptenaApp() {
   const accentHex = isDark ? activeFruit.dark : activeFruit.light;
   const accentCheckHex = isDark ? activeFruit.checkDark : activeFruit.checkLight;
   const isColorfulAccent = activeFruit.multicolor;
+  // The beta feedback button is a Jabuticaba disc on every accent, so testers find it and it never
+  // competes with Magic Plus (Persimmon) or the user's accent.
+  const betaButtonFruit =
+    DESIGN_TOKENS.fruitAccents.find((f) => f.id === "jabuticaba") ?? DESIGN_TOKENS.fruitAccents[0];
+  const betaButtonFill = isDark ? betaButtonFruit.dark : betaButtonFruit.light;
+  const betaButtonInk = isDark ? betaButtonFruit.checkDark : betaButtonFruit.checkLight;
 
   const canvasTexture = (
     typeof syncState.snapshot.settings.canvasTexture === "string"
@@ -1082,13 +1120,19 @@ export function SeptenaApp() {
       !snap.tasks.some((t) => !t.deletedAt) &&
       !snap.projects.some((p) => !p.deletedAt);
     if (fresh) {
-      const seeded = await seedStarterProject(engine, prefs.language, { includeAgentTask: true }).catch(() => null);
+      const seeded = await seedStarterProject(engine, prefs.language, { includeAgentTask: false, signedIn: false }).catch(() => null);
       // The first sign-in drops this project untouched from an account that already had its welcome (#943).
       const mark = seeded ? starterMarkFor(engine, seeded) : null;
       if (mark) writeStarterMark(mark);
       await engine.setSetting("onboardedAt", new Date().toISOString());
     }
     setDestination({ kind: "smart", id: "today" });
+    // The shape tour, once per device (ADR 0087): local mode has no beta, agent or devices step.
+    if (!readWelcomeSeen()) {
+      const screens = welcomeScreens("local", { signedIn: false, betaMember: false, welcomeSeen: false, agentConnected: false });
+      if (screens.length > 0) setWelcome({ screens, index: 0, ends: "local" });
+      else writeWelcomeSeen();
+    }
   }, [engine, prefs.language]);
 
   // Finish an OIDC provider-link redirect returning to `/?oidc_link=1&oidc_code=...`
@@ -1156,6 +1200,7 @@ export function SeptenaApp() {
     undoStack.clear();
     await engine.signOutAndWipe();
     accountAvatar.store.clear();
+    clearBeta();
     setExpandedTaskId(null);
     setTaskPageId(null);
     setSettingsOpen(false);
@@ -1169,12 +1214,13 @@ export function SeptenaApp() {
       window.history.replaceState({}, "", "/");
     }
     setBootPhase("signed_out");
-  }, [accountAvatar.store, engine, undoStack]);
+  }, [accountAvatar.store, clearBeta, engine, undoStack]);
 
   const handleDeleteAccount = useCallback(async () => {
     undoStack.clear();
     await engine.deleteAccountAndWipe();
     accountAvatar.store.clear();
+    clearBeta();
     setExpandedTaskId(null);
     setTaskPageId(null);
     setSettingsOpen(false);
@@ -1188,7 +1234,7 @@ export function SeptenaApp() {
       window.history.replaceState({}, "", "/");
     }
     setBootPhase("signed_out");
-  }, [accountAvatar.store, engine, undoStack]);
+  }, [accountAvatar.store, clearBeta, engine, undoStack]);
 
   const nowIso = new Date().toISOString();
   const utcOffsetSeconds = localUtcOffsetSeconds();
@@ -1404,9 +1450,11 @@ export function SeptenaApp() {
     if (bootPhase === "signed_in") engine.scheduleSync();
   }, [bootPhase, engine, todayYMD]);
 
-  // Timed reminder watcher using Rust WASM `shouldArmReminder`.
+  // Timed reminder watcher using Rust WASM `shouldArmReminder`. It runs while the boot view shows too
+  // (the tasks are read from disk by then), so a reminder that is already due is in place when Today
+  // first draws.
   useEffect(() => {
-    if (!appOpen) return;
+    if (bootPhase === "signed_out") return;
     const checkReminders = () => {
       const nowMs = Date.now();
       let found: TaskRow | null = null;
@@ -1447,12 +1495,27 @@ export function SeptenaApp() {
     return () => clearInterval(timer);
   }, [prefs.language, bootPhase, syncState.snapshot.tasks]);
 
-  // What follows sign-in, once the first pull has landed (as on every device): for a new account the beta
-  // screen (every new account is in the beta, ADR 0078), then the agent step, "Your other devices" and Today;
-  // "Welcome back" for an account that already exists. An account the server does not enroll skips the beta
-  // screen and gets the starter project. The beta read is bounded, so a slow answer never holds the account back.
+  // The welcome after sign-in, once the first pull has landed (ADR 0087, FIRST_RUN_JOURNEY_SPEC §3.2). A new
+  // account walks `firstRun.paths.newAccount`: the shape tour (once per device), the beta screen (every new
+  // account is in the beta while it runs, ADR 0078), the agent step, "Your other devices", then Today. An
+  // account that was set up before walks `newDevice`: the tour, "Welcome back", the agent step when it has
+  // no agent, and "Your other devices". A stored session shows nothing; it stamps the device flag, because
+  // the device used Septena before. The beta and agent reads are bounded, so a slow answer never holds the
+  // account back.
   const autoOnboardCheckedRef = useRef(false);
-  const finishFirstRunRef = useRef<(step: FirstRunStepKind | null) => Promise<void>>(async () => {});
+  const finishFirstRunRef = useRef<() => Promise<void>>(async () => {});
+  /** The account has an agent, or null when the server did not answer in time. */
+  const readAgentConnected = useCallback(async (): Promise<boolean | null> => {
+    try {
+      const access = await Promise.race([
+        api.getAccessSummary(),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), WELCOME_ACCESS_MS)),
+      ]);
+      return access ? (access.agents?.count ?? access.connections.length) > 0 : null;
+    } catch {
+      return null;
+    }
+  }, [api]);
   useEffect(() => {
     if (
       bootPhase !== "signed_in" ||
@@ -1467,56 +1530,85 @@ export function SeptenaApp() {
     const hasTasks = syncState.snapshot.tasks.some((t) => !t.deletedAt && t.kind !== "heading");
     const established = onboarded || hasTasks;
     const signedInHere = signedInHereRef.current;
-    if (established && !signedInHere) return;
+    if (established && !signedInHere) {
+      writeWelcomeSeen();
+      return;
+    }
     void (async () => {
-      let member = false;
-      try {
-        const state = await Promise.race([
-          api.getBeta(),
-          new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), FIRST_RUN_HOLD_MS)),
-        ]);
-        member = Boolean(state.member);
-      } catch {
-        // No answer: no beta screen.
-      }
-      // The beta screen is for a tester's first run only: an onboarded account that signs in here gets
-      // "Welcome back" like any other (#1233).
-      if (member && !onboarded) setFirstRunStep("beta");
-      // From local mode the device's tasks just moved in: agents are what the account adds.
-      else if (established && !fromLocalRef.current) setFirstRunStep("finish");
-      else setFirstRunStep("connectAgent");
-      // Same render as the step: the app and the step appear together.
+      const [member, agentConnected] = await Promise.all([
+        Promise.race([
+          api.getBeta().then((state) => Boolean(state.member)),
+          new Promise<boolean>((resolve) => setTimeout(() => resolve(false), FIRST_RUN_HOLD_MS)),
+        ]).catch(() => false),
+        readAgentConnected(),
+      ]);
+      // From local mode the device's tasks just moved in: that account is new here, as a new account is.
+      const which: WelcomeCase = established && !fromLocalRef.current ? "newDevice" : "newAccount";
+      const screens = welcomeScreens(which, {
+        signedIn: true,
+        // The beta screen is for a tester's first run only (#1233).
+        betaMember: member && !onboarded,
+        welcomeSeen: readWelcomeSeen(),
+        agentConnected: agentConnected === true,
+      });
+      if (screens.length > 0) setWelcome({ screens, index: 0, ends: "account" });
+      else void finishFirstRunRef.current();
+      // Same render as the welcome: the app and the welcome appear together.
       setFirstRunHold(false);
     })();
-  }, [api, bootPhase, syncState.snapshot.lastSyncedAt, syncState.snapshot.settings.onboardedAt, syncState.snapshot.tasks, syncState.syncing]);
-  // Closing what follows sign-in stamps the first run as done. Every new account gets the starter project
-  // once (#812, ADR 0079), beta members too: their checklist is on the Beta page, never in the list. Read
-  // before the stamp: `onboardedAt` counts as prior use. An older beta account the server already gave
-  // the checklist project holds a project, so it gets no second one.
+  }, [api, bootPhase, readAgentConnected, syncState.snapshot.lastSyncedAt, syncState.snapshot.settings.onboardedAt, syncState.snapshot.tasks, syncState.syncing]);
+  // The end of the welcome (the last button, Skip on the last screen, or Escape) stamps the device flag. After
+  // sign-in it also stamps the first run as done. Every new account gets the starter project once (#812, ADR
+  // 0079), beta members too: their checklist is on the Beta page, never in the list. Read before the stamp:
+  // `onboardedAt` counts as prior use. An older beta account the server already gave the checklist project
+  // holds a project, so it gets no second one.
   useEffect(() => {
-    finishFirstRunRef.current = async (step) => {
+    finishFirstRunRef.current = async () => {
+      writeWelcomeSeen();
+      if (welcome?.ends === "local") {
+        setWelcome(null);
+        setDestination({ kind: "smart", id: "today" });
+        return;
+      }
       const seedsStarter =
         !syncState.snapshot.settings.onboardedAt &&
         !syncState.snapshot.tasks.some((t) => !t.deletedAt) &&
         !syncState.snapshot.projects.some((p) => !p.deletedAt);
       if (seedsStarter) {
-        let includeAgentTask = true;
-        try {
-          const access = await Promise.race([
-            api.getAccessSummary(),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
-          ]);
-          if (access) includeAgentTask = (access.agents?.count ?? access.connections.length) === 0;
-        } catch {
-          // Default to seeding the starter agent task if access summary is unavailable.
-        }
-        await seedStarterProject(engine, lang, { includeAgentTask }).catch(() => undefined);
+        // An account that already has an agent gets no "Connect your agent" task. No answer: it does.
+        const agentConnected = await readAgentConnected();
+        await seedStarterProject(engine, lang, { includeAgentTask: agentConnected !== true, signedIn: true }).catch(() => undefined);
       }
       await engine.setSetting("onboardedAt", new Date().toISOString());
-      setFirstRunStep(null);
+      setWelcome(null);
       setDestination({ kind: "smart", id: "today" });
     };
   });
+  /** Settings ▸ Show welcome again: the whole welcome of this case, tour included (ADR 0087). */
+  const showWelcomeAgain = useCallback(async () => {
+    if (bootPhase === "local") {
+      const screens = welcomeScreens("local", { signedIn: false, betaMember: false, welcomeSeen: false, agentConnected: false });
+      if (screens.length > 0) setWelcome({ screens, index: 0, ends: "local" });
+      return;
+    }
+    const agentConnected = await readAgentConnected();
+    const screens = welcomeScreens("replay", {
+      signedIn: true,
+      betaMember: beta !== null,
+      welcomeSeen: false,
+      agentConnected: agentConnected === true,
+    });
+    if (screens.length > 0) setWelcome({ screens, index: 0, ends: "account" });
+  }, [beta, bootPhase, readAgentConnected]);
+  const welcomeMove = useCallback((to: number) => {
+    if (!welcome) return;
+    if (to < 0) return;
+    if (to >= welcome.screens.length) {
+      void finishFirstRunRef.current();
+      return;
+    }
+    setWelcome({ ...welcome, index: to });
+  }, [welcome]);
 
   const smartCounts = useMemo(() => {
     const counts: Record<SmartDestination, number> = {
@@ -1736,12 +1828,13 @@ export function SeptenaApp() {
   // Review draws no filter bar: the groups are the filter (REVIEW_SPEC §2).
   const filterBarShown = showsFilterBar(destination);
   const unbandedTasks = useMemo(() => {
+    const starFiltered = starredOnly ? destinationTasks.filter(({ task }) => Boolean(task.starred)) : destinationTasks;
     const tagFiltered = tagFilterId && filterBarShown
-      ? destinationTasks.filter(({ task }) => {
+      ? starFiltered.filter(({ task }) => {
           const tags = Array.isArray(task.tags) ? task.tags : [];
           return tags.includes(tagFilterId);
         })
-      : destinationTasks;
+      : starFiltered;
     const filtered =
       destination.kind === "project" && filterBarShown && assigneeFilter !== null
         ? tagFiltered.filter(({ task }) =>
@@ -1797,8 +1890,21 @@ export function SeptenaApp() {
     filterBarShown,
     logbookTab,
     prefs.todayGroupByList,
+    starredOnly,
     tagFilterId,
   ]);
+
+  // Registry topBar `openStarred`: the list holds an open starred task. Never on Starred,
+  // the Logbook, Review (which holds Faded) or Deleted.
+  const hasOpenStarred =
+    !(destination.kind === "smart" && ["starred", "logbook", "faded", "review", "agent"].includes(destination.id)) &&
+    destinationTasks.some(({ task }) => task.starred && task.status === "open" && !task.deletedAt);
+  useEffect(() => {
+    setStarredOnly(false);
+  }, [destination]);
+  useEffect(() => {
+    if (!hasOpenStarred) setStarredOnly(false);
+  }, [hasOpenStarred]);
 
   // Today first, Faded last (ADR 0069, docs/LIST_SORT_SPEC.md §7) on the lists that show
   // both kinds, inside the same groups the list draws. Order only: no header marks a band.
@@ -3475,6 +3581,19 @@ export function SeptenaApp() {
   ].join("|");
   const leaveContextRef = useRef({ origin: syncState.snapshotOrigin, chipOf: leaveChipOf, reviewGroupForSettle });
   leaveContextRef.current = { origin: syncState.snapshotOrigin, chipOf: leaveChipOf, reviewGroupForSettle };
+  // The list key that has drawn once. A notice above the list that mounts on that list after its first
+  // frame arrives with motion (Arrival); one there at the first frame, or on a list switch, is structure.
+  const [arrivalsLiveKey, setArrivalsLiveKey] = useState<string | null>(null);
+  const arrivalsLive = appOpen && arrivalsLiveKey === leaveListKey;
+  useEffect(() => {
+    if (!appOpen) return;
+    const frame = requestAnimationFrame(() => setArrivalsLiveKey(leaveListKey));
+    return () => cancelAnimationFrame(frame);
+  }, [appOpen, leaveListKey]);
+  // The snapshot the arrival check saw last: a row arrives only with a new snapshot from a sync, never
+  // when a local toggle (a band, Show completed) draws more rows of the same data.
+  const arrivalSeenSnapshotRef = useRef(syncState.snapshot);
+  const snapshotForArrival = syncState.snapshot;
   useLayoutEffect(() => {
     const rows = new Map<string, { task: TaskRow; pinned: boolean; proposal: boolean }>();
     for (const item of onScreenTasks) {
@@ -3487,9 +3606,21 @@ export function SeptenaApp() {
     }
     const prev = leaveBaselineRef.current;
     leaveBaselineRef.current = { key: leaveListKey, rows };
+    const newSnapshot = arrivalSeenSnapshotRef.current !== snapshotForArrival;
+    arrivalSeenSnapshotRef.current = snapshotForArrival;
     // §5.3: a change that lands while the page is hidden does not replay on return.
     if (!prev || prev.key !== leaveListKey || !appOpen) return;
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+
+    // A row a sync brings onto the open list opens its space and fades in (lib/arrival.ts), so the rows
+    // below slide down and never jump. The list's first draw and local writes are not arrivals.
+    if (newSnapshot && leaveContextRef.current.origin === "sync") {
+      for (const id of rows.keys()) {
+        if (prev.rows.has(id) || leave.isGestured(id)) continue;
+        const row = document.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(id)}"]`)?.closest<HTMLElement>(".septena-settle-row");
+        if (row && row.getBoundingClientRect().top < window.innerHeight) playArrival(row);
+      }
+    }
 
     const vanished: { id: string; before: TaskRow; proposal: boolean }[] = [];
     for (const [id, row] of prev.rows) {
@@ -3529,7 +3660,7 @@ export function SeptenaApp() {
       if (chip) words.push(chip.announce);
     }
     if (words.length > 0) setLeaveAnnouncement(words.join(". "));
-  }, [bootPhase, leave, leaveListKey, leaveSnap, onScreenTasks, settle, settleSnap, taskByIdForLeave, todayYMD]);
+  }, [bootPhase, leave, leaveListKey, leaveSnap, onScreenTasks, settle, settleSnap, snapshotForArrival, taskByIdForLeave, todayYMD]);
 
   // Remote moments (docs/HAPTICS_SPEC.md §3.1, lib/remoteMoments.ts): after a
   // sync, an agent reply pops the row's corner dot and a hand-back slides the
@@ -3807,32 +3938,32 @@ export function SeptenaApp() {
 
   /**
    * Builds a sidebar context menu from the registry tree (`sidebar.area`,
-   * `sidebar.project`). An action renders only when it has a handler here, so
-   * actions the registry keeps for other platforms (Move Up / Move Down) drop out.
+   * `sidebar.project`), submenus included (Move ▸). An action renders only
+   * when it has a handler here.
    */
   const registryMenuItems = (
     menuId: "sidebar.area" | "sidebar.project",
     handlers: Partial<Record<keyof typeof ACTIONS_CATALOG.actions, () => void>>,
-  ): ContextMenuEntry[] => {
-    const items: ContextMenuEntry[] = [];
-    for (const entry of ACTIONS_CATALOG.contextMenus[menuId]) {
-      if (entry.kind === "divider") {
-        if (items.length && items.at(-1)?.kind !== "divider") items.push({ kind: "divider" });
-      } else if (entry.kind === "action") {
-        const onSelect = handlers[entry.id];
-        if (!onSelect) continue;
-        const action = ACTIONS_CATALOG.actions[entry.id];
-        items.push({
-          kind: "item",
-          label: registryText(action.title, lang),
-          icon: action.icon,
-          destructive: action.role === "destructive",
-          onSelect,
-        });
-      }
-    }
-    if (items.at(-1)?.kind === "divider") items.pop();
-    return items;
+  ): ContextMenuEntry[] =>
+    resolveRegistryMenu(
+      ACTIONS_CATALOG.contextMenus[menuId],
+      Object.fromEntries(Object.entries(handlers).map(([id, onSelect]) => [id, { onSelect: onSelect! }])),
+      lang,
+    );
+
+  /**
+   * Move ▸ Move Up / Move Down (`sidebar.area`, `sidebar.project`): one place
+   * among the siblings, written as 1..N positions. No handler at either end.
+   */
+  const stepInList = <T extends { id: string }>(list: T[], id: string, delta: number, write: (ordered: T[]) => Promise<void>) => {
+    const from = list.findIndex((x) => x.id === id);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= list.length) return undefined;
+    return () => {
+      const next = [...list];
+      [next[from], next[to]] = [next[to], next[from]];
+      void write(next);
+    };
   };
 
   const openAreaContextMenu = (e: React.MouseEvent, area: AreaRow) => {
@@ -3853,6 +3984,8 @@ export function SeptenaApp() {
         const next = window.prompt(registryText("Area emoji (leave blank to clear)", lang), area.emoji ?? "");
         if (next !== null) void engine.updateArea(area, { emoji: next.trim() || null });
       },
+      "area.moveUp": stepInList(activeAreas, area.id, -1, reorderAreaList),
+      "area.moveDown": stepInList(activeAreas, area.id, 1, reorderAreaList),
       "area.delete": () => {
         if (window.confirm(registryText("Delete “{name}”?", lang, { name: area.title }))) {
           void engine.deleteArea(area);
@@ -3867,6 +4000,7 @@ export function SeptenaApp() {
 
   const openProjectContextMenu = (e: React.MouseEvent, proj: ProjectRow) => {
     e.preventDefault();
+    const siblingProjects = activeProjects.filter((p) => (p.area ?? null) === (proj.area ?? null));
     const finishProject = (status: "done" | "cancelled") => {
       void engine.updateProject(proj, { status, completedAt: new Date().toISOString() });
       if (destination.kind === "project" && destination.id === proj.id) {
@@ -3879,6 +4013,8 @@ export function SeptenaApp() {
         if (next && next !== proj.title) void engine.updateProject(proj, { title: next });
       },
       "project.move": () => setMovingProjectId(proj.id),
+      "project.moveUp": stepInList(siblingProjects, proj.id, -1, reorderProjectList),
+      "project.moveDown": stepInList(siblingProjects, proj.id, 1, reorderProjectList),
       // Conversion sets checklistMode only: id, name, area, position, headings and rows stay.
       "project.useAsChecklist": isChecklistProject(proj)
         ? undefined
@@ -4409,6 +4545,15 @@ export function SeptenaApp() {
       fileSyncInPlan: fileSyncInPlan(effectiveEntitlement, bootPhase === "signed_in"),
       attachmentsAllowed: attachmentsAllowed(effectiveEntitlement),
       onAssignToAgent: (assignee) => void engine.assignTaskToAgent(task.id, assignee),
+      onDiscussStart: async () => {
+        // The web has no on-device model: only the user's Claude can answer, and only when the
+        // AI mode lets it in and an agent is connected (the same rule as Android).
+        if (prefs.aiMode === "onDeviceOnly") return "connectFirst";
+        const access = await api.getAccessSummary();
+        if (!claudeConnected(access)) return "connectFirst";
+        await engine.assignTaskToAgent(task.id, "claude");
+        return "handed";
+      },
       onAnswerQuestion: (questionTurn, answers, hold) => {
         const input = answerTurnInput(questionTurn, answers);
         if (hold && tapAnswers(turnQuestions(questionTurn))) {
@@ -4592,7 +4737,8 @@ export function SeptenaApp() {
     muted?: boolean;
     collapse?: { expanded: boolean; onToggle: () => void };
     onContextMenu?: (e: React.MouseEvent) => void;
-    /** A header the user reorders by drag (a project heading). Same drop mark as a task row. */
+    /** A header the user reorders by drag (a project heading). Same drop mark as a task row.
+     * A project heading also draws a hairline under its title (DesignSpec §4.5). */
     drag?: {
       isDropTarget: boolean;
       onDragStart: (e: React.DragEvent) => void;
@@ -4669,7 +4815,7 @@ export function SeptenaApp() {
           onDragLeave={drag.onDragLeave}
           onDrop={drag.onDrop}
           onContextMenu={onContextMenu}
-          className={`${className} cursor-grab ${drag.isDropTarget ? "border-t-2 border-[var(--accent)]" : ""}`}
+          className={`${className} mb-2 cursor-grab border-b border-[var(--border-subtle)] ${drag.isDropTarget ? "border-t-2 border-t-[var(--accent)]" : ""}`}
         >
           {inner}
         </div>
@@ -5056,7 +5202,7 @@ export function SeptenaApp() {
       onChangePref={handleChangePref}
       onSignOut={() => void handleSignOut()}
       onDeleteAccount={handleDeleteAccount}
-      onShowWelcomeAgain={() => setFirstRunStep(beta ? "beta" : "finish")}
+      onShowWelcomeAgain={() => void showWelcomeAgain()}
       onOpenShortcuts={() => setShortcutsOpen(true)}
       onOpenSupport={() => setSupportMode("support")}
       supportUnread={supportUnread}
@@ -5937,14 +6083,159 @@ export function SeptenaApp() {
             canvasTexture === "none" ? "border-b border-[var(--border-subtle)]/70" : ""
           }`}
         >
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] md:hidden"
-            aria-label={registryText("Show Sidebar", lang)}
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+          {/* Phone top bar (docs/PAGE_CHROME_SPEC.md): the registry topBar decides the buttons,
+              their groups and when each shows. Wide layouts keep the toolbar below. */}
+          {(() => {
+            // The web app's lists home is the drawer, so every page is a `list`
+            // screen and Back opens the drawer.
+            const onHome = destination.kind === "smart" && destination.id === "today";
+            const screen = TOP_BAR.screens.find((entry) => entry.screen === "list");
+            if (!screen) return null;
+            const moreItems: ContextMenuEntry[] = [];
+            if (currentListSortKey !== null) {
+              moreItems.push({
+                kind: "submenu",
+                icon: LIST_SORT_SURFACE.icon,
+                label: registryText(LIST_SORT_SURFACE.menuTitle, lang),
+                items: LIST_SORT_OPTIONS.map((option) => ({
+                  kind: "item" as const,
+                  label: registryText(option.title, lang),
+                  checked: option.value === currentListSort,
+                  onSelect: () => setListSort(option.value),
+                })),
+              });
+            }
+            if (destination.kind === "area" || destination.kind === "project") {
+              moreItems.push({
+                kind: "item",
+                label: registryText("Notes", lang),
+                checked: showContainerNotes,
+                onSelect: () => setShowContainerNotes((v) => !v),
+              });
+            }
+            if (destination.kind === "area") {
+              const areaId = destination.id;
+              moreItems.push({
+                kind: "item",
+                icon: ACTIONS_CATALOG.actions["area.newProject"].icon,
+                label: registryText(ACTIONS_CATALOG.actions["area.newProject"].title, lang),
+                onSelect: () => startNewProjectInArea(areaId),
+              });
+            }
+            if (destination.kind === "project") {
+              moreItems.push({
+                kind: "item",
+                icon: ACTIONS_CATALOG.actions["section.new"].icon,
+                label: registryText(ACTIONS_CATALOG.actions["section.new"].title, lang),
+                onSelect: () => {
+                  setCreatingKind("heading");
+                  setNewContainerTitle("");
+                },
+              });
+            }
+            if (destination.kind === "smart" && destination.id === "logbook") {
+              moreItems.push({
+                kind: "item",
+                label: registryText(logbookTab === "deleted" ? "Logbook" : "Deleted", lang),
+                onSelect: () => setLogbookTab(logbookTab === "deleted" ? "completed" : "deleted"),
+              });
+              if (logbookTab === "deleted" && visibleTasks.length > 0) {
+                moreItems.push({
+                  kind: "item",
+                  destructive: true,
+                  label: registryText("Empty Trash", lang),
+                  onSelect: () => {
+                    if (
+                      window.confirm(
+                        `${registryText("Delete all {count} deleted tasks permanently?", lang, { count: visibleTasks.length })} ${registryText("You can’t undo this.", lang)}`,
+                      )
+                    ) {
+                      leave.noteGesture(visibleTasks.map((v) => v.task.id));
+                      void engine.purgeDeletedTasks(visibleTasks.map((v) => v.task));
+                    }
+                  },
+                });
+              }
+            }
+            if (destination.kind === "smart" && destination.id === "review") {
+              moreItems.push({
+                kind: "item",
+                label: registryText(agentsPaused ? "Agents paused" : "Pause all agents", lang),
+                onSelect: () => void engine.setSetting("agentsPaused", !agentsPaused),
+              });
+            }
+            // The web app has no Magic Plus orb, so Quick Add lives in More on a phone.
+            moreItems.push({
+              kind: "item",
+              icon: "action.add",
+              label: registryText("Quick Add", lang),
+              onSelect: () => {
+                setQuickAddInitial({
+                  today: onHome,
+                  area: destination.kind === "area" ? destination.id : null,
+                  project: destination.kind === "project" ? destination.id : null,
+                });
+                setQuickAddOpen(true);
+              },
+            });
+            const shows = (when: string) =>
+              when === "always" || (when === "pageActions" && moreItems.length > 0) || (when === "openStarred" && hasOpenStarred);
+            const labels: Record<string, string> = {
+              settings: registryText("Settings", lang),
+              back: registryText(ACTIONS_CATALOG.actions["app.goBack"].title, lang),
+              more: registryText("More", lang),
+              star: registryText("Starred", lang),
+              search: registryText(ACTIONS_CATALOG.actions["app.quickFind"].desktopTitle, lang),
+            };
+            const press = (button: string, e: React.MouseEvent<HTMLButtonElement>) => {
+              if (button === "settings") setSettingsOpen(true);
+              else if (button === "back") setMobileMenuOpen(true);
+              else if (button === "search") setQuickFindOpen(true);
+              else if (button === "star") setStarredOnly((v) => !v);
+              else if (button === "more") {
+                e.stopPropagation();
+                const rect = e.currentTarget.getBoundingClientRect();
+                setContextMenu({ x: Math.max(8, rect.right - 200), y: rect.bottom + 4, items: moreItems });
+              }
+            };
+            const renderGroups = (groups: ReadonlyArray<ReadonlyArray<string>>) =>
+              groups.map((group, gi) => {
+                const buttons = TOP_BAR.items.filter((item) => group.includes(item.button) && shows(item.when));
+                if (buttons.length === 0) return null;
+                return (
+                  <div key={gi} className="flex items-center rounded-full bg-[var(--bg-hover)] px-1">
+                    {group
+                      .map((id) => buttons.find((item) => item.button === id))
+                      .filter((item): item is (typeof buttons)[number] => item !== undefined)
+                      .map((item) => (
+                        <button
+                          key={item.button}
+                          type="button"
+                          aria-label={labels[item.button]}
+                          aria-haspopup={item.button === "more" ? "menu" : undefined}
+                          aria-pressed={item.button === "star" ? starredOnly : undefined}
+                          onClick={(e) => press(item.button, e)}
+                          className={`rounded-full p-2 hover:text-[var(--text-primary)] ${
+                            item.button === "star" && starredOnly ? "text-[var(--accent)]" : "text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          <RegistryIcon
+                            token={item.icon}
+                            className="h-4 w-4"
+                            fill={item.button === "star" && starredOnly ? "currentColor" : "none"}
+                          />
+                        </button>
+                      ))}
+                  </div>
+                );
+              });
+            return (
+              <div className="flex w-full basis-full items-center justify-between gap-2 md:hidden">
+                <div className="flex items-center gap-2">{renderGroups(screen.leading)}</div>
+                <div className="flex items-center gap-2">{renderGroups(screen.trailing)}</div>
+              </div>
+            );
+          })()}
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
@@ -5969,7 +6260,7 @@ export function SeptenaApp() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="hidden items-center gap-2 text-xs md:flex">
             <button
               type="button"
               onClick={() => {
@@ -6171,25 +6462,23 @@ export function SeptenaApp() {
               />
             )}
 
-            {/* The beta welcome card (docs/BETA_ONBOARDING_SPEC.md §7): once, at
-                the top of Today, until either button closes it for good. */}
+            {/* The beta card (docs/BETA_ONBOARDING_SPEC.md §7.7): at the top of
+                Today with the checklist inside, until Not now closes it. */}
             {destination.kind === "smart" && destination.id === "today" && beta && beta.cardDismissedAt == null && (
-              <BetaCard
-                beta={beta}
-                onDismiss={dismissBetaCard}
-                onOpenChecklist={() => {
-                  setSettingsTab("beta");
-                  setSettingsOpen(true);
-                }}
-              />
+              <Arrival live={arrivalsLive}>
+                <BetaCard controller={betaController} />
+              </Arrival>
             )}
 
             {destination.kind === "smart" && destination.id === "today" && dayOne && (
-              <p className="mb-3 text-xs text-[var(--text-secondary)]">{registryText(FIRST_RUN.todayCue, lang)}</p>
+              <Arrival live={arrivalsLive}>
+                <p className="mb-3 text-xs text-[var(--text-secondary)]">{registryText(FIRST_RUN.todayCue, lang)}</p>
+              </Arrival>
             )}
 
             {/* Due Timed Reminder Banner */}
             {dueReminderTask && (
+              <Arrival live={arrivalsLive}>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-elevated)] px-4 py-2.5 text-xs shadow-sm">
                 <div className="flex min-w-0 items-center gap-2">
                   <Bell className="h-4 w-4 shrink-0 text-[var(--accent)]" />
@@ -6239,10 +6528,12 @@ export function SeptenaApp() {
                   </button>
                 </div>
               </div>
+              </Arrival>
             )}
 
             {/* Weekly sweep prompt on Today, on the sweep day only (docs/TASK_FADE_SPEC.md §5) */}
             {destination.kind === "smart" && destination.id === "today" && sweepDue && (
+              <Arrival live={arrivalsLive}>
               <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 px-4 py-2.5 text-xs">
                 <div className="flex items-center gap-2.5">
                   <RegistryIcon
@@ -6274,6 +6565,7 @@ export function SeptenaApp() {
                   </button>
                 </div>
               </div>
+              </Arrival>
             )}
 
             {/* The Get started checklist is retired (#812): the starter project's real tasks teach the same
@@ -6295,39 +6587,50 @@ export function SeptenaApp() {
               )}
 
             {syncState.lastError && (
-              <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-700 dark:text-amber-300">
-                {syncState.lastError}
+              <Arrival live={arrivalsLive}>
+              <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-700 dark:text-amber-300">
+                <span>{syncState.lastError}</span>
+                {/* Get help: the support door, with the request id of the failed call (feedback standard §2). */}
+                <button type="button" onClick={() => setSupportMode("support")} className="shrink-0 font-semibold underline">
+                  {supportCopy("getHelp", lang)}
+                </button>
               </div>
+              </Arrival>
             )}
 
             {/* Today only, as on Apple (TaskNotices) and Android (TodayPlanNoticeCard). */}
             {showTrialEndBanner && trialEndMoment && destination.kind === "smart" && destination.id === "today" && (
-              <PlanUpsellBanner
-                moment={trialEndMoment}
-                lang={lang}
-                onSeePlan={() => {
-                  markUpsellSeen("trial_end");
-                  setUpsellSheet("trial_end");
-                }}
-                onDismiss={() => markUpsellSeen("trial_end")}
-              />
+              <Arrival live={arrivalsLive}>
+                <PlanUpsellBanner
+                  moment={trialEndMoment}
+                  lang={lang}
+                  onSeePlan={() => {
+                    markUpsellSeen("trial_end");
+                    setUpsellSheet("trial_end");
+                  }}
+                  onDismiss={() => markUpsellSeen("trial_end")}
+                />
+              </Arrival>
             )}
 
             {/* A plan limit the server named (HTTP 402): its registry line and the
                 plan sheet one click away. A quiet line, never a modal (spec §3.2). */}
             {effectiveSyncUpsell && upsellMoment(effectiveSyncUpsell) && (
-              <PlanUpsellBanner
-                moment={upsellMoment(effectiveSyncUpsell)!}
-                lang={lang}
-                showSyncAction={effectiveSyncUpsell === "second_device"}
-                syncDeviceBusy={syncDeviceBusy}
-                syncDeviceError={syncDeviceError}
-                onSyncThisDevice={() => void handleSyncThisDevice().catch(() => {})}
-                onSeePlan={() => setUpsellSheet(effectiveSyncUpsell)}
-              />
+              <Arrival live={arrivalsLive}>
+                <PlanUpsellBanner
+                  moment={upsellMoment(effectiveSyncUpsell)!}
+                  lang={lang}
+                  showSyncAction={effectiveSyncUpsell === "second_device"}
+                  syncDeviceBusy={syncDeviceBusy}
+                  syncDeviceError={syncDeviceError}
+                  onSyncThisDevice={() => void handleSyncThisDevice().catch(() => {})}
+                  onSeePlan={() => setUpsellSheet(effectiveSyncUpsell)}
+                />
+              </Arrival>
             )}
 
             {syncState.notSynced.length > 0 && (
+              <Arrival live={arrivalsLive}>
               <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-[var(--overdue-red)]/30 bg-[var(--overdue-red)]/10 px-3.5 py-2 text-xs text-[var(--overdue-red)]">
                 <span>
                   {syncState.notSynced.length} change(s) could not be synced:{" "}
@@ -6341,6 +6644,7 @@ export function SeptenaApp() {
                   {registryText("Dismiss", lang)}
                 </button>
               </div>
+              </Arrival>
             )}
 
             {/* Area / Project Notes (ADR 0012: brief + ## Log) */}
@@ -7078,9 +7382,10 @@ export function SeptenaApp() {
             }}
             title={supportCopy("betaButtonLabel", lang)}
             aria-label={supportCopy("betaButtonLabel", lang)}
-            className="fixed right-4 bottom-4 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] shadow-lg hover:text-[var(--text-primary)]"
+            style={{ backgroundColor: betaButtonFill, color: betaButtonInk }}
+            className="fixed right-4 bottom-4 z-20 flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105"
           >
-            <RegistryIcon token="settings.feedback" className="h-4 w-4" />
+            <RegistryIcon token="settings.feedback" className="h-[18px] w-[18px]" />
           </button>
         )}
 
@@ -7381,24 +7686,16 @@ export function SeptenaApp() {
       />
 
       <FirstRunModal
-        step={firstRunStep}
+        screens={welcome?.screens ?? null}
+        index={welcome?.index ?? 0}
         language={lang}
         isDark={isDark}
+        accountEmail={accountEmail}
         loadAccess={loadAccess}
-        onFinish={() => {
-          // A new account goes from the beta screen to the agent step (its Continue is `next` in the
-          // registry), then to "Your other devices" before Today (ADR 0076, ADR 0078). Every platform
-          // renders that step (#1238); the registry's connectAgent buttons say `next`.
-          if (firstRunStep === "beta") {
-            setFirstRunStep("connectAgent");
-            return Promise.resolve();
-          }
-          if (firstRunStep === "connectAgent" && WEB_DEVICES_STEP) {
-            setFirstRunStep("devices");
-            return Promise.resolve();
-          }
-          return finishFirstRunRef.current(firstRunStep);
-        }}
+        onNext={() => welcomeMove((welcome?.index ?? 0) + 1)}
+        onBack={() => welcomeMove((welcome?.index ?? 0) - 1)}
+        onSkip={() => welcome && welcomeMove(skipTarget(welcome.screens, welcome.index))}
+        onClose={() => void finishFirstRunRef.current()}
       />
 
       {pendingReschedule && (() => {

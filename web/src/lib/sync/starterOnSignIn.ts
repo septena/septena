@@ -114,7 +114,9 @@ export function starterToDrop(snapshot: StarterInput, mark: StarterMark, account
   if (tasks.length !== seeded.size) return null; // a seeded task is gone, or one was added
   for (const t of tasks) {
     if (!seeded.has(t.id)) return null;
-    if (t.deletedAt || t.status !== "open" || t.project !== mark.projectId) return null;
+    // A seeded task sits in the project, or in the Inbox (the starter Inbox task, ADR 0087).
+    const inPlace = t.project === mark.projectId || (!t.project && !t.area);
+    if (t.deletedAt || t.status !== "open" || !inPlace) return null;
     const touched = t.touchedAt ? Date.parse(t.touchedAt) : NaN;
     if (Number.isNaN(touched) || touched > seededAt) return null;
   }

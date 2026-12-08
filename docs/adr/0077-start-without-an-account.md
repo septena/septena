@@ -4,7 +4,7 @@
 - Date: 2026-12-04
 - Deciders: mz (product), agent (mechanism)
 - Supersedes: the first-run rule of 2026-11-29 "Septena needs an account; the
-  welcome has no skip" (commit `7156f314a`, `Septask/SeptaskFirstRun.swift`
+  welcome has no skip" (commit `7156f314a`, `Septena/App/SeptaskFirstRun.swift`
   header, `registry/surfaces.json` `firstRun`)
 - Amends: [ADR 0047](0047-every-way-in-creates-an-account.md) (every way in
   still offers every sign-in method, and now also a way to start without

@@ -65,4 +65,4 @@ and the swipe.
 - Prototype branch: `proto/native-list-swipe`
 - `Septena/Shell/UI/SelectableScrollList.swift`, `Septena/Shell/Tasks/TaskListChrome.swift`
 - `android/ui/src/commonMain/kotlin/app/septena/ui/TaskRowSwipe.kt`
-- `Septask/SeptenaKitTaskList.swift` (`tableView(_:rowActionsForRow:edge:)`)
+- `Septena/App/SeptenaKitTaskList.swift` (`tableView(_:rowActionsForRow:edge:)`)

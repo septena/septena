@@ -75,7 +75,7 @@ internal fun SignInMethodsSettingsSection(
         }
     }
 
-    // Complete an OIDC provider link returning from `septask://auth/callback?oidc_code=...`.
+    // Complete an OIDC provider link returning from `septena://auth/callback?oidc_code=...`.
     LaunchedEffect(pendingOidc) {
         val cb = pendingOidc ?: return@LaunchedEffect
         graph.pendingOidcCallback.value = null

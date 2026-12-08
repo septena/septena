@@ -30,11 +30,11 @@ cd "$(dirname "$0")/.."
 # Every bundle target with a hand-maintained Info.plist. Keep in step with the
 # `sources`/`configFiles` targets in project.yml when adding a new target.
 PLISTS=(
-  Septask/Info.plist
-  Septask/Info-Mac.plist
-  ShareExtension/SeptaskShare-Info.plist
-  SeptaskWatch/Info.plist
-  SeptaskWatchComplication/Info.plist
+  Septena/App/Info.plist
+  Septena/App/Info-Mac.plist
+  ShareExtension/SeptenaShare-Info.plist
+  SeptenaWatch/Info.plist
+  SeptenaWatchComplication/Info.plist
 )
 
 fail=0

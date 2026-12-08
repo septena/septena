@@ -451,8 +451,24 @@ struct BackendAccess: Decodable, Sendable, Equatable {
   /// The agents. The wire keeps the name `connections`.
   let connections: [Connection]
   let agents: AgentCount?
+  /// Claude counts as connected when the account has at least one agent
+  /// (the backend cannot tell which one is Claude): the rule Discuss uses on
+  /// every platform.
+  var hasConnectedAgent: Bool { !connections.isEmpty }
   /// The agent count: the server's, else the list length.
   var agentCount: Int { agents?.count ?? connections.count }
+}
+
+/// What Discuss knows about Claude after reading the account: connected, not
+/// connected, or unknown because the read failed (offline, server error).
+enum DiscussAccess: Equatable, Sendable {
+  case connected, notConnected, unknown
+
+  /// `read` is the account, or nil when the read failed.
+  init(read: BackendAccess?) {
+    guard let read else { self = .unknown; return }
+    self = read.hasConnectedAgent ? .connected : .notConnected
+  }
 }
 
 // MARK: - Project & area notes history (GET /v1/notes/history, #123)

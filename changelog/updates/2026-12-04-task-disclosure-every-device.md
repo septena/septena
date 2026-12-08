@@ -3,6 +3,7 @@ id: 2026-12-04-task-disclosure-every-device
 date: 2026-12-04
 kind: improved
 platforms: [ios, ipad, mac, android, windows]
+version: 0.9.1
 feature: task.page
 ---
 

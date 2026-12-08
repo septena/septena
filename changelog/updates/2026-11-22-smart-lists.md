@@ -4,6 +4,7 @@ date: 2026-11-22
 kind: improved
 platforms: [ios, ipad, mac]
 refs: []
+version: 0.9.1
 ---
 
 **Choose which smart lists show in the sidebar, and their order.** The choice follows your account to every device.

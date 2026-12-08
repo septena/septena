@@ -1,0 +1,1741 @@
+{
+  "surfaces": [
+    {
+      "id": "ios",
+      "name": "iPhone",
+      "job": "Run the app in a pocket. Capture, Today, Review and every task action, with widgets and the share sheet.",
+      "paths": [
+        "Septena/**",
+        "ShareExtension/**",
+        "SeptenaWidgets/**"
+      ]
+    },
+    {
+      "id": "ipad",
+      "name": "iPad",
+      "job": "Run the full app on a larger screen, with the same screens as the phone.",
+      "paths": [
+        "Septena/**",
+        "ShareExtension/**",
+        "SeptenaWidgets/**"
+      ]
+    },
+    {
+      "id": "mac",
+      "name": "Mac",
+      "job": "Run the full app at a desk. Keyboard first, with the Quick Entry panel and in-app updates.",
+      "paths": [
+        "Septena/**",
+        "SeptenaWidgets/**"
+      ]
+    },
+    {
+      "id": "web",
+      "name": "Web",
+      "job": "Run the full app in a browser with no install. Every list, setting and account step.",
+      "paths": [
+        "web/src/**"
+      ]
+    },
+    {
+      "id": "android",
+      "name": "Android",
+      "job": "Run the full app on Android, with widgets and the share sheet.",
+      "paths": [
+        "android/app/src/**"
+      ]
+    },
+    {
+      "id": "windows",
+      "name": "Windows",
+      "job": "Run the full app on Windows, from the shared desktop client.",
+      "paths": [
+        "desktop/src/**"
+      ]
+    },
+    {
+      "id": "linux",
+      "name": "Linux",
+      "job": "Run the full app on Linux, from the shared desktop client.",
+      "paths": [
+        "desktop/src/**"
+      ]
+    },
+    {
+      "id": "watch",
+      "name": "Watch",
+      "job": "Look at Today and check off a task from the wrist. Nothing else.",
+      "paths": [
+        "SeptenaWatch/**",
+        "SeptenaWatchComplication/**",
+        "SeptenaWatchComplication/**"
+      ]
+    }
+  ],
+  "features": [
+    {
+      "id": "lists-inbox",
+      "name": "Inbox band on Today",
+      "area": "Lists",
+      "owner": "core/crates/septena-core, registry/destinations.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "partial"
+      },
+      "refs": [
+        "septena#1385",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "lists-today",
+      "name": "Today",
+      "area": "Lists",
+      "owner": "core/crates/septena-core, registry/destinations.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "partial"
+      },
+      "refs": [
+        "septena#1385",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "lists-review",
+      "name": "Review (questions, finished work, agent work in progress, faded tasks)",
+      "area": "Lists",
+      "owner": "core/crates/septena-core, registry/destinations.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "review-waiting",
+      "name": "Waiting: work handed to a person, in Review",
+      "area": "Review",
+      "owner": "core/crates/septena-core, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "review-tracked",
+      "name": "Tracked: tasks whose work goes on elsewhere, in Review",
+      "area": "Review",
+      "owner": "registry/surfaces.json, backend/src/store/TaskStore.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "lists-agent",
+      "name": "Agent work by stage (Working, Queued, Stopped groups in Review)",
+      "area": "Lists",
+      "owner": "backend/src/shadow/agent.ts, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "lists-upcoming",
+      "name": "Upcoming",
+      "area": "Lists",
+      "owner": "core/crates/septena-core, registry/destinations.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "lists-anytime",
+      "name": "Anytime",
+      "area": "Lists",
+      "owner": "core/crates/septena-core, registry/destinations.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "lists-sort",
+      "name": "Sort By",
+      "area": "Lists",
+      "owner": "core/crates/septena-core, registry/actions.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "lists-repeating",
+      "name": "Repeating",
+      "area": "Lists",
+      "owner": "core/crates/septena-core, registry/destinations.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "lists-logbook",
+      "name": "Logbook",
+      "area": "Lists",
+      "owner": "core/crates/septena-core, registry/destinations.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "lists-faded",
+      "name": "Faded group of Review",
+      "area": "Lists",
+      "owner": "core/crates/septena-core, registry/destinations.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "lists-starred",
+      "name": "Starred list",
+      "area": "Lists",
+      "owner": "core/crates/septena-core, registry/destinations.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "lists-recently-deleted",
+      "name": "Recently Deleted (30 days)",
+      "area": "Lists",
+      "owner": "core/crates/septena-core, registry/destinations.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "places-areas",
+      "name": "Areas",
+      "area": "Areas and projects",
+      "owner": "registry/entities.json, core/crates/septena-core",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "places-projects",
+      "name": "Projects",
+      "area": "Areas and projects",
+      "owner": "registry/entities.json, core/crates/septena-core",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "places-sections",
+      "name": "Sections (headings)",
+      "area": "Areas and projects",
+      "owner": "registry/entities.json, core/crates/septena-core",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-when-deadline",
+      "name": "When and Deadline as separate dates",
+      "area": "Tasks",
+      "owner": "core/crates/septena-core, registry/entities.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-repeat",
+      "name": "Repeat from schedule or after completion, pause",
+      "area": "Tasks",
+      "owner": "core/crates/septena-core, registry/rules.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-notes",
+      "name": "Notes",
+      "area": "Tasks",
+      "owner": "registry/entities.json, backend/src/store/TaskStore.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-attachments",
+      "name": "Attachments",
+      "area": "Tasks",
+      "owner": "backend/src/api/attachments.ts, registry/entities.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-do",
+      "name": "Do: one task now, on every screen",
+      "area": "Tasks",
+      "owner": "core/crates/septena-core, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "planned",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "planned"
+      },
+      "refs": [
+        "septena#522",
+        "septena#518",
+        "septena#1385",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-references",
+      "name": "References: the email, link, issue or task that a task is about",
+      "area": "Tasks",
+      "owner": "core/crates/septena-core, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-history",
+      "name": "Per-task change history",
+      "area": "Tasks",
+      "owner": "backend/src/store/TaskStore.ts, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-provenance",
+      "name": "Who added a task: you or a named agent, on the row and the task page",
+      "area": "Tasks",
+      "owner": "registry/entities.json, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-aging",
+      "name": "Aging fade across open lists",
+      "area": "Tasks",
+      "owner": "core/crates/septena-core, registry/rules.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-checklists",
+      "name": "Checklists inside a task",
+      "area": "Tasks",
+      "owner": "registry/entities.json, backend/src/store/TaskStore.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-tags",
+      "name": "Tags",
+      "area": "Tasks",
+      "owner": "registry/entities.json, registry/tokens.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-share",
+      "name": "Share a task (title and notes) through the system share sheet",
+      "area": "Tasks",
+      "owner": "registry/actions.json, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-alerts",
+      "name": "Timed reminders",
+      "area": "Tasks",
+      "owner": "core/crates/septena-core, registry/entities.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "fade-sweep",
+      "name": "Fade pass, Faded pile and weekly sweep",
+      "area": "Fade",
+      "owner": "core/crates/septena-core, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "capture-quick-add",
+      "name": "Quick Add sheet",
+      "area": "Capture",
+      "owner": "registry/actions.json, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "no",
+        "web": "ships",
+        "android": "ships",
+        "windows": "no",
+        "linux": "no",
+        "watch": "no"
+      }
+    },
+    {
+      "id": "sharing-projects",
+      "name": "Share a project with other people (invite link, members, assign)",
+      "area": "Sharing",
+      "owner": "backend/src/api/shares.ts, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "planned",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#1383",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "sharing-app-links",
+      "name": "Invite links open the app (universal links, Android app links)",
+      "area": "Sharing",
+      "owner": "backend/src/api/appLinks.ts, SeptenaCore/TasksWidgetWire.swift",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "no",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#560",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "capture-share-target",
+      "name": "Share into Inbox",
+      "area": "Capture",
+      "owner": "registry/destinations.json, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "no",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "capture-quick-entry",
+      "name": "Quick Entry global panel",
+      "area": "Capture",
+      "owner": "registry/actions.json, Septena/App/SeptenaKitQuickEntry.swift",
+      "surfaces": {
+        "ios": "no",
+        "ipad": "no",
+        "mac": "ships",
+        "web": "no",
+        "android": "no",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "edit-filing-suggestion",
+      "name": "On-device filing suggestion",
+      "area": "Editing",
+      "owner": "SeptenaCore/SuggestionEngine.swift, web/src/lib/filingSuggestions.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "edit-undo",
+      "name": "Shared undo history",
+      "area": "Editing",
+      "owner": "registry/actions.json, SeptenaCore/TaskUndo.swift, android/core/src/main/kotlin/app/septena/core/TaskUndoHistory.kt, web/src/lib/sync/undo.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "edit-multi-select",
+      "name": "Select multiple tasks",
+      "area": "Editing",
+      "owner": "registry/actions.json, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "edit-swipe-actions",
+      "name": "Swipe a task to select or delete it",
+      "area": "Editing",
+      "owner": "registry/actions.json, android/ui/src/commonMain/kotlin/app/septena/ui/TaskRowSwipe.kt",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "planned",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "ships"
+      },
+      "refs": [
+        "septena#1382",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "find-quick-find",
+      "name": "Quick Find",
+      "area": "Find",
+      "owner": "registry/actions.json, android/core/src/main/kotlin/app/septena/core/QuickFindSearch.kt",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "task-page",
+      "name": "Task page (ADR 0029)",
+      "area": "Tasks",
+      "owner": "registry/surfaces.json, web/src/lib/taskPage.ts",
+      "surfaces": {
+        "ios": "partial",
+        "ipad": "partial",
+        "mac": "partial",
+        "web": "partial",
+        "android": "partial",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "partial"
+      },
+      "refs": [
+        "septena#1381",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "mac-keyboard",
+      "name": "Keyboard-first shortcuts",
+      "area": "Mac",
+      "owner": "registry/actions.json",
+      "surfaces": {
+        "ios": "no",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "mac-updates",
+      "name": "In-app updates (Sparkle)",
+      "area": "Mac",
+      "owner": "Septena/App/SeptenaUpdater.swift",
+      "surfaces": {
+        "ios": "no",
+        "ipad": "no",
+        "mac": "ships",
+        "web": "no",
+        "android": "no",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "calendar-events",
+      "name": "Calendar events in Today and Upcoming",
+      "area": "Calendar",
+      "owner": "SeptenaCore/CalendarBridge.swift, registry/settings.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "planned",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#253",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "import-reminders",
+      "name": "Apple Reminders into Inbox",
+      "area": "Import",
+      "owner": "SeptenaCore/RemindersBridge.swift",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "no",
+        "android": "no",
+        "windows": "no",
+        "linux": "no",
+        "watch": "no"
+      }
+    },
+    {
+      "id": "sync-reminders",
+      "name": "Two-way sync with Apple Reminders lists",
+      "area": "Sync",
+      "owner": "SeptenaCore/RemindersSync.swift, core/crates/septena-core",
+      "surfaces": {
+        "ios": "partial",
+        "ipad": "partial",
+        "mac": "partial",
+        "web": "no",
+        "android": "no",
+        "windows": "no",
+        "linux": "no",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#588"
+      ]
+    },
+    {
+      "id": "import-things",
+      "name": "One-time Things import",
+      "area": "Import",
+      "owner": "SeptenaCore/Import/Adapters/ThingsImportSource.swift, SeptenaCore/ThingsImport",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "no",
+        "android": "no",
+        "windows": "no",
+        "linux": "no",
+        "watch": "no"
+      }
+    },
+    {
+      "id": "import-todoist",
+      "name": "One-time Todoist import",
+      "area": "Import",
+      "owner": "SeptenaCore/Import/Adapters/TodoistImportSource.swift, registry/import-sources.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "planned",
+        "android": "planned",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#1034",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "ai-discuss",
+      "name": "Discuss: conversation on one task",
+      "area": "AI",
+      "owner": "core/crates/septena-core, backend/src/shadow/mcp.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "partial",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#1384",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "ai-reach-dial",
+      "name": "Where AI runs",
+      "area": "AI",
+      "owner": "registry/settings.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "agents-connector",
+      "name": "Official MCP connector at api.septena.app/mcp",
+      "area": "Agents",
+      "owner": "backend/src/shadow/mcp.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "agents-context",
+      "name": "Agents read your area and project notes before they act",
+      "area": "Agents",
+      "owner": "backend/src/shadow/notes.ts, core/crates/septena-core",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "agents-sources",
+      "name": "Source skills: your agent proposes tasks from the apps you use",
+      "area": "Agents",
+      "owner": "registry/source-prompts.json, skills",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "onboarding-first-run",
+      "name": "First run: a welcome with Create account and Sign in, for a new account the beta screen, connect your agent and your other devices with the checklist project, Welcome back for an existing one, then Today",
+      "area": "Onboarding",
+      "owner": "registry/surfaces.json, registry/destinations.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "onboarding-shape-tour",
+      "name": "Welcome tour: four cards on how Septena works, with dots, Back and Skip, once on every device (ADR 0087)",
+      "area": "Onboarding",
+      "owner": "registry/surfaces.json",
+      "surfaces": {
+        "ios": "planned",
+        "ipad": "planned",
+        "mac": "planned",
+        "web": "ships",
+        "android": "planned",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#1417",
+        "septena#1418",
+        "septena#1419"
+      ]
+    },
+    {
+      "id": "agents-stop-pause",
+      "name": "Stop one task, pause all agents",
+      "area": "Agents",
+      "owner": "backend/src/shadow/agent.ts, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "sync-backend",
+      "name": "Sync through api.septena.app",
+      "area": "Sync",
+      "owner": "core/crates/septena-core, backend/src/store/TaskStore.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "planned"
+      },
+      "refs": [
+        "septena#1385",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "account-local-mode",
+      "name": "Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077)",
+      "area": "Account",
+      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/TaskStoreMode.swift",
+      "surfaces": {
+        "ios": "planned",
+        "ipad": "planned",
+        "mac": "planned",
+        "web": "ships",
+        "android": "planned",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#1227",
+        "septena#1228",
+        "septena#1229",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "account-delete",
+      "name": "Delete account",
+      "area": "Account",
+      "owner": "backend/src/store/AccountStore.ts, registry/settings.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "account-avatar",
+      "name": "Edit your avatar: a photo, an emoji, or initials with a color",
+      "area": "Account",
+      "owner": "registry/tokens.json, registry/surfaces.json, backend/src/api/avatar.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "account-sign-in-apple",
+      "name": "Sign in with Apple (creates an account)",
+      "area": "Account",
+      "owner": "registry/sign-in.json, backend/src/api/appleIdentity.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
+        "watch": "no"
+      }
+    },
+    {
+      "id": "account-sign-in-google",
+      "name": "Sign in with Google (creates an account)",
+      "area": "Account",
+      "owner": "registry/sign-in.json, backend/src/api/oidc.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
+        "watch": "no"
+      }
+    },
+    {
+      "id": "account-sign-in-microsoft",
+      "name": "Sign in with Microsoft (creates an account)",
+      "area": "Account",
+      "owner": "registry/sign-in.json, backend/src/api/oidc.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
+        "watch": "no"
+      }
+    },
+    {
+      "id": "account-sign-in-email",
+      "name": "Sign in with an email code (creates an account)",
+      "area": "Account",
+      "owner": "registry/sign-in.json, backend/src/api/emailSignIn.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
+        "watch": "no"
+      }
+    },
+    {
+      "id": "account-sign-in-device",
+      "name": "Sign in by approval from another signed-in device",
+      "area": "Account",
+      "owner": "registry/sign-in.json, backend/src/api/authLink.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
+        "watch": "no"
+      }
+    },
+    {
+      "id": "task-times",
+      "name": "Start time and duration on a task",
+      "area": "Tasks",
+      "owner": "core/crates/septena-core, registry/entities.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "calendar-feed",
+      "name": "Private read-only calendar feed (.ics)",
+      "area": "Calendar",
+      "owner": "backend/src/ical.ts, registry/settings.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "widgets-tasks",
+      "name": "Widgets for any list",
+      "area": "Widgets",
+      "owner": "registry/widgets.json, SeptenaCore/TasksWidgetBuilder.swift",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "no",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "widgets-controls",
+      "name": "Controls for Quick Add, Today and Do",
+      "area": "Widgets",
+      "owner": "registry/widgets.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "no",
+        "android": "planned",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "planned"
+      },
+      "refs": [
+        "septena#1113",
+        "septena#1116",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "widgets-quick-add",
+      "name": "Quick Add widget",
+      "area": "Widgets",
+      "owner": "registry/widgets.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "no",
+        "android": "planned",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "planned"
+      },
+      "refs": [
+        "septena#1114",
+        "septena#1116",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "widgets-do",
+      "name": "Do widget",
+      "area": "Widgets",
+      "owner": "registry/widgets.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "no",
+        "android": "planned",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#1114",
+        "septena#1116",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "system-shortcuts",
+      "name": "Siri and Shortcuts actions",
+      "area": "System",
+      "owner": "SeptenaCore/SeptenaAppIntents.swift",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "no",
+        "android": "no",
+        "windows": "no",
+        "linux": "no",
+        "watch": "no"
+      }
+    },
+    {
+      "id": "system-spotlight",
+      "name": "Find tasks, projects and areas in system search",
+      "area": "System",
+      "owner": "SeptenaCore/SeptenaSpotlight.swift",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "no",
+        "android": "planned",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#1014",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "watch-app",
+      "name": "Apple Watch app",
+      "area": "Watch",
+      "owner": "SeptenaWatch/SeptenaWatchApp.swift, SeptenaCore/TasksWatchWire.swift, backend/src/api/tasksRest.ts",
+      "surfaces": {
+        "ios": "no",
+        "ipad": "no",
+        "mac": "no",
+        "web": "no",
+        "android": "no",
+        "windows": "no",
+        "linux": "no",
+        "watch": "ships"
+      }
+    },
+    {
+      "id": "data-import-export",
+      "name": "Export as JSON, Markdown or CSV; import JSON with a preview",
+      "area": "Data",
+      "owner": "SeptenaCore/Import, web/src/lib/export.ts, android/core/src/main/kotlin/app/septena/core/TaskExport.kt",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "data-open-formats",
+      "name": "Export as JSCalendar, iCalendar (.ics) or todo.txt, with no account",
+      "area": "Data",
+      "owner": "core/crates/septena-core, registry/interop.json, web/src/lib/openExport.ts",
+      "surfaces": {
+        "ios": "planned",
+        "ipad": "planned",
+        "mac": "planned",
+        "web": "partial",
+        "android": "planned",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#1354",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "agents-list",
+      "name": "Connected agents: list, name, disconnect",
+      "area": "Agents",
+      "owner": "backend/src/shadow/tokens.ts, registry/settings.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "settings-display",
+      "name": "Display, badge and privacy preferences",
+      "area": "Settings",
+      "owner": "registry/settings.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "support-contact",
+      "name": "Contact Support: a native form, with replies in the app",
+      "area": "Support",
+      "owner": "backend/src/support/routes.ts, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "appearance-accents",
+      "name": "Accent colors (Colorful and the fruit accents)",
+      "area": "Appearance",
+      "owner": "registry/tokens.json, registry/settings.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "appearance-textures",
+      "name": "Header textures with intensity and slow drift",
+      "area": "Appearance",
+      "owner": "registry/tokens.json, registry/settings.json, SeptenaCore/HeaderWashEngine.swift",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "appearance-mode",
+      "name": "Light, dark or system appearance",
+      "area": "Appearance",
+      "owner": "registry/tokens.json, registry/settings.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
+      "id": "appearance-text-size",
+      "name": "Text size",
+      "area": "Appearance",
+      "owner": "registry/tokens.json, registry/settings.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
+    }
+  ]
+}

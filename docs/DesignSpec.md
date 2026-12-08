@@ -70,6 +70,8 @@ The canonical row (see `HabitRow`, `SupplementRow`, `ChoreRow` in [NextItemsSect
 - **Title**: `.septenaTaskTitle`.
 - **Trailing accessory**: time, status badge, or overdue indicator in `.septenaMeta` / `StatusBadge`.
 
+**Project headings** (mz, 2026-12-07): a project heading carries a hairline under its title, a full-width line in the divider tone, so a section reads as a section also when it holds no tasks. Other list headers (smart-list groups, Review groups) have no line. Every shell draws it: `--border-subtle` (web), `Theme.divider` (SwiftUI), `.separatorColor` (AppKit), `outlineVariant` = `surface.line` (Android).
+
 **Area pages** (mz, 2026-11-28, every platform): an area page lists only the area's own tasks (`project` is nil). A task in one of the area's projects shows on that project's page, never on the area page. Above the tasks, the page draws the project card under the `placesScreen` "Projects" heading: one row per active project in sidebar order (progress ring, title, open count, chevron) that opens the project, then the `area.newProject` "New Project" line at its foot, also when the area has no projects yet. Up/Down walk the card rows and then the task rows in screen order; Return on a project opens it, on "New Project" starts the create (#850, #864). The logged and faded footers follow the same split.
 
 **Review rows** (#854, every platform): every Review group but Faded draws one row. The leading control is the group's icon in the checkbox column, then the title, a context line of at most two lines and a meta line "Area › Project · asked 4 hours ago". It has no trailing chips. Finished work adds Accept and Send back under the meta line. The anatomy is `docs/REVIEW_SPEC.md` §2; the copy is `registry/surfaces.json` `reviewRow`.
@@ -89,6 +91,8 @@ Unknown sections fall back to a neutral gray (`SectionTheme.color(for:)`).
 
 **Text tones are one scale on every platform (`registry/tokens.json` `ink`).** Three tones: primary (body text, titles), secondary (meta, captions, done and faded titles), tertiary (receding glyphs). The values are the Apple system label colors. SwiftUI: `Theme.inkPrimary` / `Theme.inkSecondary` / `Theme.iconMuted`; AppKit: `SeptenaKitTheme.inkPrimary` / `inkSecondary` / `iconMuted`; Compose (Android, Windows): `colorScheme.onSurface` / `onSurfaceVariant`, set from `RegistryInk`; web: `--text-primary` / `--text-secondary` / `--text-tertiary`, generated into `web/src/app/generated/ink.css`. Never add a platform-only gray: the web `--text-muted` (darker than Apple's secondary in light mode, lighter in dark mode) and the Material default `onSurfaceVariant` made a faded title look different per platform.
 
+**Surface tones are one scale on every platform (`registry/tokens.json` `surface`).** Five tones: canvas (the page behind the cards), paper (a card, a list group, a settings row), raised (a menu, a dialog, a sheet), line (a divider) and control (a box outline, an idle glyph). The values are the Apple grouped system colors. SwiftUI and AppKit draw the named system color (`apple`). Compose (Android, Windows): `colorScheme.background` is canvas, `surface` is paper, `surfaceContainer` and up are raised, `outlineVariant` is line and `outline` is control, set by `withRegistrySurfaces` from `RegistrySurface`. Android never uses the wallpaper (dynamic) colors: they tinted every surface and made the app look different from every other device (#1268).
+
 ## 4.5 Selection & emphasis
 
 There is exactly **one** visual treatment for "this is selected / active / current" on any surface. All three shapes are defined in [SelectionLanguage.swift](../Septena/Shell/UI/SelectionLanguage.swift); a new interaction reuses one, it never invents a second.
@@ -98,6 +102,8 @@ There is exactly **one** visual treatment for "this is selected / active / curre
 | Row in a list | `Theme.listSelectionFill` **full-bleed** via `listRowBackground` (`SelectableListRowBackground` / `.selectableListRow(tag:isSelected:)`), native rings killed by `.septenaSuppressListCellSelection()` |
 | Row in a floating palette or source list | The same fill drawn **inset** — `InsetSelectionBackground` (macOS Tasks sidebar, ⌘K quick find) |
 | Chip / segment / filter | `SelectableChip` — a `tint.opacity(0.22)` wash under `tint` ink, semibold |
+
+**A selection that lost focus stays the accent, only lighter.** When the list loses keyboard focus or the window goes inactive (Mac), the row keeps the accent wash at `selection.unemphasizedAlpha*`. It is never a neutral gray: a gray wash on a white card has the canvas tone, so the row reads as a gap in the card.
 
 **A press on a navigation target is the selection, shown at once.** The macOS source list selects on mouse-down, so a click shows the wash before the button comes up. A SwiftUI `Button` acts on release, so every sidebar row, home tile and drill-in card uses `NavigationPressStyle`: while pressed, the target wears the same `Theme.listSelectionFill` it wears when selected. Chrome painted outside the button reads the press through `NavigationPressReader`. No tint flash, no scale, no second color.
 

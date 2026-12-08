@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §8 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0011](adr/0011-self-hostable-backend.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `registry/entities.json`, `docs/TIMED_REMINDERS_SPEC.md` (#97), `docs/RECURRENCE_V2_SPEC.md` (#126), `backend/src/`, `Septask/SeptenaKitDatePopover.swift`, `Septena/Shell/Tasks/CalendarEventRow.swift`.
+**Builds on:** `registry/entities.json`, `docs/TIMED_REMINDERS_SPEC.md` (#97), `docs/RECURRENCE_V2_SPEC.md` (#126), `backend/src/`, `Septena/App/SeptenaKitDatePopover.swift`, `Septena/Shell/Tasks/CalendarEventRow.swift`.
 **Tracking issue:** [#128](https://github.com/septena/septena/issues/128).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -35,7 +35,7 @@ Add three nullable columns to `entities.task.columns` in `registry/entities.json
 - **Token management:** User enables `"Calendar Feed (iCal)"` in Settings ▸ Connections (progressive disclosure — disabled by default). One tap creates an unguessable 32-byte base64url token and copies the `webcal://api.septena.app/v1/ical/<token>.ics` URL; one tap rotates/revokes it.
 - **Mapping (RFC 5545):**
   - Default scope: open tasks with a `scheduled` date or `deadline` within `[today - 30d, today + 365d]` (configurable: `Timed tasks only` vs. `All dated tasks`, default `All dated tasks`).
-  - Timed task (`scheduled` + `startTime`): `VEVENT` with `DTSTART`/`DTEND` (default 30 min if `durationMinutes == null`), `SUMMARY`, `DESCRIPTION` (notes + `septask://task/<id>` deep link), `UID: <taskId>@septena.app`, `SEQUENCE` from task `rev`.
+  - Timed task (`scheduled` + `startTime`): `VEVENT` with `DTSTART`/`DTEND` (default 30 min if `durationMinutes == null`), `SUMMARY`, `DESCRIPTION` (notes + `septena://task/<id>` deep link), `UID: <taskId>@septena.app`, `SEQUENCE` from task `rev`.
   - Date-only task (`scheduled` or `deadline`, no `startTime`): all-day `VEVENT` (`VALUE=DATE`), prefixed cleanly (e.g. `⚑ <title>` for deadlines).
   - Caching: `ETag` keyed by `TaskStore` current `rev` + `Cache-Control: private, max-age=300` so calendar apps poll cheaply.
 
@@ -125,7 +125,7 @@ needs nothing extra. A native Windows client calls the same endpoint.
 ## 7. Verification
 
 - RFC 5545 validator test on generated `.ics` output (folding 75-octet lines, CRLF, escaping `,`/`;`/`\n`, timezone & all-day dates).
-- `node scripts/gen-registries.mjs --check`, `backend` tests, `SeptenaMac` + `SeptaskMac` builds green.
+- `node scripts/gen-registries.mjs --check`, `backend` tests, `SeptenaMac` builds green.
 
 ## 8. Open questions
 

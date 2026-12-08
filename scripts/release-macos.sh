@@ -113,7 +113,7 @@ notarize() {
 
 echo "Building Septena $VERSION ($BUILD)"
 xcodegen generate --quiet
-xcodebuild -project Septena.xcodeproj -scheme SeptaskMac -configuration Release \
+xcodebuild -project Septena.xcodeproj -scheme SeptenaMac -configuration Release \
   -derivedDataPath "$DERIVED" -destination 'generic/platform=macOS' \
   CODE_SIGNING_ALLOWED=NO \
   MARKETING_VERSION="$VERSION" \
@@ -134,7 +134,7 @@ plist() { plutil -extract "$1" raw "$APP/Contents/Info.plist"; }
 # Developer ID; the app then signs in with a code, SeptenaSignIn.appleAvailable)
 # and with the identifiers the data protection keychain needs.
 ENTITLEMENTS="$WORK/app.entitlements"
-cp Septask/SeptaskMac.entitlements "$ENTITLEMENTS"
+cp Septena/App/SeptenaMac.entitlements "$ENTITLEMENTS"
 /usr/libexec/PlistBuddy \
   -c "Delete :com.apple.developer.applesignin" \
   -c "Add :com.apple.application-identifier string $TEAM.$BUNDLE_ID" \
@@ -148,8 +148,8 @@ sign --preserve-metadata=entitlements "$SPARKLE/XPCServices/Downloader.xpc"
 sign "$SPARKLE/Autoupdate"
 sign "$SPARKLE/Updater.app"
 sign "$APP/Contents/Frameworks/Sparkle.framework"
-sign --entitlements SeptaskWidgets/SeptaskMacWidgets.entitlements \
-  "$APP/Contents/PlugIns/SeptaskMacWidgets.appex"
+sign --entitlements SeptenaWidgets/SeptenaMacWidgets.entitlements \
+  "$APP/Contents/PlugIns/SeptenaMacWidgets.appex"
 sign --entitlements "$ENTITLEMENTS" "$APP"
 codesign --verify --deep --strict "$APP"
 

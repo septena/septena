@@ -4,6 +4,7 @@ date: 2026-11-20
 kind: improved
 platforms: [ios, ipad, mac]
 refs: []
+version: 0.9.1
 ---
 
 **The app opens straight on Today.** There is no welcome screen any more.

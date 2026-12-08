@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-05
+verified: 2026-12-07
 owns:
   - scripts/cut-release.sh
   - scripts/release-macos.sh
@@ -11,10 +11,10 @@ The Mac app ships on two channels (ADR 0026):
 
 - **The download:** a Developer ID signed and Apple-notarized app on GitHub
   Releases. It updates itself with Sparkle. This page is about this channel.
-- **The Mac App Store and Mac TestFlight:** the `SeptaskMacStore` target
+- **The Mac App Store and Mac TestFlight:** the `SeptenaMacStore` target
   (`docs/MAC_APP_STORE_SPEC.md`, #266). It sells Plus through Apple. The download cannot, and honors a Plus bought anywhere else.
 
-**Mac TestFlight** gets the Mac App Store build (`SeptaskMacStore`,
+**Mac TestFlight** gets the Mac App Store build (`SeptenaMacStore`,
 sandboxed, no Sparkle) from `testflight-macos.yml`, in the same `Public beta`
 group and public link as iOS (`docs/TESTFLIGHT_RELEASES.md`). Keep "iPhone
 and iPad Apps on Apple Silicon Macs" off in App Store Connect: nobody tests
@@ -31,6 +31,13 @@ MZ decides when a release goes out. Then, on mz-mini, from any checkout:
    cut (`docs/VERSIONING.md`): the release commit and its PR, the green check,
    this Mac release, the Android APK and TestFlight. Add `--version X.Y.Z` to
    name a higher version (the `1.0.0` launch).
+   `--ship --only mac|android|testflight` retries one step of a cut whose tag
+   exists. Without `--ship`, `--only` is a dry run too.
+
+Over SSH the login keychain is locked, and signing fails with
+`errSecInternalComponent`. An unlock in one SSH session does not reach
+another. Unlock and release in the same session:
+`ssh -t mz-mini 'security unlock-keychain ~/Library/Keychains/login.keychain-db && zsh -lc "cd <checkout> && scripts/cut-release.sh --ship"'`.
 
 The cut calls `scripts/release-macos.sh --publish` on the release commit in a
 throwaway worktree. The script builds, signs, notarizes and checks, then pushes

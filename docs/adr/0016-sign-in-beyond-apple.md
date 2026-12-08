@@ -88,7 +88,7 @@ Accepted by mz on 2026-11-21 with all defaults below.
   `POST /v1/auth/device/start` returns the module matrix (`qr.size`,
   `qr.modules`) so a client draws it with no QR library.
 - The approving app has a Scan Code button next to every code field
-  (`Septask/SeptaskSignInCodeScanner.swift`, iPhone, iPad and Mac). A scan
+  (`Septena/App/SeptaskSignInCodeScanner.swift`, iPhone, iPad and Mac). A scan
   only fills in the code. The app then shows the same "Sign in on
   <device>?" confirmation as for a typed code.
 - The app registers no handler for the `/pair/` URL, on purpose. A link in

@@ -92,6 +92,10 @@ if [[ "$ONLY" != "" ]]; then
   git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || die "$TAG does not exist; run the whole cut first"
   NEXT="$CURRENT"
   REF="$TAG"
+  if [[ "$SHIP" -eq 0 ]]; then
+    echo "Dry run. Would run only the $ONLY step for $TAG. Nothing changed. Run with --ship to do it."
+    exit 0
+  fi
 elif [[ "$WAITING" -eq 1 ]]; then
   if [[ -n "$NAMED" ]]; then
     NEXT="$NAMED"
@@ -179,7 +183,7 @@ if [[ "$ONLY" == "" || "$ONLY" == "mac" ]]; then
   else
     new_worktree "$SHA"
     RED=(); [[ "$ALLOW_RED" -eq 1 ]] && RED=(--allow-red)
-    (cd "$WT" && scripts/release-macos.sh --publish "${RED[@]}") || die "the Mac did not ship. Nothing else ran. Fix what failed above and run again."
+    (cd "$WT" && scripts/release-macos.sh --publish ${RED[@]+"${RED[@]}"}) || die "the Mac did not ship. Nothing else ran. Fix what failed above and run again."
   fi
 fi
 

@@ -39,7 +39,12 @@ struct ConversationCard: View {
         VStack(alignment: .leading, spacing: 12) {
           // Resolved turns sit above as a compact history; the current open
           // question is promoted to a prominent title over its option pills.
-          ForEach(historyTurns, id: \.seq) { transcriptRow($0) }
+          ForEach(historyTurns, id: \.seq) { turn in
+            VStack(alignment: .leading, spacing: 2) {
+              transcriptRow(turn)
+              providerCaption(turn)
+            }
+          }
 
           // Agent deliverable (agent_assisted) — what Claude produced.
           if let artifact = convo.artifact { artifactBlock(artifact) }
@@ -93,6 +98,16 @@ struct ConversationCard: View {
     .onChange(of: taskID) { old, _ in
       AgentAnswerHold.shared.flush(taskID: old)
       reload()
+    }
+  }
+
+  /// The line under a provider turn that names who wrote it.
+  @ViewBuilder private func providerCaption(_ turn: ConvoTurn) -> some View {
+    if let line = turn.providerLine {
+      Text(line)
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+        .padding(.leading, 18)
     }
   }
 
@@ -162,13 +177,11 @@ struct ConversationCard: View {
   /// §3): structured questions, or a legacy question read as one.
   @ViewBuilder private func questionBlock(_ q: ConvoTurn) -> some View {
     VStack(alignment: .leading, spacing: 8) {
+      // Which model raised this question.
+      providerCaption(q)
       AgentQuestionCard(taskID: taskID, turn: q, onWrite: reload)
         // A new question starts a new card: no picks carry over.
         .id(q.seq)
-      // Beta diagnostic: which model raised this question (hidden when off).
-      if q.provider != nil {
-        AIModelTagBadge(tag: AIModelTag(q.provider))
-      }
     }
   }
 
@@ -400,6 +413,20 @@ struct ConversationCard: View {
     // (docs/TASK_FADE_SPEC.md §3).
     SeptenaServices.shared.taskMutator.touch(id: taskID)
     reload()
+  }
+}
+
+extension ConvoTurn {
+  /// "From the on-device model": the line under a provider turn that names
+  /// who wrote it. nil for a turn no model wrote, or an unknown provider.
+  var providerLine: String? {
+    guard role == .provider else { return nil }
+    switch provider {
+    case .onDevice: return RegistrySurfaces.agentPromptTurnFromOnDevice
+    case .claude: return RegistrySurfaces.agentPromptTurnFromClaude
+    case .applePCC: return RegistrySurfaces.agentPromptTurnFromCloud
+    case .unknown, .none: return nil
+    }
   }
 }
 
