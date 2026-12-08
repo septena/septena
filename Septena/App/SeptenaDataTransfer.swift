@@ -302,9 +302,11 @@ enum TaskJSONTransfer {
 
   // MARK: - Apply
 
-  /// Upserts areas, projects, tasks and local attachment files into the local
-  /// store and queues them for sync (if/when the user signs in). Runs
-  /// completely offline with no account.
+  /// Adds the backup's areas, projects, tasks and local attachment files to the
+  /// local store and queues them for sync (if/when the user signs in). A row
+  /// whose ID is already here is kept as it is: a restore never overwrites
+  /// newer data (#609; Android and web do the same). Counts and sync cover the
+  /// added rows only. Runs completely offline with no account.
   static func apply(_ doc: Envelope,
                     context: ModelContext? = nil,
                     engine: CKEngine? = nil) throws -> ApplyResult {
@@ -325,21 +327,21 @@ enum TaskJSONTransfer {
     // so FK references resolve cleanly and case-insensitive tag merges remap task.tags.
     if let rows = doc.tables["tag"] {
       for r in rows {
-        let (oldID, canonicalID) = try upsertTag(r, context: context)
+        let (oldID, canonicalID, added) = try upsertTag(r, context: context)
         tagIDRemap[oldID] = canonicalID
-        tagIDs.append(canonicalID)
+        if added { tagIDs.append(canonicalID) }
       }
     }
     if let rows = doc.tables["area"] {
       for r in rows {
-        let id = try upsertArea(r, context: context)
+        guard let id = try upsertArea(r, context: context) else { continue }
         areaIDs.append(id)
         result.areas += 1
       }
     }
     if let rows = doc.tables["project"] {
       for r in rows {
-        let id = try upsertProject(r, context: context)
+        guard let id = try upsertProject(r, context: context) else { continue }
         projectIDs.append(id)
         result.projects += 1
       }
@@ -349,31 +351,31 @@ enum TaskJSONTransfer {
         (($0["kind"] as? String) == TaskKind.heading) && (($1["kind"] as? String) != TaskKind.heading)
       }
       for r in ordered {
-        let id = try upsertTask(r, tagIDRemap: tagIDRemap, context: context)
+        guard let id = try upsertTask(r, tagIDRemap: tagIDRemap, context: context) else { continue }
         taskIDs.append(id)
         result.tasks += 1
       }
     }
     if let rows = doc.tables["task_attachment"] {
       for r in rows {
-        let id = try upsertAttachment(r, context: context)
+        guard let id = try upsertAttachment(r, context: context) else { continue }
         attachmentIDs.append(id)
         result.attachments += 1
       }
     }
     if let rows = doc.tables["checklist_item"] {
       for r in rows {
-        let id = try upsertChecklistItem(r, context: context)
+        guard let id = try upsertChecklistItem(r, context: context) else { continue }
         checklistIDs.append(id)
       }
     }
 
     if let rows = doc.tables["task_ref"] {
       for r in rows {
-        if let id = try upsertTaskRef(r, context: context) {
-          refIDs.append(id)
-        } else {
-          result.skipped += 1
+        switch try upsertTaskRef(r, context: context) {
+        case .added(let id): refIDs.append(id)
+        case .kept: continue
+        case .refused: result.skipped += 1
         }
       }
     }
@@ -424,15 +426,16 @@ enum TaskJSONTransfer {
     return StatDayRow(day: day, metric: metric, count: count)
   }
 
-  private static func upsertArea(_ r: [String: Any], context: ModelContext) throws -> String {
+  /// Nil when an area with this ID is already here (kept as it is).
+  private static func upsertArea(_ r: [String: Any], context: ModelContext) throws -> String? {
     guard let id = nonEmptyString(r["id"]), let title = r["title"] as? String else {
       throw TransferError.malformed("An area row is missing id or title.")
     }
     var desc = FetchDescriptor<AreaEntity>(predicate: #Predicate { $0.id == id })
     desc.fetchLimit = 1
-    let existing = try context.fetch(desc).first
-    let entity = existing ?? AreaEntity(id: id, title: title)
-    if existing == nil { context.insert(entity) }
+    guard try context.fetch(desc).first == nil else { return nil }
+    let entity = AreaEntity(id: id, title: title)
+    context.insert(entity)
     entity.title = title
     entity.context = r["context"] as? String
     entity.emoji = r["emoji"] as? String
@@ -441,16 +444,17 @@ enum TaskJSONTransfer {
     return id
   }
 
-  private static func upsertProject(_ r: [String: Any], context: ModelContext) throws -> String {
+  /// Nil when a project with this ID is already here (kept as it is).
+  private static func upsertProject(_ r: [String: Any], context: ModelContext) throws -> String? {
     guard let id = nonEmptyString(r["id"]), let title = r["title"] as? String else {
       throw TransferError.malformed("A project row is missing id or title.")
     }
     var desc = FetchDescriptor<ProjectEntity>(predicate: #Predicate { $0.id == id })
     desc.fetchLimit = 1
-    let existing = try context.fetch(desc).first
+    guard try context.fetch(desc).first == nil else { return nil }
     let statusRaw = normalizedProjectStatus(r["status"] as? String)
-    let entity = existing ?? ProjectEntity(id: id, title: title, statusRaw: statusRaw)
-    if existing == nil { context.insert(entity) }
+    let entity = ProjectEntity(id: id, title: title, statusRaw: statusRaw)
+    context.insert(entity)
     entity.title = title
     entity.statusRaw = statusRaw
     entity.checklistModeRaw = (r["checklistMode"] as? String).flatMap(ProjectChecklistMode.init(rawValue:))?.rawValue
@@ -472,21 +476,19 @@ enum TaskJSONTransfer {
 
   private static func upsertTask(_ r: [String: Any],
                                  tagIDRemap: [String: String] = [:],
-                                 context: ModelContext) throws -> String {
+                                 context: ModelContext) throws -> String? {
     guard let id = nonEmptyString(r["id"]), let title = r["title"] as? String else {
       throw TransferError.malformed("A task row is missing id or title.")
     }
     var desc = FetchDescriptor<TaskEntity>(predicate: #Predicate { $0.id == id })
     desc.fetchLimit = 1
-    let existing = try context.fetch(desc).first
+    // A task that is already here is kept as it is (#609).
+    guard try context.fetch(desc).first == nil else { return nil }
     let statusRaw = normalizedTaskStatus(r["status"] as? String)
-    let entity = existing ?? TaskEntity(id: id, title: title, statusRaw: statusRaw, createdAt: .now)
-    if existing == nil {
-      // A row this import adds was added by import (ADR 0064). A row that is
-      // already here keeps how it was first added.
-      entity.addedVia = TaskAddedVia.import.rawValue
-      context.insert(entity)
-    }
+    let entity = TaskEntity(id: id, title: title, statusRaw: statusRaw, createdAt: .now)
+    // A row this import adds was added by import (ADR 0064).
+    entity.addedVia = TaskAddedVia.import.rawValue
+    context.insert(entity)
     entity.title = title
     entity.statusRaw = statusRaw
     entity.created = r["created"] as? String
@@ -565,7 +567,7 @@ enum TaskJSONTransfer {
     return id
   }
 
-  private static func upsertAttachment(_ r: [String: Any], context: ModelContext) throws -> String {
+  private static func upsertAttachment(_ r: [String: Any], context: ModelContext) throws -> String? {
     guard let id = nonEmptyString(r["id"]),
           let taskID = nonEmptyString(r["taskID"]),
           let filename = nonEmptyString(r["filename"]),
@@ -580,11 +582,11 @@ enum TaskJSONTransfer {
     }
     var desc = FetchDescriptor<TaskAttachmentEntity>(predicate: #Predicate { $0.id == id })
     desc.fetchLimit = 1
-    let existing = try context.fetch(desc).first
-    let entity = existing ?? TaskAttachmentEntity(
+    guard try context.fetch(desc).first == nil else { return nil }
+    let entity = TaskAttachmentEntity(
       id: id, taskID: taskID, filename: filename,
       contentType: contentType, byteCount: Int64(data.count))
-    if existing == nil { context.insert(entity) }
+    context.insert(entity)
     entity.taskID = taskID
     entity.filename = filename
     entity.contentType = contentType
@@ -599,7 +601,8 @@ enum TaskJSONTransfer {
     return id
   }
 
-  private static func upsertChecklistItem(_ r: [String: Any], context: ModelContext) throws -> String {
+  /// Nil when a checklist item with this ID is already here (kept as it is).
+  private static func upsertChecklistItem(_ r: [String: Any], context: ModelContext) throws -> String? {
     guard let id = nonEmptyString(r["id"]),
           let taskID = nonEmptyString(r["taskID"] ?? r["taskId"]),
           let title = r["title"] as? String else {
@@ -607,9 +610,9 @@ enum TaskJSONTransfer {
     }
     var desc = FetchDescriptor<TaskChecklistItemEntity>(predicate: #Predicate { $0.id == id })
     desc.fetchLimit = 1
-    let existing = try context.fetch(desc).first
-    let entity = existing ?? TaskChecklistItemEntity(id: id, taskID: taskID, title: title)
-    if existing == nil { context.insert(entity) }
+    guard try context.fetch(desc).first == nil else { return nil }
+    let entity = TaskChecklistItemEntity(id: id, taskID: taskID, title: title)
+    context.insert(entity)
     entity.taskID = taskID
     entity.title = title
     entity.checked = (r["checked"] as? Bool) ?? false
@@ -646,10 +649,20 @@ enum TaskJSONTransfer {
     return id
   }
 
-  /// Nil when the row cannot come back: its task is not here, the task is at
-  /// its limit, the core does not read the key, or the row was deleted on the
-  /// backend and this build cannot mint its next id.
-  private static func upsertTaskRef(_ r: [String: Any], context: ModelContext) throws -> String? {
+  /// What restoring one backup row did.
+  private enum RowOutcome {
+    case added(String)
+    /// The row is already here and stays as it is (#609).
+    case kept
+    /// The row cannot come back.
+    case refused
+  }
+
+  /// `.refused` when the row cannot come back: its task is not here, the task
+  /// is at its limit, the core does not read the key, or the row was deleted
+  /// on the backend and this build cannot mint its next id. `.kept` when the
+  /// task already has this reference (same ID or same key).
+  private static func upsertTaskRef(_ r: [String: Any], context: ModelContext) throws -> RowOutcome {
     guard let id = nonEmptyString(r["id"]),
           let taskID = nonEmptyString(r["taskID"] ?? r["taskId"]),
           let rawKey = nonEmptyString(r["key"]) else {
@@ -663,24 +676,18 @@ enum TaskJSONTransfer {
       .storedJSON()
 
     let parsed = TaskRefCore.parse(rawKey)
-    if TaskRefCore.isAvailable, parsed == nil { return nil }
+    if TaskRefCore.isAvailable, parsed == nil { return .refused }
     let key = parsed?.key ?? rawKey
-    guard key.utf16.count <= RegistryEntityLimits.refKeyMax else { return nil }
+    guard key.utf16.count <= RegistryEntityLimits.refKeyMax else { return .refused }
     let siblings = try context.fetch(FetchDescriptor<TaskRefEntity>(predicate: #Predicate { $0.taskID == taskID }))
-    if let existing = siblings.first(where: { $0.id == id }) ?? siblings.first(where: { $0.key == key }) {
-      existing.role = role
-      existing.snapshotJSON = snapshotJSON
-      existing.position = doubleValue(r["position"])
-      existing.updatedAt = Date()
-      return existing.id
-    }
+    if siblings.contains(where: { $0.id == id || $0.key == key }) { return .kept }
     // An id that another task's reference holds: an insert would overwrite it.
     guard try context.fetchCount(FetchDescriptor<TaskRefEntity>(predicate: #Predicate { $0.id == id })) == 0,
           try context.fetchCount(FetchDescriptor<TaskEntity>(predicate: #Predicate { $0.id == taskID })) > 0,
-          siblings.count < RegistryEntityLimits.maxRefsPerTask else { return nil }
+          siblings.count < RegistryEntityLimits.maxRefsPerTask else { return .refused }
     let sync = TaskSyncEngine.shared
     let liveID = sync.canRevive(.taskRef, id) ? id : sync.nextTaskRefID(taskID: taskID, key: key)
-    guard let liveID else { return nil }
+    guard let liveID else { return .refused }
     let entity = TaskRefEntity(
       id: liveID, taskID: taskID, key: key, kind: parsed?.kind ?? (r["kind"] as? String) ?? "",
       role: role, snapshotJSON: snapshotJSON, position: doubleValue(r["position"]))
@@ -690,7 +697,7 @@ enum TaskJSONTransfer {
       entity.createdAt = date
     }
     context.insert(entity)
-    return liveID
+    return .added(liveID)
   }
 
   private static func tagDict(_ e: TagEntity) -> [String: Any] {
@@ -702,7 +709,9 @@ enum TaskJSONTransfer {
     ])
   }
 
-  private static func upsertTag(_ r: [String: Any], context: ModelContext) throws -> (oldID: String, canonicalID: String) {
+  /// `added` is false when the tag is already here, by ID or by name: it is
+  /// kept as it is (#609) and the backup's tasks point at it.
+  private static func upsertTag(_ r: [String: Any], context: ModelContext) throws -> (oldID: String, canonicalID: String, added: Bool) {
     guard let id = nonEmptyString(r["id"]),
           let rawName = r["name"] as? String else {
       throw TransferError.malformed("A tag row is missing id or name.")
@@ -715,14 +724,10 @@ enum TaskJSONTransfer {
     var byID = FetchDescriptor<TagEntity>(predicate: #Predicate { $0.id == id })
     byID.fetchLimit = 1
     if let existing = try context.fetch(byID).first {
-      existing.name = name
-      existing.color = nonEmptyString(r["color"])
-      if let pos = intValue(r["position"]) { existing.position = pos }
-      existing.updatedAt = Date()
-      return (id, existing.id)
+      return (id, existing.id, false)
     }
     if let matched = LocalCache.tag(named: name, in: context) {
-      return (id, matched.id)
+      return (id, matched.id, false)
     }
     let entity = TagEntity(
       id: id,
@@ -732,7 +737,7 @@ enum TaskJSONTransfer {
       updatedAt: Date()
     )
     context.insert(entity)
-    return (id, entity.id)
+    return (id, entity.id, true)
   }
 
   private static func nonEmptyString(_ raw: Any?) -> String? {
@@ -1458,7 +1463,7 @@ struct SeptenaImportPane: View {
     } header: {
       Text(RegistrySettings.section("backup", page: RegistrySettings.PageID.dataImport)?.header ?? "")
     } footer: {
-      Text("Imports a Septena JSON backup into this device. Items with the same ID are replaced by the backup’s version, new items are added, and nothing is deleted. For a .zip backup, unzip it and choose the JSON file inside; its attachments are not restored yet.")
+      Text(RegistrySettings.copy("backup_import", "importNote"))
     }
   }
 
