@@ -12,7 +12,6 @@ import {
   Folder,
   FolderPlus,
   Keyboard,
-  Menu,
   PanelLeft,
   PauseCircle,
   Plus,
@@ -6087,8 +6086,10 @@ export function SeptenaApp() {
           {/* Phone top bar (docs/PAGE_CHROME_SPEC.md): the registry topBar decides the buttons,
               their groups and when each shows. Wide layouts keep the toolbar below. */}
           {(() => {
+            // The web app's lists home is the drawer, so every page is a `list`
+            // screen and Back opens the drawer.
             const onHome = destination.kind === "smart" && destination.id === "today";
-            const screen = TOP_BAR.screens.find((entry) => entry.screen === (onHome ? "listsHome" : "list"));
+            const screen = TOP_BAR.screens.find((entry) => entry.screen === "list");
             if (!screen) return null;
             const moreItems: ContextMenuEntry[] = [];
             if (currentListSortKey !== null) {
@@ -6124,7 +6125,8 @@ export function SeptenaApp() {
             if (destination.kind === "project") {
               moreItems.push({
                 kind: "item",
-                label: "+ Section",
+                icon: ACTIONS_CATALOG.actions["section.new"].icon,
+                label: registryText(ACTIONS_CATALOG.actions["section.new"].title, lang),
                 onSelect: () => {
                   setCreatingKind("heading");
                   setNewContainerTitle("");
@@ -6187,7 +6189,7 @@ export function SeptenaApp() {
             };
             const press = (button: string, e: React.MouseEvent<HTMLButtonElement>) => {
               if (button === "settings") setSettingsOpen(true);
-              else if (button === "back") navigateTo({ kind: "smart", id: "today" });
+              else if (button === "back") setMobileMenuOpen(true);
               else if (button === "search") setQuickFindOpen(true);
               else if (button === "star") setStarredOnly((v) => !v);
               else if (button === "more") {
@@ -6234,14 +6236,6 @@ export function SeptenaApp() {
               </div>
             );
           })()}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] md:hidden"
-            aria-label={registryText("Show Sidebar", lang)}
-          >
-            <Menu className="h-5 w-5" />
-          </button>
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
