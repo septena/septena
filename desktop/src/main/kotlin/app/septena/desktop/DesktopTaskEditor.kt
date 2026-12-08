@@ -82,6 +82,9 @@ internal sealed interface DesktopTaskEdit {
 
 /** Optional attribute callbacks & preloaded data wired by the desktop workspace host. */
 internal data class DesktopTaskExtras(
+    /** Ctrl+Shift+C opened the editor: the checklist's new-step field takes focus once (#1481). */
+    val focusChecklistAdd: Boolean = false,
+    val onChecklistAddFocused: () -> Unit = {},
     val checklistItems: List<DesktopChecklistItem> = emptyList(),
     val onAddChecklistItem: ((String) -> Unit)? = null,
     val onToggleChecklistItem: ((String, Boolean) -> Unit)? = null,
@@ -324,6 +327,8 @@ internal fun DesktopTaskEditor(
                             onToggle = extras.onToggleChecklistItem,
                             onRename = extras.onRenameChecklistItem,
                             onDelete = extras.onDeleteChecklistItem,
+                            focusNewItem = extras.focusChecklistAdd,
+                            onNewItemFocused = extras.onChecklistAddFocused,
                         )
                         TaskPageBlockKinds.REFERENCES -> DesktopTaskReferencesSection(
                             taskId = task.id,

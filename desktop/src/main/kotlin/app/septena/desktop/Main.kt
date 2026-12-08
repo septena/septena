@@ -675,6 +675,8 @@ internal fun DesktopTasks(
     var lists by remember { mutableStateOf(DesktopTaskLists()) }
     var editor by remember { mutableStateOf<NameEditor?>(null) }
     var editingTask by remember { mutableStateOf<OpenTaskEditorState?>(null) }
+    /** Ctrl+Shift+C opened the editor: its checklist new-step field takes focus once (#1481). */
+    var focusChecklistAdd by remember { mutableStateOf(false) }
     var movingTask by remember { mutableStateOf<String?>(null) }
     var batchMoving by remember { mutableStateOf<Set<String>?>(null) }
     var quickFind by remember { mutableStateOf<QuickFindSearch?>(null) }
@@ -1084,6 +1086,19 @@ internal fun DesktopTasks(
                 DesktopShortcutAction.ToggleSidebarCounts -> onPreferencesChange(
                     preferences.copy(sidebarCounts = !preferences.sidebarCounts),
                 )
+                DesktopShortcutAction.AddChecklistItem -> if (loaded && !busy) {
+                    val targetId = selectedIds.singleOrNull()
+                    if (targetId != null) {
+                        work({ loadEditorState(targetId) }, refresh = false) { selected ->
+                            val open = selected.task.deletedAt == null &&
+                                selected.task.fields[RegistryEntityFields.Task.STATUS].stringValue() == RegistryEntityEnums.TaskStatus.OPEN
+                            if (open) {
+                                focusChecklistAdd = true
+                                editingTask = selected
+                            }
+                        }
+                    }
+                }
                 DesktopShortcutAction.StartDo -> if (loaded && !busy) {
                     val targetId = selectedIds.firstOrNull()
                         ?: lists.inbox.firstOrNull()?.id
@@ -1526,6 +1541,8 @@ internal fun DesktopTasks(
             onDismiss = { editingTask = null },
             onTaskAction = { actionId -> handleTaskAction(task.id, actionId, refreshOpenEditor = true) },
             extras = DesktopTaskExtras(
+                focusChecklistAdd = focusChecklistAdd,
+                onChecklistAddFocused = { focusChecklistAdd = false },
                 checklistItems = state.checklistItems,
                 onAddChecklistItem = { itemTitle ->
                     work({

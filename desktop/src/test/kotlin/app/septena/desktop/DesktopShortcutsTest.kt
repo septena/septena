@@ -138,5 +138,9 @@ class DesktopShortcutsTest {
             DesktopShortcut.Action(DesktopShortcutAction.StartDo),
             desktopShortcutFor(Key.J),
         )
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.AddChecklistItem),
+            desktopShortcutFor(Key.C, isShiftPressed = true),
+        )
     }
 }

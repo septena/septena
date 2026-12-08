@@ -22,6 +22,8 @@ internal enum class DesktopShortcutAction {
     KeyboardShortcuts,
     ToggleSidebarCounts,
     StartDo,
+    /** task.addChecklistItem (Ctrl+Shift+C): the selected task's editor with the new-step field focused (#1481). */
+    AddChecklistItem,
 }
 
 /** Resolved desktop keyboard shortcut: an app action or a smart-list index (0..8). */
@@ -79,6 +81,7 @@ internal fun desktopShortcutFor(
             Key.Equals, Key.Plus, Key.NumPadAdd -> DesktopShortcut.Action(DesktopShortcutAction.TextSizeIncrease)
             Key.Slash -> DesktopShortcut.Action(DesktopShortcutAction.KeyboardShortcuts)
             Key.B -> DesktopShortcut.Action(DesktopShortcutAction.ToggleSidebarCounts)
+            Key.C -> DesktopShortcut.Action(DesktopShortcutAction.AddChecklistItem)
             else -> null
         }
     }

@@ -1,5 +1,8 @@
 package app.septena.desktop
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -163,7 +166,11 @@ internal fun DesktopChecklistSection(
     onToggle: ((String, Boolean) -> Unit)?,
     onRename: ((String, String) -> Unit)?,
     onDelete: ((String) -> Unit)?,
+    /** The new-step field takes focus once (Ctrl+Shift+C), then `onNewItemFocused` runs. */
+    focusNewItem: Boolean = false,
+    onNewItemFocused: () -> Unit = {},
 ) {
+    val newItemFocus = remember { FocusRequester() }
     val surfaceFields = remember(languageTag) {
         (RegistryCatalog.surface(RegistryTaskDetail.ID)?.get("fields") as? JsonValue.ObjectValue)?.fields.orEmpty()
     }
@@ -263,6 +270,7 @@ internal fun DesktopChecklistSection(
                     placeholder = { Text(itemPlaceholder) },
                     modifier = Modifier
                         .weight(1f)
+                        .focusRequester(newItemFocus)
                         .onPreviewKeyEvent { event ->
                             if (event.type == KeyEventType.KeyDown && event.key == Key.Enter) {
                                 submitNewItem()
@@ -277,6 +285,11 @@ internal fun DesktopChecklistSection(
                 ) {
                     Text(addLabel)
                 }
+            }
+            LaunchedEffect(focusNewItem) {
+                if (!focusNewItem) return@LaunchedEffect
+                runCatching { newItemFocus.requestFocus() }
+                onNewItemFocused()
             }
         }
     }

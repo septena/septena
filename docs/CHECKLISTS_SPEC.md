@@ -61,7 +61,7 @@ Add `checklistItem` to `entities`:
 - If `checklistCount > 0`: show a quiet trailing/subtitle indicator `✓ 2/5` (or subtle progress glyph + `2/5`) matching `docs/TASK_ROW_LANGUAGE_SPEC.md`.
 
 ### Open task (Mac `SeptenaKitComposer.swift` & `SeptenaKitInspector.swift`; iOS `TaskComposer.swift`)
-- **Hidden until used:** A subtle checklist icon button in the composer pill bar (or `⇧⌘C` from the task list on Mac, iPad, web and Android with a keyboard) inserts the first blank checklist row and focuses it.
+- **Hidden until used:** A subtle checklist icon button in the composer pill bar (or `⇧⌘C` from the task list on every platform with a keyboard) inserts the first blank checklist row and focuses it.
 - **Keyboard-fast editing (Things-like):**
   - `Return` on a checklist row creates the next checklist item immediately below and focuses it.
   - `Backspace` on an empty checklist row removes it and focuses the previous item (or title/notes).

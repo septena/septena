@@ -2,7 +2,7 @@
 id: 2026-12-08-add-checklist-step-key-web-android
 date: 2026-12-08
 kind: improved
-platforms: [web, android]
+platforms: [web, android, windows, linux]
 feature: task.checklists
 ---
 
