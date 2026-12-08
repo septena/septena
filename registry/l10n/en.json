@@ -4746,8 +4746,8 @@
       "surfaces.prompts.items.scanSignInCode.message"
     ]
   },
-  "Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. Includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks are never locked in.": {
-    "text": "Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. Includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks are never locked in.",
+  "Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. It includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks stay yours.": {
+    "text": "Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. It includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks stay yours.",
     "paths": [
       "plans.pass.detail"
     ]
