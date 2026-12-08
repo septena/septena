@@ -1,0 +1,383 @@
+"use client";
+
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { Check, Circle } from "lucide-react";
+import { ACTIONS_CATALOG, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
+import { useEscapeToClose } from "@/lib/useEscapeToClose";
+import {
+  doCountForTask,
+  doMinutes,
+  doRingFill,
+  firstOpenStep,
+  formatDoLength,
+  hasChecklist,
+  lastDoNote,
+  type DoState,
+} from "@/lib/doing";
+import type { ChecklistItemRow, DoSessionRow, TaskRow } from "@/lib/types";
+import { anchorOf, type DateBoardAnchor } from "./DateBoard";
+import { RegistryIcon } from "./RegistryIcon";
+
+// The Do screen (docs/DO_SPEC.md §4, issue #522): one task now, the list away.
+// Every word comes from the registry (`surfaces.json` `doing`, `actions.json` `do.*`).
+
+const DOING = SURFACES_CATALOG.doing;
+const ACTIONS = ACTIONS_CATALOG.actions;
+
+function actionTitle(id: keyof typeof ACTIONS, lang: string): string {
+  return registryText(ACTIONS[id].title, lang);
+}
+
+/** A clock that moves the shown minute and the ring. Whole minutes only, so a slow tick is enough. */
+function useNow(intervalMs = 1000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
+    return () => window.clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
+/** The overlay that holds the Do screen and the two short panels after an exit. It fades in, never jumps. */
+function DoLayer({ children }: { children: ReactNode }) {
+  return (
+    <div className="septena-do-in fixed inset-0 z-40 flex flex-col overflow-y-auto bg-[var(--bg-canvas)]">
+      <div className="mx-auto flex w-full max-w-xl flex-1 flex-col px-6 py-6 md:py-10">{children}</div>
+    </div>
+  );
+}
+
+function ShowListButton({ lang, onShowList }: { lang: string; onShowList: () => void }) {
+  return (
+    <div className="flex">
+      <button
+        type="button"
+        onClick={onShowList}
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+      >
+        <RegistryIcon token={ACTIONS["do.showList"].icon} className="h-3.5 w-3.5" />
+        {actionTitle("do.showList", lang)}
+      </button>
+    </div>
+  );
+}
+
+/** The thin ring around the time. It empties over a planned length, or fills once an hour. Never red. */
+function TimeRing({ fill, children, onClick, label }: { fill: number; children: ReactNode; onClick: () => void; label: string }) {
+  const r = 46;
+  const circumference = 2 * Math.PI * r;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="relative mx-auto flex h-48 w-48 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+    >
+      <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+        <circle cx="50" cy="50" r={r} fill="none" stroke="var(--border-subtle)" strokeWidth="1.5" />
+        <circle
+          cx="50"
+          cy="50"
+          r={r}
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={circumference * (1 - fill)}
+          style={{ transition: "stroke-dashoffset 900ms linear" }}
+        />
+      </svg>
+      {children}
+    </button>
+  );
+}
+
+export interface DoScreenProps {
+  doing: DoState;
+  task: TaskRow | null;
+  lang: string;
+  checklistItems: readonly ChecklistItemRow[];
+  doSessions: readonly DoSessionRow[];
+  onDone: () => void;
+  onStop: () => void;
+  onLater: (anchor: DateBoardAnchor) => void;
+  onShowList: () => void;
+  onSetLength: (minutes: number | null) => void;
+  onAddStep: (title: string) => void;
+  onCheckStep: (item: ChecklistItemRow) => void;
+  onCapture: (text: string) => void;
+}
+
+export function DoScreen(props: DoScreenProps) {
+  const { doing, task, lang } = props;
+  // Show List (Esc) leaves the screen, not the Do (§4).
+  useEscapeToClose(true, props.onShowList);
+  const now = useNow();
+  const [lengthsOpen, setLengthsOpen] = useState(doing.plannedMinutes === null);
+  const [stepDraft, setStepDraft] = useState("");
+  const [capture, setCapture] = useState("");
+
+  // A length picked on another device closes the chips here too.
+  useEffect(() => {
+    if (doing.plannedMinutes !== null) setLengthsOpen(false);
+  }, [doing.plannedMinutes]);
+
+  const minutes = doMinutes(doing, now);
+  const step = firstOpenStep(props.checklistItems, doing.taskId);
+  const noChecklist = !hasChecklist(props.checklistItems, doing.taskId);
+  const note = lastDoNote(props.doSessions, doing.taskId);
+  const count = doCountForTask(props.doSessions, doing.taskId);
+  const own = task?.durationMinutes;
+  const lengths = [...DOING.lengths] as number[];
+  if (typeof own === "number" && own >= 1 && own <= 240 && !lengths.includes(own)) lengths.push(own);
+  lengths.sort((a, b) => a - b);
+
+  const pickLength = (value: number | null) => {
+    props.onSetLength(value);
+    setLengthsOpen(false);
+  };
+
+  return (
+    <DoLayer>
+      <ShowListButton lang={lang} onShowList={props.onShowList} />
+
+      <div className="mt-6 flex flex-1 flex-col gap-6">
+        {note ? (
+          <div className="text-sm text-[var(--text-secondary)]">
+            <div className="text-xs font-medium uppercase tracking-wide">{registryText(DOING.screen.lastTime.title, lang)}</div>
+            <p className="mt-1 text-[var(--text-primary)]">{note}</p>
+          </div>
+        ) : count >= 2 ? (
+          <p className="text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">
+            {registryText(DOING.screen.count.format.other, lang, { count })}
+          </p>
+        ) : null}
+
+        <h1 className="text-2xl font-semibold leading-tight text-[var(--text-primary)] md:text-3xl">{doing.title}</h1>
+
+        {step ? (
+          <button
+            type="button"
+            onClick={() => props.onCheckStep(step)}
+            className="group flex items-start gap-3 text-left"
+          >
+            <span className="mt-1.5 text-[var(--checkbox-stroke)] group-hover:text-[var(--accent)]">
+              <Circle className="h-6 w-6 group-hover:hidden" />
+              <Check className="hidden h-6 w-6 group-hover:block" />
+            </span>
+            <span className="text-xl leading-snug text-[var(--text-primary)] md:text-2xl">{step.title}</span>
+          </button>
+        ) : noChecklist ? (
+          <input
+            value={stepDraft}
+            onChange={(e) => setStepDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+              const title = stepDraft.trim();
+              if (!title) return;
+              props.onAddStep(title);
+              setStepDraft("");
+            }}
+            placeholder={registryText(DOING.screen.firstStep.title, lang)}
+            className="w-full bg-transparent text-xl text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)] md:text-2xl"
+          />
+        ) : null}
+
+        <div className="flex flex-col items-center gap-4 py-2">
+          <TimeRing
+            fill={doRingFill(doing, now)}
+            onClick={() => setLengthsOpen((open) => !open)}
+            label={registryText(DOING.screen.length.title, lang)}
+          >
+            <span className="text-3xl font-light tabular-nums text-[var(--text-primary)]">{formatDoLength(minutes, lang)}</span>
+          </TimeRing>
+          <div
+            className="grid w-full transition-[grid-template-rows,opacity] duration-200 ease-out"
+            style={{ gridTemplateRows: lengthsOpen ? "1fr" : "0fr", opacity: lengthsOpen ? 1 : 0 }}
+          >
+            <div className="overflow-hidden">
+              <div className="flex flex-wrap justify-center gap-2 pt-1">
+                {lengths.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => pickLength(value)}
+                    className={`rounded-full px-3 py-1 text-sm ${
+                      doing.plannedMinutes === value
+                        ? "bg-[var(--bg-selected)] text-[var(--text-primary)]"
+                        : "bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {registryText(DOING.screen.length.option.format, lang, { count: value })}
+                  </button>
+                ))}
+                {doing.plannedMinutes !== null && (
+                  <button
+                    type="button"
+                    onClick={() => pickLength(null)}
+                    className="rounded-full bg-[var(--bg-pill)] px-3 py-1 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    {registryText(DOING.screen.length.noneTitle.title, lang)}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-auto flex flex-col gap-3">
+          <input
+            value={capture}
+            onChange={(e) => setCapture(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+              const text = capture.trim();
+              if (!text) return;
+              props.onCapture(text);
+              setCapture("");
+            }}
+            placeholder={registryText(DOING.screen.capture.placeholder, lang)}
+            className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent)]"
+          />
+          <button
+            type="button"
+            onClick={props.onDone}
+            className="w-full rounded-xl bg-[var(--accent)] py-3 text-base font-semibold"
+            style={{ color: "var(--accent-check)" }}
+          >
+            {actionTitle("do.done", lang)}
+          </button>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={props.onStop}
+              className="rounded-xl bg-[var(--bg-pill)] py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+            >
+              {actionTitle("do.stop", lang)}
+            </button>
+            <button
+              type="button"
+              onClick={(e: MouseEvent<HTMLButtonElement>) => props.onLater(anchorOf(e.currentTarget))}
+              className="rounded-xl bg-[var(--bg-pill)] py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+            >
+              {actionTitle("do.later", lang)}
+            </button>
+          </div>
+        </div>
+      </div>
+    </DoLayer>
+  );
+}
+
+/** After Done: one line, then one next task from Today, not started (issue #522 item 7). */
+export function DoAfterDone({
+  next,
+  lang,
+  onDoNext,
+  onShowList,
+}: {
+  next: TaskRow | null;
+  lang: string;
+  onDoNext: (task: TaskRow) => void;
+  onShowList: () => void;
+}) {
+  useEscapeToClose(true, onShowList);
+  return (
+    <DoLayer>
+      <ShowListButton lang={lang} onShowList={onShowList} />
+      <div className="mt-16 flex flex-col gap-5">
+        <p className="text-lg text-[var(--text-primary)]">
+          {registryText(next ? DOING.screen.afterDone.title : DOING.screen.afterDone.empty.title, lang)}
+        </p>
+        {next && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3">
+            <span className="min-w-0 truncate text-base text-[var(--text-primary)]">{next.title}</span>
+            <button
+              type="button"
+              onClick={() => onDoNext(next)}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--bg-pill)] px-3 py-1.5 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+            >
+              <RegistryIcon token={ACTIONS["task.do"].icon} className="h-4 w-4" />
+              {actionTitle("task.do", lang)}
+            </button>
+          </div>
+        )}
+      </div>
+    </DoLayer>
+  );
+}
+
+/** After Stop for Now: one optional field, "Where did you stop?". Closing it is fine (§4). */
+export function DoStopNote({ lang, onAnswer }: { lang: string; onAnswer: (note: string | null) => void }) {
+  const [note, setNote] = useState("");
+  useEscapeToClose(true, () => onAnswer(null));
+  return (
+    <DoLayer>
+      <div className="mt-16 flex flex-col gap-4">
+        <label className="text-lg text-[var(--text-primary)]" htmlFor="do-stop-note">
+          {registryText(DOING.stopNote.title, lang)}
+        </label>
+        <textarea
+          id="do-stop-note"
+          autoFocus
+          rows={3}
+          maxLength={500}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          className="w-full resize-none rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3 text-base text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+        />
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => onAnswer(null)}
+            className="rounded-lg px-3 py-1.5 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+          >
+            {registryText(DOING.stopNote.dismissTitle, lang)}
+          </button>
+          <button
+            type="button"
+            onClick={() => onAnswer(note)}
+            className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-medium"
+            style={{ color: "var(--accent-check)" }}
+          >
+            {registryText(DOING.stopNote.confirmTitle, lang)}
+          </button>
+        </div>
+      </div>
+    </DoLayer>
+  );
+}
+
+/**
+ * The notice (§5): one line at the top of every list while a Do is open and
+ * this tab does not show the Do screen. No pulse, no color, no dismissal. A
+ * stale Do asks once instead (§2.2).
+ */
+export function DoNotice({
+  doing,
+  lang,
+  onOpenMenu,
+}: {
+  doing: DoState;
+  lang: string;
+  onOpenMenu: (e: MouseEvent<HTMLButtonElement>) => void;
+}) {
+  const now = useNow(5000);
+  const line = doing.isStale
+    ? registryText(DOING.stale.format, lang, { title: doing.title })
+    : registryText(DOING.notice.format, lang, { title: doing.title });
+  return (
+    <button
+      type="button"
+      onClick={onOpenMenu}
+      className="mb-4 flex w-full items-center gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 px-4 py-2.5 text-left text-xs hover:bg-[var(--bg-hover)]"
+    >
+      <RegistryIcon token={ACTIONS["task.do"].icon} className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+      <span className="min-w-0 flex-1 truncate font-medium text-[var(--text-primary)]">{line}</span>
+      {!doing.isStale && (
+        <span className="shrink-0 tabular-nums text-[var(--text-secondary)]">{formatDoLength(doMinutes(doing, now), lang)}</span>
+      )}
+    </button>
+  );
+}

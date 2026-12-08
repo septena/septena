@@ -63,6 +63,10 @@
     "one": "1 Sache braucht dich",
     "other": "{count} Sachen brauchen dich"
   },
+  "{count} times on this": {
+    "one": "Zum ersten Mal dran",
+    "other": "Zum {count}. Mal dran"
+  },
   "{days} days without activity": "{days} Tage ohne Aktivität",
   "{name} can no longer read or change your tasks. To use it again, connect it again.": "{name} kann deine Aufgaben nicht mehr lesen oder ändern. Verbinde es erneut, um es wieder zu verwenden.",
   "+ tag": "+ Tag",
@@ -98,6 +102,7 @@
   "Add {name} as a reference": "{name} als Verweis hinzufügen",
   "Add a task in one tap.": "Füge mit einem Tipp eine Aufgabe hinzu.",
   "Add a task with +": "Füge mit + eine Aufgabe hinzu",
+  "Add a thought to the Inbox": "Einen Gedanken in den Eingang legen",
   "Add Agent": "Agent hinzufügen",
   "Add and Do": "Hinzufügen und tun",
   "Add as a custom MCP server in any MCP client": "Als eigenen MCP-Server in einem beliebigen MCP-Client hinzufügen",
@@ -335,6 +340,8 @@
   "Doing now": "Gerade dabei",
   "Don't approve": "Nicht genehmigen",
   "Done": "Fertig",
+  "Done. Here’s the next one on Today.": "Fertig. Das ist die nächste Aufgabe für heute.",
+  "Done. Today is clear.": "Fertig. Heute ist alles erledigt.",
   "Download failed": "Download fehlgeschlagen",
   "Duplicate": "Duplizieren",
   "Duplicate Tasks": "Aufgaben duplizieren",

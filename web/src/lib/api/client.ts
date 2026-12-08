@@ -561,6 +561,7 @@ export class SeptenaApiClient {
       checklists: "1",
       tags: "1",
       refs: "1",
+      doSessions: "1",
       repeatWindows: "1",
       statDays: "1",
     });

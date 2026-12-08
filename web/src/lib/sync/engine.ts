@@ -1,4 +1,4 @@
-import { ApiError, SeptenaApiClient } from "../api/client";
+import { ApiError, SeptenaApiClient } from "../api/client.ts";
 import {
   applyDateAction,
   callCore,
@@ -18,30 +18,32 @@ import {
   shiftReminderOnReschedule,
   shouldFade,
   taskRefId,
-} from "../core";
-import { evaluateConversation, groupTurnsByTask } from "../conversation";
-import { fadeInput, fadeSettings, isProposal, type FadeClock } from "../fade";
-import { nextStructurePosition } from "../listOrder";
-import { clearWaitingFields, isAssignedToOther, projectShareOf, setWaitingFields, sharedWaitingTarget, waitingName } from "../waiting";
+} from "../core/index.ts";
+import { evaluateConversation, groupTurnsByTask } from "../conversation.ts";
+import { resolveDo } from "../doing.ts";
+import { fadeInput, fadeSettings, isProposal, type FadeClock } from "../fade.ts";
+import { nextStructurePosition } from "../listOrder.ts";
+import { clearWaitingFields, isAssignedToOther, projectShareOf, setWaitingFields, sharedWaitingTarget, waitingName } from "../waiting.ts";
 import {
   needsFixedRepeatPrompt,
   planFixedSeriesRebase,
   type RescheduleMode,
-} from "../fixedRepeat";
+} from "../fixedRepeat.ts";
 import {
   AccountSwitchReplaceFailedError,
   AccountSwitchRequiredError,
   decideAccountSwitch,
   type AccountSwitchSummary,
-} from "./accountSwitch";
-import { clearStarterMark, readStarterMark, starterToDrop } from "./starterOnSignIn";
-import { LocalStore, pendingFieldsFor, turnSyntheticId, type LocalMutation } from "../store/db";
-import type { ParsedBackupPreview } from "../export";
+} from "./accountSwitch.ts";
+import { clearStarterMark, readStarterMark, starterToDrop } from "./starterOnSignIn.ts";
+import { LocalStore, pendingFieldsFor, turnSyntheticId, type LocalMutation } from "../store/db.ts";
+import type { ParsedBackupPreview } from "../export.ts";
 import type {
   AreaRow,
   AttachmentRow,
   ChecklistItemRow,
   ConvoRow,
+  DoSessionRow,
   MissedRepeatBehavior,
   NotSyncedItem,
   OrdinalWeekday,
@@ -57,7 +59,7 @@ import type {
   TurnRow,
   AgentAnswer,
   WireTurn,
-} from "../types";
+} from "../types.ts";
 
 // Full WB2 sync engine & mutator boundary (docs/WEB_CLIENT_SPEC.md §6, SEPTENA_BACKEND.md §6).
 // - Mutators are the single write path: optimistic local IndexedDB write + queued outbox op.
@@ -121,6 +123,7 @@ const EMPTY_SNAPSHOT: StoreSnapshot = {
   convos: [],
   turns: [],
   attachments: [],
+  doSessions: [],
   settings: {},
   statDays: [],
   outbox: [],
@@ -138,6 +141,7 @@ const SYNCED_ENTITY_SET = new Set<string>([
   "taskRef",
   "convo",
   "attachment",
+  "doSession",
   "setting",
 ]);
 
@@ -1219,6 +1223,111 @@ export class WebSyncEngine {
     return this.state.snapshot.tasks.find((t) => t.id === id) ?? null;
   }
 
+  // ---- Do (docs/DO_SPEC.md §2, ADR 0041) ----
+  // The rules are the core's (`resolveDoSessions`). A client ends rows for its
+  // own gestures only: the store ends every other row (§2.1).
+
+  private liveDoSession(id: string): DoSessionRow | null {
+    return this.state.snapshot.doSessions.find((r) => r.id === id && !r.deletedAt) ?? null;
+  }
+
+  /**
+   * Starts a Do of an open task and returns its id. A Do that was open ends
+   * as `replaced`, with no dialog. The start touches the task (§2.3): it
+   * resets the fade and the defer count, and keeps a faded task. Null, and no
+   * write, when the task cannot be done or the core refuses the rows.
+   */
+  async startDo(taskId: string, plannedMinutes: number | null = null): Promise<string | null> {
+    await ensureCoreReady();
+    const task = this.liveTask(taskId);
+    if (!task || task.deletedAt || task.kind === "heading" || task.status !== "open") return null;
+    const nowDate = new Date();
+    const now = nowDate.toISOString();
+    const touched: TaskRow = { ...task, touchedAt: now, deferCount: 0, fadedAt: null };
+    const id = `do-${crypto.randomUUID()}`;
+    const fields: Record<string, unknown> = {
+      taskId,
+      startedAt: now,
+      lapsed: false,
+      sourceClient: "web",
+      ...(plannedMinutes !== null ? { plannedMinutes: Math.max(1, Math.min(240, Math.round(plannedMinutes))) } : {}),
+    };
+    const row: DoSessionRow = { id, ...fields } as DoSessionRow;
+    const tasks = this.state.snapshot.tasks.map((t) => (t.id === taskId ? touched : t));
+    const resolution = resolveDo([...this.state.snapshot.doSessions, row], tasks, nowDate);
+    if (!resolution) return null;
+    const queuedAt = Date.now();
+    const mutations: LocalMutation[] = [
+      { entity: "task", action: "put", id: taskId, row: touched },
+      { entity: "doSession", action: "put", id, row },
+    ];
+    const ops: OutboxOp[] = [
+      { clientOpId: newClientOpId(), op: "upsert", entity: "task", id: taskId, fields: { touchedAt: now, deferCount: 0, fadedAt: null }, queuedAt },
+      { clientOpId: newClientOpId(), op: "upsert", entity: "doSession", id, fields, queuedAt: queuedAt + 1 },
+    ];
+    let seq = 2;
+    for (const end of resolution.ends) {
+      if (end.id === id) continue;
+      const before = this.liveDoSession(end.id);
+      if (!before || before.endedAt) continue;
+      const endFields = { endedAt: end.endedAt, exit: end.exit, lapsed: end.lapsed };
+      mutations.push({ entity: "doSession", action: "put", id: end.id, row: { ...before, ...endFields } });
+      ops.push({ clientOpId: newClientOpId(), op: "upsert", entity: "doSession", id: end.id, fields: endFields, queuedAt: queuedAt + seq++ });
+    }
+    await this.commit(mutations, ops);
+    return id;
+  }
+
+  /** Ends one open Do by its id, never "whatever is open" (§2.1 rule 3). False when it had ended. */
+  async endDo(sessionId: string, exit: "done" | "stopped" | "later"): Promise<boolean> {
+    await ensureCoreReady();
+    const row = this.liveDoSession(sessionId);
+    if (!row || row.endedAt) return false;
+    const now = new Date();
+    const current = resolveDo(this.state.snapshot.doSessions, this.state.snapshot.tasks, now)?.current;
+    return this.patchOpenDo(row, {
+      endedAt: now.toISOString(),
+      exit,
+      lapsed: current?.id === sessionId && current.isStale,
+    });
+  }
+
+  /** The stale question's Still on It (§2.2). */
+  async confirmDo(sessionId: string): Promise<boolean> {
+    const row = this.liveDoSession(sessionId);
+    return row ? this.patchOpenDo(row, { confirmedAt: new Date().toISOString() }) : false;
+  }
+
+  /** The length of an open Do in minutes. Null counts up. */
+  async setDoLength(sessionId: string, minutes: number | null): Promise<boolean> {
+    const row = this.liveDoSession(sessionId);
+    if (!row) return false;
+    const planned = minutes === null ? null : Math.max(1, Math.min(240, Math.round(minutes)));
+    return this.patchOpenDo(row, { plannedMinutes: planned });
+  }
+
+  /** "Where did you stop?". A closed row keeps a note (§2.1 rule 4). An empty answer writes nothing. */
+  async setDoNote(sessionId: string, note: string): Promise<boolean> {
+    const row = this.liveDoSession(sessionId);
+    const text = note.trim().slice(0, 500);
+    if (!row || !text) return false;
+    await this.commit(
+      [{ entity: "doSession", action: "put", id: row.id, row: { ...row, note: text } }],
+      [{ clientOpId: newClientOpId(), op: "upsert", entity: "doSession", id: row.id, fields: { note: text }, queuedAt: Date.now() }],
+    );
+    return true;
+  }
+
+  /** A closed row never opens again and only its note changes (§2.1 rule 4). */
+  private async patchOpenDo(row: DoSessionRow, fields: Record<string, unknown>): Promise<boolean> {
+    if (row.endedAt) return false;
+    await this.commit(
+      [{ entity: "doSession", action: "put", id: row.id, row: { ...row, ...fields } }],
+      [{ clientOpId: newClientOpId(), op: "upsert", entity: "doSession", id: row.id, fields, queuedAt: Date.now() }],
+    );
+    return true;
+  }
+
   // ---- Checklists ----
 
   async addChecklistItem(taskId: string, title: string): Promise<ChecklistItemRow> {
@@ -2237,6 +2346,12 @@ export class WebSyncEngine {
     let snap = await this.store.loadSnapshot();
     let cursor = snap.cursor;
 
+    // A store that synced before this client knew Do has a cursor past the
+    // `doSession` rows: pull once from 0, so an open Do and the history arrive.
+    // Rows merge as on any pull, so nothing local is lost.
+    const doSessionsPulled = await this.store.doSessionsPulled();
+    if (cursor > 0 && !doSessionsPulled) cursor = 0;
+
     // A store that synced before `stat_days` existed: fetch the rows once
     // (a since=0 page always carries them; one change row is the cheapest).
     if (cursor > 0 && !(await this.store.statDaysPulled())) {
@@ -2267,6 +2382,7 @@ export class WebSyncEngine {
         taskRef: new Map(snap.taskRefs.map((r) => [r.id, r])),
         convo: new Map(snap.convos.map((r) => [r.id, r])),
         attachment: new Map(snap.attachments.map((r) => [r.id, r])),
+        doSession: new Map(snap.doSessions.map((r) => [r.id, r])),
         setting: new Map(Object.entries(snap.settings).map(([id, value]) => [id, { id, value }])),
       };
 
@@ -2360,6 +2476,7 @@ export class WebSyncEngine {
 
       if (check.decision === "apply") break;
     }
+    if (!doSessionsPulled && !this.stopped) await this.store.markDoSessionsPulled();
     return { accountOnboarded };
   }
 

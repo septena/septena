@@ -1772,6 +1772,21 @@
       "firstStep": {
         "title": "What’s the first step?"
       },
+      "capture": {
+        "placeholder": "Add a thought to the Inbox"
+      },
+      "count": {
+        "format": {
+          "one": "First time on this",
+          "other": "{count} times on this"
+        }
+      },
+      "afterDone": {
+        "title": "Done. Here’s the next one on Today.",
+        "empty": {
+          "title": "Done. Today is clear."
+        }
+      },
       "length": {
         "title": "Length",
         "noneTitle": {

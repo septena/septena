@@ -485,7 +485,23 @@ code,
   transition: filter 180ms ease-out;
 }
 
+/* The Do screen comes in over the list (docs/DO_SPEC.md §4): it fades and settles, never jumps. */
+@keyframes septena-do-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.septena-do-in {
+  animation: septena-do-in 220ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .septena-do-in,
   .septena-sym-pop,
   .septena-sym-shake,
   .septena-sym-draw,

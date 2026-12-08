@@ -48,6 +48,7 @@ function snapshot(patch: Partial<StoreSnapshot> = {}): StoreSnapshot {
     convos: [],
     turns: [turn],
     attachments: [],
+    doSessions: [],
     settings: {},
     statDays: [],
     outbox: [

@@ -3,6 +3,7 @@ import type {
   AttachmentRow,
   ChecklistItemRow,
   ConvoRow,
+  DoSessionRow,
   OutboxOp,
   ProjectRow,
   StatRow,
@@ -20,7 +21,7 @@ import type {
 // (docs/USER_STATS_SPEC.md §5.1: the web client never counts or pushes them).
 
 const DB_NAME = "septena-web-v1";
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 const STORES = {
   tasks: "tasks",
@@ -32,6 +33,7 @@ const STORES = {
   convos: "convos",
   turns: "turns",
   attachments: "attachments",
+  doSessions: "doSessions",
   settings: "settings",
   statDays: "statDays",
   outbox: "outbox",
@@ -51,6 +53,7 @@ export function storeNameForEntity(entity: SyncedEntity | "turn"): StoreName {
     case "convo": return STORES.convos;
     case "turn": return STORES.turns;
     case "attachment": return STORES.attachments;
+    case "doSession": return STORES.doSessions;
     case "setting": return STORES.settings;
   }
 }
@@ -164,6 +167,7 @@ function openDb(): Promise<IDBDatabase> {
       createIfMissing(STORES.convos, "id");
       createIfMissing(STORES.turns, "id");
       createIfMissing(STORES.attachments, "id");
+      createIfMissing(STORES.doSessions, "id");
       createIfMissing(STORES.settings, "id");
       createIfMissing(STORES.statDays, ["day", "metric"]);
       createIfMissing(STORES.outbox, "clientOpId");
@@ -191,6 +195,7 @@ const ALL_DATA_STORES: StoreName[] = [
   STORES.convos,
   STORES.turns,
   STORES.attachments,
+  STORES.doSessions,
   STORES.settings,
   STORES.statDays,
 ];
@@ -216,6 +221,7 @@ export class LocalStore {
       convos,
       turns,
       attachments,
+      doSessions,
       settingsRows,
       statDays,
       outbox,
@@ -230,6 +236,7 @@ export class LocalStore {
       reqPromise<ConvoRow[]>(tx.objectStore(STORES.convos).getAll()),
       reqPromise<TurnRow[]>(tx.objectStore(STORES.turns).getAll()),
       reqPromise<AttachmentRow[]>(tx.objectStore(STORES.attachments).getAll()),
+      reqPromise<DoSessionRow[]>(tx.objectStore(STORES.doSessions).getAll()),
       reqPromise<Array<{ id: string; value: unknown }>>(tx.objectStore(STORES.settings).getAll()),
       reqPromise<StatRow[]>(tx.objectStore(STORES.statDays).getAll()),
       reqPromise<OutboxOp[]>(tx.objectStore(STORES.outbox).getAll()),
@@ -253,6 +260,7 @@ export class LocalStore {
       convos,
       turns,
       attachments,
+      doSessions,
       settings,
       statDays,
       outbox,
@@ -391,6 +399,28 @@ export class LocalStore {
     );
     await txDone(tx);
     return row?.value === true;
+  }
+
+  /**
+   * True once a pull carried `doSession` rows from the start. A store that
+   * synced before the web client knew Do has a cursor past the rows, so the
+   * engine pulls once from 0 (docs/DO_SPEC.md §10 D8).
+   */
+  async doSessionsPulled(): Promise<boolean> {
+    const db = await this.db();
+    const tx = db.transaction([STORES.meta], "readonly");
+    const row = await reqPromise<{ key: string; value: unknown } | undefined>(
+      tx.objectStore(STORES.meta).get("doSessionsPulled"),
+    );
+    await txDone(tx);
+    return row?.value === true;
+  }
+
+  async markDoSessionsPulled(): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction([STORES.meta], "readwrite");
+    tx.objectStore(STORES.meta).put({ key: "doSessionsPulled", value: true });
+    await txDone(tx);
   }
 
   async replaceStatDays(rows: StatRow[]): Promise<void> {
