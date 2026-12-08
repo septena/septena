@@ -1,10 +1,12 @@
 import SwiftData
 import SwiftUI
 
-// The Do screen (docs/DO_SPEC.md §4): one task and nothing else. The window
-// root shows it in place of the lists while `DoStore.isFullHere`. The task
-// itself is the task page's own form (`TaskComposerCard`, presentation
-// `.doing`), so a block has one renderer.
+// The Do screen (docs/DO_SPEC.md §4, the new design of #604): one task and
+// nothing else. The window root shows it in place of the lists while
+// `DoStore.isFullHere`. Top to bottom: where the user stopped (or how many
+// times they were on it), the title, the first step, the time in a thin ring
+// with the lengths, a capture field to the Inbox, and the exits. The reads
+// and writes of each part are `DoFlow`'s, shared with the Mac screen.
 
 struct DoScreen: View {
   let doing: DoState
@@ -14,69 +16,51 @@ struct DoScreen: View {
   @Environment(TaskMutator.self) private var mutator
   @Environment(LogCommitCenter.self) private var logCommit
   @Environment(\.modelContext) private var modelContext
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   @State private var task: SeptenaTask?
   /// Where the user stopped the last time. Read once: it does not change
   /// during this Do.
   @State private var lastNote: String?
-  /// The task has no notes, no steps, no earlier note and no conversation.
-  @State private var offersFirstStep = false
-  /// The first-step line started Discuss here: the conversation shows.
-  @State private var discussing = false
-  @State private var discussWorking = false
-  #if os(iOS)
-  @State private var keyboardVisible = false
-  #endif
+  /// Which Do of this task this is. Read once, like the note.
+  @State private var count = 0
+  @State private var step: ChecklistItem?
+  @State private var hasChecklist = false
+  @State private var stepDraft = ""
+  @State private var captureDraft = ""
+  /// The length chips show until one is picked; a tap on the time shows them
+  /// again.
+  @State private var lengthsOpen = false
 
   /// A readable column on iPad.
-  private static let columnWidth: CGFloat = 680
+  private static let columnWidth: CGFloat = 560
+  private static let ringSize: CGFloat = 192
 
   private var accent: Color { theme.color(for: "tasks") }
 
-  /// The time and the exits stay in reach at the bottom. They scroll with the
-  /// page when the text is too large for a fixed bar, and they leave while the
-  /// software keyboard is up.
-  private var pinsControls: Bool {
-    guard !dynamicTypeSize.isAccessibilitySize else { return false }
-    #if os(iOS)
-    return !keyboardVisible
-    #else
-    return true
-    #endif
-  }
-
   var body: some View {
     NavigationStack {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 14) {
-          lastTime
-          if let task {
-            TaskComposerCard(
-              mode: .edit(task),
-              areas: [],
-              projects: [],
-              accent: accent,
-              presentation: .doing,
-              onDone: { reload() }
-            )
+      GeometryReader { proxy in
+        ScrollView {
+          VStack(alignment: .leading, spacing: 24) {
+            lead
+            Text(doing.title)
+              .font(.septenaScreenTitle)
+              .foregroundStyle(Theme.inkPrimary)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityAddTraits(.isHeader)
+            firstStep
+            time
+            Spacer(minLength: 0)
+            controls
           }
-          firstStep
-          if discussing, let task {
-            ConversationSection(task: task, accent: accent)
-              .padding(.horizontal, 16)
-          }
-          if dynamicTypeSize.isAccessibilitySize { controls }
+          .padding(.horizontal, 20)
+          .padding(.vertical, 16)
+          .frame(maxWidth: Self.columnWidth, alignment: .leading)
+          .frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .top)
         }
-        .frame(maxWidth: Self.columnWidth, alignment: .leading)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
+        .scrollDismissesKeyboard(.interactively)
       }
-      .scrollDismissesKeyboard(.interactively)
       .background(Theme.paperBackground.ignoresSafeArea())
-      .safeAreaInset(edge: .bottom, spacing: 0) {
-        if pinsControls { controls.frame(maxWidth: .infinity).background(.bar) }
-      }
       .septenaInlineTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -95,21 +79,19 @@ struct DoScreen: View {
     .onReceive(NotificationCenter.default.publisher(for: DoStore.plannedEndReached)) { _ in
       Haptics.success()
     }
-    #if os(iOS)
-    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-      keyboardVisible = true
+    // A length picked on another device closes the chips here too.
+    .onChange(of: doing.plannedMinutes) { _, minutes in
+      if minutes != nil { a11yAnimate(.easeOut(duration: 0.2)) { lengthsOpen = false } }
     }
-    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-      keyboardVisible = false
-    }
-    #endif
     .modifier(DoScreenRoutes())
   }
 
   // MARK: Parts
 
+  /// "Where you stopped" when a Do of this task has a note; without one, from
+  /// the second Do, how many times the user was on it.
   @ViewBuilder
-  private var lastTime: some View {
+  private var lead: some View {
     if let lastNote {
       VStack(alignment: .leading, spacing: 4) {
         Text(RegistryDoing.lastTimeTitle)
@@ -120,82 +102,131 @@ struct DoScreen: View {
           .foregroundStyle(Theme.inkPrimary)
           .fixedSize(horizontal: false, vertical: true)
       }
-      .padding(.horizontal, 16)
       .accessibilityElement(children: .combine)
+    } else if count >= 2 {
+      Text(RegistryDoing.timesOnThis(count: count))
+        .font(.septenaLabel)
+        .foregroundStyle(Theme.inkSecondary)
     }
   }
 
+  /// The first open step, large; a tap checks it. With no checklist, one line
+  /// to type a first step. A checklist with every step checked shows nothing.
   @ViewBuilder
   private var firstStep: some View {
-    if offersFirstStep, !discussing {
-      Button(action: startDiscuss) {
-        HStack(spacing: Theme.iconTextGap) {
-          Image(systemName: RegistrySurfaces.taskAttribute(.discuss).sfSymbol)
+    if let step {
+      Button {
+        DoFlow.checkStep(step, mutator: mutator)
+        reload()
+      } label: {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+          Image(systemName: "circle")
+            .foregroundStyle(Theme.iconMuted)
             .accessibilityHidden(true)
-          Text(RegistryDoing.firstStepTitle)
-          if discussWorking { ProgressView().controlSize(.small) }
+          Text(step.title)
+            .foregroundStyle(Theme.inkPrimary)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .font(.septenaTaskTitle)
+        .font(.septenaSectionTitle)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
       }
-      .buttonStyle(.bordered)
-      .disabled(discussWorking)
-      .padding(.horizontal, 16)
+      .buttonStyle(.plain)
+      .accessibilityAddTraits(.isToggle)
+    } else if !hasChecklist {
+      TextField(RegistryDoing.firstStepTitle, text: $stepDraft)
+        .font(.septenaSectionTitle)
+        .textFieldStyle(.plain)
+        .submitLabel(.done)
+        .onSubmit(addStep)
     }
   }
 
-  private var controls: some View {
-    VStack(spacing: 12) {
-      DoTimeControl(doing: doing, ownMinutes: task?.durationMinutes)
-      // Side by side while the words fit, else one under the other.
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: 10) { exits }
-        VStack(spacing: 10) { exits }
+  /// The time in the center, in a thin accent ring that is never red. A tap
+  /// shows the lengths.
+  private var time: some View {
+    VStack(spacing: 16) {
+      DoTimeRing(doing: doing, accent: accent, size: Self.ringSize) {
+        Haptics.selection()
+        a11yAnimate(.easeOut(duration: 0.2)) { lengthsOpen.toggle() }
+      }
+      if lengthsOpen {
+        DoLengthChips(doing: doing, ownMinutes: task?.durationMinutes, accent: accent) {
+          a11yAnimate(.easeOut(duration: 0.2)) { lengthsOpen = false }
+        }
+        .transition(.opacity.combined(with: .move(edge: .top)))
       }
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 12)
-    .frame(maxWidth: Self.columnWidth)
+    .frame(maxWidth: .infinity)
+  }
+
+  /// The capture field, then Done full width, then Stop for Now and Later.
+  private var controls: some View {
+    VStack(spacing: 12) {
+      TextField(RegistryDoing.capturePlaceholder, text: $captureDraft)
+        .font(.septenaTaskTitle)
+        .textFieldStyle(.plain)
+        .submitLabel(.send)
+        .onSubmit(capture)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
+          .strokeBorder(Theme.border, lineWidth: 1))
+      Button(action: done) {
+        Text(RegistryActions.title(.doDone))
+          .font(.septenaButton)
+          .frame(maxWidth: .infinity)
+          .padding(.vertical, 6)
+      }
+      .buttonStyle(.borderedProminent)
+      .controlSize(.large)
+      // Side by side while the words fit, else one under the other.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 12) { smallExits }
+        VStack(spacing: 12) { smallExits }
+      }
+    }
   }
 
   @ViewBuilder
-  private var exits: some View {
-    Button(action: done) { exitLabel(.doDone) }
-      .buttonStyle(.borderedProminent)
-    Button { DoFlow.stop(doing, nav: nav) } label: { exitLabel(.doStop) }
+  private var smallExits: some View {
+    Button { DoFlow.stop(doing, nav: nav) } label: { smallExitLabel(.doStop) }
       .buttonStyle(.bordered)
-    Button { DoFlow.openLater(doing, nav: nav) } label: { exitLabel(.doLater) }
+    Button { DoFlow.openLater(doing, nav: nav) } label: { smallExitLabel(.doLater) }
       .buttonStyle(.bordered)
   }
 
-  private func exitLabel(_ id: RegistryActionID) -> some View {
+  private func smallExitLabel(_ id: RegistryActionID) -> some View {
     Text(RegistryActions.title(id))
       .lineLimit(1)
       // Keeps its width, so `ViewThatFits` stacks the exits and never cuts one.
       .fixedSize()
-      .padding(.vertical, 4)
       .frame(maxWidth: .infinity)
   }
 
   // MARK: Actions
 
+  /// Done, then one line and the next task on Today (`DoSheet.afterDone`).
+  /// The "N need you" line follows when that sheet closes.
   private func done() {
+    let next = DoFlow.nextOnToday(after: doing.taskID, context: modelContext)
     nav.doExitSince = doing.startedAt
     DoFlow.complete(doing, mutator: mutator, accent: accent,
                     logCommit: logCommit, context: modelContext)
-    DoFlow.offerNeedsYou(nav: nav, context: modelContext)
+    nav.doSheet = .afterDone(nextTaskID: next)
   }
 
-  private func startDiscuss() {
-    guard let task, !discussWorking else { return }
-    Haptics.press()
-    discussWorking = true
-    Task {
-      _ = await ConversationEngine.discuss(task: task)
-      discussWorking = false
-      reload()
-      discussing = mutator.conversation(id: doing.taskID)?.hasStarted == true
-    }
+  private func addStep() {
+    DoFlow.addStep(taskID: doing.taskID, title: stepDraft, mutator: mutator)
+    stepDraft = ""
+    reload()
+  }
+
+  private func capture() {
+    DoFlow.capture(captureDraft, mutator: mutator)
+    captureDraft = ""
   }
 
   // MARK: Load
@@ -205,26 +236,62 @@ struct DoScreen: View {
     nav.isTaskEditorOpen = false
     nav.isTaskMultiSelectActive = false
     lastNote = DoStore.shared.lastNote(taskID: doing.taskID)
+    count = DoFlow.doCount(taskID: doing.taskID)
+    lengthsOpen = doing.plannedMinutes == nil
     reload()
   }
 
   private func reload() {
-    guard let fresh = LocalCache.liveTasks(ids: [doing.taskID], in: modelContext).first else { return }
-    if fresh != task { task = fresh }
-    offersFirstStep = OnDeviceAI.isAvailable
-      && lastNote == nil
-      && (fresh.notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-      && !fresh.conversation.hasStarted
-      && LocalCache.checklistItems(forTaskID: doing.taskID, in: modelContext).isEmpty
+    if let fresh = LocalCache.liveTasks(ids: [doing.taskID], in: modelContext).first, fresh != task {
+      task = fresh
+    }
+    let first = DoFlow.firstStep(taskID: doing.taskID, context: modelContext)
+    if first.step != step { step = first.step }
+    if first.hasChecklist != hasChecklist { hasChecklist = first.hasChecklist }
   }
 }
 
-/// The time of the Do. A tap sets the length. Whole minutes, and one color:
-/// past the planned end it counts on (docs/DO_SPEC.md §4).
-private struct DoTimeControl: View {
+/// The time of the Do in a thin ring of the accent color. Whole minutes; the
+/// ring empties over a planned length or fills once an hour. Past the planned
+/// end it counts on, in the same color (docs/DO_SPEC.md §4).
+private struct DoTimeRing: View {
   let doing: DoState
-  /// The task's own duration, offered with the registry's lengths.
+  let accent: Color
+  let size: CGFloat
+  let action: () -> Void
+
+  private static let lineWidth: CGFloat = 2
+
+  var body: some View {
+    TimelineView(.periodic(from: doing.startedAt, by: 10)) { timeline in
+      let fill = doing.ringFill(at: timeline.date)
+      Button(action: action) {
+        ZStack {
+          // The house ring, large and thin.
+          ProjectProgressIcon(progress: fill, tint: accent,
+                              diameter: size - Self.lineWidth, lineWidth: Self.lineWidth)
+            .a11yAnimation(.linear(duration: 0.9), value: fill)
+          Text(verbatim: doing.timeText(at: timeline.date))
+            .font(.septenaHeroMetric(.largeTitle))
+            .foregroundStyle(Theme.inkPrimary)
+        }
+        .frame(width: size, height: size)
+        .contentShape(Circle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(Text(verbatim: doing.timeText(at: timeline.date)))
+      .accessibilityHint(Text(RegistryDoing.lengthTitle))
+    }
+  }
+}
+
+/// The lengths as chips: the registry's, and the task's own duration. Once a
+/// length is set, No Length joins them.
+private struct DoLengthChips: View {
+  let doing: DoState
   let ownMinutes: Int?
+  let accent: Color
+  let onPick: () -> Void
 
   private var lengths: [Int] {
     var all = Set(RegistryDoing.lengths)
@@ -236,36 +303,34 @@ private struct DoTimeControl: View {
     return all.sorted()
   }
 
-  private var length: Binding<Int?> {
-    Binding(get: { doing.plannedMinutes }, set: { minutes in
-      Haptics.selection()
-      DoStore.shared.setLength(sessionID: doing.sessionID, minutes: minutes)
-      if minutes != nil { Task { await DoEndAlert.requestAccess() } }
-    })
-  }
-
   var body: some View {
-    Menu {
-      Picker(RegistryDoing.lengthTitle, selection: length) {
-        Text(RegistryDoing.noLengthTitle).tag(Int?.none)
-        ForEach(lengths, id: \.self) { minutes in
-          Text(RegistryDoing.lengthOption(count: minutes)).tag(Int?.some(minutes))
+    FlowLayout(spacing: 8) {
+      ForEach(lengths, id: \.self) { minutes in
+        SelectableChip(isSelected: doing.plannedMinutes == minutes, tint: accent, onCanvas: true) {
+          pick(minutes)
+        } label: {
+          Text(RegistryDoing.lengthOption(count: minutes))
         }
       }
-    } label: {
-      TimelineView(.periodic(from: doing.startedAt, by: 60)) { timeline in
-        Text(verbatim: doing.timeText(at: timeline.date))
-          .font(.septenaSectionTitle)
-          .monospacedDigit()
-          .foregroundStyle(Theme.inkPrimary)
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, 4)
-          .contentShape(Rectangle())
+      if doing.plannedMinutes != nil {
+        SelectableChip(isSelected: false, tint: accent, onCanvas: true) {
+          pick(nil)
+        } label: {
+          Text(RegistryDoing.noLengthTitle)
+        }
       }
     }
-    .menuStyle(.button)
-    .buttonStyle(.plain)
-    .accessibilityHint(Text(RegistryDoing.lengthTitle))
+    .frame(maxWidth: .infinity)
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(Text(RegistryDoing.lengthTitle))
+  }
+
+  private func pick(_ minutes: Int?) {
+    Haptics.selection()
+    DoStore.shared.setLength(sessionID: doing.sessionID, minutes: minutes)
+    // The alert at the end needs a permission. Only a length asks for it.
+    if minutes != nil { Task { await DoEndAlert.requestAccess() } }
+    onPick()
   }
 }
 

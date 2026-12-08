@@ -284,6 +284,106 @@ enum KitDoNotice: Equatable {
   }
 }
 
+// MARK: - After Done
+
+/// After Done on the Do screen: one line, then one next task from Today with
+/// a Do button (docs/DO_SPEC.md §4). Nothing starts by itself. A TIER 2
+/// surface (SeptenaKitSurface.swift), like the stop note. Esc, a click
+/// elsewhere and Do close it.
+@MainActor
+final class SeptenaKitAfterDone: NSObject, NSWindowDelegate {
+  static let shared = SeptenaKitAfterDone()
+
+  private var panel: KitSurfacePanel?
+  private let line = NSTextField(wrappingLabelWithString: "")
+  private let nextTitle = NSTextField(labelWithString: "")
+  private lazy var doButton = SeptenaKitDo.button(.taskDo, target: self, action: #selector(doPressed))
+  private lazy var nextRow = NSStackView(views: [nextTitle, doButton])
+  private var nextTaskID: String?
+  private let body = KitAfterDoneBody()
+
+  /// `nextTaskID` is read now, so the panel offers the task it opened with.
+  func present(nextTaskID: String?) {
+    let panel = ensurePanel()
+    let next = nextTaskID.flatMap { LocalCache.task(id: $0, in: LocalStore.shared.container.mainContext) }
+      .flatMap { DoFlow.canDo($0) ? $0 : nil }
+    self.nextTaskID = next?.id
+    line.stringValue = next == nil ? RegistryDoing.afterDoneEmptyTitle : RegistryDoing.afterDoneTitle
+    nextTitle.stringValue = next?.title ?? ""
+    nextRow.isHidden = next == nil
+    panel.setContentSize(panel.contentView?.fittingSize ?? panel.frame.size)
+    panel.centerOverKeyWindow()
+    panel.makeKeyAndOrderFront(nil)
+    panel.makeFirstResponder(body)
+  }
+
+  private func ensurePanel() -> KitSurfacePanel {
+    if let panel { return panel }
+    line.font = KitSurface.fieldFont
+    line.textColor = SeptenaKitTheme.inkPrimary
+    nextTitle.font = SeptenaKitTheme.taskTitle
+    nextTitle.textColor = SeptenaKitTheme.inkPrimary
+    nextTitle.lineBreakMode = .byTruncatingTail
+    nextTitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    nextRow.spacing = 12
+    nextRow.alignment = .centerY
+
+    let stack = NSStackView(views: [line, nextRow])
+    stack.orientation = .vertical
+    stack.alignment = .leading
+    stack.spacing = 14
+    stack.translatesAutoresizingMaskIntoConstraints = false
+
+    body.onCancel = { [weak self] in self?.close() }
+    body.addSubview(stack)
+    let inset = KitSurface.listInset + 2
+    NSLayoutConstraint.activate([
+      body.widthAnchor.constraint(equalToConstant: 440),
+      stack.topAnchor.constraint(equalTo: body.topAnchor, constant: 18),
+      stack.leadingAnchor.constraint(equalTo: body.leadingAnchor, constant: inset),
+      stack.trailingAnchor.constraint(equalTo: body.trailingAnchor, constant: -inset),
+      stack.bottomAnchor.constraint(equalTo: body.bottomAnchor, constant: -18),
+      line.widthAnchor.constraint(equalTo: stack.widthAnchor),
+      nextRow.widthAnchor.constraint(equalTo: stack.widthAnchor),
+    ])
+    line.preferredMaxLayoutWidth = 440 - inset * 2
+
+    let panel = KitSurfacePanel.make(size: NSSize(width: 440, height: 110),
+                                     a11yTitle: RegistryDoing.afterDoneTitle)
+    panel.install(body)
+    panel.delegate = self
+    self.panel = panel
+    return panel
+  }
+
+  private func close() {
+    nextTaskID = nil
+    panel?.orderOut(nil)
+  }
+
+  @objc private func doPressed() {
+    guard let id = nextTaskID else { return }
+    close()
+    SeptenaKitDo.shared.begin(taskID: id)
+  }
+
+  func windowDidResignKey(_ notification: Notification) { close() }
+}
+
+/// The after-Done panel's page: it takes the keyboard, so Esc closes it.
+@MainActor
+private final class KitAfterDoneBody: NSView {
+  var onCancel: (() -> Void)?
+
+  override var acceptsFirstResponder: Bool { true }
+
+  override func cancelOperation(_ sender: Any?) { onCancel?() }
+
+  override func keyDown(with event: NSEvent) {
+    if event.keyCode == 53 { cancelOperation(nil) } else { super.keyDown(with: event) }
+  }
+}
+
 // MARK: - Stop note
 
 /// "Where did you stop?" after Stop for Now: one optional field. A TIER 2

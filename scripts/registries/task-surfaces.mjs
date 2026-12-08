@@ -293,10 +293,12 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
     ["lengthTitle", doing.screen.length, "title"], ["noLengthTitle", doing.screen.length.noneTitle, "title"],
     ["stopNoteTitle", doing.stopNote, "title"], ["stopNoteSaveTitle", doing.stopNote, "confirmTitle"],
     ["stopNoteSkipTitle", doing.stopNote, "dismissTitle"], ["openExitLabel", doing.openExit, "label"],
+    ["capturePlaceholder", doing.screen.capture, "placeholder"], ["afterDoneTitle", doing.screen.afterDone, "title"],
+    ["afterDoneEmptyTitle", doing.screen.afterDone.empty, "title"],
   ]) lines.push(`  static let ${name}: String = ${L(node[field], node, field)}`);
   for (const [name, node] of [
     ["lengthOption", doing.screen.length.option], ["notice", doing.notice], ["stale", doing.stale],
-    ["plannedEnd", doing.plannedEnd], ["needsYou", doing.needsYou],
+    ["plannedEnd", doing.plannedEnd], ["needsYou", doing.needsYou], ["timesOnThis", doing.screen.count],
   ]) {
     const t = L10N.swiftTemplate(BY_KEY, tmplKey(node.format, node, "format"));
     lines.push(`  static func ${name}(${t.params}) -> String { ${t.body} }`);
