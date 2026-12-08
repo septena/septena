@@ -257,12 +257,13 @@ jobs:
           fi
 
       # Play's "What's new" comes from changelog/updates/ (house changelog tool):
-      # the Android updates since the previous v* tag, at most 500
+      # the Android updates since the release before VERSION (a run from main
+      # after the cut still reaches back past its own tag), at most 500
       # characters. A release without an Android update stops here.
       - name: Write Play release notes
         if: inputs.play_track != '' && inputs.play_track != 'none' && env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
         run: |
-          PREVIOUS="$(git describe --tags --match 'v*' --abbrev=0 HEAD^ 2>/dev/null || true)"
+          PREVIOUS="$(git describe --tags --match 'v*' --exclude "v$(tr -d '[:space:]' < VERSION)" --abbrev=0 HEAD^ 2>/dev/null || true)"
           SINCE=""
           [[ -z "$PREVIOUS" ]] || SINCE="$(git log -1 --format=%cs "$PREVIOUS")"
           mkdir -p android/playstore/whatsnew
