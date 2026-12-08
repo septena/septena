@@ -29,6 +29,14 @@ enum ListSort {
     }
   }()
 
+  /// The choices the Sort By menu offers on this platform: an option whose
+  /// capability is not available here stays out (Last touched waits for
+  /// #908 phase 2, when this platform passes `touchedAt` to the core).
+  /// `options` keeps every choice, so a stored one still has its title.
+  static func menuOptions(on platform: String) -> [RegistrySettingsOption] {
+    options.filter { $0.applies(to: platform) }
+  }
+
   static func isValid(_ sort: String) -> Bool { RegistryEntityEnums.listSort.contains(sort) }
 
   /// The localized label of a choice ("When", "Title", …).

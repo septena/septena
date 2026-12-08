@@ -775,7 +775,10 @@ struct RegistrySettingsTab: Sendable, Hashable, Identifiable {
 struct RegistrySettingsOption: Sendable, Hashable, Identifiable {
   let value: String
   let title: String
+  /// A capability (`capabilities.json`) the option needs; nil when every platform has it.
+  var featureId: String? = nil
   var id: String { value }
+  func applies(to platform: String) -> Bool { featureId.map { RegistryCapabilities.isAvailable($0, on: platform) } ?? true }
 }
 
 /// One item in a Settings root group or page section (`registry/settings.json`).
@@ -961,7 +964,7 @@ enum RegistrySettings {
 
   static let optionsByKey: [String: [RegistrySettingsOption]] = [
     "agentCommentNotifications": [RegistrySettingsOption(value: "every_comment", title: RegistryL10n.t("Every comment")), RegistrySettingsOption(value: "needs_input", title: RegistryL10n.t("Needs my answer or approval")), RegistrySettingsOption(value: "daily_digest", title: RegistryL10n.t("Daily digest")), RegistrySettingsOption(value: "off", title: RegistryL10n.t("No notifications"))],
-    "listSort": [RegistrySettingsOption(value: "manual", title: RegistryL10n.t("Manual")), RegistrySettingsOption(value: "when", title: RegistryL10n.t("When")), RegistrySettingsOption(value: "deadline", title: RegistryL10n.t("Deadline")), RegistrySettingsOption(value: "title", title: RegistryL10n.t("Title")), RegistrySettingsOption(value: "created", title: RegistryL10n.t("Created")), RegistrySettingsOption(value: "touched", title: RegistryL10n.t("Last touched"))],
+    "listSort": [RegistrySettingsOption(value: "manual", title: RegistryL10n.t("Manual")), RegistrySettingsOption(value: "when", title: RegistryL10n.t("When")), RegistrySettingsOption(value: "deadline", title: RegistryL10n.t("Deadline")), RegistrySettingsOption(value: "title", title: RegistryL10n.t("Title")), RegistrySettingsOption(value: "created", title: RegistryL10n.t("Created")), RegistrySettingsOption(value: "touched", title: RegistryL10n.t("Last touched"), featureId: "lists.sortTouched")],
     "appearanceMode": [RegistrySettingsOption(value: "system", title: RegistryL10n.t("System")), RegistrySettingsOption(value: "light", title: RegistryL10n.t("Light")), RegistrySettingsOption(value: "dark", title: RegistryL10n.t("Dark"))],
     "tasksTitleLines": [RegistrySettingsOption(value: "1", title: RegistryL10n.t("One")), RegistrySettingsOption(value: "2", title: RegistryL10n.t("Two")), RegistrySettingsOption(value: "3", title: RegistryL10n.t("Three"))],
     "aiMode": [RegistrySettingsOption(value: "onDeviceOnly", title: RegistryL10n.t("On-device only")), RegistrySettingsOption(value: "auto", title: RegistryL10n.t("Automatic")), RegistrySettingsOption(value: "useMyClaude", title: RegistryL10n.t("Use my Claude"))],

@@ -418,7 +418,8 @@
         },
         {
           "value": "touched",
-          "title": "Last touched"
+          "title": "Last touched",
+          "featureId": "lists.sortTouched"
         }
       ],
       "ui": false,

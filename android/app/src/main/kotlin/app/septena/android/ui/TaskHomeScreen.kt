@@ -2489,7 +2489,7 @@ private fun ListSortMenuButton(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             )
-            copy.options.forEach { option ->
+            copy.menuOptions(RegistryPlatformIds.ANDROID).forEach { option ->
                 val isCurrent = option.value == current
                 DropdownMenuItem(
                     text = {
