@@ -132,7 +132,7 @@ export function validateFirstRun(surfaces, icons, caps, settings, extra = {}) {
     }
     if (st.kind === "choices" || st.kind === "connectAgent") assert((st.choices ?? []).length > 0, `surfaces.json: firstRun ${st.id} needs choices`);
     if (st.kind === "letters") {
-      for (const k of ["placeholder", "submit", "sending", "sent", "badEmail", "failed"]) {
+      for (const k of ["toggle", "toggleDetail", "placeholder", "submit", "sending", "sent", "badEmail", "failed"]) {
         assert(typeof st.letters?.[k] === "string" && st.letters[k].length > 0, `surfaces.json: firstRun ${st.id} needs letters.${k}`);
       }
     }
@@ -267,7 +267,7 @@ export function swiftFirstRun(lines, bundle, ctx) {
   emitIdEnum("RegistryFirstRunStepID", "Canonical first-run step IDs (`registry/surfaces.json` `firstRun.steps`).", fr.steps.map((s) => s.id));
   emitIdEnum("RegistryFirstRunActionID", "Canonical first-run button action IDs (`registry/surfaces.json` `firstRun.steps`).", [...FIRST_RUN_ACTIONS]);
   const frButton = (b) => (b === undefined ? "nil" : `RegistryFirstRunButton(title: ${L(b.title, b, "title")}, action: ${swiftCaseRef(b.action)})`);
-  const frLetters = (lt) => (lt === undefined ? "nil" : `RegistryFirstRunLetters(placeholder: ${L(lt.placeholder, lt, "placeholder")}, submit: ${L(lt.submit, lt, "submit")}, sending: ${L(lt.sending, lt, "sending")}, sent: ${L(lt.sent, lt, "sent")}, badEmail: ${L(lt.badEmail, lt, "badEmail")}, failed: ${L(lt.failed, lt, "failed")})`);
+  const frLetters = (lt) => (lt === undefined ? "nil" : `RegistryFirstRunLetters(toggle: ${L(lt.toggle, lt, "toggle")}, toggleDetail: ${L(lt.toggleDetail, lt, "toggleDetail")}, placeholder: ${L(lt.placeholder, lt, "placeholder")}, submit: ${L(lt.submit, lt, "submit")}, sending: ${L(lt.sending, lt, "sending")}, sent: ${L(lt.sent, lt, "sent")}, badEmail: ${L(lt.badEmail, lt, "badEmail")}, failed: ${L(lt.failed, lt, "failed")})`);
   lines.push("/// One button in the first run. `action` is one of a closed set the client implements.");
   lines.push("struct RegistryFirstRunButton: Sendable, Hashable {");
   lines.push("  let title: String");
@@ -299,6 +299,8 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push("");
   lines.push("/// Copy and error lines for the `letters` opt-in step.");
   lines.push("struct RegistryFirstRunLetters: Sendable, Hashable {");
+  lines.push("  let toggle: String");
+  lines.push("  let toggleDetail: String");
   lines.push("  let placeholder: String");
   lines.push("  let submit: String");
   lines.push("  let sending: String");

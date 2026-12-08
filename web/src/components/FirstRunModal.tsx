@@ -36,6 +36,10 @@ interface FirstRunModalProps {
   index: number;
   language: string;
   isDark: boolean;
+  /** Pre-fills the email field on the `letters` step when the account has an email sign-in method. */
+  accountEmail?: string | null;
+  /** Simulates the email subscribe request inside `/system` without hitting the live endpoint. */
+  previewSubmitLetters?: boolean;
   /** The primary button: the next screen, or the end of the welcome on the last one. */
   onNext: () => void;
   onBack: () => void;
@@ -69,7 +73,7 @@ interface Step {
   footnote?: string;
   choices?: readonly { id: string; title: string; detail: string; action: string; value?: string }[];
   qr?: { detail: string };
-  letters?: { placeholder: string; submit: string; sending: string; sent: string; badEmail: string; failed: string };
+  letters?: { toggle: string; toggleDetail: string; placeholder: string; submit: string; sending: string; sent: string; badEmail: string; failed: string };
   primary?: { title: string; action: string };
   afterDone?: { title: string; action: string };
   connected?: { title: string; body: string };
@@ -84,7 +88,7 @@ const BACK_LABEL = (FIRST_RUN.chrome as ReadonlyArray<{ id: string; label: strin
 /** The last screen's button when the tour ends the welcome (local mode): the finish step's own words. */
 const OPEN_TODAY = STEPS.find((s) => s.kind === "finish")?.primary?.title ?? "";
 
-export function FirstRunModal({ screens, index, language, isDark, onNext, onBack, onSkip, onClose, loadAccess }: FirstRunModalProps) {
+export function FirstRunModal({ screens, index, language, isDark, accountEmail, previewSubmitLetters, onNext, onBack, onSkip, onClose, loadAccess }: FirstRunModalProps) {
   const screen = screens?.[index] ?? null;
   const kind = screen && screen.kind !== "tour" ? screen.kind : null;
   const tourCard = screen?.kind === "tour" ? screen.card : null;
@@ -92,6 +96,7 @@ export function FirstRunModal({ screens, index, language, isDark, onNext, onBack
   const isLast = index === total - 1;
   useEscapeToClose(screen !== null, onClose);
   const primaryRef = useRef<HTMLButtonElement>(null);
+  const lettersInputRef = useRef<HTMLInputElement>(null);
   // Each screen puts focus on its primary button, so Return and Tab start from the action.
   useEffect(() => {
     if (screen) primaryRef.current?.focus();
@@ -101,15 +106,22 @@ export function FirstRunModal({ screens, index, language, isDark, onNext, onBack
   // A refused clipboard write shows a line instead of a false "Copied" (#1251).
   const [copyFailed, setCopyFailed] = useState(false);
   const [connectedAgent, setConnectedAgent] = useState<string | null>(null);
+  const [lettersOptIn, setLettersOptIn] = useState(false);
   const [lettersEmail, setLettersEmail] = useState("");
   const [lettersStatus, setLettersStatus] = useState<"idle" | "sending" | "sent" | "badEmail" | "failed">("idle");
   useEffect(() => {
     setCopied(null);
     setInteracted(false);
     setConnectedAgent(null);
-    setLettersEmail("");
+    setLettersOptIn(false);
+    setLettersEmail(accountEmail ?? "");
     setLettersStatus("idle");
-  }, [kind, index]);
+  }, [kind, index, accountEmail]);
+  useEffect(() => {
+    if (kind === "letters" && lettersOptIn && !lettersEmail.trim()) {
+      lettersInputRef.current?.focus();
+    }
+  }, [kind, lettersOptIn, lettersEmail]);
   // The agent step watches for a new connection: the agents the account had when the step opened
   // are the baseline, and the first one after that flips the step to "connected". It stops then.
   useEffect(() => {
@@ -156,22 +168,26 @@ export function FirstRunModal({ screens, index, language, isDark, onNext, onBack
   const body = tourCard ? tourCard.body : kind === "finish" ? step?.returningBody ?? step?.body : step?.body;
   // The primary button: Next on a tour card; the step's own words on a step. A finish button that is not
   // on the last screen says Continue and moves on (`firstRun.paths`).
+  const lettersActionActive = kind === "letters" && Boolean(step?.letters) && lettersOptIn && lettersStatus !== "sent";
   const stepDone =
     (kind === "connectAgent" && (interacted || Boolean(connectedAgent))) ||
     (kind === "devices" && interacted) ||
     (kind === "letters" && lettersStatus === "sent");
   const stepPrimary = (stepDone ? step?.afterDone?.title : undefined) ?? step?.primary?.title ?? "";
-  const primaryLabel = tourCard
-    ? isLast
-      ? registryText(OPEN_TODAY, language)
-      : tourChrome("tourNext", language)
-    : isLast
-      ? stepDone
+  const primaryLabel = lettersActionActive && step?.letters
+    ? registryText(lettersStatus === "sending" ? step.letters.sending : step.letters.submit, language)
+    : tourCard
+      ? isLast
         ? registryText(OPEN_TODAY, language)
-        : registryText(step?.primary?.title ?? "", language)
-      : step?.primary?.action === "finish"
-        ? tourChrome("tourContinue", language)
-        : registryText(stepPrimary, language);
+        : tourChrome("tourNext", language)
+      : isLast
+        ? stepDone
+          ? registryText(OPEN_TODAY, language)
+          : registryText(step?.primary?.title ?? "", language)
+        : step?.primary?.action === "finish"
+          ? tourChrome("tourContinue", language)
+          : registryText(stepPrimary, language);
+  const primaryDisabled = lettersActionActive && (lettersStatus === "sending" || !lettersEmail.trim());
   // Arrow keys move between screens; Return on the dialog itself is the primary button. A focused
   // button keeps its own Return, and a text field keeps its arrows.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -188,11 +204,14 @@ export function FirstRunModal({ screens, index, language, isDark, onNext, onBack
   };
   const Icon =
     tourCard ? CircleCheck : kind === "beta" ? FlaskConical : kind === "connectAgent" ? MessagesSquare : kind === "devices" ? MonitorSmartphone : kind === "letters" ? Mail : CircleCheck;
-  const submitLetters = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitLetters = async () => {
     const email = lettersEmail.trim();
     if (!email || lettersStatus === "sending") return;
     setLettersStatus("sending");
+    if (previewSubmitLetters) {
+      setLettersStatus(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "sent" : "badEmail");
+      return;
+    }
     try {
       const res = await fetch(FIRST_RUN.lettersUrl, {
         method: "POST",
@@ -374,28 +393,58 @@ export function FirstRunModal({ screens, index, language, isDark, onNext, onBack
                   <span>{registryText(step.letters.sent, language)}</span>
                 </p>
               ) : (
-                <form onSubmit={(e) => void submitLetters(e)} className="space-y-3">
-                  <input
-                    type="email"
-                    required
-                    value={lettersEmail}
-                    onChange={(e) => setLettersEmail(e.target.value)}
-                    placeholder={registryText(step.letters.placeholder, language)}
-                    aria-label={registryText(step.letters.placeholder, language)}
-                    autoComplete="email"
-                    className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={lettersStatus === "sending" || !lettersEmail.trim()}
-                    className="inline-flex w-full items-center justify-center rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-60"
-                  >
-                    {registryText(lettersStatus === "sending" ? step.letters.sending : step.letters.submit, language)}
-                  </button>
-                  {(lettersStatus === "badEmail" || lettersStatus === "failed") && (
-                    <p role="alert" className="text-xs text-[var(--text-secondary)]">
-                      {registryText(lettersStatus === "badEmail" ? step.letters.badEmail : step.letters.failed, language)}
-                    </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (lettersOptIn) void submitLetters();
+                  }}
+                  className="space-y-3"
+                >
+                  <label className="flex cursor-pointer items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={lettersOptIn}
+                      onChange={(e) => {
+                        setLettersOptIn(e.target.checked);
+                        if (!e.target.checked && (lettersStatus === "badEmail" || lettersStatus === "failed")) {
+                          setLettersStatus("idle");
+                        }
+                      }}
+                      style={{ accentColor: brand }}
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-subtle)]"
+                    />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold text-[var(--text-primary)]">
+                        {registryText(step.letters.toggle, language)}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-[var(--text-secondary)]">
+                        {registryText(step.letters.toggleDetail, language)}
+                      </span>
+                    </span>
+                  </label>
+                  {lettersOptIn && (
+                    <div className="space-y-2 pl-7">
+                      <input
+                        ref={lettersInputRef}
+                        type="email"
+                        required
+                        value={lettersEmail}
+                        onChange={(e) => {
+                          setLettersEmail(e.target.value);
+                          if (lettersStatus === "badEmail" || lettersStatus === "failed") setLettersStatus("idle");
+                        }}
+                        placeholder={registryText(step.letters.placeholder, language)}
+                        aria-label={registryText(step.letters.placeholder, language)}
+                        autoComplete="email"
+                        disabled={lettersStatus === "sending"}
+                        className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:outline-none disabled:opacity-60"
+                      />
+                      {(lettersStatus === "badEmail" || lettersStatus === "failed") && (
+                        <p role="alert" className="text-xs text-[var(--text-secondary)]">
+                          {registryText(lettersStatus === "badEmail" ? step.letters.badEmail : step.letters.failed, language)}
+                        </p>
+                      )}
+                    </div>
                   )}
                 </form>
               )}
@@ -434,8 +483,12 @@ export function FirstRunModal({ screens, index, language, isDark, onNext, onBack
           <button
             ref={primaryRef}
             type="button"
-            onClick={onNext}
-            className="inline-flex w-full items-center justify-center rounded-xl px-4 py-3 text-[15px] font-semibold shadow-sm hover:opacity-95"
+            disabled={primaryDisabled}
+            onClick={() => {
+              if (lettersActionActive) void submitLetters();
+              else onNext();
+            }}
+            className="inline-flex w-full items-center justify-center rounded-xl px-4 py-3 text-[15px] font-semibold shadow-sm hover:opacity-95 disabled:opacity-50"
             style={{ backgroundColor: brand, color: brandInk }}
           >
             {primaryLabel}

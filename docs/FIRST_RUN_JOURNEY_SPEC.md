@@ -61,7 +61,7 @@ mz runs the checklist in §6 by hand. A journey ships when every row passes.
 | A5 | You're in the beta | Three points: Things to try, Tell me what you think, What I can see. No project is named. Only while the server says `member`. | Copy matches ADR 0079. |
 | A6 | Connect your agent | Journey B, step B1, inside the first run. Skip for now is always there. | Shows Connected when it worked (B5). |
 | A7 | Your other devices | A large screen shows a QR code to septena.app/get and the link with Copy. A phone-width screen shows the link with Copy. Skip for now, then Continue after Copy. Every platform renders it (#1238). | |
-| A7b | Letters from Michell | Optional email opt-in for four short first-month letters and rare private notes (`POST https://septena.app/api/letters/subscribe`). Skip for now, or Open Today after sending. | |
+| A7b | Your first three weeks, by email | Optional checkbox opt-in ("Email me the four weekly notes" for days 0, 7, 14, and 21) revealing the email field (`POST https://septena.app/api/letters/subscribe`). Web prefills the account email when signed in by email. Primary button sends the first note when checked, or opens Today when unchecked. | |
 | A8 | Today | The Inbox band shows the starter Inbox task and Today shows two starter tasks; each tour card has one starter task that practises it (§3.6). A one-line cue says where new tasks go. Never an empty white screen on day one (#1260). | |
 
 Sign in (returning person) is A1 ▸ Sign in ▸ the same methods. Its subtitle
