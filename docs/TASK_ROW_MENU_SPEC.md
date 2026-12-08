@@ -112,8 +112,8 @@ action on a selection ends the selection, as its selection bar does.
 | Reminder… | Task page and ⌥⌘R |
 | Repeat…, Pause Repeat, Create Next Copy | When picker → Repeat row; menu bar |
 | Copy | ⌘C |
-| Cancel | Menu bar and ⌥⌘K. On iPhone: Select, then the selection bar's More menu. The task page has no Cancel. |
-| Complete (one task) | Checkbox, ⌘K, menu bar |
+| Cancel | Menu bar and ⌥⌘↩. On iPhone: Select, then the selection bar's More menu. The task page has no Cancel. |
+| Complete (one task) | Checkbox, ⌘↩, menu bar |
 | Move to Section ▸ | Move ▸, first group |
 
 ## The When picker

@@ -381,7 +381,7 @@ The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
   **focus-scoped** — they only fire in the column that holds key focus, and the
   **sidebar holds it by default**, so a detail-pane `.onKeyPress(.return)` never
   fires until the detail claims focus (the "Return triggers the sidebar" trap).
-  Only **modifier** menu commands (`⌘X`) are global (why `⌘T`/`⌘K`/`⌘R` work).
+  Only **modifier** menu commands (`⌘X`) are global (why `⌘T`/`⌘↩`/`⌘R` work).
   Worse, **Space** in a selected row activates the row's first button — the
   checkbox — so a bare Space *completes the task* (do not bind Space; keep the
   checkbox `.focusable(false)` so it can't be Space-activated). Standard fixes
@@ -389,7 +389,7 @@ The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
   tap-gesture selection — it suppresses native keyboard nav and the List's
   click-to-focus); `@FocusState`+`.focused()` to claim detail focus; **modifier
   menu shortcuts** for every keyboard action on the selected row (rename = `⌘R`,
-  complete = `⌘K`, move = `⌘M` / `⌘⇧M`); double-click / right-click for mouse.
+  complete = `⌘↩`, move = `⌘M` / `⌘⇧M`); double-click / right-click for mouse.
   Do NOT bind unmodified Space/Return. The shared shortcut map is
   the registry (`registry/actions.json`, `RegistryActions.shortcuts`): every
   context menu and menu-bar item on both shells renders from it through
