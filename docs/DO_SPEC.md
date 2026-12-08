@@ -1,9 +1,12 @@
 ---
-verified: 2026-12-08
+verified: 2026-12-09
 owns:
   - registry/entities.json
   - web/src/lib/doing.ts
   - web/src/components/DoScreen.tsx
+  - Septena/Shell/Tasks/DoScreen.swift
+  - Septena/Shell/Tasks/DoFlow.swift
+  - Septena/App/SeptenaKitDoScreen.swift
   - core/crates/septena-core
   - registry/conformance/do-session.json
   - registry/rules.json
@@ -12,7 +15,7 @@ owns:
 
 # Do: one task now
 
-Status: building (2026-12-08; D0 to D2, D8 and the float of §4.2 are on `main`. Open: D3 to D7, see §10).
+Status: building (2026-12-09; D0 to D2, D8, the float of §4.2 and the new Do screen on web and Apple are on `main`. Open: D3 to D7 and the new screen on Android, see §10).
 **Decision:** [ADR 0041](adr/0041-do-is-one-task-now-on-every-screen.md).
 **Builds on:** [ADR 0006](adr/0006-tasks-fade-by-default.md) (no guilt, stuck
 question), [ADR 0008](adr/0008-agent-loop-rules-live-in-the-store.md) (rules in
@@ -145,6 +148,8 @@ On the device where the user starts it, and on a device where they choose
 **Do here**. The choice is local state. It ends with the Do, and it is not
 synced.
 
+The first design, kept for Android until it takes the new one:
+
 | Part | Content |
 |---|---|
 | Last time | "Where you stopped" from the latest row with a note. Hidden if none |
@@ -154,9 +159,11 @@ synced.
 | Time | Counts up, or down to the planned end. Tap to set: no length, 10, 25, 50 and the task's own duration if it has one |
 | Exits | Done, Stop for now, Later |
 
-**The new design (mz, 2026-12-08, #604).** Web has it first (D8). Apple and
-Android follow on #604 after mz approves the web screen. The parts, top to
-bottom:
+**The new design (mz, 2026-12-08, #604).** Web (D8), iPhone, iPad and Mac
+have it; Android follows on #604. mz decided on 2026-12-08 that it ships on
+every platform without a web approval step. The screen shows no task page
+blocks (notes, attachments, references): the task page has them. The parts,
+top to bottom:
 
 | Part | Content |
 |---|---|
@@ -167,7 +174,11 @@ bottom:
 | Lengths | 10, 25, 50 and the task's own duration as chips until one is picked. A click on the time shows them again, with No length |
 | Capture | One field above the exits (`doing.screen.capture`). What it takes is a new task in the Inbox |
 | Exits | Done full width; Stop for Now and Later smaller below |
-| After Done | One line (`doing.screen.afterDone`), then the next open task on Today with a Do button. Nothing starts by itself |
+| After Done | One line (`doing.screen.afterDone`), then the next open task on Today with a Do button. Nothing starts by itself. Only Done on the screen shows it (on the Mac, ⌘K over the screen too), not Done from a notice |
+
+On Apple the parts read and write through `DoFlow` (`Septena/Shell/Tasks/DoFlow.swift`),
+so the SwiftUI screen (iPhone, iPad) and the AppKit screen (Mac) share them.
+After Done is a sheet on iPhone and iPad and a floating panel on the Mac.
 
 - **Show the list** (Esc on the Mac, Back on Android) leaves the screen, not the
   Do. The device then shows the notice.

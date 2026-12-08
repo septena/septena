@@ -2913,11 +2913,15 @@ enum RegistryDoing {
   static let stopNoteSaveTitle: String = RegistryL10n.t("Save")
   static let stopNoteSkipTitle: String = RegistryL10n.t("Skip")
   static let openExitLabel: String = RegistryL10n.t("Doing now")
+  static let capturePlaceholder: String = RegistryL10n.t("Add a thought to the Inbox")
+  static let afterDoneTitle: String = RegistryL10n.t("Done. Here’s the next one on Today.")
+  static let afterDoneEmptyTitle: String = RegistryL10n.t("Done. Today is clear.")
   static func lengthOption(count: Int) -> String { RegistryL10n.format("%lld min", english: "%lld min", args: [count]) }
   static func notice(title: String) -> String { RegistryL10n.format("Doing %@", english: "Doing %@", args: [title]) }
   static func stale(title: String) -> String { RegistryL10n.format("Still on %@?", english: "Still on %@?", args: [title]) }
   static func plannedEnd(count: Int) -> String { RegistryL10n.plural("%lld minutes are up.", count: count, one: "1 minute is up.", other: "%lld minutes are up.", args: [count]) }
   static func needsYou(count: Int) -> String { RegistryL10n.plural("%lld things need you", count: count, one: "1 thing needs you", other: "%lld things need you", args: [count]) }
+  static func timesOnThis(count: Int) -> String { RegistryL10n.plural("%lld times on this", count: count, one: "First time on this", other: "%lld times on this", args: [count]) }
   /// The label of an exit (`doExit`) in the history.
   static let exitLabels: [String: String] = ["done": RegistryL10n.t("Done"), "stopped": RegistryL10n.t("Stopped for now"), "later": RegistryL10n.t("Moved to later"), "replaced": RegistryL10n.t("Switched to another task"), "closed": RegistryL10n.t("Ended")]
 }

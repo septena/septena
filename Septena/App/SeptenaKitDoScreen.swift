@@ -2,34 +2,43 @@
 import AppKit
 import SwiftData
 
-// The Do screen (docs/DO_SPEC.md §4): one task in place of the list, on the
-// Mac where the user started it or chose Do Here. The task itself is the
-// inspector's form on its `doScreen` placement, so the blocks, their writes
-// and their undo are the inspector's own. This file adds the parts around it:
-// where the user stopped last, the first step question, the time and the
-// exits. The shell window swaps it in and out (`SeptenaKitWindowController`).
+// The Do screen (docs/DO_SPEC.md §4, the new design of #604): one task in
+// place of the list, on the Mac where the user started it or chose Do Here.
+// Top to bottom: where the user stopped (or how many times they were on it),
+// the title, the first step, the time in a thin ring with the lengths, a
+// capture field to the Inbox, and the exits. The reads and writes of each
+// part are `DoFlow`'s, shared with the SwiftUI screen. The shell window swaps
+// it in and out (`SeptenaKitWindowController`).
 @MainActor
-final class SeptenaKitDoScreenController: NSViewController {
+final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate {
   /// Later: the window opens the When popover at the button.
   var onLater: ((DoState, NSView) -> Void)?
 
-  private static let columnWidth: CGFloat = 640
+  private static let columnWidth: CGFloat = 560
+  private static let ringSize: CGFloat = 192
 
-  private let inspector = SeptenaKitInspectorController(placement: .doScreen)
-  private let lastTimeTitle = NSTextField(labelWithString: RegistryDoing.lastTimeTitle)
-  private let lastTimeNote = NSTextField(wrappingLabelWithString: "")
-  private let firstStepButton = NSButton()
-  private let timeButton = NSButton()
+  private lazy var showListButton = SeptenaKitDo.button(.doShowList, target: self, action: #selector(showListPressed))
+  private let leadTitle = NSTextField(labelWithString: RegistryDoing.lastTimeTitle)
+  private let leadNote = NSTextField(wrappingLabelWithString: "")
+  private let titleLabel = NSTextField(wrappingLabelWithString: "")
+  private let stepButton = KitDoStepView()
+  private let stepField = NSTextField()
+  private let ring = KitDoRingView()
+  private let chips = NSStackView()
+  private let captureField = NSTextField()
   private lazy var doneButton = SeptenaKitDo.button(.doDone, target: self, action: #selector(donePressed))
   private lazy var stopButton = SeptenaKitDo.button(.doStop, target: self, action: #selector(stopPressed))
   private lazy var laterButton = SeptenaKitDo.button(.doLater, target: self, action: #selector(laterPressed))
-  private lazy var showListButton = SeptenaKitDo.button(.doShowList, target: self, action: #selector(showListPressed))
 
   private var doing: DoState?
-  private var isDiscussing = false
+  private var step: ChecklistItem?
+  /// The length chips show until one is picked; a click on the time shows
+  /// them again.
+  private var lengthsOpen = false
   private var observers: [NSObjectProtocol] = []
 
   private var context: ModelContext { LocalStore.shared.container.mainContext }
+  private var mutator: TaskMutator { SeptenaServices.shared.taskMutator }
 
   // MARK: - View
 
@@ -37,71 +46,121 @@ final class SeptenaKitDoScreenController: NSViewController {
     let root = KitDoRootView()
     root.onCancel = { [weak self] in self?.cancel() }
 
-    addChild(inspector)
-    inspector.view.translatesAutoresizingMaskIntoConstraints = false
-    // Esc, Return and ⌘↩ in a field save it and give the keyboard back to the
-    // screen. Esc on the screen itself is Show List.
-    inspector.onRequestFocusList = { [weak self] in self?.focus() }
-    inspector.onRequestClose = { [weak self] in self?.cancel() }
-
-    lastTimeTitle.font = SeptenaKitTheme.chip
-    lastTimeTitle.textColor = SeptenaKitTheme.iconMuted
-    lastTimeNote.font = SeptenaKitTheme.taskTitle
-    lastTimeNote.textColor = SeptenaKitTheme.inkSecondary
-    lastTimeNote.isSelectable = true
-    inspector.leadStack.addArrangedSubview(lastTimeTitle)
-    inspector.leadStack.addArrangedSubview(lastTimeNote)
-    lastTimeNote.widthAnchor.constraint(equalTo: inspector.leadStack.widthAnchor).isActive = true
-
-    firstStepButton.bezelStyle = .rounded
-    firstStepButton.imagePosition = .imageLeading
-    firstStepButton.image = NSImage(systemSymbolName: RegistrySurfaces.taskAttribute(.discuss).sfSymbol,
-                                    accessibilityDescription: nil)
-    firstStepButton.target = self
-    firstStepButton.action = #selector(firstStepPressed)
-    inspector.footStack.addArrangedSubview(firstStepButton)
-
-    timeButton.isBordered = false
-    timeButton.font = .monospacedDigitSystemFont(ofSize: SeptenaTypeScale.size(.title1), weight: .regular)
-    timeButton.contentTintColor = SeptenaKitTheme.inkPrimary
-    timeButton.target = self
-    timeButton.action = #selector(timePressed)
-    timeButton.refusesFirstResponder = true
-    timeButton.toolTip = RegistryDoing.lengthTitle
-
     showListButton.isBordered = false
     showListButton.contentTintColor = SeptenaKitTheme.inkSecondary
-    for button in [doneButton, stopButton, laterButton] { button.controlSize = .large }
-    let exits = NSStackView(views: [doneButton, stopButton, laterButton])
-    exits.spacing = 10
-    let foot = NSStackView(views: [timeButton, exits, showListButton])
-    foot.orientation = .vertical
-    foot.alignment = .centerX
-    foot.spacing = 14
-    foot.translatesAutoresizingMaskIntoConstraints = false
 
-    root.addSubview(inspector.view)
-    root.addSubview(foot)
-    let wide = inspector.view.widthAnchor.constraint(equalToConstant: Self.columnWidth)
+    leadTitle.font = SeptenaKitTheme.chip
+    leadTitle.textColor = SeptenaKitTheme.inkSecondary
+    leadNote.font = SeptenaKitTheme.taskTitle
+    leadNote.textColor = SeptenaKitTheme.inkPrimary
+    leadNote.isSelectable = true
+    let lead = NSStackView(views: [leadTitle, leadNote])
+    lead.orientation = .vertical
+    lead.alignment = .leading
+    lead.spacing = 4
+
+    titleLabel.font = .systemFont(ofSize: SeptenaTypeScale.size(.largeTitle), weight: .semibold)
+    titleLabel.textColor = SeptenaKitTheme.inkPrimary
+    titleLabel.isSelectable = true
+    titleLabel.setAccessibilityRole(.staticText)
+
+    let stepFont = KitDoStepView.font
+    stepButton.onPress = { [weak self] in self?.stepPressed() }
+
+    stepField.placeholderString = RegistryDoing.firstStepTitle
+    stepField.setAccessibilityLabel(RegistryDoing.firstStepTitle)
+    stepField.font = stepFont
+    stepField.isBordered = false
+    stepField.drawsBackground = false
+    stepField.focusRingType = .none
+    stepField.delegate = self
+
+    ring.onPress = { [weak self] in self?.toggleLengths() }
+    ring.toolTip = RegistryDoing.lengthTitle
+
+    chips.orientation = .horizontal
+    chips.spacing = 8
+    chips.setAccessibilityLabel(RegistryDoing.lengthTitle)
+    let time = NSStackView(views: [ring, chips])
+    time.orientation = .vertical
+    time.alignment = .centerX
+    time.spacing = 14
+
+    captureField.placeholderString = RegistryDoing.capturePlaceholder
+    captureField.setAccessibilityLabel(RegistryDoing.capturePlaceholder)
+    captureField.font = SeptenaKitTheme.taskTitle
+    captureField.bezelStyle = .roundedBezel
+    captureField.delegate = self
+
+    doneButton.controlSize = .large
+    doneButton.bezelColor = AppearancePreferences.shared.accentNSColor
+    for button in [stopButton, laterButton] { button.controlSize = .regular }
+    let smallExits = NSStackView(views: [stopButton, laterButton])
+    smallExits.distribution = .fillEqually
+    smallExits.spacing = 10
+
+    let top = NSStackView(views: [showListButton, lead, titleLabel, stepButton, stepField])
+    top.orientation = .vertical
+    top.alignment = .leading
+    top.spacing = 18
+    top.setCustomSpacing(24, after: showListButton)
+
+    let bottom = NSStackView(views: [captureField, doneButton, smallExits])
+    bottom.orientation = .vertical
+    bottom.alignment = .leading
+    bottom.spacing = 10
+
+    let column = NSView()
+    for part in [top, time, bottom] as [NSView] {
+      part.translatesAutoresizingMaskIntoConstraints = false
+      column.addSubview(part)
+    }
+    column.translatesAutoresizingMaskIntoConstraints = false
+    root.addSubview(column)
+
+    let wide = column.widthAnchor.constraint(equalToConstant: Self.columnWidth)
     wide.priority = .defaultHigh
-    NSLayoutConstraint.activate([
+    var constraints: [NSLayoutConstraint] = [
       // The title bar covers the top of a full-size content view.
-      inspector.view.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor,
-                                          constant: SeptenaKitLayout.titleBarGap),
-      inspector.view.centerXAnchor.constraint(equalTo: root.centerXAnchor),
-      inspector.view.leadingAnchor.constraint(greaterThanOrEqualTo: root.leadingAnchor, constant: 10),
-      inspector.view.trailingAnchor.constraint(lessThanOrEqualTo: root.trailingAnchor, constant: -10),
+      column.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor,
+                                  constant: SeptenaKitLayout.titleBarGap),
+      column.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -SeptenaKitLayout.verticalInset),
+      column.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+      column.leadingAnchor.constraint(greaterThanOrEqualTo: root.leadingAnchor, constant: 20),
+      column.trailingAnchor.constraint(lessThanOrEqualTo: root.trailingAnchor, constant: -20),
       wide,
-      foot.topAnchor.constraint(equalTo: inspector.view.bottomAnchor, constant: 12),
-      foot.centerXAnchor.constraint(equalTo: root.centerXAnchor),
-      foot.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -SeptenaKitLayout.verticalInset),
-    ])
+
+      top.topAnchor.constraint(equalTo: column.topAnchor),
+      top.leadingAnchor.constraint(equalTo: column.leadingAnchor),
+      top.trailingAnchor.constraint(equalTo: column.trailingAnchor),
+
+      time.topAnchor.constraint(equalTo: top.bottomAnchor, constant: 24),
+      time.centerXAnchor.constraint(equalTo: column.centerXAnchor),
+      time.leadingAnchor.constraint(greaterThanOrEqualTo: column.leadingAnchor),
+      time.trailingAnchor.constraint(lessThanOrEqualTo: column.trailingAnchor),
+
+      bottom.topAnchor.constraint(greaterThanOrEqualTo: time.bottomAnchor, constant: 24),
+      bottom.leadingAnchor.constraint(equalTo: column.leadingAnchor),
+      bottom.trailingAnchor.constraint(equalTo: column.trailingAnchor),
+      bottom.bottomAnchor.constraint(equalTo: column.bottomAnchor),
+
+      ring.widthAnchor.constraint(equalToConstant: Self.ringSize),
+      ring.heightAnchor.constraint(equalToConstant: Self.ringSize),
+    ]
+    // The wrapping parts take the column's width; the exits fill it.
+    for view in [lead, leadNote, titleLabel, stepButton, stepField] as [NSView] {
+      constraints.append(view.widthAnchor.constraint(equalTo: top.widthAnchor))
+    }
+    for view in [captureField, doneButton, smallExits] as [NSView] {
+      constraints.append(view.widthAnchor.constraint(equalTo: bottom.widthAnchor))
+    }
+    NSLayoutConstraint.activate(constraints)
     view = root
 
     observers.append(NotificationCenter.default.addObserver(
       forName: .septenaTasksChanged, object: nil, queue: .main
     ) { [weak self] _ in
-      MainActor.assumeIsolated { self?.refresh() }
+      MainActor.assumeIsolated { self?.refreshStep() }
     })
     observers.append(NotificationCenter.default.addObserver(
       forName: SeptenaKitDo.ticked, object: nil, queue: .main
@@ -114,59 +173,111 @@ final class SeptenaKitDoScreenController: NSViewController {
     for observer in observers { NotificationCenter.default.removeObserver(observer) }
   }
 
+  override func viewDidLayout() {
+    super.viewDidLayout()
+    // A wrapping label needs its width to know its height.
+    for label in [titleLabel, leadNote] {
+      let width = max(0, label.frame.width)
+      if label.preferredMaxLayoutWidth != width { label.preferredMaxLayoutWidth = width }
+    }
+  }
+
   // MARK: - Content
 
   func show(_ doing: DoState) {
     loadViewIfNeeded()
+    let isNew = self.doing?.sessionID != doing.sessionID
+    let lengthPicked = self.doing?.plannedMinutes == nil && doing.plannedMinutes != nil
     self.doing = doing
-    inspector.show(LocalCache.task(id: doing.taskID, in: context))
-    refreshAround()
+    titleLabel.stringValue = doing.title
+    if isNew {
+      // Read once per Do: they do not change during it.
+      let note = DoStore.shared.lastNote(taskID: doing.taskID)
+      let count = DoFlow.doCount(taskID: doing.taskID)
+      leadTitle.stringValue = note == nil ? RegistryDoing.timesOnThis(count: count) : RegistryDoing.lastTimeTitle
+      leadNote.stringValue = note ?? ""
+      leadNote.isHidden = note == nil
+      leadTitle.superview?.isHidden = note == nil && count < 2
+      stepField.stringValue = ""
+      captureField.stringValue = ""
+      lengthsOpen = doing.plannedMinutes == nil
+    } else if lengthPicked {
+      // A length picked on another device closes the chips here too.
+      lengthsOpen = false
+    }
+    refreshStep()
+    refreshChips()
     refreshTime()
   }
 
-  private func refresh() {
-    inspector.refresh()
-    refreshAround()
-  }
-
-  /// The parts above and under the blocks.
-  private func refreshAround() {
-    guard let doing, let task = LocalCache.task(id: doing.taskID, in: context) else { return }
-    let note = DoStore.shared.lastNote(taskID: doing.taskID)
-    lastTimeNote.stringValue = note ?? ""
-    inspector.leadStack.isHidden = note == nil
-
-    // Only a task with nothing to start from gets the question. It never
-    // blocks the start.
-    let asks = OnDeviceAI.isAvailable && note == nil && (task.notes ?? "").isEmpty
-      && !task.conversation.hasStarted
-      && LocalCache.checklistItems(forTaskID: task.id, in: context).isEmpty
-    firstStepButton.title = isDiscussing
-      ? RegistrySurfaces.taskAttribute(.discuss).workingLabel ?? RegistryDoing.firstStepTitle
-      : RegistryDoing.firstStepTitle
-    firstStepButton.isEnabled = !isDiscussing
-    inspector.footStack.isHidden = !asks
+  /// The first open step, large; with no checklist, the line to type one.
+  private func refreshStep() {
+    guard let doing else { return }
+    let first = DoFlow.firstStep(taskID: doing.taskID, context: context)
+    step = first.step
+    stepButton.title = first.step?.title ?? ""
+    stepButton.isHidden = first.step == nil
+    stepField.isHidden = first.hasChecklist
   }
 
   private func refreshTime() {
     guard let doing else { return }
-    timeButton.title = SeptenaKitDo.timeText(doing)
-    timeButton.setAccessibilityLabel("\(RegistryDoing.lengthTitle), \(timeButton.title)")
+    let now = Date()
+    ring.show(time: doing.timeText(at: now), fill: doing.ringFill(at: now))
+    ring.setAccessibilityLabel("\(RegistryDoing.lengthTitle), \(doing.timeText(at: now))")
   }
 
-  func flushPendingEdits() {
-    guard isViewLoaded else { return }
-    inspector.flushPendingEdits()
+  /// The registry's lengths and the task's own duration; once a length is
+  /// set, No Length joins them.
+  private func refreshChips() {
+    guard let doing else { return }
+    for view in chips.arrangedSubviews {
+      chips.removeArrangedSubview(view)
+      view.removeFromSuperview()
+    }
+    chips.isHidden = !lengthsOpen
+    guard lengthsOpen else { return }
+    var lengths = Set(RegistryDoing.lengths)
+    if let own = LocalCache.task(id: doing.taskID, in: context)?.durationMinutes,
+       (1...RegistryEntityLimits.doPlannedMinutesMax).contains(own) {
+      lengths.insert(own)
+    }
+    // A length set on another device stays in the list, so it shows as chosen.
+    if let planned = doing.plannedMinutes { lengths.insert(planned) }
+    var options: [(title: String, minutes: Int?)] = lengths.sorted().map {
+      (RegistryDoing.lengthOption(count: $0), Optional($0))
+    }
+    if doing.plannedMinutes != nil { options.append((RegistryDoing.noLengthTitle, nil)) }
+    for option in options {
+      let chip = KitPillButton()
+      chip.title = option.title
+      chip.isOn = option.minutes != nil && option.minutes == doing.plannedMinutes
+      chip.onPress = { [weak self] _ in self?.pickLength(option.minutes) }
+      chips.addArrangedSubview(chip)
+    }
   }
 
   // MARK: - Keyboard
 
   func focus() { view.window?.makeFirstResponder(view) }
 
-  func handleCommandReturn() -> Bool { inspector.handleCommandReturn() }
+  /// ⌘↩ in a field of the screen submits it. Elsewhere it is not the
+  /// screen's.
+  func handleCommandReturn() -> Bool {
+    guard isViewLoaded, let editor = view.window?.firstResponder as? NSText else { return false }
+    if stepField.currentEditor() === editor {
+      submitStep()
+      return true
+    }
+    if captureField.currentEditor() === editor {
+      submitCapture()
+      return true
+    }
+    return false
+  }
 
-  /// Esc. In a text field that has no Esc of its own (a checklist step) it
-  /// leaves the field first; on the screen it is Show List.
+  /// Esc. In a field it leaves the field first; on the screen it is Show
+  /// List, which keeps the Do.
   private func cancel() {
     if view.window?.firstResponder is NSText {
       focus()
@@ -175,16 +286,39 @@ final class SeptenaKitDoScreenController: NSViewController {
     showListPressed()
   }
 
+  func control(_ control: NSControl, textView: NSTextView,
+               doCommandBy commandSelector: Selector) -> Bool {
+    switch commandSelector {
+    case #selector(NSResponder.insertNewline(_:)):
+      if control === stepField { submitStep() } else if control === captureField { submitCapture() }
+      return true
+    case #selector(NSResponder.cancelOperation(_:)):
+      focus()
+      return true
+    default:
+      return false
+    }
+  }
+
+  func controlTextDidChange(_ obj: Notification) {
+    (obj.object as? NSTextField)?.septenaFlattenPastedLineBreaks()
+  }
+
   // MARK: - Actions
 
-  @objc private func donePressed() {
+  /// Done from the screen (the button, or ⌘K over it): one line and the next
+  /// task on Today follow.
+  func done() {
     guard let doing else { return }
+    let next = DoFlow.nextOnToday(after: doing.taskID, context: context)
     SeptenaKitDo.shared.done(doing)
+    SeptenaKitAfterDone.shared.present(nextTaskID: next)
   }
+
+  @objc private func donePressed() { done() }
 
   @objc private func stopPressed() {
     guard let doing else { return }
-    flushPendingEdits()
     SeptenaKitDo.shared.stop(doing)
   }
 
@@ -192,57 +326,193 @@ final class SeptenaKitDoScreenController: NSViewController {
 
   func presentLater() {
     guard let doing else { return }
-    flushPendingEdits()
     onLater?(doing, laterButton)
   }
 
   @objc private func showListPressed() {
-    flushPendingEdits()
     SeptenaKitDo.shared.showList()
   }
 
-  /// Starts Discuss on the task, the same call as the composer's pill. The
-  /// first turn then shows in the form.
-  @objc private func firstStepPressed() {
-    guard !isDiscussing, let doing,
-          let task = LocalCache.task(id: doing.taskID, in: context) else { return }
-    isDiscussing = true
-    refreshAround()
-    Task { @MainActor [weak self] in
-      _ = await ConversationEngine.discuss(task: task)
-      self?.isDiscussing = false
-      self?.refresh()
-    }
+  private func stepPressed() {
+    guard let step else { return }
+    DoFlow.checkStep(step, mutator: mutator)
+    refreshStep()
   }
 
-  /// The length: none, the registry's lengths, and the task's own duration.
-  @objc private func timePressed() {
+  private func submitStep() {
     guard let doing else { return }
-    let own = LocalCache.task(id: doing.taskID, in: context)?.durationMinutes
-    var lengths = RegistryDoing.lengths
-    if let own, (1...RegistryEntityLimits.doPlannedMinutesMax).contains(own), !lengths.contains(own) {
-      lengths.append(own)
-    }
-    let menu = NSMenu()
-    menu.autoenablesItems = false
-    menu.addItem(.sectionHeader(title: RegistryDoing.lengthTitle))
-    let options: [(id: String, title: String, minutes: Int?)] =
-      [("length.none", RegistryDoing.noLengthTitle, nil)]
-        + lengths.map { ("length.\($0)", RegistryDoing.lengthOption(count: $0), Optional($0)) }
-    for option in options {
-      menu.addItem(KitClosureMenuItem(entry: RegistryMenuEntry(
-        id: option.id, title: option.title, sfSymbol: nil,
-        isOn: doing.plannedMinutes == option.minutes,
-        perform: { Self.setLength(option.minutes, of: doing) })))
-    }
-    menu.popUp(positioning: nil, at: NSPoint(x: 0, y: timeButton.bounds.maxY + 4), in: timeButton)
+    DoFlow.addStep(taskID: doing.taskID, title: stepField.stringValue, mutator: mutator)
+    stepField.stringValue = ""
+    refreshStep()
+    focus()
   }
 
-  private static func setLength(_ minutes: Int?, of doing: DoState) {
+  private func submitCapture() {
+    DoFlow.capture(captureField.stringValue, mutator: mutator)
+    captureField.stringValue = ""
+  }
+
+  private func toggleLengths() {
+    lengthsOpen.toggle()
+    refreshChips()
+  }
+
+  private func pickLength(_ minutes: Int?) {
+    guard let doing else { return }
     DoStore.shared.setLength(sessionID: doing.sessionID, minutes: minutes)
     // The alert at the end needs a permission. Only a length asks for it.
     if minutes != nil { Task { await DoEndAlert.requestAccess() } }
+    lengthsOpen = false
+    refreshChips()
   }
+}
+
+/// The first open step, large, behind its open circle. A click checks it.
+/// Built as a view, not a button, so a long step wraps.
+@MainActor
+private final class KitDoStepView: NSView {
+  static var font: NSFont { .systemFont(ofSize: SeptenaTypeScale.size(.title2)) }
+
+  var onPress: (() -> Void)?
+  var title: String {
+    get { label.stringValue }
+    set {
+      label.stringValue = newValue
+      setAccessibilityLabel(newValue)
+    }
+  }
+
+  private let circle = NSImageView()
+  private let label = NSTextField(wrappingLabelWithString: "")
+
+  override init(frame frameRect: NSRect) {
+    super.init(frame: frameRect)
+    translatesAutoresizingMaskIntoConstraints = false
+    circle.image = NSImage(systemSymbolName: "circle", accessibilityDescription: nil)?
+      .withSymbolConfiguration(.init(pointSize: Self.font.pointSize, weight: .regular))
+    circle.contentTintColor = SeptenaKitTheme.iconMuted
+    label.font = Self.font
+    label.textColor = SeptenaKitTheme.inkPrimary
+    label.setAccessibilityElement(false)
+    for view in [circle, label] as [NSView] {
+      view.translatesAutoresizingMaskIntoConstraints = false
+      addSubview(view)
+    }
+    circle.setContentHuggingPriority(.required, for: .horizontal)
+    NSLayoutConstraint.activate([
+      circle.leadingAnchor.constraint(equalTo: leadingAnchor),
+      circle.firstBaselineAnchor.constraint(equalTo: label.firstBaselineAnchor),
+      label.leadingAnchor.constraint(equalTo: circle.trailingAnchor, constant: 12),
+      label.trailingAnchor.constraint(equalTo: trailingAnchor),
+      label.topAnchor.constraint(equalTo: topAnchor),
+      label.bottomAnchor.constraint(equalTo: bottomAnchor),
+    ])
+    setAccessibilityElement(true)
+    setAccessibilityRole(.checkBox)
+  }
+
+  required init?(coder: NSCoder) { fatalError("KitDoStepView is code-only") }
+
+  override func layout() {
+    super.layout()
+    // A wrapping label needs its width to know its height.
+    let width = max(0, label.frame.width)
+    if label.preferredMaxLayoutWidth != width { label.preferredMaxLayoutWidth = width }
+  }
+
+  override func mouseDown(with event: NSEvent) { onPress?() }
+
+  override func accessibilityPerformPress() -> Bool {
+    onPress?()
+    return true
+  }
+
+  override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+}
+
+/// The time of the Do in a thin ring of the accent color, never red. The
+/// ring empties over a planned length or fills once an hour. A click shows
+/// the lengths.
+@MainActor
+private final class KitDoRingView: NSView {
+  var onPress: (() -> Void)?
+
+  private static let lineWidth: CGFloat = 2
+  private let label = NSTextField(labelWithString: "")
+  private let track = CAShapeLayer()
+  private let arc = CAShapeLayer()
+
+  override init(frame frameRect: NSRect) {
+    super.init(frame: frameRect)
+    translatesAutoresizingMaskIntoConstraints = false
+    wantsLayer = true
+    for shape in [track, arc] {
+      shape.fillColor = nil
+      shape.lineWidth = Self.lineWidth
+      shape.lineCap = .round
+      layer?.addSublayer(shape)
+    }
+    label.font = .monospacedDigitSystemFont(ofSize: SeptenaTypeScale.size(.largeTitle), weight: .semibold)
+    label.textColor = SeptenaKitTheme.inkPrimary
+    label.alignment = .center
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.setAccessibilityElement(false)
+    addSubview(label)
+    NSLayoutConstraint.activate([
+      label.centerXAnchor.constraint(equalTo: centerXAnchor),
+      label.centerYAnchor.constraint(equalTo: centerYAnchor),
+    ])
+    setAccessibilityElement(true)
+    setAccessibilityRole(.button)
+  }
+
+  required init?(coder: NSCoder) { fatalError("KitDoRingView is code-only") }
+
+  func show(time: String, fill: Double) {
+    label.stringValue = time
+    // The minute tick moves the arc in one step; the layer's own implicit
+    // animation would sweep it, so it is turned off for reduced motion.
+    CATransaction.begin()
+    CATransaction.setDisableActions(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+    arc.strokeEnd = CGFloat(min(1, max(0, fill)))
+    CATransaction.commit()
+  }
+
+  override func layout() {
+    super.layout()
+    let inset = Self.lineWidth / 2 + 1
+    let rect = bounds.insetBy(dx: inset, dy: inset)
+    // Starts at the top and runs clockwise, like the SwiftUI ring.
+    let path = CGMutablePath()
+    path.addArc(center: CGPoint(x: rect.midX, y: rect.midY), radius: rect.width / 2,
+                startAngle: .pi / 2, endAngle: .pi / 2 - 2 * .pi, clockwise: true)
+    for shape in [track, arc] {
+      shape.frame = bounds
+      shape.path = path
+    }
+    updateColors()
+  }
+
+  override func viewDidChangeEffectiveAppearance() {
+    super.viewDidChangeEffectiveAppearance()
+    updateColors()
+  }
+
+  private func updateColors() {
+    effectiveAppearance.performAsCurrentDrawingAppearance {
+      track.strokeColor = NSColor.separatorColor.cgColor
+      arc.strokeColor = AppearancePreferences.shared.accentNSColor.cgColor
+    }
+  }
+
+  override func mouseDown(with event: NSEvent) { onPress?() }
+
+  override func accessibilityPerformPress() -> Bool {
+    onPress?()
+    return true
+  }
+
+  override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
 }
 
 /// The screen's page. It takes the keyboard, so Esc has a target when no

@@ -153,6 +153,17 @@ struct DoState: Equatable, Sendable {
     return max(0, Int(now.timeIntervalSince(startedAt) / 60))
   }
 
+  /// How far the screen's ring is drawn, 0 to 1: it empties over a planned
+  /// length, or fills once an hour (docs/DO_SPEC.md §4, §7.1). Display only.
+  func ringFill(at now: Date) -> Double {
+    if let plannedEnd, now < plannedEnd {
+      let total = plannedEnd.timeIntervalSince(startedAt)
+      return total > 0 ? min(1, max(0, plannedEnd.timeIntervalSince(now) / total)) : 0
+    }
+    let hour: TimeInterval = 3600
+    return max(0, now.timeIntervalSince(startedAt)).truncatingRemainder(dividingBy: hour) / hour
+  }
+
   /// `12 min`, in the user's language.
   func timeText(at now: Date) -> String { DoState.lengthText(TimeInterval(minutes(at: now) * 60)) }
 
