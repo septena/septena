@@ -1,5 +1,6 @@
 import { assert } from "./lib/common.mjs";
 import { swiftStr } from "./lib/swift.mjs";
+import { validateFeaturesSource } from "./emit/features.mjs";
 
 export function validateCapabilities(caps, mcpTools) {
   assert(caps.version === 1, "capabilities.json: version must be 1");
@@ -34,9 +35,10 @@ export function validateCapabilities(caps, mcpTools) {
       assert(docs && typeof docs === "object" && Object.keys(docs).length === 1 && typeof docs.pending === "string" && /^https:\/\/github\.com\/septena\/site\/issues\/\d+$/.test(docs.pending),
         `capabilities.json: ${id}.docs must be a list of guide slugs or { "pending": "https://github.com/septena/site/issues/<n>" }`);
     }
-    const known = new Set(["title", "agent", "docs", ...caps.platforms]);
+    const known = new Set(["title", "agent", "docs", "refs", "owner", "notes", ...caps.platforms]);
     for (const key of Object.keys(entry)) assert(known.has(key), `capabilities.json: ${id} has unknown field "${key}"`);
   }
+  validateFeaturesSource(caps, assert);
 }
 
 

@@ -18,7 +18,7 @@ import SwiftData
 //     downloads them when the attachment is opened.
 //   - `todayPosition` (Today's own order, #66) is applied like any field, so
 //     a queued local reorder wins until its push lands.
-//   - A `setting` row writes Septask's synced-settings blob
+//   - A `setting` row writes Septena's synced-settings blob
 //     (TaskSyncSettings.swift), unless that key has a queued local upsert.
 
 extension TaskSyncEngine {

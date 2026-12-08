@@ -45,8 +45,7 @@ MCP at `api.septena.app/mcp`).
 New specs design for the backend only. Docs that assume CloudKit is the
 product are stale on that point, even when the rest still holds.
 
-This repo is the task app, ***Septena** (the code targets still use the working
-name `Septask` until #856 renames them), with a paid sync
+This repo is the task app, ***Septena**, with a paid sync
 subscription. The life OS left on 2026-11-21 ([ADR 0017](adr/0017-move-septena-life-out-of-repo.md)).
 See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 
@@ -72,6 +71,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [LIST_SORT_SPEC.md](LIST_SORT_SPEC.md) | building (#779) |
 | [ADMIN_CONSOLE_SPEC.md](ADMIN_CONSOLE_SPEC.md) | building (ADR 0043, 0058; phase 1 shipped) |
 | [MAC_APP_STORE_SPEC.md](MAC_APP_STORE_SPEC.md) | building (ADR 0007, 0026; #266, phase 1) |
+| [PLATFORM_DIFFERENCES.md](PLATFORM_DIFFERENCES.md) | current — deliberate `no` / `not_applicable` cells and OS adaptations across surfaces |
 | [IDENTIFIERS.md](IDENTIFIERS.md) | current |
 | [CloudKitSchema.md](CloudKitSchema.md) | current until the iCloud exit, then historical |
 | [PROD_CUTOVER.md](PROD_CUTOVER.md) | CloudKit-era checklist |
@@ -177,7 +177,6 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 |---|---|
 | [DesignSpec.md](DesignSpec.md) | canonical |
 | [PREMIUM_LANGUAGE.md](PREMIUM_LANGUAGE.md) | canonical: plan mark, wordmark, benefit rows for every paid surface |
-| [FEATURE_MAP.md](FEATURE_MAP.md) | generated: feature status per platform |
 | [PAGE_CHROME_SPEC.md](PAGE_CHROME_SPEC.md), [GLASS_DOTS_SPEC.md](GLASS_DOTS_SPEC.md) | mixed: see each status line |
 | [SETTINGS_UX_SPEC.md](SETTINGS_UX_SPEC.md) | proposal (task app Settings IA + `registry/settings.json` v2, S0–S3) |
 | [CUSTOMIZATION_SPEC.md](CUSTOMIZATION_SPEC.md) | building (#196, ADR 0019; procedural Header Wash textures + exotic-fruit accents, C0–C4) |

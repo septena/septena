@@ -13,8 +13,6 @@ import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -62,6 +60,7 @@ import app.septena.ui.TaskRowPartKind
 import app.septena.ui.registryThemeColors
 import app.septena.ui.withRegistryAccent
 import app.septena.ui.withRegistryInk
+import app.septena.ui.withRegistrySurfaces
 
 /** The appearance store, for the Settings picker. Null outside [SeptenaAndroidTheme]. */
 val LocalAppearanceStore = staticCompositionLocalOf<AppearanceStore?> { null }
@@ -86,7 +85,6 @@ val LocalMagicPlusColors = staticCompositionLocalOf { MagicPlusColors(Color.Unsp
 @Composable
 fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit) {
     val appearance by store.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val darkTheme = when (appearance.mode) {
         AppearanceState.MODE_LIGHT -> false
         AppearanceState.MODE_DARK -> true
@@ -96,16 +94,12 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
         registryThemeColors(darkTheme, appearance.accentId)
     }
     val colors = remember(darkTheme, themeColors) {
-        val systemColors = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        } else if (darkTheme) {
-            darkColorScheme()
-        } else {
-            lightColorScheme()
-        }
+        // The app UI is the same on every platform (docs/PLATFORM_CHROME.md rule 2): no
+        // wallpaper (dynamic) colors. Surfaces, ink and accent all come from the registry.
+        val baseColors = if (darkTheme) darkColorScheme() else lightColorScheme()
         // Error / destructive red: the app's one soft red (tokens.json overdueRed),
-        // not Material's default or the wallpaper's dynamic error tone.
-        systemColors.withRegistryAccent(themeColors).withRegistryInk(darkTheme)
+        // not Material's default red.
+        baseColors.withRegistrySurfaces(darkTheme).withRegistryAccent(themeColors).withRegistryInk(darkTheme)
             .copy(error = app.septena.ui.overdueRed(darkTheme))
     }
 

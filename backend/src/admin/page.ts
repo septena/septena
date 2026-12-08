@@ -12,6 +12,7 @@ import type { MacRelease } from "./releases.js";
 import { BETA_CHECKLIST, DESIGN_TOKENS, PLAN_LIMITS, SETTINGS_REGISTRY } from "../generated/registries.js";
 import { BETA_ANSWERS, shownName, type BetaAnswer, type BetaCode, type BetaStory } from "../store/betaInvites.js";
 import type { BetaTesterStats } from "../store/AccountStore.js";
+import { issueUrl } from "../support/fixNotice.js";
 import { QUEUE_STATUSES, type QueueItem, type QueueStatus } from "../support/store.js";
 import { FAVICON_LINK } from "../generated/brand.js";
 import { FUNNEL_STEPS, NO_REF, funnelByRef, type FunnelCount, type FunnelStep } from "../store/funnel.js";
@@ -601,9 +602,9 @@ function betaCard(b: NonNullable<AdminView["beta"]>, now: number): string {
       <td><span class="${state === "open" ? "ok" : "dim"}">${state}</span></td><td>${c.endsAt === null ? "no end" : day(c.endsAt)}</td><td>${day(c.createdAt)}</td><td>${close}</td></tr>`;
   });
   const launch = b.launchAt !== null
-    ? `<p>Launch day: <b>${day(b.launchAt)}</b>. Every beta Pro grant ends 12 months after it.</p>`
-    : `<form method="post" action="/admin/beta/launch"><label>Launch day<input name="day" type="date" required></label>
-  <details><summary>Set the launch day</summary><p class="dim">This writes the end date on every beta grant and mails every tester “Your year of Pro has started”. It happens once.</p><button class="primary">Set it and send the mail</button></details></form>`;
+    ? `<p>App Store 1.0 release day: <b>${day(b.launchAt)}</b>. Every beta Pro grant ends 12 months after it.</p>`
+    : `<form method="post" action="/admin/beta/launch"><label>App Store 1.0 release day<input name="day" type="date" required></label>
+  <details><summary>Set the App Store 1.0 release day</summary><p class="dim">This writes the end date on every beta grant and mails every tester “Your year of Pro has started”. It happens once.</p><button class="primary">Set it and send the mail</button></details></form>`;
 
   // The funnel, in total and per code.
   const groups = [{ name: "All", testers: b.testers }, ...b.codes.map((c) => ({ name: c.label, testers: b.testers.filter((t) => t.codeId === c.id) }))];
@@ -758,8 +759,11 @@ function feedbackPage(v: AdminView): string {
   <p style="white-space:pre-wrap">${esc(m.text)}</p>
   ${m.screenshot ? `<a href="/admin/feedback/${esc(m.id)}/screenshot"><img src="/admin/feedback/${esc(m.id)}/screenshot" alt="Screenshot" style="max-width:240px;max-height:240px;border-radius:8px;border:1px solid var(--line)"></a>` : ""}
   ${meta ? `<p class="dim" style="font-size:12px">${meta}</p>` : ""}
+  ${m.requestId ? `<p class="dim" style="font-size:12px">Request id <code>${esc(m.requestId)}</code></p>` : ""}
+  ${m.issue ? `<p><a href="${esc(issueUrl(m.issue))}">${esc(m.issue)}</a></p>` : ""}
+  ${m.fixDraft ? `<details open><summary><b>Fix notice draft</b> <span class="dim">(you send it from Starlings)</span></summary><pre style="white-space:pre-wrap;font-size:12px">${esc(m.fixDraft)}</pre></details>` : ""}
   ${appLog ? `<details><summary class="dim">App log</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(appLog)}</pre></details>` : ""}
-  <form method="post" action="/admin/feedback/${esc(m.id)}"><label>Status<select name="status">${opts}</select></label><button>Save</button></form></div>`;
+  <form method="post" action="/admin/feedback/${esc(m.id)}"><label>Status<select name="status">${opts}</select></label> <label>Issue<input name="issue" value="${esc(m.issue ?? "")}" placeholder="septena/septena#123"></label><button>Save</button></form></div>`;
   });
   return card("Feedback", `<p>${filters}</p>${rows.join("") || `<p class="dim">Nothing here.</p>`}`,
     "Every message from Contact Support, the beta feedback button and TestFlight, newest first. Replies are written in Starlings.");

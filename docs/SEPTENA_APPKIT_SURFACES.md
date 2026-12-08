@@ -1,14 +1,14 @@
 ---
 verified: 2026-12-02
 owns:
-  - Septask/SeptenaKitSurface.swift
+  - Septena/App/SeptenaKitSurface.swift
   - scripts/lint-design.sh
 ---
 
 # Septena AppKit shell — transient surfaces
 
 How the AppKit shell shows a popover, a panel, or an alert, and why there is
-only one way to do each. The code is in `Septask/SeptenaKitSurface.swift`; the
+only one way to do each. The code is in `Septena/App/SeptenaKitSurface.swift`; the
 `appkit-surface-chrome` rule in `scripts/lint-design.sh` keeps it that way.
 
 ## The rule

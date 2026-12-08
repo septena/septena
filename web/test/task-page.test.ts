@@ -128,3 +128,27 @@ test("a tracked row without an issue links the first reference in position order
   ]);
   assert.equal(link?.url, "https://one.test");
 });
+
+// Discuss (#552): the line under a provider turn and the task detail controls.
+test("turnProviderLine names the model that wrote a turn", async () => {
+  const { turnProviderLine } = await import("../src/lib/taskPage.ts");
+  assert.equal(turnProviderLine("onDevice"), "From the on-device model");
+  assert.equal(turnProviderLine("claude"), "From your Claude");
+  assert.equal(turnProviderLine("applePCC"), "From Private Cloud Compute");
+  assert.equal(turnProviderLine("some-agent"), "");
+  assert.equal(turnProviderLine(null), "");
+  assert.equal(turnProviderLine(undefined), "");
+});
+
+test("taskDetailControl reads the connect-first and check-failed lines", async () => {
+  const { taskDetailControl } = await import("../src/lib/taskPage.ts");
+  assert.equal(taskDetailControl("conversationConnectFirst"), "Connect Claude in Settings first, then tap Discuss.");
+  assert.match(taskDetailControl("conversationCheckFailed"), /Could not reach your account/);
+  assert.equal(taskDetailControl("noSuchControl"), "");
+});
+
+test("claudeConnected counts connections, not the 30-day agent count", async () => {
+  const { claudeConnected } = await import("../src/lib/taskPage.ts");
+  assert.equal(claudeConnected({ connections: [] }), false);
+  assert.equal(claudeConnected({ connections: [{ id: "a" }] }), true);
+});

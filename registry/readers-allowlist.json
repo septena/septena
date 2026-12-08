@@ -88,6 +88,10 @@
     "RegistryInterop.ruleIds": {
       "reason": "The open task model is read by the shared core (septena-core interop.rs); no app reads it yet. The CalDAV server and the importers (#1343 parts of ADR 0081) read it next.",
       "issue": "#1343"
+    },
+    "RegistrySupport.getHelp": {
+      "reason": "Get help on Apple error notices needs the request id read from the network layer first; the web client reads it today.",
+      "issue": "#1190"
     }
   },
   "ts": {
@@ -101,6 +105,14 @@
     }
   },
   "kotlin": {
+    "RegistrySettingKeys.WELCOME_SEEN_AT": {
+      "reason": "The per-device welcome flag of ADR 0087 ships on web first; Android reads it when it ports the shape tour.",
+      "issue": "#1418"
+    },
+    "RegistryFirstRunStepIds.TOUR": {
+      "reason": "The tour step of ADR 0087 is web only (platforms: web) until Android ports it.",
+      "issue": "#1418"
+    },
     "RegistrySymbolMotion.SYNC_ACTIVE": {
       "reason": "Android and Windows show sync state as text, with no sync symbol to breathe yet.",
       "issue": "#1057"
@@ -309,14 +321,6 @@
       "reason": "Android edits recurrence inside Task Detail rather than a standalone menu action.",
       "issue": "#367"
     },
-    "RegistryActionIds.PROJECT_MARK_DONE": {
-      "reason": "Android project completion does not reference RegistryActionIds.PROJECT_MARK_DONE constant yet.",
-      "issue": "#367"
-    },
-    "RegistryActionIds.PROJECT_CANCEL": {
-      "reason": "Android project cancellation does not reference RegistryActionIds.PROJECT_CANCEL constant yet.",
-      "issue": "#367"
-    },
     "RegistryActionIds.LOGGED_CLEAR": {
       "reason": "Clear Logbook action is not yet wired on Android.",
       "issue": "#367"
@@ -504,18 +508,6 @@
     "RegistryStats.NOTE_IDS": {
       "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
       "issue": "#56"
-    },
-    "RegistryWidgets.KINDS": {
-      "reason": "Widgets v2 WV9: the Android Quick Add and Do widgets read their titles.",
-      "issue": "#1114"
-    },
-    "RegistryWidgets.CONTROLS": {
-      "reason": "Widgets v2 WV9: the Android Quick Settings tiles read their titles.",
-      "issue": "#1114"
-    },
-    "RegistryWidgets.COPY_NOTHING_IN_DO": {
-      "reason": "Widgets v2 WV9: the Android Do widget reads the empty-state copy.",
-      "issue": "#1114"
     },
     "RegistryWidgets.PUSH_STALE_AFTER_MINUTES": {
       "reason": "Widgets v2 WV10: the refresh on a widget push reads the stale limit.",

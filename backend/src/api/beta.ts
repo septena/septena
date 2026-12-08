@@ -11,6 +11,7 @@ import { parseRef, taskRefId } from "../core/index.js";
 import { newTaskId } from "../tools/writeTasks.js";
 import { supportStoreFor } from "../support/store.js";
 import { addToPlayTesters, playConfigured } from "../support/playTesters.js";
+import { es256Jwt } from "../vendor/factory/service-jwt.js";
 import { PAGE_CSS } from "../shadow/oauth.js";
 import { grantRow } from "../entitlement/entitlement.js";
 import { plusLinkGrantId } from "../store/plusLinks.js";
@@ -49,27 +50,18 @@ export const zBetaJoinBody = z.object({
 
 // ---- App Store Connect ----
 
-export const b64url = (bytes: ArrayBuffer | Uint8Array) =>
-  btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-export const b64urlText = (text: string) => b64url(new TextEncoder().encode(text));
-
-export function pemBytes(pem: string): ArrayBuffer {
-  const body = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
-  return Uint8Array.from(atob(body), (c) => c.charCodeAt(0)).buffer as ArrayBuffer;
-}
-
 export function ascConfigured(env: Env): boolean {
   return Boolean(env.ASC_KEY_P8 && env.ASC_KEY_ID && env.ASC_ISSUER_ID && env.ASC_BETA_GROUP_ID && env.ASC_APP_ID);
 }
 
 async function ascToken(env: Env): Promise<string> {
-  const key = await crypto.subtle.importKey("pkcs8", pemBytes(env.ASC_KEY_P8!), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   const now = Math.floor(Date.now() / 1000);
-  const head = b64urlText(JSON.stringify({ alg: "ES256", kid: env.ASC_KEY_ID, typ: "JWT" }));
-  const body = b64urlText(JSON.stringify({ iss: env.ASC_ISSUER_ID, iat: now, exp: now + 10 * 60, aud: "appstoreconnect-v1" }));
-  // WebCrypto ECDSA signs as raw r||s, which is what JWS ES256 wants.
-  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(`${head}.${body}`));
-  return `${head}.${body}.${b64url(sig)}`;
+  return es256Jwt({
+    pem: env.ASC_KEY_P8!,
+    keyId: env.ASC_KEY_ID!,
+    typ: "JWT",
+    claims: { iss: env.ASC_ISSUER_ID, iat: now, exp: now + 10 * 60, aud: "appstoreconnect-v1" },
+  });
 }
 
 export async function asc(env: Env, method: string, path: string, body?: unknown): Promise<{ ok: boolean; status: number; json: any }> {
@@ -226,7 +218,7 @@ export { grantBetaAtSignIn };
 
 // ---- launch and the check-in ----
 
-/// Sets the launch date once, writes the end date on every beta grant and
+/// Sets the launch date (the App Store 1.0 release day, ADR 0064 amendment 7) once, writes the end date on every beta grant and
 /// mails every tester. Answers false when the date was set before.
 export async function setBetaLaunch(env: Env, at: number): Promise<boolean> {
   const accounts = accountStoreFor(env);
@@ -314,7 +306,7 @@ export function welcomeMail(email: string, linkUrl: string, platform: "apple" | 
     { p: "The beta notes which of these parts you used and when, never what you wrote." },
     { p: "When something breaks, confuses you or works well, tell me. Say what you tried and what you expected. If an agent was involved, add the prompt." },
     { button: "Send a note", href: FEEDBACK },
-    { p: `Your year of Pro starts the day Septena launches. It goes to any account you make with **${email}**. If you sign in with another address, or with Hide My Email, [open this link once to claim it](${linkUrl}).` },
+    { p: `Your year of Pro starts the day Septena 1.0 comes out on the App Store. Until then, your Pro has no end date. It goes to any account you make with **${email}**. If you sign in with another address, or with Hide My Email, [open this link once to claim it](${linkUrl}).` },
     { p: "Michell" },
   ]);
 }
@@ -330,7 +322,7 @@ export function checkinMail(unclaimed: boolean): Mail {
 
 export function launchMail(expiresAt: number, unclaimed: boolean, storyOpen = false): Mail {
   return render("Your year of Pro has started", [
-    { p: `Septena is out today, and your year of Pro runs until ${date(expiresAt)}. Thank you for testing it with me.` },
+    { p: `Septena 1.0 is on the App Store today, and your year of Pro runs until ${date(expiresAt)}. Thank you for testing it with me.` },
     ...(unclaimed ? [{ p: "It isn’t on an account yet. Sign in to Septena, then open the claim link in my first mail, “You’re in the Septena beta”." }] : []),
     ...(storyOpen ? [{ p: `If you have a minute, the four questions in my mail “${STORY_SUBJECT}” are still open. The link in that mail still works.` }] : []),
     { p: "Michell" },
@@ -356,10 +348,11 @@ export const BETA_ITEM_IDS = BETA_CHECKLIST.items.map((i) => i.id);
 /// the checklist as a project: it seeds the project once.
 export const zBetaQuery = z.object({ platform: z.enum(BETA_PLATFORMS), checklist: z.literal("page").optional() }).strict();
 
-/// The welcome card on Today was closed for good, or the tester ticked or
-/// unticked one checklist item by hand on the Beta page (ADR 0079).
+/// The card on Today was closed (`dismissCard: true`) or brought back from
+/// Settings ▸ Beta (`false`), or the tester ticked or unticked one checklist
+/// item by hand (ADR 0079; the checklist sits on the card since 2026-12-07).
 export const zBetaProgressBody = z.union([
-  z.object({ dismissCard: z.literal(true) }).strict(),
+  z.object({ dismissCard: z.boolean() }).strict(),
   z.object({ item: z.enum(BETA_ITEM_IDS as [string, ...string[]]), ticked: z.boolean() }).strict(),
 ]);
 
@@ -551,8 +544,8 @@ export async function seedOpenBeta(env: Env, userId: string, now = Date.now(), p
   }
 }
 
-/// The Today card copy, the same for every member. An app with the Beta
-/// page (ADR 0079) gets the card that opens the page.
+/// The Today card copy, the same for every member. An app that sends
+/// `checklist=page` (ADR 0079) shows the checklist on the card itself.
 function cardCopy(page: boolean) {
   const { cardTitle, cardBody, cardOpen, cardDismiss, cardBodyPage, cardOpenPage } = BETA_CHECKLIST.copy;
   return page
@@ -635,7 +628,7 @@ async function openBetaState(env: Env, userId: string, page: boolean) {
 export async function betaProgress(env: Env, userId: string, body: z.infer<typeof zBetaProgressBody>): Promise<boolean> {
   const accounts = accountStoreFor(env);
   if (!accounts) return false;
-  if ("dismissCard" in body) return accounts.betaDismissCard(userId);
+  if ("dismissCard" in body) return body.dismissCard ? accounts.betaDismissCard(userId) : accounts.betaRestoreCard(userId);
   return accounts.betaSetTick(userId, body.item, body.ticked);
 }
 

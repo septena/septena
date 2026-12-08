@@ -1,7 +1,8 @@
 import type { Context } from "hono";
 import { z } from "zod";
 import type { Env } from "../env.js";
-import { base64url, escapeHtml, fromBase64Url, logEvent, randomId, sha256Base64Url } from "../util.js";
+import { escapeHtml, fromBase64Url, logEvent, randomId, sha256Base64Url } from "../util.js";
+import { es256Jwt } from "../vendor/factory/service-jwt.js";
 import { ipLimitTake } from "../limits/ipLimits.js";
 import { verifyAppleIdentityToken } from "./appleIdentity.js";
 import { isAllowedWebOrigin, cookieSessionResponse } from "./webAuth.js";
@@ -302,17 +303,6 @@ export async function verifyMicrosoftIdToken(
 
 // ---- Apple web client_secret (ES256 JWT) ----
 
-function parsePkcs8Pem(pem: string): ArrayBuffer {
-  const b64 = pem
-    .replace(/-----BEGIN [A-Z ]+-----/g, "")
-    .replace(/-----END [A-Z ]+-----/g, "")
-    .replace(/\s+/g, "");
-  const bin = atob(b64);
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out.buffer;
-}
-
 export async function mintAppleClientSecret(env: Env, nowMs = Date.now()): Promise<string> {
   const clientId = env.APPLE_WEB_CLIENT_ID?.trim();
   const keyId = env.APPLE_SIGNIN_KEY_ID?.trim();
@@ -320,21 +310,12 @@ export async function mintAppleClientSecret(env: Env, nowMs = Date.now()): Promi
   const teamId = env.APPLE_SIGNIN_TEAM_ID?.trim() || env.APNS_TEAM_ID?.trim();
   if (!clientId || !keyId || !keyPem || !teamId) throw new OidcTokenError("apple web secrets missing");
 
-  const key = await crypto.subtle.importKey(
-    "pkcs8",
-    parsePkcs8Pem(keyPem),
-    { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["sign"],
-  );
   const iat = Math.floor(nowMs / 1000);
-  const exp = iat + 300;
-  const enc = new TextEncoder();
-  const header = base64url(enc.encode(JSON.stringify({ alg: "ES256", kid: keyId })));
-  const payload = base64url(enc.encode(JSON.stringify({ iss: teamId, iat, exp, aud: APPLE_AUDIENCE, sub: clientId })));
-  const input = `${header}.${payload}`;
-  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(input));
-  return `${input}.${base64url(new Uint8Array(sig))}`;
+  return es256Jwt({
+    pem: keyPem,
+    keyId,
+    claims: { iss: teamId, iat, exp: iat + 300, aud: APPLE_AUDIENCE, sub: clientId },
+  });
 }
 
 // ---- OIDC state & result storage ----
@@ -605,6 +586,20 @@ async function verifyProviderIdToken(
   };
 }
 
+/**
+ * The stable `oidc_error` reason the app reads (#1413). Never the provider's raw text:
+ * - `cancelled`: no error and no code.
+ * - `admin_consent`: the person's organization has to approve Septena first (Microsoft
+ *   `consent_required`, or AADSTS65001 / AADSTS90094 in the description).
+ * - else the provider's error code when it is a plain OAuth code (`access_denied`, ...),
+ *   or `provider_error`.
+ */
+export function oidcFailReason(providerError: string, description: string): string {
+  if (!providerError) return "cancelled";
+  if (providerError === "consent_required" || /AADSTS(65001|90094)\b/.test(description)) return "admin_consent";
+  return /^[a-z_]{1,40}$/.test(providerError) ? providerError : "provider_error";
+}
+
 /// GET & POST /v1/auth/oidc/:provider/callback
 export async function oidcCallback(c: Context<{ Bindings: Env }>): Promise<Response> {
   const provider = parseOidcProvider(c.req.param("provider") ?? "");
@@ -615,15 +610,18 @@ export async function oidcCallback(c: Context<{ Bindings: Env }>): Promise<Respo
   let code = "";
   let state = "";
   let providerError = "";
+  let providerErrorDescription = "";
   if (c.req.method === "POST") {
     const form = await c.req.formData().catch(() => null);
     code = String(form?.get("code") ?? "");
     state = String(form?.get("state") ?? "");
     providerError = String(form?.get("error") ?? "");
+    providerErrorDescription = String(form?.get("error_description") ?? "");
   } else {
     code = c.req.query("code") ?? "";
     state = c.req.query("state") ?? "";
     providerError = c.req.query("error") ?? "";
+    providerErrorDescription = c.req.query("error_description") ?? "";
   }
 
   if (!state) return errorHtml("Sign-in expired", "Start sign-in again from Septena.", 400);
@@ -655,7 +653,7 @@ export async function oidcCallback(c: Context<{ Bindings: Env }>): Promise<Respo
 
   if (providerError || !code) {
     logEvent("oidc_callback", { ok: false, provider, reason: providerError || "missing_code" });
-    return failBack(providerError || "cancelled");
+    return failBack(oidcFailReason(providerError, providerErrorDescription));
   }
 
   let identity: VerifiedOidcIdentity;

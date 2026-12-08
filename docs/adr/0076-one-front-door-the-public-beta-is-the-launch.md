@@ -1,6 +1,6 @@
 # 0076. One front door: the public beta is the launch
 
-- Status: accepted (2026-12-04), decisions 1 and 4 amended by [ADR 0078](0078-every-new-account-is-in-the-beta.md) (a new account gets the beta project, not the starter project)
+- Status: accepted (2026-12-04), decisions 1 and 4 amended by [ADR 0078](0078-every-new-account-is-in-the-beta.md) (a new account gets the beta project, not the starter project), decision 3 amended 2026-12-06 (the launch list closes without a mail)
 - Date: 2026-12-04
 - Deciders: mz (product), agent (mechanism)
 - Amends: [ADR 0064](0064-beta-by-invite-code-tied-to-email.md) (decision 1:
@@ -51,6 +51,11 @@ each road in:
 3. **The launch list closes.** The form stays only on the Windows and Linux
    pages, where no app installs. Every row on the `launch`, `beta` and `pro`
    lists gets one plain "it's open" mail, once, after mz approves the text.
+
+   Amendment (2026-12-06): The launch list closes without a mail; mz,
+   2026-12-06: everyone on it already has the beta. The site removed the mail
+   route (septena-site#254, closed as not planned). The `mailed_at` column
+   stays unused.
 4. **One first run, wherever the person starts.** Store, TestFlight, Play,
    Mac download, web, share invite and agent signup all end in the same
    registry flow (`registry/surfaces.json` `firstRun`):

@@ -3,6 +3,7 @@ id: 2026-12-04-agent-step-after-beta-welcome
 date: 2026-12-04
 kind: improved
 platforms: [ios, ipad, mac, android, web]
+version: 0.9.1
 feature: onboarding.first-run
 ---
 

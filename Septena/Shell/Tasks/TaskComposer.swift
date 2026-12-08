@@ -118,6 +118,12 @@ struct TaskComposerCard: View {
   /// The quick editor's ⋯ task actions (docs/TASK_DISCLOSURE_SPEC.md §1),
   /// from the host list. Inline only.
   var quickActions: TaskQuickActions? = nil
+  /// The host asks for a new focused checklist step (⇧⌘C in the list, #611):
+  /// true runs the Checklist pill once, on appear or when it turns true, then
+  /// the card calls `onChecklistAddHandled` so the host clears it. A card that
+  /// scrolls back into view does not add a second step.
+  var checklistAddPending: Bool = false
+  var onChecklistAddHandled: (() -> Void)? = nil
 
   @Environment(TaskMutator.self) private var mutator
   @Environment(\.modelContext) private var modelContext
@@ -245,7 +251,11 @@ struct TaskComposerCard: View {
        showsTodayIndicator: Bool = true,
        onDone: @escaping () -> Void,
        onVanish: (() -> Void)? = nil,
-       quickActions: TaskQuickActions? = nil) {
+       quickActions: TaskQuickActions? = nil,
+       checklistAddPending: Bool = false,
+       onChecklistAddHandled: (() -> Void)? = nil) {
+    self.checklistAddPending = checklistAddPending
+    self.onChecklistAddHandled = onChecklistAddHandled
     self.mode = mode
     self.areas = areas
     self.projects = projects
@@ -330,7 +340,13 @@ struct TaskComposerCard: View {
 
   var body: some View {
     presentedContent
-      .onAppear(perform: seed)
+      .onAppear {
+        seed()
+        if checklistAddPending { runChecklistAdd() }
+      }
+      .onChange(of: checklistAddPending) { _, pending in
+        if pending { runChecklistAdd() }
+      }
       // A host can point this same card at a different task without SwiftUI
       // tearing it down (a docked inspector moving between rows). Flush the
       // outgoing edit — `persist` writes to `seededMode`, so it lands on the
@@ -1595,6 +1611,14 @@ struct TaskComposerCard: View {
     }
     let n = order.count
     focus = order[forward ? (i + 1) % n : (i - 1 + n) % n]
+  }
+
+  /// Runs the Checklist pill once for the host's ⇧⌘C (#611). Next turn, so the
+  /// attribute bar is in the hierarchy and sees the change (it acts in
+  /// `.onChange(of: activate)`).
+  private func runChecklistAdd() {
+    onChecklistAddHandled?()
+    DispatchQueue.main.async { pendingPillActivate = .checklist }
   }
 
   /// Space / Return on the cursor: open a focused pill. On the title field (or

@@ -3,6 +3,7 @@ id: 2026-12-05-reminders-two-way-sync
 date: 2026-12-05
 kind: new
 platforms: [ios, ipad, mac]
+version: 0.9.1
 feature: sync.reminders
 ---
 

@@ -654,4 +654,4 @@ export const zBetaState = z.discriminatedUnion("member", [z.object({ member: z.l
 export type BetaMember = z.infer<typeof zBetaMember>;
 export type BetaState = z.infer<typeof zBetaState>;
 /** POST /v1/beta/progress: close the Today card, or tick one checklist item by hand. */
-export type BetaProgress = { dismissCard: true } | { item: string; ticked: boolean };
+export type BetaProgress = { dismissCard: boolean } | { item: string; ticked: boolean };

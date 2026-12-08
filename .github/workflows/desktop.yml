@@ -143,6 +143,33 @@ jobs:
           rpm -qp --requires "$rpm" | grep -qx 'xdg-utils' || { echo ".rpm does not require xdg-utils"; exit 1; }
           rpm -qpl "$rpm" | grep -q 'bin/Septena$' || { echo "Launcher missing from .rpm"; exit 1; }
 
+      - name: Build the AppImage
+        # Pinned appimagetool and runtime, each checked by SHA-256 inside the script (the job fails on a different
+        # checksum). The runner has no FUSE, so appimagetool runs in extract-and-run mode.
+        run: |
+          desktop/packaging/linux/build-appimage.sh \
+            desktop/build/compose/binaries/main/app/Septena \
+            Septena/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png \
+            desktop/build/appimage
+
+      - name: Verify the AppImage
+        run: |
+          cd desktop/build/appimage
+          test "$(find . -maxdepth 1 -name '*.AppImage' -type f | grep -c .)" -eq 1 || { echo "Expected one AppImage"; exit 1; }
+          test -x Septena-x86_64.AppImage || { echo "AppImage is not executable"; exit 1; }
+          # --appimage-extract needs no FUSE.
+          ./Septena-x86_64.AppImage --appimage-extract > /dev/null
+          root="squashfs-root"
+          test -x "$root/AppRun" || { echo "AppRun missing"; exit 1; }
+          test -x "$root/usr/Septena/bin/Septena" || { echo "Launcher missing from AppImage"; exit 1; }
+          test -d "$root/usr/Septena/lib/runtime" || { echo "Bundled Java runtime missing from AppImage"; exit 1; }
+          find "$root/usr/Septena/lib/app" -maxdepth 1 -name '*septena-core-jvm-natives*.jar' -type f | grep -q . || { echo "Core natives JAR missing from AppImage"; exit 1; }
+          grep -qx 'StartupWMClass=Septena' "$root/Septena.desktop" || { echo "StartupWMClass missing"; cat "$root/Septena.desktop"; exit 1; }
+          grep -qx 'Categories=Office;' "$root/Septena.desktop" || { echo "Categories missing"; cat "$root/Septena.desktop"; exit 1; }
+          grep -qx 'Icon=septena' "$root/Septena.desktop" || { echo "Icon missing"; exit 1; }
+          test -f "$root/septena.png" || { echo "Icon file missing"; exit 1; }
+          rm -rf "$root"
+
       - name: Record the source and core version and pack the image and packages
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -156,8 +183,9 @@ jobs:
           printf '%s\n' "$core" > "$image/core-version.txt"
           {
             echo "Septena live tester build, Linux x64. Commit $commit, shared core $core."
-            echo "Packages: septena_*.deb (Debian, Ubuntu), septena-*.rpm (Fedora), septena-linux-x64.tar.gz (portable)."
+            echo "Packages: septena_*.deb (Debian, Ubuntu), septena-*.rpm (Fedora), septena-linux-x64.tar.gz (portable), Septena-x86_64.AppImage (any distro)."
             echo "Install: sudo apt install ./septena_*.deb   or   sudo dnf install ./septena-*.rpm"
+            echo "AppImage: chmod +x Septena-x86_64.AppImage, then run it. Needs FUSE 2, or run it with --appimage-extract-and-run."
             echo "Portable: tar -xzf septena-linux-x64.tar.gz, then run Septena/bin/Septena. It signs in to api.septena.app."
             echo "Portable runs need secret-tool (libsecret-tools or libsecret) and xdg-open (xdg-utils) on the PATH."
             echo "To try the offline test server instead, run: Septena/bin/Septena --fixture"
@@ -166,7 +194,7 @@ jobs:
           # A tar keeps the launcher's execute bit, which a zipped artifact loses.
           mkdir -p desktop/build/tester
           tar -C "$(dirname "$image")" -czf desktop/build/tester/septena-linux-x64.tar.gz Septena
-          cp desktop/build/linux-packages/*.deb desktop/build/linux-packages/*.rpm desktop/build/tester/
+          cp desktop/build/linux-packages/*.deb desktop/build/linux-packages/*.rpm desktop/build/appimage/*.AppImage desktop/build/tester/
           cp "$image/README.txt" "$image/source-commit.txt" "$image/core-version.txt" desktop/build/tester/
 
       - uses: actions/upload-artifact@v4

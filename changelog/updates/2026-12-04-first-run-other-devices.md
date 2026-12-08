@@ -3,6 +3,7 @@ id: 2026-12-04-first-run-other-devices
 date: 2026-12-04
 kind: new
 platforms: [web]
+version: 0.9.1
 feature: onboarding.first-run
 ---
 

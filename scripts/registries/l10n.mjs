@@ -32,14 +32,14 @@ const FIELDS = {
     "title", "primaryTitle", "detail", "message", "confirmTitle", "cancelTitle", "dismissTitle", "format",
     "emptyTitleFormat", "singularFormat", "body", "footnote", "returningTitle", "returningBody",
     "label", "countLabel", "workingLabel", "valueLabel", "instructions", "setup", "first", "placeholder", "commandPlaceholder", "untitledName", "selfLabel",
-    "askKicker", "reviewKicker", "reviewFallback", "acceptedLabel", "recommendedLabel", "submitTitle", "answeredToast", "editTaskTitle", "menuTitle", "sortedBy", "letGoTitle",
+    "askKicker", "reviewKicker", "reviewFallback", "acceptedLabel", "recommendedLabel", "submitTitle", "answeredToast", "editTaskTitle", "turnFromOnDevice", "turnFromClaude", "turnFromCloud", "menuTitle", "sortedBy", "letGoTitle",
     "historyStarred", "historyUnstarred", "firstSaveCue", "todayCue",
   ]),
   importSources: new Set(["detail"]),
   signIn: new Set([
     "title", "heading", "subheading", "terms", "termsLabel", "privacyLabel", "loading", "signingIn", "emailLabel", "emailPlaceholder", "sendCode",
     "codeSent", "codeLabel", "signIn", "resend", "differentEmail", "invalidEmail", "wrongCode", "tooManyTries",
-    "codeExpired", "rateLimited", "network", "detail", "button", "manualDetail",
+    "codeExpired", "rateLimited", "network", "adminConsent", "signInFailed", "detail", "button", "manualDetail",
     "footer", "remove", "cancel", "addProvider", "addEmail", "addAppleDetail", "alreadyLinked",
     "lastMethod", "added", "removed", "loadFailed", "addFailed", "removeFailed",
     "headline", "kicker", "task", "speaker", "you", "question", "options", "reply", "again", "getApps",
@@ -100,7 +100,11 @@ function collectFile(fileId, json) {
       // The weekly fade sweep sheet (#1224): every string but its ids. Web and
       // Android read these fields by name, so they need their translations.
       const fadeSweepCopy = p === "surfaces.fadeSweep" && typeof v === "string" && !["id", "featureId"].includes(k);
-      if ((fields.has(k) || checklistCopy || reflectionCopy || rhythmCopy || fadeSweepCopy)&& !SKIP_PATHS.some((re) => re.test(here))) {
+      const lettersCopy = p.startsWith("surfaces.firstRun.steps.") && p.endsWith(".letters") && typeof v === "string";
+      // The Discuss connect-first line: Android and web read it by name, Apple
+      // reads the generated `conversationConnectFirst`.
+      const connectFirstCopy = p === "surfaces.taskDetail.controls" && (k === "conversationConnectFirst" || k === "conversationCheckFailed") && typeof v === "string";
+      if ((fields.has(k) || connectFirstCopy || checklistCopy || reflectionCopy || rhythmCopy || fadeSweepCopy || lettersCopy)&& !SKIP_PATHS.some((re) => re.test(here))) {
         const key = node.l10nKeys?.[k];
         if (typeof v === "string") {
           out.push({ key: key ?? v, english: v, path: here });

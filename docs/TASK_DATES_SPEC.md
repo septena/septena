@@ -99,7 +99,7 @@ agent cue (`acknowledge`).
 | A7 | **Set deadline D** | Deadline picker, MCP `deadline`, import | unchanged | D | see rule below | unchanged | unchanged |
 | A8 | **Clear deadline** | Deadline ▸ Clear, MCP `deadline:null` | unchanged | nil | see rule below | unchanged | unchanged |
 | A9 | **Set a time slot** | time picker, composer, MCP `start_time` | unchanged | unchanged | set if the task has no When date and is not pinned | set (I7 on clear) | unchanged |
-| A10 | **Complete / cancel** | checkbox, ⌘K, widget, notification, watch, MCP | unchanged | unchanged | unchanged | unchanged | unchanged. A repeat spawns its next row (below). |
+| A10 | **Complete / cancel** | checkbox, ⌘↩, widget, notification, watch, MCP | unchanged | unchanged | unchanged | unchanged | unchanged. A repeat spawns its next row (below). |
 | A11 | **File from the triage band** | move to area / project / list while the row is in the triage band | unchanged | unchanged | set | unchanged | unchanged |
 | A12 | **Create** | composer, quick entry, share sheet, Magic Plus, MCP `tasks_create`, REST `POST`, import | as given, then normalised by I1–I8 | as given | as given, stamped (I2) | as given | as given |
 
@@ -191,7 +191,7 @@ can move.
 | W8 | `todaySetOn` re-stamped on every pin (backend, Android); stamped once (Apple). | `writes.ts`, `TaskMutator.kt` |
 | W9 | Deadline change auto-pins on Apple only. | `TasksBackend.setDeadline` |
 | W10 | Drop on Today: iOS sidebar does not acknowledge; Mac does. | `SidebarView`, `SeptenaKitSidebar` |
-| W11 | JSON restore writes fields raw, without normalisation. | `SeptaskDataTransfer` |
+| W11 | JSON restore writes fields raw, without normalisation. | `SeptenaDataTransfer` |
 | W12 | Android completes a repeating task without spawning the next row. | `TaskMutator.kt` |
 | W13 | Reschedule clears reminder snooze and dismissed on backend and Apple, not on Android. | `TaskMutator.kt` |
 | W14 | Recurrence spawn uses `DayClock.appToday`; reads use `SeptenaDate.today`. | `TasksBackend` |
@@ -205,7 +205,7 @@ can move.
 | R-c | `isOverdue` has no faded / deleted check; `overdueCount` has one. | `Models.swift`, `Persistence.swift` |
 | R-d | Upcoming includes rows that are also on Today. | `Persistence.swift`, `views.rs`, `taskShared.ts` |
 | R-e | Rolled in (`scheduled < T`) and arrived today (`scheduled == T` or `deadline == T`) are two different definitions of one idea. | `TaskNotices.swift`, `Models.swift` |
-| R-f | Raw pin read as "on Today" in the Mac composer, filing suggestions and QuickFind. | `SeptaskKitComposer`, `TaskFilingSuggestions`, `QuickFindView` |
+| R-f | Raw pin read as "on Today" in the Mac composer, filing suggestions and QuickFind. | `SeptenaKitComposer`, `TaskFilingSuggestions`, `QuickFindView` |
 | R-g | Widget Upcoming subtitle shows a past When date. | `TasksWidgetBuilder.swift` |
 | R-h | String compares in TypeScript and `fade.rs`; an invalid day passes TS and fails Rust. | `taskShared.ts`, `recurrence.ts`, `reminders.ts`, `fade.rs` |
 | R-i | Five copies of "on Today", none on Apple or the backend calls the core. | — |

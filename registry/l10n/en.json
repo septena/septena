@@ -152,6 +152,12 @@
       "plans.noAccount.upsells.local_device.detail"
     ]
   },
+  "A project with its notes above the tasks. Your agent reads the notes before it starts on a task.": {
+    "text": "A project with its notes above the tasks. Your agent reads the notes before it starts on a task.",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourNotes.label"
+    ]
+  },
   "A quiet week on your list.": {
     "text": "A quiet week on your list.",
     "paths": [
@@ -164,8 +170,8 @@
       "widgets.kinds.todayProgress.description"
     ]
   },
-  "A short checklist of parts to try. Open it from the card at the top of Today, or any time from Settings ▸ Beta.": {
-    "text": "A short checklist of parts to try. Open it from the card at the top of Today, or any time from Settings ▸ Beta.",
+  "A short checklist of parts to try, on a card at the top of Today.": {
+    "text": "A short checklist of parts to try, on a card at the top of Today.",
     "paths": [
       "surfaces.firstRun.steps.beta.points.0.detail"
     ]
@@ -174,6 +180,18 @@
     "text": "A small button on every screen that opens beta feedback.",
     "paths": [
       "settings.pages.beta.sections.feedback.items.1.detail"
+    ]
+  },
+  "A task you leave alone for two weeks gets lighter, then moves to Faded. On Sunday you keep it or let it go.": {
+    "text": "A task you leave alone for two weeks gets lighter, then moves to Faded. On Sunday you keep it or let it go.",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourFade.body"
+    ]
+  },
+  "A task your agent works on. It asks a question with two answers, you pick one, and its finished work waits for you to accept it or send it back.": {
+    "text": "A task your agent works on. It asks a question with two answers, you pick one, and its finished work waits for you to accept it or send it back.",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourAgent.label"
     ]
   },
   "A year of memory": {
@@ -372,12 +390,6 @@
     "text": "Add a task in one tap.",
     "paths": [
       "widgets.kinds.quickAdd.description"
-    ]
-  },
-  "Add a task with +": {
-    "text": "Add a task with +",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.1.title"
     ]
   },
   "Add and Do": {
@@ -977,12 +989,6 @@
       "surfaces.notices.items.getStarted.steps.importTasks.title"
     ]
   },
-  "Bring in your tasks from another app": {
-    "text": "Bring in your tasks from another app",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.3.title"
-    ]
-  },
   "Bring your team into your projects. Joining is free for them.": {
     "text": "Bring your team into your projects. Joining is free for them.",
     "paths": [
@@ -1158,6 +1164,18 @@
     "text": "Check off tasks from any list.",
     "paths": [
       "widgets.kinds.tasks.description"
+    ]
+  },
+  "Check that email address and try again.": {
+    "text": "Check that email address and try again.",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.badEmail"
+    ]
+  },
+  "Check your inbox and press Confirm. The first note arrives right after.": {
+    "text": "Check your inbox and press Confirm. The first note arrives right after.",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.sent"
     ]
   },
   "Checked": {
@@ -1360,10 +1378,10 @@
       "surfaces.webMessages.magicPlusHint.label"
     ]
   },
-  "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer.": {
-    "text": "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer.",
+  "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer, and it shows under the question.": {
+    "text": "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer, and it shows under the question.",
     "paths": [
-      "surfaces.firstRun.starterProject.tasks.0.detail"
+      "surfaces.firstRun.starterProject.tasks.2.detail"
     ]
   },
   "Close": {
@@ -1465,6 +1483,12 @@
       "settings.copy.ai_explainer.confirmTitle.label"
     ]
   },
+  "Connect Claude in Settings first, then tap Discuss.": {
+    "text": "Connect Claude in Settings first, then tap Discuss.",
+    "paths": [
+      "surfaces.taskDetail.controls.conversationConnectFirst"
+    ]
+  },
   "Connect Claude or another agent to your list. It asks before it acts, and you can stop it at any time. Share projects with the people you work with.": {
     "text": "Connect Claude or another agent to your list. It asks before it acts, and you can stop it at any time. Share projects with the people you work with.",
     "paths": [
@@ -1535,7 +1559,10 @@
     "text": "Continue",
     "paths": [
       "settings.copy.sign_in_approval.continue.label",
-      "surfaces.firstRun.steps.beta.primary.title"
+      "surfaces.firstRun.steps.beta.primary.title",
+      "surfaces.firstRun.steps.connectAgent.afterDone.title",
+      "surfaces.firstRun.steps.otherDevices.afterDone.title",
+      "surfaces.firstRun.tour.chrome.tourContinue.label"
     ]
   },
   "Continue with Apple": {
@@ -1710,6 +1737,12 @@
       "surfaces.weeklyReflection.clearFailed"
     ]
   },
+  "Could not reach your account. Check your connection and try again.": {
+    "text": "Could not reach your account. Check your connection and try again.",
+    "paths": [
+      "surfaces.taskDetail.controls.conversationCheckFailed"
+    ]
+  },
   "Could not remove sign-in method.": {
     "text": "Could not remove sign-in method.",
     "paths": [
@@ -1744,6 +1777,12 @@
     "text": "Couldn’t delete your account. Nothing was deleted.",
     "paths": [
       "settings.copy.delete_account.failed.label"
+    ]
+  },
+  "Couldn’t send right now. You can join anytime at septena.app/letters.": {
+    "text": "Couldn’t send right now. You can join anytime at septena.app/letters.",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.failed"
     ]
   },
   "Create": {
@@ -1833,6 +1872,12 @@
     "text": "Day",
     "paths": [
       "surfaces.taskDetail.repeatUnits.0.title"
+    ]
+  },
+  "Days 0, 7, 14, and 21. Reply goes straight to Michell.": {
+    "text": "Days 0, 7, 14, and 21. Reply goes straight to Michell.",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.toggleDetail"
     ]
   },
   "Deadline": {
@@ -2242,12 +2287,6 @@
       "settings.copy.reminders_sync.footer.label"
     ]
   },
-  "Early builds on TestFlight": {
-    "text": "Early builds on TestFlight",
-    "paths": [
-      "plans.outcomes.everywhere.rows.beta.label"
-    ]
-  },
   "Edit Avatar": {
     "text": "Edit Avatar",
     "paths": [
@@ -2284,6 +2323,12 @@
     "text": "Email me a code",
     "paths": [
       "signIn.existingAccount.button"
+    ]
+  },
+  "Email me the four weekly notes": {
+    "text": "Email me the four weekly notes",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.toggle"
     ]
   },
   "Email thread": {
@@ -2622,6 +2667,12 @@
       "surfaces.logbookRhythm.foundations.title"
     ]
   },
+  "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops.": {
+    "text": "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops.",
+    "paths": [
+      "surfaces.firstRun.steps.letters.body"
+    ]
+  },
   "Free": {
     "text": "Free",
     "paths": [
@@ -2654,6 +2705,24 @@
       "surfaces.taskDetail.calendarWeekdays.5.title"
     ]
   },
+  "From Private Cloud Compute": {
+    "text": "From Private Cloud Compute",
+    "paths": [
+      "surfaces.taskPage.blocks.taskPage.conversation.turnFromCloud"
+    ]
+  },
+  "From the on-device model": {
+    "text": "From the on-device model",
+    "paths": [
+      "surfaces.taskPage.blocks.taskPage.conversation.turnFromOnDevice"
+    ]
+  },
+  "From your Claude": {
+    "text": "From your Claude",
+    "paths": [
+      "surfaces.taskPage.blocks.taskPage.conversation.turnFromClaude"
+    ]
+  },
   "Frozen": {
     "text": "Frozen",
     "paths": [
@@ -2681,8 +2750,8 @@
       "actions.shortcutsSheet.general.title"
     ]
   },
-  "Get 7-Year Pass": {
-    "text": "Get 7-Year Pass",
+  "Get Plus Once": {
+    "text": "Get Plus Once",
     "paths": [
       "plans.pass.action"
     ]
@@ -2709,6 +2778,12 @@
     "text": "Get a sign-in code",
     "paths": [
       "surfaces.deviceSignIn.copy.start.label"
+    ]
+  },
+  "Get help": {
+    "text": "Get help",
+    "paths": [
+      "surfaces.support.copy.getHelp.label"
     ]
   },
   "Get started with Septena": {
@@ -2926,12 +3001,6 @@
     "text": "If this agent takes the place of one you connected before, pick it. That agent stops working.",
     "paths": [
       "surfaces.prompts.items.agentReplaces.message"
-    ]
-  },
-  "If you prefer not to keep a subscription, one payment covers seven years of Septena Plus across your devices, for the price of three annual years. When the seven years end, your tasks stay on your devices, and you can extend, move to a free account, or export everything. Support for running the open-source sync server on your own Cloudflare account is on the roadmap.": {
-    "text": "If you prefer not to keep a subscription, one payment covers seven years of Septena Plus across your devices, for the price of three annual years. When the seven years end, your tasks stay on your devices, and you can extend, move to a free account, or export everything. Support for running the open-source sync server on your own Cloudflare account is on the roadmap.",
-    "paths": [
-      "plans.pass.detail"
     ]
   },
   "If you subscribe during the trial, billing starts on the day you subscribe.": {
@@ -3297,6 +3366,12 @@
       "surfaces.sharing.copy.leave.label"
     ]
   },
+  "Leave it alone. In two weeks it turns lighter and moves to Faded in Review, and on Sunday Septena asks if you want to keep it. Don’t want to wait? Check it off now.": {
+    "text": "Leave it alone. In two weeks it turns lighter and moves to Faded in Review, and on Sunday Septena asks if you want to keep it. Don’t want to wait? Check it off now.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.1.detail"
+    ]
+  },
   "Length": {
     "text": "Length",
     "paths": [
@@ -3319,6 +3394,12 @@
     "text": "Let the rest go",
     "paths": [
       "surfaces.fadeSweep.letRestGoTitle"
+    ]
+  },
+  "Let this task fade": {
+    "text": "Let this task fade",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.1.title"
     ]
   },
   "Let your agent work from your list": {
@@ -3573,6 +3654,12 @@
       "actions.contextMenus.task.editorMore.more.title"
     ]
   },
+  "More on septena.app/anatomy": {
+    "text": "More on septena.app/anatomy",
+    "paths": [
+      "surfaces.firstRun.tour.link.title"
+    ]
+  },
   "Most answers are in Help.": {
     "text": "Most answers are in Help.",
     "paths": [
@@ -3584,7 +3671,9 @@
     "paths": [
       "actions.actions.task.move.shortTitle",
       "actions.actions.project.move.shortTitle",
-      "actions.contextMenus.task.row.move.title"
+      "actions.contextMenus.task.row.move.title",
+      "actions.contextMenus.sidebar.area.move.title",
+      "actions.contextMenus.sidebar.project.move.title"
     ]
   },
   "Move Down": {
@@ -3642,6 +3731,12 @@
     "text": "Move selection",
     "paths": [
       "surfaces.webMessages.moveSelection.label"
+    ]
+  },
+  "Move this task out of the Inbox": {
+    "text": "Move this task out of the Inbox",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.0.title"
     ]
   },
   "Move to Suggested List": {
@@ -3863,6 +3958,12 @@
       "surfaces.webMessages.newTaskInHint.label"
     ]
   },
+  "New tasks land at the top of Today, whether you add them or your agent does. Give one a project or a day and it leaves the Inbox.": {
+    "text": "New tasks land at the top of Today, whether you add them or your agent does. Give one a project or a day and it leaves the Inbox.",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourInbox.body"
+    ]
+  },
   "New tasks wait at the top of Today until you file them.": {
     "text": "New tasks wait at the top of Today until you file them.",
     "paths": [
@@ -3879,6 +3980,12 @@
     "text": "New to Septena? Create an account",
     "paths": [
       "surfaces.firstRun.steps.account.links.0.title"
+    ]
+  },
+  "Next": {
+    "text": "Next",
+    "paths": [
+      "surfaces.firstRun.tour.chrome.tourNext.label"
     ]
   },
   "Next in line for an agent.": {
@@ -4055,7 +4162,7 @@
   "Not now": {
     "text": "Not now",
     "paths": [
-      "surfaces.firstRun.starterProject.tasks.0.discuss.options.1.label",
+      "surfaces.firstRun.starterProject.tasks.2.discuss.options.1.label",
       "surfaces.fadeSweep.dismissTitle"
     ]
   },
@@ -4150,6 +4257,12 @@
     "text": "Offline",
     "paths": [
       "settings.copy.syncStatus.offline.label"
+    ]
+  },
+  "Old tasks fade": {
+    "text": "Old tasks fade",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourFade.title"
     ]
   },
   "Older work is hidden": {
@@ -4249,6 +4362,12 @@
       "surfaces.prompts.items.changeNotSaved.message"
     ]
   },
+  "One task for each part the welcome showed you. It’s your project: check tasks off as you go, or delete it when you’re done.": {
+    "text": "One task for each part the welcome showed you. It’s your project: check tasks off as you go, or delete it when you’re done.",
+    "paths": [
+      "surfaces.firstRun.starterProject.body"
+    ]
+  },
   "Online": {
     "text": "Online",
     "paths": [
@@ -4288,10 +4407,22 @@
       "surfaces.support.copy.helpLink.label"
     ]
   },
+  "Open Septena on a second device": {
+    "text": "Open Septena on a second device",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.5.title"
+    ]
+  },
   "Open Septena to sign in": {
     "text": "Open Septena to sign in",
     "paths": [
       "widgets.copy.signedOut"
+    ]
+  },
+  "Open Settings ▸ Agents and connect the agent you already use. When it worked, its name shows there. No agent yet? Check this off. Septena works without one.": {
+    "text": "Open Settings ▸ Agents and connect the agent you already use. When it worked, its name shows there. No agent yet? Check this off. Septena works without one.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.4.detail"
     ]
   },
   "Open Shortcuts": {
@@ -4309,8 +4440,8 @@
   "Open Today": {
     "text": "Open Today",
     "paths": [
-      "surfaces.firstRun.steps.connectAgent.afterDone.title",
-      "surfaces.firstRun.steps.otherDevices.afterDone.title",
+      "surfaces.firstRun.steps.letters.primary.title",
+      "surfaces.firstRun.steps.letters.afterDone.title",
       "surfaces.firstRun.steps.done.primary.title"
     ]
   },
@@ -4318,6 +4449,12 @@
     "text": "Open Todoist integrations",
     "paths": [
       "settings.copy.import_sources.todoistTokenLink.label"
+    ]
+  },
+  "Open Welcome to Septena and choose Notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here.": {
+    "text": "Open Welcome to Septena and choose Notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.3.detail"
     ]
   },
   "Open a task or choose Keep to bring it back, or review the list and let the rest go.": {
@@ -4344,10 +4481,10 @@
       "settings.copy.calendar_detail.openInCalendar.label"
     ]
   },
-  "Open septena.app/get on another device and sign in. Your list stays in sync, and a free account covers two devices.": {
-    "text": "Open septena.app/get on another device and sign in. Your list stays in sync, and a free account covers two devices.",
+  "Open septena.app/get on your phone or computer and sign in with this account. These tasks show up there too. No second device? Open it in another browser.": {
+    "text": "Open septena.app/get on your phone or computer and sign in with this account. These tasks show up there too. No second device? Open it in another browser.",
     "paths": [
-      "surfaces.firstRun.starterProject.tasks.2.detail"
+      "surfaces.firstRun.starterProject.tasks.5.detail"
     ]
   },
   "Open source": {
@@ -4371,7 +4508,7 @@
   "Open this task and answer its question": {
     "text": "Open this task and answer its question",
     "paths": [
-      "surfaces.firstRun.starterProject.tasks.0.title"
+      "surfaces.firstRun.starterProject.tasks.2.title"
     ]
   },
   "Open {name}": {
@@ -4487,10 +4624,16 @@
       "settings.copy.reminders_sync.paused.label"
     ]
   },
-  "Pay once for seven years of Plus": {
-    "text": "Pay once for seven years of Plus",
+  "Pay once for Plus": {
+    "text": "Pay once for Plus",
     "paths": [
       "plans.pass.title"
+    ]
+  },
+  "Pay once, no subscription.": {
+    "text": "Pay once, no subscription.",
+    "paths": [
+      "plans.pass.rateDetail"
     ]
   },
   "People you share with": {
@@ -4603,6 +4746,12 @@
       "surfaces.prompts.items.scanSignInCode.message"
     ]
   },
+  "Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. It includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks stay yours.": {
+    "text": "Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. It includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks stay yours.",
+    "paths": [
+      "plans.pass.detail"
+    ]
+  },
   "Prefer your connected Claude for reasoning (your account, your data). {app} still never runs AI on your tasks.": {
     "text": "Prefer your connected Claude for reasoning (your account, your data). {app} still never runs AI on your tasks.",
     "placeholders": [
@@ -4687,8 +4836,8 @@
       "plans.paywall.upgradeNote"
     ]
   },
-  "Pro starts right away. Upgrading to Pro does not refund a 7-Year Pass. If you cancel Pro later, you return to the time remaining on your pass.": {
-    "text": "Pro starts right away. Upgrading to Pro does not refund a 7-Year Pass. If you cancel Pro later, you return to the time remaining on your pass.",
+  "Pro starts right away. Upgrading to Pro does not refund a one-time Plus purchase. If you cancel Pro later, you return to Plus.": {
+    "text": "Pro starts right away. Upgrading to Pro does not refund a one-time Plus purchase. If you cancel Pro later, you return to Plus.",
     "paths": [
       "plans.paywall.upgradeFromPassNote"
     ]
@@ -4755,6 +4904,12 @@
     "paths": [
       "settings.copy.device_storage.projects.label",
       "surfaces.prompts.placesScreen.labels.areaProjectsHeading.label"
+    ]
+  },
+  "Projects keep their notes": {
+    "text": "Projects keep their notes",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourNotes.title"
     ]
   },
   "Pulls relevant context from your own data.": {
@@ -5425,6 +5580,12 @@
       "signIn.email.sendCode"
     ]
   },
+  "Send first note": {
+    "text": "Send first note",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.submit"
+    ]
+  },
   "Send {agent} this first message. It sets up your areas, projects and tasks with you.": {
     "text": "Send {agent} this first message. It sets up your areas, projects and tasks with you.",
     "placeholders": [
@@ -5437,6 +5598,7 @@
   "Sending…": {
     "text": "Sending…",
     "paths": [
+      "surfaces.firstRun.steps.letters.letters.sending",
       "surfaces.support.copy.sending.label"
     ]
   },
@@ -5584,18 +5746,6 @@
     "text": "Settings",
     "paths": [
       "surfaces.webMessages.settings.label"
-    ]
-  },
-  "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": {
-    "text": "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.4.detail"
-    ]
-  },
-  "Settings ▸ Privacy & Data ▸ Import moves your tasks in.": {
-    "text": "Settings ▸ Privacy & Data ▸ Import moves your tasks in.",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.3.detail"
     ]
   },
   "Settings…": {
@@ -5776,7 +5926,7 @@
   "Show me": {
     "text": "Show me",
     "paths": [
-      "surfaces.firstRun.starterProject.tasks.0.discuss.options.0.label"
+      "surfaces.firstRun.starterProject.tasks.2.discuss.options.0.label"
     ]
   },
   "Show more": {
@@ -5949,6 +6099,12 @@
       "settings.copy.access_devices.signOutTitle.label"
     ]
   },
+  "Sign-in didn't finish. Try again, or sign in another way.": {
+    "text": "Sign-in didn't finish. Try again, or sign in another way.",
+    "paths": [
+      "signIn.errors.signInFailed"
+    ]
+  },
   "Sign-in method added.": {
     "text": "Sign-in method added.",
     "paths": [
@@ -5983,6 +6139,7 @@
   "Skip": {
     "text": "Skip",
     "paths": [
+      "surfaces.firstRun.tour.chrome.tourSkip.label",
       "surfaces.doing.stopNote.dismissTitle"
     ]
   },
@@ -6105,6 +6262,16 @@
     "text": "Starter prompt",
     "paths": [
       "settings.copy.claude_connector.firstPrompt.label"
+    ]
+  },
+  "Step {n} of {total}": {
+    "text": "Step {n} of {total}",
+    "placeholders": [
+      "n",
+      "total"
+    ],
+    "paths": [
+      "surfaces.firstRun.tour.chrome.tourProgress.label"
     ]
   },
   "Still on It": {
@@ -6480,6 +6647,12 @@
       "signIn.manage.alreadyLinked"
     ]
   },
+  "The Inbox is on Today": {
+    "text": "The Inbox is on Today",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourInbox.title"
+    ]
+  },
   "The Septena beta project in your list has one task for each part to try.": {
     "text": "The Septena beta project in your list has one task for each part to try.",
     "paths": [
@@ -6502,6 +6675,12 @@
     "text": "The brief that teaches a model how to use your tasks through the connection (tools, conventions, and examples).",
     "paths": [
       "settings.pages.agents.sections.skills.items.0.detail"
+    ]
+  },
+  "The checklist sits on a card at the top of Today.": {
+    "text": "The checklist sits on a card at the top of Today.",
+    "paths": [
+      "settings.pages.beta.sections.checklist.items.0.detail"
     ]
   },
   "The code expired.": {
@@ -6552,12 +6731,6 @@
       "surfaces.sharing.copy.stopDetail.label"
     ]
   },
-  "The parts of the app the beta asks you to try. Tick each one when you have tried it.": {
-    "text": "The parts of the app the beta asks you to try. Tick each one when you have tried it.",
-    "paths": [
-      "settings.pages.beta.sections.checklist.items.0.detail"
-    ]
-  },
   "The photo did not upload. Try again.": {
     "text": "The photo did not upload. Try again.",
     "paths": [
@@ -6606,6 +6779,12 @@
       "surfaces.prompts.placesScreen.errors.placeErrorNotASection.message"
     ]
   },
+  "The shape of Septena": {
+    "text": "The shape of Septena",
+    "paths": [
+      "surfaces.firstRun.steps.tour.title"
+    ]
+  },
   "The task app stays free": {
     "text": "The task app stays free",
     "paths": [
@@ -6636,12 +6815,6 @@
     "text": "The work goes on elsewhere, in an issue or smaller tasks.",
     "paths": [
       "destinations.destinations.review.groups.tracked.detail"
-    ]
-  },
-  "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.": {
-    "text": "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.",
-    "paths": [
-      "surfaces.firstRun.starterProject.body"
     ]
   },
   "Things to try": {
@@ -6756,6 +6929,12 @@
       "surfaces.taskReferences.add.limitReached.format"
     ]
   },
+  "This task is in the Inbox at the top of Today. Open it and choose Welcome to Septena as its project. It leaves the Inbox and shows up in the project.": {
+    "text": "This task is in the Inbox at the top of Today. Open it and choose Welcome to Septena as its project. It leaves the Inbox and shows up in the project.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.0.detail"
+    ]
+  },
   "This week": {
     "text": "This week",
     "paths": [
@@ -6773,6 +6952,12 @@
     "text": "Three",
     "paths": [
       "settings.keys.tasksTitleLines.options.2.title"
+    ]
+  },
+  "Three tasks. The middle one, untouched for weeks, turns lighter and moves under Faded.": {
+    "text": "Three tasks. The middle one, untouched for weeks, turns lighter and moves under Faded.",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourFade.label"
     ]
   },
   "Thursday": {
@@ -6851,6 +7036,12 @@
       "destinations.destinations.today.emptyState.detail"
     ]
   },
+  "Today with the Inbox at the top. A new task drops into the Inbox next to one your agent suggested. Below them are the tasks picked for today.": {
+    "text": "Today with the Inbox at the top. A new task drops into the Inbox next to one your agent suggested. Below them are the tasks picked for today.",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourInbox.label"
+    ]
+  },
   "Toggle Checklist Item": {
     "text": "Toggle Checklist Item",
     "paths": [
@@ -6923,12 +7114,6 @@
       "plans.paywall.startTrial"
     ]
   },
-  "Try Septena on a second device": {
-    "text": "Try Septena on a second device",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.2.title"
-    ]
-  },
   "Try again": {
     "text": "Try again",
     "paths": [
@@ -6964,12 +7149,6 @@
     "text": "Type above to add your first task.",
     "paths": [
       "destinations.genericEmptyState.detail"
-    ]
-  },
-  "Type it and press Return. New tasks wait in the Inbox on Today until you file them.": {
-    "text": "Type it and press Return. New tasks wait in the Inbox on Today until you file them.",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.1.detail"
     ]
   },
   "Type your answer": {
@@ -7171,7 +7350,7 @@
   "Want to see how Septena asks before it acts?": {
     "text": "Want to see how Septena asks before it acts?",
     "paths": [
-      "surfaces.firstRun.starterProject.tasks.0.discuss.body"
+      "surfaces.firstRun.starterProject.tasks.2.discuss.body"
     ]
   },
   "Washi Paper": {
@@ -7310,6 +7489,12 @@
       "plans.fullApp.points.dates.title"
     ]
   },
+  "When it needs a decision, it asks you in the task. When it finishes, you decide whether it’s done.": {
+    "text": "When it needs a decision, it asks you in the task. When it finishes, you decide whether it’s done.",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourAgent.body"
+    ]
+  },
   "When off, imported reminders stay in Reminders and Septena skips them next time.": {
     "text": "When off, imported reminders stay in Reminders and Septena skips them next time.",
     "paths": [
@@ -7437,6 +7622,18 @@
     "text": "Write context, decisions, or goals for this list…",
     "paths": [
       "surfaces.webMessages.notesPlaceholder.label"
+    ]
+  },
+  "Write one line in this project’s notes": {
+    "text": "Write one line in this project’s notes",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.3.title"
+    ]
+  },
+  "Write what a project is for and who’s involved. Your agent reads these notes before it starts work there.": {
+    "text": "Write what a project is for and who’s involved. Your agent reads these notes before it starts work there.",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourNotes.body"
     ]
   },
   "Year": {
@@ -7622,6 +7819,12 @@
       "surfaces.firstRun.steps.connectAgent.body"
     ]
   },
+  "Your agent works in the task": {
+    "text": "Your agent works in the task",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourAgent.title"
+    ]
+  },
   "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks.": {
     "text": "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks.",
     "paths": [
@@ -7662,6 +7865,12 @@
     "text": "Your data",
     "paths": [
       "settings.pages.privacy.sections.data_locality.header"
+    ]
+  },
+  "Your first three weeks, by email": {
+    "text": "Your first three weeks, by email",
+    "paths": [
+      "surfaces.firstRun.steps.letters.title"
     ]
   },
   "Your free account syncs two devices. Plus syncs all of your devices.": {
@@ -7711,6 +7920,12 @@
     "text": "Your name stays on this device, and syncs when you sign in.",
     "paths": [
       "settings.pages.account.sections.profile.footer"
+    ]
+  },
+  "Your organization has to approve Septena first. Ask your admin, or sign in another way.": {
+    "text": "Your organization has to approve Septena first. Ask your admin, or sign in another way.",
+    "paths": [
+      "signIn.errors.adminConsent"
     ]
   },
   "Your other devices": {
@@ -7788,6 +8003,12 @@
       "surfaces.reviewRow.age.questions.format"
     ]
   },
+  "auth.email": {
+    "text": "auth.email",
+    "paths": [
+      "surfaces.firstRun.steps.letters.icon"
+    ]
+  },
   "handed over {ago}": {
     "text": "handed over {ago}",
     "placeholders": [
@@ -7801,6 +8022,19 @@
     "text": "iPhone or iPad",
     "paths": [
       "settings.copy.access_devices.deviceApplePhone.label"
+    ]
+  },
+  "letters": {
+    "text": "letters",
+    "paths": [
+      "surfaces.firstRun.steps.letters.id",
+      "surfaces.firstRun.steps.letters.kind"
+    ]
+  },
+  "signedIn": {
+    "text": "signedIn",
+    "paths": [
+      "surfaces.firstRun.steps.letters.requires"
     ]
   },
   "started waiting {ago}": {
@@ -7830,6 +8064,12 @@
       "surfaces.reviewRow.age.working.format",
       "surfaces.reviewRow.age.queued.format",
       "surfaces.reviewRow.age.stopped.format"
+    ]
+  },
+  "you@email.com": {
+    "text": "you@email.com",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.placeholder"
     ]
   },
   "you@example.com": {
@@ -8186,12 +8426,6 @@
       "plans.cards.free.priceLabel"
     ]
   },
-  "€105 once": {
-    "text": "€105 once",
-    "paths": [
-      "plans.pass.label"
-    ]
-  },
   "€14 a month": {
     "text": "€14 a month",
     "paths": [
@@ -8211,12 +8445,6 @@
       "plans.levels.pro.detail"
     ]
   },
-  "€15 a year for 7 years. Pay for 3 years, get 7.": {
-    "text": "€15 a year for 7 years. Pay for 3 years, get 7.",
-    "paths": [
-      "plans.pass.rateDetail"
-    ]
-  },
   "€35 a year": {
     "text": "€35 a year",
     "paths": [
@@ -8233,6 +8461,12 @@
     "text": "€7 a month",
     "paths": [
       "plans.prices.monthly.label"
+    ]
+  },
+  "€99 once": {
+    "text": "€99 once",
+    "paths": [
+      "plans.pass.label"
     ]
   }
 }

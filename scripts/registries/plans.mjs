@@ -79,14 +79,14 @@ export function validatePlans(plans, icons, caps, importSources) {
   }
   assert(Array.isArray(plans.proPrices) && plans.proPrices.length > 0, "plans.json: proPrices missing (ADR 0059)");
 
-  // ADR 0061: 7-Year Plus Pass (one-time / Apple Non-Renewing Subscription, Plus only).
+  // ADR 0088 (supersedes ADR 0061): one-time Plus pass (Non-Consumable when years is null, Plus only).
   const pass = plans.pass;
-  assert(pass && typeof pass === "object", "plans.json: pass missing (ADR 0061)");
+  assert(pass && typeof pass === "object", "plans.json: pass missing (ADR 0088)");
   assert(!priceIds.has(pass.id), `plans.json: duplicate price "${pass.id}"`);
   priceIds.add(pass.id);
-  assert(pass.plan === "plus", "plans.json: pass.plan must be plus (ADR 0061: no Pro single buy)");
+  assert(pass.plan === "plus", "plans.json: pass.plan must be plus (ADR 0088: no Pro single buy)");
   assert(/^com\.septena\.tasks\.sync\.plus\.[a-z0-9]+$/.test(pass.productId), `plans.json: pass productId "${pass.productId}" must start com.septena.tasks.sync.plus.`);
-  assert(Number.isInteger(pass.years) && pass.years > 0, "plans.json: pass.years must be a positive integer");
+  assert(pass.years === null || (Number.isInteger(pass.years) && pass.years > 0), "plans.json: pass.years must be null or a positive integer");
   assert(Number.isInteger(pass.amountMinor) && pass.amountMinor > 0, "plans.json: pass.amountMinor must be a positive integer");
   assert(pass.currency === "EUR", "plans.json: pass.currency must be EUR");
   // Web checkout (#43): each price names its package in the RevenueCat
@@ -197,12 +197,12 @@ export function swiftPlans(lines, bundle, ctx) {
   lines.push("  let detail: String");
   lines.push("}");
   lines.push("");
-  lines.push("/// One-time non-renewing pass for Plus (ADR 0061).");
+  lines.push("/// One-time pass for Plus (ADR 0088).");
   lines.push("struct RegistryPlanPass: Sendable, Hashable, Identifiable {");
   lines.push("  let id: String");
   lines.push("  let plan: String");
   lines.push("  let productId: String");
-  lines.push("  let years: Int");
+  lines.push("  let years: Int?");
   lines.push("  let amountMinor: Int");
   lines.push("  let currency: String");
   lines.push("  let title: String");
@@ -242,7 +242,7 @@ export function swiftPlans(lines, bundle, ctx) {
   lines.push("/// One benefit of a paid plan (`benefits` in plans.json, docs/PREMIUM_LANGUAGE.md).");
   lines.push("struct RegistryPlanBenefit: Sendable, Hashable, Identifiable {");
   lines.push("  let id: String");
-  lines.push("  /// Registry icon id (icons.json); its tile color is `AppearancePreferences.glyphSwiftUIColor`.");
+  lines.push("  /// Registry icon id (icons.json); drawn in a soft brand-tinted tile (`BenefitTile`).");
   lines.push("  let icon: String");
   lines.push("  let title: String");
   lines.push("  let detail: String");
@@ -272,8 +272,8 @@ export function swiftPlans(lines, bundle, ctx) {
   lines.push("  static var proPrices: [RegistryPlanPrice] { [");
   for (const pr of P.proPrices) lines.push(`    RegistryPlanPrice(id: ${swiftStr(pr.id)}, productId: ${swiftStr(pr.productId)}, amountMinor: ${pr.amountMinor}, currency: ${swiftStr(pr.currency)}, interval: ${swiftStr(pr.interval)}, highlighted: ${pr.highlighted}, label: ${L(pr.label, pr, "label")}, detail: ${L(pr.detail, pr, "detail")}),`);
   lines.push("  ] }");
-  lines.push("  /// The 7-Year Plus Pass (ADR 0061): one-time Non-Renewing Subscription, Plus only.");
-  lines.push(`  static var pass: RegistryPlanPass { RegistryPlanPass(id: ${swiftStr(P.pass.id)}, plan: ${swiftStr(P.pass.plan)}, productId: ${swiftStr(P.pass.productId)}, years: ${P.pass.years}, amountMinor: ${P.pass.amountMinor}, currency: ${swiftStr(P.pass.currency)}, title: ${L(P.pass.title, P.pass, "title")}, detail: ${L(P.pass.detail, P.pass, "detail")}, label: ${L(P.pass.label, P.pass, "label")}, rateDetail: ${L(P.pass.rateDetail, P.pass, "rateDetail")}, action: ${L(P.pass.action, P.pass, "action")}) }`);
+  lines.push("  /// One-time Plus purchase (ADR 0088): Non-Consumable, Plus only.");
+  lines.push(`  static var pass: RegistryPlanPass { RegistryPlanPass(id: ${swiftStr(P.pass.id)}, plan: ${swiftStr(P.pass.plan)}, productId: ${swiftStr(P.pass.productId)}, years: ${P.pass.years === null ? "nil" : P.pass.years}, amountMinor: ${P.pass.amountMinor}, currency: ${swiftStr(P.pass.currency)}, title: ${L(P.pass.title, P.pass, "title")}, detail: ${L(P.pass.detail, P.pass, "detail")}, label: ${L(P.pass.label, P.pass, "label")}, rateDetail: ${L(P.pass.rateDetail, P.pass, "rateDetail")}, action: ${L(P.pass.action, P.pass, "action")}) }`);
   for (const tier of ["plus", "pro"]) {
     lines.push(`  static var ${tier}Benefits: [RegistryPlanBenefit] { [`);
     for (const b of P.benefits[tier]) lines.push(`    RegistryPlanBenefit(id: ${swiftStr(b.id)}, icon: ${swiftStr(b.icon)}, title: ${L(b.title, b, "title")}, detail: ${L(b.detail, b, "detail")}),`);

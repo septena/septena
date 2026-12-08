@@ -1,6 +1,6 @@
 # 0064. The beta is by invite code, and the thank-you follows the email
 
-- Status: accepted (2026-11-28), amended 2026-11-28 (seeded project, measured use; the day-14 questions and quotes); decision 7 (the checklist is a project) superseded by [ADR 0079](0079-welcome-first-the-beta-checklist-is-not-a-project.md), amended 2026-12-04 (the beta screen stays); decision 1 and the seeded-project rule amended by [ADR 0078](0078-every-new-account-is-in-the-beta.md) (every new account is in the beta, the code is a gift)
+- Status: accepted (2026-11-28), amended 2026-11-28 (seeded project, measured use; the day-14 questions and quotes); decision 7 (the checklist is a project) superseded by [ADR 0079](0079-welcome-first-the-beta-checklist-is-not-a-project.md), amended 2026-12-04 (the beta screen stays); decision 5 amended 2026-12-06 (the year starts at the App Store 1.0 release); decision 1 and the seeded-project rule amended by [ADR 0078](0078-every-new-account-is-in-the-beta.md) (every new account is in the beta, the code is a gift)
 - Date: 2026-11-28
 - Deciders: mz (product), agent (mechanism)
 - Extends: [ADR 0043](0043-plus-links-and-a-counts-only-admin-page.md) (plan links, admin page),
@@ -169,3 +169,19 @@ experience to every account made since 2026-12-04: the beta screen, the
 public page with the code as one optional line. A code adds the year of
 Pro, the beta mails and the day-14 questions. The beta screen no longer
 names the year of Pro.
+
+## Amendment 7 (2026-12-06): the year starts at the App Store 1.0 release
+
+ADR 0076 calls the public beta "the launch". Decision 5 said "12 months
+after the public launch", so the start of the year was not clear. mz decided
+on 2026-12-06:
+
+21. **The launch date in decision 5 is the day Septena 1.0 is released on
+    the App Store**, not the start of the public beta. Until that day, a beta
+    grant is Pro with no end date. mz sets that day on `/admin`, and the
+    backend then writes the end date (that day plus 12 months) on every beta
+    grant. The mechanism does not change: `launchAt` stays null until mz
+    sets it.
+22. **Copy names the App Store release.** The `/beta` page, the terms, the
+    welcome mail and the launch mail say that the year starts when Septena
+    1.0 comes out on the App Store, and that Pro has no end date until then.

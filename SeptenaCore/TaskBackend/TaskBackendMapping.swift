@@ -50,47 +50,24 @@ enum TaskBackendMapping {
   static let notesMax = RegistryEntityLimits.notesMax
   static let maxAttachmentBytes: Int64 = RegistryEntityLimits.maxAttachmentBytes
 
-  private static let stampFormatter = OSAllocatedUnfairLock(uncheckedState: {
-    let f = ISO8601DateFormatter()
-    f.formatOptions = [.withInternetDateTime]
-    return f
-  }())
-
-  static func isValidID(_ s: String) -> Bool {
-    let bytes = s.utf8
-    guard !bytes.isEmpty, bytes.count <= 128 else { return false }
-    for b in bytes {
-      let ok = (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57)
-        || b == 46 || b == 95 || b == 58 || b == 45
-      if !ok { return false }
-    }
-    return true
-  }
+  static func isValidID(_ s: String) -> Bool { BackendRules.isValidID(s) }
 
   static func isValidDay(_ s: String) -> Bool {
     let b = Array(s.utf8)
     guard b.count == 10 else { return false }
-    return isDigits(b, 0..<4) && b[4] == 45 && isDigits(b, 5..<7) && b[7] == 45 && isDigits(b, 8..<10)
+    return BackendRules.isDigits(b, 0..<4) && b[4] == 45 && BackendRules.isDigits(b, 5..<7) && b[7] == 45
+      && BackendRules.isDigits(b, 8..<10)
   }
 
-  static func hasValidStampPrefix(_ s: String) -> Bool {
-    let b = Array(s.utf8)
-    guard b.count >= 19 else { return false }
-    return isDigits(b, 0..<4) && b[4] == 45 && isDigits(b, 5..<7) && b[7] == 45 && isDigits(b, 8..<10)
-      && b[10] == 84 && isDigits(b, 11..<13) && b[13] == 58 && isDigits(b, 14..<16) && b[16] == 58
-      && isDigits(b, 17..<19)
-  }
-
-  private static func isDigits(_ bytes: [UInt8], _ range: Range<Int>) -> Bool {
-    for i in range where bytes[i] < 48 || bytes[i] > 57 { return false }
-    return true
-  }
+  static func hasValidStampPrefix(_ s: String) -> Bool { BackendRules.hasValidStampPrefix(s) }
 
   /// UTC ISO-8601 without fractions, e.g. `2026-11-19T10:00:00Z`. Passes both
   /// the stamp columns and the turn `ts` rule (`datetime({ offset: true })`).
-  static func stamp(_ date: Date) -> String {
-    stampFormatter.withLockUnchecked { $0.string(from: date) }
-  }
+  static func stamp(_ date: Date) -> String { BackendRules.stamp(date) }
+
+  /// A created date the stamp rule refuses goes as null, so it never blocks the
+  /// whole task (#547).
+  static func createdAtField(_ date: Date) -> BackendJSON { BackendRules.createdAtField(date) }
 
   // MARK: - Field checks
 
@@ -252,7 +229,7 @@ enum TaskBackendMapping {
       "addedVia": TaskAddedVia.wireValue(t.addedVia).map { .string($0) } ?? .null,
       "acknowledgedAt": t.acknowledgedAt.map { .string(stamp($0)) } ?? .null,
       // `.distantPast` marks a row from before the field existed: unknown.
-      "createdAt": t.createdAt == .distantPast ? .null : .string(stamp(t.createdAt)),
+      "createdAt": createdAtField(t.createdAt),
       // Fade (docs/TASK_FADE_SPEC.md §3). Only the app writes these.
       "touchedAt": t.touchedAt.map { .string(stamp($0)) } ?? .null,
       "deferCount": .int(Int64(max(0, t.deferCount))),

@@ -3,6 +3,7 @@ id: 2026-12-04-apps-sign-in-with-google
 date: 2026-12-04
 kind: new
 platforms: [ios, ipad, mac, android]
+version: 0.9.1
 feature: account.sign-in-google
 ---
 

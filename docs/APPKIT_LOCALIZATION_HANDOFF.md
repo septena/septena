@@ -8,7 +8,7 @@ owns:
 # Septena AppKit shell — localization handoff
 
 **Done, kept for the method.** Date: 2026-08-08. Scope: wrap every user-facing
-string in `Septask/SeptenaKit*.swift` (macOS AppKit shell) so it goes through
+string in `Septena/App/SeptenaKit*.swift` (macOS AppKit shell) so it goes through
 the existing String Catalog. The work landed; the backlog entry it referenced
 has been retired from `docs/APPKIT_PARITY.md`. What is still open is
 the last line of "Definition of done" — MZ verifying with a non-English
@@ -19,7 +19,7 @@ a new AppKit surface.
 
 ## Goal
 
-Launching SeptaskMac with `-AppleLanguages (pt-BR)` (or any catalog locale)
+Launching SeptenaMac with `-AppleLanguages (pt-BR)` (or any catalog locale)
 shows chrome in that language, same as the SwiftUI classic window. User data
 (task / project / area titles, notes) stays verbatim.
 
@@ -38,8 +38,8 @@ nearby SwiftUI wording — otherwise leave pt-BR empty for the cron/translator).
    `String(localized:comment:)`, data English / UX translated / user values
    verbatim. Do **not** invent a second catalog or `.strings` files.
 
-Infra is already wired: `Septena/Localizable.xcstrings` is in both `Septask`
-and `SeptaskMac` source lists in `project.yml`. No project.yml / xcodegen
+Infra is already wired: `Septena/Localizable.xcstrings` is in both `Septena`
+and `SeptenaMac` source lists in `project.yml`. No project.yml / xcodegen
 change needed for this pass.
 
 ---
@@ -72,7 +72,7 @@ AppKit-friendly notes:
 
 ---
 
-## Files to sweep (all `#if os(macOS)`, SeptaskMac only)
+## Files to sweep (all `#if os(macOS)`, SeptenaMac only)
 
 | File | What has literals |
 |---|---|
@@ -85,8 +85,8 @@ AppKit-friendly notes:
 | `SeptenaKitQuickFind.swift` | Search placeholder |
 | `SeptenaKitQuickEntry.swift` | Placeholder + shortcut legend |
 | `SeptenaKitPrompt.swift` | Default Cancel / Delete button titles if hardcoded |
-| `SeptaskKitMoveModal.swift` | Panel chrome |
-| `SeptenaKitWindow.swift` / `SeptenaKitSettings.swift` / `SeptaskKitNext.swift` | Likely little/none — still grep |
+| `SeptenaKitMoveModal.swift` | Panel chrome |
+| `SeptenaKitWindow.swift` / `SeptenaKitSettings.swift` / `SeptenaKitNext.swift` | Likely little/none — still grep |
 
 Rough size: ~90 unique user-facing candidates across the kit (many are
 one-liners that already exist in the catalog under the same English key).
@@ -95,7 +95,7 @@ one-liners that already exist in the catalog under the same English key).
 
 ## Method (do this, in order)
 
-1. **Inventory, don’t guess.** Grep `Septask/SeptenaKit*.swift` for UI constructors
+1. **Inventory, don’t guess.** Grep `Septena/App/SeptenaKit*.swift` for UI constructors
    (`NSMenuItem(title:`, `KitPrompt.`, `labelWithString:`, `recordUndo(name:`,
    screen-title string literals, footer copy). Skip comments / identifiers.
 2. **Reuse before create.** For each literal, search `Septena/Localizable.xcstrings`
@@ -110,7 +110,7 @@ one-liners that already exist in the catalog under the same English key).
    `Septena/Localizable.xcstrings` (Xcode’s catalog editor, or careful JSON edit).
    Do **not** hand-edit `project.pbxproj`. After catalog changes,
    `xcodegen generate` is fine but usually unnecessary for `.xcstrings` content.
-5. **Build once:** `scripts/build.sh SeptaskMac 'platform=macOS'`.
+5. **Build once:** `scripts/build.sh SeptenaMac 'platform=macOS'`.
 6. **Mark done** in `docs/APPKIT_PARITY.md` — flip Localization to
    **[DONE]** and drop it from the suggested-order list.
 
@@ -135,18 +135,18 @@ the only green gate (see root `CLAUDE.md`). Ask the user to smoke-test with
 - **Lockstep with SwiftUI** still applies for *behavior*; for strings, sharing
   the same catalog key *is* the lockstep. If you change SwiftUI copy, change the
   shared key (or both call sites), don’t leave AppKit on a fork.
-- Kit files are macOS-only — don’t expect them when building the iOS `Septask`
+- Kit files are macOS-only — don’t expect them when building the iOS `Septena`
   scheme.
 
 ---
 
 ## Definition of done
 
-- [x] No user-facing English string literal remains in `Septask/SeptenaKit*.swift`
+- [x] No user-facing English string literal remains in `Septena/App/SeptenaKit*.swift`
       (identifiers / symbols / keys excluded).
 - [x] Shared concepts reuse existing catalog keys (logged footer, smart-list
       titles, recurrence labels, delete-section / delete-project copy).
-- [x] `scripts/build.sh SeptaskMac 'platform=macOS'` green.
+- [x] `scripts/build.sh SeptenaMac 'platform=macOS'` green.
 - [x] Backlog entry closed (since retired from
       `docs/APPKIT_PARITY.md`).
 - [ ] User asked to verify with a non-English `-AppleLanguages` launch.

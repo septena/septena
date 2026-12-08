@@ -8,6 +8,16 @@
   },
   "entries": [
     {
+      "file": "Septena/App/ContentView.swift",
+      "literal": "This project was deleted or is no longer available.",
+      "reasonId": "predates-rule"
+    },
+    {
+      "file": "Septena/App/ContentView.swift",
+      "literal": "This area was deleted or is no longer available.",
+      "reasonId": "predates-rule"
+    },
+    {
       "file": "Septena/Shell/Sections/SectionDrawer.swift",
       "literal": "Discard",
       "reasonId": "predates-rule"
@@ -473,62 +483,57 @@
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaDataTransfer.swift",
+      "file": "Septena/App/SeptenaDataTransfer.swift",
       "literal": "Include completed tasks",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaDataTransfer.swift",
+      "file": "Septena/App/SeptenaDataTransfer.swift",
       "literal": "Include attachments",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaDataTransfer.swift",
+      "file": "Septena/App/SeptenaDataTransfer.swift",
       "literal": "Saves a .zip with the attachments as separate files.",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaDataTransfer.swift",
+      "file": "Septena/App/SeptenaDataTransfer.swift",
       "literal": "JSON Backup is lossless (every task, project, area, conversation, and local attachment). Over 25 MB of attachments, it saves as a .zip. Exports are unencrypted files stored where you choose. Free on every tier, offline with no account.",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaDataTransfer.swift",
+      "file": "Septena/App/SeptenaDataTransfer.swift",
       "literal": "Choose JSON File…",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaDataTransfer.swift",
-      "literal": "Imports a Septena JSON backup into this device. Items with the same ID are replaced by the backup’s version, new items are added, and nothing is deleted. For a .zip backup, unzip it and choose the JSON file inside; its attachments are not restored yet.",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septask/SeptenaDataTransfer.swift",
+      "file": "Septena/App/SeptenaDataTransfer.swift",
       "literal": "Ready to import",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaDevicesAccessPane.swift",
+      "file": "Septena/App/SeptenaDevicesAccessPane.swift",
       "literal": "Sign in to see every device and app that can reach your tasks.",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaDevicesAccessPane.swift",
+      "file": "Septena/App/SeptenaDevicesAccessPane.swift",
       "literal": "Try Again",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaDevicesAccessPane.swift",
+      "file": "Septena/App/SeptenaDevicesAccessPane.swift",
       "literal": "Sign Out",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaDevicesAccessPane.swift",
+      "file": "Septena/App/SeptenaDevicesAccessPane.swift",
       "literal": "No devices",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaNavigationCommands.swift",
+      "file": "Septena/App/SeptenaNavigationCommands.swift",
       "literal": "Check for Updates…",
       "reasonId": "predates-rule"
     },
@@ -553,52 +558,52 @@
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaSettingsView.swift",
+      "file": "Septena/App/SeptenaSettingsView.swift",
       "literal": "Settings",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaSettingsView.swift",
+      "file": "Septena/App/SeptenaSettingsView.swift",
       "literal": "On this device",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaWatchSettings.swift",
+      "file": "Septena/App/SeptenaWatchSettings.swift",
       "literal": "Never",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaWatchSettings.swift",
+      "file": "Septena/App/SeptenaWatchSettings.swift",
       "literal": "Install on Apple Watch",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaWatchSettings.swift",
+      "file": "Septena/App/SeptenaWatchSettings.swift",
       "literal": "Opens the Watch app. Scroll to Available Apps and tap Install next to Septena. To get it automatically next time, turn on Automatic App Install in Watch ▸ General.",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaWatchSettings.swift",
+      "file": "Septena/App/SeptenaWatchSettings.swift",
       "literal": "Open Watch App",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptenaWatchSettings.swift",
+      "file": "Septena/App/SeptenaWatchSettings.swift",
       "literal": "Reconnect sends your watch a fresh sign-in. Use it if the watch says it isn't connected.",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/TasksSkillPane.swift",
+      "file": "Septena/App/TasksSkillPane.swift",
       "literal": "Tools",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/TasksSkillPane.swift",
+      "file": "Septena/App/TasksSkillPane.swift",
       "literal": "Conventions",
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/TasksSkillPane.swift",
+      "file": "Septena/App/TasksSkillPane.swift",
       "literal": "MCP Skills",
       "reasonId": "predates-rule"
     }

@@ -4,6 +4,7 @@ date: 2026-11-28
 kind: new
 platforms: [ios, ipad, mac, watch]
 refs: [septena#860, septena#792]
+version: 0.9.1
 feature: places.projects
 ---
 

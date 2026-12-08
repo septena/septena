@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §6 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0010](adr/0010-free-server-tier-with-limits.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `docs/SYNC_SUBSCRIPTION_SPEC.md`, `SeptenaCore/TaskAttachments.swift`, `Septena/Shell/Tasks/TaskAttachmentsPanel.swift`, `Septask/SeptenaKitRowViews.swift`, `Septask/SeptenaKitComposer.swift`, `Septask/SeptenaKitInspector.swift`.
+**Builds on:** `docs/SYNC_SUBSCRIPTION_SPEC.md`, `SeptenaCore/TaskAttachments.swift`, `Septena/Shell/Tasks/TaskAttachmentsPanel.swift`, `Septena/App/SeptenaKitRowViews.swift`, `Septena/App/SeptenaKitComposer.swift`, `Septena/App/SeptenaKitInspector.swift`.
 **Tracking issue:** [#131](https://github.com/septena/septena/issues/131).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -22,7 +22,7 @@ Per `docs/SYNC_SUBSCRIPTION_SPEC.md` §3.2 and `docs/adr/0010-free-server-tier-w
 - **Paid (Plus / reverse trial):**
   - Automatic background R2 upload on attach + lazy on-demand download + local cache on other devices, enforcing the 25 MB per-file and 10 GB per-account limits with clear inline error copy if exceeded.
 
-## 3. Mac UI parity (`Septask/SeptenaKit*.swift`)
+## 3. Mac UI parity (`Septena/App/SeptenaKit*.swift`)
 
 1. **Task rows (`SeptenaKitRowViews.swift`):**
    - Trailing quiet paperclip glyph (plus count when > 1) only when `attachmentCount > 0`.
@@ -35,11 +35,11 @@ Per `docs/SYNC_SUBSCRIPTION_SPEC.md` §3.2 and `docs/adr/0010-free-server-tier-w
 | Phase | Scope | Depends on |
 |---|---|---|
 | **AT0 — Plan-table attachment sync gate & cross-device placeholder** | Wire client-side check against server limits (`attachmentsSyncEnabled` / `attachmentsQuotaBytes`), keep local-only attachments working signed-out and on Free, and render the calm `"N files on <device>"` placeholder when remote bytes are not synced. | `#44` (backend entitlement row) |
-| **AT1 — Mac task-row, composer, inspector & Quick Look parity** | Add trailing paperclip indicator on `SeptenaKitRowViews`, drag-and-drop / paste / file-picker attach + Quick Look + undoable delete in `SeptaskKitComposer` and `SeptenaKitInspector`. | None (can ship UI ahead of AT0 gate enforcement) |
+| **AT1 — Mac task-row, composer, inspector & Quick Look parity** | Add trailing paperclip indicator on `SeptenaKitRowViews`, drag-and-drop / paste / file-picker attach + Quick Look + undoable delete in `SeptenaKitComposer` and `SeptenaKitInspector`. | None (can ship UI ahead of AT0 gate enforcement) |
 
 ## 5. Verification
 
-- `scripts/build.sh SeptenaMac 'platform=macOS'` and `scripts/build.sh SeptaskMac 'platform=macOS'` both green.
+- `scripts/build.sh SeptenaMac 'platform=macOS'` green.
 - Manual test by mz on Mac: drag a PDF and a screenshot onto a task row, press Space for Quick Look, delete and `⌘Z` undo, verify file syncs on Paid and shows local-only placeholder on Free.
 
 ## 6. Open questions

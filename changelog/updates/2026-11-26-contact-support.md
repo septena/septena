@@ -4,6 +4,7 @@ date: 2026-11-26
 kind: new
 platforms: [ios, ipad, mac]
 refs: [septena#732, septena#676]
+version: 0.9.1
 feature: support.contact
 ---
 

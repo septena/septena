@@ -27,8 +27,18 @@ class AndroidDeviceSettings(context: Context) {
         preferences.registerOnSharedPreferenceChangeListener(listener)
     }
 
-    fun read(key: String, definition: JsonValue.ObjectValue): JsonValue {
+    /**
+     * The key that holds this setting's value now: the current storage key, or the
+     * `legacyStorageKey` while a value an older build wrote has not moved yet.
+     */
+    private fun readKey(key: String, definition: JsonValue.ObjectValue): String {
         val storageKey = definition.string("storageKey") ?: key
+        val legacyKey = definition.string("legacyStorageKey")
+        return if (!preferences.contains(storageKey) && legacyKey != null && preferences.contains(legacyKey)) legacyKey else storageKey
+    }
+
+    fun read(key: String, definition: JsonValue.ObjectValue): JsonValue {
+        val storageKey = readKey(key, definition)
         if (!preferences.contains(storageKey)) return definition.fields["default"] ?: JsonValue.Null
         return when (definition.string("type")) {
             "bool" -> JsonValue.BooleanValue(preferences.getBoolean(storageKey, false))
@@ -41,6 +51,7 @@ class AndroidDeviceSettings(context: Context) {
     fun write(key: String, definition: JsonValue.ObjectValue, value: JsonValue) {
         val storageKey = definition.string("storageKey") ?: key
         val editor = preferences.edit()
+        definition.string("legacyStorageKey")?.let { editor.remove(it) }
         when (value) {
             is JsonValue.BooleanValue -> editor.putBoolean(storageKey, value.value)
             is JsonValue.IntegerValue -> editor.putInt(storageKey, value.value.toInt())
@@ -60,14 +71,16 @@ class AndroidDeviceSettings(context: Context) {
 
     /** The bool this device stored for [key], or null when the user never set it here. */
     fun storedBool(key: String): Boolean? {
-        val storageKey = RegistryCatalog.setting(key)?.string("storageKey") ?: key
+        val storageKey = RegistryCatalog.setting(key)?.let { readKey(key, it) } ?: key
         return if (preferences.contains(storageKey)) preferences.getBoolean(storageKey, false) else null
     }
 
     /** Forgets what this device stored for [key]: the account holds it now. */
     fun forget(key: String) {
-        val storageKey = RegistryCatalog.setting(key)?.string("storageKey") ?: key
-        preferences.edit().remove(storageKey).apply()
+        val definition = RegistryCatalog.setting(key)
+        val editor = preferences.edit().remove(definition?.string("storageKey") ?: key)
+        definition?.string("legacyStorageKey")?.let { editor.remove(it) }
+        editor.apply()
     }
 
     private fun JsonValue.ObjectValue.string(key: String): String? = fields[key].stringValue()

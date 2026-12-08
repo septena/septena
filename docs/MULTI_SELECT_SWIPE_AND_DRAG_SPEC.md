@@ -6,7 +6,7 @@
 
 **Status:** building (2026-11-21 — M0–M3 implemented; ready for device testing). Defaults in §10 stand unless mz overrules.
 **Decisions:** [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0002](adr/0002-own-backend-replaces-icloud.md).
-**Builds on:** `Septena/Shell/Tasks/TaskListView.swift`, `Septena/Shell/UI/SelectableScrollList.swift`, `Septena/Shell/Tasks/TaskListChrome.swift`, `Septena/Shell/Tasks/TaskComponents.swift`, `Septena/Shell/Sidebar/SidebarView.swift`, `Septena/Shell/Sidebar/AreasProjectsView.swift`, `Septask/SeptenaRootView.swift`, `SeptenaCore/CloudKit/TasksBackend.swift`, `SeptenaCore/TaskUndo.swift`, [DRAG_AND_DROP.md](DRAG_AND_DROP.md), [DesignSpec.md](DesignSpec.md) (§4.5).
+**Builds on:** `Septena/Shell/Tasks/TaskListView.swift`, `Septena/Shell/UI/SelectableScrollList.swift`, `Septena/Shell/Tasks/TaskListChrome.swift`, `Septena/Shell/Tasks/TaskComponents.swift`, `Septena/Shell/Sidebar/SidebarView.swift`, `Septena/Shell/Sidebar/AreasProjectsView.swift`, `Septena/App/SeptenaRootView.swift`, `SeptenaCore/CloudKit/TasksBackend.swift`, `SeptenaCore/TaskUndo.swift`, [DRAG_AND_DROP.md](DRAG_AND_DROP.md), [DesignSpec.md](DesignSpec.md) (§4.5).
 **Coordinates with:** [IOS_SWIPE_ACTIONS_SPEC.md](IOS_SWIPE_ACTIONS_SPEC.md) (#132 — see §3.1 for swipe-direction alignment).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -222,9 +222,9 @@ Behavior:
 - After a successful local batch move/complete/delete or drop that moves tasks out of the current list (including cross-view `SidebarTaskDrop` or `AreaDetailView` project drop), clear `selection = []` and `isTouchSelecting = false` so the user lands back in normal browse mode instead of looking at an empty selection bar.
 - **Reorder drop within the same list (`handleReorderDrop` / `handleGroupedTaskDrop`):** Keep selection intact on macOS/iPad pointer (standard desktop behavior so you can immediately reorder again or press a shortcut), OR clear `isTouchSelecting` on touch *(default: keep selection on pointer, clear after reorder on touch — see §10)*.
 
-### 7.3 Shared-app parity (`Septena` & `Septask`)
+### 7.3 Shared-app parity (iOS and Mac)
 
-- All swipe, touch-selection, stacked preview, `AreaDetailView` project drop, and `SidebarTaskDrop` code lives in shared folders (`Septena/Shell/Tasks`, `Septena/Shell/Sidebar`, `Septena/Shell/UI`, `SeptenaCore`). Both `Septena` and `Septask` inherit it automatically.
+- All swipe, touch-selection, stacked preview, `AreaDetailView` project drop, and `SidebarTaskDrop` code lives in shared folders (`Septena/Shell/Tasks`, `Septena/Shell/Sidebar`, `Septena/Shell/UI`, `SeptenaCore`). Both the iOS and Mac apps inherit it automatically.
 - `NavigationState.isTaskMultiSelectActive` lives on `NavigationState` (already injected in both app roots), so `SeptenaRootView` hides `MagicPlusOrb` with zero new `@Environment` launch-crash risk.
 
 ---
@@ -243,7 +243,7 @@ Behavior:
 ## 9. Verification
 
 Build verification (per `AGENTS.md`):
-- `scripts/build.sh SeptaskMac 'platform=macOS'` (and iOS schemes when watchOS runtime matches, or Xcode.app on device).
+- `scripts/build.sh SeptenaMac 'platform=macOS'` (and iOS schemes when watchOS runtime matches, or Xcode.app on device).
 - `scripts/lint-design.sh` green (no raw `withAnimation`, no white-on-accent-fill, no row dead zones).
 
 Manual test checklist for mz (iPhone + iPad + Mac):

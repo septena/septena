@@ -70,7 +70,11 @@ export function activity(now = new Date()) {
  * release tag gives the day. With `max`, the notes drop details, then the oldest rows, to fit.
  */
 export function notesSince(updates, since, platform, { plain = false, max = Infinity } = {}) {
-  const chosen = updates.filter((u) => u.platforms?.includes(platform) && (!since || u.date > since));
+  // The day picks the updates, not the version: on a release tag the cut has
+  // already stamped them, so `releaseNotes(…, 'next')` alone would find none.
+  const chosen = updates
+    .filter((u) => u.platforms?.includes(platform) && (!since || u.date > since))
+    .map((u) => ({ ...u, version: undefined }));
   let notes = releaseNotes(chosen, 'next', { plain });
   if (notes.length <= max) return notes;
   const short = chosen.map((u) => ({ ...u, body: `**${splitBody(u.body).headline}**` }));

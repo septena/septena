@@ -19,6 +19,7 @@ iOS, iPadOS, macOS, Backend/MCP, Web, Android, and Windows. See
 | `registry/icons.json` | Semantic icon ID → SF Symbol / Material / Lucide map | R4 (`#145`) |
 | `registry/tokens.json` | Semantic design tokens, selection washes, 16-color palette, 5-step text scale | R4 (`#145`) |
 | `registry/plans.json` | Plans and pricing: prices, plan limits (the server plan table), pricing-page cards and comparison rows, promises, upsell copy (ADR 0010, ADR 0023). The site's /pricing page and the app's Septena Plus page render it | — |
+| `registry/analytics.json` | Every event the septena.app site sends to Plausible: name, at most 5 properties, no free text. Generates the admin goal list (`CTA_GOALS`) and `docs/analytics-events.md`; the site copies it for its `/api/event` allowlist | Factory telemetry standard §3 (`#1191`) |
 | `registry/mails.json` | The lifecycle mails of a new account (welcome, trial ends in three days, on Free now) and the unsubscribe page copy. English; the backend renders them (`backend/src/api/lifecycleMails.ts`) | ADR 0076 (`#1232`) |
 | `registry/import-sources.json` | Every app Septena imports from or plans to, with its status. The app's move-in rows and the site read it; no copy names importers by hand | ADR 0021 |
 | `registry/interop.json` | The open task model: each task concept with its home in JSCalendar, VTODO and todo.txt, plus the round-trip rules. The CalDAV server, exports, importers and the open MCP profile read it; the site renders it on the open-source page. `gen-registries.mjs` checks every column it names | ADR 0081 |
@@ -28,7 +29,7 @@ iOS, iPadOS, macOS, Backend/MCP, Web, Android, and Windows. See
 | `registry/widgets.json` | Widgets, controls and their options: kinds, option list, list choices, density, relevance rules, push timing and widget copy (docs/WIDGETS_V2_SPEC.md, ADR 0073). Swift, TypeScript and Kotlin read the generated constants; the Rust core does not | WV0 (`#1105`) |
 | `registry/capabilities.json` | Capability parity ledger keyed by Feature ID (ADR 0013) | R4 (`#145`) |
 | `registry/device-frames.json` | Canonical device shapes for marketing visuals (website scenes, App Store panels), and the OS each screen must look like (docs/PLATFORM_CHROME.md) | — |
-| `registry/cast/*.json` | The people whose lists marketing screens show (ADR 0030): content only, checked by `scripts/registries/cast.mjs`, no generated bindings | — |
+| `registry/cast/*.json` | The people whose lists marketing screens show (ADR 0030): content only, checked by `scripts/registries/cast.mjs`. No bindings of its own; the shape tour (`firstRun.tour`, ADR 0087) resolves its samples from it into `FIRST_RUN_TOUR` | — |
 | `registry/l10n/en.json` | Generated: every user-facing registry string, its placeholders and source paths | L1 (`#214`) |
 | `registry/l10n/<lang>.json` | Translations of registry copy, keyed by the English text | L1 (`#214`) |
 
@@ -68,7 +69,7 @@ Generated outputs (checked in, never hand-edited):
 - `backend/src/generated/registries.ts`
 - `android/core/src/main/kotlin/app/septena/core/generated/RegistryConstants.kt`
 - `core/crates/septena-core/src/generated/registry.rs` (the shared Rust core, ADR 0025)
-- `docs/FEATURE_MAP.md` (the capability ledger as a table)
+- `features.json` (the capability ledger in the factory feature-map format). `node vendor/factory/features.mjs --write` renders `FEATURES.md` from it.
 - `registry/l10n/en.json`
 - the registry entries in `Septena/Localizable.xcstrings` (their comment
   starts "Generated from registry")
@@ -93,7 +94,7 @@ Generated outputs (checked in, never hand-edited):
   entry that gains a reader fails too.
 - **Literals.** `scripts/lint-design.sh` runs `scripts/lint-registry-literals.py`
   (`registry-owned-literal`): a Swift string literal in `Septena/Shell/` or
-  `Septask/` that equals a registry string fails the build. Read the
+  `Septena/App/` that equals a registry string fails the build. Read the
   generated value instead (`RegistryActions.title(id, .add)`,
   `TaskFilter.today.title`, `RegistryPrompts.textPrompt(id).title`, ...). Known
   leftovers are in `scripts/registry-literal-allowlist.json`, each with the

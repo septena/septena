@@ -4,7 +4,7 @@ import WidgetKit
 #endif
 
 // Shared snapshot persistence (the write queue is `WidgetWriteQueue`) between the host app
-// (Septask / SeptaskMac) and its WidgetKit extensions (docs/TASK_WIDGETS_SPEC.md).
+// (Septena / SeptenaMac) and its WidgetKit extensions (docs/TASK_WIDGETS_SPEC.md).
 //
 // Uses `SeptenaAppGroup.defaults` (`group.com.septena.cloud` on iOS;
 // `com.septena.shared` on macOS, avoiding the unsandboxed macOS App Data TCC

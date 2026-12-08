@@ -587,9 +587,11 @@
   "firstRun": {
     "featureId": "onboarding.first-run",
     "completionSetting": "onboardedAt",
+    "deviceCompletionSetting": "welcomeSeenAt",
     "connectorUrl": "https://api.septena.app/mcp",
     "claudeDirectoryUrl": "https://claude.ai/directory/connectors/septena",
     "getUrl": "https://septena.app/get",
+    "lettersUrl": "https://septena.app/api/letters/subscribe",
     "connectAgent": {
       "description": "claudeListed: whether Septena is live in the Claude connector directory (ADR 0076). While false, the claude choice copies connectorUrl and its detail gives the custom connector steps; when true, it uses the openClaudeDirectory action. gen-registries checks that the choice matches the flag. directories: the agents whose own connector directory lists Septena, in the order Settings, Agents shows them (#1259). An entry with listed false has no url and shows nowhere. The claude entry must match claudeListed and claudeDirectoryUrl.",
       "claudeListed": true,
@@ -643,9 +645,7 @@
           {
             "title": "Start without an account",
             "action": "startLocal",
-            "platforms": [
-              "web"
-            ]
+            "platforms": ["web"]
           }
         ]
       },
@@ -678,6 +678,14 @@
         ]
       },
       {
+        "id": "tour",
+        "kind": "tour",
+        "icon": "onboarding.welcome",
+        "title": "The shape of Septena",
+        "skipWhen": "welcomeSeen",
+        "platforms": ["web"]
+      },
+      {
         "id": "beta",
         "kind": "beta",
         "icon": "onboarding.beta",
@@ -688,7 +696,7 @@
           {
             "icon": "action.checklist",
             "title": "Things to try",
-            "detail": "A short checklist of parts to try. Open it from the card at the top of Today, or any time from Settings ▸ Beta.",
+            "detail": "A short checklist of parts to try, on a card at the top of Today.",
             "platforms": ["web"]
           },
           {
@@ -719,6 +727,7 @@
         "icon": "onboarding.agent",
         "featureId": "agents.connector",
         "requires": "signedIn",
+        "skipWhen": "agentConnected",
         "title": "Connect your agent",
         "body": "Your agent sees your list and works on the tasks you give it. Anything it adds lands in your Inbox, and nothing counts as done until you say so.",
         "choices": [
@@ -762,7 +771,7 @@
           "action": "next"
         },
         "afterDone": {
-          "title": "Open Today",
+          "title": "Continue",
           "action": "next"
         }
       },
@@ -778,6 +787,32 @@
         },
         "primary": {
           "title": "Skip for now",
+          "action": "next"
+        },
+        "afterDone": {
+          "title": "Continue",
+          "action": "next"
+        }
+      },
+      {
+        "id": "letters",
+        "kind": "letters",
+        "icon": "auth.email",
+        "requires": "signedIn",
+        "title": "Your first three weeks, by email",
+        "body": "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops.",
+        "letters": {
+          "toggle": "Email me the four weekly notes",
+          "toggleDetail": "Days 0, 7, 14, and 21. Reply goes straight to Michell.",
+          "placeholder": "you@email.com",
+          "submit": "Send first note",
+          "sending": "Sending…",
+          "sent": "Check your inbox and press Confirm. The first note arrives right after.",
+          "badEmail": "Check that email address and try again.",
+          "failed": "Couldn’t send right now. You can join anytime at septena.app/letters."
+        },
+        "primary": {
+          "title": "Open Today",
           "action": "finish"
         },
         "afterDone": {
@@ -797,16 +832,121 @@
         }
       }
     ],
+    "paths": {
+      "description": "The steps after sign-in for each case, in order (ADR 0087, FIRST_RUN_JOURNEY_SPEC §3.2). A client picks the case, then drops each step whose requires fails or whose skipWhen holds. A finish button that is not on the last screen of its path says the tour chrome continue and moves on. newAccount: signed in on this device to an account that was not set up before, also the account a local-mode device signs in to. newDevice: signed in on this device to an account that was set up before. local: start without an account on a fresh device. replay: Settings, Show welcome again, with the tour shown whatever welcomeSeen says.",
+      "newAccount": ["tour", "beta", "connectAgent", "otherDevices", "letters"],
+      "newDevice": ["tour", "done", "connectAgent", "otherDevices"],
+      "local": ["tour"],
+      "replay": ["tour", "beta", "connectAgent", "otherDevices", "letters"]
+    },
+    "tour": {
+      "description": "The shape tour at the start of the welcome (ADR 0087, FIRST_RUN_JOURNEY_SPEC §3.4). At most four cards, one idea each. mini picks the small live view a client draws: inboxBand, fade, agentTurn, projectNotes. sample names content in the cast moment (cast, moment); gen-registries resolves it into the generated tour, so no client reads registry/cast. sample.notes and sample.say are literal text for which the cast has no field. anatomy is the section id on septena.app/anatomy that the card link opens. label is the one screen-reader sentence for the mini view.",
+      "cast": "fractional",
+      "moment": "close",
+      "link": {
+        "title": "More on septena.app/anatomy",
+        "url": "https://septena.app/anatomy"
+      },
+      "chrome": [
+        {
+          "id": "tourNext",
+          "label": "Next"
+        },
+        {
+          "id": "tourContinue",
+          "label": "Continue"
+        },
+        {
+          "id": "tourSkip",
+          "label": "Skip"
+        },
+        {
+          "id": "tourProgress",
+          "label": "Step {n} of {total}"
+        }
+      ],
+      "cards": [
+        {
+          "id": "tourInbox",
+          "mini": "inboxBand",
+          "anatomy": "inbox",
+          "featureId": "lists.inbox",
+          "title": "The Inbox is on Today",
+          "body": "New tasks land at the top of Today, whether you add them or your agent does. Give one a project or a day and it leaves the Inbox.",
+          "label": "Today with the Inbox at the top. A new task drops into the Inbox next to one your agent suggested. Below them are the tasks picked for today.",
+          "sample": {
+            "inbox": ["kegs", "vat-number"],
+            "capture": true,
+            "today": ["accruals", "windows"]
+          }
+        },
+        {
+          "id": "tourFade",
+          "mini": "fade",
+          "anatomy": "fade",
+          "featureId": "task.aging",
+          "title": "Old tasks fade",
+          "body": "A task you leave alone for two weeks gets lighter, then moves to Faded. On Sunday you keep it or let it go.",
+          "label": "Three tasks. The middle one, untouched for weeks, turns lighter and moves under Faded.",
+          "sample": {
+            "tasks": ["accruals", "audit-pack"],
+            "faded": 0
+          }
+        },
+        {
+          "id": "tourAgent",
+          "mini": "agentTurn",
+          "anatomy": "agents",
+          "featureId": "agents.connector",
+          "title": "Your agent works in the task",
+          "body": "When it needs a decision, it asks you in the task. When it finishes, you decide whether it’s done.",
+          "label": "A task your agent works on. It asks a question with two answers, you pick one, and its finished work waits for you to accept it or send it back.",
+          "sample": {
+            "agent": true
+          }
+        },
+        {
+          "id": "tourNotes",
+          "mini": "projectNotes",
+          "anatomy": "places",
+          "featureId": "places.projects",
+          "title": "Projects keep their notes",
+          "body": "Write what a project is for and who’s involved. Your agent reads these notes before it starts work there.",
+          "label": "A project with its notes above the tasks. Your agent reads the notes before it starts on a task.",
+          "sample": {
+            "project": "Brewery forecast",
+            "tasks": ["scenarios"],
+            "agent": true,
+            "notes": "Three cases for the bank: low, middle and high. Arjun has last year’s sales by month.",
+            "say": "Read the project notes"
+          }
+        }
+      ]
+    },
     "firstSaveCue": "Your task is in the Inbox on Today. Add another with +.",
     "todayCue": "New tasks wait in the Inbox on Today. Add one with +.",
     "starterProject": {
       "title": "Welcome to Septena",
-      "body": "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.",
+      "body": "One task for each part the welcome showed you. It’s your project: check tasks off as you go, or delete it when you’re done.",
       "tasks": [
         {
+          "key": "inbox",
+          "practises": "tourInbox",
+          "title": "Move this task out of the Inbox",
+          "detail": "This task is in the Inbox at the top of Today. Open it and choose Welcome to Septena as its project. It leaves the Inbox and shows up in the project.",
+          "inbox": true
+        },
+        {
+          "key": "fade",
+          "practises": "tourFade",
+          "title": "Let this task fade",
+          "detail": "Leave it alone. In two weeks it turns lighter and moves to Faded in Review, and on Sunday Septena asks if you want to keep it. Don’t want to wait? Check it off now."
+        },
+        {
           "key": "discuss",
+          "practises": "tourAgent",
           "title": "Open this task and answer its question",
-          "detail": "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer.",
+          "detail": "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer, and it shows under the question.",
           "today": true,
           "discuss": {
             "body": "Want to see how Septena asks before it acts?",
@@ -821,24 +961,23 @@
           }
         },
         {
-          "key": "capture",
-          "title": "Add a task with +",
-          "detail": "Type it and press Return. New tasks wait in the Inbox on Today until you file them."
-        },
-        {
-          "key": "devices",
-          "title": "Try Septena on a second device",
-          "detail": "Open septena.app/get on another device and sign in. Your list stays in sync, and a free account covers two devices."
-        },
-        {
-          "key": "import",
-          "title": "Bring in your tasks from another app",
-          "detail": "Settings ▸ Privacy & Data ▸ Import moves your tasks in."
+          "key": "notes",
+          "practises": "tourNotes",
+          "title": "Write one line in this project’s notes",
+          "detail": "Open Welcome to Septena and choose Notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here.",
+          "today": true
         },
         {
           "key": "agent",
+          "requires": "signedIn",
           "title": "Connect your agent",
-          "detail": "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done."
+          "detail": "Open Settings ▸ Agents and connect the agent you already use. When it worked, its name shows there. No agent yet? Check this off. Septena works without one."
+        },
+        {
+          "key": "devices",
+          "requires": "signedIn",
+          "title": "Open Septena on a second device",
+          "detail": "Open septena.app/get on your phone or computer and sign in with this account. These tasks show up there too. No second device? Open it in another browser."
         }
       ]
     }
@@ -1134,6 +1273,10 @@
       {
         "id": "helpLink",
         "label": "Open Help"
+      },
+      {
+        "id": "getHelp",
+        "label": "Get help"
       },
       {
         "id": "messageLabel",
@@ -1472,6 +1615,9 @@
         "submitTitle": "Submit",
         "answeredToast": "Answered",
         "editTaskTitle": "Edit Task",
+        "turnFromOnDevice": "From the on-device model",
+        "turnFromClaude": "From your Claude",
+        "turnFromCloud": "From Private Cloud Compute",
         "leadsAt": [
           "review"
         ],

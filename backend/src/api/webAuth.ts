@@ -13,7 +13,7 @@ const WS_TICKET_PREFIX = "wst_";
 
 const ALLOW_METHODS = "GET, POST, PUT, PATCH, DELETE, OPTIONS";
 const ALLOW_HEADERS = "Authorization, Content-Type, X-Septena-Client, X-Septena-Version";
-const EXPOSE_HEADERS = "ETag";
+const EXPOSE_HEADERS = "ETag, X-Request-Id";
 
 export function allowedWebOrigins(env: Env): string[] {
   const raw = env.WEB_ALLOWED_ORIGINS;

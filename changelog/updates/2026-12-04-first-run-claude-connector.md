@@ -3,6 +3,7 @@ id: 2026-12-04-first-run-claude-connector
 date: 2026-12-04
 kind: fixed
 platforms: [ios, ipad, mac, web, android]
+version: 0.9.1
 feature: onboarding.first-run
 ---
 

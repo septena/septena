@@ -6,10 +6,10 @@
 //   is an ink tile with a brand glyph. Free has no mark.
 // - `PlanWordmark`: "Septena" in the label color, the plan name in the brand
 //   color.
-// - `BenefitTile` / `PlanBenefitRow`: one benefit, Settings-style: a small
-//   filled tile in the benefit's own color (`tokens.json` `multicolorGlyphs`
-//   under Colorful, the accent under every other fruit), a short title, one
-//   line of detail. Words come from `plans.json` `benefits`.
+// - `BenefitTile` / `PlanBenefitRow`: one benefit: a small rounded tile in a soft
+//   brand tint (`magicPlusSwiftUIColor` at 12% light / 16% dark) with a
+//   brand-colored glyph, a short title, and one line of detail. Words come
+//   from `plans.json` `benefits`.
 //
 // The brand color is `AppearancePreferences.magicPlusSwiftUIColor`:
 // Persimmon under Colorful, the chosen fruit otherwise. Never system blue,
@@ -89,19 +89,21 @@ struct PlanWordmark: View {
   }
 }
 
-/// One benefit's tile: a filled square in the benefit's color, a white glyph.
+/// One benefit's tile: a soft brand-tinted square with a brand-colored glyph.
 struct BenefitTile: View {
   let icon: String
   var size: CGFloat = 30
+  @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
+    let brand = AppearancePreferences.shared.magicPlusSwiftUIColor
     RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
-      .fill(AppearancePreferences.shared.glyphSwiftUIColor(icon).gradient)
+      .fill(brand.opacity(colorScheme == .dark ? 0.16 : 0.12))
       .frame(width: size, height: size)
       .overlay {
         Image(systemName: RegistryIcons.sfSymbols[icon] ?? "circle")
           .font(.system(size: size * 0.5, weight: .semibold))
-          .foregroundStyle(.white)
+          .foregroundStyle(brand)
       }
       .accessibilityHidden(true)
   }

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>Septena</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>fr</string>
+		<string>de</string>
+		<string>es</string>
+		<string>it</string>
+		<string>pt-BR</string>
+		<string>nl</string>
+	</array>
+	<key>CFBundleName</key>
+	<string>Septena</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.septena.tasks</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>septena</string>
+				<string>septask</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Septena shows today's calendar events above your task list.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Septena shows today's calendar events above your task list.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Septena uses the camera to scan sign-in codes from your other devices.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Septena moves reminders from your Reminders lists into the Inbox and deletes them from Reminders.</string>
+	<key>NSRemindersUsageDescription</key>
+	<string>Septena moves reminders from your Reminders lists into the Inbox and deletes them from Reminders.</string>
+	<key>RevenueCatAppleAPIKey</key>
+	<string>$(REVENUECAT_APPLE_API_KEY)</string>
+	<key>SeptenaMicrosoftImportClientID</key>
+	<string>$(MICROSOFT_IMPORT_CLIENT_ID)</string>
+</dict>
+</plist>

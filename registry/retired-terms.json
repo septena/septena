@@ -5,6 +5,6 @@
     { "term": "Agent list", "use": "Review", "since": "2026-11-26", "adr": "0046" },
     { "term": "Your turn", "use": "Questions in Review", "since": "2026-11-26", "adr": "0046", "note": "As a list or group name. A line about whose turn it is in one conversation is allowed by path." },
     { "term": "Plus trial", "use": "Pro trial", "since": "2026-12-02", "adr": "0075", "note": "The reverse trial gives Pro since ADR 0075." },
-    { "term": "Septask", "use": "Septena", "since": "2026-11-19", "adr": "0007", "note": "User-facing copy only. Code targets, file paths and type names keep the working name." }
+    { "term": "Septask", "use": "Septena", "since": "2026-11-19", "adr": "0007", "note": "Retired working name. Code, targets, paths and docs use Septena (#856). The name survives only where old installs need it: the septask:// link scheme, old client names, stored-key migration, the sync store file, extension product names. ADRs keep it as history." }
   ]
 }

@@ -69,6 +69,8 @@ private data class ConversationLine(
     val otherText: String?,
     val note: String?,
     val inReplyTo: Long?,
+    /** Which model wrote a provider turn: onDevice, claude or applePCC. */
+    val provider: String?,
     /** The turn as stored, for the structured questions and answers (ADR 0071). */
     val fields: Map<String, JsonValue>,
 )
@@ -362,15 +364,18 @@ internal fun TaskConversationSection(
                 else -> null
             }
             if (!text.isNullOrBlank()) {
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (line.role == RegistryEntityEnums.ConvoTurnRole.PROVIDER && line.question == null) {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                )
+                Column {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (line.role == RegistryEntityEnums.ConvoTurnRole.PROVIDER && line.question == null) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    )
+                    if (line.role == RegistryEntityEnums.ConvoTurnRole.PROVIDER) ProviderLine(line.provider, promptCopy, languageTag)
+                }
             }
         }
 
@@ -380,6 +385,7 @@ internal fun TaskConversationSection(
         // question, the options as full-width rows, and Other… that turns into a field.
         if (openQuestion != null) {
             if (part != ConversationPart.THREAD) {
+                ProviderLine(openQuestion.provider, promptCopy, languageTag)
                 AgentQuestionCard(
                     key = openQuestion.sequence,
                     questions = openQuestions.map { question ->
@@ -494,6 +500,7 @@ private fun SyncTurn.asConversationLine(): ConversationLine = ConversationLine(
     chosen = fields["chosen"].stringValue(),
     otherText = fields["otherText"].stringValue(),
     note = fields["note"].stringValue(),
+    provider = fields["provider"].stringValue(),
     fields = fields,
     inReplyTo = when (val value = fields["inReplyTo"]) {
         is JsonValue.IntegerValue -> value.value
@@ -501,6 +508,22 @@ private fun SyncTurn.asConversationLine(): ConversationLine = ConversationLine(
         else -> null
     },
 )
+
+/** The line under a provider turn that names who wrote it (`taskPage.conversation` turnFrom…). */
+@Composable
+private fun ProviderLine(provider: String?, copy: Map<String, JsonValue>?, languageTag: String) {
+    val key = when (provider) {
+        "onDevice" -> "turnFromOnDevice"
+        "claude" -> "turnFromClaude"
+        "applePCC" -> "turnFromCloud"
+        else -> return
+    }
+    Text(
+        registryText(copy?.get(key).stringValue(), languageTag),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
 
 private data class ConversationTextPrompt(val placeholder: String, val confirmTitle: String)
 

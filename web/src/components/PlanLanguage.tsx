@@ -4,7 +4,7 @@
 // as Apple `PlanLanguage.swift` and Android `PlanLanguage.kt`: the plan mark,
 // the wordmark, the plan head, the benefit row, and the plan sheet that says
 // why the reader sees it before it names a price. Colors come from the CSS
-// variables `planColors` sets (--brand, --plan-*).
+// variables `planColors` sets (--brand, --brand-ink, --brand-tint).
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
@@ -25,14 +25,6 @@ import {
 import { HeaderWash } from "./HeaderWash";
 import { RegistryIcon } from "./RegistryIcon";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
-
-const TILE_COLOR: Record<string, string> = {
-  "plans.devices": "var(--plan-devices)",
-  "plans.agents": "var(--plan-agents)",
-  "plans.files": "var(--plan-files)",
-  "plans.history": "var(--plan-history)",
-  "plans.plus": "var(--plan-plus)",
-};
 
 /** The plan's tile: Plus a brand tile with an ink glyph, Pro an ink tile with a brand glyph. */
 export function PlanMark({ tier, size = 44 }: { tier: PlanTier; size?: number }) {
@@ -80,14 +72,14 @@ export function PlanHead({ tier, line, lang, markSize = 56 }: { tier: PlanTier; 
   );
 }
 
-/** One benefit: a tile in its color, a title, one line of detail. Text wraps. */
+/** One benefit: a soft brand-tinted tile with a brand-colored glyph, a title, one line of detail. Text wraps. */
 export function PlanBenefitRow({ benefit, lang }: { benefit: { icon: string; title: string; detail: string }; lang: string }) {
   return (
     <div className="flex items-start gap-3">
       <span
         aria-hidden="true"
-        className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] text-white"
-        style={{ background: TILE_COLOR[benefit.icon] ?? "var(--accent)" }}
+        className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px]"
+        style={{ background: "var(--brand-tint)", color: "var(--brand)" }}
       >
         <RegistryIcon token={benefit.icon} className="h-4 w-4" strokeWidth={2.25} />
       </span>

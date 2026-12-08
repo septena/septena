@@ -3,6 +3,7 @@ id: 2026-12-05-open-format-export
 date: 2026-12-05
 kind: new
 platforms: [web]
+version: 0.9.1
 feature: data.open-formats
 ---
 

@@ -17,6 +17,7 @@ import path from "node:path";
 import * as L10N from "./l10n.mjs";
 import { generateSwift } from "./emit/swift.mjs";
 import { checkEditorMoreMenu, validateActions } from "./actions.mjs";
+import { generateAnalyticsDoc, validateAnalytics } from "./analytics.mjs";
 import { validateBeta } from "./beta.mjs";
 import { validateCapabilities } from "./capabilities.mjs";
 import { validateCast } from "./cast.mjs";
@@ -24,12 +25,13 @@ import { validateClients } from "./clients.mjs";
 import { validateCodeMap } from "./code-map.mjs";
 import { validateConformance } from "./conformance.mjs";
 import { validateDestinations } from "./destinations.mjs";
-import { generateFeatureMap, generateInkCSS, logoAssets, signInMarkAssets } from "./emit/assets.mjs";
+import { generateFeaturesJson } from "./emit/features.mjs";
+import { generateInkCSS, logoAssets, signInMarkAssets } from "./emit/assets.mjs";
 import { generateKotlinCore } from "./emit/kotlin.mjs";
 import { generateRustCore } from "./emit/rust.mjs";
 import { generateTS } from "./emit/ts.mjs";
 import { validateEntities } from "./entities.mjs";
-import { validateFirstRun } from "./first-run.mjs";
+import { resolveTour, validateFirstRun } from "./first-run.mjs";
 import { validateIcons } from "./icons.mjs";
 import { validateImportSources } from "./import-sources.mjs";
 import { validateInterop } from "./interop.mjs";
@@ -68,6 +70,7 @@ const beta = readJSON("registry/beta.json");
 const mails = readJSON("registry/mails.json");
 const stats = readJSON("registry/stats.json");
 const widgets = readJSON("registry/widgets.json");
+const analytics = readJSON("registry/analytics.json");
 
 validateEntities(entities);
 validateRules(rules);
@@ -89,7 +92,10 @@ validateDoing(surfaces, caps, entities);
 checkOpensAttribute({ actions, surfaces });
 checkEditorMoreMenu({ actions, surfaces });
 checkTaskDateBoard({ surfaces, icons, caps, actions });
-validateFirstRun(surfaces, icons, caps, settings);
+const CAST = fs.readdirSync(path.join(REPO, "registry/cast")).filter((name) => name.endsWith(".json")).sort()
+  .map((file) => ({ file, person: readJSON(`registry/cast/${file}`) }));
+const castById = Object.fromEntries(CAST.map(({ person }) => [person.id, person]));
+validateFirstRun(surfaces, icons, caps, settings, { castById, rules });
 validateImportSources(importSources, caps);
 validateInterop(interop, entities);
 validateSourcePrompts(readJSON("registry/source-prompts.json"));
@@ -99,16 +105,17 @@ validateSignIn(signIn, icons, caps, plans);
 validateBeta(beta, caps);
 validateMails(mails);
 validateStats(stats);
+validateAnalytics(analytics);
 validateWidgets(widgets, { icons, caps, dests, tokens, surfaces });
 validateWeeklyReflection(surfaces, stats, caps);
 validateLogbookRhythm(surfaces, stats, caps, tokens);
 validateConformance();
 validateCodeMap(readJSON("registry/code-map.json"), caps);
 validateSkills(MCP_TOOLS);
-// Marketing content only: no generated bindings, no localized strings (ADR 0030).
+// Marketing content only (ADR 0030): no bindings of its own, no localized strings. The shape tour
+// resolves its samples from it into the generated tour (ADR 0087).
 validateCast(
-  fs.readdirSync(path.join(REPO, "registry/cast")).filter((name) => name.endsWith(".json")).sort()
-    .map((file) => ({ file, person: readJSON(`registry/cast/${file}`) })),
+  CAST,
   { tokens, caps, inboxTitle: dests.destinations.find((item) => item.id === "inbox").title },
   assert,
 );
@@ -136,7 +143,9 @@ const conformance = Object.fromEntries(
     .map((name) => [name.replace(/\.json$/, ""), readJSON(`registry/conformance/${name}`)]),
 );
 const bundle = {
-  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, interop, signIn, conformance, beta, mails, stats, widgets,
+  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, interop, signIn, conformance, beta, mails, stats, widgets, analytics,
+  // The tour cards with their cast samples resolved (ADR 0087): clients never read registry/cast.
+  firstRunTour: resolveTour(surfaces.firstRun, castById),
   translations: { en: JSON.parse(L10N.englishFile(BY_KEY)), ...TRANSLATIONS },
 };
 const tsOutput = generateTS(bundle);
@@ -147,7 +156,8 @@ const outputs = [
   ["web/src/app/generated/ink.css", generateInkCSS(bundle)],
   ["android/core/src/main/kotlin/app/septena/core/generated/RegistryConstants.kt", generateKotlinCore(bundle)],
   ["core/crates/septena-core/src/generated/registry.rs", generateRustCore(bundle)],
-  ["docs/FEATURE_MAP.md", generateFeatureMap(bundle)],
+  ["features.json", generateFeaturesJson(bundle)],
+  ["docs/analytics-events.md", generateAnalyticsDoc(analytics)],
   ["registry/l10n/en.json", L10N.englishFile(BY_KEY)],
   ...logoAssets(icons.agentLogos, "AgentLogos"),
   ...logoAssets(icons.deviceLogos, "DeviceLogos"),

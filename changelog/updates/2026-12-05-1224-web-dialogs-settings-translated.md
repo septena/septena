@@ -4,6 +4,7 @@ date: 2026-12-05
 kind: fixed
 platforms: [web]
 refs: [septena#1224]
+version: 0.9.1
 feature: settings.display
 ---
 

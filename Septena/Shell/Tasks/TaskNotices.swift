@@ -519,7 +519,7 @@ enum StarterProject {
     try? await projects.setNotes(id: project.id, notes: RegistryFirstRun.starterProjectNotes)
     for item in RegistryFirstRun.starterTasks {
       if item.key == "agent" && !includeAgentTask { continue }
-      let task = tasks.create(title: item.title, project: project.id, today: item.today,
+      let task = tasks.create(title: item.title, project: item.inbox ? nil : project.id, today: item.today,
                               notes: item.notes, atBottom: true)
       if let question = item.question, !item.options.isEmpty {
         // A provider turn with options: the Discuss card shows it as a

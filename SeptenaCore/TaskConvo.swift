@@ -226,6 +226,16 @@ struct TaskConvo: Codable, Hashable {
   /// pulled, never pushed. Review shows it as "asked 2h ago".
   var endStateAt: Date?
 
+  /// The next step runs on this device after the person answered: the last
+  /// provider turn came from the on-device model or Private Cloud Compute,
+  /// the task is not assigned to Claude, and agent work is not stopped. A
+  /// question of the user's Claude is read from the backend by that agent.
+  var continuesOnDeviceAfterAnswer: Bool {
+    guard assignee != .claude, stoppedAt == nil,
+          let asked = thread.last(where: { $0.role == .provider }) else { return false }
+    return asked.provider == .onDevice || asked.provider == .applePCC
+  }
+
   /// True once a terminal `endState` is recorded.
   var isTerminal: Bool { endState != nil && endState != .open }
 

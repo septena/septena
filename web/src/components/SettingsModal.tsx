@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { LocalModeCard } from "./LocalModeCard";
-import { BetaChecklist, type BetaController } from "./BetaCard";
+import { BetaCardRestore, type BetaController } from "./BetaCard";
 import { localMoment, localMomentForSettingsPage } from "@/lib/localMode";
 import {
   Activity,
@@ -127,7 +127,7 @@ interface SettingsModalProps {
   supportUnread: number;
   /** The account holds a beta tester's grant: shows the Beta tab (SUPPORT_SPEC §11.2). */
   betaTester: boolean;
-  /** The beta state, load status and tick action behind the Beta page's checklist (ADR 0079). */
+  /** The beta state behind Settings ▸ Beta ▸ Checklist, which brings a closed Today card back (ADR 0079). */
   beta: BetaController;
   /** Opens Contact Support in beta mode (the `beta_feedback` surface). */
   onOpenBetaFeedback: () => void;
@@ -272,13 +272,13 @@ function DeviceMark({ client }: { client?: string | null }) {
 /** A device's `X-Septena-Client` name, in words (matches Apple/Android `deviceName`). */
 function deviceName(client: string | null | undefined, lang: string): string {
   const lower = (client ?? "").toLowerCase();
-  if (client === "septask-ios" || lower.includes("ios") || lower.includes("iphone") || lower.includes("ipad")) {
+  if (client === "septena-ios" || client === "septask-ios" || lower.includes("ios") || lower.includes("iphone") || lower.includes("ipad")) {
     return settingsCopy("access_devices", "deviceApplePhone", lang);
   }
-  if (client === "septask-mac" || lower.includes("mac")) {
+  if (client === "septena-mac" || client === "septask-mac" || lower.includes("mac")) {
     return settingsCopy("access_devices", "deviceMac", lang);
   }
-  if (client === "septask-watch" || lower.includes("watch")) {
+  if (client === "septena-watch" || client === "septask-watch" || lower.includes("watch")) {
     return settingsCopy("access_devices", "deviceWatch", lang);
   }
   if (lower.includes("android")) return settingsCopy("access_devices", "deviceAndroid", lang);
@@ -2859,7 +2859,7 @@ export function SettingsModal({
         );
 
       case "beta_checklist":
-        return <BetaChecklist controller={beta} />;
+        return <BetaCardRestore controller={beta} detail={item.detail ? registryText(item.detail, lang) : undefined} />;
 
       case "beta_feedback":
         return (

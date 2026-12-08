@@ -1,7 +1,5 @@
 package app.septena.android.ui
 
-import app.septena.ui.FruitAccents
-import app.septena.ui.registryColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -67,23 +64,8 @@ private fun planIconRes(iconId: String): Int = when (iconId) {
     "plans.agents" -> R.drawable.ic_plan_agents
     "plans.files" -> R.drawable.ic_plan_files
     "plans.history" -> R.drawable.ic_plan_history
+    "project.shared" -> R.drawable.ic_plan_shared
     else -> R.drawable.ic_plan_plus
-}
-
-/**
- * A benefit tile's color: its semantic color under the multicolor fruit
- * (tokens.json `multicolorGlyphs`), the accent under every other fruit
- * (iOS `AppearancePreferences.glyphSwiftUIColor`).
- */
-@Composable
-private fun planGlyphColor(iconId: String): Color {
-    val fruit = FruitAccents.resolve(LocalAppearance.current.accentId)
-    if (!fruit.multicolor) return MaterialTheme.colorScheme.primary
-    val tokens = RegistryCatalog.document("tokens")
-    val glyphs = (tokens.fields["multicolorGlyphs"] as? JsonValue.ObjectValue)?.fields?.get("glyphs") as? JsonValue.ObjectValue
-    val key = glyphs?.fields?.get(iconId).stringValue() ?: return MaterialTheme.colorScheme.primary
-    val colors = tokens.fields["colors"] as? JsonValue.ObjectValue
-    return registryColor(colors?.fields?.get(key))
 }
 
 /** The plan's tile: Plus is a brand tile with an ink glyph, Pro an ink tile with a brand glyph. */
@@ -143,18 +125,22 @@ internal fun PlanHead(tier: PlanTier, line: String?, languageTag: String, markSi
     }
 }
 
-/** One benefit: a tile in the benefit's color, a title, one line of detail. The text wraps. */
+/** One benefit: a soft brand-tinted tile with a brand-colored glyph, a title, one line of detail. The text wraps. */
 @Composable
 internal fun PlanBenefitRow(benefit: PlanBenefit) {
+    val brand = LocalMagicPlusColors.current.fill
+    val dark = LocalSeptenaDarkTheme.current
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Box(
-            modifier = Modifier.size(30.dp).background(planGlyphColor(benefit.icon), RoundedCornerShape(8.dp)),
+            modifier = Modifier
+                .size(30.dp)
+                .background(brand.copy(alpha = if (dark) 0.16f else 0.12f), RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(planIconRes(benefit.icon)), contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Icon(painterResource(planIconRes(benefit.icon)), contentDescription = null, tint = brand, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column {

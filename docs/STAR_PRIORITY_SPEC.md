@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §7 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `registry/entities.json`, `backend/src/store/columns.ts`, `SeptenaCore/Models.swift`, `SeptenaCore/Persistence.swift`, `SeptenaCore/Outbox.swift`, `Septask/SeptenaKitRowViews.swift`, `Septena/Shell/Tasks/TaskComponents.swift`.
+**Builds on:** `registry/entities.json`, `backend/src/store/columns.ts`, `SeptenaCore/Models.swift`, `SeptenaCore/Persistence.swift`, `SeptenaCore/Outbox.swift`, `Septena/App/SeptenaKitRowViews.swift`, `Septena/Shell/Tasks/TaskComponents.swift`.
 **Tracking issue:** [#127](https://github.com/septena/septena/issues/127).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -28,7 +28,7 @@ Add one column to `entities.task.columns` in `registry/entities.json` and run `n
 
 - **Task row:** Zero indicator when `starred == false`. When `starred == true`, show a subtle star glyph (`star.fill`, warm accent/gold tint) tucked beside trailing meta (or leading title edge — keep compact so Today's gold badge and Star never clash; *(default: trailing meta beside deadline/repeat)*).
 - **Controls:**
-  - Mac: `⇧⌘S` or `⌘*` (verify no shortcut collision with existing `SeptaskNavigationCommands` — *(default: `⌥⌘S` or `⌃S`; verify in ST1 against `TaskRowShortcuts`*), composer pill, inspector toggle, context menu (`Star` / `Remove Star`), multi-select bulk star.
+  - Mac: `⇧⌘S` or `⌘*` (verify no shortcut collision with existing `SeptenaNavigationCommands` — *(default: `⌥⌘S` or `⌃S`; verify in ST1 against `TaskRowShortcuts`*), composer pill, inspector toggle, context menu (`Star` / `Remove Star`), multi-select bulk star.
   - iOS / iPadOS: context menu, inline composer / task page toggle.
 - **Filtering & Smart View:**
   - Inside any list with ≥ 1 starred task, show a single `★` pill in the visual filter bar (`#96`) to filter to starred tasks in one tap.
@@ -52,7 +52,7 @@ Add one column to `entities.task.columns` in `registry/entities.json` and run `n
 
 ## 6. Verification
 
-- `node scripts/gen-registries.mjs --check`, `backend` conformance tests, `SeptenaMac` + `SeptaskMac` green builds.
+- `node scripts/gen-registries.mjs --check`, `backend` conformance tests, `SeptenaMac` green builds.
 
 ## 7. Open questions
 

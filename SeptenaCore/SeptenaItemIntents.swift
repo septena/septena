@@ -12,7 +12,7 @@ public struct OpenTaskIntent: OpenIntent {
   public static var openAppWhenRun: Bool = true
 
   @Parameter(title: "Task")
-  public var target: SeptaskTaskEntity
+  public var target: SeptenaTaskEntity
 
   public init() {}
 
@@ -30,7 +30,7 @@ public struct OpenProjectIntent: OpenIntent {
   public static var openAppWhenRun: Bool = true
 
   @Parameter(title: "Project")
-  public var target: SeptaskProjectEntity
+  public var target: SeptenaProjectEntity
 
   public init() {}
 
@@ -47,7 +47,7 @@ public struct OpenAreaIntent: OpenIntent {
   public static var openAppWhenRun: Bool = true
 
   @Parameter(title: "Area")
-  public var target: SeptaskAreaEntity
+  public var target: SeptenaAreaEntity
 
   public init() {}
 
@@ -66,7 +66,7 @@ public struct MoveTaskToTodayIntent: AppIntent {
   public static var description = IntentDescription("Puts a task on Today.")
 
   @Parameter(title: "Task", requestValueDialog: "Which task?")
-  public var task: SeptaskTaskEntity
+  public var task: SeptenaTaskEntity
 
   public static var parameterSummary: some ParameterSummary {
     Summary("Move \(\.$task) to Today")
@@ -89,7 +89,7 @@ public struct ScheduleTaskIntent: AppIntent {
   public static var description = IntentDescription("Plans a task for a day.")
 
   @Parameter(title: "Task", requestValueDialog: "Which task?")
-  public var task: SeptaskTaskEntity
+  public var task: SeptenaTaskEntity
 
   @Parameter(title: "Date", requestValueDialog: "For which day?")
   public var date: Date
@@ -116,10 +116,10 @@ public struct MoveTaskIntent: AppIntent {
   public static var description = IntentDescription("Files a task in a project.")
 
   @Parameter(title: "Task", requestValueDialog: "Which task?")
-  public var task: SeptaskTaskEntity
+  public var task: SeptenaTaskEntity
 
   @Parameter(title: "Project", requestValueDialog: "To which project?")
-  public var project: SeptaskProjectEntity
+  public var project: SeptenaProjectEntity
 
   public static var parameterSummary: some ParameterSummary {
     Summary("Move \(\.$task) to \(\.$project)")
@@ -145,7 +145,7 @@ public struct AddChecklistStepIntent: AppIntent {
   public var step: String
 
   @Parameter(title: "Task", requestValueDialog: "To which task?")
-  public var task: SeptaskTaskEntity
+  public var task: SeptenaTaskEntity
 
   public static var parameterSummary: some ParameterSummary {
     Summary("Add \(\.$step) to \(\.$task)")
@@ -174,7 +174,7 @@ public struct StartDoIntent: AppIntent {
   public static var openAppWhenRun: Bool = true
 
   @Parameter(title: "Task", requestValueDialog: "Which task?")
-  public var task: SeptaskTaskEntity
+  public var task: SeptenaTaskEntity
 
   public static var parameterSummary: some ParameterSummary {
     Summary("Do \(\.$task)")

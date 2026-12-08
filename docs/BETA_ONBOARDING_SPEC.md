@@ -85,7 +85,9 @@ sends no invite mail, so the welcome mail (§4.2) carries the opt-in link. The
 email must be the Google account email of the phone.
 
 The grant: one entitlement row `grant:beta`, plan `pro`, `expiresAt` null
-until `launchAt` is set, then `launchAt + 12 months`. Three writers, and the
+until `launchAt` is set, then `launchAt + 12 months`. `launchAt` is the day
+Septena 1.0 is released on the App Store, not the public beta (ADR 0064
+amendment 7). Three writers, and the
 first one wins:
 1. Join, when an `email:` identity with that address exists.
 2. `resolveProviderLogin` and email sign-in, when the verified email matches
@@ -115,17 +117,19 @@ Blocks, in order:
    browser. A new account comes with the beta checklist, and the feedback
    button sits on every screen.” Then the device-routed install
    (`HeroActions`, `lib/install-links.ts`), then one line: “Have a code from
-   me? Add it here, and you get a year of Pro from launch.” The line opens the
+   me? Add it here, and you get Pro until a year after Septena 1.0 comes out on
+   the App Store.” The line opens the
    join form (§2). An invite link (`/beta?code=…`) opens it at once.
 3. **Who it’s for**, **What the beta tests** (the platforms that install
    today).
 4. **Give it a real week.**
 5. **What I’d like you to try**: the checklist from `registry/beta.json`
    without the `codeOnly` items, the same list a new account gets.
-6. **Tell me what you find**: the feedback button, Settings ▸ Beta, the web
-   form.
-7. **If you have a code**: “A code from me adds a year of Pro from the day
-   Septena launches. It belongs to the email you join with, so any account
+6. **Tell me what you find**: the feedback button, Send Beta Feedback in
+   Settings ▸ Beta, the web form.
+7. **If you have a code**: “A code from me adds a year of Pro. The year
+   starts the day Septena 1.0 comes out on the App Store. Until then, your
+   Pro has no end date. It belongs to the email you join with, so any account
    you make with that email gets it, on any device. Two weeks after you join
    with a code, I mail you four questions about how it went. One asks for a
    line I could quote on septena.app. You can skip it, and the Pro year is
@@ -195,8 +199,9 @@ Subject: **You’re in the Septena beta**
 > {feedback link}. Say what you tried and what you expected. If an agent was
 > involved, add the prompt.
 >
-> Your year of Pro starts the day Septena launches. It goes to any account
-> you make with {email}. If you sign in with another address, or with Hide My
+> Your year of Pro starts the day Septena 1.0 comes out on the App Store.
+> Until then, your Pro has no end date. It goes to any account you make with
+> {email}. If you sign in with another address, or with Hide My
 > Email, open this link once to claim it: {plan link}
 >
 > Michell
@@ -217,12 +222,12 @@ mail instead of repeating the link. The launch mail does the same.
 >
 > Michell
 
-### 4.4 Launch (when mz sets the launch date)
+### 4.4 Launch (when mz sets the App Store 1.0 release day)
 
 Subject: **Your year of Pro has started**
 
-> Septena is out today, and your year of Pro runs until {date}. Thank you for
-> testing it with me.
+> Septena 1.0 is on the App Store today, and your year of Pro runs until
+> {date}. Thank you for testing it with me.
 >
 > Michell
 
@@ -233,7 +238,7 @@ Decided 2026-11-28 (mz took the defaults; overrule any of them):
 | Decision | Answer |
 |---|---|
 | Does the Pro year need a sent note, as Codex’s page said? | No. Joining is enough. |
-| Pro during the beta, or only from launch? | Pro from the claim, ending 12 months after launch. |
+| Pro during the beta, or only from launch? | Pro from the claim, ending 12 months after the App Store 1.0 release (amended 2026-12-06, ADR 0064 amendment 7). |
 | A day-4 check-in mail? | Yes, one, and none after it. |
 
 ## 6. Work, in order
@@ -287,7 +292,9 @@ the other platforms).
   (item id to task id).
 - **The Today card:** the first time the app sees a tester, one card
   (`cardTitle`, `cardBody`) opens the project (`cardOpen`) or closes for good
-  (`cardDismiss`).
+  (`cardDismiss`). The app keeps the last answer on the device and draws the card
+  from it on launch, so the card is in place when Today first draws; a failed
+  read keeps that answer.
 
 ### 7.6 The open beta (every new account)
 
@@ -330,11 +337,15 @@ not tick the checklist's connect-agent and second-device tasks. `POST /v1/beta/p
   `did` is when the account first used that part (code testers: the stored
   measurement; open beta: read on the call). `ticked` is the hand tick, or
   for an older seeded project its task being done. The card copy is
-  `cardBodyPage` / `cardOpenPage`; Open goes to the Beta page.
+  `cardBodyPage` / `cardOpenPage` / `cardHidePage`; the toggle shows the
+  checklist inside the card (amendment 1 of ADR 0079, 2026-12-07).
 - **Hand tick:** `POST /v1/beta/progress { item, ticked }` writes one row in
   `beta_progress` (`at = 0` keeps an untick). 404 for a non-member.
-- **The page:** Settings ▸ Beta, surface `beta_checklist` above Send Beta
-  Feedback. Each row: the registry title (links to septena.app), the `try`
+- **The checklist:** inside the Today card, shown and hidden by the card's
+  toggle. Not now closes the card (`{ dismissCard: true }`). Settings ▸ Beta,
+  surface `beta_checklist` above Send Beta Feedback, says where the checklist
+  is and, while the card is closed, offers Show on Today (`page.restore`,
+  `{ dismissCard: false }`; a failure shows `page.restoreFailed`). Each row: the registry title (links to septena.app), the `try`
   line, "You used it" when `did` is set. A row reads done when it is ticked
   or used. Copy: `beta.json` `page`.
 - **No dead ends** (docs/FIRST_RUN_JOURNEY_SPEC.md §2): a read waits at most
@@ -343,8 +354,8 @@ not tick the checklist's connect-agent and second-device tasks. `POST /v1/beta/p
   stays so the person can reach it. A tick the server refuses or does not
   answer shows `page.tickFailed` and the state is read again.
 - **First-run screen:** the beta step (`surfaces.json` `firstRun`, step
-  `beta`) names the feedback button and says the checklist is in Settings ▸
-  Beta. It names no project.
+  `beta`) names the feedback button and says the checklist is on a card at
+  the top of Today. It names no project.
 - **No top-up:** registry items added later reach the page only; a seeded
   project keeps the tasks it has.
 
@@ -452,7 +463,8 @@ for an open-beta account (§7.6) alike. `projectId` is null
 only while the seed has not run. `platform` is still required; the answer no
 longer depends on it.
 
-`POST /v1/beta/progress` takes only `{ dismissCard: true }` and answers 204,
+`POST /v1/beta/progress` takes `{ dismissCard: true }` (and since ADR 0079
+`{ dismissCard: false }` and `{ item, ticked }`) and answers 204,
 or 404 for a non-tester. The item ticks, “I tried it” and “I used it this
 week” are gone: ticking is the task's own checkbox.
 

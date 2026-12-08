@@ -4,6 +4,7 @@ date: 2026-12-06
 kind: new
 platforms: [windows, linux]
 refs: [septena#1338]
+version: 0.9.1
 feature: sync.backend
 ---
 

@@ -25,7 +25,7 @@ xcodegen generate
 Build through `scripts/build.sh` (it serializes concurrent builds):
 
 ```bash
-scripts/build.sh SeptaskMac 'platform=macOS'
+scripts/build.sh SeptenaMac 'platform=macOS'
 ```
 
 Run the core unit tests before opening a pull request:

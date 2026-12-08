@@ -144,7 +144,7 @@ export function checkReaders(repo) {
   const problems = [];
 
   const swiftGen = fs.readFileSync(path.join(repo, "SeptenaCore/Generated/RegistryConstants.swift"), "utf8").split("\n");
-  const swiftFiles = ["Septena", "Septask", "SeptaskWidgets", "SeptenaCore", "SeptenaCoreTests", "ShareExtension"]
+  const swiftFiles = ["Septena", "SeptenaWidgets", "SeptenaCore", "SeptenaCoreTests", "ShareExtension"]
     .flatMap((d) => walk(path.join(repo, d), [".swift"]));
   const swiftHand = readAll(swiftFiles);
   // Hand-written `extension RegistryX { … }` bodies, by type name.
@@ -245,7 +245,7 @@ function checkShipsClaims(repo, allowed) {
   const capabilities = JSON.parse(fs.readFileSync(path.join(repo, "registry/capabilities.json"), "utf8")).capabilities;
   const entries = featureEntries(repo);
   // App sources only: a test that names an ID does not make the feature ship.
-  const swiftApp = readAll(["Septena", "Septask", "SeptenaCore", "ShareExtension"]
+  const swiftApp = readAll(["Septena", "SeptenaCore", "ShareExtension"]
     .flatMap((d) => walk(path.join(repo, d), [".swift"])));
   const swiftGen = fs.readFileSync(path.join(repo, "SeptenaCore/Generated/RegistryConstants.swift"), "utf8");
   const swiftCases = {};

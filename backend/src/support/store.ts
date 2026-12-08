@@ -39,6 +39,8 @@ export interface PendingMessage {
   source: SupportSource;
   /** The R2 key of the screenshot, or null. */
   screenshot: string | null;
+  /** The id of the last failed request the app saw, or null. */
+  requestId?: string | null;
 }
 
 export interface InboundInput {
@@ -50,6 +52,7 @@ export interface InboundInput {
   diagnostics: string | null;
   source?: SupportSource;
   screenshot?: string | null;
+  requestId?: string | null;
   now: number;
 }
 
@@ -67,6 +70,11 @@ export interface QueueItem {
   state: SupportState;
   createdAt: number;
   replies: number;
+  requestId: string | null;
+  /** The linked tracker issue, `owner/repo#N`, or null (feedback standard §7). */
+  issue: string | null;
+  /** The fix notice drafted when the issue closed as completed. A person sends it. */
+  fixDraft: string | null;
 }
 
 type Row = {
@@ -84,6 +92,9 @@ type Row = {
   source: SupportSource | null;
   screenshot: string | null;
   status: QueueStatus | null;
+  request_id: string | null;
+  issue: string | null;
+  fix_draft: string | null;
 };
 
 function toMessage(row: Row): SupportMessage {
@@ -136,7 +147,7 @@ export class SupportStore extends DurableObject<Env> {
     `);
     // Spec §11: the source, the screenshot and the queue status of each row.
     const cols = new Set(this.sql.exec<{ name: string }>("PRAGMA table_info(support_messages)").toArray().map((r) => r.name));
-    for (const [name, type] of [["source", "TEXT"], ["screenshot", "TEXT"], ["status", "TEXT"]] as const) {
+    for (const [name, type] of [["source", "TEXT"], ["screenshot", "TEXT"], ["status", "TEXT"], ["request_id", "TEXT"], ["issue", "TEXT"], ["fix_draft", "TEXT"]] as const) {
       if (!cols.has(name)) this.sql.exec(`ALTER TABLE support_messages ADD COLUMN ${name} ${type}`);
     }
     this.sql.exec("CREATE INDEX IF NOT EXISTS support_messages_queue ON support_messages (direction, created_at)");
@@ -152,10 +163,10 @@ export class SupportStore extends DurableObject<Env> {
     // Another sender's id is a conflict, never a read of their message.
     if (existing) return existing.reporter_ref === input.reporterRef ? { message: toMessage(existing), created: false } : { conflict: true };
     this.sql.exec(
-      `INSERT INTO support_messages (id, reporter_ref, direction, text, email, name, diagnostics, author_name, state, created_at, read_at, source, screenshot, status)
-       VALUES (?, ?, 'in', ?, ?, ?, ?, NULL, 'pending', ?, ?, ?, ?, 'new')`,
+      `INSERT INTO support_messages (id, reporter_ref, direction, text, email, name, diagnostics, author_name, state, created_at, read_at, source, screenshot, status, request_id)
+       VALUES (?, ?, 'in', ?, ?, ?, ?, NULL, 'pending', ?, ?, ?, ?, 'new', ?)`,
       input.id, input.reporterRef, input.text, input.email, input.name, input.diagnostics, input.now, input.now,
-      input.source ?? "app", input.screenshot ?? null,
+      input.source ?? "app", input.screenshot ?? null, input.requestId ?? null,
     );
     return { message: toMessage(this.row(input.id)!), created: true };
   }
@@ -219,7 +230,7 @@ export class SupportStore extends DurableObject<Env> {
       limit,
     ).toArray().map((row) => ({
       id: row.id, reporterRef: row.reporter_ref, text: row.text, email: row.email, name: row.name, diagnostics: row.diagnostics,
-      source: row.source ?? "app", screenshot: row.screenshot,
+      source: row.source ?? "app", screenshot: row.screenshot, requestId: row.request_id,
     }));
   }
 
@@ -248,7 +259,26 @@ export class SupportStore extends DurableObject<Env> {
       id: row.id, reporterRef: row.reporter_ref, text: row.text, email: row.email, name: row.name, diagnostics: row.diagnostics,
       source: row.source ?? "app", screenshot: row.screenshot, status: row.status ?? "new", state: row.state,
       createdAt: row.created_at, replies: Number(row.replies ?? 0),
+      requestId: row.request_id, issue: row.issue, fixDraft: row.fix_draft,
     }));
+  }
+
+  /** Links an inbound item to a tracker issue, or clears the link. A changed link drops the old draft. False when there is no such item. */
+  setIssue(id: string, issue: string | null): boolean {
+    return this.sql.exec("UPDATE support_messages SET fix_draft = CASE WHEN COALESCE(issue, '') = COALESCE(?, '') THEN fix_draft ELSE NULL END, issue = ? WHERE id = ? AND direction = 'in'", issue, issue, id).rowsWritten > 0;
+  }
+
+  /** Linked items that wait for a fix notice: an issue, no draft, not yet done or closed. */
+  awaitingFix(limit: number): { id: string; issue: string }[] {
+    return this.sql.exec<{ id: string; issue: string }>(
+      `SELECT id, issue FROM support_messages WHERE direction = 'in' AND issue IS NOT NULL AND fix_draft IS NULL
+         AND COALESCE(status, 'new') IN ('new', 'working') ORDER BY created_at ASC LIMIT ?`,
+      limit,
+    ).toArray();
+  }
+
+  setFixDraft(id: string, draft: string): void {
+    this.sql.exec("UPDATE support_messages SET fix_draft = ? WHERE id = ? AND direction = 'in' AND fix_draft IS NULL", draft, id);
   }
 
   /** Counts of the queue by status. */

@@ -32,6 +32,7 @@ import app.septena.core.TaskRefResolver
 import app.septena.core.TaskFadeRules
 import app.septena.core.TaskSnapshot
 import app.septena.core.TaskViewRules
+import app.septena.core.WireTimestamp
 import app.septena.core.asSyncRecord
 import app.septena.core.booleanValue
 import app.septena.core.formatUpcomingDayHeader
@@ -694,6 +695,67 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             }.onSuccess { changed ->
                 errorMessage.value = null
                 if (changed) noteLocalChangeAndSync()
+            }.onFailure { errorMessage.value = it.message }
+        }
+    }
+
+    /** Project ▸ Use as Checklist: sets checklistMode only; id, title, area, headings and rows stay. */
+    fun useProjectAsChecklist(projectId: String) {
+        cue(RegistryHaptics.COMMIT)
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    graph.registryEntityMutator.update(
+                        EntityNames.PROJECT,
+                        projectId,
+                        mapOf(
+                            RegistryEntityFields.Project.CHECKLIST_MODE to
+                                JsonValue.StringValue(RegistryEntityEnums.ChecklistMode.PLAIN),
+                        ),
+                    ) != null
+                }
+            }.onSuccess { changed ->
+                errorMessage.value = null
+                if (changed) noteLocalChangeAndSync()
+            }.onFailure { errorMessage.value = it.message }
+        }
+    }
+
+    /**
+     * Project ▸ Mark Done / Cancel Project: [status] is a [RegistryEntityEnums.ProjectStatus].
+     * Done and cancelled stamp completedAt; active clears it (Apple `ProjectsMutator.setStatus`).
+     */
+    fun setProjectStatus(projectId: String, status: String) {
+        cue(
+            when (status) {
+                RegistryEntityEnums.ProjectStatus.DONE -> RegistryHaptics.SUCCESS
+                RegistryEntityEnums.ProjectStatus.CANCELLED -> RegistryHaptics.WARNING
+                else -> RegistryHaptics.COMMIT
+            },
+        )
+        val closes = status != RegistryEntityEnums.ProjectStatus.ACTIVE
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    graph.registryEntityMutator.update(
+                        EntityNames.PROJECT,
+                        projectId,
+                        mapOf(
+                            RegistryEntityFields.Project.STATUS to JsonValue.StringValue(status),
+                            RegistryEntityFields.Project.COMPLETED_AT to JsonValue.stringOrNull(
+                                if (closes) WireTimestamp.format(graph.clock.now()) else null,
+                            ),
+                        ),
+                    ) != null
+                }
+            }.onSuccess { changed ->
+                errorMessage.value = null
+                if (changed) {
+                    if (closes && (location.value as? TaskHomeLocation.Project)?.id == projectId) {
+                        select(TaskHomeLocation.SmartList(RegistryDestinationIds.TODAY))
+                    }
+                    noteLocalChangeAndSync()
+                }
             }.onFailure { errorMessage.value = it.message }
         }
     }

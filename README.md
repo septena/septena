@@ -37,7 +37,7 @@ Rules that must behave the same in every app, such as repeating tasks and list o
 
 | Part | Folder | Toolchain |
 | --- | --- | --- |
-| Apple apps | `Septena/`, `SeptenaCore/`, `Septask*/` | Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen) |
+| Apple apps | `Septena/`, `SeptenaCore/`, `Septena*/` | Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen) |
 | Android app | `android/` | Gradle, JDK 17 |
 | Web app | `web/` | Node, pnpm |
 | Windows app | `desktop/` | Gradle |
@@ -54,7 +54,7 @@ xcodegen generate
 open Septena.xcodeproj
 ```
 
-The code targets still use the old working name Septask until #856 renames them. `Septask` builds the phone and tablet app with its watch app, widgets and share extension. `SeptaskMac` builds the desktop app. `SeptenaCoreTests` runs the unit tests for the task logic.
+`Septena` builds the phone and tablet app with its watch app, widgets and share extension. `SeptenaMac` builds the desktop app. `SeptenaCoreTests` runs the unit tests for the task logic.
 
 To sign a build with your own developer account, copy `Config/Secrets.example.xcconfig` to `Config/Secrets.xcconfig` and set `SEPTENA_DEVELOPMENT_TEAM`. [`docs/BUILDING_YOUR_OWN.md`](docs/BUILDING_YOUR_OWN.md) has the details. The other parts build in CI; the workflows are in [`.github/workflows/`](.github/workflows/).
 
@@ -64,8 +64,8 @@ To sign a build with your own developer account, copy `Config/Secrets.example.xc
 | --- | --- |
 | `SeptenaCore/` | models, local store, sync, import, the mutators that every write goes through |
 | `Septena/Shell/` | the shared task screens, sidebar and settings |
-| `Septask/` | app entry, launch and the desktop window shell |
-| `SeptaskWatch/`, `SeptaskWidgets/`, `ShareExtension/` | watch app, widgets and share extension |
+| `Septena/App/` | app entry, launch and the desktop window shell |
+| `SeptenaWatch/`, `SeptenaWidgets/`, `ShareExtension/` | watch app, widgets and share extension |
 | `android/`, `web/`, `desktop/` | the other apps |
 | `backend/` | the sync server, REST API and MCP server |
 | `core/` | the shared Rust core |

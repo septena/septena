@@ -4,7 +4,8 @@ import { generateSwift } from "./emit/swift.mjs";
 import { generateTS } from "./emit/ts.mjs";
 import { generateKotlinCore } from "./emit/kotlin.mjs";
 import { generateRustCore } from "./emit/rust.mjs";
-import { generateFeatureMap, generateInkCSS, logoAssets } from "./emit/assets.mjs";
+import { generateInkCSS, logoAssets } from "./emit/assets.mjs";
+import { featureId, generateFeaturesJson, validateFeaturesSource } from "./emit/features.mjs";
 import { bundle } from "./lib/test-support.mjs";
 
 const linesOf = (text) => text.split("\n");
@@ -28,8 +29,48 @@ test("rust: the rules module", () => {
   assert.ok(linesOf(generateRustCore(bundle)).includes("pub mod rules {"));
 });
 
-test("feature map: the heading", () => {
-  assert.equal(linesOf(generateFeatureMap(bundle))[0], "# Feature map: status per platform");
+test("features.json: one row per capability, kebab ids, a status for every surface", () => {
+  const map = JSON.parse(generateFeaturesJson(bundle));
+  assert.equal(map.features.length, Object.keys(bundle.caps.capabilities).length);
+  assert.equal(featureId("widgets.quickAdd"), "widgets-quick-add");
+  for (const f of map.features) assert.deepEqual(Object.keys(f.surfaces), map.surfaces.map((s) => s.id));
+});
+
+test("features.json: emits owner on capabilities", () => {
+  const custom = {
+    ...bundle,
+    caps: {
+      ...bundle.caps,
+      capabilities: {
+        "lists.today": { ...bundle.caps.capabilities["lists.today"], owner: "core/crates/septena-core, registry/destinations.json" },
+      },
+    },
+  };
+  const map = JSON.parse(generateFeaturesJson(custom));
+  assert.equal(map.features[0].owner, "core/crates/septena-core, registry/destinations.json");
+});
+
+test("validateFeaturesSource: rejects surface paths matching shared directories", () => {
+  const badGlobs = [
+    ["android", "android/*/src/**"],
+    ["android", "android/core/**"],
+    ["android", "android/store/**"],
+    ["android", "android/transport/**"],
+    ["android", "android/ui/**"],
+    ["ios", "SeptenaCore/**"],
+    ["web", "core/**"],
+    ["web", "registry/**"],
+    ["web", "backend/**"],
+  ];
+  for (const [platform, badGlob] of badGlobs) {
+    const broken = structuredClone(bundle.caps);
+    broken.surfaces[platform].paths = [badGlob];
+    assert.throws(
+      () => validateFeaturesSource(broken, (cond, msg) => { if (!cond) throw new Error(msg); }),
+      /must not match shared directory/,
+      `expected ${platform} glob "${badGlob}" to be rejected`,
+    );
+  }
 });
 
 test("ink css: the light tokens come first", () => {
@@ -38,5 +79,5 @@ test("ink css: the light tokens come first", () => {
 
 test("logo assets: an asset catalog Contents.json comes first", () => {
   const [first] = logoAssets(bundle.icons.agentLogos, "AgentLogos");
-  assert.equal(first[0], "Septask/Assets.xcassets/AgentLogos/Contents.json");
+  assert.equal(first[0], "Septena/App/Assets.xcassets/AgentLogos/Contents.json");
 });

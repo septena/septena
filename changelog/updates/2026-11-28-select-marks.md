@@ -4,6 +4,7 @@ date: 2026-11-28
 kind: improved
 platforms: [ios, ipad, mac]
 refs: [septena#916, septena#841]
+version: 0.9.1
 feature: edit.multi-select
 ---
 

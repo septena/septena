@@ -18,7 +18,7 @@ struct SupportView: View {
   /// The Beta page's surface and navigation value (`settings.json` `beta_feedback`).
   static let betaSurfaceID = "beta_feedback"
   /// The Mac support window's identifier.
-  static let windowID = "septask-support"
+  static let windowID = "septena-support"
 
   /// The message's first line when the form opens with an empty field (the
   /// beta checklist's "Beta: <item>").

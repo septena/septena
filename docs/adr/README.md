@@ -65,10 +65,10 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0058](0058-admin-growth-from-daily-snapshots-then-an-event-stream.md) | Admin growth comes from daily snapshots now, and from an event stream at scale (amends 0043) | accepted |
 | [0059](0059-pro-sells-like-plus.md) | Pro sells like Plus, one subscription group (amends 0045, 0052) | accepted |
 | [0060](0060-revenuecat-subscriptions-and-pinned-currencies.md) | Standardize on RevenueCat across stores and pin EUR, USD and GBP currencies (amends 0026) | accepted |
-| [0061](0061-seven-year-plus-pass.md) | Offer a 7-year one-time Plus pass at half the annual rate (amends 0023, 0060) | accepted |
+| [0061](0061-seven-year-plus-pass.md) | Offer a 7-year one-time Plus pass at half the annual rate (amends 0023, 0060) | superseded by 0088 |
 | [0062](0062-native-linux-app-shares-the-desktop-shell.md) | Build the native Linux app on the shared Compose desktop shell (extends 0013, 0025) | accepted |
 | [0063](0063-user-stats-are-content-free-daily-counts.md) | User stats are content-free daily counts, never streaks (extends 0006, 0025, 0043, 0058) | proposed |
-| [0064](0064-beta-by-invite-code-tied-to-email.md) | The beta is by invite code, and the thank-you follows the email (extends 0043, 0045, 0047) | accepted, decision 1 amended by 0076, amended by 0078 (every new account in the beta) |
+| [0064](0064-beta-by-invite-code-tied-to-email.md) | The beta is by invite code, and the thank-you follows the email (extends 0043, 0045, 0047) | accepted, decision 1 amended by 0076, amended by 0078 (every new account in the beta), decision 5 amended 2026-12-06 (the year starts at the App Store 1.0 release) |
 | [0065](0065-every-capability-names-its-help.md) | Every capability names its help, and the site build checks it (extends 0015, 0020, 0028) | accepted |
 | [0066](0066-tracked-work-is-a-review-group.md) | Work that goes on elsewhere is a Review group: Tracked (amends 0044, 0046) | accepted |
 | [0067](0067-one-translation-source-for-app-and-site.md) | One translation source for the app and septena.app | accepted |
@@ -79,7 +79,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0073](0073-widgets-write-and-refresh-on-their-own.md) | Widgets write and refresh on their own, through their own session and a widget push | accepted |
 | [0074](0074-backend-scales-by-sharding-global-objects.md) | The backend scales by sharding its global objects | accepted |
 | [0075](0075-plans-sell-memory-not-agents.md) | Plans sell memory and people, not agents (supersedes part of 0036; amends 0010, 0045, 0052) | accepted, free device count amended by 0077 |
-| [0076](0076-one-front-door-the-public-beta-is-the-launch.md) | One front door: the public beta is the launch (amends 0064, 0023) | accepted, decision 4 (no local-only start) amended by 0077, amended by 0078 (beta for every new account) |
+| [0076](0076-one-front-door-the-public-beta-is-the-launch.md) | One front door: the public beta is the launch (amends 0064, 0023) | accepted, decision 4 (no local-only start) amended by 0077, amended by 0078 (beta for every new account), decision 3 amended 2026-12-06 (no launch-list mail) |
 | [0077](0077-start-without-an-account.md) | Start without an account; a free account syncs two devices (amends 0023, 0047, 0075, 0076) | accepted |
 | [0078](0078-every-new-account-is-in-the-beta.md) | Every new account is in the beta; the code is a gift (amends 0064, 0076) | accepted, amended 2026-12-04 (the agent step follows the beta screen), decision 3 (beta project) amended by 0079 |
 | [0079](0079-welcome-first-the-beta-checklist-is-not-a-project.md) | Welcome first; the beta checklist is not a project (amends 0064, 0078) | accepted |
@@ -89,7 +89,10 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0083](0083-system-list-and-swipe-on-task-rows.md) | Task lists use the system list on iPhone and iPad; task rows swipe to select or delete | accepted |
 | [0084](0084-restore-revives-a-deleted-task.md) | A restore revives a deleted task on the backend | accepted |
 | [0085](0085-webmcp-on-the-web-app.md) | Expose page-aware tools on the web app through WebMCP, generated from the connector schemas (extends 0050, 0082) | proposed |
-| [0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) | Set Septena Plus launch pricing to €35 a year and €105 for the 7-Year Pass, keeping Pro at €140 a year (amends 0060, 0061, 0075) | accepted |
+| [0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) | Set Septena Plus launch pricing to €35 a year and €105 for the 7-Year Pass, keeping Pro at €140 a year (amends 0060, 0061, 0075) | accepted, one-time pass amended by 0088 |
+| [0087](0087-onboarding-shape-tour-on-every-device.md) | Onboarding: a shape tour on every device (amends 0076, 0078, 0079) | accepted, web first |
+| [0088](0088-plus-pay-once-99.md) | Replace the €105 7-Year Pass with €99 Pay once for Plus (supersedes 0061, amends 0060, 0086) | accepted |
+| [0089](0089-human-accepts-from-outside-the-app.md) | Accept agent work with one-tap confirmation outside the app (amends 0044, 0050) | accepted |
 
 ## Template
 

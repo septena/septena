@@ -4,6 +4,7 @@ date: 2026-11-27
 kind: new
 platforms: [ios, ipad, mac]
 refs: [septena#663, septena#771]
+version: 0.9.1
 feature: account.sign-in-email
 ---
 

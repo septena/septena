@@ -1,0 +1,84 @@
+# Files that may contain the retired app name. One entry per line: <path or glob> # reason
+# Exact paths first; globs only for whole classes. Match is case-insensitive in the files, not here.
+# This file is exempt. scripts/lint-retired-name.mjs reads it. Rename new hits to Septena; add a line only with a reason.
+
+# History
+docs/adr/** # ADRs keep the old name as history
+docs/SEPTENA.md # naming and history notes
+docs/REPO_SPLIT_PLAN.md # dated history doc
+docs/ROADMAP.md # dated history doc
+docs/SEPTENA_BACKEND.md # history lines
+docs/ANDROID_BRIDGE_PLAN.md # dated history doc
+docs/SETTINGS_FLATTEN_SPEC.md # header note on the old name
+registry/retired-terms.json # defines the retired term
+AGENTS.md # documents this check
+
+# The septask:// URL scheme (old installs and links still use it)
+Septena/App/Info.plist # CFBundleURLSchemes
+Septena/App/Info-Mac.plist # CFBundleURLSchemes
+Septena/App/Info-MacStore.plist # CFBundleURLSchemes
+project.yml # CFBundleURLSchemes, external studio product names
+desktop/src/main/kotlin/app/septena/desktop/DesktopAccountServices.kt # names devices of old septask-* clients
+desktop/src/main/kotlin/app/septena/desktop/DesktopTaskHistory.kt # reads app:septask-* actors in old history
+android/app/src/main/AndroidManifest.xml # intent filter for the scheme
+android/app/src/main/kotlin/app/septena/android/MainActivity.kt # scheme handling
+android/app/src/main/kotlin/app/septena/android/widgets/SeptenaWidgets.kt # scheme in a comment
+android/app/src/test/kotlin/app/septena/android/InviteLinkTest.kt # scheme test
+android/core/src/main/kotlin/app/septena/core/ProjectShare.kt # scheme parsing
+SeptenaCore/ProjectShare.swift # scheme parsing
+SeptenaCore/TasksWidgetWire.swift # widget deep links
+SeptenaCoreTests/TasksWidgetWireTests.swift # widget deep link tests
+Septena/App/SeptenaLaunch.swift # scheme handling
+Septena/App/SeptenaPushNotifications.swift # scheme in push links
+SeptenaWidgets/SeptenaControls.swift # control deep links
+backend/src/api/oidc.ts # redirect scheme and old client names
+docs/MAC_APP_STORE_SPEC.md # describes the scheme
+docs/PROJECT_SHARING_SPEC.md # describes the scheme
+docs/RAYCAST_EXTENSION_SPEC.md # describes the scheme
+docs/TASK_WIDGETS_SPEC.md # describes the scheme
+docs/TEMPLATES_SPEC.md # describes the scheme
+
+# Old septask-* client names the backend and apps still accept
+Septena/App/SeptenaDevicesAccessPane.swift # old client names
+android/app/src/main/kotlin/app/septena/android/ui/AccessSettings.kt # old client names
+android/app/src/main/kotlin/app/septena/android/ui/TaskHistorySection.kt # old client names
+SeptenaCore/TaskBackend/TaskHistory.swift # old client names
+SeptenaCore/TaskBackend/TaskBackendWire.swift # old client names
+SeptenaCoreTests/WidgetWriteQueueTests.swift # old client name fixture
+web/src/components/SettingsModal.tsx # old client names
+backend/src/admin/accounts.ts # old client names
+backend/src/store/sessions.ts # old client names
+registry/icons.json # old client name keys
+backend/src/generated/registries.ts # generated from the registry
+web/src/lib/generated/registries.ts # generated from the registry
+android/core/src/main/kotlin/app/septena/core/generated/RegistryConstants.kt # generated from the registry
+SeptenaCore/Generated/RegistryConstants.swift # generated from the registry
+docs/ADMIN_CONSOLE_SPEC.md # lists old client names
+docs/WATCH.md # old client names and keys
+docs/WIDGETS_V2_SPEC.md # old client names
+
+# Stored keys, migration and store files on user devices
+SeptenaCore/StoredKeyMigration.swift # migrates old keys
+SeptenaCoreTests/StoredKeyMigrationTests.swift # migration tests
+Septena/App/SeptenaApp.swift # runs the migration
+SeptenaCore/SeptenaDiagnostics.swift # reads old keys
+registry/settings.json # legacyStorageKey values
+SeptenaCore/TaskReminderScheduler.swift # old reminder id prefix
+docs/TIMED_REMINDERS_SPEC.md # old reminder id prefix
+SeptenaWatch/TasksTodayComplicationData.swift # old complication key
+SeptenaCore/TaskBackend/TaskSyncStore.swift # TaskSync-Septask-v store file name
+
+# App-group capture folder
+SeptenaCore/SharedTaskCapture.swift # old folder name
+ShareExtension/ShareViewController.swift # old folder name
+
+# Historical code comments
+SeptenaCore/KeychainStore.swift # comment on the old service name
+SeptenaCore/SeptenaAppGroup.swift # comment on the old group name
+
+# External studio names
+SeptenaUITests/ScreenshotTests.swift # external studio product name
+SeptenaMacUITests/MacScreenshotTests.swift # external studio product name
+
+# Test fixtures
+backend/test/** # fixtures use old client names and the scheme

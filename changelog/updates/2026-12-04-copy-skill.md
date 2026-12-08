@@ -3,6 +3,7 @@ id: 2026-12-04-copy-skill
 date: 2026-12-04
 kind: fixed
 platforms: [ios, ipad, mac, web]
+version: 0.9.1
 feature: agents.connector
 ---
 

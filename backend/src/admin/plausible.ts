@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
+import { CTA_GOALS } from "../generated/registries.js";
 
 // The website's traffic for the admin page, from the Plausible Stats API v2
 // (https://plausible.io/docs/stats-api). Plausible is anonymous and aggregate
@@ -16,9 +17,8 @@ const CACHE_KEY = "admin:plausible:v1";
 const CACHE_SECONDS = 600;
 const TIMEOUT_MS = 6000;
 
-/// The site's custom events (septena-site components/*.tsx). Plausible counts
+/// The site's custom events are CTA_GOALS, generated from registry/analytics.json. Plausible counts
 /// an event as a goal only after the goal is added in its site settings.
-export const CTA_GOALS = ["Signup", "Signup answers", "Download click", "List-keeper CTA", "List-keeper start", "List-keeper finish", "List-keeper share", "Help answered"];
 
 const zResult = z.object({
   results: z.array(z.object({ metrics: z.array(z.number().nullable()), dimensions: z.array(z.string()) })),

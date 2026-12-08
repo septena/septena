@@ -29,7 +29,8 @@ const SECRET_RE = /^[A-Za-z0-9_-]{20,64}$/;
 /// What the approving app shows: "Sign in on Septena plan link?".
 const APPROVAL_NAME = "Septena plan link";
 
-/// The beta grant ends this many months after the public launch (ADR 0064).
+/// The beta grant ends this many months after the App Store 1.0 release
+/// (ADR 0064 amendment 7). Until mz sets that day, the grant has no end.
 export const BETA_PRO_MONTHS_AFTER_LAUNCH = 12;
 export const betaGrantEnd = (launchAt: number) => addMonths(launchAt, BETA_PRO_MONTHS_AFTER_LAUNCH);
 

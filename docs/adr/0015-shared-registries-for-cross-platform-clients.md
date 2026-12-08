@@ -8,7 +8,7 @@
 
 Septena (the task app, ADR 0007) already runs two separate UI shells on Apple
 platforms — SwiftUI for iPhone/iPad (`Septena/Shell/Tasks/`, `Shell/Sidebar/`)
-and AppKit for macOS (`Septask/SeptaskKit*.swift`) — plus a TypeScript backend
+and AppKit for macOS (`Septena/App/SeptaskKit*.swift`) — plus a TypeScript backend
 and MCP gateway (`backend/`). The roadmap adds three more client surfaces across
 two more languages: Web in TypeScript (`#21`, M3), Android in Kotlin (`#20`, M4),
 and Windows in Compose for Desktop on the Android Kotlin code (`#136`, M5,
@@ -20,7 +20,7 @@ existing SwiftUI, AppKit, and TypeScript codebases:
 - **Context menus and row commands:** SwiftUI's `TaskListRowContextMenu`
   (`Septena/Shell/Tasks/TaskListContextMenu.swift`) has `Edit Details…`, flat
   `Cancel Task` / `Delete`, and omits `Clear Schedule`; AppKit's
-  `buildContextMenu()` (`Septask/SeptaskKitTaskList.swift`) has `Rename`,
+  `buildContextMenu()` (`Septena/App/SeptaskKitTaskList.swift`) has `Rename`,
   `Show/Hide Info`, a `Complete ▸` submenu, and `Clear Schedule`.
   `TaskRowCommands` (`TaskCommands.swift`, 11 commands) was hand-duplicated into
   `SeptaskKitRowCommands` (`SeptaskNavigationCommands.swift`) with a different

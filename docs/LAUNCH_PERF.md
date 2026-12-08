@@ -1,9 +1,9 @@
 ---
-verified: 2026-12-04
+verified: 2026-12-07
 owns:
   - SeptenaCore/Logging.swift
-  - Septask/SeptenaLaunch.swift
-  - Septask/Assets.xcassets
+  - Septena/App/SeptenaLaunch.swift
+  - Septena/App/Assets.xcassets
   - SeptenaCore/TodaySnapshot.swift
 ---
 
@@ -40,11 +40,11 @@ created the process.
 | `sync.firstPull` | interval | `TaskSyncEngine.runSync` | The first backend pull of the process |
 
 Real-use numbers come from MetricKit (`SeptenaLaunchMetrics` in
-`Septask/SeptenaLaunch.swift`, iOS only). The system delivers at most one
+`Septena/App/SeptenaLaunch.swift`, iOS only). The system delivers at most one
 payload a day. Each payload logs a line `MetricKit launch: …` (time to first
 draw, optimized time to first draw, resume time: count, p50, p90) to the
 `Launch` category, and the last summary stays on the device in
-`UserDefaults` key `septask.launchMetrics.lastSummary`. It is not sent
+`UserDefaults` key `septena.launchMetrics.lastSummary`. It is not sent
 anywhere.
 
 ## What runs when (iOS cold launch)
@@ -80,11 +80,20 @@ list without `TaskListView`, so on macOS the launch work runs as before.
 The two-pass `load()`, the deferred Reminders mirror and the deferred
 draft sweep apply on both platforms.
 
+On macOS the first window frame already has its final layout: the shell
+(`SeptenaKitWindowController.show`) shows the list before it orders the
+window front, and `SeptenaKitTaskListController.reload` reads the agenda,
+tags, checklist counts and `from` kinds synchronously with the rows. Rows
+that come later (pending Reminders, the first pull, the Do line, notices)
+go through the animated diff in `apply`: inserts and removals slide, and a
+height change on a kept row animates. Reduce Motion makes each change
+instant.
+
 ## Launch screen
 
-The iOS launch screen (`UILaunchScreen` in `project.yml`, `Septask` target)
+The iOS launch screen (`UILaunchScreen` in `project.yml`, `Septena` target)
 is blank: only the system background, `LaunchBackground` in
-`Septask/Assets.xcassets` (white / black). It shows no glyph, so the first
+`Septena/App/Assets.xcassets` (white / black). It shows no glyph, so the first
 frame replaces an empty screen, not a logo. Decided 2026-11-23; the glyph
 launch screen and its render script were removed.
 
@@ -94,18 +103,28 @@ A cold launch draws its first Today frame without a SwiftData fetch
 (`SeptenaCore/TodaySnapshot.swift`):
 
 - **File:** `Application Support/TodaySnapshot.json`, excluded from
-  backup. Versioned JSON: the day, the Today rows, the Inbox rows (full
-  row DTOs, notes cut to 80 characters), and the areas and projects in
-  sidebar order. At most 150 rows, a size guard only.
+  backup. Versioned JSON (version 2): the day, the Today rows, the Inbox
+  rows (full row DTOs, notes cut to 80 characters), the areas and projects
+  in sidebar order, and the row and header decorations that `load()` reads
+  after the rows: the rows' tags, checklist counts and `from` kinds, and
+  the day's remaining calendar agenda (`CalendarAgendaItem`, only when the
+  agenda is on and access is granted). At most 150 rows, a size guard only.
+  Without the decorations the first frame had its rows but not its final
+  layout: the Agenda card and the chips arrived a beat later and the list
+  jumped.
 - **Writer:** `TodaySnapshotWriter`, iOS task app only, started with the
   deferred launch work. It rewrites the file 2 s after a burst of
   `.septenaTasksChanged` / `.septenaStructureChanged`
-  posts and at day rollover. An empty Today
-  removes the file. Signed out: no write.
+  posts, `.EKEventStoreChanged` and at day rollover. A Today with no
+  rows, no Inbox and no agenda removes the file. Signed out: no write.
 - **Reader:** `TaskListView` on standalone Today, before its first
   `load()`, and only until `LaunchPhase` reports the first frame. The rows
   feed the same view, so the first `load()` swaps to the live rows with no
   layout change. The list ignores taps while it shows snapshot rows.
+  `TaskListView.init` seeds the tag, checklist and `from` maps from the
+  snapshot; the snapshot agenda stays until the first live calendar read
+  (`refreshCalendarEvents`, in the decoration pass), and the reader drops
+  events that ended since the write.
 - **Invalidation:** sign-out, account switch and account delete remove the
   file (`TaskSyncEngine`). A snapshot from another day than
   `DayClock.today` is never used.
@@ -120,9 +139,28 @@ only while it has no rows and the account's first pull has not landed
 account: the normal empty Today. Never a spinner on Today. The rows pulse
 slowly; with Reduce Motion on they stay still.
 
+## Android: Today keeps its size while it opens
+
+Android reads Today in one pass (`TaskHomeViewModel.load`): the rows, the
+Inbox band, tags, checklist counts and `from` marks arrive in the same
+emission, so they need no snapshot. Two parts came later and moved the
+list:
+
+- **The calendar agenda** is a separate read in `TaskHomeScaffold`. The
+  first rows wait for the first calendar read (`listReady`), at most
+  `CALENDAR_FIRST_READ_WAIT_MS` (400 ms); after that the rows show and a
+  late agenda fades in. Today's agenda rows carry `taskListMotion()`.
+- **The header cards** (beta, plan notice, Do notice, Needs you, weekly
+  sweep) read the network or other stores. The list header in
+  `TaskHomeContent` animates its size (`animateContentSize`), keyed on the
+  list, so a card grows in and the rows slide. A list switch does not
+  animate the header.
+
+The system "Remove animations" setting turns both motions off.
+
 ## Record a cold launch
 
-1. Build the `Septask` scheme in **Release** for the device (Product ▸
+1. Build the `Septena` scheme in **Release** for the device (Product ▸
    Profile, ⌘I, builds Release by default).
 2. In Instruments pick the **App Launch** template.
 3. Before each run, kill the app and wait about 10 s, so the launch is cold.

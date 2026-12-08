@@ -35,6 +35,15 @@
                 <data android:scheme="septask" android:host="join" />
                 <data android:scheme="septena" android:host="join" />
             </intent-filter>
+            <!-- The invite link itself opens the app (#560): a verified app link,
+                 backed by api.septena.app/.well-known/assetlinks.json. Its own
+                 filter, so the custom schemes above stay out of the verification. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="api.septena.app" android:pathPrefix="/join/" />
+            </intent-filter>
             <!-- OIDC sign-in & link return (ADR 0047, #640, #643). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -66,7 +75,28 @@
             android:name=".SeptenaQuickAddTileService"
             android:exported="true"
             android:icon="@drawable/ic_widget_plus"
-            android:label="@string/tile_quick_add_label"
+            android:label="@string/widget_quick_add_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <!-- Quick Settings tiles Today and Do (spec §8.3). -->
+        <service
+            android:name=".SeptenaTodayTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_widget_sun"
+            android:label="@string/widget_today_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".SeptenaDoTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_widget_play"
+            android:label="@string/widget_do_name"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
@@ -149,6 +179,32 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_today_progress_info" />
         </receiver>
+        <!-- Quick Add and Do widgets (features `widgets.quickAdd`, `widgets.do`). -->
+        <receiver
+            android:name=".widgets.QuickAddWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_quick_add_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_quick_add_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.DoWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_do_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_do_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.DoWidgetActionReceiver"
+            android:exported="false" />
         <receiver
             android:name=".widgets.SeptenaWidgetActionReceiver"
             android:exported="false" />

@@ -539,6 +539,11 @@ final class TaskSyncEngine {
       }
       return cachedLastRowOps["\(entity):\(rowID)"]
     }
+    // Old rows the backend refuses are repaired before the first capture (#547).
+    for r in TaskSyncRepair.run(in: main) {
+      SeptenaLog.info("[TaskSync] repaired task \(r.field.rawValue): \(r.oldID) -> \(r.newID)")
+      clearBlocked(.task, r.oldID)
+    }
     let tasks = (try? main.fetch(FetchDescriptor<TaskEntity>())) ?? []
     let areas = (try? main.fetch(FetchDescriptor<AreaEntity>())) ?? []
     let projects = (try? main.fetch(FetchDescriptor<ProjectEntity>())) ?? []

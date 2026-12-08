@@ -1,10 +1,10 @@
 ---
 verified: 2026-12-02
 owns:
-  - Septask/SeptenaSignIn.swift
+  - Septena/App/SeptenaSignIn.swift
   - registry/actions.json
   - Septena/Shell/UI/RegistryMenu.swift
-  - Septask/SeptenaKitRegistryMenu.swift
+  - Septena/App/SeptenaKitRegistryMenu.swift
   - scripts/dial-svg.mjs
 ---
 
@@ -16,16 +16,16 @@ same-device Darwin nudge, and its own icon (the Compass,
 `docs/APP_ICON_DECISIONS.md`). Remaining before shipping: localization
 of new strings, on-device signed convergence test, App Store packaging.
 Web project links (P5) follow the native-sharing work per
-`docs/NATIVE_PROJECT_SHARING_SPEC.md`. The code targets keep the working name
-`Septask` until phase 3 of #856 renames them.
+`docs/NATIVE_PROJECT_SHARING_SPEC.md`. The code targets are `Septena`,
+`SeptenaMac` and `SeptenaWatch` (#1447).
 
 **Names:** this doc was written when the task app had the working name
 Septask and "Septena" meant the life OS. It now uses the current names (ADR
 0007): Septena is the task app, Septena Life is the life OS (moved out in ADR
-0017). The Naming section below keeps the old names as history.
+0017). The Naming section and the dated findings keep the old names (`Septask`, `SEPTASK`) as history.
 
 **macOS is moving to AppKit** for the task surfaces — see "AppKit shell on
-macOS" below before touching `SeptaskMac`.
+macOS" below before touching `SeptenaMac`.
 
 ## CloudKit-free (2026-11-19)
 
@@ -44,8 +44,8 @@ stay as history.
   CloudKit task types (it reads that key, unchanged).
 - **Signed out:** Septena works on the local store and queues every edit in
   the sync outbox. It asks for Sign in with Apple on the welcome, at the top
-  of Today (SwiftUI `SeptaskSignInNotice` on `TaskListNotice`, AppKit `KitNoticeCell`) and
-  in Settings ▸ Account. One flow: `Septask/SeptenaSignIn.swift`.
+  of Today (SwiftUI: the `.signIn` notice in `TaskNotices`, drawn by `TaskListNotice`; AppKit: `KitNoticeCell`) and
+  in Settings ▸ Account. One flow: `Septena/App/SeptenaSignIn.swift`.
 - **Settings:** the account-wide ones (name, usage-data level, hidden
   calendars, rolled-in dismissal, home time zone) sync as the backend's
   `setting` entity. In Septena, `SettingsMirror.loadSettings` / `upsert` read
@@ -68,7 +68,7 @@ stay as history.
 
 ## AppKit shell on macOS (2026-08-06)
 
-**Decision: SeptaskMac's task surfaces are being ported to AppKit.** SwiftUI's
+**Decision: SeptenaMac's task surfaces are being ported to AppKit.** SwiftUI's
 keyboard path (key event → focus resolution → state change → view-graph diff →
 render, spread across runloop passes) is structurally slower than AppKit's
 synchronous responder chain, and no amount of SwiftUI tuning closes it. The
@@ -76,8 +76,8 @@ whole "macOS keyboard & focus" trap section in `CLAUDE.md` is the archaeology
 of trying. Confirmed by side-by-side test on live data: materially faster and
 more Mac-native.
 
-**Shape of it.** The AppKit shell lives in `Septask/SeptenaKit*.swift`, inside
-the existing `SeptaskMac` target — NOT a new target (a new bundle id would need
+**Shape of it.** The AppKit shell lives in `Septena/App/SeptenaKit*.swift`, inside
+the existing `SeptenaMac` target — NOT a new target (a new bundle id would need
 its own iCloud container provisioning, and its own empty mirror to sync before
 it could be judged).
 
@@ -122,7 +122,7 @@ shell work, and keep it current as items land.
   change, until the SwiftUI shell is retired.
 - **Menus, titles and keyboard bindings come from the registry**
   (`registry/actions.json`, rendered by `Septena/Shell/UI/RegistryMenu.swift`
-  in SwiftUI and `Septask/SeptenaKitRegistryMenu.swift` in AppKit) so the two
+  in SwiftUI and `Septena/App/SeptenaKitRegistryMenu.swift` in AppKit) so the two
   shells never teach conflicting muscle memory. The Space trap applies
   here too: never bind it, and the checkbox sets `refusesFirstResponder`.
 - **One menu bar, either shell.** The menus are still SwiftUI `Commands`.
@@ -157,8 +157,9 @@ shell work, and keep it current as items land.
   of the user's System Settings accent (`AppleAccentColor`, not
   `NSColor.controlAccentColor` — the app AccentColor is adaptive INK, so the
   standard `.selectedContentBackgroundColor` would paint solid black).
-  Unemphasized stays a light neutral gray so a blurred selection still reads
-  as selected. Row views pin `interiorBackgroundStyle` to `.normal` so AppKit
+  Unemphasized is a lighter wash of the same accent
+  (`selection.unemphasizedAlpha*`), so a blurred selection still reads as
+  selected. Never a neutral gray: on a white card it reads as the canvas. Row views pin `interiorBackgroundStyle` to `.normal` so AppKit
   does not flip row text to white against the wash.
 - **The global ⌃Space hotkey** uses Carbon `RegisterEventHotKey` (sandbox-safe,
   no accessibility permission). It contends with Things' identical binding
@@ -263,14 +264,14 @@ Septena Studio uses Pitaya.
   has no Sections row.
   Update (2026-11-21, #217): `TaskSettingsPane` had no caller and is
   deleted. Settings renders from `registry/settings.json` in
-  `Septask/SeptenaSettingsView.swift`.
+  `Septena/App/SeptenaSettingsView.swift`.
   Also extracted to shared files: the palette picker
   (`Shell/UI/PaletteSwatch.swift`), `ClaudeGatewayDetail` (+ its private
   timer — extract private helpers together), and `SkillCopy`
   (`Shell/UI/SkillCopy.swift`).
-- **Septena-local shell** (`Septask/`): `SeptenaSettingsView` (composition
-  only) and `SeptaskWelcome` (gate + view, completion under
-  `septask.welcome.completed`).
+- **Septena-local shell** (`Septena/App/`): `SeptenaSettingsView` (composition
+  only) and the welcome (gate + view, completion under
+  `septena.welcome.completed`).
 - **Accent is the shared `SectionEntity.color`** via
   `SettingsMirror.setSectionColor("tasks")` + `theme.setColor` — changing it
   in Septena recolors Septena Life's Tasks surfaces, by design.
@@ -284,8 +285,8 @@ Septena Studio uses Pitaya.
 
 - **`SeptaskMac` mirrors the `SeptenaMac` pattern**: separate target, same
   source list as `Septask` (keep the two lists in lockstep), `PRODUCT_NAME:
-  Septask`, own hand-written `Septask/SeptaskMac.entitlements`, generated
-  `Septask/Info-Mac.plist`.
+  Septask`, own hand-written `Septena/App/SeptenaMac.entitlements`, generated
+  `Septena/App/Info-Mac.plist`.
 - **Menu commands**: SeptenaApp mounts the task-scoped subset of App.swift's
   commands — Go (⌘-digit smart lists, numbered by the sidebar, no tab hop needed), the Task menu
   (focused-scene row actions), ⌘/ sidebar, ⌘N New Task. Quick Find /
@@ -521,7 +522,7 @@ SeptenaCore/          models, SwiftData, CloudKit, mutators, services
 Septena/Shell/UI/     shared design primitives
 Septena/Shell/Tasks/  task feature views and components
 Septena/Shell/Sidebar task home/navigation pieces, if extractable cleanly
-Septask/              app entry, scene shell, welcome, settings, assets
+Septena/App/              app entry, scene shell, welcome, settings, assets
 ```
 
 Sketch:
@@ -552,7 +553,7 @@ reaches into Week/Next/Goals/Sections, resolve it by:
 2. **Cut:** remove a cross-domain dependency from Septena's path.
 3. **Stub:** provide a thin shell alternative for full-app-only chrome.
 
-Do not solve seam failures by copying task files into `Septask/`.
+Do not solve seam failures by copying task files into `Septena/App/`.
 
 ---
 
@@ -581,7 +582,7 @@ Use it.
 
 Implementation notes:
 
-- Hand-write `Septask.entitlements`; entitlements are not generated.
+- Hand-write `Septena.entitlements`; entitlements are not generated.
 - Use the same CloudKit container: `iCloud.com.septena.cloud`.
 - Use the same private zone: `septena-v1`.
 - Use the same App Group only for lightweight shared state/signaling where
@@ -810,7 +811,7 @@ extraction.
 
 > Shells own composition; shared folders own behavior; CloudKit owns data.
 
-`Septask/` may contain:
+`Septena/App/` may contain:
 
 - app entry
 - scene/navigation chrome
@@ -819,7 +820,7 @@ extraction.
 - app assets
 - target-specific wrappers/adapters
 
-`Septask/` may not contain:
+`Septena/App/` may not contain:
 
 - task business logic
 - duplicated task rows/components
@@ -861,7 +862,7 @@ showed Septena Life's suggestions plus the chores / habits / supplements trio,
 which is life-OS content, not tasks. Today covers "what's next" for tasks.
 What changed:
 
-- Deleted `Septask/SeptaskNext.swift` and `Septask/SeptaskKitNext.swift`.
+- Deleted `Septena/App/SeptaskNext.swift` and `Septena/App/SeptaskKitNext.swift`.
 - AppKit: `KitSidebarDestination.next`, the sidebar row and badge, the
   window's Next controller / `showingNext` / inspector collapse, and the
   Go ▸ Next menu item are gone. A saved last destination of `"next"` matches
@@ -876,7 +877,7 @@ What changed:
 - Not changed: `SeptenaServices.start()` still binds `checklistMutator`,
   `intakeMutator` and `nutritionMutator` in both profiles. Moving them under
   the life-OS gate is a separate decision. Septena Life's own Next is untouched.
-  SeptaskWatch never showed Next (tasks only).
+  SeptenaWatch never showed Next (tasks only).
 
 The history below describes the page as it was.
 
@@ -887,7 +888,7 @@ sidebar row after Today (`TaskDestinations.sidebarRoutes` → `ContentView`
 → `SeptaskNextPage`). AppKit: the same sidebar destination
 (`KitSidebarDestination.next` → hosted `SeptaskNextPage` via
 `SeptaskKitNext.swift`). Shared body is `SeptaskNextFeed` in
-`Septask/SeptaskNext.swift`.
+`Septena/App/SeptaskNext.swift`.
 
 The Today fold (`SeptaskNextFold`) and its Settings ▸ Home ▸ "Next in Today"
 toggle were removed so every platform agrees: Next is beside Today, not

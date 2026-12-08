@@ -8,18 +8,18 @@
 
 ## 1. Goal
 
-Bring calm, interactive Home Screen, Lock Screen, and macOS Desktop/Notification Center widgets to Septena (the task app). Today `SeptenaWidgets` ships only in Septena Life; `Septask` and `SeptaskMac` embed no widget extension.
+Bring calm, interactive Home Screen, Lock Screen, and macOS Desktop/Notification Center widgets to Septena (the task app). Today `SeptenaWidgets` ships only in Septena Life; `Septena` and `SeptenaMac` embed no widget extension.
 
 **UX / IA ideal (progressive disclosure):** Zero-config default shows **Today** (clean task list + interactive checkboxes + Quick Add tap target). Long-pressing `"Edit Widget"` reveals an optional list selector (`Today`, `Upcoming`, `Inbox`, `Starred`, or any `Project` / `Area`).
 
 ## 2. Data transport (no CloudKit)
 
-- Reuse `TasksWidgetSnapshotStore` + `TasksWidgetWire` inside Septena's App Group container (verify group ID in `Septask.entitlements` / `SeptaskMac.entitlements` — do not share Septena Life's container where bundle boundaries differ).
+- Reuse `TasksWidgetSnapshotStore` + `TasksWidgetWire` inside Septena's App Group container (verify group ID in `Septena.entitlements` / `SeptenaMac.entitlements` — do not share Septena Life's container where bundle boundaries differ).
 - Publish a fresh JSON snapshot whenever:
   1. Any `TaskMutator` write commits locally.
   2. `TaskSyncClient` applies a backend pull.
   3. Foreground/midnight rollover runs (`DayClock`).
-- Call `WidgetCenter.shared.reloadTimelines(ofKind: "SeptaskTasksWidget")` after writing the snapshot.
+- Call `WidgetCenter.shared.reloadTimelines(ofKind: "SeptenaTasksWidget")` after writing the snapshot.
 - **Interactive completion (`CompleteTaskWidgetIntent`):**
   - AppIntent runs in the extension/app process, awaits `SeptenaServices.shared.start()`, calls `TaskMutator.complete(id:)` (which updates SwiftData + queues the backend outbox op), refreshes the snapshot, and returns immediately so the widget updates in-place without launching the app.
 - **Privacy / App Lock:** If App Lock is enabled, render task count only (`"5 tasks today"`) with titles redacted *(default)*.
@@ -46,19 +46,19 @@ and the watch as a complication (docs/WATCH.md).
 
 ## 4. Target & build notes (`project.yml`)
 
-- Add `SeptaskWidgets` (iOS) and `SeptaskMacWidgets` (macOS) extension targets in `project.yml`, embedded into `Septask` and `SeptaskMac` respectively, sharing `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION` from `Config/Base.xcconfig` (`CLAUDE.md` version consistency invariant).
-- **Factory build note:** The macOS widget extension builds cleanly under `scripts/build.sh SeptaskMac 'platform=macOS'`; verifying the iOS widget extension requires Xcode.app or a matching watchOS runtime when `Septask` embeds watch.
+- Add `SeptenaWidgets` (iOS) and `SeptenaMacWidgets` (macOS) extension targets in `project.yml`, embedded into `Septena` and `SeptenaMac` respectively, sharing `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION` from `Config/Base.xcconfig` (`CLAUDE.md` version consistency invariant).
+- **Factory build note:** The macOS widget extension builds cleanly under `scripts/build.sh SeptenaMac 'platform=macOS'`; verifying the iOS widget extension requires Xcode.app or a matching watchOS runtime when `Septena` embeds watch.
 
 ## 5. Phases
 
 | Phase | Scope | Depends on |
 |---|---|---|
-| **WG0 — Snapshot publisher & interactive completion intent** | Wire `TasksWidgetSnapshotStore` publishing into `Septask` / `SeptaskMac` mutator & sync paths, add `CompleteTaskWidgetIntent` and `SeptaskWidgetConfigurationIntent` (default Today; optional list/project/area picker), and redact when App Lock is enabled. | None |
-| **WG1 — WidgetKit views & XcodeGen targets** | Add `SeptaskWidgets` and `SeptaskMacWidgets` targets in `project.yml` + entitlements, implement Small/Medium/Large/Lock Screen views matching `docs/DesignSpec.md` (light, dark, tinted, Dynamic Type), run `xcodegen generate`, and verify `SeptaskMac` builds green. | WG0 |
+| **WG0 — Snapshot publisher & interactive completion intent** | Wire `TasksWidgetSnapshotStore` publishing into `Septena` / `SeptenaMac` mutator & sync paths, add `CompleteTaskWidgetIntent` and `SeptenaWidgetConfigurationIntent` (default Today; optional list/project/area picker), and redact when App Lock is enabled. | None |
+| **WG1 — WidgetKit views & XcodeGen targets** | Add `SeptenaWidgets` and `SeptenaMacWidgets` targets in `project.yml` + entitlements, implement Small/Medium/Large/Lock Screen views matching `docs/DesignSpec.md` (light, dark, tinted, Dynamic Type), run `xcodegen generate`, and verify `SeptenaMac` builds green. | WG0 |
 
 ## 6. Verification
 
-- `xcodegen generate` clean; `scripts/build.sh SeptaskMac 'platform=macOS'` and `SeptenaMac` green.
+- `xcodegen generate` clean; `scripts/build.sh SeptenaMac 'platform=macOS'` green.
 - Manual test by mz on Mac and iPhone: add Today widget, check off a task from the widget without opening the app, verify sync to other device, tap Quick Add deep link, verify Lock Screen count updates at midnight.
 
 ## 7. Open questions

@@ -1,12 +1,15 @@
 import Foundation
 import SwiftData
+import EventKit  // `.EKEventStoreChanged`
 
 // The Today launch snapshot (#82, docs/LAUNCH_PERF.md).
 //
 // A cold launch draws its first Today frame from a small JSON file instead of
 // SwiftData fetches. The file holds exactly what `TaskListView` reads before
-// its first `load()` on Today: the Today rows, the Inbox rows, and the areas
-// and projects their group headers name. So the first frame is the SAME view
+// its first `load()` on Today: the Today rows, the Inbox rows, the areas
+// and projects their group headers name, and what the rows and header draw
+// from other reads (tag chips, checklist counts, the `from` glyph, the
+// calendar agenda). So the first frame is the SAME view
 // with the SAME data; the swap to the live list is the first `load()`, and
 // nothing changes on screen when the data matches.
 //
@@ -26,7 +29,9 @@ import SwiftData
 /// The file's shape. Plain Codable, versioned: a decode failure or another
 /// version means "no snapshot", never an error.
 struct TodaySnapshot: Codable {
-  static let currentVersion = 1
+  /// 2: tags, checklist counts, `from` kinds and the agenda (a v1 file has
+  /// none, so its first frame shifted when they arrived).
+  static let currentVersion = 2
 
   var version: Int = currentVersion
   /// `SeptenaDate` day the rows were read on (YYYY-MM-DD).
@@ -38,6 +43,20 @@ struct TodaySnapshot: Codable {
   /// `StructureCache` order (sidebar order).
   var areas: [AreaRow]
   var projects: [ProjectRow]
+  /// The tags the rows carry (`LocalCache.tagsByID`, cut to those).
+  var tags: [TaskTag]
+  /// `LocalCache.checklistSummaryByTask`, cut to the rows.
+  var checklist: [String: ChecklistCount]
+  /// `LocalCache.fromRefKinds`, cut to the rows.
+  var fromKinds: [String: String]
+  /// Today's remaining calendar events, when the agenda is on and access is
+  /// granted. The reader drops events that ended since the write.
+  var agenda: [CalendarAgendaItem]
+
+  struct ChecklistCount: Codable {
+    var done: Int
+    var total: Int
+  }
 
   /// Size guard, not a layout cut: real Today lists stay well under it, so
   /// the first two screens always match the live list.
@@ -112,6 +131,10 @@ enum TodaySnapshotStore {
     let inbox: [SeptenaTask]
     let areas: [Area]
     let projects: [Project]
+    let tagsByID: [String: TaskTag]
+    let checklistCounts: [String: (done: Int, total: Int)]
+    let fromKinds: [String: String]
+    let agenda: [CalendarAgendaItem]
   }
 
   static var fileURL: URL? {
@@ -141,10 +164,15 @@ enum TodaySnapshotStore {
           snap.version == TodaySnapshot.currentVersion
     else { return nil }
     launchDay = snap.day
+    let now = Date()
     return Rows(today: snap.today.map(\.materialized),
                 inbox: snap.inbox.map(\.materialized),
                 areas: snap.areas.map(\.materialized),
-                projects: snap.projects.map(\.materialized))
+                projects: snap.projects.map(\.materialized),
+                tagsByID: Dictionary(snap.tags.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }),
+                checklistCounts: snap.checklist.mapValues { (done: $0.done, total: $0.total) },
+                fromKinds: snap.fromKinds,
+                agenda: snap.agenda.filter { $0.endDate > now })
   }
 
   /// Sign-out, account switch, account delete: the rows belong to an account
@@ -181,8 +209,10 @@ final class TodaySnapshotWriter {
   func start() {
     guard !started else { return }
     started = true
+    // `.EKEventStoreChanged`: the agenda in the file follows the calendar.
     let names: [Notification.Name] = [
       .septenaTasksChanged, .septenaStructureChanged, .NSCalendarDayChanged,
+      .EKEventStoreChanged,
     ]
     for name in names {
       observers.append(NotificationCenter.default.addObserver(
@@ -212,8 +242,13 @@ final class TodaySnapshotWriter {
     guard let url = TodaySnapshotStore.fileURL else { return }
     let context = LocalStore.shared.container.mainContext
     let (today, inbox) = LocalCache.todayAndTriage(in: context)
+    let agendaOn = UserDefaults.standard.object(forKey: SettingsKey.tasksShowCalendarEvents) as? Bool
+      ?? RegistrySettings.Defaults.tasksShowCalendarEvents
+    let agenda = agendaOn && CalendarBridge.shared.access == .granted
+      ? CalendarBridge.shared.remainingTodayEvents().map(CalendarAgendaItem.init)
+      : []
     // An empty Today has nothing to draw early: the live read is just as fast.
-    guard !(today.isEmpty && inbox.isEmpty) else {
+    guard !(today.isEmpty && inbox.isEmpty && agenda.isEmpty) else {
       Self.io.async { try? FileManager.default.removeItem(at: url) }
       return
     }
@@ -221,12 +256,22 @@ final class TodaySnapshotWriter {
     let inboxRows = inbox.prefix(TodaySnapshot.rowCap).map(TodaySnapshot.Row.init)
     let todayRows = today.prefix(max(0, TodaySnapshot.rowCap - inboxRows.count))
       .map(TodaySnapshot.Row.init)
+    let rowTasks = inboxRows.map(\.task) + todayRows.map(\.task)
+    let rowIDs = Set(rowTasks.map(\.id))
+    let tagIDs = Set(rowTasks.flatMap(\.tags))
+    let allTags = LocalCache.tagsByID(in: context)
     let snapshot = TodaySnapshot(
       day: SeptenaDate.today,
       today: Array(todayRows),
       inbox: Array(inboxRows),
       areas: structure.areas.map { .init(area: $0, position: $0.position) },
-      projects: structure.projects.map { .init(project: $0, position: $0.position) })
+      projects: structure.projects.map { .init(project: $0, position: $0.position) },
+      tags: tagIDs.compactMap { allTags[$0] },
+      checklist: LocalCache.checklistSummaryByTask(in: context)
+        .filter { rowIDs.contains($0.key) }
+        .mapValues { TodaySnapshot.ChecklistCount(done: $0.done, total: $0.total) },
+      fromKinds: LocalCache.fromRefKinds(in: context).filter { rowIDs.contains($0.key) },
+      agenda: agenda)
     guard let data = try? JSONEncoder.taskConvo.encode(snapshot) else { return }
     Self.io.async { Self.write(data, to: url) }
   }
