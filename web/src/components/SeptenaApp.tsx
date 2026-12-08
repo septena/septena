@@ -3349,6 +3349,16 @@ export function SeptenaApp() {
           void handleCopyTasks(activeSelectedTasks);
           return;
         }
+        if (primary && e.shiftKey && !e.altKey && e.code === "KeyC") {
+          // task.addChecklistItem: open the one selected open task's editor
+          // with the checklist's add field focused (#1481).
+          if (activeSelectedTasks.length === 1 && single.status === "open") {
+            e.preventDefault();
+            setInlineReveal({ taskId: single.id, reveal: "checklist" });
+            openTask(single);
+          }
+          return;
+        }
         if (primary && e.altKey && key === "i") {
           e.preventDefault();
           if (taskPageId === single.id) setTaskPageId(null);
@@ -4983,6 +4993,18 @@ export function SeptenaApp() {
             keywords: ["rename", "edit", "title"],
             contextual: true,
           }),
+          ...(single.status === "open"
+            ? [
+                makeCmd(
+                  "task.addChecklistItem",
+                  () => {
+                    setInlineReveal({ taskId: single.id, reveal: "checklist" });
+                    openTask(single);
+                  },
+                  { keywords: ["checklist", "step", "subtask"], contextual: true },
+                ),
+              ]
+            : []),
           makeCmd(
             "task.toggleInfo",
             () => {

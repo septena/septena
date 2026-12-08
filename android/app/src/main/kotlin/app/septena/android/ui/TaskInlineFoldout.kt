@@ -714,6 +714,9 @@ internal fun TaskInlineFoldout(
         )
     }
 
+    /** The step addChecklistItem just made: its field takes focus once it draws. */
+    var autoFocusChecklistId by remember(taskId) { mutableStateOf<String?>(null) }
+
     fun addChecklistItem() {
         if (!canEdit) return
         if (checklistItems.size.toLong() >= RegistryEntityLimits.MAX_CHECKLIST_ITEMS_PER_TASK) return
@@ -728,6 +731,7 @@ internal fun TaskInlineFoldout(
                 ),
             )
             checklistDrafts[item.id] = ""
+            autoFocusChecklistId = item.id
         }
     }
 
@@ -804,6 +808,10 @@ internal fun TaskInlineFoldout(
             RegistryTaskAttributeIds.CHECKLIST -> {
                 reveal(TaskPageBlockKinds.CHECKLIST)
                 if (checklistItems.isEmpty()) addChecklistItem()
+            }
+            CHECKLIST_ADD_REQUEST -> {
+                reveal(TaskPageBlockKinds.CHECKLIST)
+                addChecklistItem()
             }
             RegistryTaskAttributeIds.ATTACHMENTS -> reveal(TaskPageBlockKinds.ATTACHMENTS)
             RegistryTaskAttributeIds.DISCUSS -> reveal(TaskPageBlockKinds.CONVERSATION)
@@ -1053,6 +1061,8 @@ internal fun TaskInlineFoldout(
                                     focusedChecklistId = if (focused) item.id else focusedChecklistId.takeUnless { it == item.id }
                                 },
                                 onCommitTitle = { saveChecklistTitle(item) },
+                                autoFocus = autoFocusChecklistId == item.id,
+                                onAutoFocused = { autoFocusChecklistId = null },
                                 onToggle = { checked ->
                                     val checkedAt = if (checked) WireTimestamp.format(graph.clock.now()) else null
                                     writeChecklist {
@@ -1795,3 +1805,6 @@ private fun PillText(text: String, color: Color? = null) {
         overflow = TextOverflow.Ellipsis,
     )
 }
+
+/** The foldout request behind Add Checklist Item (⇧⌘C): always a new focused step (#1481). */
+internal const val CHECKLIST_ADD_REQUEST = "checklist.add"
