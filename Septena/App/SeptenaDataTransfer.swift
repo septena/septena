@@ -382,10 +382,10 @@ enum TaskJSONTransfer {
 
     if let rows = doc.tables["do_session"] {
       for r in rows {
-        if let id = try upsertDoSession(r, context: context) {
-          doSessionIDs.append(id)
-        } else {
-          result.skipped += 1
+        switch try upsertDoSession(r, context: context) {
+        case .added(let id): doSessionIDs.append(id)
+        case .kept: continue
+        case .refused: result.skipped += 1
         }
       }
     }
@@ -626,15 +626,17 @@ enum TaskJSONTransfer {
     return id
   }
 
-  /// Nil when the row cannot come back: its task is not here, or it has no
-  /// start. An imported Do is history, so an open one ends where it started.
-  private static func upsertDoSession(_ r: [String: Any], context: ModelContext) throws -> String? {
-    guard let id = nonEmptyString(r["id"]),
-          let taskID = nonEmptyString(r["taskID"] ?? r["taskId"]),
+  /// `.refused` when the row cannot come back: its task is not here, or it has
+  /// no start. `.kept` when a Do with this ID is already here: it stays as it
+  /// is (#609). An imported Do is history, so an open one ends where it started.
+  private static func upsertDoSession(_ r: [String: Any], context: ModelContext) throws -> RowOutcome {
+    guard let id = nonEmptyString(r["id"]) else { return .refused }
+    guard try context.fetchCount(FetchDescriptor<DoSessionEntity>(predicate: #Predicate { $0.id == id })) == 0
+    else { return .kept }
+    guard let taskID = nonEmptyString(r["taskID"] ?? r["taskId"]),
           let startedAt = nonEmptyString(r["startedAt"]), DoStamp.date(startedAt) != nil,
-          try context.fetchCount(FetchDescriptor<TaskEntity>(predicate: #Predicate { $0.id == taskID })) > 0,
-          try context.fetchCount(FetchDescriptor<DoSessionEntity>(predicate: #Predicate { $0.id == id })) == 0
-    else { return nil }
+          try context.fetchCount(FetchDescriptor<TaskEntity>(predicate: #Predicate { $0.id == taskID })) > 0
+    else { return .refused }
     let entity = DoSessionEntity(id: id, taskID: taskID, startedAt: startedAt)
     entity.plannedMinutes = (r["plannedMinutes"] as? Int).map { min(max($0, 1), RegistryEntityLimits.doPlannedMinutesMax) }
     entity.confirmedAt = nonEmptyString(r["confirmedAt"]).flatMap { DoStamp.date($0) == nil ? nil : $0 }
@@ -646,7 +648,7 @@ enum TaskJSONTransfer {
     entity.note = nonEmptyString(r["note"]).map { String($0.prefix(RegistryEntityLimits.doNoteMax)) }
     entity.sourceClient = nonEmptyString(r["sourceClient"])
     context.insert(entity)
-    return id
+    return .added(id)
   }
 
   /// What restoring one backup row did.
