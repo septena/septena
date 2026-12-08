@@ -87,7 +87,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Share a project with other people (invite link, members, assign) | ✓ | ✓ | ✓ | ○ | ✓ | ○ | ○ | – | septena#1383, septena#136, septena#773 |
+| Share a project with other people (invite link, members, assign) | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1383, septena#136, septena#773 |
 | Invite links open the app (universal links, Android app links) | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | – | septena#560, septena#136, septena#773 |
 
 ## Editing

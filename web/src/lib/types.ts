@@ -346,6 +346,22 @@ export interface Avatar {
   updatedAt: number;
 }
 
+export const zShareAvatar = z.object({
+  kind: z.string(),
+  color: z.string(),
+  initials: z.string().optional(),
+  emoji: z.string().optional(),
+  photoId: z.string().optional(),
+  updatedAt: z.number().optional().default(0),
+});
+
+export const zShareMember = z.object({
+  id: z.string(),
+  name: z.string(),
+  role: z.string(),
+  avatar: zShareAvatar.nullable().optional(),
+});
+
 export interface ShareMember {
   id: string;
   name: string;
@@ -354,12 +370,53 @@ export interface ShareMember {
   avatar?: Avatar | null;
 }
 
+export const zProjectShare = z.object({
+  id: z.string(),
+  role: z.string(),
+  me: z.string(),
+  members: z.array(zShareMember),
+});
+
 export interface ProjectShareInfo {
   id: string;
   role: string;
   me: string;
   members: ShareMember[];
 }
+
+export type ProjectShare = ProjectShareInfo;
+
+export const zShareInvite = z.object({
+  id: z.string(),
+  createdAt: z.number(),
+  expiresAt: z.number(),
+});
+export type ShareInvite = z.infer<typeof zShareInvite>;
+
+export const zShareDetails = z.object({
+  share: zProjectShare,
+  invites: z.array(zShareInvite),
+});
+export type ShareDetails = z.infer<typeof zShareDetails>;
+
+export const zShareInviteCreated = z.object({
+  invite: zShareInvite,
+  url: z.string(),
+});
+export type ShareInviteCreated = z.infer<typeof zShareInviteCreated>;
+
+export const zSharePreview = z.object({
+  title: z.string(),
+  from: z.string(),
+  members: z.number().int().min(0).optional().default(0),
+});
+export type SharePreview = z.infer<typeof zSharePreview>;
+
+export const zShareJoinResult = z.object({
+  shareId: z.string(),
+  title: z.string(),
+});
+export type ShareJoinResult = z.infer<typeof zShareJoinResult>;
 
 export type ProjectChecklistMode = "plain" | "groceries";
 

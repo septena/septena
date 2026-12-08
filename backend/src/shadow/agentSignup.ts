@@ -382,11 +382,14 @@ export async function confirmPage(c: Context<{ Bindings: Env }>): Promise<Respon
 
 /// POST /agent/confirm/:token — confirms or declines the pending agent signup.
 export async function confirmSubmit(c: Context<{ Bindings: Env }>): Promise<Response> {
+  // The confirm page sends no referrer, so browsers post its form with
+  // `Origin: null`. Sec-Fetch-Site, which the browser sets, then decides.
   const origin = c.req.header("Origin");
-  if (origin && origin !== c.env.API_PUBLIC_URL) {
+  const fetchSite = c.req.header("Sec-Fetch-Site");
+  const nullOriginSameSite = origin === "null" && fetchSite === "same-origin";
+  if (origin && origin !== c.env.API_PUBLIC_URL && !nullOriginSameSite) {
     return htmlPage("Septena", `<h1>Request refused</h1><p>This form can only be submitted from Septena.</p>`, 403);
   }
-  const fetchSite = c.req.header("Sec-Fetch-Site");
   if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
     return htmlPage("Septena", `<h1>Request refused</h1><p>This form can only be submitted from Septena.</p>`, 403);
   }

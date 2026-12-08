@@ -20,6 +20,7 @@ Septena/App/Info-MacStore.plist # CFBundleURLSchemes
 project.yml # CFBundleURLSchemes, external studio product names
 desktop/src/main/kotlin/app/septena/desktop/DesktopAccountServices.kt # names devices of old septask-* clients
 desktop/src/main/kotlin/app/septena/desktop/DesktopTaskHistory.kt # reads app:septask-* actors in old history
+web/src/lib/sharing.ts # reads pasted septask://join invite links from old installs
 android/app/src/main/AndroidManifest.xml # intent filter for the scheme
 android/app/src/main/kotlin/app/septena/android/MainActivity.kt # scheme handling
 android/app/src/main/kotlin/app/septena/android/widgets/SeptenaWidgets.kt # scheme in a comment
@@ -82,3 +83,4 @@ SeptenaMacUITests/MacScreenshotTests.swift # external studio product name
 
 # Test fixtures
 backend/test/** # fixtures use old client names and the scheme
+web/test/sharing.test.ts # tests old septask://join invite links

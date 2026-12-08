@@ -150,6 +150,9 @@ export interface Env {
   /// The OpenAI apps directory's domain verification token, served as plain
   /// text at /.well-known/openai-apps-challenge. Unset: that path is 404.
   OPENAI_APPS_CHALLENGE?: string;
+  /// Glama's ownership claim token, served as JSON at /.well-known/glama.json.
+  /// Unset: that path is 404.
+  GLAMA_CLAIM?: string;
 
   // KV namespaces
   STATE: KVNamespace;    // short-lived OAuth state (src/shadow/oauth.ts)
