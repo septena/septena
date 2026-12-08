@@ -35,11 +35,13 @@ import androidx.compose.ui.unit.dp
 import app.septena.core.DayClock
 import app.septena.core.DoResolution
 import app.septena.core.DoRules
+import app.septena.core.DoSession
 import app.septena.core.DoSessionMutator
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.TaskMutator
 import app.septena.core.TaskRecord
+import app.septena.core.TaskSnapshot
 import app.septena.core.TaskStore
 import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryEntityEnums
@@ -54,6 +56,7 @@ import app.septena.ui.CheckmarkGlyph
 import app.septena.ui.ClockSmallGlyph
 import app.septena.ui.DoGlyph
 import app.septena.ui.DoStopGlyph
+import app.septena.ui.TaskListItem
 import app.septena.ui.registryPlural
 import kotlinx.coroutines.delay
 import java.time.Duration
@@ -80,6 +83,67 @@ internal data class DesktopDoState(
             (Duration.between(now, plannedEnd).toMillis() + 59_999) / 60_000
         else -> Duration.between(startedAt, now).toMinutes().coerceAtLeast(0)
     }
+
+    /**
+     * How far the Do screen's ring is drawn, 0 to 1: it empties over a planned length, or fills once
+     * an hour past it or with no length (docs/DO_SPEC.md §4).
+     */
+    fun ringFill(now: Instant): Float {
+        val end = plannedEnd
+        if (end != null && now.isBefore(end)) {
+            val total = Duration.between(startedAt, end).toMillis()
+            if (total <= 0) return 0f
+            return (Duration.between(now, end).toMillis().toFloat() / total).coerceIn(0f, 1f)
+        }
+        val hour = 3_600_000L
+        return Math.floorMod(Duration.between(startedAt, now).toMillis(), hour).toFloat() / hour
+    }
+}
+
+/** What the Do screen reads beside the Do itself: the task's checklist, its Do rows and its own duration. */
+internal data class DesktopDoScreenData(
+    val taskId: String,
+    val steps: List<DesktopChecklistItem>,
+    val history: List<DoSession>,
+    val durationMinutes: Int?,
+)
+
+/**
+ * The Do screen's reads over the rows (docs/DO_SPEC.md §4, issue #604). The Do rules stay in the core;
+ * these only pick what the screen shows, as web `lib/doing.ts` does.
+ */
+internal object DesktopDoScreenRules {
+    /** The registry lengths and the task's own duration (1 to the planned maximum), in order. */
+    fun lengthChoices(presets: List<Int>, own: Int?): List<Int> {
+        val choices = presets.toMutableList()
+        if (own != null && own in 1..RegistryEntityLimits.DO_PLANNED_MINUTES_MAX.toInt() && own !in choices) {
+            choices += own
+        }
+        return choices.distinct().sorted()
+    }
+
+    /** The task's first open checklist step, in checklist order. */
+    fun firstOpenStep(steps: List<DesktopChecklistItem>): DesktopChecklistItem? =
+        steps.filterNot(DesktopChecklistItem::checked).minByOrNull(DesktopChecklistItem::position)
+
+    /** "Where you stopped": the note of the task's latest row that has one. */
+    fun lastNote(history: List<DoSession>): String? =
+        history.sortedByDescending(DoSession::startedAt)
+            .firstNotNullOfOrNull { session -> session.note?.trim()?.takeIf(String::isNotEmpty) }
+
+    /** The count line shows from the second Do of the task (the open one counts), and only without a note. */
+    fun showsCount(history: List<DoSession>): Boolean = lastNote(history) == null && history.size >= 2
+
+    /** After Done: the next open task on Today, not started (issue #604 item 7). */
+    fun nextTodayTask(
+        todayRows: List<TaskListItem>,
+        snapshots: Map<String, TaskSnapshot>,
+        exceptId: String,
+    ): TaskListItem? = todayRows.firstOrNull { row ->
+        val task = snapshots[row.id]
+        row.id != exceptId && task != null && task.deletedAt == null && !task.isHeading &&
+            task.status == RegistryEntityEnums.TaskStatus.OPEN
+    }
 }
 
 /** Localized strings and planned length presets for the Do surface (`surfaces.json` `doing`). */
@@ -96,6 +160,17 @@ internal class DesktopDoCopy(private val languageTag: String) {
     val stopNoteSave: String get() = text("stopNote", "confirmTitle")
     val stopNoteSkip: String get() = text("stopNote", "dismissTitle")
     val openExit: String get() = text("openExit", "label")
+    val lastTimeTitle: String get() = text("screen", "lastTime", "title")
+    val firstStepPrompt: String get() = text("screen", "firstStep", "title")
+    val capturePlaceholder: String get() = text("screen", "capture", "placeholder")
+    val afterDoneTitle: String get() = text("screen", "afterDone", "title")
+    val afterDoneEmptyTitle: String get() = text("screen", "afterDone", "empty", "title")
+
+    /** "3 times on this" (`doing.screen.count`). */
+    fun countLine(count: Int): String {
+        val forms = (node("screen", "count", "format") as? JsonValue.ObjectValue) ?: return count.toString()
+        return registryPlural(forms, count, languageTag)
+    }
 
     fun notice(title: String): String = text("notice", "format").replace("{title}", title)
 
@@ -176,6 +251,17 @@ internal class DesktopDoController(
         return completed
     }
 
+    /** The rows the Do screen reads for [taskId]. */
+    suspend fun screenData(taskId: String): DesktopDoScreenData {
+        val task = store.record(RegistryEntityNames.TASK, taskId)
+        return DesktopDoScreenData(
+            taskId = taskId,
+            steps = DesktopChecklists.list(store, taskId),
+            history = sessions.history(taskId),
+            durationMinutes = task?.fields?.get(RegistryEntityFields.Task.DURATION_MINUTES)?.longValue()?.toInt(),
+        )
+    }
+
     /** Stops [sessionId] for now (`doExit = stopped`). */
     suspend fun stop(sessionId: String): Boolean =
         sessions.end(sessionId, RegistryEntityEnums.DoExit.STOPPED)
@@ -227,6 +313,8 @@ internal fun DesktopDoBar(
     onStop: (DesktopDoState) -> Unit,
     onSetLength: ((DesktopDoState, Int?) -> Unit)? = null,
     onOpenTask: ((String) -> Unit)? = null,
+    /** Do Here: the title opens the Do screen on this device (docs/DO_SPEC.md §5). */
+    onShowScreen: ((DesktopDoState) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     if (doing == null) return
@@ -288,8 +376,14 @@ internal fun DesktopDoBar(
                     modifier = Modifier
                         .weight(1f)
                         .then(
-                            if (onOpenTask != null) Modifier.clickable(enabled = !busy) { onOpenTask(doing.taskId) }
-                            else Modifier,
+                            when {
+                                onShowScreen != null -> Modifier.clickable(
+                                    enabled = !busy,
+                                    onClickLabel = doActionLabel(RegistryActionIds.DO_HERE, languageTag),
+                                ) { onShowScreen(doing) }
+                                onOpenTask != null -> Modifier.clickable(enabled = !busy) { onOpenTask(doing.taskId) }
+                                else -> Modifier
+                            },
                         ),
                 )
                 Box {
@@ -388,5 +482,5 @@ internal fun DesktopDoStopNoteDialog(
     )
 }
 
-private fun doActionLabel(actionId: String, languageTag: String): String =
+internal fun doActionLabel(actionId: String, languageTag: String): String =
     RegistryCatalog.actionTitle(actionId, languageTag = languageTag).orEmpty()
