@@ -389,7 +389,7 @@ The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
   tap-gesture selection — it suppresses native keyboard nav and the List's
   click-to-focus); `@FocusState`+`.focused()` to claim detail focus; **modifier
   menu shortcuts** for every keyboard action on the selected row (rename = `⌘R`,
-  complete = `⌘K`, move = `⌘M` / `⌘⇧M`); double-click / right-click for mouse.
+  complete = `⌘↩`, move = `⌘M` / `⌘⇧M`); double-click / right-click for mouse.
   Do NOT bind unmodified Space/Return. The shared shortcut map is
   the registry (`registry/actions.json`, `RegistryActions.shortcuts`): every
   context menu and menu-bar item on both shells renders from it through

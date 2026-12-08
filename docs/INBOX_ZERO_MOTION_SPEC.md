@@ -30,7 +30,7 @@ The animation plays when ALL of these are true:
    `triageBand(_:)` puts on the `.header(id: "inbox")` row (band plus pending
    Apple Reminders).
 3. A user gesture on an Inbox row caused the drop, in this session. Gestures:
-   complete (checkbox, ⌘K), move or file (menu, ⌘M, drag, filing-suggestion
+   complete (checkbox, ⌘↩), move or file (menu, ⌘M, drag, filing-suggestion
    chip), move to Today when that removes it from the Inbox, schedule (When),
    delete or drop, and accept or import of a pending Apple Reminder.
 

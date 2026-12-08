@@ -99,7 +99,7 @@ agent cue (`acknowledge`).
 | A7 | **Set deadline D** | Deadline picker, MCP `deadline`, import | unchanged | D | see rule below | unchanged | unchanged |
 | A8 | **Clear deadline** | Deadline ▸ Clear, MCP `deadline:null` | unchanged | nil | see rule below | unchanged | unchanged |
 | A9 | **Set a time slot** | time picker, composer, MCP `start_time` | unchanged | unchanged | set if the task has no When date and is not pinned | set (I7 on clear) | unchanged |
-| A10 | **Complete / cancel** | checkbox, ⌘K, widget, notification, watch, MCP | unchanged | unchanged | unchanged | unchanged | unchanged. A repeat spawns its next row (below). |
+| A10 | **Complete / cancel** | checkbox, ⌘↩, widget, notification, watch, MCP | unchanged | unchanged | unchanged | unchanged | unchanged. A repeat spawns its next row (below). |
 | A11 | **File from the triage band** | move to area / project / list while the row is in the triage band | unchanged | unchanged | set | unchanged | unchanged |
 | A12 | **Create** | composer, quick entry, share sheet, Magic Plus, MCP `tasks_create`, REST `POST`, import | as given, then normalised by I1–I8 | as given | as given, stamped (I2) | as given | as given |
 
