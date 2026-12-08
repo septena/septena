@@ -22,31 +22,31 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Inbox band on Today | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | ◐ | septena#1385, septena#136, septena#773 |
-| Today | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | ◐ | septena#1385, septena#136, septena#773 |
-| Review (questions, finished work, agent work in progress, faded tasks) | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Today | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | septena#1385, septena#136, septena#773 |
+| Review (questions, finished work, agent work in progress, faded tasks) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Agent work by stage (Working, Queued, Stopped groups in Review) | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Upcoming | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Anytime | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Sort By | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Repeating | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Logbook | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Upcoming | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
+| Anytime | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
+| Sort By | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
+| Repeating | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
+| Logbook | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Faded group of Review | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Starred list | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Recently Deleted (30 days) | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Starred list | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
+| Recently Deleted (30 days) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 
 ## Review
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Waiting: work handed to a person, in Review | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Waiting: work handed to a person, in Review | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Tracked: tasks whose work goes on elsewhere, in Review | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
 
 ## Areas and projects
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Areas | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Projects | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Areas | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
+| Projects | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Sections (headings) | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
 
 ## Tasks
@@ -57,23 +57,23 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Repeat from schedule or after completion, pause | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
 | Notes | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
 | Attachments | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Do: one task now, on every screen | ✓ | ✓ | ✓ | ○ | ✓ | ○ | ○ | ○ | septena#522, septena#518, septena#1385, septena#136, septena#773 |
-| References: the email, link, issue or task that a task is about | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Per-task change history | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Do: one task now, on every screen | ✓ | ✓ | ✓ | ○ | ✓ | ✓ | ✓ | ○ | septena#522, septena#518, septena#1385, septena#136, septena#773 |
+| References: the email, link, issue or task that a task is about | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
+| Per-task change history | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Who added a task: you or a named agent, on the row and the task page | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
 | Aging fade across open lists | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Checklists inside a task | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Tags | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Checklists inside a task | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
+| Tags | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Share a task (title and notes) through the system share sheet | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Timed reminders | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Timed reminders | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Task page (ADR 0029) | ◐ | ◐ | ◐ | ◐ | ◐ | ○ | ○ | ◐ | septena#1381, septena#136, septena#773 |
-| Start time and duration on a task | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Start time and duration on a task | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 
 ## Fade
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Fade pass, Faded pile and weekly sweep | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Fade pass, Faded pile and weekly sweep | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 
 ## Capture
 
@@ -95,8 +95,8 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | On-device filing suggestion | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Shared undo history | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Select multiple tasks | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Shared undo history | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
+| Select multiple tasks | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Swipe a task to select or delete it | ✓ | ✓ | ✓ | ○ | ✓ | ○ | ○ | ✓ | septena#1382, septena#136, septena#773 |
 
 ## Find
@@ -109,7 +109,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Keyboard-first shortcuts | – | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Keyboard-first shortcuts | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | In-app updates (Sparkle) | – | – | ✓ | – | – | ○ | ○ | – | septena#136, septena#773 |
 
 ## Calendar
@@ -146,10 +146,10 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Official MCP connector at api.septena.app/mcp | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Agents read your area and project notes before they act | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Agents read your area and project notes before they act | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Source skills: your agent proposes tasks from the apps you use | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
 | Stop one task, pause all agents | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Connected agents: list, name, disconnect | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Connected agents: list, name, disconnect | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 
 ## Onboarding
 
@@ -197,20 +197,20 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Export as JSON, Markdown or CSV; import JSON with a preview | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Export as JSON, Markdown or CSV; import JSON with a preview | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Export as JSCalendar, iCalendar (.ics) or todo.txt, with no account | ○ | ○ | ○ | ◐ | ○ | ○ | ○ | – | septena#1354, septena#136, septena#773 |
 
 ## Settings
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Display, badge and privacy preferences | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Display, badge and privacy preferences | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 
 ## Support
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Contact Support: a native form, with replies in the app | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Contact Support: a native form, with replies in the app | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 
 ## Appearance
 
@@ -218,5 +218,5 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Accent colors (Colorful and the fruit accents) | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
 | Header textures with intensity and slow drift | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Light, dark or system appearance | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
-| Text size | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Light, dark or system appearance | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
+| Text size | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |

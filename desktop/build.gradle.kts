@@ -39,6 +39,16 @@ tasks.register<JavaExec>("smokeTest") {
     mainClass.set("app.septena.desktop.SpikeSmokeKt")
 }
 
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
+    }
+}
+
 // The app version the backend sees (X-Septena-Client-Version): the repo's one VERSION file
 // (docs/VERSIONING.md), read at build time. The release cut changes it, never this build.
 val septenaVersion = file("../VERSION").readText().trim()
@@ -60,6 +70,12 @@ val linuxLicense = "MIT" // the repo LICENSE
 val linuxWmClass = "Septena"
 // The app icon, reused from the Apple asset catalog: one source of truth, no second copy of the artwork.
 val appIconPng = file("../Septena/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png")
+val copyDesktopIcon = tasks.register<Copy>("copyDesktopIcon") {
+    from(appIconPng)
+    into(layout.buildDirectory.dir("generated-resources/icon"))
+    rename { "app-icon.png" }
+}
+sourceSets["main"].resources.srcDir(copyDesktopIcon)
 val isLinuxHost = System.getProperty("os.name").startsWith("Linux", ignoreCase = true)
 
 compose.desktop.application {
