@@ -136,6 +136,68 @@ class DesktopListsParityTest {
     }
 
     @Test
+    fun doScreenReadsStepsCountNoteLengthsAndNext() = runBlocking {
+        newHarness().use { h ->
+            val controller = DesktopDoController(h.store, h.doSessions, h.tasks, h.clock)
+            val task = h.tasks.create("Draft the talk")
+
+            // First Do: no checklist (the screen offers a first step), no count line yet.
+            val first = checkNotNull(controller.begin(task.id))
+            var data = controller.screenData(task.id)
+            assertTrue(data.steps.isEmpty())
+            assertNull(DesktopDoScreenRules.firstOpenStep(data.steps))
+            assertEquals(1, data.history.size)
+            assertFalse(DesktopDoScreenRules.showsCount(data.history))
+
+            // Second Do of the same task: the count line shows while no row has a note.
+            assertTrue(controller.stop(first.sessionId))
+            h.clock.currentNow = h.clock.currentNow.plusSeconds(60)
+            checkNotNull(controller.begin(task.id))
+            data = controller.screenData(task.id)
+            assertEquals(2, data.history.size)
+            assertTrue(DesktopDoScreenRules.showsCount(data.history))
+
+            // A stop note replaces the count with "Where you stopped".
+            assertTrue(controller.setNote(first.sessionId, "  Slide 4  "))
+            data = controller.screenData(task.id)
+            assertEquals("Slide 4", DesktopDoScreenRules.lastNote(data.history))
+            assertFalse(DesktopDoScreenRules.showsCount(data.history))
+
+            // The first open step follows checklist order and skips checked steps.
+            val outline = checkNotNull(DesktopChecklists.add(h.store, h.entities, h.clock, task.id, "Outline"))
+            checkNotNull(DesktopChecklists.add(h.store, h.entities, h.clock, task.id, "Slides"))
+            assertEquals("Outline", DesktopDoScreenRules.firstOpenStep(controller.screenData(task.id).steps)?.title)
+            checkNotNull(DesktopChecklists.toggleChecked(h.entities, h.clock, outline.id, true))
+            assertEquals("Slides", DesktopDoScreenRules.firstOpenStep(controller.screenData(task.id).steps)?.title)
+        }
+    }
+
+    @Test
+    fun doScreenLengthChoicesRingAndNextTodayTask() {
+        assertEquals(listOf(10, 25, 45, 50), DesktopDoScreenRules.lengthChoices(listOf(10, 25, 50), 45))
+        assertEquals(listOf(10, 25, 50), DesktopDoScreenRules.lengthChoices(listOf(10, 25, 50), 25))
+        assertEquals(listOf(10, 25, 50), DesktopDoScreenRules.lengthChoices(listOf(10, 25, 50), 0))
+        assertEquals(listOf(10, 25, 50), DesktopDoScreenRules.lengthChoices(listOf(10, 25, 50), 600))
+        assertEquals(listOf(10, 25, 50), DesktopDoScreenRules.lengthChoices(listOf(10, 25, 50), null))
+
+        val start = Instant.parse("2026-12-09T10:00:00Z")
+        val planned = DesktopDoState("s", "t", "Task", start, 25, start.plusSeconds(25 * 60), start.plusSeconds(4 * 3600), false)
+        assertEquals(0.8f, planned.ringFill(start.plusSeconds(5 * 60)), 0.001f)
+        val open = planned.copy(plannedMinutes = null, plannedEnd = null)
+        assertEquals(0.5f, open.ringFill(start.plusSeconds(30 * 60)), 0.001f)
+
+        val rows = listOf(TaskListItem("done", "Done one"), TaskListItem("head", "Heading"), TaskListItem("closed", "Closed"), TaskListItem("next", "Next"))
+        val snapshots = mapOf(
+            "done" to TaskSnapshot("done", "Done one", RegistryEntityEnums.TaskStatus.OPEN),
+            "head" to TaskSnapshot("head", "Heading", RegistryEntityEnums.TaskStatus.OPEN, kind = RegistryEntityEnums.TaskKind.HEADING),
+            "closed" to TaskSnapshot("closed", "Closed", RegistryEntityEnums.TaskStatus.DONE),
+            "next" to TaskSnapshot("next", "Next", RegistryEntityEnums.TaskStatus.OPEN),
+        )
+        assertEquals("next", DesktopDoScreenRules.nextTodayTask(rows, snapshots, exceptId = "done")?.id)
+        assertNull(DesktopDoScreenRules.nextTodayTask(rows.take(3), snapshots, exceptId = "done"))
+    }
+
+    @Test
     fun listSortKeysPreferencesAndBandedSorting() = runBlocking {
         newHarness().use { h ->
             val area = h.entities.create(RegistryEntityNames.AREA, mapOf(RegistryEntityFields.Area.TITLE to JsonValue.StringValue("Work")))

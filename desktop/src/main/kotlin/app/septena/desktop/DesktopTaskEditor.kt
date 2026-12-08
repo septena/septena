@@ -633,6 +633,32 @@ private fun EditorAttribute(label: String, value: String, enabled: Boolean, onCl
     }
 }
 
+/**
+ * The day picker behind Later on the Do screen (docs/DO_SPEC.md §4). A picked day moves the task and
+ * ends the Do; closing the picker keeps the Do. It reuses the editor's When picker.
+ */
+@Composable
+internal fun DesktopDoLaterDialog(
+    title: String,
+    today: LocalDate,
+    languageTag: String,
+    enabled: Boolean,
+    onBack: () -> Unit,
+    onPick: (LocalDate) -> Unit,
+) {
+    val copy = remember(languageTag) { TaskEditorCopy(languageTag) }
+    DateEditor(
+        title = title,
+        initialDay = null,
+        today = today,
+        copy = copy,
+        enabled = enabled,
+        error = null,
+        onBack = onBack,
+        onPick = { day -> day?.let(onPick) },
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DateEditor(
