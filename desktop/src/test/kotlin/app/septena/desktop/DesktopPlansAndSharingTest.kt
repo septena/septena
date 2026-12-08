@@ -118,9 +118,9 @@ class DesktopPlansAndSharingTest {
         val proPrices = DesktopPlanRegistry.prices(DesktopPlanTier.PRO, "en")
         assertEquals(listOf("pro_annual", "pro_monthly"), proPrices.map { it.id })
 
-        val pass = DesktopPlanRegistry.sevenYearPass("en")
+        val pass = DesktopPlanRegistry.payOncePass("en")
         assertNotNull(pass)
-        assertEquals("plus_7year", pass!!.id)
+        assertEquals("plus_once", pass!!.id)
         assertTrue(pass.action.isNotBlank())
 
         val legal = DesktopPlanRegistry.legalLinks("en")

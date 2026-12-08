@@ -127,7 +127,7 @@ internal data class DesktopPlanLegalLinks(
     val privacyLabel: String,
 )
 
-/** Reads canonical plan tiers, prices, 7-Year Pass, upsell copy, and legal links from `registry/plans.json`. */
+/** Reads canonical plan tiers, prices, Pay once pass, upsell copy, and legal links from `registry/plans.json`. */
 internal object DesktopPlanRegistry {
     private fun plansDoc(): JsonValue.ObjectValue = RegistryCatalog.document("plans")
 
@@ -176,7 +176,7 @@ internal object DesktopPlanRegistry {
         }
     }
 
-    fun sevenYearPass(languageTag: String): DesktopPlanPass? {
+    fun payOncePass(languageTag: String): DesktopPlanPass? {
         val pass = plansDoc().fields["pass"] as? JsonValue.ObjectValue ?: return null
         val id = pass.fields["id"].stringValue() ?: return null
         val productId = pass.fields["productId"].stringValue() ?: return null
@@ -627,7 +627,7 @@ internal fun DesktopPlanSettingsSection(
         tiersAbove.forEach { tier ->
             val card = DesktopPlanRegistry.card(tier.id, languageTag)
             val prices = DesktopPlanRegistry.prices(tier, languageTag)
-            val pass = if (tier == DesktopPlanTier.PLUS) DesktopPlanRegistry.sevenYearPass(languageTag) else null
+            val pass = if (tier == DesktopPlanTier.PLUS) DesktopPlanRegistry.payOncePass(languageTag) else null
             Surface(
                 shape = RoundedCornerShape(10.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -764,7 +764,7 @@ internal fun DesktopPlanSettingsSection(
     }
 }
 
-/** Modal Plan Sheet (#1320) with tier switcher, benefits, price buttons, 7-Year Pass under Plus, and Terms/Privacy links. */
+/** Modal Plan Sheet (#1320) with tier switcher, benefits, price buttons, Pay once pass under Plus, and Terms/Privacy links. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DesktopPlanSheet(
@@ -796,7 +796,7 @@ internal fun DesktopPlanSheet(
     val benefits = remember(tier, languageTag) { DesktopPlanRegistry.benefits(tier, languageTag) }
     val prices = remember(tier, languageTag) { DesktopPlanRegistry.prices(tier, languageTag) }
     val pass = remember(tier, languageTag) {
-        if (tier == DesktopPlanTier.PLUS) DesktopPlanRegistry.sevenYearPass(languageTag) else null
+        if (tier == DesktopPlanTier.PLUS) DesktopPlanRegistry.payOncePass(languageTag) else null
     }
     val checkoutOpen = DesktopPlanRegistry.checkoutOpen()
     val sells = checkoutOpen && model?.canCheckout == true
