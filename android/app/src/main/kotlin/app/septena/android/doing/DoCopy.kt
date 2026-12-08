@@ -23,6 +23,9 @@ internal class DoCopy(private val languageTag: String) {
 
     val lastTimeTitle: String get() = text("screen", "lastTime", "title")
     val firstStepTitle: String get() = text("screen", "firstStep", "title")
+    val capturePlaceholder: String get() = text("screen", "capture", "placeholder")
+    val afterDoneTitle: String get() = text("screen", "afterDone", "title")
+    val afterDoneEmpty: String get() = text("screen", "afterDone", "empty", "title")
     val lengthTitle: String get() = text("screen", "length", "title")
     val noLengthTitle: String get() = text("screen", "length", "noneTitle", "title")
     val stopNoteTitle: String get() = text("stopNote", "title")
@@ -32,6 +35,12 @@ internal class DoCopy(private val languageTag: String) {
 
     fun lengthOption(minutes: Int): String =
         text("screen", "length", "option", "format").replace("{count}", minutes.toString())
+
+    /**
+     * "{count} times on this", from the second Do of a task. Only the `other`
+     * form: the line shows from two, and ordinals do not translate.
+     */
+    fun count(count: Int): String = text("screen", "count", "format", "other").replace("{count}", count.toString())
 
     fun notice(title: String): String = text("notice", "format").replace("{title}", title)
 

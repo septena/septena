@@ -3,6 +3,7 @@ package app.septena.android.doing
 import android.content.Context
 import app.septena.android.reminders.TaskReminderScheduler
 import app.septena.android.sync.SyncController
+import app.septena.android.widgets.SeptenaWidgetLoader
 import app.septena.android.widgets.SeptenaWidgetUpdater
 import app.septena.core.DayClock
 import app.septena.core.DoResolution
@@ -51,7 +52,24 @@ data class DoState(
         plannedEnd != null && now.isBefore(plannedEnd) -> (Duration.between(now, plannedEnd).toMillis() + 59_999) / 60_000
         else -> Duration.between(startedAt, now).toMinutes().coerceAtLeast(0)
     }
+
+    /**
+     * How far the ring around the time is drawn, 0 to 1: it empties over a
+     * planned length, or fills once an hour (docs/DO_SPEC.md §4).
+     */
+    fun ringFill(now: Instant): Float {
+        if (plannedEnd != null && now.isBefore(plannedEnd)) {
+            val total = Duration.between(startedAt, plannedEnd).toMillis()
+            if (total <= 0) return 0f
+            return (Duration.between(now, plannedEnd).toMillis().toFloat() / total).coerceIn(0f, 1f)
+        }
+        val hour = 60 * 60_000L
+        return Math.floorMod(Duration.between(startedAt, now).toMillis(), hour).toFloat() / hour
+    }
 }
+
+/** After Done on the Do screen: one line, then the next open task on Today, not started. */
+data class DoAfterDone(val nextTaskId: String?, val nextTitle: String?)
 
 data class DoUiState(
     /** Null when nothing is done now. A stale Do is here too: its notice asks (§2.2). */
@@ -62,6 +80,8 @@ data class DoUiState(
     val justStoppedSessionId: String? = null,
     /** The start of the Do that just ended here: the app says what came in since and needs the user. */
     val endedSince: Instant? = null,
+    /** Set by Done on the Do screen of this device: the after-Done screen shows (#604). */
+    val afterDone: DoAfterDone? = null,
 ) {
     /** This device shows the Do screen. */
     val isFullHere: Boolean get() = current != null && !current.isStale && current.sessionId == fullSessionId
@@ -128,6 +148,8 @@ class DoController(
                 current = next,
                 fullSessionId = ui.fullSessionId?.takeIf { it == next?.sessionId },
                 endedSince = ui.endedSince ?: before.current?.startedAt?.takeIf { before.isFullHere && next == null },
+                // A Do that starts takes the place of the screen after Done.
+                afterDone = ui.afterDone?.takeIf { next == null },
             )
         }
         saveFull()
@@ -163,15 +185,36 @@ class DoController(
         } else {
             sessions.begin(taskId, tasks) ?: return@gesture
         }
-        _ui.update { it.copy(fullSessionId = sessionId, justStoppedSessionId = null, endedSince = null) }
+        _ui.update { it.copy(fullSessionId = sessionId, justStoppedSessionId = null, endedSince = null, afterDone = null) }
         refreshLocked()
         withContext(Dispatchers.Main) { onStarted() }
     }
 
-    /** Done is the existing complete action. The task mutator ends the Do. */
-    fun done(doing: DoState) = gesture {
+    /**
+     * Done is the existing complete action. The task mutator ends the Do.
+     * From the Do screen it then offers the next open task on Today, not
+     * started (#604 item 7).
+     */
+    fun done(doing: DoState, fromScreen: Boolean = false) = gesture {
         completeTask(doing.taskId)
-        _ui.update { it.copy(endedSince = doing.startedAt) }
+        val afterDone = if (fromScreen) nextOnToday(except = doing.taskId) else null
+        _ui.update { it.copy(endedSince = doing.startedAt, afterDone = afterDone ?: it.afterDone) }
+    }
+
+    /** The first open task on Today, in the Today list's order (the widget loader reads the same rules). */
+    private suspend fun nextOnToday(except: String): DoAfterDone {
+        val next = runCatching { SeptenaWidgetLoader.loadToday(store, clock).rows }.getOrDefault(emptyList())
+            .firstOrNull { !it.isDone && it.id != except }
+        return DoAfterDone(nextTaskId = next?.id, nextTitle = next?.title)
+    }
+
+    fun dismissAfterDone() = _ui.update { it.copy(afterDone = null) }
+
+    /** The capture field of the Do screen: a plain new task in the Inbox (#604 item 5). */
+    fun capture(title: String) {
+        val text = title.trim()
+        if (text.isEmpty()) return
+        gesture { tasks.create(title = text) }
     }
 
     /** Stop for now. Ends one Do by its id. */

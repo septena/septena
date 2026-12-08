@@ -187,16 +187,23 @@ private val SUPPORTED_DETAIL_ATTRIBUTES = setOf(
 
 /** What the Do screen knows about the task it draws around. */
 class DoPageTask(
-    val hasNotesOrChecklist: Boolean,
     val durationMinutes: Int?,
     val isOpen: Boolean,
     val canWrite: Boolean,
+    /** The title of the first open checklist step, in checklist order. Null when every step is checked or there is none. */
+    val firstOpenStep: String?,
+    /** The task has a checklist, open steps or not. */
+    val hasChecklist: Boolean,
+    /** Checks the first open step. */
+    val checkFirstStep: () -> Unit,
+    /** Adds a checklist step at the end. */
+    val addStep: (String) -> Unit,
 )
 
 /**
- * The Do screen (docs/DO_SPEC.md §4) is the task page with the blocks the user
- * needs to work, and these parts around them. The page keeps the one renderer
- * of each block and the one save path.
+ * The Do screen (docs/DO_SPEC.md §4, the design of #604) is the task page with
+ * these parts around the title. It shows no other block, as on web. The page
+ * keeps the one save path.
  */
 class DoPage(
     val showListTitle: String,
@@ -207,12 +214,8 @@ class DoPage(
     val exits: @Composable (save: (then: () -> Unit) -> Unit) -> Unit,
 )
 
-private val DO_PAGE_BLOCKS = setOf(
-    TaskPageBlockKinds.NOTES,
-    TaskPageBlockKinds.CHECKLIST,
-    TaskPageBlockKinds.ATTACHMENTS,
-    TaskPageBlockKinds.REFERENCES,
-)
+// The new Do screen (#604) draws the first step itself and no task page block.
+private val DO_PAGE_BLOCKS = emptySet<String>()
 
 /** Standalone task-detail surface styled with iOS-aligned translucent glass cards. */
 @Composable
@@ -874,12 +877,49 @@ fun TaskDetailScreen(
                                     saveFailed = false
                                 },
                             )
+                            val checklist = data?.checklist.orEmpty()
+                            val firstOpen = checklist.firstOrNull { !it.checked }
                             doPage.belowTitle(
                                 DoPageTask(
-                                    hasNotesOrChecklist = notesDraft.isNotBlank() || data?.checklist.orEmpty().isNotEmpty(),
                                     durationMinutes = durationMinutes,
                                     isOpen = isTaskOpen,
                                     canWrite = canEdit,
+                                    firstOpenStep = firstOpen?.title,
+                                    hasChecklist = checklist.isNotEmpty(),
+                                    checkFirstStep = {
+                                        if (firstOpen != null) {
+                                            haptics.commit()
+                                            val checkedAt = WireTimestamp.format(graph.clock.now())
+                                            writeChecklist {
+                                                check(
+                                                    graph.registryEntityMutator.update(
+                                                        RegistryEntityNames.CHECKLIST_ITEM,
+                                                        firstOpen.id,
+                                                        mapOf(
+                                                            RegistryEntityFields.ChecklistItem.CHECKED to JsonValue.BooleanValue(true),
+                                                            RegistryEntityFields.ChecklistItem.CHECKED_AT to JsonValue.StringValue(checkedAt),
+                                                        ),
+                                                    ) != null,
+                                                )
+                                            }
+                                        }
+                                    },
+                                    addStep = { title ->
+                                        val text = title.trim().take(CHECKLIST_TITLE_MAX_LENGTH.toInt())
+                                        if (text.isNotEmpty()) {
+                                            val nextPosition = checklist.maxOfOrNull(ChecklistLine::position)?.plus(1.0) ?: 0.0
+                                            writeChecklist {
+                                                graph.registryEntityMutator.create(
+                                                    RegistryEntityNames.CHECKLIST_ITEM,
+                                                    mapOf(
+                                                        RegistryEntityFields.ChecklistItem.TASK_ID to JsonValue.StringValue(taskId),
+                                                        RegistryEntityFields.ChecklistItem.TITLE to JsonValue.StringValue(text),
+                                                        RegistryEntityFields.ChecklistItem.POSITION to JsonValue.DecimalValue(nextPosition),
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                    },
                                 ),
                             )
                         }
