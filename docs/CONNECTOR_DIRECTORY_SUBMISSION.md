@@ -220,18 +220,23 @@ Status as of 2026-12-08. The listing home for the open MCP directories is the pu
 
 | Directory | How it lists Septena | Status |
 |---|---|---|
-| Official MCP registry | `app.septena/tasks` from `septena/mcp/server.json`. HTTP domain auth through `https://septena.app/.well-known/mcp-registry-auth`; the private key is in the keychain item "Septena MCP registry key". | not submitted |
-| Grok marketplace | Form at `https://grok.com/marketplace/submit-a-plugin`. Lists to Grok Bot and Cursor. | not submitted |
-| Gemini CLI extension gallery | Crawls `septena/mcp` (topic `gemini-cli-extension`, `gemini-extension.json` at the root). | not submitted |
-| Smithery | Indexes `septena/mcp`. | not submitted |
-| Glama | Indexes `septena/mcp`. | not submitted |
-| PulseMCP | Indexes `septena/mcp` and the official registry. | not submitted |
-| mcp.so | Indexes `septena/mcp`. | not submitted |
-| Docker MCP catalog | Pull request on `docker/mcp-registry` for the remote server. | not submitted |
-| Meta AI Connectors (preview) | `https://dev.meta.ai/products/connectors` | not submitted |
-| Google Connected Apps (preview) | `https://developers.google.com/connected-apps` | not submitted |
-| Perplexity connectors | Proposal form at `https://pplx.ai/connector-form-submission` | not submitted |
-| Microsoft 365 Copilot | Partner Center | not submitted |
+| Official MCP registry | `app.septena/tasks` from `septena/mcp/server.json`. HTTP domain auth through `https://septena.app/.well-known/mcp-registry-auth`; the private key is in the keychain item "Septena MCP registry key". | live 2026-12-08 ([entry](https://registry.modelcontextprotocol.io/v0/servers?search=app.septena)) |
+| Grok marketplace | Form at `https://grok.com/marketplace/submit-a-plugin`. Lists to Grok Bot and Cursor. | blocked 2026-12-08 at a Cloudflare human check; mz submits the filled form |
+| Gemini CLI extension gallery | Crawls `septena/mcp` (topic `gemini-cli-extension`, `gemini-extension.json` at the root). | indexed by crawl (repo topic set 2026-12-08) |
+| Smithery | Indexes `septena/mcp`. | closed: Smithery stopped submissions on 2026-10-31 |
+| Glama | Indexes `septena/mcp`. | live 2026-12-08 ([listing](https://glama.ai/mcp/connectors/app.septena.api/septena)); unclaimed |
+| PulseMCP | Indexes `septena/mcp` and the official registry. | paused since 2026-09-03; imports from the official registry when it reopens |
+| mcp.so | Indexes `septena/mcp`. | in review ([issue](https://github.com/chatmcp/mcpso/issues/9216)) |
+| Docker MCP catalog | Pull request on `docker/mcp-registry` for the remote server. | in review ([PR](https://github.com/docker/mcp-registry/pull/8457)) |
+| Meta AI Connectors (preview) | `https://dev.meta.ai/products/connectors` | applied 2026-12-08 |
+| Google Connected Apps (preview) | `https://developers.google.com/connected-apps` | applied 2026-12-08 (Play Console, Centaur Labs account) |
+| Perplexity connectors | Proposal form at `https://pplx.ai/connector-form-submission` | applied 2026-12-08 |
+| Microsoft 365 Copilot | Partner Center | blocked: needs a Partner Center account with business verification (mz) |
+| awesome-remote-mcp-servers | Pull request; needs the Glama link on septena.app/agents (live). | in review ([PR](https://github.com/punkpeye/awesome-remote-mcp-servers/pull/7603)) |
+| mcpservers.org | Free form. | in review |
+| grok-build.directory (was cursor.directory) | Plugin page. | waiting on their security scan ([listing](https://grok-build.directory/plugins/septena)) |
+| mcpmarket.com | Paid only ($29 to $69). | not submitted |
+| LobeHub | GitHub authorization blocked in the agent browser. | not submitted |
 
 ---
 
