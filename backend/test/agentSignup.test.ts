@@ -250,7 +250,8 @@ describe("headless agent signup (ADR 0056)", () => {
     assert.match(html, /existing Septena account/);
     assert.match(html, /Approve connection/);
 
-    await h.submitConfirm(confirmPath, "approve");
+    // A no-referrer page posts its own form with `Origin: null`; same-origin fetch decides.
+    await h.submitConfirm(confirmPath, "approve", { Origin: "null" });
     const poll = await (await h.jsonPost("/v1/agent/signup/poll", {
       requestId: eBody.requestId, pollSecret: eBody.pollSecret,
     })).json() as { created: boolean; userId: string; key: string };
@@ -335,6 +336,8 @@ describe("headless agent signup (ADR 0056)", () => {
     // Cross-origin or cross-site POST is refused.
     assert.equal((await h.submitConfirm(confirmPath, "approve", { Origin: "https://evil.example" })).status, 403);
     assert.equal((await h.submitConfirm(confirmPath, "approve", { "Sec-Fetch-Site": "cross-site" })).status, 403);
+    // `Origin: null` counts only with a same-origin fetch (a no-referrer page posting its own form).
+    assert.equal((await h.submitConfirm(confirmPath, "approve", { Origin: "null", "Sec-Fetch-Site": "cross-site" })).status, 403);
 
     // Tampered confirmation secret or wrong pollSecret is rejected.
     assert.equal((await h.req(`${confirmPath.slice(0, -2)}AA`)).status, 410);
