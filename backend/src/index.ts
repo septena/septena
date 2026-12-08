@@ -121,6 +121,16 @@ app.get("/.well-known/openai-apps-challenge", (c) =>
     ? c.text(c.env.OPENAI_APPS_CHALLENGE.trim(), 200, { "Cache-Control": "no-store" })
     : c.text("Not found", 404),
 );
+// Glama connector ownership claim (docs/CONNECTOR_DIRECTORY_SUBMISSION.md).
+app.get("/.well-known/glama.json", (c) =>
+  c.env.GLAMA_CLAIM
+    ? c.json(
+        { $schema: "https://glama.ai/mcp/schemas/connector.json", claim: c.env.GLAMA_CLAIM.trim() },
+        200,
+        { "Cache-Control": "no-store" },
+      )
+    : c.text("Not found", 404),
+);
 app.post("/oauth/register", oauth.register);
 app.get("/oauth/authorize", oauth.authorize);
 app.get("/oauth/pair/status", oauth.pairStatus);
