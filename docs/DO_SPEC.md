@@ -154,9 +154,10 @@ synced.
 | Time | Counts up, or down to the planned end. Tap to set: no length, 10, 25, 50 and the task's own duration if it has one |
 | Exits | Done, Stop for now, Later |
 
-**The new design (mz, 2026-12-08, #604).** Web has it first (D8). Apple and
-Android follow on #604 after mz approves the web screen. The parts, top to
-bottom:
+**The new design (mz, 2026-12-08, #604).** Web has it first (D8). mz decided
+on 2026-12-08 that it ships on every platform now. Android has it (2026-12-09):
+the Do screen shows no task page block, as on web. Apple follows on #604. The
+parts, top to bottom:
 
 | Part | Content |
 |---|---|

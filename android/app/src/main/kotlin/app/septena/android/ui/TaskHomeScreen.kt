@@ -841,6 +841,8 @@ fun TaskHomeScreen(
     CompositionLocalProvider(LocalToastHost provides undoSnackbarHostState, LocalTaskMoveMenu provides taskMoveMenu) {
     Box(modifier = Modifier.fillMaxSize().then(hardwareShortcutModifier)) {
         val fullDo = doing.current?.takeIf { doing.isFullHere }
+        // After Done on the Do screen (#604 item 7). A Do that starts elsewhere takes over.
+        val afterDone = doing.afterDone?.takeIf { doing.current == null }
         if (fullDo != null) {
             DoScreen(
                 graph = graph,
@@ -854,6 +856,8 @@ fun TaskHomeScreen(
                     openTaskWithAttribute(id, null)
                 },
             )
+        } else if (afterDone != null) {
+            DoAfterDoneScreen(graph, afterDone)
         } else if (wideLayout) {
             PermanentNavigationDrawer(
                 drawerContent = {
