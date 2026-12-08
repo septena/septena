@@ -248,6 +248,7 @@ function sumRows(groups: Array<{ items: unknown[] }>): number {
 }
 
 const NOTICES = SURFACES_CATALOG.notices.items;
+const TOP_BAR = SURFACES_CATALOG.topBar;
 /** The welcome's question about agents is bounded: no answer means "no agent yet" (ADR 0087). */
 const WELCOME_ACCESS_MS = 2000;
 /** Task fields whose change can take a row out of the Inbox (file, schedule, close). */
@@ -728,6 +729,8 @@ export function SeptenaApp() {
   const [creatingInsertIndex, setCreatingInsertIndex] = useState<number | null>(null);
   const [newContainerTitle, setNewContainerTitle] = useState("");
   const [showContainerNotes, setShowContainerNotes] = useState(false);
+  // The phone top bar's Star: show only starred tasks of the open list (registry topBar `star`).
+  const [starredOnly, setStarredOnly] = useState(false);
   const [containerNotesDraft, setContainerNotesDraft] = useState("");
 
   // Drag-and-drop state
@@ -1826,12 +1829,13 @@ export function SeptenaApp() {
   // Review draws no filter bar: the groups are the filter (REVIEW_SPEC §2).
   const filterBarShown = showsFilterBar(destination);
   const unbandedTasks = useMemo(() => {
+    const starFiltered = starredOnly ? destinationTasks.filter(({ task }) => Boolean(task.starred)) : destinationTasks;
     const tagFiltered = tagFilterId && filterBarShown
-      ? destinationTasks.filter(({ task }) => {
+      ? starFiltered.filter(({ task }) => {
           const tags = Array.isArray(task.tags) ? task.tags : [];
           return tags.includes(tagFilterId);
         })
-      : destinationTasks;
+      : starFiltered;
     const filtered =
       destination.kind === "project" && filterBarShown && assigneeFilter !== null
         ? tagFiltered.filter(({ task }) =>
@@ -1887,8 +1891,21 @@ export function SeptenaApp() {
     filterBarShown,
     logbookTab,
     prefs.todayGroupByList,
+    starredOnly,
     tagFilterId,
   ]);
+
+  // Registry topBar `openStarred`: the list holds an open starred task. Never on Starred,
+  // the Logbook, Review (which holds Faded) or Deleted.
+  const hasOpenStarred =
+    !(destination.kind === "smart" && ["starred", "logbook", "faded", "review", "agent"].includes(destination.id)) &&
+    destinationTasks.some(({ task }) => task.starred && task.status === "open" && !task.deletedAt);
+  useEffect(() => {
+    setStarredOnly(false);
+  }, [destination]);
+  useEffect(() => {
+    if (!hasOpenStarred) setStarredOnly(false);
+  }, [hasOpenStarred]);
 
   // Today first, Faded last (ADR 0069, docs/LIST_SORT_SPEC.md §7) on the lists that show
   // both kinds, inside the same groups the list draws. Order only: no header marks a band.
@@ -6067,6 +6084,156 @@ export function SeptenaApp() {
             canvasTexture === "none" ? "border-b border-[var(--border-subtle)]/70" : ""
           }`}
         >
+          {/* Phone top bar (docs/PAGE_CHROME_SPEC.md): the registry topBar decides the buttons,
+              their groups and when each shows. Wide layouts keep the toolbar below. */}
+          {(() => {
+            const onHome = destination.kind === "smart" && destination.id === "today";
+            const screen = TOP_BAR.screens.find((entry) => entry.screen === (onHome ? "listsHome" : "list"));
+            if (!screen) return null;
+            const moreItems: ContextMenuEntry[] = [];
+            if (currentListSortKey !== null) {
+              moreItems.push({
+                kind: "submenu",
+                icon: LIST_SORT_SURFACE.icon,
+                label: registryText(LIST_SORT_SURFACE.menuTitle, lang),
+                items: LIST_SORT_OPTIONS.map((option) => ({
+                  kind: "item" as const,
+                  label: registryText(option.title, lang),
+                  checked: option.value === currentListSort,
+                  onSelect: () => setListSort(option.value),
+                })),
+              });
+            }
+            if (destination.kind === "area" || destination.kind === "project") {
+              moreItems.push({
+                kind: "item",
+                label: registryText("Notes", lang),
+                checked: showContainerNotes,
+                onSelect: () => setShowContainerNotes((v) => !v),
+              });
+            }
+            if (destination.kind === "area") {
+              const areaId = destination.id;
+              moreItems.push({
+                kind: "item",
+                icon: ACTIONS_CATALOG.actions["area.newProject"].icon,
+                label: registryText(ACTIONS_CATALOG.actions["area.newProject"].title, lang),
+                onSelect: () => startNewProjectInArea(areaId),
+              });
+            }
+            if (destination.kind === "project") {
+              moreItems.push({
+                kind: "item",
+                label: "+ Section",
+                onSelect: () => {
+                  setCreatingKind("heading");
+                  setNewContainerTitle("");
+                },
+              });
+            }
+            if (destination.kind === "smart" && destination.id === "logbook") {
+              moreItems.push({
+                kind: "item",
+                label: registryText(logbookTab === "deleted" ? "Logbook" : "Deleted", lang),
+                onSelect: () => setLogbookTab(logbookTab === "deleted" ? "completed" : "deleted"),
+              });
+              if (logbookTab === "deleted" && visibleTasks.length > 0) {
+                moreItems.push({
+                  kind: "item",
+                  destructive: true,
+                  label: registryText("Empty Trash", lang),
+                  onSelect: () => {
+                    if (
+                      window.confirm(
+                        `${registryText("Delete all {count} deleted tasks permanently?", lang, { count: visibleTasks.length })} ${registryText("You can’t undo this.", lang)}`,
+                      )
+                    ) {
+                      leave.noteGesture(visibleTasks.map((v) => v.task.id));
+                      void engine.purgeDeletedTasks(visibleTasks.map((v) => v.task));
+                    }
+                  },
+                });
+              }
+            }
+            if (destination.kind === "smart" && destination.id === "review") {
+              moreItems.push({
+                kind: "item",
+                label: registryText(agentsPaused ? "Agents paused" : "Pause all agents", lang),
+                onSelect: () => void engine.setSetting("agentsPaused", !agentsPaused),
+              });
+            }
+            // The web app has no Magic Plus orb, so Quick Add lives in More on a phone.
+            moreItems.push({
+              kind: "item",
+              icon: "action.add",
+              label: registryText("Quick Add", lang),
+              onSelect: () => {
+                setQuickAddInitial({
+                  today: onHome,
+                  area: destination.kind === "area" ? destination.id : null,
+                  project: destination.kind === "project" ? destination.id : null,
+                });
+                setQuickAddOpen(true);
+              },
+            });
+            const shows = (when: string) =>
+              when === "always" || (when === "pageActions" && moreItems.length > 0) || (when === "openStarred" && hasOpenStarred);
+            const labels: Record<string, string> = {
+              settings: registryText("Settings", lang),
+              back: registryText(ACTIONS_CATALOG.actions["app.goBack"].title, lang),
+              more: registryText("More", lang),
+              star: registryText("Starred", lang),
+              search: registryText(ACTIONS_CATALOG.actions["app.quickFind"].desktopTitle, lang),
+            };
+            const press = (button: string, e: React.MouseEvent<HTMLButtonElement>) => {
+              if (button === "settings") setSettingsOpen(true);
+              else if (button === "back") navigateTo({ kind: "smart", id: "today" });
+              else if (button === "search") setQuickFindOpen(true);
+              else if (button === "star") setStarredOnly((v) => !v);
+              else if (button === "more") {
+                e.stopPropagation();
+                const rect = e.currentTarget.getBoundingClientRect();
+                setContextMenu({ x: Math.max(8, rect.right - 200), y: rect.bottom + 4, items: moreItems });
+              }
+            };
+            const renderGroups = (groups: ReadonlyArray<ReadonlyArray<string>>) =>
+              groups.map((group, gi) => {
+                const buttons = TOP_BAR.items.filter((item) => group.includes(item.button) && shows(item.when));
+                if (buttons.length === 0) return null;
+                return (
+                  <div key={gi} className="flex items-center rounded-full bg-[var(--bg-hover)] px-1">
+                    {group
+                      .map((id) => buttons.find((item) => item.button === id))
+                      .filter((item): item is (typeof buttons)[number] => item !== undefined)
+                      .map((item) => (
+                        <button
+                          key={item.button}
+                          type="button"
+                          aria-label={labels[item.button]}
+                          aria-haspopup={item.button === "more" ? "menu" : undefined}
+                          aria-pressed={item.button === "star" ? starredOnly : undefined}
+                          onClick={(e) => press(item.button, e)}
+                          className={`rounded-full p-2 hover:text-[var(--text-primary)] ${
+                            item.button === "star" && starredOnly ? "text-[var(--accent)]" : "text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          <RegistryIcon
+                            token={item.icon}
+                            className="h-4 w-4"
+                            fill={item.button === "star" && starredOnly ? "currentColor" : "none"}
+                          />
+                        </button>
+                      ))}
+                  </div>
+                );
+              });
+            return (
+              <div className="flex w-full basis-full items-center justify-between gap-2 md:hidden">
+                <div className="flex items-center gap-2">{renderGroups(screen.leading)}</div>
+                <div className="flex items-center gap-2">{renderGroups(screen.trailing)}</div>
+              </div>
+            );
+          })()}
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
@@ -6099,7 +6266,7 @@ export function SeptenaApp() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="hidden items-center gap-2 text-xs md:flex">
             <button
               type="button"
               onClick={() => {

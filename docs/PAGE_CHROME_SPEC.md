@@ -31,7 +31,7 @@ is always a capsule of its own. There is no "+" in the phone top bar: the
 Magic Plus orb creates. The three-slot model below still describes wide
 layouts; where it disagrees with the registry on a phone, the registry wins.
 Readers: `SeptenaPage.swift` (`topBarShows`, `topBarTrailing`),
-`android/core/.../TopBar.kt`, the site's `components/task-ui/task-screen.tsx`. The web app's narrow header follows in #883.
+`android/core/.../TopBar.kt`, the web app's narrow header (`web/src/components/SeptenaApp.tsx`, #883), the site's `components/task-ui/task-screen.tsx`.
 
 ## First principles
 
