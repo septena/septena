@@ -3,6 +3,7 @@ id: 2026-12-08-first-run-guide-checkbox
 date: 2026-12-08
 kind: improved
 platforms: [ios, ipad, mac, android, web]
+version: 0.9.2
 feature: onboarding.first-run
 ---
 
