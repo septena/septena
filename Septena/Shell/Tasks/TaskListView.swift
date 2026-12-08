@@ -424,8 +424,8 @@ struct TaskListView: View {
   // `.inline` presentation, so the form is literally the same component the
   // create-drawer uses. Folding the row autosaves (see `collapseEdit`).
   @State private var expandedEditId: String?
-  /// The row whose editor opens with a new checklist step (⇧⌘C, #611). Cleared
-  /// by every other open.
+  /// The row whose editor owes a new checklist step (⇧⌘C, #611). The editor
+  /// clears it once it has started the step; every other open clears it too.
   @State private var addChecklistOnOpenId: String?
   /// Uptime of the last inline-editor close: guards against a rapid second ⌘↩
   /// accidentally completing the task right after closing its editor.
@@ -4116,14 +4116,19 @@ struct TaskListView: View {
   }
 
   /// The action behind Add Checklist Item (⇧⌘C): open the one selected open
-  /// row's editor with a new focused checklist step, as the Mac does (#611).
-  /// Nil under the same conditions as Edit Details.
+  /// row's editor (or use the one already open on it) with a new focused
+  /// checklist step, as the Mac does (#611). Nil while a composer, sheet or
+  /// another row's editor is active, or without exactly one open row selected.
   private var addChecklistItemSelectedAction: (() -> Void)? {
-    guard let open = editDetailsSelectedAction,
-          let id = selection.first, currentTask(id: id)?.status == .open
+    guard !composerIsOpen, whenSheet == nil, !showingMoveSheet, !showingRepeatSheet,
+          !nav.showQuickFind, !showingRecentlyDeleted,
+          selection.count == 1,
+          let id = selection.first,
+          expandedEditId == nil || expandedEditId == id,
+          let task = currentTask(id: id), task.status == .open
     else { return nil }
     return {
-      open()
+      if expandedEditId != id { beginEdit(task) }
       addChecklistOnOpenId = id
     }
   }
@@ -4833,7 +4838,8 @@ struct TaskListView: View {
           Haptics.warning()
           applyDelete(task.id)
         }),
-      openWithAttribute: addChecklistOnOpenId == task.id ? .checklist : nil
+      checklistAddPending: addChecklistOnOpenId == task.id,
+      onChecklistAddHandled: { addChecklistOnOpenId = nil }
     )
     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     // No own card or screen margin: the surrounding `TaskCardChrome` slice paints
