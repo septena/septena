@@ -123,12 +123,8 @@ final class SeptenaKitTaskListController: NSViewController {
     /// Review ▸ Tracked's fold link (ADR 0066). It starts closed, like Faded.
     case trackedFooter(count: Int, expanded: Bool)
     case loggedFooter(count: Int, expanded: Bool)
-    /// Foot of Today's Inbox card — the clickable "New task" line, the AppKit
-    /// counterpart of SwiftUI's `QuickAddTriggerRow`. It carries no task, so
-    /// `shouldSelectRow` already keeps it out of selection and arrow-nav.
-    case newTask
     /// Foot of an area page's project card: the clickable "New Project" line
-    /// (#706), the same add-row language as `newTask`. It carries no task.
+    /// (#706), a clickable add-row line. It carries no task.
     case newProject(areaId: String)
     /// "Import all N from Reminders" — a quiet action LINE inside the Inbox,
     /// shown only when more than one is waiting. A line rather than a header
@@ -175,7 +171,6 @@ final class SeptenaKitTaskListController: NSViewController {
       case .fadedFooter: return "faded-footer"
       case .trackedFooter: return "tracked-footer"
       case .loggedFooter: return "logged-footer"
-      case .newTask: return "new-task"
       case .newProject: return "new-project"
       case .reminder(let item, _): return "reminder:" + item.id
       case .notice(let notice): return "notice:" + notice.id.rawValue
@@ -225,7 +220,7 @@ final class SeptenaKitTaskListController: NSViewController {
       case .notice(let notice): return !notice.steps.isEmpty
       // Rides the Inbox card with the reminder rows it acts on.
       case .importAllReminders: return true
-      case .projectTarget, .event, .newTask, .newProject, .reminder: return true
+      case .projectTarget, .event, .newProject, .reminder: return true
       // Get started steps read as tasks, so they ride a card like tasks.
       case .noticeStep: return true
       case .task(let task, _): return !task.isHeading
@@ -376,8 +371,8 @@ final class SeptenaKitTaskListController: NSViewController {
   private var isApplyingMove = false
   /// Composer rows still running their close animation. The commit that
   /// closed them posts a change notification, and its scheduled reload lands
-  /// mid-fold: a new task's reload also brings back the "New task" line and
-  /// the row's filing capsule, so the diff re-rendered the row as a closed
+  /// mid-fold: a new task's reload also brings back the row's filing
+  /// capsule, so the diff re-rendered the row as a closed
   /// cell in the still-tall frame and the title jumped. Scheduled reloads
   /// wait for the fold, whose completion reloads anyway. Direct `reload()`
   /// calls (⌘N, a list switch) still run at once.
@@ -659,8 +654,8 @@ final class SeptenaKitTaskListController: NSViewController {
         self.buildReminderMenu(item.id).popUp(positioning: nil, at: point, in: tableView)
         return
       }
-      // Only a TASK row has a task menu. A header, an event, the "New task"
-      // line or a reminder used to get the full menu, with every command
+      // Only a TASK row has a task menu. A header, an event or a
+      // reminder used to get the full menu, with every command
       // aimed at whatever happened to be selected elsewhere. On a project
       // page, right-clicking the page title or project notes offers the same
       // "New Section" menu as blank space below the list.
@@ -1125,8 +1120,7 @@ final class SeptenaKitTaskListController: NSViewController {
   var isEditingText: Bool { view.window?.firstResponder is NSText }
 
   /// Save and close whatever edit is open in this list — the inline composer
-  /// and the bare field editor (⌘R rename, the Inbox "New task" line, a
-  /// header "+"). Synchronous: when it returns, the typed text is in the
+  /// and the bare field editor (⌘R rename, a header "+"). Synchronous: when it returns, the typed text is in the
   /// store and the row is closed. Safe to call when nothing is open.
   ///
   /// The window calls it on sidebar navigation, the Next page, window close
@@ -1754,8 +1748,8 @@ final class SeptenaKitTaskListController: NSViewController {
 
   /// The task that should take the selection once every selected row has
   /// left: the first surviving task BELOW the old selection, else the nearest
-  /// one above. Task rows only (never a header, an event or the "New task"
-  /// line), and never a section heading.
+  /// one above. Task rows only (never a header or an event),
+  /// and never a section heading.
   private func successorTaskId(in prior: [Row], after index: Int?,
                                excluding gone: Set<String>) -> String? {
     guard let index, prior.indices.contains(index) else { return nil }
@@ -2524,7 +2518,7 @@ final class SeptenaKitTaskListController: NSViewController {
       switch candidateRows[index] {
       case .reminder(let item, _):
         ids.insert("reminder:\(item.id)")
-      case .importAllReminders, .newTask:
+      case .importAllReminders:
         continue
       case .task(let task, _):
         ids.insert(task.id)
@@ -3392,7 +3386,7 @@ final class SeptenaKitTaskListController: NSViewController {
   /// responder chain), the mirror of `copySelection` above.
   func pasteTasks() {
     guard let text = NSPasteboard.general.string(forType: .string),
-          let context = creationContext(inInbox: false) else {
+          let context = creationContext() else {
       NSSound.beep()
       return
     }
@@ -3443,7 +3437,7 @@ final class SeptenaKitTaskListController: NSViewController {
   /// Paste is offered only where a new task can actually land, and only when
   /// the clipboard holds text — drives Edit ▸ Paste enablement.
   var canPasteTasks: Bool {
-    guard creationContext(inInbox: false) != nil,
+    guard creationContext() != nil,
           let text = NSPasteboard.general.string(forType: .string)
     else { return false }
     return text.contains { !$0.isWhitespace }
@@ -4522,7 +4516,7 @@ final class SeptenaKitTaskListController: NSViewController {
       self?.reload()
     }
     // Selection falls to the next task by id (see `reload`), never to a raw
-    // index that can land on a header, an event or the "New task" line.
+    // index that can land on a header or an event.
     reload()
   }
 
@@ -4646,12 +4640,6 @@ final class SeptenaKitTaskListController: NSViewController {
   /// Upcoming schedules tomorrow (the minimal date that keeps the row visible
   /// in that list). The new row appears at the top of its group (TaskOrder's
   /// insert-at-top), selected, with the title editor open.
-  /// `inInbox` is the foot-of-Inbox "New task" line: that row is anchored to
-  /// the Inbox card, so it must create LOOSE work regardless of what is
-  /// selected. Inheriting the focused row's filing there would file the task
-  /// into that list and drop it straight out of the Inbox band the user just
-  /// clicked in. ⌘N (inInbox: false) keeps inheriting, which is what makes it
-  /// land in the group you are working in.
   /// ⌘N (the menu and the table's key equivalent). Where the draft lands is
   /// the list's `newTaskTarget` (registry/destinations.json), the same rule
   /// as the iPhone and iPad Magic Plus orb and Android: `here` creates on
@@ -4669,35 +4657,30 @@ final class SeptenaKitTaskListController: NSViewController {
     createTask()
   }
 
-  func createTask(inInbox: Bool = false) {
+  func createTask() {
     // Save and close whatever is open FIRST, synchronously — a live ⌘R
     // rename included, whose own commit would otherwise land a tick later,
     // on top of the row this creates. Read the anchor afterwards: closing a
     // composer reselects its row.
     commitOpenEdits()
 
-    guard let context = creationContext(inInbox: inInbox) else {
+    guard let context = creationContext() else {
       NSSound.beep()
       return
     }
     // Things: a new task lands directly BELOW the selected one when it joins
     // that task's list. Captured before the create changes the selection.
-    let anchor = inInbox ? nil : focusedTaskForCreate()
+    let anchor = focusedTaskForCreate()
 
-    // Bottom-positioned for anything landing in the Inbox run: the "New task"
-    // line sits at the FOOT of that run, so a top-positioned create opens the
-    // editor at the top and shoves everything down — you ask for a new task at
-    // the bottom of the list and the field appears somewhere else. `atBottom`
-    // lands the row exactly where the line was, which is the same reason
-    // SwiftUI's foot quick-add passes it ("inline captures land above the New
-    // task row").
+    // Bottom-positioned for anything landing in the Inbox run, so the editor
+    // opens at the foot of that run instead of shoving everything down.
     //
     // This is keyed on the DESTINATION, not on which gesture asked. A loose
     // capture (no area, no project) is an Inbox row wherever it was typed, so
     // ⌘N from the Inbox page and ⌘N on Today with no list inherited both land
-    // on the line — not above it. A ⌘N that inherits a list from the focused
-    // row still files into that group at the top, unchanged.
-    let landsInInboxRun = inInbox || TaskInbox.isUnfiled(area: context.area, project: context.project)
+    // at the foot. A ⌘N that inherits a list from the focused row still files
+    // into that group at the top, unchanged.
+    let landsInInboxRun = TaskInbox.isUnfiled(area: context.area, project: context.project)
     if landsInInboxRun {
       cancelInboxZeroMotion()
     }
@@ -4717,9 +4700,9 @@ final class SeptenaKitTaskListController: NSViewController {
     guard let row = rows.firstIndex(where: { $0.task?.id == task.id }) else { return }
     tableView.selectRowIndexes([row], byExtendingSelection: false)
     tableView.scrollRowToVisible(row)
-    // Every new task opens the full composer, the "New task" line included
-    // (#205), so it can be given its When / Deadline / List / Repeat without a
-    // second gesture, the same as SwiftUI's inline create. The bare field
+    // Every new task opens the full composer (#205), so it can be given its
+    // When / Deadline / List / Repeat without a second gesture, the same as
+    // SwiftUI's inline create. The bare field
     // editor is still one keystroke away as ⌘R.
     beginComposing(id: task.id)
   }
@@ -4766,7 +4749,7 @@ final class SeptenaKitTaskListController: NSViewController {
   /// at and (on mixed surfaces) the focused row. Returns nil in the two views
   /// that cannot hold new work — Logbook and Recently Deleted. Shared by ⌘N
   /// and paste so the two can never disagree about filing.
-  private func creationContext(inInbox: Bool)
+  private func creationContext()
     -> (area: String?, project: String?, today: Bool, scheduled: Date?)? {
     var area: String?
     var project: String?
@@ -4777,7 +4760,7 @@ final class SeptenaKitTaskListController: NSViewController {
       today = true
       // Grouped Today: inherit the selected row's filing. Flat Today has no
       // groups, but the same inheritance still files under the focused list.
-      if !inInbox, let focused = focusedTaskForCreate() {
+      if let focused = focusedTaskForCreate() {
         area = focused.area
         project = focused.project
       }
@@ -4826,8 +4809,8 @@ final class SeptenaKitTaskListController: NSViewController {
   /// fixing a typo.
   func beginEditSelectedRow() {
     let row = tableView.selectedRow
-    // Nothing to rename on the "New task" line — it is selectable, so ⌘R can
-    // land on it, but it carries no task.
+    // Nothing to rename on a taskless row that is selectable (an add-row
+    // line), so ⌘R can land on it, but it carries no task.
     guard row >= 0, rows[row].task != nil else { return }
     beginEditingRow(row)
   }
@@ -4899,11 +4882,6 @@ final class SeptenaKitTaskListController: NSViewController {
       return
     }
     let row = tableView.selectedRow
-    // Return on the "New task" line creates, exactly as clicking it does.
-    if rows.indices.contains(row), case .newTask = rows[row] {
-      createTask(inInbox: true)
-      return
-    }
     // Return on the area page's "New Project" line creates, as a click does.
     if rows.indices.contains(row), case .newProject(let areaId) = rows[row] {
       onNewProjectInArea?(areaId)
@@ -4962,7 +4940,7 @@ final class SeptenaKitTaskListController: NSViewController {
   /// read top-to-bottom instead of as a chord.
   func commitComposerEditing() {
     suppressCompleteBriefly()
-    // ⌘↩ in a bare field editor (⌘R, the "New task" line) finishes it too.
+    // ⌘↩ in a bare field editor (⌘R) finishes it too.
     if composingTaskId == nil, isTitleEditorActive {
       commitFieldEditorNow()
       return
@@ -6321,8 +6299,7 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
   func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool { false }
 
   /// Type-select matches the task TITLE — the cell's own string would be the
-  /// chip or the date. Rows with no task (headers, events, the "New task"
-  /// line) don't take part.
+  /// chip or the date. Rows with no task (headers, events) don't take part.
   func tableView(_ tableView: NSTableView, typeSelectStringFor tableColumn: NSTableColumn?,
                  row: Int) -> String? {
     guard rows.indices.contains(row) else { return nil }
@@ -6331,11 +6308,9 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
   }
 
   func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
-    // The "New task" line is selectable even though it carries no task, so
-    // arrow-nav reaches it and Return activates it — same contract as SwiftUI,
-    // where the trigger row joins `keyboardOrderedTaskIds`. Every other
-    // taskless row (headers, screen title, logged footer) stays unselectable.
-    if case .newTask = rows[row] { return true }
+    // The add-row line is selectable even though it carries no task, so
+    // arrow-nav reaches it and Return activates it. Every other taskless row
+    // (headers, screen title, logged footer) stays unselectable.
     if case .newProject = rows[row] { return true }
     // A leaving row is not selectable while it holds (docs/TASK_LEAVE_MOTION_SPEC.md §5.5).
     if let id = rows[row].task?.id, leavingRows[id] != nil { return false }
@@ -6468,7 +6443,7 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
         + KitLoggedFooterCell.detailHeight(detail)
     case .trackedFooter, .loggedFooter:
       return KitLoggedFooterCell.topGap + SeptenaTypeScale.size(.footnote) + 24
-    case .newTask, .newProject: return SeptenaKitTheme.rowHeight
+    case .newProject: return SeptenaKitTheme.rowHeight
     case .notesProposal(_, _, let currentNotes, let proposal):
       return KitNotesProposalLayout.height(
         currentNotes: currentNotes,
@@ -6521,10 +6496,10 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
 
   private func applyCardGeometry(_ rowView: KitCardRowView, atRow row: Int) {
     // Compare only when the row HAS a task: `Optional == Optional` makes
-    // nil == nil true, so every taskless row (the New task line, headers)
+    // nil == nil true, so every taskless row (the add-row line, headers)
     // read as composing AND title-editing whenever nothing was — which
-    // suppressed `KitCardRowView`'s selection wash, so the selectable New
-    // task line could be selected but never looked it.
+    // suppressed `KitCardRowView`'s selection wash, so the selectable
+    // add-row line could be selected but never looked it.
     let taskId = rows[row].task?.id
     let composing = taskId != nil && taskId == composingTaskId
     rowView.isComposing = composing
@@ -6542,8 +6517,8 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     } else {
       rowView.isCard = false
     }
-    // Clickable rows are exactly the selectable ones (#851): tasks, New task,
-    // New project, project targets, notices and their steps.
+    // Clickable rows are exactly the selectable ones (#851): tasks, New project,
+    // project targets, notices and their steps.
     rowView.isHoverable = self.tableView(tableView, shouldSelectRow: row)
     applySelectionJoins(rowView, atRow: row)
     rowView.needsDisplay = true
@@ -7335,14 +7310,6 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
         ?? KitLoggedFooterCell(identifier: identifier)
       cell.configure(count: count, expanded: expanded, kind: .logged)
       cell.onTap = { [weak self] in self?.toggleLoggedExpanded() }
-      return cell
-
-    case .newTask:
-      let identifier = NSUserInterfaceItemIdentifier("newTaskCell")
-      let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitNewTaskCell
-        ?? KitNewTaskCell(identifier: identifier)
-      cell.configure(kind: .task)
-      cell.onTap = { [weak self] in self?.createTask(inInbox: true) }
       return cell
 
     case .newProject(let areaId):
@@ -9362,8 +9329,8 @@ final class KitLoggedFooterCell: NSTableCellView {
 
 // MARK: - New task cell
 
-/// Foot of Today's Inbox card: the clickable "New task" line, the AppKit
-/// counterpart of SwiftUI's `QuickAddTriggerRow`.
+/// A clickable add-row line: the area page's "New Project" line (`.project`).
+/// `.task` is the older "New task" look and no row uses it now.
 ///
 /// Geometry is `SeptenaKitTaskCell`'s, not an approximation of it — the real
 /// `KitCheckboxView` at `tapSize`, pinned `inset + 6` from the leading edge,
@@ -10372,7 +10339,7 @@ final class SeptenaKitTableView: NSTableView {
     case elsewhere
     /// The open composer's title or notes.
     case composer
-    /// A bare field editor in a row (⌘R rename, "New task" line, header "+").
+    /// A bare field editor in a row (⌘R rename, header "+").
     case fieldEditor
   }
 
