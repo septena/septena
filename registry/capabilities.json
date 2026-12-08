@@ -327,6 +327,25 @@
         "septena#773"
       ]
     },
+    "lists.sortTouched": {
+      "title": "Sort By Last touched",
+      "owner": "core/crates/septena-core, registry/entities.json",
+      "agent": "none",
+      "docs": [
+        "lists"
+      ],
+      "ios": "planned",
+      "ipados": "planned",
+      "macos": "planned",
+      "web": "partial",
+      "android": "planned",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#908"
+      ]
+    },
     "lists.repeating": {
       "title": "Repeating",
       "owner": "core/crates/septena-core, registry/destinations.json",
