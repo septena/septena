@@ -28,6 +28,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Upcoming | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Anytime | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Sort By | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
+| Sort By Last touched | ○ | ○ | ○ | ◐ | ○ | ○ | ○ | – | septena#908 |
 | Repeating | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Logbook | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | septena#136, septena#773 |
 | Faded group of Review | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
