@@ -315,9 +315,9 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
             withContext(Dispatchers.IO) {
                 // Every new account gets the starter project once (#812, ADR 0079), beta members too: their
                 // checklist sits in the Today card, never in the list. Read before the stamp: `onboardedAt`
-                // counts as prior use. Seed before the stamp too: the stamp closes this screen. An older beta
-                // account that the server gave the checklist project holds a project, so it is established.
-                if (newUser && !graph.firstRun.accountIsEstablished()) {
+                // counts as prior use; the tasks and projects an agent made before the first open do not
+                // (#1584). Seed before the stamp too: the stamp closes this screen.
+                if (newUser && !graph.firstRun.accountIsOnboarded()) {
                     val agentCount = withTimeoutOrNull(2_000L) {
                         runCatching { graph.access.access().agentCount }.getOrNull()
                     } ?: 0
@@ -345,8 +345,10 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
         checkingAccount = true
         runCatching { withTimeoutOrNull(SIGN_IN_PULL_WAIT_MS) { withContext(Dispatchers.IO) { graph.sync.syncAndWait() } } }
         val member = graph.beta.refreshAndWait(signedIn = true) != null
-        val established = withContext(Dispatchers.IO) { graph.firstRun.accountIsEstablished() }
+        // Only a finished first run makes the account established. An account made through agent sign-in
+        // holds its agent's tasks before its first app open, and it is new (#1584).
         val onboarded = withContext(Dispatchers.IO) { graph.firstRun.accountIsOnboarded() }
+        val established = onboarded
         checkingAccount = false
         returning = established
         // The beta screen is for the account's first run only: an onboarded account gets "Welcome back" (as on web).

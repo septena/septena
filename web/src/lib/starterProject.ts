@@ -8,7 +8,7 @@ import type { StarterMark } from "@/lib/sync/starterOnSignIn";
  * of them carrying a seeded Discuss question with tap-to-answer options.
  *
  * The caller seeds it once per account: when a new user finishes the first run and the account shows no
- * prior use (no `onboardedAt`, no tasks). The same finish stamps `onboardedAt`, so it never seeds again.
+ * prior use (no `onboardedAt`; an agent's tasks do not count, #1584). The same finish stamps `onboardedAt`, so it never seeds again.
  * Local mode seeds it before the device knows an account; `starterMarkFor` records what it seeded, so the
  * first sign-in can drop it untouched from an account that already had its welcome (#943).
  */
