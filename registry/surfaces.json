@@ -1772,6 +1772,21 @@
       "firstStep": {
         "title": "What’s the first step?"
       },
+      "capture": {
+        "placeholder": "Add a thought to the Inbox"
+      },
+      "count": {
+        "format": {
+          "one": "First time on this",
+          "other": "{count} times on this"
+        }
+      },
+      "afterDone": {
+        "title": "Done. Here’s the next one on Today.",
+        "empty": {
+          "title": "Done. Today is clear."
+        }
+      },
       "length": {
         "title": "Length",
         "noneTitle": {
@@ -1824,6 +1839,30 @@
     },
     "openExit": {
       "label": "Doing now"
+    },
+    "anatomy": {
+      "description": "The parts of the Do screen, its panels and the notice, by id (docs/DO_SPEC.md §4 and §5). Every platform tags the draw site of each part `surface-part: doing.<id>`. scripts/lint-surface-anatomy.mjs fails a platform that has no tag and no gap (scripts/surface-anatomy.json). A new part is an entry here first, and ships on every platform.",
+      "parts": [
+        { "part": "lastTime", "what": "Where you stopped, from the latest note; without a note, the count from the second Do" },
+        { "part": "title", "what": "The task title, large" },
+        { "part": "firstStep", "what": "The first open checklist step, which a click checks; with no checklist, one field that adds a first step" },
+        { "part": "time", "what": "The time in the center, in a thin accent ring that is never red; a click shows the lengths" },
+        { "part": "lengths", "what": "The length chips: the registry lengths and the task's own duration, with No length once a length is set" },
+        { "part": "capture", "what": "One field above the exits; what it takes is a new task in the Inbox" },
+        { "part": "done", "what": "Done, full width" },
+        { "part": "stop", "what": "Stop for Now, smaller, below Done" },
+        { "part": "later", "what": "Later, smaller, below Done; it opens When" },
+        { "part": "showList", "what": "Show List, and its key (Escape or Back): leaves the screen, not the Do" },
+        { "part": "afterDone", "what": "After Done on the screen: one line, then the next open task on Today with a Do button" },
+        { "part": "stopNote", "what": "After Stop for Now: the optional Where did you stop field" },
+        { "part": "needsYou", "what": "After any exit, when agent requests came in: one line that opens Review" },
+        { "part": "notice", "what": "The notice: Doing and the title, and the time, at the top of every list" },
+        { "part": "noticeStale", "what": "A stale Do asks Still on it in the notice, with Done, Stop for Now and Still on It" },
+        { "part": "noticeDone", "what": "The notice offers Done" },
+        { "part": "noticeStop", "what": "The notice offers Stop for Now" },
+        { "part": "noticeLater", "what": "The notice offers Later" },
+        { "part": "noticeDoHere", "what": "The notice offers Do Here" }
+      ]
     }
   },
   "placeNotes": {

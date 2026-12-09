@@ -13,12 +13,16 @@ enum DoSheet: Identifiable, Equatable {
   case later(DoState)
   case stopNote(sessionID: String)
   case needsYou(count: Int)
+  /// After Done on the Do screen: one line, then the next task on Today, not
+  /// started. Nil when Today is clear.
+  case afterDone(nextTaskID: String?)
 
   var id: String {
     switch self {
     case .later(let doing): return "later.\(doing.sessionID)"
     case .stopNote(let sessionID): return "stopNote.\(sessionID)"
     case .needsYou: return "needsYou"
+    case .afterDone: return "afterDone"
     }
   }
 }
@@ -89,6 +93,57 @@ enum DoFlow {
     TaskUndo.recordScheduleChange(name: name, before: before, context: context, mutator: mutator)
   }
 
+  // MARK: The screen's parts (docs/DO_SPEC.md §4, the new design)
+  //
+  // The Do screen on every shell reads and writes through these, so the
+  // SwiftUI screen and the AppKit screen cannot drift. None of them is a Do
+  // rule: those stay in the core (`resolveDoSessions`).
+
+  /// The task's first open checklist step, in checklist order, and whether
+  /// it has a checklist at all (checked steps count).
+  static func firstStep(taskID: String, context: ModelContext) -> (step: ChecklistItem?, hasChecklist: Bool) {
+    let items = LocalCache.checklistItems(forTaskID: taskID, in: context)
+    return (items.first { !$0.checked }, !items.isEmpty)
+  }
+
+  /// Which Do of this task this is, the open one included. The core has no
+  /// count, so this counts the task's rows. The screen shows it from 2.
+  static func doCount(taskID: String) -> Int { DoStore.shared.history(taskID: taskID).count }
+
+  /// The first step's check: the checklist's own write and undo entry.
+  static func checkStep(_ item: ChecklistItem, mutator: TaskMutator) {
+    Haptics.commit()
+    var after = item
+    after.checked = true
+    mutator.updateChecklistItem(id: item.id, checked: true)
+    TaskUndo.recordChecklistUpdate(before: item, after: after, mutator: mutator)
+  }
+
+  /// A first step typed on a task with no checklist: one checklist step.
+  static func addStep(taskID: String, title: String, mutator: TaskMutator) {
+    let text = title.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !text.isEmpty, let created = mutator.addChecklistItem(taskID: taskID, title: text) else { return }
+    Haptics.commit()
+    TaskUndo.recordChecklistAdd(created, mutator: mutator)
+  }
+
+  /// The capture field: a plain task in the Inbox (no area, project or
+  /// Today). The Do goes on.
+  static func capture(_ text: String, mutator: TaskMutator) {
+    let title = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !title.isEmpty else { return }
+    Haptics.commit()
+    let created = mutator.create(title: title)
+    TaskUndo.recordCreate(name: RegistryActions.title(.appNewTask), ids: [created.id], mutator: mutator,
+                          rebuild: { [mutator] in [mutator.create(title: title).id] })
+  }
+
+  /// After Done: the next open task on Today, in Today's order. Never
+  /// started: the screen offers it with a Do button.
+  static func nextOnToday(after taskID: String, context: ModelContext) -> String? {
+    LocalCache.todayAndTriage(in: context).today.first { $0.id != taskID && canDo($0) }?.id
+  }
+
   // MARK: After an exit
 
   /// One line when agent requests came in during the Do. Nothing otherwise.
@@ -142,6 +197,8 @@ private struct DoFlowSheets: ViewModifier {
           DoStopNoteSheet(sessionID: sessionID)
         case .needsYou(let count):
           DoNeedsYouSheet(count: count)
+        case .afterDone(let nextTaskID):
+          DoAfterDoneSheet(nextTaskID: nextTaskID)
         }
       }
       .confirmationDialog(
@@ -227,6 +284,7 @@ private struct DoFlowSheets: ViewModifier {
 
 // MARK: - Sheets
 
+// surface-part: doing.stopNote
 /// "Where did you stop?" after Stop for Now. One optional field: closing it
 /// any way is fine.
 private struct DoStopNoteSheet: View {
@@ -273,6 +331,7 @@ private struct DoStopNoteSheet: View {
   }
 }
 
+// surface-part: doing.needsYou
 /// The one line after an exit: agent requests came in. It opens Review.
 private struct DoNeedsYouSheet: View {
   let count: Int
@@ -300,5 +359,61 @@ private struct DoNeedsYouSheet: View {
     }
     .presentationDetents([.fraction(0.25), .medium])
     .macSheetFrame(width: 360, height: 180)
+  }
+}
+
+// surface-part: doing.afterDone
+/// After Done on the Do screen: one line, then one next task from Today with
+/// a Do button. Nothing starts by itself. Closing it any way is fine.
+private struct DoAfterDoneSheet: View {
+  let nextTaskID: String?
+
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.modelContext) private var modelContext
+  @State private var next: SeptenaTask?
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        Section {
+          if let next {
+            HStack(spacing: Theme.iconTextGap) {
+              Text(next.title)
+                .font(.septenaTaskTitle)
+                .foregroundStyle(Theme.inkPrimary)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+              Button {
+                dismiss()
+                DoFlow.begin(next.id)
+              } label: {
+                DoActionLabel(.taskDo)
+              }
+              .buttonStyle(.bordered)
+              .disabled(!DoFlow.canDo(next))
+            }
+          }
+        } header: {
+          Text(next == nil ? RegistryDoing.afterDoneEmptyTitle : RegistryDoing.afterDoneTitle)
+            .font(.septenaTaskTitle)
+            .foregroundStyle(Theme.inkPrimary)
+            .textCase(nil)
+        }
+      }
+      .formStyle(.grouped)
+      .septenaInlineTitle()
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          DrawerCloseButton { dismiss() }
+        }
+      }
+    }
+    .presentationDetents([.fraction(0.3), .medium])
+    .macSheetFrame(width: 420, height: 200)
+    .onAppear {
+      // Read once: the sheet offers the task it opened with.
+      next = nextTaskID.flatMap { LocalCache.liveTasks(ids: [$0], in: modelContext).first }
+        .flatMap { $0.status == .open ? $0 : nil }
+    }
   }
 }

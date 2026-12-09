@@ -3,24 +3,44 @@ package app.septena.android.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +52,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -40,10 +61,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -51,19 +78,18 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import app.septena.android.AndroidAppGraph
+import app.septena.android.doing.DoAfterDone
 import app.septena.android.doing.DoController
 import app.septena.android.doing.DoCopy
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import app.septena.android.doing.DoState
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryEntityLimits
 import app.septena.ui.CalendarSmallGlyph
 import app.septena.ui.CheckmarkGlyph
-import app.septena.ui.ClockSmallGlyph
 import app.septena.ui.DoGlyph
 import app.septena.ui.DoHereGlyph
+import app.septena.ui.DoShowListGlyph
 import app.septena.ui.DoStopGlyph
 import app.septena.ui.PlusSmallGlyph
 import app.septena.ui.TaskCardMetrics
@@ -71,12 +97,14 @@ import app.septena.ui.TaskCardPosition
 import app.septena.ui.TaskCardSlice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 
 /**
  * One task, full over the app, on the device where the user started it
- * (docs/DO_SPEC.md §4). Back and Show List leave the screen, not the Do.
+ * (docs/DO_SPEC.md §4, the design of #604, web first). Back and Show List
+ * leave the screen, not the Do.
  */
 @Composable
 internal fun DoScreen(
@@ -91,14 +119,14 @@ internal fun DoScreen(
     val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
     val haptics = rememberSeptenaHaptics()
     var lastNote by remember(doing.sessionId) { mutableStateOf<String?>(null) }
-    var historyLoaded by remember(doing.sessionId) { mutableStateOf(false) }
+    var doCount by remember(doing.sessionId) { mutableIntStateOf(0) }
     var pickingLater by rememberSaveable(doing.sessionId) { mutableStateOf(false) }
 
     LaunchedEffect(graph, doing.sessionId, dataVersion) {
-        lastNote = withContext(Dispatchers.IO) {
-            graph.doSessions.history(doing.taskId).firstNotNullOfOrNull { it.note }
-        }
-        historyLoaded = true
+        val history = withContext(Dispatchers.IO) { graph.doSessions.history(doing.taskId) }
+        lastNote = history.firstNotNullOfOrNull { it.note?.trim()?.takeIf(String::isNotEmpty) }
+        // The core has no count: the task's rows, the open one included (#604 item 6).
+        doCount = history.size
     }
     LaunchedEffect(graph) {
         // The planned length of a Do ran out: success (docs/HAPTICS_SPEC.md §2).
@@ -120,8 +148,10 @@ internal fun DoScreen(
                     PlusSmallGlyph(tint = MaterialTheme.colorScheme.onSurface, size = 20.dp)
                 }
             },
+            // surface-part: doing.lastTime
             aboveTitle = {
-                lastNote?.let { note ->
+                val note = lastNote
+                if (note != null) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -135,19 +165,27 @@ internal fun DoScreen(
                         )
                         Text(text = note, style = MaterialTheme.typography.bodyLarge)
                     }
+                } else if (doCount >= 2) {
+                    Text(
+                        text = copy.count(doCount),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = TaskCardMetrics.HeaderLeading, vertical = 8.dp),
+                    )
                 }
             },
             belowTitle = { task ->
-                DoTimeRow(graph, doing, copy, ownDuration = task.durationMinutes)
-                val needsFirstStep = historyLoaded && lastNote == null && task.isOpen && !task.hasNotesOrChecklist
-                if (needsFirstStep && aiModeAdmitsClaude(currentAiMode(graph))) {
-                    DoFirstStep(graph, doing.taskId, copy.firstStepTitle, canWrite = task.canWrite)
-                }
+                DoFirstStep(task, copy)
+                DoTime(graph, doing, copy, ownDuration = task.durationMinutes)
             },
             exits = { save ->
                 DoExits(
                     languageTag = languageTag,
-                    onDone = { save { graph.doing.done(doing) } },
+                    capturePlaceholder = copy.capturePlaceholder,
+                    onCapture = graph.doing::capture,
+                    onDone = { save { graph.doing.done(doing, fromScreen = true) } },
                     onStop = { save { graph.doing.stop(doing) } },
                     onLater = { save { pickingLater = true } },
                 )
@@ -189,20 +227,91 @@ internal fun DoFloat(graph: AndroidAppGraph) {
     }
 }
 
-/** The time, up or down to the planned end. A tap sets the length. Never red. */
+/**
+ * The first open checklist step, large; a tap checks it. With no checklist:
+ * one line to type a first step, which adds a checklist step (#604 item 1).
+ */
+// surface-part: doing.firstStep
 @Composable
-private fun DoTimeRow(graph: AndroidAppGraph, doing: DoState, copy: DoCopy, ownDuration: Int?) {
+private fun DoFirstStep(task: DoPageTask, copy: DoCopy) {
+    val outer = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = TaskCardMetrics.HeaderLeading, vertical = 8.dp)
+    val stepStyle = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface)
+    val step = task.firstOpenStep
+    if (step != null) {
+        Row(
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(TaskCardMetrics.IconTextGap),
+            modifier = Modifier
+                .clickable(enabled = task.canWrite, onClick = task.checkFirstStep)
+                .then(outer),
+        ) {
+            Box(
+                modifier = Modifier
+                    .padding(top = 3.dp)
+                    .size(22.dp)
+                    .border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape),
+            )
+            Text(text = step, style = stepStyle, modifier = Modifier.weight(1f))
+        }
+    } else if (!task.hasChecklist && task.isOpen) {
+        var draft by rememberSaveable { mutableStateOf("") }
+        Box(modifier = outer) {
+            if (draft.isEmpty()) {
+                Text(
+                    text = copy.firstStepTitle,
+                    style = stepStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)),
+                )
+            }
+            BasicTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                enabled = task.canWrite,
+                singleLine = true,
+                textStyle = stepStyle,
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = {
+                    if (draft.isNotBlank()) {
+                        task.addStep(draft)
+                        draft = ""
+                    }
+                }),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = copy.firstStepTitle },
+            )
+        }
+    }
+}
+
+/**
+ * The time in the center, in a thin ring in the accent color: it empties over
+ * a planned length, or fills once an hour. Never red. The length chips show
+ * until one is picked; a tap on the time shows them again (#604 items 2, 3).
+ */
+@Composable
+@OptIn(ExperimentalLayoutApi::class)
+private fun DoTime(graph: AndroidAppGraph, doing: DoState, copy: DoCopy, ownDuration: Int?) {
     val context = LocalContext.current
-    var menuOpen by remember { mutableStateOf(false) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    val time = copy.length(doing.minutes(doNow(graph, doing)))
+    val now = doNow(graph, doing)
+    var lengthsOpen by rememberSaveable(doing.sessionId) { mutableStateOf(doing.plannedMinutes == null) }
+    // A length picked on another device closes the chips here too.
+    LaunchedEffect(doing.plannedMinutes) { if (doing.plannedMinutes != null) lengthsOpen = false }
     val options = remember(copy, ownDuration) {
         val own = ownDuration?.takeIf { it in 1..RegistryEntityLimits.DO_PLANNED_MINUTES_MAX.toInt() }
         (copy.lengths + listOfNotNull(own)).distinct().sorted()
     }
+    val fill by animateFloatAsState(
+        targetValue = doing.ringFill(now),
+        animationSpec = tween(durationMillis = 900),
+        label = "doRing",
+    )
 
     fun pick(minutes: Int?) {
-        menuOpen = false
+        lengthsOpen = false
         graph.doing.setLength(doing, minutes)
         // Only a length has an end to signal, so only a length asks for alerts.
         if (minutes != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -212,65 +321,60 @@ private fun DoTimeRow(graph: AndroidAppGraph, doing: DoState, copy: DoCopy, ownD
         }
     }
 
-    Box(modifier = Modifier.padding(horizontal = TaskCardMetrics.HeaderLeading)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+    val accent = MaterialTheme.colorScheme.primary
+    val track = MaterialTheme.colorScheme.outlineVariant
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // surface-part: doing.time
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .clickable(onClickLabel = copy.lengthTitle) { menuOpen = true }
-                .padding(vertical = 10.dp),
+                .size(192.dp)
+                .clip(CircleShape)
+                .clickable(onClickLabel = copy.lengthTitle) { lengthsOpen = !lengthsOpen },
         ) {
-            ClockSmallGlyph(tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 16.dp)
-            Text(
-                text = time,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            Text(
-                text = copy.lengthTitle,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            )
-            (listOf<Int?>(null) + options).forEach { minutes ->
-                DropdownMenuItem(
-                    text = { Text(minutes?.let(copy::lengthOption) ?: copy.noLengthTitle) },
-                    trailingIcon = if (minutes == doing.plannedMinutes) {
-                        { CheckmarkGlyph(tint = MaterialTheme.colorScheme.primary, size = 16.dp) }
-                    } else null,
-                    onClick = { pick(minutes) },
+            Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
+                val width = 1.5.dp.toPx()
+                drawCircle(color = track, style = Stroke(width = width))
+                drawArc(
+                    color = accent,
+                    startAngle = -90f,
+                    sweepAngle = 360f * fill,
+                    useCenter = false,
+                    style = Stroke(width = width, cap = StrokeCap.Round),
                 )
             }
-        }
-    }
-}
-
-/** Asks for the first step when the task has nothing to start from. A tap opens Discuss. It never blocks. */
-@Composable
-private fun DoFirstStep(graph: AndroidAppGraph, taskId: String, title: String, canWrite: Boolean) {
-    var open by rememberSaveable(taskId) { mutableStateOf(false) }
-    TaskCardSlice(
-        position = TaskCardPosition.Solo,
-        isSelected = false,
-        isDark = LocalSeptenaDarkTheme.current,
-        hasActiveTexture = LocalAppearance.current.hasActiveTexture,
-        modifier = Modifier.padding(vertical = 8.dp),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.fillMaxWidth().clickable { open = !open }.padding(14.dp),
+                text = copy.length(doing.minutes(now)),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Light),
+                color = MaterialTheme.colorScheme.onSurface,
             )
-            if (open) {
-                Box(modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) {
-                    TaskConversationSection(
-                        graph = graph,
-                        taskId = taskId,
-                        isTaskOpen = true,
-                        canWrite = canWrite,
+        }
+        // surface-part: doing.lengths
+        AnimatedVisibility(
+            visible = lengthsOpen,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = TaskCardMetrics.HeaderLeading),
+            ) {
+                options.forEach { minutes ->
+                    FilterChip(
+                        selected = doing.plannedMinutes == minutes,
+                        onClick = { pick(minutes) },
+                        label = { Text(copy.lengthOption(minutes)) },
+                    )
+                }
+                if (doing.plannedMinutes != null) {
+                    FilterChip(
+                        selected = false,
+                        onClick = { pick(null) },
+                        label = { Text(copy.noLengthTitle) },
                     )
                 }
             }
@@ -278,32 +382,149 @@ private fun DoFirstStep(graph: AndroidAppGraph, taskId: String, title: String, c
     }
 }
 
+/**
+ * The capture field, then Done full width, then Stop for Now and Later smaller
+ * below (#604 items 4, 5). What the field takes is a new task in the Inbox.
+ */
 @Composable
-private fun DoExits(languageTag: String, onDone: () -> Unit, onStop: () -> Unit, onLater: () -> Unit) {
+private fun DoExits(
+    languageTag: String,
+    capturePlaceholder: String,
+    onCapture: (String) -> Unit,
+    onDone: () -> Unit,
+    onStop: () -> Unit,
+    onLater: () -> Unit,
+) {
+    var capture by rememberSaveable { mutableStateOf("") }
     Box(modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding(), contentAlignment = Alignment.Center) {
         Column(
             modifier = Modifier
                 .widthIn(max = 720.dp)
                 .fillMaxWidth()
                 .padding(horizontal = TaskCardMetrics.Margin, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
-                Text(doActionTitle(RegistryActionIds.DO_DONE, languageTag))
+            // surface-part: doing.capture
+            OutlinedTextField(
+                value = capture,
+                onValueChange = { capture = it.take(RegistryEntityLimits.TEXT_MAX.toInt()) },
+                placeholder = { Text(capturePlaceholder) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = {
+                    if (capture.isNotBlank()) {
+                        onCapture(capture)
+                        capture = ""
+                    }
+                }),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = capturePlaceholder },
+            )
+            // surface-part: doing.done
+            Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(doActionTitle(RegistryActionIds.DO_DONE, languageTag), style = MaterialTheme.typography.titleMedium)
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // surface-part: doing.stop
                 OutlinedButton(onClick = onStop, modifier = Modifier.weight(1f)) {
-                    DoStopGlyph(tint = LocalContentColor.current, size = 16.dp)
+                    DoStopGlyph(tint = LocalContentColor.current, size = 14.dp)
                     Spacer(modifier = Modifier.padding(start = 6.dp))
-                    Text(doActionTitle(RegistryActionIds.DO_STOP, languageTag), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        doActionTitle(RegistryActionIds.DO_STOP, languageTag),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
+                // surface-part: doing.later
                 OutlinedButton(onClick = onLater, modifier = Modifier.weight(1f)) {
-                    CalendarSmallGlyph(tint = LocalContentColor.current, size = 16.dp)
+                    CalendarSmallGlyph(tint = LocalContentColor.current, size = 14.dp)
                     Spacer(modifier = Modifier.padding(start = 6.dp))
-                    Text(doActionTitle(RegistryActionIds.DO_LATER, languageTag), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        doActionTitle(RegistryActionIds.DO_LATER, languageTag),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * After Done on the Do screen: one line, then one next open task from Today
+ * with a Do button. Nothing starts by itself (#604 item 7). Back and Show List
+ * go to the list.
+ */
+// surface-part: doing.afterDone
+@Composable
+internal fun DoAfterDoneScreen(graph: AndroidAppGraph, afterDone: DoAfterDone) {
+    val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
+    val copy = remember(languageTag) { DoCopy(languageTag) }
+    val showList = doActionTitle(RegistryActionIds.DO_SHOW_LIST, languageTag)
+    BackHandler(onBack = graph.doing::dismissAfterDone)
+    // The task page's canvas, so the screen after Done reads as the Do screen it replaces.
+    val canvas = if (LocalSeptenaDarkTheme.current) {
+        MaterialTheme.colorScheme.background
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    Surface(modifier = Modifier.fillMaxSize(), color = canvas) {
+        Box(
+            modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 720.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = TaskCardMetrics.Margin, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                IconButton(
+                    onClick = graph.doing::dismissAfterDone,
+                    modifier = Modifier.semantics { contentDescription = showList },
+                ) {
+                    DoShowListGlyph(tint = MaterialTheme.colorScheme.onSurface)
+                }
+                val nextId = afterDone.nextTaskId
+                Text(
+                    text = if (nextId != null) copy.afterDoneTitle else copy.afterDoneEmpty,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(horizontal = TaskCardMetrics.HeaderLeading, vertical = 24.dp),
+                )
+                if (nextId != null) {
+                    TaskCardSlice(
+                        position = TaskCardPosition.Solo,
+                        isSelected = false,
+                        isDark = LocalSeptenaDarkTheme.current,
+                        hasActiveTexture = LocalAppearance.current.hasActiveTexture,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(TaskCardMetrics.IconTextGap),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = TaskCardMetrics.ContentInset, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                        ) {
+                            Text(
+                                text = afterDone.nextTitle.orEmpty(),
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = { graph.doing.begin(nextId) }) {
+                                DoGlyph(tint = LocalContentColor.current, size = 16.dp)
+                                Spacer(modifier = Modifier.padding(start = 6.dp))
+                                Text(doActionTitle(RegistryActionIds.TASK_DO, languageTag))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -398,6 +619,7 @@ internal fun DoNoticeCard(
                     .fillMaxWidth()
                     .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 10.dp),
             ) {
+                // surface-part: doing.noticeStale
                 Text(text = copy.stale(doing.title), style = MaterialTheme.typography.bodyLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     DoTextButton(RegistryActionIds.DO_DONE, languageTag) { graph.doing.done(doing) }
@@ -416,6 +638,7 @@ internal fun DoNoticeCard(
                         .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 12.dp),
                 ) {
                     DoGlyph(tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 18.dp)
+                    // surface-part: doing.notice
                     Text(
                         text = copy.notice(doing.title),
                         style = MaterialTheme.typography.bodyLarge,
@@ -431,18 +654,22 @@ internal fun DoNoticeCard(
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     val tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    // surface-part: doing.noticeDone
                     DoMenuItem(RegistryActionIds.DO_DONE, languageTag, { CheckmarkGlyph(tint = tint) }) {
                         menuOpen = false
                         graph.doing.done(doing)
                     }
+                    // surface-part: doing.noticeStop
                     DoMenuItem(RegistryActionIds.DO_STOP, languageTag, { DoStopGlyph(tint = tint) }) {
                         menuOpen = false
                         graph.doing.stop(doing)
                     }
+                    // surface-part: doing.noticeLater
                     DoMenuItem(RegistryActionIds.DO_LATER, languageTag, { CalendarSmallGlyph(tint = tint, size = 16.dp) }) {
                         menuOpen = false
                         pickingLater = true
                     }
+                    // surface-part: doing.noticeDoHere
                     DoMenuItem(RegistryActionIds.DO_HERE, languageTag, { DoHereGlyph(tint = tint) }) {
                         menuOpen = false
                         graph.doing.showHere()
@@ -457,6 +684,7 @@ internal fun DoNoticeCard(
 }
 
 /** After Stop for Now: one optional line. Closing it is fine. */
+// surface-part: doing.stopNote
 @Composable
 internal fun DoStopNoteDialog(controller: DoController, sessionId: String, languageTag: String) {
     val copy = remember(languageTag) { DoCopy(languageTag) }

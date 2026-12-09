@@ -81,6 +81,27 @@ export function validateDoing(surfaces, caps, entities) {
   for (const [p, v] of stringsOf(d, "doing")) assert(!/[–—]/.test(v), `surfaces.json: ${p} contains an em or en dash`);
 }
 
+// Surface anatomy (#1503): a screen lists its parts by id, and every platform
+// tags the draw site of each part (scripts/lint-surface-anatomy.mjs). Returns
+// the surfaces that list parts, as { surface: [ids] }.
+export function surfaceAnatomies(surfaces) {
+  const out = {};
+  for (const [key, entry] of Object.entries(surfaces)) {
+    const anatomy = entry && typeof entry === "object" && !Array.isArray(entry) ? entry.anatomy : undefined;
+    if (anatomy === undefined) continue;
+    assert(Array.isArray(anatomy.parts) && anatomy.parts.length > 0, `surfaces.json: ${key}.anatomy.parts is empty`);
+    const ids = [];
+    for (const part of anatomy.parts) {
+      assert(/^[a-z][A-Za-z]*$/.test(part.part ?? ""), `surfaces.json: ${key}.anatomy part "${part.part}" is not a camelCase id`);
+      assert(!ids.includes(part.part), `surfaces.json: ${key}.anatomy lists part "${part.part}" twice`);
+      assert(typeof part.what === "string" && part.what.length > 0 && !/[–—]/.test(part.what), `surfaces.json: ${key}.anatomy part ${part.part} needs a what without dashes`);
+      ids.push(part.part);
+    }
+    out[key] = ids;
+  }
+  return out;
+}
+
 // References (docs/TASK_REFERENCES_SPEC.md §8): a label and an icon per key
 // kind, the fallback for a kind this build does not know, the labels of the
 // roles that show one, and the copy of Add Reference.
@@ -293,10 +314,12 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
     ["lengthTitle", doing.screen.length, "title"], ["noLengthTitle", doing.screen.length.noneTitle, "title"],
     ["stopNoteTitle", doing.stopNote, "title"], ["stopNoteSaveTitle", doing.stopNote, "confirmTitle"],
     ["stopNoteSkipTitle", doing.stopNote, "dismissTitle"], ["openExitLabel", doing.openExit, "label"],
+    ["capturePlaceholder", doing.screen.capture, "placeholder"], ["afterDoneTitle", doing.screen.afterDone, "title"],
+    ["afterDoneEmptyTitle", doing.screen.afterDone.empty, "title"],
   ]) lines.push(`  static let ${name}: String = ${L(node[field], node, field)}`);
   for (const [name, node] of [
     ["lengthOption", doing.screen.length.option], ["notice", doing.notice], ["stale", doing.stale],
-    ["plannedEnd", doing.plannedEnd], ["needsYou", doing.needsYou],
+    ["plannedEnd", doing.plannedEnd], ["needsYou", doing.needsYou], ["timesOnThis", doing.screen.count],
   ]) {
     const t = L10N.swiftTemplate(BY_KEY, tmplKey(node.format, node, "format"));
     lines.push(`  static func ${name}(${t.params}) -> String { ${t.body} }`);

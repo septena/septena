@@ -171,6 +171,8 @@ export interface TaskRowItemProps {
   onToggleStar: () => void;
   onDuplicate: () => void;
   onShare: () => void;
+  /** task.do (docs/DO_SPEC.md §4.1): start a Do of this open task. */
+  onDo?: () => void;
   onUpdateFields: (fields: Record<string, unknown>) => void;
   onSetScheduled: (day: string | null) => void;
   onSetDeadline: (day: string | null) => void;
@@ -1964,6 +1966,16 @@ export function TaskDetailEditor({
             {/* The quick editor keeps these in its ⋯ menu (docs/TASK_DISCLOSURE_SPEC.md). */}
             {!isInline && (
             <>
+            {props.onDo && (
+              <button
+                type="button"
+                onClick={props.onDo}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              >
+                <RegistryIcon token={ACTIONS_CATALOG.actions["task.do"].icon} className="h-3.5 w-3.5" />
+                {registryText(ACTIONS_CATALOG.actions["task.do"].title, lang)}
+              </button>
+            )}
             <button
               type="button"
               onClick={props.onDuplicate}

@@ -35,12 +35,38 @@ export function validateCapabilities(caps, mcpTools) {
       assert(docs && typeof docs === "object" && Object.keys(docs).length === 1 && typeof docs.pending === "string" && /^https:\/\/github\.com\/septena\/site\/issues\/\d+$/.test(docs.pending),
         `capabilities.json: ${id}.docs must be a list of guide slugs or { "pending": "https://github.com/septena/site/issues/<n>" }`);
     }
-    const known = new Set(["title", "agent", "docs", "refs", "owner", "notes", ...caps.platforms]);
+    validateGaps(caps, id, entry);
+    const known = new Set(["title", "agent", "docs", "refs", "gaps", "owner", "notes", ...caps.platforms]);
     for (const key of Object.keys(entry)) assert(known.has(key), `capabilities.json: ${id} has unknown field "${key}"`);
   }
   validateFeaturesSource(caps, assert);
 }
 
+
+/**
+ * `gaps` names, per platform, the open issues behind each `partial` or
+ * `planned` cell: `{ "windows": ["septena#1512"], "watchos": ["septena#1385"] }`.
+ * Every gap cell has an entry, a `ships` or `not_applicable` cell has none, and
+ * `refs` is exactly the issues the gaps name (features.json keeps `refs`).
+ */
+export function validateGaps(caps, id, entry) {
+  const gaps = entry.gaps ?? {};
+  assert(gaps && typeof gaps === "object" && !Array.isArray(gaps), `capabilities.json: ${id}.gaps is an object keyed by platform`);
+  for (const [p, refs] of Object.entries(gaps)) {
+    assert(caps.platforms.includes(p), `capabilities.json: ${id}.gaps names "${p}", which is not a platform`);
+    assert(Array.isArray(refs) && refs.length > 0, `capabilities.json: ${id}.gaps.${p} is a non-empty list of issues (repo#12)`);
+    for (const ref of refs) assert(/^[a-z0-9-]+#\d+$/.test(ref), `capabilities.json: ${id}.gaps.${p} has "${ref}"; use repo#12`);
+    assert(new Set(refs).size === refs.length, `capabilities.json: ${id}.gaps.${p} names an issue twice`);
+  }
+  for (const p of caps.platforms) {
+    const gap = entry[p] === "partial" || entry[p] === "planned";
+    if (gap) assert(gaps[p], `capabilities.json: ${id}.${p} is ${entry[p]} and has no "gaps.${p}": name the open issue that builds it`);
+    else assert(!gaps[p], `capabilities.json: ${id}.${p} is ${entry[p]}, so it has no "gaps.${p}"; remove it`);
+  }
+  const named = new Set(Object.values(gaps).flat());
+  const refs = entry.refs ?? [];
+  assert(refs.length === named.size && refs.every((r) => named.has(r)), `capabilities.json: ${id}.refs must list exactly the issues in "gaps" (${[...named].join(", ") || "none"})`);
+}
 
 export function swiftCapabilities(lines, bundle, ctx) {
   const { caps } = bundle;

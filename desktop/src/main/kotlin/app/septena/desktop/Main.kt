@@ -732,6 +732,14 @@ internal fun DesktopTasks(
     var showFadeSweep by remember { mutableStateOf(false) }
     var doing by remember { mutableStateOf<DesktopDoState?>(null) }
     var stopNoteSessionId by remember { mutableStateOf<String?>(null) }
+    // The Do this window shows in full (docs/DO_SPEC.md §4). Local state, never synced; it is kept
+    // across a restart, as web keeps it in localStorage.
+    val fullDoSessionStore = remember { DesktopDoFullSessionStore() }
+    var fullDoSession by remember { mutableStateOf(fullDoSessionStore.read()) }
+    var doScreenData by remember { mutableStateOf<DesktopDoScreenData?>(null) }
+    /** After Done: the id of the next open task on Today, or null for the empty line. */
+    var doAfterDone by remember { mutableStateOf<DesktopDoAfterDonePanel?>(null) }
+    var doLaterFor by remember { mutableStateOf<DesktopDoState?>(null) }
     var showNewProjectDialog by remember { mutableStateOf(false) }
     var newProjectInitialAreaId by remember { mutableStateOf<String?>(null) }
     var newProjectInitialChecklistMode by remember { mutableStateOf<String?>(null) }
@@ -770,7 +778,11 @@ internal fun DesktopTasks(
     val leaveTracker = remember { TaskLeaveTracker<TaskListItem>(TaskListItem::id) }
     var shown by remember { mutableStateOf<Pair<DesktopLocation, List<List<TaskListItem>>>?>(null) }
 
+    val doFullHere = doing?.let { !it.isStale && it.sessionId == fullDoSession } == true
     LaunchedEffect(
+        doFullHere,
+        doAfterDone,
+        doLaterFor,
         editor,
         editingTask,
         movingTask,
@@ -790,7 +802,10 @@ internal fun DesktopTasks(
         planSheetRequest,
     ) {
         onModalChange(
-            editor != null ||
+            doFullHere ||
+                doAfterDone != null ||
+                doLaterFor != null ||
+                editor != null ||
                 editingTask != null ||
                 movingTask != null ||
                 batchMoving != null ||
@@ -959,7 +974,12 @@ internal fun DesktopTasks(
         when (action) {
             RegistryActionIds.TASK_DO -> {
                 work({ workspace.beginDo(id) }) { started ->
-                    if (started != null) doing = started
+                    if (started != null) {
+                        doing = started
+                        // A start shows the Do screen here (docs/DO_SPEC.md §4).
+                        if (!started.isStale) fullDoSession = started.sessionId
+                        doAfterDone = null
+                    }
                     status = savedStatus
                 }
             }
@@ -1120,6 +1140,25 @@ internal fun DesktopTasks(
             // The workspace closed (sign-out, revocation): the window leaves this screen.
         }
     }
+    // A Do that ended anywhere takes the screen with it. Before the first read the id waits, so a
+    // restart reopens the screen of a Do that is still open.
+    LaunchedEffect(loaded, doing?.sessionId, fullDoSession) {
+        fullDoSession = DesktopDoScreenRules.keptFullSession(fullDoSession, loaded, doing?.sessionId)
+    }
+    LaunchedEffect(fullDoSession) { fullDoSessionStore.write(fullDoSession) }
+    // The Do screen's checklist, Do rows and length, read again after every write and pull.
+    LaunchedEffect(doFullHere, doing?.taskId, lists) {
+        val taskId = doing?.taskId
+        if (!doFullHere || taskId == null) return@LaunchedEffect
+        try {
+            doScreenData = withContext(Dispatchers.IO) { workspace.doScreenData(taskId) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // The workspace closed: the window leaves this screen.
+        }
+    }
+
     // Switching lists ends every leave at once (spec §5.4) and clears multi-select.
     LaunchedEffect(destination) {
         leaveStore.clearAll()
@@ -1233,383 +1272,451 @@ internal fun DesktopTasks(
         )
     }
 
-    Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(228.dp).padding(8.dp)) {
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                items(sidebarDestinations, key = { "smart:$it" }) { id ->
-                    val target = DesktopLocation.Smart(id)
-                    val count = if (id == RegistryDestinationIds.REVIEW) lists.reviewBadgeCount.takeIf { it > 0 } ?: lists.counts[target]
-                    else lists.counts[target]
-                    NavigationDrawerItem(
-                        selected = target == destination,
-                        onClick = { destination = target },
-                        label = { Text(RegistryCatalog.destinationTitle(id, languageTag).orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        badge = if (preferences.sidebarCounts) count?.takeIf { it > 0 }?.let { { Text(it.toString()) } } else null,
-                        modifier = Modifier.height(40.dp),
-                    )
-                }
-                if (outline.isNotEmpty()) {
-                    item(key = "sidebar-divider") { HorizontalDivider(Modifier.padding(vertical = 6.dp)) }
-                }
-                items(outline, key = { it.location.key() }) { item ->
-                    val count = lists.counts[item.location]
-                    val itemProjectId = (item.location as? DesktopLocation.Project)?.id
-                    val isItemChecklist = itemProjectId != null && itemProjectId in lists.checklistProjectIds
-                    Box {
+    // The Do screen and the After Done panel lie over the list, which keeps its state below.
+    Box(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize()) {
+            Column(Modifier.width(228.dp).padding(8.dp)) {
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(sidebarDestinations, key = { "smart:$it" }) { id ->
+                        val target = DesktopLocation.Smart(id)
+                        val count = if (id == RegistryDestinationIds.REVIEW) lists.reviewBadgeCount.takeIf { it > 0 } ?: lists.counts[target]
+                        else lists.counts[target]
                         NavigationDrawerItem(
-                            selected = item.location == destination,
-                            onClick = { destination = item.location },
-                            label = { Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            badge = {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    if (preferences.sidebarCounts && count != null && count > 0) {
-                                        Text(count.toString())
-                                    }
-                                    TextButton(
-                                        enabled = loaded && !busy,
-                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                                        onClick = { sidebarMenuFor = item.location },
-                                    ) { Text("⋯") }
-                                }
-                            },
-                            modifier = Modifier.padding(start = placeIndent(item).dp).height(40.dp),
+                            selected = target == destination,
+                            onClick = { destination = target },
+                            label = { Text(RegistryCatalog.destinationTitle(id, languageTag).orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            badge = if (preferences.sidebarCounts) count?.takeIf { it > 0 }?.let { { Text(it.toString()) } } else null,
+                            modifier = Modifier.height(40.dp),
                         )
-                        if (sidebarMenuFor == item.location) {
+                    }
+                    if (outline.isNotEmpty()) {
+                        item(key = "sidebar-divider") { HorizontalDivider(Modifier.padding(vertical = 6.dp)) }
+                    }
+                    items(outline, key = { it.location.key() }) { item ->
+                        val count = lists.counts[item.location]
+                        val itemProjectId = (item.location as? DesktopLocation.Project)?.id
+                        val isItemChecklist = itemProjectId != null && itemProjectId in lists.checklistProjectIds
+                        Box {
+                            NavigationDrawerItem(
+                                selected = item.location == destination,
+                                onClick = { destination = item.location },
+                                label = { Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                badge = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        if (preferences.sidebarCounts && count != null && count > 0) {
+                                            Text(count.toString())
+                                        }
+                                        TextButton(
+                                            enabled = loaded && !busy,
+                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                                            onClick = { sidebarMenuFor = item.location },
+                                        ) { Text("⋯") }
+                                    }
+                                },
+                                modifier = Modifier.padding(start = placeIndent(item).dp).height(40.dp),
+                            )
+                            if (sidebarMenuFor == item.location) {
+                                DesktopPlaceContextMenu(
+                                    expanded = true,
+                                    location = item.location,
+                                    isChecklist = isItemChecklist,
+                                    languageTag = languageTag,
+                                    onDismissRequest = { sidebarMenuFor = null },
+                                    onRename = { openPlaceRename(item.location) },
+                                    onDelete = { openPlaceDelete(item.location) },
+                                    isShared = itemProjectId != null && itemProjectId in lists.projectShares,
+                                    onNewProjectInArea = (item.location as? DesktopLocation.Area)?.let { areaLoc ->
+                                        {
+                                            newProjectInitialAreaId = areaLoc.id
+                                            newProjectInitialChecklistMode = null
+                                            showNewProjectDialog = true
+                                        }
+                                    },
+                                    onMoveProject = itemProjectId?.let { pid -> { movingProjectId = pid } },
+                                    onShareProject = if (live != null) {
+                                        itemProjectId?.let { pid -> { sharingProjectId = pid } }
+                                    } else null,
+                                    onUseAsChecklist = itemProjectId?.let { pid ->
+                                        { work({ workspace.toggleProjectChecklistMode(pid) }) { status = savedStatus } }
+                                    },
+                                    onMarkProjectDone = itemProjectId?.let { pid ->
+                                        { work({ workspace.markProjectDone(pid) }) { status = savedStatus } }
+                                    },
+                                    onCancelProject = itemProjectId?.let { pid ->
+                                        { work({ workspace.cancelProject(pid) }) { status = savedStatus } }
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    TextButton(enabled = loaded && !busy, onClick = {
+                        openEditor(placeEditor(RegistryPromptIds.NEW_AREA, languageTag, save = workspace::addArea))
+                    }) { Text(actionTitle(RegistryActionIds.SIDEBAR_NEW_AREA, languageTag)) }
+                    TextButton(enabled = loaded && !busy, onClick = {
+                        newProjectInitialAreaId = (destination as? DesktopLocation.Area)?.id
+                        newProjectInitialChecklistMode = null
+                        showNewProjectDialog = true
+                    }) { Text(actionTitle(RegistryActionIds.SIDEBAR_NEW_PROJECT, languageTag)) }
+                    if (live != null) {
+                        TextButton(enabled = loaded && !busy, onClick = { showJoinShareDialog = true }) {
+                            Text(actionTitle(RegistryActionIds.SIDEBAR_JOIN_SHARED, languageTag))
+                        }
+                    }
+                    TextButton(enabled = loaded && !busy, onClick = { showSettings = true }) {
+                        Text(actionTitle(RegistryActionIds.APP_SETTINGS, languageTag).removeSuffix("…"))
+                    }
+                }
+            }
+            VerticalDivider()
+            Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(headerTitle, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val syncState = liveSync?.value
+                        if (live == null || syncState == null) {
+                            Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            LiveSyncNotice(syncState, languageTag, onSignIn = live.signOut, onSyncThisDevice = live.account::syncThisDevice)
+                        }
+                        if (loaded && lists.agentsPaused) {
+                            TextButton(enabled = !busy, onClick = { work({ workspace.setAgentsPaused(false) }) }) {
+                                Text(
+                                    RegistryCatalog.actionTitle(RegistryActionIds.APP_PAUSE_AGENTS, "activeTitle", languageTag).orEmpty(),
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
+                    if (canAdd) {
+                        Button(enabled = !busy, onClick = ::openNewTaskEditor) { Text(newTaskTitle) }
+                    }
+                }
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    TextButton(enabled = loaded && !busy, onClick = { openQuickFind() }) {
+                        Text(actionTitle(RegistryActionIds.APP_QUICK_FIND, languageTag))
+                    }
+                    TextButton(enabled = !busy && undo.canUndo, onClick = {
+                        work({ workspace.undo() }) { changed ->
+                            if (changed) status = savedStatus
+                        }
+                    }) { Text(actionTitle(RegistryActionIds.APP_UNDO, languageTag)) }
+                    DesktopListSortMenu(
+                        location = destination,
+                        currentSort = currentSort,
+                        languageTag = languageTag,
+                        enabled = loaded && !busy,
+                        onSelectSort = { sort ->
+                            work({ workspace.setListSort(destination, sort) }) { status = savedStatus }
+                        },
+                    )
+                    if (smart?.id == RegistryDestinationIds.REVIEW && lists.fadedSweepItems.isNotEmpty()) {
+                        val sweepLabel = remember(lists.fadedSweepItems.size, languageTag) {
+                            DesktopFadeSweepRules.weeklyNoticeCopy(lists.fadedSweepItems.size, languageTag).reviewLabel
+                        }
+                        OutlinedButton(enabled = !busy, onClick = { showFadeSweep = true }) {
+                            Text(sweepLabel)
+                        }
+                    }
+                    if (project != null) {
+                        TextButton(enabled = !busy, onClick = {
+                            openEditor(placeEditor(RegistryPromptIds.NEW_SECTION, languageTag) { title ->
+                                workspace.addSection(title, project)
+                            })
+                        }) { Text(actionTitle(RegistryActionIds.SECTION_NEW, languageTag)) }
+                    }
+                    if (place != null) {
+                        val currentPlaceProjectId = (place.location as? DesktopLocation.Project)?.id
+                        val isCurrentChecklist = currentPlaceProjectId != null && currentPlaceProjectId in lists.checklistProjectIds
+                        Box {
+                            TextButton(enabled = !busy, onClick = { headerPlaceMenuOpen = true }) {
+                                Text("⋯")
+                            }
                             DesktopPlaceContextMenu(
-                                expanded = true,
-                                location = item.location,
-                                isChecklist = isItemChecklist,
+                                expanded = headerPlaceMenuOpen,
+                                location = place.location,
+                                isChecklist = isCurrentChecklist,
                                 languageTag = languageTag,
-                                onDismissRequest = { sidebarMenuFor = null },
-                                onRename = { openPlaceRename(item.location) },
-                                onDelete = { openPlaceDelete(item.location) },
-                                isShared = itemProjectId != null && itemProjectId in lists.projectShares,
-                                onNewProjectInArea = (item.location as? DesktopLocation.Area)?.let { areaLoc ->
+                                onDismissRequest = { headerPlaceMenuOpen = false },
+                                onRename = { openPlaceRename(place.location) },
+                                onDelete = { openPlaceDelete(place.location) },
+                                isShared = currentPlaceProjectId != null && currentPlaceProjectId in lists.projectShares,
+                                onNewProjectInArea = (place.location as? DesktopLocation.Area)?.let { areaLoc ->
                                     {
                                         newProjectInitialAreaId = areaLoc.id
                                         newProjectInitialChecklistMode = null
                                         showNewProjectDialog = true
                                     }
                                 },
-                                onMoveProject = itemProjectId?.let { pid -> { movingProjectId = pid } },
+                                onMoveProject = currentPlaceProjectId?.let { pid -> { movingProjectId = pid } },
                                 onShareProject = if (live != null) {
-                                    itemProjectId?.let { pid -> { sharingProjectId = pid } }
+                                    currentPlaceProjectId?.let { pid -> { sharingProjectId = pid } }
                                 } else null,
-                                onUseAsChecklist = itemProjectId?.let { pid ->
+                                onUseAsChecklist = currentPlaceProjectId?.let { pid ->
                                     { work({ workspace.toggleProjectChecklistMode(pid) }) { status = savedStatus } }
                                 },
-                                onMarkProjectDone = itemProjectId?.let { pid ->
+                                onMarkProjectDone = currentPlaceProjectId?.let { pid ->
                                     { work({ workspace.markProjectDone(pid) }) { status = savedStatus } }
                                 },
-                                onCancelProject = itemProjectId?.let { pid ->
+                                onCancelProject = currentPlaceProjectId?.let { pid ->
                                     { work({ workspace.cancelProject(pid) }) { status = savedStatus } }
                                 },
                             )
                         }
                     }
-                }
-            }
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                TextButton(enabled = loaded && !busy, onClick = {
-                    openEditor(placeEditor(RegistryPromptIds.NEW_AREA, languageTag, save = workspace::addArea))
-                }) { Text(actionTitle(RegistryActionIds.SIDEBAR_NEW_AREA, languageTag)) }
-                TextButton(enabled = loaded && !busy, onClick = {
-                    newProjectInitialAreaId = (destination as? DesktopLocation.Area)?.id
-                    newProjectInitialChecklistMode = null
-                    showNewProjectDialog = true
-                }) { Text(actionTitle(RegistryActionIds.SIDEBAR_NEW_PROJECT, languageTag)) }
-                if (live != null) {
-                    TextButton(enabled = loaded && !busy, onClick = { showJoinShareDialog = true }) {
-                        Text(actionTitle(RegistryActionIds.SIDEBAR_JOIN_SHARED, languageTag))
+                    if (mode is DesktopSyncMode.Fixture) {
+                        TextButton(enabled = !busy, onClick = {
+                            online = !online
+                            mode.transport.online = online
+                            error = null
+                            status = localized(if (online) "Online" else "Offline", languageTag)
+                        }) { Text(localized(if (online) "Go Offline" else "Go Online", languageTag)) }
+                        TextButton(enabled = !busy, onClick = {
+                            work({ mode.workspace.sync() }, writes = false) { status = sentStatus(it.pushedOperations, languageTag) }
+                        }) { Text(localized("Sync", languageTag)) }
                     }
                 }
-                TextButton(enabled = loaded && !busy, onClick = { showSettings = true }) {
-                    Text(actionTitle(RegistryActionIds.APP_SETTINGS, languageTag).removeSuffix("…"))
-                }
-            }
-        }
-        VerticalDivider()
-        Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(headerTitle, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val syncState = liveSync?.value
-                    if (live == null || syncState == null) {
-                        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        LiveSyncNotice(syncState, languageTag, onSignIn = live.signOut, onSyncThisDevice = live.account::syncThisDevice)
-                    }
-                    if (loaded && lists.agentsPaused) {
-                        TextButton(enabled = !busy, onClick = { work({ workspace.setAgentsPaused(false) }) }) {
-                            Text(
-                                RegistryCatalog.actionTitle(RegistryActionIds.APP_PAUSE_AGENTS, "activeTitle", languageTag).orEmpty(),
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                }
-                if (canAdd) {
-                    Button(enabled = !busy, onClick = ::openNewTaskEditor) { Text(newTaskTitle) }
-                }
-            }
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                TextButton(enabled = loaded && !busy, onClick = { openQuickFind() }) {
-                    Text(actionTitle(RegistryActionIds.APP_QUICK_FIND, languageTag))
-                }
-                TextButton(enabled = !busy && undo.canUndo, onClick = {
-                    work({ workspace.undo() }) { changed ->
-                        if (changed) status = savedStatus
-                    }
-                }) { Text(actionTitle(RegistryActionIds.APP_UNDO, languageTag)) }
-                DesktopListSortMenu(
-                    location = destination,
-                    currentSort = currentSort,
+                DesktopDoBar(
+                    doing = doing,
                     languageTag = languageTag,
-                    enabled = loaded && !busy,
-                    onSelectSort = { sort ->
-                        work({ workspace.setListSort(destination, sort) }) { status = savedStatus }
+                    nowProvider = workspace::now,
+                    busy = busy,
+                    onConfirm = { active -> work({ workspace.confirmDo(active.sessionId) }) { doing = it } },
+                    onComplete = { active ->
+                        leaveStore.noteLocal(listOf(active.taskId))
+                        work({ workspace.completeDo(active) }) { status = savedStatus }
+                    },
+                    onStop = { active ->
+                        work({ workspace.stopDo(active.sessionId) }) { stopped ->
+                            if (stopped) stopNoteSessionId = active.sessionId
+                        }
+                    },
+                    onLater = { active -> doLaterFor = active },
+                    onSetLength = { active, minutes ->
+                        work({ workspace.setDoLength(active.sessionId, minutes) }) { doing = it }
+                    },
+                    onOpenTask = { taskId -> openTask(taskId) },
+                    onShowScreen = { active ->
+                        if (!active.isStale) {
+                            doAfterDone = null
+                            fullDoSession = active.sessionId
+                        }
                     },
                 )
-                if (smart?.id == RegistryDestinationIds.REVIEW && lists.fadedSweepItems.isNotEmpty()) {
-                    val sweepLabel = remember(lists.fadedSweepItems.size, languageTag) {
-                        DesktopFadeSweepRules.weeklyNoticeCopy(lists.fadedSweepItems.size, languageTag).reviewLabel
-                    }
-                    OutlinedButton(enabled = !busy, onClick = { showFadeSweep = true }) {
-                        Text(sweepLabel)
-                    }
-                }
-                if (project != null) {
-                    TextButton(enabled = !busy, onClick = {
-                        openEditor(placeEditor(RegistryPromptIds.NEW_SECTION, languageTag) { title ->
-                            workspace.addSection(title, project)
-                        })
-                    }) { Text(actionTitle(RegistryActionIds.SECTION_NEW, languageTag)) }
-                }
-                if (place != null) {
-                    val currentPlaceProjectId = (place.location as? DesktopLocation.Project)?.id
-                    val isCurrentChecklist = currentPlaceProjectId != null && currentPlaceProjectId in lists.checklistProjectIds
-                    Box {
-                        TextButton(enabled = !busy, onClick = { headerPlaceMenuOpen = true }) {
-                            Text("⋯")
-                        }
-                        DesktopPlaceContextMenu(
-                            expanded = headerPlaceMenuOpen,
-                            location = place.location,
-                            isChecklist = isCurrentChecklist,
-                            languageTag = languageTag,
-                            onDismissRequest = { headerPlaceMenuOpen = false },
-                            onRename = { openPlaceRename(place.location) },
-                            onDelete = { openPlaceDelete(place.location) },
-                            isShared = currentPlaceProjectId != null && currentPlaceProjectId in lists.projectShares,
-                            onNewProjectInArea = (place.location as? DesktopLocation.Area)?.let { areaLoc ->
-                                {
-                                    newProjectInitialAreaId = areaLoc.id
-                                    newProjectInitialChecklistMode = null
-                                    showNewProjectDialog = true
-                                }
-                            },
-                            onMoveProject = currentPlaceProjectId?.let { pid -> { movingProjectId = pid } },
-                            onShareProject = if (live != null) {
-                                currentPlaceProjectId?.let { pid -> { sharingProjectId = pid } }
-                            } else null,
-                            onUseAsChecklist = currentPlaceProjectId?.let { pid ->
-                                { work({ workspace.toggleProjectChecklistMode(pid) }) { status = savedStatus } }
-                            },
-                            onMarkProjectDone = currentPlaceProjectId?.let { pid ->
-                                { work({ workspace.markProjectDone(pid) }) { status = savedStatus } }
-                            },
-                            onCancelProject = currentPlaceProjectId?.let { pid ->
-                                { work({ workspace.cancelProject(pid) }) { status = savedStatus } }
-                            },
-                        )
-                    }
-                }
-                if (mode is DesktopSyncMode.Fixture) {
-                    TextButton(enabled = !busy, onClick = {
-                        online = !online
-                        mode.transport.online = online
-                        error = null
-                        status = localized(if (online) "Online" else "Offline", languageTag)
-                    }) { Text(localized(if (online) "Go Offline" else "Go Online", languageTag)) }
-                    TextButton(enabled = !busy, onClick = {
-                        work({ mode.workspace.sync() }, writes = false) { status = sentStatus(it.pushedOperations, languageTag) }
-                    }) { Text(localized("Sync", languageTag)) }
-                }
-            }
-            DesktopDoBar(
-                doing = doing,
-                languageTag = languageTag,
-                nowProvider = workspace::now,
-                busy = busy,
-                onConfirm = { active -> work({ workspace.confirmDo(active.sessionId) }) { doing = it } },
-                onComplete = { active ->
-                    leaveStore.noteLocal(listOf(active.taskId))
-                    work({ workspace.completeDo(active) }) { status = savedStatus }
-                },
-                onStop = { active ->
-                    work({ workspace.stopDo(active.sessionId) }) { stopped ->
-                        if (stopped) stopNoteSessionId = active.sessionId
-                    }
-                },
-                onSetLength = { active, minutes ->
-                    work({ workspace.setDoLength(active.sessionId, minutes) }) { doing = it }
-                },
-                onOpenTask = { taskId -> openTask(taskId) },
-            )
-            if (sweepDue) {
-                DesktopFadeSweepBanner(
-                    count = lists.fadedSweepItems.size,
-                    languageTag = languageTag,
-                    onReview = { showFadeSweep = true },
-                    onDismiss = { work({ workspace.dismissFadeSweepForCurrentWeek() }) },
-                )
-            }
-            if (place != null) {
-                val currentProjectId = project?.id
-                val currentProjectShare = currentProjectId?.let { lists.projectShares[it] }
-                if (currentProjectShare != null && currentProjectId != null) {
-                    DesktopSharedProjectStrip(
-                        share = currentProjectShare,
+                if (sweepDue) {
+                    DesktopFadeSweepBanner(
+                        count = lists.fadedSweepItems.size,
                         languageTag = languageTag,
-                        enabled = !busy,
-                        onClick = { sharingProjectId = currentProjectId },
+                        onReview = { showFadeSweep = true },
+                        onDismiss = { work({ workspace.dismissFadeSweepForCurrentWeek() }) },
                     )
                 }
-                val notesTarget = when (val loc = place.location) {
-                    is DesktopLocation.Section -> DesktopLocation.Project(loc.projectId)
-                    else -> loc
-                }
-                DesktopPlaceNotesCard(
-                    notes = lists.placeNotes[notesTarget].orEmpty(),
-                    isArea = notesTarget is DesktopLocation.Area,
-                    languageTag = languageTag,
-                    enabled = !busy,
-                    onEditClick = { editingPlaceNotes = notesTarget },
-                )
-            }
-            DesktopSelectionBar(
-                summary = selectionSummary,
-                languageTag = languageTag,
-                busy = busy,
-                onCommand = { cmd ->
-                    when (cmd) {
-                        DesktopSelectionCommand.ToggleSelectAll ->
-                            selectionController.toggleSelectAll(visibleRows.map(TaskListItem::id))
-                        DesktopSelectionCommand.Clear -> selectionController.clear()
-                        is DesktopSelectionCommand.SetToday -> {
-                            leaveStore.noteLocal(selectedIds)
-                            work({ workspace.batchSetToday(selectedIds, cmd.enabled) }) {
-                                selectionController.clear()
-                                status = savedStatus
-                            }
-                        }
-                        is DesktopSelectionCommand.SetStarred -> {
-                            work({ workspace.batchSetStarred(selectedIds, cmd.starred) }) {
-                                selectionController.clear()
-                                status = savedStatus
-                            }
-                        }
-                        DesktopSelectionCommand.Move -> batchMoving = selectedIds
-                        DesktopSelectionCommand.Complete -> {
-                            val reopen = smart?.id == RegistryDestinationIds.LOGBOOK
-                            leaveStore.noteLocal(selectedIds)
-                            work({ workspace.batchComplete(selectedIds, reopen = reopen) }) {
-                                selectionController.clear()
-                                status = savedStatus
-                            }
-                        }
-                        DesktopSelectionCommand.Delete -> {
-                            leaveStore.noteLocal(selectedIds)
-                            work({ workspace.batchDelete(selectedIds) }) {
-                                selectionController.clear()
-                                status = savedStatus
-                            }
-                        }
+                if (place != null) {
+                    val currentProjectId = project?.id
+                    val currentProjectShare = currentProjectId?.let { lists.projectShares[it] }
+                    if (currentProjectShare != null && currentProjectId != null) {
+                        DesktopSharedProjectStrip(
+                            share = currentProjectShare,
+                            languageTag = languageTag,
+                            enabled = !busy,
+                            onClick = { sharingProjectId = currentProjectId },
+                        )
                     }
-                },
-            )
-            TaskHomeContent(
-                completeTitle = actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag),
-                emptyTitle = emptyTitleFor(destination, languageTag),
-                emptyDescription = smart?.let { RegistryCatalog.destinationEmptyDetail(it.id, languageTag) }.orEmpty(),
-                inboxBandTitle = RegistryCatalog.destinationTitle(RegistryDestinationIds.INBOX, languageTag).orEmpty(),
-                todayTitle = RegistryCatalog.destinationTitle(RegistryDestinationIds.TODAY, languageTag).orEmpty(),
-                todayTint = MaterialTheme.colorScheme.secondary,
-                showFadedIndicator = preferences.tasksShowFaded,
-                isDarkTheme = isDarkTheme,
-                hasLoaded = loaded,
-                isToday = isToday,
-                isUpcoming = smart?.id == RegistryDestinationIds.UPCOMING,
-                inboxTasks = inbox,
-                tasks = rows,
-                canQuickAdd = canAdd,
-                canComplete = smart?.id != RegistryDestinationIds.RECENTLY_DELETED,
-                errorMessage = error,
-                rowMenuGroups = rowMenuGroups,
-                rowMenuAccessibilityLabel = surfaceLabel(RegistrySurfaceIds.TASK_ROW_MENU, "accessibilityLabel", languageTag),
-                listKey = destination,
-                selection = taskSelection,
-                settleIn = todaySettleIn,
-                reviewAcceptTitle = actionTitle(RegistryActionIds.TASK_ACCEPT_REVIEW, languageTag),
-                onAcceptReview = { id -> handleTaskAction(id, RegistryActionIds.TASK_ACCEPT_REVIEW) },
-                onComplete = { id ->
-                    if (smart?.id == RegistryDestinationIds.LOGBOOK) {
-                        leaveStore.noteLocal(listOf(id))
-                        work({ workspace.reopen(id) }) { status = savedStatus }
-                    } else {
-                        leaveStore.noteLocal(listOf(id))
-                        if (leaveStore.isSettling(id)) {
-                            // A second tap during the settle keeps the row (DesignSpec §9).
-                            leaveStore.cancel(id)
+                    val notesTarget = when (val loc = place.location) {
+                        is DesktopLocation.Section -> DesktopLocation.Project(loc.projectId)
+                        else -> loc
+                    }
+                    DesktopPlaceNotesCard(
+                        notes = lists.placeNotes[notesTarget].orEmpty(),
+                        isArea = notesTarget is DesktopLocation.Area,
+                        languageTag = languageTag,
+                        enabled = !busy,
+                        onEditClick = { editingPlaceNotes = notesTarget },
+                    )
+                }
+                DesktopSelectionBar(
+                    summary = selectionSummary,
+                    languageTag = languageTag,
+                    busy = busy,
+                    onCommand = { cmd ->
+                        when (cmd) {
+                            DesktopSelectionCommand.ToggleSelectAll ->
+                                selectionController.toggleSelectAll(visibleRows.map(TaskListItem::id))
+                            DesktopSelectionCommand.Clear -> selectionController.clear()
+                            is DesktopSelectionCommand.SetToday -> {
+                                leaveStore.noteLocal(selectedIds)
+                                work({ workspace.batchSetToday(selectedIds, cmd.enabled) }) {
+                                    selectionController.clear()
+                                    status = savedStatus
+                                }
+                            }
+                            is DesktopSelectionCommand.SetStarred -> {
+                                work({ workspace.batchSetStarred(selectedIds, cmd.starred) }) {
+                                    selectionController.clear()
+                                    status = savedStatus
+                                }
+                            }
+                            DesktopSelectionCommand.Move -> batchMoving = selectedIds
+                            DesktopSelectionCommand.Complete -> {
+                                val reopen = smart?.id == RegistryDestinationIds.LOGBOOK
+                                leaveStore.noteLocal(selectedIds)
+                                work({ workspace.batchComplete(selectedIds, reopen = reopen) }) {
+                                    selectionController.clear()
+                                    status = savedStatus
+                                }
+                            }
+                            DesktopSelectionCommand.Delete -> {
+                                leaveStore.noteLocal(selectedIds)
+                                work({ workspace.batchDelete(selectedIds) }) {
+                                    selectionController.clear()
+                                    status = savedStatus
+                                }
+                            }
+                        }
+                    },
+                )
+                TaskHomeContent(
+                    completeTitle = actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag),
+                    emptyTitle = emptyTitleFor(destination, languageTag),
+                    emptyDescription = smart?.let { RegistryCatalog.destinationEmptyDetail(it.id, languageTag) }.orEmpty(),
+                    inboxBandTitle = RegistryCatalog.destinationTitle(RegistryDestinationIds.INBOX, languageTag).orEmpty(),
+                    todayTitle = RegistryCatalog.destinationTitle(RegistryDestinationIds.TODAY, languageTag).orEmpty(),
+                    todayTint = MaterialTheme.colorScheme.secondary,
+                    showFadedIndicator = preferences.tasksShowFaded,
+                    isDarkTheme = isDarkTheme,
+                    hasLoaded = loaded,
+                    isToday = isToday,
+                    isUpcoming = smart?.id == RegistryDestinationIds.UPCOMING,
+                    inboxTasks = inbox,
+                    tasks = rows,
+                    canQuickAdd = canAdd,
+                    canComplete = smart?.id != RegistryDestinationIds.RECENTLY_DELETED,
+                    errorMessage = error,
+                    rowMenuGroups = rowMenuGroups,
+                    rowMenuAccessibilityLabel = surfaceLabel(RegistrySurfaceIds.TASK_ROW_MENU, "accessibilityLabel", languageTag),
+                    listKey = destination,
+                    selection = taskSelection,
+                    settleIn = todaySettleIn,
+                    reviewAcceptTitle = actionTitle(RegistryActionIds.TASK_ACCEPT_REVIEW, languageTag),
+                    onAcceptReview = { id -> handleTaskAction(id, RegistryActionIds.TASK_ACCEPT_REVIEW) },
+                    onComplete = { id ->
+                        if (smart?.id == RegistryDestinationIds.LOGBOOK) {
+                            leaveStore.noteLocal(listOf(id))
                             work({ workspace.reopen(id) }) { status = savedStatus }
                         } else {
-                            work({
-                                if (!workspace.isChecklistRow(id)) leaveStore.settle(id)
-                                workspace.complete(id) ?: throw ShownFailure(localized("Task is no longer available.", languageTag))
-                            }) { status = savedStatus }
+                            leaveStore.noteLocal(listOf(id))
+                            if (leaveStore.isSettling(id)) {
+                                // A second tap during the settle keeps the row (DesignSpec §9).
+                                leaveStore.cancel(id)
+                                work({ workspace.reopen(id) }) { status = savedStatus }
+                            } else {
+                                work({
+                                    if (!workspace.isChecklistRow(id)) leaveStore.settle(id)
+                                    workspace.complete(id) ?: throw ShownFailure(localized("Task is no longer available.", languageTag))
+                                }) { status = savedStatus }
+                            }
+                        }
+                    },
+                    onOpenTask = { id ->
+                        if (smart?.id != RegistryDestinationIds.RECENTLY_DELETED) openTask(id)
+                    },
+                    onTaskAction = { id, action -> handleTaskAction(id, action) },
+                    onOpenGroupTarget = project?.let { current -> { id -> destination = DesktopLocation.Section(current.id, id) } },
+                    // One Checked group after a Checklist's rows, with the list's foldable group (#860).
+                    collapsibleGroups = listOfNotNull((destination as? DesktopLocation.Project)
+                        ?.let { lists.checkedByProject[it.id] }
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let { checked ->
+                            CollapsibleTaskGroup(
+                                header = TaskGroupHeader(
+                                    key = "checklist-checked",
+                                    title = checklistChecked(languageTag),
+                                    count = checked.size,
+                                ),
+                                tasks = checked,
+                                isExpanded = checkedExpanded,
+                                onToggle = { checkedExpanded = !checkedExpanded },
+                            )
+                        }),
+                )
+            }
+        }
+        val activeDo = doing
+        if (activeDo != null && doFullHere) {
+            DesktopDoScreen(
+                doing = activeDo,
+                data = doScreenData,
+                languageTag = languageTag,
+                isDark = isDarkTheme,
+                busy = busy,
+                nowProvider = workspace::now,
+                onShowList = { fullDoSession = null },
+                onDone = {
+                    val next = DesktopDoScreenRules.nextTodayTask(lists.rows(today), lists.snapshotsById, activeDo.taskId)
+                    leaveStore.noteLocal(listOf(activeDo.taskId))
+                    work({ workspace.completeDo(activeDo) }) {
+                        fullDoSession = null
+                        doAfterDone = DesktopDoAfterDonePanel(next?.id)
+                        status = savedStatus
+                    }
+                },
+                onStop = {
+                    work({ workspace.stopDo(activeDo.sessionId) }) { stopped ->
+                        if (stopped) {
+                            fullDoSession = null
+                            stopNoteSessionId = activeDo.sessionId
                         }
                     }
                 },
-                onOpenTask = { id ->
-                    if (smart?.id != RegistryDestinationIds.RECENTLY_DELETED) openTask(id)
+                onLater = { doLaterFor = activeDo },
+                onSetLength = { minutes ->
+                    work({ workspace.setDoLength(activeDo.sessionId, minutes) }) { doing = it }
                 },
-                onTaskAction = { id, action -> handleTaskAction(id, action) },
-                onOpenGroupTarget = project?.let { current -> { id -> destination = DesktopLocation.Section(current.id, id) } },
-                // One Checked group after a Checklist's rows, with the list's foldable group (#860).
-                collapsibleGroups = listOfNotNull((destination as? DesktopLocation.Project)
-                    ?.let { lists.checkedByProject[it.id] }
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { checked ->
-                        CollapsibleTaskGroup(
-                            header = TaskGroupHeader(
-                                key = "checklist-checked",
-                                title = checklistChecked(languageTag),
-                                count = checked.size,
-                            ),
-                            tasks = checked,
-                            isExpanded = checkedExpanded,
-                            onToggle = { checkedExpanded = !checkedExpanded },
-                        )
-                    }),
+                onAddStep = { title ->
+                    work({ workspace.addChecklistItem(activeDo.taskId, title) }) { status = savedStatus }
+                },
+                onCheckStep = { item ->
+                    work({ workspace.toggleChecklistItem(item.id, true) }) { status = savedStatus }
+                },
+                // Capture is a plain Inbox task (docs/DO_SPEC.md §4).
+                onCapture = { text ->
+                    work({ workspace.add(text) }) { status = savedStatus }
+                },
             )
+        } else {
+            doAfterDone?.let { panel ->
+                val next = panel.nextTaskId?.let { id ->
+                    lists.rows(today).firstOrNull { it.id == id }?.takeIf {
+                        lists.snapshotsById[id]?.status == RegistryEntityEnums.TaskStatus.OPEN
+                    }
+                }
+                DesktopDoAfterDone(
+                    next = next,
+                    languageTag = languageTag,
+                    busy = busy,
+                    onDoNext = { id -> handleTaskAction(id, RegistryActionIds.TASK_DO) },
+                    onShowList = { doAfterDone = null },
+                )
+            }
         }
     }
 
@@ -1855,6 +1962,24 @@ internal fun DesktopTasks(
                 status = savedStatus
             }
         }
+    }
+    doLaterFor?.let { active ->
+        DesktopDoLaterDialog(
+            title = actionTitle(RegistryActionIds.DO_LATER, languageTag),
+            today = workspace.today(),
+            taskOnToday = lists.rows(today).any { it.id == active.taskId },
+            languageTag = languageTag,
+            enabled = !busy,
+            onBack = { doLaterFor = null },
+            onPick = { day ->
+                leaveStore.noteLocal(listOf(active.taskId))
+                work({ workspace.laterDo(active, day) }) { saved ->
+                    doLaterFor = null
+                    if (saved && DesktopDoScreenRules.laterEndsDo(day)) fullDoSession = null
+                    status = savedStatus
+                }
+            },
+        )
     }
     stopNoteSessionId?.let { sessionId ->
         DesktopDoStopNoteDialog(

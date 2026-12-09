@@ -418,7 +418,6 @@ final class SeptenaKitWindowController: NSWindowController, NSWindowDelegate {
       sidebarItem?.isCollapsed = false
     }
     guard let screen = doScreen, let list, let detail else { return }
-    screen.flushPendingEdits()
     doScreen = nil
     SupportContext.screen = currentDestinationKey
     detail.display(list)
@@ -446,7 +445,6 @@ final class SeptenaKitWindowController: NSWindowController, NSWindowDelegate {
 
   /// Done on a Do, from any of its surfaces.
   func completeDoing(_ task: SeptenaTask) {
-    doScreen?.flushPendingEdits()
     list?.completeDoing(task)
   }
 
@@ -454,7 +452,6 @@ final class SeptenaKitWindowController: NSWindowController, NSWindowDelegate {
   /// rename) and the inspector's fields. Called on window close and on quit,
   /// where no blur happens to commit them.
   func commitAllEdits() {
-    doScreen?.flushPendingEdits()
     inspector?.flushPendingEdits()
     list?.commitOpenEdits()
   }
@@ -760,8 +757,9 @@ final class SeptenaKitWindowController: NSWindowController, NSWindowDelegate {
       }
       return
     }
-    if doScreen != nil {
-      if let doing = DoStore.shared.current { SeptenaKitDo.shared.done(doing) }
+    // Complete over the Do screen is the screen's Done, with what follows it.
+    if let doScreen {
+      doScreen.done()
       return
     }
     switch command {

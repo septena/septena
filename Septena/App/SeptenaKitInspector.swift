@@ -27,27 +27,10 @@ import SwiftData
 final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate, NSTextFieldDelegate,
                                            KitInlineSurfaceHost {
 
-  /// Where the form sits: in the inspector pane, or on the Do screen
-  /// (SeptenaKitDoScreen.swift, docs/DO_SPEC.md §4). The Do screen shows
-  /// fewer blocks, with the same renderers.
-  enum Placement { case pane, doScreen }
-
-  /// The blocks on the Do screen. The conversation shows once it exists: the
-  /// first step question starts it there.
-  private static let doBlocks: Set<RegistryTaskPageBlockKind> = [
-    .header, .notes, .checklist, .attachments, .references, .conversation,
-  ]
-
-  private let placement: Placement
-  /// The Do screen's own parts above and under the blocks. Not in the form on
-  /// the pane.
-  let leadStack = NSStackView()
-  let footStack = NSStackView()
   /// Starts a Do of the shown task (`task.do`).
   private lazy var doButton = SeptenaKitDo.button(.taskDo, target: self, action: #selector(startDo))
 
-  init(placement: Placement = .pane) {
-    self.placement = placement
+  init() {
     super.init(nibName: nil, bundle: nil)
   }
 
@@ -183,19 +166,11 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   override func loadView() {
     let root = NSView()
 
-    titleField.font = placement == .doScreen
-      ? .systemFont(ofSize: SeptenaTypeScale.size(.largeTitle), weight: .semibold)
-      : .systemFont(ofSize: SeptenaTypeScale.size(.headline), weight: .semibold)
+    titleField.font = .systemFont(ofSize: SeptenaTypeScale.size(.headline), weight: .semibold)
     titleField.isBordered = false
     titleField.drawsBackground = false
     titleField.focusRingType = .none
     titleField.lineBreakMode = .byTruncatingTail
-    if placement == .doScreen {
-      titleField.lineBreakMode = .byWordWrapping
-      titleField.usesSingleLineMode = false
-      titleField.cell?.wraps = true
-      titleField.cell?.isScrollable = false
-    }
     titleField.delegate = self
     titleField.translatesAutoresizingMaskIntoConstraints = false
 
@@ -248,17 +223,6 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     // The registry owns which sections show and their order. No section
     // order is written here.
     let blocks = RegistrySurfaces.taskPageBlocks(.page, on: RegistryPlatform.current)
-      .filter { placement == .pane || Self.doBlocks.contains($0.kind) }
-    if placement == .doScreen {
-      for stack in [leadStack, footStack] {
-        stack.orientation = .vertical
-        stack.alignment = .leading
-        stack.spacing = 4
-      }
-      form.addArrangedSubview(leadStack)
-      fillWidth(leadStack)
-      form.setCustomSpacing(14, after: leadStack)
-    }
     // Discuss holds the conversation (docs/TASK_PAGE_SPEC.md): when the
     // registry shows a conversation block, it sits directly under the
     // attribute rows, not as a separate section further down.
@@ -303,12 +267,6 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
       case .history: pageOnlyViews[.history] = [historyButton, historyView]
       case .header, .notes, .conversation, .provenance: break
       }
-    }
-
-    if placement == .doScreen {
-      form.addArrangedSubview(footStack)
-      fillWidth(footStack)
-      closeButton.isHidden = true
     }
 
     placeholder.textColor = SeptenaKitTheme.iconMuted
@@ -450,7 +408,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     form.addArrangedSubview(titleField)
     // -78, not the -28 the notes field uses: the title shares its band with
     // the close button and the Answer page's ••• and must not run under them.
-    fillWidth(titleField, inset: placement == .doScreen ? -28 : -78)
+    fillWidth(titleField, inset: -78)
     reviewListLabel.font = SeptenaKitTheme.meta
     reviewListLabel.textColor = SeptenaKitTheme.inkSecondary
     reviewListLabel.lineBreakMode = .byTruncatingTail
@@ -461,7 +419,6 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     // The title's own gap follows the line (`applyDepth`): tight above it
     // when shown, the section gap when it is hidden and detached.
     form.setCustomSpacing(14, after: titleField)
-    guard placement == .pane else { return reviewListLabel }
     addWaitingLine()
     addAssigneeLine()
     return assigneeLine
@@ -492,7 +449,6 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   }
 
   private func refreshAssignee(_ next: SeptenaTask) {
-    guard placement == .pane else { return }
     guard next.status == .open, let share = next.projectShare else {
       assigneeLine.isHidden = true
       return
@@ -568,7 +524,6 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   }
 
   private func refreshWaiting(_ next: SeptenaTask) {
-    guard placement == .pane else { return }
     let label = next.status == .open ? next.waitingLabel() : nil
     waitingValue.stringValue = label ?? ""
     waitingEditButton.isHidden = !TaskWaiting.isWaiting(next.waitingOn)
@@ -767,14 +722,6 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     doButton.isHidden = !canStart || showsReviewDepth
   }
 
-  override func viewDidLayout() {
-    super.viewDidLayout()
-    guard placement == .doScreen else { return }
-    // A wrapping title needs its width to know its height.
-    let width = max(0, form.bounds.width - 28)
-    if titleField.preferredMaxLayoutWidth != width { titleField.preferredMaxLayoutWidth = width }
-  }
-
   /// ⌥⌘I / Show Info opened the pane from the keyboard: the title takes it,
   /// caret at the end. No-op with nothing selected.
   func focusTitle() {
@@ -903,8 +850,6 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   /// the full page. Same rule as the SwiftUI task page.
   private func applyDepth(for task: SeptenaTask) {
     defer { refreshDoButton() }
-    // The Do screen is the user's own work, at one depth.
-    guard placement == .pane else { return }
     let review = task.conversation.opensAtReviewDepth && task.id != editDepthTaskID
     moreButton.isHidden = !review
     placeConversation(leading: review)
@@ -1195,12 +1140,11 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   func controlTextDidBeginEditing(_ obj: Notification) {
     // Truncation fights the field-editor scroll and jumps the caret to the
     // far right while typing or arrowing through a long title.
-    guard placement == .pane else { return }
     titleField.lineBreakMode = .byClipping
   }
 
   func controlTextDidEndEditing(_ obj: Notification) {
-    if placement == .pane { titleField.lineBreakMode = .byTruncatingTail }
+    titleField.lineBreakMode = .byTruncatingTail
     flushPendingEdits()
   }
 

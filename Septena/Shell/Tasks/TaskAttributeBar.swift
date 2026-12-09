@@ -59,9 +59,6 @@ struct TaskAttributeBar: View {
   /// their own sections. Both open the same pickers.
   enum Layout { case rail, rows }
   var layout: Layout = .rail
-  /// Off on the Do screen: the attribute cards go, and the checklist,
-  /// attachments and references stay. Empty attachments and references hide.
-  var showsAttributes: Bool = true
   /// The block kinds this depth offers before the quick editor hides the
   /// empty ones (docs/TASK_DISCLOSURE_SPEC.md §2). The quick editor's icons
   /// and ⋯ items exist for these. nil: the same as the `shows…` flags.
@@ -204,7 +201,7 @@ struct TaskAttributeBar: View {
        moveFocus: ((Bool) -> Void)? = nil,
        showsChecklist: Bool = true, showsAttachments: Bool = true,
        showsReferences: Bool = false, showsHistory: Bool = false, showsConversation: Bool = false,
-       leading: AnyView? = nil, layout: Layout = .rail, showsAttributes: Bool = true,
+       leading: AnyView? = nil, layout: Layout = .rail,
        offeredKinds: Set<RegistryTaskPageBlockKind>? = nil,
        revealedKinds: Binding<Set<RegistryTaskPageBlockKind>> = .constant([]),
        contentKinds: Binding<Set<RegistryTaskPageBlockKind>> = .constant([]),
@@ -226,7 +223,6 @@ struct TaskAttributeBar: View {
     self.showsConversation = showsConversation
     self.leading = leading
     self.layout = layout
-    self.showsAttributes = showsAttributes
     self.offeredKinds = offeredKinds
     _revealedKinds = revealedKinds
     _contentKinds = contentKinds
@@ -294,11 +290,9 @@ struct TaskAttributeBar: View {
     VStack(alignment: .leading, spacing: 18) {
       // Each attribute is its own card, so every one reads as its own place
       // on the page rather than a line in a list.
-      if showsAttributes {
-        VStack(spacing: 10) {
-          ForEach(rowAttributes) { attr in
-            rowCard(attr, edit: edit)
-          }
+      VStack(spacing: 10) {
+        ForEach(rowAttributes) { attr in
+          rowCard(attr, edit: edit)
         }
       }
 
@@ -316,14 +310,13 @@ struct TaskAttributeBar: View {
         }
       }
 
-      if showsAttachments, let task = discussTask,
-         showsAttributes || (edit?.attachments ?? 0) > 0 {
+      if showsAttachments, let task = discussTask {
         pageSection(.attachments) { TaskAttachmentsPanel(taskID: task.id) }
       }
 
       if showsReferences, let task = discussTask,
          edit?.hasReferences == true
-          || (showsAttributes && TaskRefActions.canAdd && task.deletedAt == nil) {
+          || (TaskRefActions.canAdd && task.deletedAt == nil) {
         pageSection(.references) {
           TaskReferencesPanel(taskID: task.id, onAdd: task.deletedAt == nil ? { addingReference = true } : nil)
           suggestionChips(for: task)

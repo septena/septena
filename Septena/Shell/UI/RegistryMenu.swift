@@ -64,9 +64,13 @@ extension RegistryActions {
   }
 
   /// The action's shortcut on this platform, nil when it has none here.
+  /// Its `alternates` hold only the ones bound here: an alternate can exclude
+  /// platforms of its own (the web-only ⌥⌘T for Tags, #654).
   static func shortcut(for id: RegistryActionID) -> RegistryShortcut? {
-    guard let shortcut = shortcuts[id],
-          !shortcut.excludePlatforms.contains(RegistryPlatform.current) else { return nil }
+    let platform = RegistryPlatform.current
+    guard var shortcut = shortcuts[id],
+          !shortcut.excludePlatforms.contains(platform) else { return nil }
+    shortcut.alternates = shortcut.alternates.filter { !$0.excludePlatforms.contains(platform) }
     return shortcut
   }
 

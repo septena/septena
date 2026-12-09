@@ -23,6 +23,7 @@ function snapshot(partial: Partial<StoreSnapshot>): StoreSnapshot {
     convos: [],
     turns: [],
     attachments: [],
+    doSessions: [],
     settings: {},
     statDays: [],
     outbox: [],

@@ -59,6 +59,10 @@
     "one": "1 attività spostata in Oggi",
     "other": "{count} attività spostate in Oggi"
   },
+  "{count} times on this": {
+    "one": "Prima volta su questo",
+    "other": "{count} volte su questo"
+  },
   "{days} days without activity": "{days} giorni senza attività",
   "{name} can no longer read or change your tasks. To use it again, connect it again.": "{name} non può più leggere né modificare le tue attività. Per usarlo di nuovo, connettilo nuovamente.",
   "+ tag": "+ tag",
@@ -94,6 +98,7 @@
   "Add {name} as a reference": "Aggiungi {name} come riferimento",
   "Add a task in one tap.": "Aggiungi un’attività con un tocco.",
   "Add a task with +": "Aggiungi un’attività con +",
+  "Add a thought to the Inbox": "Annota un pensiero nella posta in arrivo",
   "Add Agent": "Aggiungi agente",
   "Add and Do": "Aggiungi e fai",
   "Add as a custom MCP server in any MCP client": "Aggiungilo come server MCP personalizzato in qualsiasi client MCP",
@@ -331,6 +336,8 @@
   "Doing now": "In corso",
   "Don't approve": "Non approvare",
   "Done": "Fatto",
+  "Done. Here’s the next one on Today.": "Fatto. Ecco la prossima di Oggi.",
+  "Done. Today is clear.": "Fatto. Oggi non resta niente.",
   "Download failed": "Download non riuscito",
   "Duplicate": "Duplica",
   "Duplicate Tasks": "Duplica attività",

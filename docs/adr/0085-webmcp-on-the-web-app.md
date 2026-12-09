@@ -1,6 +1,6 @@
 # 0085. WebMCP tools on the web app
 
-- Status: proposed (2026-12-06)
+- Status: accepted (mz, 2026-12-08)
 - Date: 2026-12-06
 - Deciders: agent (defaults below); mz may overrule
 - Extends: [ADR 0050](0050-septena-publishes-its-agent-contract.md),

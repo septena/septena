@@ -900,12 +900,20 @@ struct TaskRow: View {
   // registry loop until the registry names them: the Inbox "file here"
   // capsule (`accessory`, inboard) and the created-from glyph (outboard).
   @ViewBuilder private var trailing: some View {
-    if let leaveChip {
-      TaskLeaveChip(content: leaveChip)
-        .transition(leaveChipTransition)
-    } else {
-      cluster
-    }
+    // The cluster keeps its place in layout (invisible) while the chip shows,
+    // so the title column keeps its width and never rewraps (spec §4.1). The
+    // chip draws over the slot's trailing edge.
+    HStack(spacing: Theme.iconTextGap) { cluster }
+      .opacity(leaveChip == nil ? 1 : 0)
+      .accessibilityHidden(leaveChip != nil)
+      .allowsHitTesting(leaveChip == nil)
+      .overlay(alignment: .trailing) {
+        if let leaveChip {
+          TaskLeaveChip(content: leaveChip)
+            .fixedSize()
+            .transition(leaveChipTransition)
+        }
+      }
   }
 
   /// The chip fades in and travels the last few points from the side the row

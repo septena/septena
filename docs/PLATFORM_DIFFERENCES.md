@@ -32,7 +32,7 @@ iPhone; it compiles no local task database.
     `lists.agent`, `lists.upcoming`, `lists.anytime`, `lists.sort`,
     `lists.repeating`, `lists.logbook`, `lists.faded`, `lists.starred`,
     `lists.recently-deleted`, `places.areas`, `places.projects`,
-    `places.sections`.
+    `places.sections`, `places.checklists`.
   - **Rich task editing & lifecycle:** `task.when-deadline`, `task.repeat`,
     `task.notes`, `task.attachments`, `task.references`, `task.history`,
     `task.provenance`, `task.aging`, `task.checklists`, `task.tags`,
@@ -45,7 +45,7 @@ iPhone; it compiles no local task database.
     `agents.sources`, `agents.stop-pause`, `agents.list`,
     `onboarding.first-run`.
   - **Account & sign-in:** `account.local-mode`, `account.delete`,
-    `account.avatar`, `account.sign-in-apple`, `account.sign-in-google`,
+    `account.avatar`, `account.devices`, `account.plans`, `account.sign-in-apple`, `account.sign-in-google`,
     `account.sign-in-microsoft`, `account.sign-in-email`,
     `account.sign-in-device` (the Watch receives a rotated device session from
     the paired iPhone via `Septena/App/WatchBridge.swift`).
@@ -68,15 +68,15 @@ iPhone; it compiles no local task database.
 
 | Capability | Ships / Planned | `no` (`not_applicable`) | Why |
 |---|---|---|---|
-| `mac.keyboard` (Keyboard-first shortcuts) | `ipad`, `mac`, `web`, `android` (ships), `windows`, `linux` (planned) | `ios`, `watch` | iPhone uses a touch-first single navigation stack with no hardware-keyboard focus model; Watch has no keyboard. |
+| `mac.keyboard` (Keyboard-first shortcuts) | `ipad`, `mac`, `web`, `android`, `windows`, `linux` (ships) | `ios`, `watch` | iPhone uses a touch-first single navigation stack with no hardware-keyboard focus model; Watch has no keyboard. |
 | `mac.updates` (In-app updates / Sparkle) | `mac` (ships on Developer ID), `windows`, `linux` (planned) | `ios`, `ipad`, `web`, `android`, `watch` | Web updates on reload; iOS, iPadOS, watchOS, Android, and Mac App Store builds update through their OS stores. Only direct desktop downloads self-update in-app (`Septena/App/SeptenaUpdater.swift`). |
 
 ### Widgets & system search
 
 | Capability | Ships / Planned | `no` (`not_applicable`) | Why |
 |---|---|---|---|
-| `widgets.tasks`, `widgets.do` | `ios`, `ipad`, `mac`, `android` (ships/planned), `windows`, `linux` (planned) | `web`, `watch` | Browsers have no OS widget host. Watch renders Today via its complication (`SeptenaWatchComplication`), not list/Do home-screen widgets. |
-| `widgets.controls`, `widgets.quickAdd` | `ios`, `ipad`, `mac`, `android`, `windows`, `linux`, `watch` (planned) | `web` | Browsers lack OS control-center / home-screen widget surfaces. |
+| `widgets.tasks`, `widgets.do` | `ios`, `ipad`, `mac`, `android` (ships), `windows`, `linux` (planned) | `web`, `watch` | Browsers have no OS widget host. Watch renders Today via its complication (`SeptenaWatchComplication`), not list/Do home-screen widgets. |
+| `widgets.controls`, `widgets.quickAdd` | `ios`, `ipad`, `mac`, `android` (ships), `windows`, `linux`, `watch` (planned) | `web` | Browsers lack OS control-center / home-screen widget surfaces. |
 | `system.spotlight` (System search) | `ios`, `ipad`, `mac` (ships), `android`, `windows`, `linux` (planned) | `web`, `watch` | Web apps cannot index into a local OS launcher database (`SeptenaCore/SeptenaSpotlight.swift`); Watch relies on the paired iPhone's index. |
 | `sharing.app-links` (Invite links open the app) | `ios`, `ipad`, `mac`, `android` (ships), `windows`, `linux` (planned) | `web`, `watch` | On the web the invite link already opens the join page in the browser, so there is no app to hand it to. The watch has no Join. |
 

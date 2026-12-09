@@ -392,6 +392,12 @@
       "widgets.kinds.quickAdd.description"
     ]
   },
+  "Add a thought to the Inbox": {
+    "text": "Add a thought to the Inbox",
+    "paths": [
+      "surfaces.doing.screen.capture.placeholder"
+    ]
+  },
   "Add and Do": {
     "text": "Add and Do",
     "paths": [
@@ -2216,6 +2222,18 @@
     ],
     "paths": [
       "surfaces.logbookRhythm.recentWeeks.chartLabel"
+    ]
+  },
+  "Done. Here’s the next one on Today.": {
+    "text": "Done. Here’s the next one on Today.",
+    "paths": [
+      "surfaces.doing.screen.afterDone.title"
+    ]
+  },
+  "Done. Today is clear.": {
+    "text": "Done. Today is clear.",
+    "paths": [
+      "surfaces.doing.screen.afterDone.empty.title"
     ]
   },
   "Download failed": {
@@ -8367,6 +8385,18 @@
     ],
     "paths": [
       "surfaces.doing.needsYou.format"
+    ]
+  },
+  "{count} times on this": {
+    "forms": {
+      "one": "First time on this",
+      "other": "{count} times on this"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.doing.screen.count.format"
     ]
   },
   "{days} days without activity": {

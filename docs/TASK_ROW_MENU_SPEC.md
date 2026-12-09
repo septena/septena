@@ -40,6 +40,10 @@ Corollaries:
 3. Destructive actions sit last, alone, below a divider.
 4. An action that leaves the menu keeps its keyboard shortcut and its menu
    bar item.
+5. A key the browser keeps gets a web-only alternate in
+   `registry/actions.json` (`alternates[].excludePlatforms`). Tags… is ⇧⌘T
+   everywhere and also ⌥⌘T / Ctrl+Alt+T on the web, because the browser
+   keeps ⇧⌘T to reopen a tab (#654).
 
 ## The menu
 

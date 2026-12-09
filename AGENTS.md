@@ -334,6 +334,10 @@ commit on the branch first (or let the cron do it).
     (and regenerate `features.json` via `node scripts/gen-registries.mjs` and
     `FEATURES.md` via `node vendor/factory/features.mjs --write`) or include
     `Parity: none` in the PR body when no feature changes.
+  - **Screen parts:** a part of a screen is an entry in `registry/surfaces.json`
+    `<surface>.anatomy.parts` first. The surface-anatomy lint
+    (`scripts/lint-surface-anatomy.mjs`, run by `scripts/verify --only lint`)
+    fails every platform that does not tag it or list it as a gap with an issue.
   - **Deliberate differences:** `no` (`not_applicable`) cells and intentional
     OS adaptations are documented in `docs/PLATFORM_DIFFERENCES.md`.
   - `.github/workflows/parity.yml` gates every PR on `scripts/verify --only lint`
@@ -698,6 +702,11 @@ The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
   written in a comment where the branch lives. "It was built that way first"
   is not a reason. When you find one platform drifting, fix it on all of them
   in the same change, or file an issue for the platform you cannot reach.
+  A screen lists its parts in `registry/surfaces.json` (`<surface>.anatomy`,
+  `doing` first), and each platform tags each draw site
+  `surface-part: <surface>.<part>`. `scripts/lint-surface-anatomy.mjs` fails
+  a platform with no tag and no gap in `scripts/surface-anatomy.json`, a tag
+  for a part the registry does not list, and a gap whose tag is present.
 - **No email address anywhere (mz, 2026-11-26, ADR 0054).** Support is the
   in-app Contact Support form and https://septena.app/support, which both go
   to the Septena workspace in Starlings (`docs/SUPPORT_SPEC.md`). Never write

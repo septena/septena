@@ -215,6 +215,8 @@ import { accountPlan, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, me
 import { BootSplash } from "./BootSplash";
 import { SignInScreen, oidcReturnCard } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
+import { DoAfterDone, DoNotice, DoScreen, DoStopNote } from "./DoScreen";
+import { currentDo, readFullSession, writeFullSession } from "@/lib/doing";
 import { WaitingOnDialog } from "./WaitingOnDialog";
 import { ReviewRow } from "./ReviewRow";
 import { trackedLink } from "@/lib/tracked";
@@ -728,6 +730,8 @@ export function SeptenaApp() {
     attribute: DateBoardAttribute;
     taskIds: string[];
     anchor: DateBoardAnchor;
+    /** Later on a Do: a saved date ends this Do (docs/DO_SPEC.md §2.3). */
+    doSessionId?: string;
   } | null>(null);
 
   // Inline creation & container notes
@@ -2414,6 +2418,85 @@ export function SeptenaApp() {
     [prefs.language, destination, engine, noteInboxGesture, projectById, recordCompletion, reviewGroupForSettle, settle],
   );
 
+  // ---- Do: one task now (docs/DO_SPEC.md, ADR 0041, issue #522) ----
+  // The core decides which Do is open (lib/doing.ts). Which Do this tab shows
+  // in full is local state, never synced (§4).
+  const [fullDoSession, setFullDoSessionState] = useState<string | null>(() => readFullSession());
+  const setFullDoSession = useCallback((sessionId: string | null) => {
+    setFullDoSessionState(sessionId);
+    writeFullSession(sessionId);
+  }, []);
+  const [doPanel, setDoPanel] = useState<
+    { kind: "afterDone"; nextTaskId: string | null } | { kind: "stopNote"; sessionId: string } | null
+  >(null);
+  // Stale is a read rule (§2.2): read the rows again as the clock passes.
+  const [doClock, setDoClock] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setDoClock(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const doing = useMemo(
+    () => (appOpen ? currentDo(syncState.snapshot, new Date(doClock)) : null),
+    [appOpen, syncState.snapshot.doSessions, syncState.snapshot.tasks, doClock],
+  );
+  const doFullHere = Boolean(doing && !doing.isStale && doing.sessionId === fullDoSession);
+  // A Do that ended anywhere takes the screen with it.
+  useEffect(() => {
+    if (fullDoSession && doing?.sessionId !== fullDoSession && syncState.snapshot.doSessions.length > 0) {
+      const row = syncState.snapshot.doSessions.find((r) => r.id === fullDoSession);
+      if (!row || row.endedAt) setFullDoSession(null);
+    }
+  }, [doing, fullDoSession, setFullDoSession, syncState.snapshot.doSessions]);
+
+  /** task.do: start a Do of one open task and show it here. A Do that was open ends, with no dialog. */
+  const beginDo = useCallback(
+    async (task: TaskRow) => {
+      if (task.status !== "open" || task.kind === "heading") return;
+      setDoPanel(null);
+      if (doing && doing.taskId === task.id && !doing.isStale) {
+        setFullDoSession(doing.sessionId);
+        return;
+      }
+      const id = await engine.startDo(task.id);
+      if (id) setFullDoSession(id);
+    },
+    [doing, engine, setFullDoSession],
+  );
+
+  /** The next open task on Today, not started (issue #522 item 7). */
+  const nextTodayTaskId = useCallback(
+    (exceptId: string): string | null => {
+      const next = evaluatedTasks
+        .filter((i) => i.membership.isOnToday && i.task.status === "open" && !i.task.deletedAt && i.task.id !== exceptId)
+        .sort((a, b) => (a.task.todayPosition ?? a.task.position ?? Number.MAX_SAFE_INTEGER) - (b.task.todayPosition ?? b.task.position ?? Number.MAX_SAFE_INTEGER))[0];
+      return next?.task.id ?? null;
+    },
+    [evaluatedTasks],
+  );
+
+  /** Done is the existing complete action; the Do ends as `done` (§2.1 rule 5). */
+  const doDone = useCallback(
+    async (state: { sessionId: string; taskId: string }, fromScreen: boolean) => {
+      const task = syncState.snapshot.tasks.find((t) => t.id === state.taskId);
+      const nextTaskId = nextTodayTaskId(state.taskId);
+      await engine.endDo(state.sessionId, "done");
+      if (task && task.status === "open") await toggleDone(task);
+      setFullDoSession(null);
+      if (fromScreen) setDoPanel({ kind: "afterDone", nextTaskId });
+    },
+    [engine, nextTodayTaskId, setFullDoSession, syncState.snapshot.tasks, toggleDone],
+  );
+
+  /** Stop for now: ends this Do by its id and offers "Where did you stop?". */
+  const doStop = useCallback(
+    async (sessionId: string) => {
+      if (!(await engine.endDo(sessionId, "stopped"))) return;
+      setFullDoSession(null);
+      setDoPanel({ kind: "stopNote", sessionId });
+    },
+    [engine, setFullDoSession],
+  );
+
   const sendBackReview = useCallback(
     async (task: TaskRow, note: string) => {
       const before = await engine.sendBackAgentReview(task, note);
@@ -3234,7 +3317,9 @@ export function SeptenaApp() {
         supportOpen ||
         sweepTasks !== null ||
         movingTaskIds !== null ||
-        firstRunOpen;
+        firstRunOpen ||
+        doFullHere ||
+        doPanel !== null;
       if (anyModalOpen) return;
 
       if (primary && !e.altKey && key === "z" && !typing) {
@@ -3295,6 +3380,29 @@ export function SeptenaApp() {
             completedAt: localWallClockTimestamp(),
             dropReason: "user",
           });
+          return;
+        }
+        if (primary && !e.shiftKey && !e.altKey && key === "j") {
+          // task.do: ⌘J on a Mac, Ctrl+J elsewhere (the registry's primary modifier).
+          e.preventDefault();
+          if (activeSelectedTasks.length === 1 && single.status === "open") void beginDo(single);
+          return;
+        }
+        // task.tags (⇧⌘T) and its web alternate ⌥⌘T / Ctrl+Alt+T, because the
+        // browser keeps ⇧⌘T. task.reminder: ⌥⌘R / Ctrl+Alt+R. e.code, because
+        // Option changes e.key on a Mac. Both open the focused open task with
+        // that field open, as the row menu does (#654). The web has no Tags
+        // picker for a multi-selection, so several selected rows act on the
+        // focused one.
+        const tagsKey = primary && e.code === "KeyT" && (e.shiftKey !== e.altKey);
+        const reminderKey = primary && e.altKey && !e.shiftKey && e.code === "KeyR";
+        if (tagsKey || reminderKey) {
+          const focused = activeSelectedTasks.find((t) => t.id === selectedTaskId) ?? single;
+          if (focused.status === "open") {
+            e.preventDefault();
+            setInlineReveal({ taskId: focused.id, reveal: tagsKey ? "tags" : "reminder" });
+            openTask(focused);
+          }
           return;
         }
         if (primary && !e.shiftKey && !e.altKey && key === "t") {
@@ -3447,6 +3555,9 @@ export function SeptenaApp() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [prefs.language, 
     activeSelectedTasks,
+    beginDo,
+    doFullHere,
+    doPanel,
     betaTester,
     bootPhase,
     collapseInlineTask,
@@ -4399,6 +4510,9 @@ export function SeptenaApp() {
               }
             : {}),
           ...(isWaitingTask(task, taskShare) ? { "task.gotItBack": { onSelect: () => void gotItBack(menuTasks) } } : {}),
+          ...(single && task.status === "open" && task.kind !== "heading"
+            ? { "task.do": { onSelect: () => void beginDo(task) } }
+            : {}),
           "task.when": { onSelect: () => openDatePicker("when", menuTaskIds, menuAnchor) },
           "task.deadline": { onSelect: () => openDatePicker("deadline", menuTaskIds, menuAnchor) },
           ...(single
@@ -4529,6 +4643,10 @@ export function SeptenaApp() {
         showToast(registryText("Duplicated “{title}”", lang, { title: task.title }));
       },
       onShare: () => void handleShareTask(task),
+      onDo: task.status === "open" && task.kind !== "heading" ? () => {
+        setTaskPageId(null);
+        void beginDo(task);
+      } : undefined,
       onUpdateFields: (fields) => {
         if (INBOX_FILING_FIELDS.some((f) => f in fields)) noteInboxGesture([task.id]);
         void engine.updateTaskFields(task, fields);
@@ -4989,6 +5107,9 @@ export function SeptenaApp() {
 
       if (singleOnly) {
         items.push(
+          ...(single.status === "open"
+            ? [makeCmd("task.do", () => void beginDo(single), { keywords: ["start", "now"], contextual: true })]
+            : []),
           makeCmd("task.editDetails", () => openTask(single), {
             keywords: ["rename", "edit", "title"],
             contextual: true,
@@ -5176,6 +5297,7 @@ export function SeptenaApp() {
     return items;
   }, [
     activeSelectedTasks,
+    beginDo,
     betaTester,
     completeMany,
     destination,
@@ -6598,6 +6720,46 @@ export function SeptenaApp() {
           }}
         >
           <div className="mx-auto max-w-2xl pb-16">
+            {/* The Do notice (docs/DO_SPEC.md §5): one line at the top of every list. */}
+            {doing && !doFullHere && (
+              <Arrival live={arrivalsLive}>
+                <DoNotice
+                  doing={doing}
+                  lang={lang}
+                  onOpenMenu={(e) => {
+                    const state = doing;
+                    // Read the anchor now: React clears currentTarget once this handler returns.
+                    const laterAnchor = anchorOf(e.currentTarget);
+                    const item = (id: "do.done" | "do.stop" | "do.later" | "do.here" | "do.confirm", onSelect: () => void): ContextMenuEntry => ({
+                      kind: "item",
+                      label: registryText(ACTIONS_CATALOG.actions[id].title, lang),
+                      icon: ACTIONS_CATALOG.actions[id].icon,
+                      onSelect,
+                    });
+                    // surface-part: doing.noticeDone doing.noticeStop
+                    const done = item("do.done", () => void doDone(state, false));
+                    const stop = item("do.stop", () => void doStop(state.sessionId));
+                    setContextMenu({
+                      x: e.clientX,
+                      y: e.clientY,
+                      items: state.isStale
+                        ? [done, stop, item("do.confirm", () => void engine.confirmDo(state.sessionId))]
+                        : [
+                            done,
+                            stop,
+                            // surface-part: doing.noticeLater
+                            item("do.later", () =>
+                              setDatePicker({ attribute: "when", taskIds: [state.taskId], anchor: laterAnchor, doSessionId: state.sessionId }),
+                            ),
+                            { kind: "divider" },
+                            // surface-part: doing.noticeDoHere
+                            item("do.here", () => setFullDoSession(state.sessionId)),
+                          ],
+                    });
+                  }}
+                />
+              </Arrival>
+            )}
             {/* The Weekly Reflection on the Logbook; a tap opens the Logbook Rhythm (docs/USER_STATS_SPEC.md §6). */}
             {reflection && destination.kind === "smart" && destination.id === "logbook" && logbookTab === "completed" && (
               <LogbookRhythmCard reflection={reflection} statDays={statDays} today={todayYMD} language={lang} />
@@ -7626,7 +7788,14 @@ export function SeptenaApp() {
           startTime={pickerTask.startTime}
           durationMinutes={pickerTask.durationMinutes}
           repeatTitle={repeatTitle(pickerTask, lang)}
-          onPick={(day) => void setTaskDay(datePicker.attribute, datePicker.taskIds, day)}
+          onPick={(day) => {
+            void setTaskDay(datePicker.attribute, datePicker.taskIds, day);
+            // Later: only a saved date ends the Do (docs/DO_SPEC.md §2.3).
+            if (datePicker.doSessionId) {
+              void engine.endDo(datePicker.doSessionId, "later");
+              setFullDoSession(null);
+            }
+          }}
           onClear={() => void setTaskDay(datePicker.attribute, datePicker.taskIds, null)}
           // The time and the repeat belong to one task, so a selection of several has no such rows.
           {...(datePicker.attribute === "when" && datePicker.taskIds.length === 1
@@ -7646,6 +7815,42 @@ export function SeptenaApp() {
               }
             : {})}
           onClose={() => setDatePicker(null)}
+        />
+      )}
+
+      {doing && doFullHere && (
+        <DoScreen
+          doing={doing}
+          task={syncState.snapshot.tasks.find((t) => t.id === doing.taskId) ?? null}
+          lang={lang}
+          checklistItems={syncState.snapshot.checklistItems}
+          doSessions={syncState.snapshot.doSessions}
+          onDone={() => void doDone(doing, true)}
+          onStop={() => void doStop(doing.sessionId)}
+          onLater={(anchor) => setDatePicker({ attribute: "when", taskIds: [doing.taskId], anchor, doSessionId: doing.sessionId })}
+          onShowList={() => setFullDoSession(null)}
+          onSetLength={(minutes) => void engine.setDoLength(doing.sessionId, minutes)}
+          onAddStep={(title) => void engine.addChecklistItem(doing.taskId, title)}
+          onCheckStep={(item) => void engine.toggleChecklistItem(item)}
+          onCapture={(text) => void engine.createTask({ title: text })}
+        />
+      )}
+      {!doFullHere && doPanel?.kind === "afterDone" && (
+        <DoAfterDone
+          next={doPanel.nextTaskId ? syncState.snapshot.tasks.find((t) => t.id === doPanel.nextTaskId && t.status === "open") ?? null : null}
+          lang={lang}
+          onDoNext={(task) => void beginDo(task)}
+          onShowList={() => setDoPanel(null)}
+        />
+      )}
+      {!doFullHere && doPanel?.kind === "stopNote" && (
+        <DoStopNote
+          lang={lang}
+          onAnswer={(note) => {
+            const sessionId = doPanel.sessionId;
+            setDoPanel(null);
+            if (note && note.trim()) void engine.setDoNote(sessionId, note);
+          }}
         />
       )}
 

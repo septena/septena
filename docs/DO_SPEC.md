@@ -1,7 +1,14 @@
 ---
-verified: 2026-11-25
+verified: 2026-12-09
 owns:
   - registry/entities.json
+  - web/src/lib/doing.ts
+  - web/src/components/DoScreen.tsx
+  - Septena/Shell/Tasks/DoScreen.swift
+  - Septena/Shell/Tasks/DoFlow.swift
+  - Septena/App/SeptenaKitDoScreen.swift
+  - desktop/src/main/kotlin/app/septena/desktop/DesktopDoScreen.kt
+  - desktop/src/main/kotlin/app/septena/desktop/DesktopDoBar.kt
   - core/crates/septena-core
   - registry/conformance/do-session.json
   - registry/rules.json
@@ -10,7 +17,7 @@ owns:
 
 # Do: one task now
 
-Status: building (2026-11-25; D0 to D2 and the float of §4.2 are on `main`. Open: D3 to D8, see §10).
+Status: building (2026-12-09; D0 to D2, D8, the float of §4.2 and the new Do screen on web and Apple are on `main`. Open: D3 to D7 and the new screen on Android, see §10).
 **Decision:** [ADR 0041](adr/0041-do-is-one-task-now-on-every-screen.md).
 **Builds on:** [ADR 0006](adr/0006-tasks-fade-by-default.md) (no guilt, stuck
 question), [ADR 0008](adr/0008-agent-loop-rules-live-in-the-store.md) (rules in
@@ -115,7 +122,8 @@ later. Stale is a read rule. Nothing runs when the limit passes.
   *(default)*.
 - **Stop for now** changes nothing on the task and counts no defer.
 - **Later** opens the one When picker. Only a saved date ends the Do. The normal
-  defer rule applies.
+  defer rule applies. Clear (Anytime) is offered too: it empties When and keeps
+  the Do. A task already on Today gets no Today choice.
 - Start and Stop for now are not on the undo stack. Done and Later use the
   existing actions, which are.
 
@@ -141,7 +149,11 @@ broken, missed, streak, focus.
 
 On the device where the user starts it, and on a device where they choose
 **Do here**. The choice is local state. It ends with the Do, and it is not
-synced.
+synced. Web and Windows and Linux keep it across a restart (web `localStorage`,
+desktop Java preferences): the screen opens again when that Do is still open and
+not stale.
+
+The first design, kept for Android until it takes the new one:
 
 | Part | Content |
 |---|---|
@@ -151,6 +163,34 @@ synced.
 | First step | Only if the task has no notes, no checklist and no earlier note: "What is the first step?" It starts Discuss on this task. It never blocks the start |
 | Time | Counts up, or down to the planned end. Tap to set: no length, 10, 25, 50 and the task's own duration if it has one |
 | Exits | Done, Stop for now, Later |
+
+**The new design (mz, 2026-12-08, #604).** It ships on every platform: web
+(D8), iPhone, iPad, Mac, Android (2026-12-09) and Windows and Linux
+(`desktop/DesktopDoScreen.kt`, the same reads as web `lib/doing.ts` in
+`DesktopDoScreenRules`). mz decided on 2026-12-08 that it ships everywhere
+without a web approval step. The screen shows no task page blocks (notes,
+attachments, references): the task page has them. The parts,
+top to bottom:
+
+| Part | Content |
+|---|---|
+| Last time, or the count | "Where you stopped" when a row has a note. Without a note, from the second Do of the task: "3 times on this" (`doing.screen.count`). The core has no count, so the client counts the task's rows |
+| Title | Large |
+| First step | The first open checklist step, large; a click checks it. With no checklist: one line to type a first step (`doing.screen.firstStep`), which adds a checklist step |
+| Time | In the center with a thin ring in the accent color, never red. The ring empties over a planned length, or fills once an hour |
+| Lengths | 10, 25, 50 and the task's own duration as chips until one is picked. A click on the time shows them again, with No length |
+| Capture | One field above the exits (`doing.screen.capture`). What it takes is a new task in the Inbox |
+| Exits | Done full width; Stop for Now and Later smaller below |
+| After Done | One line (`doing.screen.afterDone`), then the next open task on Today with a Do button. Nothing starts by itself. Only Done on the screen shows it (on the Mac, ⌘K over the screen too), not Done from a notice |
+
+The parts of the screen, its panels and the notice are listed by id in
+`surfaces.json` `doing.anatomy`. Each platform tags the draw site of each part
+`surface-part: doing.<part>`, and `scripts/lint-surface-anatomy.mjs` fails a
+platform that lacks one without a gap in `scripts/surface-anatomy.json` (#1503).
+
+On Apple the parts read and write through `DoFlow` (`Septena/Shell/Tasks/DoFlow.swift`),
+so the SwiftUI screen (iPhone, iPad) and the AppKit screen (Mac) share them.
+After Done is a sheet on iPhone and iPad and a floating panel on the Mac.
 
 - **Show the list** (Esc on the Mac, Back on Android) leaves the screen, not the
   Do. The device then shows the notice.
@@ -196,7 +236,8 @@ Every signed-in device that does not show the Do screen.
 | iPhone, iPad, Android | One line at the top of every list: "Doing *title*" and the time |
 | Mac | The same line at the top of every list, and a menu bar item while a Do is open. The menu bar item also shows on the Mac with the Do screen |
 | Watch | One row at the top of Today and the complication. No takeover |
-| Web, Windows | Built with the client's own first version of Do |
+| Web | One line at the top of every list: "Doing *title*" and the time (D8). A stale Do asks "Still on *title*?" in the same line |
+| Windows, Linux | One line at the top of every list: "Doing *title*", the time, Done, Stop for Now and Later. A click on the title is Do Here. A stale Do asks "Still on *title*?" in the same line, without Later (as the web menu) |
 | Locked iPhone (D5) | Live Activity |
 
 A tap offers Done, Stop for now, Later and Do here. The notice uses the notice
@@ -287,7 +328,7 @@ no slot. No new limit.
 | D5 | Locked iPhone: Live Activity with push updates; Siri and Shortcuts (Do, Stop for now, What am I doing) | D2, the APNs key (#38) | #519 |
 | D6 | Review: "Worked on, not finished" | D2, the done-first week (#56) | #520 |
 | D7 | An agent proposes a Do | D2 | #521 |
-| D8 | Web client | D1, the web client (#21) | #522 |
+| D8 | Web client: sync, start (menu, task page, ⌘J or Ctrl+J), the new Do screen, notice. Done 2026-12-08 | D1, the web client (#21) | #522 |
 
 D2 to D4 can run in parallel after D1. Windows (#136) takes Do from the Android
 code.
