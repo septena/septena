@@ -118,6 +118,23 @@ describe("the welcome", () => {
     assert.equal(h.mails[0].headers, undefined, "no unsubscribe header on the welcome");
   });
 
+  it("says what the account has: the trial line only with a trial (#1585)", async () => {
+    const h = await harness();
+    const trial = await h.account("trial@x.io", Date.now());
+    await sendWelcomeMail(h.env, trial, "trial@x.io");
+    assert.match(h.mails[0].text, /Pro for the next 14 days/);
+    // A re-made account whose trial was used: no trial row, so Free.
+    const { userId: remade } = await h.accounts.resolveOrCreateIdentity("email", "remade@x.io");
+    await sendWelcomeMail(h.env, remade, "remade@x.io");
+    assert.doesNotMatch(h.mails[1].text, /Pro|trial/);
+    assert.match(h.mails[1].text, /on Free/);
+    // An expired trial is Free too.
+    const expired = await h.account("old@x.io", Date.now() - 30 * DAY);
+    await sendWelcomeMail(h.env, expired, "old@x.io");
+    assert.doesNotMatch(h.mails[2].text, /Pro for the next/);
+    assert.match(h.mails[2].text, /on Free/);
+  });
+
   it("goes to no beta-code member", async () => {
     const h = await harness();
     const id = await h.account("tester@x.io", Date.now());

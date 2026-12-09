@@ -55,8 +55,21 @@ function fill(text: string, vars: Record<string, string>): string {
   return text.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
 }
 
+/// The account's plan when a mail is sent: a block with `plan` shows only
+/// to that plan (registry/mails.json, #1585).
+export type MailPlan = "trial" | "free" | "paid";
+
+/// The plan the account's rows give now: an active trial, another active
+/// row (a purchase or a grant), or neither.
+export function mailPlanOf(rows: readonly EntitlementRow[], now: number): MailPlan {
+  const active = rows.filter((r) => isRowActive(r, now));
+  if (active.some((r) => r.source !== "trial")) return "paid";
+  return active.length > 0 ? "trial" : "free";
+}
+
 /// One mail, ready to send. `unsubscribeUrl` is needed for the trial mails.
-export function lifecycleMail(kind: LifecycleKind, opts: { trialEndsAt?: number; unsubscribeUrl?: string } = {}): Mail {
+/// `plan` picks the plan blocks; without it the mail is written for a trial.
+export function lifecycleMail(kind: LifecycleKind, opts: { trialEndsAt?: number; unsubscribeUrl?: string; plan?: MailPlan } = {}): Mail {
   const spec = LIFECYCLE_MAILS.mails[kind];
   const free = PLAN_LIMITS.account;
   const vars: Record<string, string> = {
@@ -67,7 +80,9 @@ export function lifecycleMail(kind: LifecycleKind, opts: { trialEndsAt?: number;
     checkoutNotice: PLAN_UI.checkout.notice,
   };
   const blocks: Block[] = [];
+  const plan = opts.plan ?? "trial";
   for (const b of spec.blocks as readonly Record<string, unknown>[]) {
+    if ("plan" in b && b.plan !== plan) continue;
     if ("p" in b) {
       // The checkout notice shows only while checkout is closed.
       if ((b.p as string).includes("{checkoutNotice}") && PLAN_UI.checkout.open) continue;
@@ -155,8 +170,12 @@ export async function sendWelcomeMail(env: Env, userId: string, email: string, n
   if (!lifecycleMailsOn(env)) return false;
   try {
     if (await isBetaMember(env, userId)) return false;
-    if (!(await storeFor(env, userId).takeLifecycleMail("welcome", now))) return false;
-    const sent = await send(env, email, lifecycleMail("welcome"));
+    const store = storeFor(env, userId);
+    if (!(await store.takeLifecycleMail("welcome", now))) return false;
+    // The welcome says what the account has: a re-made account whose trial
+    // was used is on Free and gets no trial line (#1585).
+    const { entitlements } = await store.lifecycleState();
+    const sent = await send(env, email, lifecycleMail("welcome", { plan: mailPlanOf(entitlements, now) }));
     if (sent) await count(env, userId, "welcome", now);
     logEvent("lifecycle_mail", { kind: "welcome", sent });
     return sent;
