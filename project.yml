@@ -597,6 +597,14 @@ targets:
       - path: SeptenaCore/OverdueRed.swift
       - path: SeptenaCore/Generated/RegistryConstants.swift
       - path: Septena/Localizable.xcstrings
+      # The complication's session (WV7, docs/WIDGETS_V2_SPEC.md §4.1): the
+      # app mints it and stores it in the app-group Keychain item. The widget
+      # wire for the controls' deep links (`TasksWidgetDeepLink`).
+      - path: SeptenaCore/SeptenaAppGroup.swift
+      - path: SeptenaCore/KeychainStore.swift
+      - path: SeptenaCore/WidgetSession.swift
+      - path: SeptenaCore/WidgetBackendClient.swift
+      - path: SeptenaCore/TasksWidgetWire.swift
     dependencies:
       - target: SeptenaWatchComplication
         embed: true
@@ -618,6 +626,12 @@ targets:
           - nl
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.septena.tasks
+        # The watch controls open the app on these links (WV7).
+        CFBundleURLTypes:
+          - CFBundleURLName: com.septena.tasks.watchkitapp
+            CFBundleURLSchemes:
+              - septena
+              - septask
     postBuildScripts:
       # Version and build number from VERSION and the git commit count, on every build (scripts/stamp-built-plist.sh).
       - name: Stamp version and build number
@@ -652,6 +666,7 @@ targets:
       - path: Septena/Localizable.xcstrings
       - path: SeptenaWatch/TasksTodayComplicationData.swift
       - path: SeptenaWidgets/TodayProgressRing.swift
+      - path: SeptenaCore/TasksWidgetWire.swift
       - path: SeptenaCore/SeptenaAppGroup.swift
       - path: SeptenaCore/WidgetSession.swift
       - path: SeptenaCore/WidgetBackendClient.swift

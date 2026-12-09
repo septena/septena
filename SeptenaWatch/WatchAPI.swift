@@ -67,10 +67,39 @@ actor WatchAPI {
     if let replaced, replaced != handoff.refreshToken { Task { await revoke(replaced) } }
   }
 
-  /// Drops the session. Best effort revokes it on the server first.
+  /// Drops the session and the complication's. Best effort revokes both on
+  /// the server first.
   func signOut() async {
+    if case .found(let token) = WidgetSession.keychainTokens.readRefreshToken() {
+      await WidgetBackendClient.signOutSession(refreshToken: token)
+    }
     if let token = WatchKeychain.load() { await revoke(token) }
     clear()
+  }
+
+  // MARK: - Complication session
+
+  private var mintingWidgetSession = false
+
+  /// Mints the complication's own session (docs/WIDGETS_V2_SPEC.md §4.1,
+  /// §5.2) with this one, and stores it in the app-group Keychain item
+  /// (`WidgetSession`). The complication renews it and registers its push
+  /// token with it. `kind: "widgets"` lists it under the watch in Devices &
+  /// Access. Returns true when it minted one. A no-op while one is stored.
+  @discardableResult
+  func mintWidgetSessionIfNeeded() async -> Bool {
+    guard WatchKeychain.load() != nil, !mintingWidgetSession,
+          case .missing = WidgetSession.keychainTokens.readRefreshToken(),
+          let body = try? JSONEncoder().encode(["kind": "widgets"]) else { return false }
+    mintingWidgetSession = true
+    defer { mintingWidgetSession = false }
+    // A failure waits for the next Today fetch.
+    guard let answer = try? await authed(path: "/v1/auth/device", method: "POST", body: body),
+          answer.1 == 200,
+          let minted = try? JSONDecoder().decode(Session.self, from: answer.0) else { return false }
+    guard WidgetSession.keychainTokens.storeRefreshToken(minted.refreshToken) else { return false }
+    SeptenaAppGroup.defaults.removeObject(forKey: TasksTodayComplicationData.widgetPushRegisteredKey)
+    return true
   }
 
   private func revoke(_ token: String) async {
@@ -80,6 +109,9 @@ actor WatchAPI {
 
   private func clear() {
     WatchKeychain.delete()
+    // The server ends the complication's session with this one (#1119).
+    WidgetSession.keychainTokens.deleteAll()
+    SeptenaAppGroup.defaults.removeObject(forKey: TasksTodayComplicationData.widgetPushRegisteredKey)
     UserDefaults.standard.removeObject(forKey: "septena.watch.userId")
     accessToken = nil
     accessExpiry = .distantPast

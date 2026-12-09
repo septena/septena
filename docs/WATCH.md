@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-09
+verified: 2026-12-10
 owns:
   - backend/src/api/tasksRest.ts
   - Septena/App/WatchBridge.swift
@@ -88,6 +88,36 @@ api.septena.app  ◀────────────────────
   keeps the day's last server value. The Septena symbol complication opens
   the app. The count-and-titles "Today" complication was removed
   (2026-12-01).
+- **Complication colors.** The watch app stores the `accent.id` of the
+  server's Today answer in the complication data. The complications resolve
+  it from `RegistryTokens.fruitAccents` (dark face) and draw the ring, the
+  north glyph and the symbol's pointer in the Today glyph's color by the
+  `multicolorGlyphs` rule: gold under Colorful, the fruit under any other.
+  Under the `accented` rendering mode the face tints them.
+- **Complications update on their own** (docs/WIDGETS_V2_SPEC.md §5, WV7).
+  After a Today fetch, the watch app mints a separate session for its
+  complication (`POST /v1/auth/device`, `{"kind":"widgets"}`, with its own
+  session) and stores it in the app-group Keychain item `WidgetSession`
+  reads. It lists under the watch in Devices & Access and ends with it. The
+  complication registers its WidgetKit push token (`watchos-widgets`,
+  `kind: widget`) with that session, and on every reload it fetches
+  `GET /v1/tasks/widget?lists=smart:today` itself, unless the watch app
+  wrote the data in the last minute (that data counts changes still in its
+  queue). Reloads come from a widget push (about 30 s after any change),
+  every `push.fallbackRefreshMinutes`, and at midnight. The extension's push
+  cannot tell a push reload from another one, so every reload fetches.
+- **Smart Stack.** A `RelevanceConfiguration` widget (rectangular) shows
+  Today Progress in the `evening` window and the next timed task from
+  `timedTaskSoon`'s lead before its start to the lead after it
+  (`registry/widgets.json` `relevance`). The watch app and the
+  complication's fetch both write the next timed task into the data.
+- **Controls** (watchOS 26): Quick Add and Today, titles and icons from
+  `RegistryWidgets.controls`. They open the Quick Add and Today deep
+  links (`TasksWidgetDeepLink`); the watch app registers the app's URL
+  schemes and `TodayView` routes them. Quick Add shows a
+  sheet with the + (the system text input opens only on a tap), then the
+  usual Inbox / Today / Tomorrow choice. No Do control: the watch has no Do
+  yet.
 
 Not on the watch, on purpose: areas / projects drill-down, editing titles,
 reordering, notes editing, checklists.
