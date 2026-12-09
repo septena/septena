@@ -2121,9 +2121,7 @@ final class SeptenaKitTaskListController: NSViewController {
     }
   }
 
-  /// Play the amber promote cue on every row that was just pinned to Today —
-  /// the gold ring at the checkbox plus the row wash, the two halves SwiftUI
-  /// plays together (`playTodayPromotePulse` + `playPromoteWash`). Rows that
+  /// Play the promote wash on every row that was just pinned to Today. Rows that
   /// scrolled out of view simply have no cell; the set is cleared either way,
   /// so a cue can never fire late against an unrelated row.
   private func playPendingPromoteFlashes() {
@@ -2133,8 +2131,6 @@ final class SeptenaKitTaskListController: NSViewController {
       guard let id = row.task?.id, pendingPromoteFlash.contains(id) else { continue }
       (tableView.rowView(atRow: index, makeIfNecessary: false) as? KitCardRowView)?
         .playPromoteWash()
-      (tableView.view(atColumn: 0, row: index, makeIfNecessary: false)
-        as? SeptenaKitTaskCell)?.playTodayPromotePulse()
     }
   }
 
@@ -7619,7 +7615,6 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   private let waitingChip = KitChipView()
   private let suggestionChip = KitSuggestionChipView()
   /// The item the task was created from (its `from` reference).
-  private let fromGlyph = NSImageView()
   private let scheduleGlyph = NSImageView()
   private let detail = NSTextField(labelWithString: "")
   /// `taskRow.time`: the start time, its own item after the date.
@@ -7703,15 +7698,6 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     // to intrinsic (~1 glyph) width and the field editor inherits that frame.
     title.setContentHuggingPriority(.defaultLow, for: .horizontal)
     title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-
-
-    fromGlyph.translatesAutoresizingMaskIntoConstraints = false
-    fromGlyph.contentTintColor = SeptenaKitTheme.inkSecondary
-    fromGlyph.setContentHuggingPriority(.required, for: .horizontal)
-    fromGlyph.setContentCompressionResistancePriority(.required, for: .horizontal)
-    // The row's accessibility label speaks it, as for the agent glyph.
-    fromGlyph.kitA11yIgnore()
-    fromGlyph.isHidden = true
 
     detail.lineBreakMode = .byClipping
     detail.isEditable = false
@@ -7850,7 +7836,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
         registryViews.append(view)
       }
     }
-    let cluster = LeaveInertStackView(views: [trailingShove, suggestionChip] + registryViews + [fromGlyph])
+    let cluster = LeaveInertStackView(views: [trailingShove, suggestionChip] + registryViews)
     trailingCluster = cluster
     cluster.orientation = .horizontal
     cluster.alignment = .centerY
@@ -8078,10 +8064,6 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     if !contextHit.isHidden { addCursorRect(contextHit.frame, cursor: .pointingHand) }
   }
 
-  /// Forwarded to the checkbox — the promote cue's ring half. Kept on the cell
-  /// so the controller talks to one row object, not to its internals.
-  func playTodayPromotePulse() { checkbox.playTodayPromotePulse() }
-
   /// Forwarded to the checkbox: an agent replied, the corner dot pops.
   func popCornerDot() { checkbox.popCornerDot() }
 
@@ -8214,7 +8196,6 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       checkbox.kitA11yIgnore()
       assigneeChip.isHidden = true
       waitingChip.isHidden = true
-      fromGlyph.isHidden = true
       tagStack.isHidden = true
       attachmentGlyph.isHidden = true
       attachmentLabel.isHidden = true
@@ -8273,7 +8254,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     }
     // The whole row fades, checkbox included: same curve as `CheckableRow`.
     let fade = CGFloat(TaskFade.rowOpacity(checkbox.tenureFill))
-    for view in [checkbox, title, subtitle, fromGlyph, waitingChip, assigneeChip, suggestionChip,
+    for view in [checkbox, title, subtitle, waitingChip, assigneeChip, suggestionChip,
                  tagStack, attachmentGlyph, attachmentLabel, checklistGlyph, checklistLabel,
                  reminderGlyph, reminderLabel, scheduleGlyph, detail, timeGlyph, timeLabel,
                  repeatGlyph, starGlyph] as [NSView] {
@@ -8292,18 +8273,12 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       // The faded mark lowers the title to the secondary ink (`titleTone`).
       titleAttributes[.foregroundColor] = SeptenaKitTheme.inkSecondary
     }
-    let hasNotes = !(task.notes ?? "").isEmpty
+    let hasNotes = !(task.notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     let composed = NSMutableAttributedString(string: task.title, attributes: titleAttributes)
     // The title-end glyphs sit right after the title text. They never take
     // the strikethrough of a completed title.
     composed.append(Self.titleEndGlyphs(TaskRowMarks.titleEndSymbols(task, hasNotes: hasNotes)))
     title.attributedStringValue = composed
-
-    fromGlyph.isHidden = fromKind == nil
-    fromGlyph.image = fromKind.flatMap {
-      NSImage(systemSymbolName: $0.sfSymbol, accessibilityDescription: nil)?
-        .withSymbolConfiguration(.init(pointSize: 10, weight: .regular))
-    }
 
     let waitingLabel = (!done && task.deletedAt == nil) ? task.waitingLabel() : nil
     if let waiting = waitingLabel {
@@ -8356,14 +8331,14 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       v.removeFromSuperview()
     }
     if !tags.isEmpty {
-      let shown = Array(tags.prefix(3))
+      let shown = Array(tags.prefix(2))
       let overflow = max(0, tags.count - shown.count)
       for tag in shown {
         tagStack.addArrangedSubview(KitTagChipView(name: tag.name, colorToken: tag.color))
       }
       if overflow > 0 {
         let more = NSTextField(labelWithString: "+\(overflow)")
-        more.font = .systemFont(ofSize: SeptenaTypeScale.size(.caption1))
+        more.font = SeptenaKitTheme.taskRowFont(.mono)
         more.textColor = SeptenaKitTheme.inkSecondary
         tagStack.addArrangedSubview(more)
       }
@@ -8399,6 +8374,8 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     // a weekly task is in on its own day — hit the branch that hides the date
     // and lost its repeat marker entirely.
     repeatGlyph.isHidden = task.recurrence == nil
+    // A paused repeat is dimmed (`taskRow.repeat`).
+    repeatGlyph.alphaValue = task.recurrencePaused ? 0.4 : 1
     starGlyph.isHidden = !task.starred
 
     // `taskRow.time`: its own item, on any open task with a start time.

@@ -266,12 +266,6 @@ final class KitCheckboxView: NSButton {
     cueOverlay.popCornerDot()
   }
 
-  /// The quiet amber ring for a task pinned to Today — SwiftUI's
-  /// `playTodayPromotePulse()`, same colour and same tighter reach.
-  func playTodayPromotePulse() {
-    playPulse(color: SeptenaKitTheme.todayAccent, reach: 1.6)
-  }
-
   /// VoiceOver: real checkbox role + shared `TaskA11y` vocabulary. Press
   /// activates `onToggle` (same as a mouse click on the box).
   private func refreshAccessibility() {
@@ -379,8 +373,8 @@ private final class KitCheckboxCueOverlay: NSView {
   /// pop layer read it.
   private var dotCenter: NSPoint {
     let boxSize = KitCheckboxView.boxSize
-    return NSPoint(x: (bounds.width - boxSize) / 2 + boxSize + 1,
-                   y: (bounds.height - boxSize) / 2 - 1)
+    return NSPoint(x: (bounds.width - boxSize) / 2 + boxSize,
+                   y: (bounds.height - boxSize) / 2)
   }
 
   /// Pop the corner dot: scale `dotFromScale` through `dotPeakScale` to rest
@@ -392,13 +386,13 @@ private final class KitCheckboxCueOverlay: NSView {
     guard let host = layer else { return }
     let center = dotCenter
     let pop = CALayer()
-    pop.frame = CGRect(x: center.x - 3.4, y: center.y - 3.4, width: 6.8, height: 6.8)
+    pop.frame = CGRect(x: center.x - 5, y: center.y - 5, width: 10, height: 10)
     let halo = CALayer()
     halo.frame = pop.bounds
-    halo.cornerRadius = 3.4
+    halo.cornerRadius = 5
     let dot = CALayer()
-    dot.frame = pop.bounds.insetBy(dx: 1.3, dy: 1.3)
-    dot.cornerRadius = 2.1
+    dot.frame = pop.bounds.insetBy(dx: 1.5, dy: 1.5)
+    dot.cornerRadius = 3.5
     effectiveAppearance.performAsCurrentDrawingAppearance {
       halo.backgroundColor = SeptenaKitTheme.cardSurface.cgColor
       dot.backgroundColor = SeptenaKitTheme.checkboxFill.cgColor
@@ -476,10 +470,10 @@ private final class KitCheckboxCueOverlay: NSView {
     // reads cleanly on any row background (matches iOS TaskCheckbox and Web).
     if cornerDot && dotPopLayer == nil {
       let center = dotCenter
-      let halo = NSRect(x: center.x - 3.4, y: center.y - 3.4, width: 6.8, height: 6.8)
+      let halo = NSRect(x: center.x - 5, y: center.y - 5, width: 10, height: 10)
       SeptenaKitTheme.cardSurface.setFill()
       NSBezierPath(ovalIn: halo).fill()
-      let dot = NSRect(x: center.x - 2.1, y: center.y - 2.1, width: 4.2, height: 4.2)
+      let dot = NSRect(x: center.x - 3.5, y: center.y - 3.5, width: 7, height: 7)
       SeptenaKitTheme.checkboxFill.setFill()
       NSBezierPath(ovalIn: dot).fill()
     }

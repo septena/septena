@@ -59,9 +59,6 @@ struct TaskCheckbox: View {
   /// not carried. The box draws nothing for it: the row fades instead
   /// (`TaskFade`). Kept here for the VoiceOver hint only.
   var tenureFill: Double? = nil
-  /// Rising-edge counter from `PromoteFlashStore` — plays a brief amber ring
-  /// when the row is pinned to Today.
-  var promotePulseTrigger: Int = 0
   /// Rising-edge counter from `PromoteFlashStore.dotPopTrigger`: the corner
   /// dot pops in when an agent replies (`motion.remoteMoment`).
   var dotPopTrigger: Int = 0
@@ -322,10 +319,6 @@ struct TaskCheckbox: View {
       // Dashed again (an undo): the box is a proposal, not a closing one.
       if isDashed { closeProgress = 1 }
     }
-    .onChange(of: promotePulseTrigger) { old, new in
-      guard new > old, !reduceMotion, animationsEnabled else { return }
-      playTodayPromotePulse()
-    }
   }
 
   /// One ring pulse from the box outward. `reach` tunes how far it travels.
@@ -355,11 +348,6 @@ struct TaskCheckbox: View {
                              duration: ProposalAcceptMotion.duration * (1 - elapsed))) {
       closeProgress = 1
     }
-  }
-
-  /// A quiet amber ring when a task is pinned to Today.
-  private func playTodayPromotePulse() {
-    pulse(color: Theme.todayAccent, reach: 1.6)
   }
 
   /// Snap the ring back to rest, unanimated. Called on uncheck so an undo
