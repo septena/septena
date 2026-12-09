@@ -1543,9 +1543,10 @@ export function SeptenaApp() {
       return;
     }
     autoOnboardCheckedRef.current = true;
+    // Only a finished first run makes an account established. Tasks do not: an account made through agent
+    // sign-in holds its agent's tasks before its first app open, and it is still new (#1584).
     const onboarded = Boolean(syncState.snapshot.settings.onboardedAt);
-    const hasTasks = syncState.snapshot.tasks.some((t) => !t.deletedAt && t.kind !== "heading");
-    const established = onboarded || hasTasks;
+    const established = onboarded;
     const signedInHere = signedInHereRef.current;
     if (established && !signedInHere) {
       writeWelcomeSeen();
@@ -1577,8 +1578,7 @@ export function SeptenaApp() {
   // The end of the welcome (the last button, Skip on the last screen, or Escape) stamps the device flag. After
   // sign-in it also stamps the first run as done. Every new account gets the starter project once (#812, ADR
   // 0079), beta members too: their checklist is on the Beta page, never in the list. Read before the stamp:
-  // `onboardedAt` counts as prior use. An older beta account the server already gave the checklist project
-  // holds a project, so it gets no second one.
+  // `onboardedAt` counts as prior use; the agent's tasks and projects do not (#1584).
   useEffect(() => {
     finishFirstRunRef.current = async () => {
       writeWelcomeSeen();
@@ -1587,10 +1587,12 @@ export function SeptenaApp() {
         setDestination({ kind: "smart", id: "today" });
         return;
       }
+      // Tasks and projects an agent made before the first app open do not count (#1584). A starter project
+      // that local mode seeded and the sign-in moved in does: it is never seeded twice.
+      const starterTitle = registryText(FIRST_RUN.starterProject.title, lang);
       const seedsStarter =
         !syncState.snapshot.settings.onboardedAt &&
-        !syncState.snapshot.tasks.some((t) => !t.deletedAt) &&
-        !syncState.snapshot.projects.some((p) => !p.deletedAt);
+        !syncState.snapshot.projects.some((p) => !p.deletedAt && p.title === starterTitle);
       if (seedsStarter) {
         // An account that already has an agent gets no "Connect your agent" task. No answer: it does.
         const agentConnected = await readAgentConnected();

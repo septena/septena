@@ -13,8 +13,9 @@ import app.septena.core.stringValue
  * Apple (`StarterProject`): a real, deletable project with real tasks, one of them carrying a seeded Discuss
  * question with tap-to-answer options, so the first conversation needs no account and no agent.
  *
- * The first run seeds it only when a new user finishes it and [FirstRunState.accountIsEstablished] is false
- * (which includes the synced `onboardedAt` stamp the same finish writes). So it is seeded once per account:
+ * The first run seeds it only when a new user finishes it and [FirstRunState.accountIsOnboarded] is false
+ * (the synced `onboardedAt` stamp the same finish writes; an agent's tasks do not count, #1584). So it is
+ * seeded once per account:
  * never on relaunch, never on a device that signs in to an existing account, never again after a delete.
  */
 internal object StarterProject {

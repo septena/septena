@@ -911,7 +911,7 @@ struct SeptenaFirstRunView: View {
   /// agent, each bounded so the step never waits forever. Then the welcome
   /// of the account's case: `newAccount` for an account that was not set up
   /// before, `newDevice` ("Welcome back") for one that finished its first run
-  /// on another device or already holds tasks.
+  /// on another device.
   private func continueSignedIn() async {
     guard !checkingAccount else { return }
     checkingAccount = true
@@ -920,8 +920,11 @@ struct SeptenaFirstRunView: View {
     await Self.bounded(seconds: 8) { await BetaCenter.shared.refresh() }
     let hasAgent = await agentConnected()
     checkingAccount = false
+    // Only a finished first run (`onboardedAt`) makes the account
+    // established. Content does not: an account made through agent sign-in
+    // holds its agent's tasks before its first app open, and it is new (#1584).
     let onboarded = settings.serverSettings?.onboardedAt != nil
-    let established = onboarded || SettingsMirror.accountHasExistingContent(context: modelContext)
+    let established = onboarded
     returning = established
     startWelcome(SeptenaWelcome.screens(established ? .newDevice : .newAccount, facts: SeptenaWelcomeFacts(
       signedIn: true,
@@ -1012,10 +1015,10 @@ struct SeptenaFirstRunView: View {
   private func finish() {
     // Every new account gets the starter project once (#812), beta members
     // too (ADR 0079): their checklist sits on the Today card, never in the
-    // list. Read before the stamp below: `onboardedAt` counts as prior use.
+    // list. Read before the stamp below: `onboardedAt` counts as prior use;
+    // the tasks and projects an agent made before the first open do not (#1584).
     let seedsStarter = !returning
       && settings.serverSettings?.onboardedAt == nil
-      && !SettingsMirror.accountHasExistingContent(context: modelContext)
     settings.markOnboardingComplete(now: dayClock.now, context: modelContext,
                                     engine: SeptenaServices.shared.ckEngine)
     // The device flag: this device has seen the welcome (ADR 0087).

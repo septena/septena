@@ -551,9 +551,9 @@ enum FirstSaveCue {
 /// options, so the first conversation needs no account and no agent.
 ///
 /// It is seeded once per account. The first run calls `seed()` only when a
-/// new user finishes it (not "Welcome back") and the account shows no prior
-/// use, which includes the synced `onboardedAt` stamp that the same finish
-/// writes. So a relaunch, another device that signs in, or a deleted starter
+/// new user finishes it (not "Welcome back") and the account has no synced
+/// `onboardedAt` stamp, which the same finish writes. An agent's tasks do not
+/// count as prior use (#1584). So a relaunch, another device that signs in, or a deleted starter
 /// project never seeds it again. Android (`StarterProject.kt`) and the web
 /// (`starterProject.ts`) follow the same rule.
 @MainActor

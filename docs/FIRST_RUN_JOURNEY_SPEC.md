@@ -95,8 +95,8 @@ whose `skipWhen` holds. No client keeps its own order.
 
 | Case | When | Path |
 |---|---|---|
-| `newAccount` | Signed in on this device, the account has no `onboardedAt` and no tasks | tour ▸ beta (`requires: betaMember`) ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ letters ▸ Today |
-| `newDevice` | Signed in on this device, the account was set up before (`onboardedAt` or tasks) | tour ▸ Welcome back ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ Today |
+| `newAccount` | Signed in on this device, the account has no `onboardedAt`. Tasks an agent made before the first app open do not count (#1584) | tour ▸ beta (`requires: betaMember`) ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ letters ▸ Today |
+| `newDevice` | Signed in on this device, the account was set up before (`onboardedAt`) | tour ▸ Welcome back ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ Today |
 | `local` | Start without an account (ADR 0077) on a fresh device | tour ▸ Today |
 | `fromLocal` | Local mode creates or signs in to an account | beta (`requires: betaMember`) ▸ connectAgent ▸ otherDevices ▸ Today. No tour: this device saw it. |
 
