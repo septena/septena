@@ -781,12 +781,10 @@ struct SeptenaFirstRunView: View {
   }
 
   private func finish() {
-    // A new account gets the starter project once (#812). Read before the
-    // stamp below: `onboardedAt` counts as prior use. A beta tester gets the
-    // server's beta checklist project instead, so one welcome project
-    // is enough.
-    let tester = BetaCenter.shared.isMember
-    let seedsStarter = !returning && !tester
+    // Every new account gets the starter project once (#812), beta members
+    // too (ADR 0079): their checklist sits on the Today card, never in the
+    // list. Read before the stamp below: `onboardedAt` counts as prior use.
+    let seedsStarter = !returning
       && settings.serverSettings?.onboardedAt == nil
       && !SettingsMirror.accountHasExistingContent(context: modelContext)
     settings.markOnboardingComplete(now: dayClock.now, context: modelContext,

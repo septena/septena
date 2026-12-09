@@ -28,3 +28,35 @@ export function validateBeta(beta, caps) {
   }
   for (const [p, v] of stringsOf(beta, "beta")) assert(!/[–—]/.test(v), `beta.json: ${p} contains an em or en dash`);
 }
+
+// The Swift side of beta.json (ADR 0079): the checklist on the Today card.
+// English only, like the server copy: no RegistryL10n lookup.
+export function swiftBeta(lines, bundle) {
+  const beta = bundle.beta;
+  const str = (s) => JSON.stringify(s);
+  lines.push("// MARK: - Beta checklist (registry/beta.json, ADR 0079)");
+  lines.push("");
+  lines.push("/// One beta checklist item (`registry/beta.json` `items`). English: the beta is English.");
+  lines.push("struct RegistryBetaItem: Sendable, Hashable, Identifiable {");
+  lines.push("  let id: String");
+  lines.push("  /// The title, with Markdown links to septena.app pages (`[Do](/workflows/do)`).");
+  lines.push("  let title: String");
+  lines.push("  /// The `try` line: what to do.");
+  lines.push("  let tryLine: String");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// The beta checklist's words and items (`registry/beta.json`). English only.");
+  lines.push("enum RegistryBeta {");
+  for (const [block, values] of [["Copy", beta.copy], ["Page", beta.page]]) {
+    lines.push(`  enum ${block} {`);
+    for (const [k, v] of Object.entries(values)) lines.push(`    static let ${k}: String = ${str(v)}`);
+    lines.push("  }");
+  }
+  lines.push("  /// Every item in registry order. The server says which ones an account gets.");
+  lines.push("  static let items: [RegistryBetaItem] = [");
+  for (const i of beta.items) lines.push(`    RegistryBetaItem(id: ${str(i.id)}, title: ${str(i.title)}, tryLine: ${str(i.try)}),`);
+  lines.push("  ]");
+  lines.push("  static let byId: [String: RegistryBetaItem] = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })");
+  lines.push("}");
+  lines.push("");
+}

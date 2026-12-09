@@ -65,7 +65,7 @@ struct AppSettings: Codable {
   /// other devices too. Nil → not dismissed.
   var getStartedDismissed: Bool? = nil
 
-  /// "Get started" checklist steps completed (raw `TaskNoticeStep.ID` values),
+  /// "Get started" checklist steps completed (raw `TaskNoticeStep.GetStartedID` values),
   /// synced across devices so progress carries over. Nil → none recorded.
   var getStartedSteps: [String]? = nil
 
