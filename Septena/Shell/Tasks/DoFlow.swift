@@ -284,6 +284,7 @@ private struct DoFlowSheets: ViewModifier {
 
 // MARK: - Sheets
 
+// surface-part: doing.stopNote
 /// "Where did you stop?" after Stop for Now. One optional field: closing it
 /// any way is fine.
 private struct DoStopNoteSheet: View {
@@ -330,6 +331,7 @@ private struct DoStopNoteSheet: View {
   }
 }
 
+// surface-part: doing.needsYou
 /// The one line after an exit: agent requests came in. It opens Review.
 private struct DoNeedsYouSheet: View {
   let count: Int
@@ -360,6 +362,7 @@ private struct DoNeedsYouSheet: View {
   }
 }
 
+// surface-part: doing.afterDone
 /// After Done on the Do screen: one line, then one next task from Today with
 /// a Do button. Nothing starts by itself. Closing it any way is fine.
 private struct DoAfterDoneSheet: View {

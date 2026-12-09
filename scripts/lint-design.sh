@@ -365,6 +365,19 @@ if command -v node >/dev/null 2>&1; then
   fi
 fi
 
+# ── Surface anatomy (#1503, mz 2026-12-09) ───────────────────────────────────
+# Every platform draws each part of a screen that registry/surfaces.json
+# lists in `<surface>.anatomy.parts`, tagged `surface-part: <surface>.<part>`.
+# scripts/surface-anatomy.json lists the renderers and the gaps.
+if command -v node >/dev/null 2>&1; then
+  if ! sa_out=$(node scripts/lint-surface-anatomy.mjs 2>&1); then
+    printf '%s✗ %s%s\n' "$RED" "surface-anatomy" "$OFF"
+    errors=$((errors + 1))
+    printf '%s' "$DIM"; printf '%s\n' "$sa_out" | sed 's/^/    /'
+    printf '%s\n' "$OFF"
+  fi
+fi
+
 # ── Shared cross-platform registries (ADR 0015) ──────────────────────────────
 # Generated Swift and TypeScript bindings must stay in lockstep with
 # `registry/*.json`. Run `node scripts/gen-registries.mjs` after editing any

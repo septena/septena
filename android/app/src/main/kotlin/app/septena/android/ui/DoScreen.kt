@@ -148,6 +148,7 @@ internal fun DoScreen(
                     PlusSmallGlyph(tint = MaterialTheme.colorScheme.onSurface, size = 20.dp)
                 }
             },
+            // surface-part: doing.lastTime
             aboveTitle = {
                 val note = lastNote
                 if (note != null) {
@@ -230,6 +231,7 @@ internal fun DoFloat(graph: AndroidAppGraph) {
  * The first open checklist step, large; a tap checks it. With no checklist:
  * one line to type a first step, which adds a checklist step (#604 item 1).
  */
+// surface-part: doing.firstStep
 @Composable
 private fun DoFirstStep(task: DoPageTask, copy: DoCopy) {
     val outer = Modifier
@@ -326,6 +328,7 @@ private fun DoTime(graph: AndroidAppGraph, doing: DoState, copy: DoCopy, ownDura
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        // surface-part: doing.time
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -350,6 +353,7 @@ private fun DoTime(graph: AndroidAppGraph, doing: DoState, copy: DoCopy, ownDura
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
+        // surface-part: doing.lengths
         AnimatedVisibility(
             visible = lengthsOpen,
             enter = expandVertically() + fadeIn(),
@@ -400,6 +404,7 @@ private fun DoExits(
                 .padding(horizontal = TaskCardMetrics.Margin, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            // surface-part: doing.capture
             OutlinedTextField(
                 value = capture,
                 onValueChange = { capture = it.take(RegistryEntityLimits.TEXT_MAX.toInt()) },
@@ -414,6 +419,7 @@ private fun DoExits(
                 }),
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = capturePlaceholder },
             )
+            // surface-part: doing.done
             Button(onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(doActionTitle(RegistryActionIds.DO_DONE, languageTag), style = MaterialTheme.typography.titleMedium)
             }
@@ -422,6 +428,7 @@ private fun DoExits(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // surface-part: doing.stop
                 OutlinedButton(onClick = onStop, modifier = Modifier.weight(1f)) {
                     DoStopGlyph(tint = LocalContentColor.current, size = 14.dp)
                     Spacer(modifier = Modifier.padding(start = 6.dp))
@@ -432,6 +439,7 @@ private fun DoExits(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                // surface-part: doing.later
                 OutlinedButton(onClick = onLater, modifier = Modifier.weight(1f)) {
                     CalendarSmallGlyph(tint = LocalContentColor.current, size = 14.dp)
                     Spacer(modifier = Modifier.padding(start = 6.dp))
@@ -452,6 +460,7 @@ private fun DoExits(
  * with a Do button. Nothing starts by itself (#604 item 7). Back and Show List
  * go to the list.
  */
+// surface-part: doing.afterDone
 @Composable
 internal fun DoAfterDoneScreen(graph: AndroidAppGraph, afterDone: DoAfterDone) {
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
@@ -610,6 +619,7 @@ internal fun DoNoticeCard(
                     .fillMaxWidth()
                     .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 10.dp),
             ) {
+                // surface-part: doing.noticeStale
                 Text(text = copy.stale(doing.title), style = MaterialTheme.typography.bodyLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     DoTextButton(RegistryActionIds.DO_DONE, languageTag) { graph.doing.done(doing) }
@@ -628,6 +638,7 @@ internal fun DoNoticeCard(
                         .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 12.dp),
                 ) {
                     DoGlyph(tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 18.dp)
+                    // surface-part: doing.notice
                     Text(
                         text = copy.notice(doing.title),
                         style = MaterialTheme.typography.bodyLarge,
@@ -643,18 +654,22 @@ internal fun DoNoticeCard(
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     val tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    // surface-part: doing.noticeDone
                     DoMenuItem(RegistryActionIds.DO_DONE, languageTag, { CheckmarkGlyph(tint = tint) }) {
                         menuOpen = false
                         graph.doing.done(doing)
                     }
+                    // surface-part: doing.noticeStop
                     DoMenuItem(RegistryActionIds.DO_STOP, languageTag, { DoStopGlyph(tint = tint) }) {
                         menuOpen = false
                         graph.doing.stop(doing)
                     }
+                    // surface-part: doing.noticeLater
                     DoMenuItem(RegistryActionIds.DO_LATER, languageTag, { CalendarSmallGlyph(tint = tint, size = 16.dp) }) {
                         menuOpen = false
                         pickingLater = true
                     }
+                    // surface-part: doing.noticeDoHere
                     DoMenuItem(RegistryActionIds.DO_HERE, languageTag, { DoHereGlyph(tint = tint) }) {
                         menuOpen = false
                         graph.doing.showHere()
@@ -669,6 +684,7 @@ internal fun DoNoticeCard(
 }
 
 /** After Stop for Now: one optional line. Closing it is fine. */
+// surface-part: doing.stopNote
 @Composable
 internal fun DoStopNoteDialog(controller: DoController, sessionId: String, languageTag: String) {
     val copy = remember(languageTag) { DoCopy(languageTag) }

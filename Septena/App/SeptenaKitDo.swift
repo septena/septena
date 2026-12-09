@@ -180,6 +180,7 @@ final class SeptenaKitDo {
   /// never next to each other (§3).
   func menu(for doing: DoState) -> NSMenu {
     let place: RegistryActionID = DoStore.shared.isFullHere ? .doShowList : .doHere
+    // surface-part: doing.noticeDone doing.noticeStop doing.noticeLater doing.noticeDoHere
     let groups: [[RegistryActionID]] = doing.isStale
       ? [[.doDone, .doStop], [.doConfirm]]
       : [[.doDone, .doStop, .doLater], [place]]
@@ -263,8 +264,11 @@ enum KitDoNotice: Equatable {
 
   var title: String {
     switch self {
+    // surface-part: doing.notice
     case .doing(let doing, _): return RegistryDoing.notice(title: doing.title)
+    // surface-part: doing.noticeStale
     case .stale(let doing): return RegistryDoing.stale(title: doing.title)
+    // surface-part: doing.needsYou (a notice row that opens Review)
     case .requests(let count): return RegistryDoing.needsYou(count: count)
     }
   }
@@ -286,6 +290,7 @@ enum KitDoNotice: Equatable {
 
 // MARK: - After Done
 
+// surface-part: doing.afterDone
 /// After Done on the Do screen: one line, then one next task from Today with
 /// a Do button (docs/DO_SPEC.md §4). Nothing starts by itself. A TIER 2
 /// surface (SeptenaKitSurface.swift), like the stop note. Esc, a click
@@ -386,6 +391,7 @@ private final class KitAfterDoneBody: NSView {
 
 // MARK: - Stop note
 
+// surface-part: doing.stopNote
 /// "Where did you stop?" after Stop for Now: one optional field. A TIER 2
 /// surface (SeptenaKitSurface.swift): the Do screen, the notice and the menu
 /// bar item all open it, so it has no row to anchor to. Return and Save write

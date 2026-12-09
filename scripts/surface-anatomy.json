@@ -1,0 +1,23 @@
+{
+  "description": "Config for scripts/lint-surface-anatomy.mjs (#1503). A screen in registry/surfaces.json lists its parts in `<surface>.anatomy.parts`. `surfaces.<surface>.renderers` lists, per platform, the files that draw that screen. Each draw site carries a `surface-part: <surface>.<part>` comment. `gaps` lists a part a platform does not draw yet, with its open issue, or never draws, with a `notApplicable` reason. A gap whose tag appears fails, so remove it when you ship the part.",
+  "surfaces": {
+    "doing": {
+      "renderers": {
+        "web": ["web/src/components/DoScreen.tsx", "web/src/components/SeptenaApp.tsx"],
+        "ios": ["Septena/Shell/Tasks/DoScreen.swift", "Septena/Shell/Tasks/DoFlow.swift", "Septena/Shell/Tasks/DoNotice.swift"],
+        "mac": ["Septena/App/SeptenaKitDoScreen.swift", "Septena/App/SeptenaKitDo.swift"],
+        "android": [
+          "android/app/src/main/kotlin/app/septena/android/ui/DoScreen.kt",
+          "android/app/src/main/kotlin/app/septena/android/ui/TaskDetailScreen.kt",
+          "android/app/src/main/kotlin/app/septena/android/ui/TaskHomeScreen.kt"
+        ],
+        "windows": ["desktop/src/main/kotlin/app/septena/desktop/DesktopDoScreen.kt", "desktop/src/main/kotlin/app/septena/desktop/DesktopDoBar.kt"]
+      },
+      "gaps": [
+        { "platform": "web", "ids": ["doing.needsYou"], "issue": "https://github.com/septena/septena/issues/1505" },
+        { "platform": "windows", "ids": ["doing.needsYou"], "issue": "https://github.com/septena/septena/issues/1505" },
+        { "platform": "windows", "ids": ["doing.noticeLater"], "issue": "https://github.com/septena/septena/issues/1503", "note": "Later on the Do bar ships in the desktop Do parity PR (branch wt/desktop-do-parity); remove this gap there." }
+      ]
+    }
+  }
+}
