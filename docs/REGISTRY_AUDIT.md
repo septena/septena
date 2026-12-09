@@ -92,7 +92,8 @@ Five findings matter more than the per-file list:
 | Generated enum | Consumers (non-generated Swift) |
 |---|---|
 | `RegistrySettings` | Settings renderer, `TaskSyncSettings`, `SettingsMirror`, `AppearancePreferences`, AI policy files, `AppIconCatalog` |
-| `RegistryFirstRun` | `SeptenaFirstRun.swift`, `SeptenaClaudePairingPane.swift` |
+| `RegistryFirstRun` | `SeptenaFirstRun.swift`, `SeptenaWelcomeTour.swift`, `SeptenaClaudePairingPane.swift` |
+| `RegistryFirstRunTour` | `SeptenaWelcomeTour.swift`, `SeptenaFirstRun.swift` (the shape tour, ADR 0087) |
 | `RegistryDestinations` | `NavigationState.swift` (icons), `KeyboardShortcutsView.swift` |
 | `RegistryActions` | `KeyboardShortcutsView.swift` only (general + task-list sheet) |
 | `RegistryIcons` | 6 files (settings, first run, data transfer, one context-menu item) |
