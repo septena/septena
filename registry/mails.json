@@ -1,16 +1,18 @@
 {
   "version": 1,
-  "description": "The lifecycle mails every new account gets (ADR 0076 decision 6, #1232): the welcome on day 0, the trial end in three days on day 11, the move to Free on day 14. English. The backend renders them (backend/src/api/lifecycleMails.ts). A block is { p } (a paragraph), { ul } (a list) or { button, href }. `[label](url)` is a link. Placeholders: {trialDays} and {endDate} from the trial; {devices} and {memory} from plans.json limits.account, written out by the backend; {checkoutNotice} is plans.json checkout.notice while checkout.open is false, else the block is left out. Beta-code members get none of these (they have their own mails). Text went through the humanizer: no dashes, no platform names, no address, no price.",
+  "description": "The lifecycle mails every new account gets (ADR 0076 decision 6, #1232): the welcome on day 0, the trial end in three days on day 11, the move to Free on day 14. English. The backend renders them (backend/src/api/lifecycleMails.ts). A block is { p } (a paragraph), { ul } (a list) or { button, href }. A block with plan (trial, free or paid) shows only to an account on that plan when the mail is sent: the welcome says what the account has, so a re-made account that gets no trial is never promised one (#1585). `[label](url)` is a link. Placeholders: {trialDays} and {endDate} from the trial; {devices} and {memory} from plans.json limits.account, written out by the backend; {checkoutNotice} is plans.json checkout.notice while checkout.open is false, else the block is left out. Beta-code members get none of these (they have their own mails). Text went through the humanizer: no dashes, no platform names, no address, no price.",
   "fromName": "Michell from Septena",
   "mails": {
     "welcome": {
       "transactional": true,
       "subject": "Welcome to Septena",
       "blocks": [
-        { "p": "Thanks for making a Septena account. You have Pro for the next {trialDays} days, and you don't need a card for it." },
+        { "plan": "trial", "p": "Thanks for making a Septena account. You have Pro for the next {trialDays} days, and you don't need a card for it. While the trial runs, your list is the same on all your devices." },
+        { "plan": "free", "p": "Thanks for making a Septena account. Your account is on Free: your list syncs on {devices}, and you and your agents see the last {memory} of finished work." },
+        { "plan": "paid", "p": "Thanks for making a Septena account." },
         { "p": "A few places to start:" },
         { "ul": [
-          "[Get Septena on your other devices](https://septena.app/get). While the trial runs, your list is the same on all of them.",
+          "[Get Septena on your other devices](https://septena.app/get) and sign in with this account.",
           "[Connect your agent](https://septena.app/agents) so it can read your list and suggest tasks.",
           "[The help pages](https://septena.app/help) explain how each part works."
         ] },
