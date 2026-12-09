@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import SwiftUI
 
 // The inspector's History panel: the task's Do sessions (docs/DO_SPEC.md §8,
 // from this device's rows), then who changed the task and what, newest first,

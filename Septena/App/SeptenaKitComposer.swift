@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import SwiftUI
 import Quartz
 import SwiftData
 import UniformTypeIdentifiers

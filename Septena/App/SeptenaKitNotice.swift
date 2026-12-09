@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import SwiftUI
 
 // The ONE inline notice of the AppKit task list. Every statement ABOUT the
 // list that sits on top of it (rolled into Today, not signed in, a sync
