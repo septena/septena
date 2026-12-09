@@ -4,6 +4,8 @@ owns:
   - Septena/Shell/UI/PlanLanguage.swift
   - android/app/src/main/kotlin/app/septena/android/ui/PlanLanguage.kt
   - android/app/src/main/kotlin/app/septena/android/ui/HeaderWash.kt
+  - android/ui/src/commonMain/kotlin/app/septena/ui/HeaderWashEngine.kt
+  - desktop/src/main/kotlin/app/septena/desktop/DesktopPlanLanguage.kt
   - web/src/components/PlanLanguage.tsx
   - web/src/lib/plans.ts
 ---
@@ -20,7 +22,7 @@ others.
 
 ## The pieces
 
-| Piece | What it is | Apple | Android | Data |
+| Piece | What it is | Apple | Android, desktop | Data |
 |---|---|---|---|---|
 | **Plan mark** | A rounded-square tile (corner 27% of the side, continuous). Plus: brand fill, ink glyph `plans.plus`. Pro: label-color fill, brand glyph `plans.pro` (infinity). Free has no mark. | `PlanMark` | `PlanMark` | `icons.json` |
 | **Wordmark** | "Septena" in the text color, the plan name in the brand color, same weight. | `PlanWordmark` | `PlanWordmark` | `plans.json` `cards[].title`, `shortName`, `proName` |
@@ -30,7 +32,11 @@ others.
 
 Code: `Septena/Shell/UI/PlanLanguage.swift`,
 `android/app/src/main/kotlin/app/septena/android/ui/PlanLanguage.kt`,
-`android/app/src/main/kotlin/app/septena/android/ui/HeaderWash.kt`,
+`android/app/src/main/kotlin/app/septena/android/ui/HeaderWash.kt` (the
+wash engine itself is shared with desktop in
+`android/ui/src/commonMain/kotlin/app/septena/ui/HeaderWashEngine.kt`),
+`desktop/src/main/kotlin/app/septena/desktop/DesktopPlanLanguage.kt` (Windows
+and Linux),
 `web/src/components/PlanLanguage.tsx` (with `web/src/lib/plans.ts`; colors as
 CSS variables `--brand`, `--brand-ink`, `--brand-tint`). The web reads the words from the
 generated `PLAN_UI`.
@@ -57,6 +63,8 @@ task history edge, the file line, the sharing and devices limits) leads with
 a small `PlanMark` in the tier the moment names (`upsells[].plan`), never a
 stock symbol. Its button opens the plan sheet with that moment, and the sheet
 shows the moment first. Text wraps; it never truncates.
+Code: Apple `PlanUpsellLine`, web `InlinePlanUpsell`, Android
+`planUpsellTier` and `planUpsellAction`, desktop `DesktopPlanLanguage.kt`.
 
 The Settings row that opens the plan page shows the Plus mark and "Septena
 Plus" on Free and Plus, and the Pro mark and "Septena Pro" on Pro.
