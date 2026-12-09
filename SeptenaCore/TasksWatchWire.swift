@@ -146,6 +146,9 @@ enum WatchLink {
   static let contextUserKey = "septena.userId"      // String, "" when signed out
   static let contextAccentHexKey = "septena.accentHex"       // "#RRGGBB" dark-mode accent
   static let contextAccentInkHexKey = "septena.accentInkHex" // "#RRGGBB" contrasting ink on accent
+  /// Bool: the phone's Group Today by List (`todayGroupByList`). The watch
+  /// draws Today the same way: by list when on, flat when off.
+  static let contextGroupByListKey = "septena.todayGroupByList"
   /// The newest `WatchSessionHandoff` JSON. Application context is the one
   /// channel that is always delivered on activation, so the handoff rides it
   /// too (a queued `transferUserInfo` can take minutes). The watch adopts a

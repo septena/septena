@@ -2,7 +2,8 @@ import SwiftUI
 import WatchKit
 
 // Today: the root, where the app opens (docs/WATCH.md §3). The Inbox section
-// first, then the rest of Today, in the phone's order. The circle completes;
+// first, then the rest of Today, in the phone's order: one section per list
+// when the phone groups Today by list, else one flat section. The circle completes;
 // the row opens the task. Swipe right to complete, left for Tomorrow /
 // Remove from Today.
 
@@ -84,6 +85,8 @@ struct TodayView: View {
       LoadingList { await store.refreshNow(.today) }
     } else if rows.isEmpty {
       AllClearView()
+    } else if store.todayGroupByList {
+      grouped(rows)
     } else {
       let inbox = rows.filter(\.isInbox)
       let rest = rows.filter { !$0.isInbox }
@@ -109,6 +112,33 @@ struct TodayView: View {
         }
         .listRowBackground(Color.clear)
       }
+    }
+  }
+
+  /// Group Today by List is on (the phone's setting): Inbox with the loose
+  /// rows, then one section per area and project (`TodayGroups`).
+  private func grouped(_ rows: [WatchTask]) -> some View {
+    let split = TodayGroups.split(rows, structure: store.structure)
+    return List {
+      if !split.inbox.isEmpty {
+        Section {
+          ForEach(split.inbox) { row($0) }
+        } header: {
+          SectionHeader(title: String(localized: "Inbox"), count: split.inbox.count)
+        }
+      }
+      ForEach(split.groups) { group in
+        Section {
+          ForEach(group.tasks) { row($0) }
+        } header: {
+          SectionHeader(title: group.emoji.map { "\($0) \(group.title)" } ?? group.title,
+                        count: group.tasks.count)
+        }
+      }
+      Section {
+        SyncFooter()
+      }
+      .listRowBackground(Color.clear)
     }
   }
 

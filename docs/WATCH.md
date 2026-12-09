@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-01
+verified: 2026-12-09
 owns:
   - backend/src/api/tasksRest.ts
   - Septena/App/WatchBridge.swift
@@ -46,7 +46,10 @@ api.septena.app  ◀────────────────────
 ## UX / IA
 
 - **Today (root).** Inbox section, then the rest of Today, in the phone's
-  order. The circle completes (with haptic and an Undo toast); the row opens
+  order. When the phone groups Today by list (`todayGroupByList`, sent in the
+  application context), the watch does too: the Inbox takes the loose rows,
+  then one section per area and project in sidebar order
+  (`SeptenaWatch/TodayGroups.swift`). The circle completes (with haptic and an Undo toast); the row opens
   the detail. Swipe right = Complete; swipe left = Tomorrow / Remove from
   Today. Footer: last sync, offline, waiting changes.
 - **Row.** Drawn from the registry `taskRow` (ADR 0068): the box (solid,
