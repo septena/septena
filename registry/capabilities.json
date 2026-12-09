@@ -1176,10 +1176,9 @@
       "title": "Apple Reminders into Inbox",
       "owner": "SeptenaCore/RemindersBridge.swift",
       "agent": "none",
-      "docs": [
-        "import-and-export",
-        "fix-import"
-      ],
+      "docs": {
+        "pending": "https://github.com/septena/site/issues/340"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
