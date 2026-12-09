@@ -2439,7 +2439,10 @@ private fun EditNameDialog(
         val suggest = edit.suggest
         matches = if (suggest == null) null else withContext(Dispatchers.IO) { runCatching { suggest(title) }.getOrNull() }
     }
-    val showSuggestions = matches != null && title.isNotBlank()
+    // Escape hides the list first; typing shows it again.
+    var listDismissed by remember(edit) { mutableStateOf(false) }
+    LaunchedEffect(title) { listDismissed = false }
+    val showSuggestions = matches != null && title.isNotBlank() && !listDismissed
     val rowCount = if (showSuggestions) matches.orEmpty().size + 1 else 0
     // The row Return picks. Add "..." is last and starts selected, so Return adds as before.
     var highlighted by remember(edit) { mutableStateOf(0) }
@@ -2476,7 +2479,11 @@ private fun EditNameDialog(
                                 }
                                 Key.DirectionDown -> if (showSuggestions) { highlighted = (highlighted + 1).coerceAtMost(rowCount - 1); true } else false
                                 Key.DirectionUp -> if (showSuggestions) { highlighted = (highlighted - 1).coerceAtLeast(0); true } else false
-                                Key.Escape -> if (!busy) { onDismiss(); true } else false
+                                Key.Escape -> when {
+                                    busy -> false
+                                    showSuggestions -> { listDismissed = true; true }
+                                    else -> { onDismiss(); true }
+                                }
                                 else -> false
                             }
                         },
