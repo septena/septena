@@ -4,6 +4,7 @@ import { ensureCoreReady } from "../src/lib/core/index.ts";
 import {
   listSortFor,
   listSortKey,
+  listSortOptions,
   listSortPatch,
   nextListSortMap,
   readListSortMap,
@@ -42,6 +43,33 @@ test("a sorted list keeps pinned rows and each group's slots", async () => {
   // t1 stays first whatever the core does; t2 and t3 are either sorted or left in manual order.
   assert.equal(out[0].task.id, "t1");
   assert.deepEqual(new Set(out.map((i) => i.task.id)), new Set(["t1", "t2", "t3"]));
+});
+
+test("Last touched shows only when the linked core sorts by it (#908)", async () => {
+  await ensureCoreReady();
+  const touched = (id: string, touchedAt: string | null, createdAt: string): TaskRow =>
+    ({ id, title: id, status: "open", touchedAt, createdAt }) as TaskRow;
+  const rows = [
+    { task: touched("old", "2026-11-01T08:00:00Z", "2026-10-01T08:00:00Z") },
+    { task: touched("never", null, "2026-11-25T08:00:00Z") },
+    { task: touched("new", "2026-12-07T08:00:00Z", "2026-10-01T08:00:00Z") },
+  ];
+  const offered = listSortOptions().some((o) => o.value === "touched");
+  const out = sortListItems(rows, "touched", (i) => i.task).map((i) => i.task.id);
+  if (offered) {
+    // The core knows the sort: newest touch first, no touch reads as the creation time.
+    assert.deepEqual(out, ["new", "never", "old"]);
+    assert.equal(listSortFor({ anytime: "touched" }, "anytime"), "touched");
+  } else {
+    // A pinned core older than the sort: the menu leaves it out and a stored choice shows Manual.
+    assert.deepEqual(out, ["old", "never", "new"]);
+    assert.equal(listSortFor({ anytime: "touched" }, "anytime"), "manual");
+  }
+  // Every choice the core already knew stays in the menu, in registry order.
+  assert.deepEqual(
+    listSortOptions().map((o) => o.value).filter((v) => v !== "touched"),
+    ["manual", "when", "deadline", "title", "created"],
+  );
 });
 
 test("list keys follow the registry and the spec", () => {

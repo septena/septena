@@ -124,7 +124,8 @@ pub mod enums {
         pub const DEADLINE: &str = "deadline";
         pub const TITLE: &str = "title";
         pub const CREATED: &str = "created";
-        pub const ALL: &[&str] = &["manual", "when", "deadline", "title", "created"];
+        pub const TOUCHED: &str = "touched";
+        pub const ALL: &[&str] = &["manual", "when", "deadline", "title", "created", "touched"];
     }
     pub mod recurrence_unit {
         pub const DAY: &str = "day";

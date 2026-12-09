@@ -104,6 +104,9 @@ rule for both lists: `SeptenaCore/TaskFade.swift`. Shipped first on the
 existing Today tenure clock (`todayTenureFill`, days carried on Today, full
 at a week); P2 moves it to `touchedAt` against the fade window in every list.
 Touching the task restores full strength.
+A fading task dims in place and keeps its manual position (mz, 2026-12-08,
+#908). To see the least recently touched tasks at the bottom, a list takes
+Sort By ▸ Last touched (`docs/LIST_SORT_SPEC.md` §2).
 
 **The Faded pile.** The Faded group of Review (`docs/REVIEW_SPEC.md`), with a count. Rows are
 standard task rows. Opening or editing a faded task keeps it (clears

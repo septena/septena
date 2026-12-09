@@ -2,7 +2,7 @@
 // which lists take one, the synced `listSort` record, and the call into the shared core.
 // The comparison lives in the core (`sortTasks`) only. Never re-implement it here.
 
-import { bandTasks, sortTasks, type BandTask } from "./core/index.ts";
+import { bandTasks, isCoreReady, sortTasks, type BandTask } from "./core/index.ts";
 import { destinationInfo } from "./destinations.ts";
 import { ENTITY_ENUMS, SETTINGS_REGISTRY, SURFACES_CATALOG, registryText } from "./generated/registries.ts";
 import type { ActiveDestination, TaskRow } from "./types";
@@ -15,6 +15,33 @@ const VALUES: ReadonlySet<string> = new Set(ENTITY_ENUMS.listSort);
 
 /** The Sort By choices, in registry order, with their registry titles. */
 export const LIST_SORT_OPTIONS: ReadonlyArray<{ value: ListSort; title: string }> = SETTING.options;
+
+/**
+ * The Sort By choices the linked core can sort by, in registry order. A choice that is in the
+ * registry before the pinned core knows it (Last touched, #908) stays out of the menu until the
+ * core pin brings it: the core refuses an unknown sort even for an empty list, so one call tells.
+ * Before the core is ready every choice shows; `sortListItems` falls back to Manual on an error.
+ */
+export function listSortOptions(): ReadonlyArray<{ value: ListSort; title: string }> {
+  return LIST_SORT_OPTIONS.filter((option) => coreSorts(option.value));
+}
+
+const coreSortSupport = new Map<string, boolean>();
+
+function coreSorts(sort: ListSort): boolean {
+  if (sort === "manual" || !isCoreReady()) return true;
+  let known = coreSortSupport.get(sort);
+  if (known === undefined) {
+    try {
+      sortTasks([], sort);
+      known = true;
+    } catch {
+      known = false;
+    }
+    coreSortSupport.set(sort, known);
+  }
+  return known;
+}
 
 /** The registry copy and icon token of the Sort By menu and the "Sorted by" line. */
 export const LIST_SORT_SURFACE = SURFACES_CATALOG.listSort;
@@ -41,8 +68,10 @@ export function readListSortMap(raw: unknown): ListSortMap {
   return out;
 }
 
+/** The sort a list shows. A stored choice the linked core cannot sort by shows as Manual. */
 export function listSortFor(map: ListSortMap, key: string | null): ListSort {
-  return (key && map[key]) || "manual";
+  const sort = (key && map[key]) || "manual";
+  return coreSorts(sort) ? sort : "manual";
 }
 
 /**

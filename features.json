@@ -230,6 +230,25 @@
       }
     },
     {
+      "id": "lists-sort-touched",
+      "name": "Sort By Last touched",
+      "area": "Lists",
+      "owner": "core/crates/septena-core, registry/entities.json",
+      "surfaces": {
+        "ios": "planned",
+        "ipad": "planned",
+        "mac": "planned",
+        "web": "partial",
+        "android": "planned",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#908"
+      ]
+    },
+    {
       "id": "lists-repeating",
       "name": "Repeating",
       "area": "Lists",

@@ -3351,6 +3351,12 @@
       "surfaces.taskDetail.ordinals.4.title"
     ]
   },
+  "Last touched": {
+    "text": "Last touched",
+    "paths": [
+      "settings.keys.listSort.options.5.title"
+    ]
+  },
   "Last used {time}": {
     "text": "Last used {time}",
     "placeholders": [
