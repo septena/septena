@@ -718,11 +718,17 @@ The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
   requires an address carries `septena-lint:allow contact-email` with the
   reason. Enforced by `scripts/lint-contact-email.sh` (run from
   `lint-design.sh`, so CI fails on a new address).
-- **No new English literal in web or Windows components (#1225, #947).**
-  Text people read in `web/src/components` and `desktop/src` comes from
-  `registryText(...)` or `localized(...)`. `scripts/lint-english-copy.py`
-  fails on a new capitalized literal in JSX text, `aria-label`,
-  `placeholder`, `title`, toast and confirm calls, and Kotlin `Text(...)`.
+- **No new English literal or SF Symbol name in a component (#1225, #947).**
+  Text people read in `web/src/components`, `desktop/src` and the Apple
+  targets (app, watch, widgets, share extension, App Intents, notifications)
+  comes from the registry: `registryText(...)`, `localized(...)` or a
+  generated `Registry*` constant. `scripts/lint-english-copy.py` fails on a
+  new capitalized literal in JSX text, `aria-label`, `placeholder`, `title`,
+  toast and confirm calls, Kotlin `Text(...)`, and SwiftUI `Text`, `Label`,
+  `Button`, `navigationTitle`, `String(localized:)` and `title:`-style
+  arguments. Icons come from `registry/icons.json`:
+  `scripts/lint-raw-symbols.py` fails on a new `systemName:` /
+  `systemImage:` literal (baseline `scripts/raw-symbols-baseline.json`).
   Existing hits sit in `scripts/english-copy-baseline.json` and leave when
   moved to the registry (`--write-baseline` after a fix). A false hit goes in
   `scripts/english-copy-allowlist.json` with a reason. CI runs it in

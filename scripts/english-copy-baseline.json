@@ -2,6 +2,2921 @@
   "description": "English copy hits that exist today (scripts/lint-english-copy.py). `--strict` fails only on a hit beyond this list. Each entry leaves when its text moves into the registry; regenerate with --write-baseline.",
   "entries": [
     {
+      "file": "Septena/App/ContentView.swift",
+      "literal": "This area was deleted or is no longer available.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/ContentView.swift",
+      "literal": "This project was deleted or is no longer available.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/NavigationState.swift",
+      "literal": "Area",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/NavigationState.swift",
+      "literal": "Next",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/NavigationState.swift",
+      "literal": "Project",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaAgentsPane.swift",
+      "literal": "Done",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaAgentsPane.swift",
+      "literal": "Last used \\(used)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaApproveSignIn.swift",
+      "literal": "Connect \\(request.client) to your tasks?",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaApproveSignIn.swift",
+      "literal": "Continue",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaApproveSignIn.swift",
+      "literal": "Sign in on \\(request.client)?",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "CSV",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "Cancel",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "Choose JSON File…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "Export version \\(v) is newer than this version of Septena understands.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "Format",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "Include attachments",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "Include completed tasks",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "JSON Backup",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "JSON Backup is lossless (every task, project, area, conversation, and local attachment). Over 25 MB of attachments, it saves as a .zip. Exports are unencrypted files stored where you choose. Free on every tier, offline with no account.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "Markdown",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "Missing the Septena export header (septena_export_version, section, tables).",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "Ready to import",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "Save \\(exportFormat.label)…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "Saves a .zip with the attachments as separate files.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "Share \\(exportFormat.label)…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "literal": "That file isn't valid JSON.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDeviceSignIn.swift",
+      "literal": "Cancel",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDevicesAccessPane.swift",
+      "literal": "Active \\(seen)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDevicesAccessPane.swift",
+      "literal": "Active \\(seen) · not syncing",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDevicesAccessPane.swift",
+      "literal": "No devices",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDevicesAccessPane.swift",
+      "literal": "Sign Out",
+      "count": 3
+    },
+    {
+      "file": "Septena/App/SeptenaDevicesAccessPane.swift",
+      "literal": "Sign in to see every device and app that can reach your tasks.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDevicesAccessPane.swift",
+      "literal": "Sign out \\(Self.deviceName($0.client))?",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDevicesAccessPane.swift",
+      "literal": "Try Again",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaFirstRun.swift",
+      "literal": "Close",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaFirstRun.swift",
+      "literal": "Done",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Add step",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Attach",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Checklist item",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Couldn't attach file",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Delete",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Delete Step",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Delete step",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Image",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Move Down",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Move Up",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Quick Look",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Reveal in Finder",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Save Copy…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Today",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitContainerNotes.swift",
+      "literal": "Area notes",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitContainerNotes.swift",
+      "literal": "Edit notes",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitContainerNotes.swift",
+      "literal": "Notes: \\(a11y)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitContainerNotes.swift",
+      "literal": "Project notes",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitConversation.swift",
+      "literal": "Agent work stopped",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitConversation.swift",
+      "literal": "Assigned to \\(who)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitConversation.swift",
+      "literal": "Claude",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitConversation.swift",
+      "literal": "Done when: \\(acceptance)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitConversation.swift",
+      "literal": "On-device AI",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitConversation.swift",
+      "literal": "Resolved",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitConversation.swift",
+      "literal": "Waiting for your agent",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitConversation.swift",
+      "literal": "Won't do",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitConversation.swift",
+      "literal": "Your agent is working…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "A new copy appears \\(count) \\(unitName) after the scheduled date.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "A new copy appears \\(count) \\(unitName) after this one is checked off.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "After it’s checked off",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Applies to \\(rows) tasks.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Clear",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Clear Reminder",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Create \\\"\\(query)\\\"",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Custom",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Custom options…",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Day",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Don’t Repeat",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Every",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Filter or create tag…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Fixed time zone (fires at exact instant)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Floating local time (follows device time zone)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Friday",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Hide custom options",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Hide time zone options",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Last",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Last day",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Manage Tags",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Manage Tags…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Monday",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Next: \\(formatted).",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Not a date",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Notifications are off. Open Settings",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "On day",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "On the",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "On the scheduled date",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "On the scheduled date (set a When date first)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Ordinal",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Repeat every",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Repeats: \\(candidate.shortLabel).",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Same day",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Saturday",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Set %@",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Set Custom Reminder",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Sunday",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Thursday",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Time",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Time zone options…",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Today",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Tuesday",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Type a date: tomorrow, fri, +3, dec 4",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Type a name and press Return to create a tag.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Wednesday",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "literal": "Weekdays (Mon to Fri)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDoScreen.swift",
+      "literal": "Attach Another File…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDoScreen.swift",
+      "literal": "Attach File…",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitFirstRun.swift",
+      "literal": "Septena",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitHistory.swift",
+      "literal": "Couldn’t load history.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitHistory.swift",
+      "literal": "Loading…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitHistory.swift",
+      "literal": "No changes yet.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitInspector.swift",
+      "literal": "Add Checklist…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitInspector.swift",
+      "literal": "Add Tags…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitInspector.swift",
+      "literal": "Attach Another File…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitInspector.swift",
+      "literal": "Attach File…",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitInspector.swift",
+      "literal": "Close Inspector",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitInspector.swift",
+      "literal": "In \\(area.title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitInspector.swift",
+      "literal": "In \\(project.title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitInspector.swift",
+      "literal": "No Selection",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitInspector.swift",
+      "literal": "No list",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitInspector.swift",
+      "literal": "None",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitMovePicker.swift",
+      "literal": "Filter destinations",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitQuickEntry.swift",
+      "literal": "New task…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitQuickFind.swift",
+      "literal": "List",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitQuickFind.swift",
+      "literal": "Search",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitRowViews.swift",
+      "literal": "Move to \\(title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitRowViews.swift",
+      "literal": "No Area",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitSettings.swift",
+      "literal": "Settings",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "literal": "Change When",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "literal": "Click for New Project or Area, or drag into the sidebar",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "literal": "Customize Lists…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "literal": "Hide \\(title)",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "literal": "Move Above Areas & Projects",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "literal": "Move Below Areas & Projects",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "literal": "Move Project",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "literal": "Move \\(title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "literal": "New List",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "literal": "New Project in \\(areaTitle)",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "literal": "Reorder Areas",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "literal": "Reorder Lists",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "literal": "Reorder Projects",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Agenda",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "All day",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Cancelled",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Change Deadline",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Change Reminder",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Change Repeat",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Change Time",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Change When",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Clear",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Clear Dates",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Complete Task",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Duplicate Task",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Hide 1 faded item",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Hide 1 tracked item",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Hide \\(count) faded items",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Hide \\(count) logged items",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Hide \\(count) tracked items",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Import Reminder",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Import Reminders",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Import “\\(item.title)” from Reminders",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Importing…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Lists",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Move \\(selection.count) Tasks",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Move to \\(suggestion.title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "New task",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "No Section",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Paste Tasks",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Projects",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Reopen Task",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Restore Task",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Show 1 faded item",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Show 1 tracked item",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Show \\(count) faded items",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Show \\(count) logged items",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Show \\(count) tracked items",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Suggested: \\(suggestion.title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Today",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitWindow.swift",
+      "literal": "Septena",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaNavigationCommands.swift",
+      "literal": "Check for Updates…",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaPushNotifications.swift",
+      "literal": "Option %lld",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSettingsView.swift",
+      "literal": "Done",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSettingsView.swift",
+      "literal": "On this device",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSettingsView.swift",
+      "literal": "Settings",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaSharing.swift",
+      "literal": "Done",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSignIn.swift",
+      "literal": "Apple sign-in couldn’t be completed.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSignIn.swift",
+      "literal": "Cancel",
+      "count": 3
+    },
+    {
+      "file": "Septena/App/SeptenaSignIn.swift",
+      "literal": "Not signed in. \\(sync.pendingOps) changes are waiting on this device and sync when you sign in.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSignInCodeScanner.swift",
+      "literal": "Cancel",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "literal": "Connected",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "literal": "Install on Apple Watch",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "literal": "Installed",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "literal": "Never",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "literal": "Not connected",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "literal": "Not installed",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "literal": "Not paired",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "literal": "Open Watch App",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "literal": "Opens the Watch app. Scroll to Available Apps and tap Install next to Septena. To get it automatically next time, turn on Automatic App Install in Watch ▸ General.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "literal": "Paired",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "literal": "Reconnect sends your watch a fresh sign-in. Use it if the watch says it isn't connected.",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/TasksSkillPane.swift",
+      "literal": "Conventions",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/TasksSkillPane.swift",
+      "literal": "MCP Skills",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/TasksSkillPane.swift",
+      "literal": "Tools",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/WatchBridge.swift",
+      "literal": "Sign in to Septena on this iPhone first.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Capture/AddInfo/AddInfoRow.swift",
+      "literal": "Number \\(leadingNumber)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sections/SectionDrawer.swift",
+      "literal": "Discard",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sections/SectionDrawer.swift",
+      "literal": "Keep Editing",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/AISettingsPane.swift",
+      "literal": "Not supported on this device.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/AISettingsPane.swift",
+      "literal": "Open Settings",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
+      "literal": "Auto-import new reminders",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
+      "literal": "Calendars",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
+      "literal": "Cancel",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
+      "literal": "Clear log",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
+      "literal": "Grant Access to Calendar",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
+      "literal": "Grant Access to Reminders",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
+      "literal": "No calendars found.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
+      "literal": "None",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
+      "literal": "Recent auto-imports",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
+      "literal": "Show your calendar events in Today and Upcoming. Hidden calendars stay untouched in Calendar.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
+      "literal": "Source list",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "literal": "Area",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "literal": "Emoji",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "literal": "Move Project",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "literal": "No Area",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "literal": "Project",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "literal": "Projects",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/NotesProposalAndHistoryView.swift",
+      "literal": "Done",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "literal": "Area",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "literal": "Create",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "literal": "Customize Lists…",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "literal": "Hide \\(spec.title)",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "literal": "Move Project",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "literal": "Move \\(spec.title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "literal": "New Project in \\(area.title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "literal": "New Project in \\(parentTitle)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "literal": "No Area",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "literal": "Reorder Areas",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "literal": "Reorder Projects",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "literal": "Tasks",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Sidebar/TaskNavMenu.swift",
+      "literal": "Go to list",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/AddTaskPage.swift",
+      "literal": "Add",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/AddTaskPage.swift",
+      "literal": "Add: “\\(trimmed)”",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/AddTaskPage.swift",
+      "literal": "Adding to",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/AddTaskPage.swift",
+      "literal": "Already on Today",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/AddTaskPage.swift",
+      "literal": "Today",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "literal": "Agent work stopped",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "literal": "Beyond conversations, \\(AppDisplayName.current) learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "literal": "Conversation: \\(b)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "literal": "Done",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "literal": "Done when: \\(acceptance)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/DoFlow.swift",
+      "literal": "Change Time",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/DoFlow.swift",
+      "literal": "Schedule Task",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "A matched area or project takes the imported items into the one you already have. Items imported before stay skipped unless you deleted them and turn on Bring back.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Assignees",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Bring back items you deleted",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Changed to fit",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Checklists",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Choose \\(displayName) file",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Choose a different file",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Completed tasks",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Completion dates",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Durations",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Fields",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "File",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Filled \\(parts.joined(separator:",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Import 1 task",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Import \\(count) tasks",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Import complete",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Import from \\(displayName)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Import stopped early",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Imported",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Imported before Septena kept a record of imports. Septena remembers these items so a new import skips them. This import cannot be undone.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Importing",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Inbox sections",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Include cancelled",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Include completed",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Include trashed",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Kept with the import",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Links",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Match areas and projects by name",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "No imports on this device yet.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Not imported",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Nothing to add",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "On Mac: quit Things, copy Things Database.thingsdatabase from ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/, then choose it here.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "On iPhone or iPad: Things → Settings → General → Diagnostics → Enter Code → 491348 → Send Things Database. Save the file, then pick it here.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Options",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Past imports",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Planned",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Planned, #\\(issue)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Projects",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Reading \\(displayName)",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Reading \\(pickedName ??",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Reminder times",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Reminders",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Repeating tasks",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Repeats",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Run the import again with the same file to finish it. Items already imported are skipped.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Sections",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Select main.sqlite or a Things Database.thingsdatabase bundle exported from Things.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Someday (now Anytime)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Stars",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Stopped early. Run the import again to finish it.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Tags",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Tasks",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "The other app was not changed. You can undo this import in Past imports.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Trashed areas and projects",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Undo Import",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Undone.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Undone. \\(kept) kept because you changed them or they hold your own tasks.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Undone. \\(r.deleted) removed, \\(kept) kept because you changed them or they hold your own tasks.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "Undone. \\(r.deleted) removed.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "What comes in",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "literal": "What this import created moves to Recently Deleted. Anything you changed since, and areas or projects that now hold your own tasks, stay.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/MicrosoftToDoSignIn.swift",
+      "literal": "Microsoft did not sign you in (\\(reason)). Try again.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/MicrosoftToDoSignIn.swift",
+      "literal": "Microsoft sent an answer Septena could not read. Try again.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/MicrosoftToDoSignIn.swift",
+      "literal": "Microsoft sign-in is not set up in this build.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "literal": "Allow access to move reminders into your Inbox.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "literal": "Connect Apple Reminders",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "literal": "Enable \\(AppDisplayName.current) in System Settings → Privacy → Reminders.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "literal": "From Reminders",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "literal": "Import Reminder",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "literal": "Import Reminders",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "literal": "Import “\\(pair.view.title)” from Reminders",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "literal": "Move reminders from a list into your Inbox.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "literal": "Pick a Reminders list",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "literal": "Reminders access blocked",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Added by Claude, not yet seen",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Arrived in Today",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Carried on Today",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Collapse \\(title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Completed",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Expand \\(title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Has notes",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Incomplete",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "On Today",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Proposal, not yet confirmed",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Repeats",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Section",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Task",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Unread conversation",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Untitled section",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Untitled task",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttachmentsPanel.swift",
+      "literal": "Remove \\(attachment.filename)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "literal": "Add checklist step",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "literal": "Add step",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "literal": "Delete Step",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "literal": "Delete step",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "literal": "Move Down",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "literal": "Move Up",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "literal": "Today",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComponents.swift",
+      "literal": "Cancel",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComponents.swift",
+      "literal": "Cancelled",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComponents.swift",
+      "literal": "Reminder \\(badge.text)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComponents.swift",
+      "literal": "Scheduled time \\(slot)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComponents.swift",
+      "literal": "Set Date",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComponents.swift",
+      "literal": "Today",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComposer.swift",
+      "literal": "Attachments must be 25 MB or smaller.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComposer.swift",
+      "literal": "Done",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComposer.swift",
+      "literal": "Image",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComposer.swift",
+      "literal": "Nothing on the clipboard could be pasted.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComposer.swift",
+      "literal": "Remove image",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskDraft.swift",
+      "literal": "Change Schedule",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
+      "literal": "Choose Keep for anything you still need. The rest move to your Logbook as let go, never deleted.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
+      "literal": "Done",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
+      "literal": "Kept tasks are back in their lists.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
+      "literal": "Let the rest go",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
+      "literal": "No faded tasks to check.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
+      "literal": "Not now",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
+      "literal": "You kept everything.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskHistorySection.swift",
+      "literal": "Couldn’t load history.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskHistorySection.swift",
+      "literal": "No changes yet.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskInlineRows.swift",
+      "literal": "New task",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
+      "literal": "Cancel",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
+      "literal": "Drop into…",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
+      "literal": "New",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
+      "literal": "Tap for a new project or area, or drag onto a list position.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
+      "literal": "Tap for a new task or project, or drag onto a list position.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
+      "literal": "Tap for a new task or section, or drag onto a list position.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
+      "literal": "Tap for a new task, or drag onto a list position.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListContextMenu.swift",
+      "literal": "Move to \\(chip.title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListContextMenu.swift",
+      "literal": "No Section",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListContextMenu.swift",
+      "literal": "Repeat: \\(recurrence.shortLabel)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListContextMenu.swift",
+      "literal": "Suggested: \\(suggestion.title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListToolbars.swift",
+      "literal": "Tasks",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Agenda",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Change Reminder",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Change Repeat",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Change Time",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Clear",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Complete selected tasks",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Copy",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Delete",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Delete selected tasks",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Done",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Hide 1 faded item",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Hide 1 tracked item",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Hide \\(count) faded items",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Hide \\(count) logged items",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Hide \\(count) tracked items",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Keep \\(task.title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "More batch actions",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Move selected tasks",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Move to \\(suggestion.title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Open",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Restore \\(task.title)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Schedule Task",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Schedule selected tasks",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Set Deadline",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Show 1 faded item",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Show 1 tracked item",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Show \\(Self.logbookPageSize) More",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Show \\(count) faded items",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Show \\(count) logged items",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Show \\(count) tracked items",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Actions for \\(tag.name)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Add",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Cancel",
+      "count": 3
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Clear",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Clear Reminder",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Color",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Day",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Day of month",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Delete Tag",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Don't Repeat",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Done",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Give the task a date to repeat on a fixed schedule.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Last day",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Manage Tags",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Manage…",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Merge into…",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Monthly rule",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "No tags yet",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "No tags yet. Tags stay hidden across Septena until you create one.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Notifications are off. Open Settings",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "OK",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "On day",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "On the",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Ordinal",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Reminder",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Rename",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Rename Tag",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Rename…",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Renaming a tag updates every task immediately. Deleting a tag removes the tag without touching your tasks.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Repeat",
+      "count": 3
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Same day",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Save",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Search",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Tags",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Time",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Type a name above and press Return to create your first tag.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Unit",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Weekday",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskSkeletonRows.swift",
+      "literal": "Loading tasks",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskViewOptions.swift",
+      "literal": "Group Today by List",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TasksSkill.swift",
+      "literal": "Write newsletter",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TasksSkill.swift",
+      "literal": "X",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/AIModelTagBadge.swift",
+      "literal": "Answered by \\(tag.label)",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/Accessibility.swift",
+      "literal": "Heading",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/AppIconPickerSection.swift",
+      "literal": "App Icon",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/AppearancePickerView.swift",
+      "literal": "Accent",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/AppearancePickerView.swift",
+      "literal": "Appearance",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/UI/AppearancePickerView.swift",
+      "literal": "Header Texture",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/AppearancePickerView.swift",
+      "literal": "Refreshes daily · pauses under Reduce Motion and Low Power.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/AppearancePickerView.swift",
+      "literal": "Slow drift",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "Activity & sport",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "Clear",
+      "count": 3
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "Emoji",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "Food & drink",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "Health & body",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "Home & chores",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "More…",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "Nature & life",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "No matching emoji",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "Remove",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "Routine",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "Symbols & mood",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "Type or paste any emoji from your keyboard above.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "Use More… to pick any emoji from the Character Viewer.",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "literal": "Work & focus",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/HomeChrome.swift",
+      "literal": "Search",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/HomeChrome.swift",
+      "literal": "Settings",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/KeyboardShortcutsView.swift",
+      "literal": "Done",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/KeyboardShortcutsView.swift",
+      "literal": "General",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/KeyboardShortcutsView.swift",
+      "literal": "Navigation",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/KeyboardShortcutsView.swift",
+      "literal": "Task list",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/SeptenaPage.swift",
+      "literal": "Add",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/SeptenaPage.swift",
+      "literal": "Settings",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/StoreHealthNotice.swift",
+      "literal": "Most recent",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/StoreHealthNotice.swift",
+      "literal": "OK",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/StoreHealthNotice.swift",
+      "literal": "Store health",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/StoreHealthNotice.swift",
+      "literal": "Writes rolled back",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Area",
+      "count": 3
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Assign to Claude",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Assigned to Claude",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Completed",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Emoji",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Note",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Note for Claude",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Notes",
+      "count": 2
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Project",
+      "count": 2
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Scheduled Date",
+      "count": 2
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Task",
+      "count": 3
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Title",
+      "count": 4
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Today",
+      "count": 2
+    },
+    {
+      "file": "SeptenaCore/SeptenaItemIntents.swift",
+      "literal": "Area",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/SeptenaItemIntents.swift",
+      "literal": "Date",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/SeptenaItemIntents.swift",
+      "literal": "Project",
+      "count": 2
+    },
+    {
+      "file": "SeptenaCore/SeptenaItemIntents.swift",
+      "literal": "Step",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/SeptenaItemIntents.swift",
+      "literal": "Task",
+      "count": 6
+    },
+    {
+      "file": "SeptenaCore/TaskReminderScheduler.swift",
+      "literal": "Complete",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TaskReminderScheduler.swift",
+      "literal": "In 1 hour",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TaskReminderScheduler.swift",
+      "literal": "Snooze 1 hour",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TaskReminderScheduler.swift",
+      "literal": "Snooze 15 min",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TaskReminderScheduler.swift",
+      "literal": "Task Reminder",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TaskReminderScheduler.swift",
+      "literal": "Tomorrow 09:00",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TaskReminderScheduler.swift",
+      "literal": "Tomorrow 9:00",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TaskReminderScheduler.swift",
+      "literal": "Tonight 18:00",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Compact",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Density",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Hide area and project",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "List",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Roomy",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Show completed today",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Tag",
+      "count": 1
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Task ID",
+      "count": 2
+    },
+    {
+      "file": "SeptenaWatch/SeptenaWatchApp.swift",
+      "literal": "Option %lld",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/CaptureView.swift",
+      "literal": "Add to",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/CaptureView.swift",
+      "literal": "New Task",
+      "count": 2
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "literal": "Connect to iPhone",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "literal": "Connected",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "literal": "Debug",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "literal": "Lists",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "literal": "Not connected",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "literal": "Offline",
+      "count": 2
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "literal": "Projects",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "literal": "Sample data",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "literal": "Sync",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "literal": "Try Again",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "literal": "Unexpected reply from the server",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TaskDetailView.swift",
+      "literal": "Cancel this task?",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TaskDetailView.swift",
+      "literal": "Due today",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TaskDetailView.swift",
+      "literal": "Keep",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TaskDetailView.swift",
+      "literal": "Repeats",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TaskDetailView.swift",
+      "literal": "Task",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TaskRowView.swift",
+      "literal": "Complete \\(task.title)",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TaskRowView.swift",
+      "literal": "Repeats",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TodayView.swift",
+      "literal": "All clear",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TodayView.swift",
+      "literal": "Lists",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TodayView.swift",
+      "literal": "Nothing left for today.",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TodayView.swift",
+      "literal": "Offline",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TodayView.swift",
+      "literal": "Open Septena on your iPhone to connect your watch.",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TodayView.swift",
+      "literal": "Syncing…",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TodayView.swift",
+      "literal": "Try Again",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TodayView.swift",
+      "literal": "Updated \\(at.formatted(date: .omitted, time: .shortened))",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TodayView.swift",
+      "literal": "Use Sample Data",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/UndoToast.swift",
+      "literal": "Undo",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/WatchPhoneLink.swift",
+      "literal": "Asked iPhone at \\(time)",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/WatchStore.swift",
+      "literal": "Completed",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/WatchStore.swift",
+      "literal": "Dentist",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/WatchStore.swift",
+      "literal": "Moved to Tomorrow",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/WatchStore.swift",
+      "literal": "Read the bitter lesson again",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/WatchStore.swift",
+      "literal": "Removed from Today",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/WatchStore.swift",
+      "literal": "Send invoice",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/WatchStore.swift",
+      "literal": "Server error \\(code)",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/WatchStore.swift",
+      "literal": "Task cancelled",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/WatchStore.swift",
+      "literal": "Unexpected reply from the server",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatchComplication/TasksTodayComplication.swift",
+      "literal": "Septena",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/SeptenaDoWidget.swift",
+      "literal": "Session ID",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/SeptenaTasksWidgetViews.swift",
+      "literal": "Complete \\(item.title)",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/SeptenaTasksWidgetViews.swift",
+      "literal": "Reopen \\(item.title)",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/TodayProgressRing.swift",
+      "literal": "All clear",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/TodayProgressRing.swift",
+      "literal": "Nothing on Today",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/TodayProgressRing.swift",
+      "literal": "Open Septena",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/TodayProgressRing.swift",
+      "literal": "Today",
+      "count": 1
+    },
+    {
+      "file": "ShareExtension/ShareViewController.swift",
+      "literal": "Add",
+      "count": 1
+    },
+    {
+      "file": "ShareExtension/ShareViewController.swift",
+      "literal": "Cancel",
+      "count": 1
+    },
+    {
+      "file": "ShareExtension/ShareViewController.swift",
+      "literal": "New Task",
+      "count": 1
+    },
+    {
+      "file": "ShareExtension/ShareViewController.swift",
+      "literal": "Today",
+      "count": 1
+    },
+    {
       "file": "web/src/components/TaskPageDrawer.tsx",
       "literal": "Close task page",
       "count": 1
