@@ -10,8 +10,8 @@ import UIKit
 // Create account and Sign in, each opening its account step with every
 // sign-in method in place. ADR 0077 (2026-12-04) reverses the 11-29 rule
 // "Septena needs an account; the welcome has no skip": the welcome gets a
-// third way in, "Start without an account" (`startLocal`). It ships on web
-// first; this platform adds it after mz approves the web version (#1227). After sign-in a new account sees the beta screen (every new account is in
+// third way in, "Start without an account" (`startLocal`, #1227): local mode,
+// the shape tour, then Today with the starter project. After sign-in a new account sees the beta screen (every new account is in
 // the beta, ADR 0078), then the agent step, then Your other devices (ADR 0076), then Today. An account that
 // already exists sees "Welcome back", and an account the server does not
 // enroll goes to the agent step or Today.
@@ -20,6 +20,14 @@ import UIKit
 // `RegistryFirstRun`). This file renders a step by its `kind` and runs the
 // closed set of button actions the registry may name; it holds no copy of
 // its own (ADR 0015).
+//
+// After sign-in the steps run as one modal welcome (ADR 0087, spec §3.1):
+// the shape tour's cards, then the beta screen, the agent step, "Your other
+// devices" or "Welcome back", in the order of `RegistryFirstRun.paths`
+// (`SeptenaWelcomeTour.swift`). Dots show where the person is; Back is on
+// every screen but the first, Skip on every screen, and Close (Escape) ends
+// the welcome. On the Mac, Right arrow moves on and Left arrow goes back. The
+// tour shows once per device (`welcomeSeenAt`).
 //
 // Whether the first run has happened is the synced `onboardedAt` setting
 // (`RegistryFirstRun.completionSetting`), mirrored into the device-local
@@ -66,7 +74,12 @@ enum SeptenaFirstRunGate {
   }
 
   static func shouldPresent(settings: SettingsStore, context: ModelContext) -> Bool {
-    settings.onboardingResolved && needsFirstRun(settings: settings, context: context)
+    guard settings.onboardingResolved else { return false }
+    let needs = needsFirstRun(settings: settings, context: context)
+    // A device that opens with Septena already set up had it before the
+    // shape tour: it counts as having seen the welcome (ADR 0087, spec §3.3).
+    if !needs { SeptenaWelcome.stampSeen() }
+    return needs
   }
 }
 
@@ -89,6 +102,16 @@ struct SeptenaFirstRunView: View {
   @Environment(\.modelContext) private var modelContext
   @State private var currentID: RegistryFirstRunStepID = RegistryFirstRun.steps.first?.id ?? .welcome
   @State private var history: [RegistryFirstRunStepID] = []
+  /// The welcome after sign-in (ADR 0087): its screens and the one on show.
+  /// Nil before sign-in, while the intro and account steps run.
+  @State private var welcome: [SeptenaWelcomeScreen]?
+  @State private var welcomeIndex = 0
+  /// VoiceOver focus goes to the primary button on each welcome screen (spec §3.7).
+  @AccessibilityFocusState private var primaryFocused: Bool
+  #if os(macOS)
+  /// The welcome holds key focus so the arrow keys move between screens.
+  @FocusState private var keysFocused: Bool
+  #endif
   /// Sign-in found an account that already finished its first run.
   @State private var returning = false
   @State private var checkingAccount = false
@@ -119,6 +142,16 @@ struct SeptenaFirstRunView: View {
     RegistryFirstRun.steps.first { $0.id == currentID }
   }
 
+  /// The tour card on show, when the welcome is on one.
+  private var tourCard: RegistryTourCard? {
+    guard let welcome, welcome.indices.contains(welcomeIndex),
+          case .tour(let card) = welcome[welcomeIndex] else { return nil }
+    return card
+  }
+
+  /// Identity of the screen on show, so each tour card gets its own transition and motion.
+  private var screenKey: String { tourCard?.id ?? currentID.rawValue }
+
   private static func isAccountKind(_ kind: String) -> Bool {
     kind == "account" || kind == "createAccount"
   }
@@ -126,6 +159,22 @@ struct SeptenaFirstRunView: View {
   var body: some View {
     layout
       .tint(brand)
+      #if os(macOS)
+      .focusable()
+      .focusEffectDisabled()
+      .focused($keysFocused)
+      .onKeyPress(.rightArrow) {
+        guard welcome != nil else { return .ignored }
+        moveWelcome(to: welcomeIndex + 1)
+        return .handled
+      }
+      .onKeyPress(.leftArrow) {
+        guard welcome != nil, welcomeIndex > 0 else { return .ignored }
+        moveWelcome(to: welcomeIndex - 1)
+        return .handled
+      }
+      #endif
+      .task { await startReplayIfForced() }
       .onChange(of: sync.signedIn) { _, signedIn in
         if signedIn, let step, Self.isAccountKind(step.kind) { Task { await continueSignedIn() } }
       }
@@ -168,7 +217,7 @@ struct SeptenaFirstRunView: View {
             }
             .padding(.horizontal, 40)
             .padding(.bottom, 36)
-            .id(step.id)
+            .id(screenKey)
             .transition(.opacity)
           } else {
             ScrollView {
@@ -179,7 +228,7 @@ struct SeptenaFirstRunView: View {
                 .padding(.bottom, 16)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .id(step.id)
+            .id(screenKey)
             .transition(.opacity)
             buttons(for: step)
               .padding(.horizontal, 40)
@@ -205,7 +254,7 @@ struct SeptenaFirstRunView: View {
             buttons(for: step)
           }
           .frame(maxWidth: .infinity)
-          .id(step.id)
+          .id(screenKey)
           .transition(.opacity)
         } else {
           ScrollView {
@@ -217,7 +266,7 @@ struct SeptenaFirstRunView: View {
               .padding(.bottom, 24)
           }
           .scrollBounceBehavior(.basedOnSize)
-          .id(step.id)
+          .id(screenKey)
           .transition(.opacity)
           buttons(for: step)
         }
@@ -249,7 +298,46 @@ struct SeptenaFirstRunView: View {
 
   // MARK: Chrome
 
+  @ViewBuilder
   private var topBar: some View {
+    if welcome != nil {
+      welcomeTopBar
+    } else {
+      stepTopBar
+    }
+  }
+
+  /// The welcome's top row: one dot per screen (the current one filled, hidden
+  /// from VoiceOver, which hears "Step n of N"), then Skip and Close.
+  private var welcomeTopBar: some View {
+    HStack(spacing: 14) {
+      HStack(spacing: 6) {
+        ForEach(0..<(welcome?.count ?? 0), id: \.self) { index in
+          Circle()
+            .fill(index == welcomeIndex ? brand : brand.opacity(0.28))
+            .frame(width: 6, height: 6)
+        }
+      }
+      .accessibilityHidden(true)
+      Spacer()
+      Button(RegistryFirstRunTour.skipTitle) {
+        moveWelcome(to: SeptenaWelcome.skipTarget(welcome ?? [], from: welcomeIndex))
+      }
+      .buttonStyle(.borderless)
+      .disabled(lettersState == .sending)
+      Button(action: finish) {
+        Label("Close", systemImage: "xmark")
+          .labelStyle(.iconOnly)
+      }
+      .buttonStyle(.borderless)
+      .keyboardShortcut(.cancelAction)
+    }
+    .padding(.horizontal, 16)
+    .padding(.top, 12)
+    .frame(minHeight: 44)
+  }
+
+  private var stepTopBar: some View {
     HStack {
       if !history.isEmpty, let step, !["finish", "beta"].contains(step.kind), step.id != .connectAgent {
         Button {
@@ -306,6 +394,10 @@ struct SeptenaFirstRunView: View {
             .multilineTextAlignment(textAlignment)
             .fixedSize(horizontal: false, vertical: true)
         }
+        if step.id == .tour, let card = tourCard, let url = URL(string: card.url) {
+          Link(RegistryFirstRunTour.linkTitle, destination: url)
+            .font(.subheadline.weight(.medium))
+        }
       }
       ForEach(hints(for: step), id: \.text) { hint in
         Label(hint.text, systemImage: "keyboard")
@@ -321,7 +413,11 @@ struct SeptenaFirstRunView: View {
   /// Persimmon disc.
   @ViewBuilder
   private func mark(for step: RegistryFirstRunStep) -> some View {
-    if step.kind == "intro" {
+    if step.id == .tour, let card = tourCard {
+      // A tour card draws a small live piece of the app instead of a symbol.
+      SeptenaTourMini(card: card, brand: brand)
+        .frame(maxWidth: 440)
+    } else if step.kind == "intro" {
       #if !os(macOS)
       SeptenaIconTile(size: 112)
         .shadow(color: .black.opacity(0.12), radius: 16, y: 8)
@@ -360,6 +456,8 @@ struct SeptenaFirstRunView: View {
       VStack(alignment: .leading, spacing: 18) {
         ForEach(step.choices) { choice in
           HStack(alignment: .center, spacing: 14) {
+            SeptenaAgentMark(logo: choice.logo)
+              .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
               Text(choice.title).font(.headline)
               Text(choice.detail)
@@ -590,6 +688,78 @@ struct SeptenaFirstRunView: View {
 
   @ViewBuilder
   private func buttons(for step: RegistryFirstRunStep) -> some View {
+    if welcome != nil {
+      welcomeButtons(for: step)
+    } else {
+      stepButtons(for: step)
+    }
+  }
+
+  /// The welcome's bottom row: Back on every screen but the first, then the
+  /// primary button (spec §3.1).
+  private func welcomeButtons(for step: RegistryFirstRunStep) -> some View {
+    let lettersSendActive = step.id == .letters && step.letters != nil && lettersOptIn && lettersState != .sent
+    let primaryDisabled = lettersSendActive
+      && (lettersState == .sending || lettersEmail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    return VStack(alignment: alignment, spacing: 12) {
+      HStack(spacing: 12) {
+        if welcomeIndex > 0 {
+          Button { moveWelcome(to: welcomeIndex - 1) } label: {
+            Text(RegistryFirstRun.backTitle)
+              .font(.headline)
+          }
+          .buttonStyle(.bordered)
+          .controlSize(.extraLarge)
+          .disabled(lettersState == .sending)
+        }
+        Button {
+          if lettersSendActive { submitLetters() } else { moveWelcome(to: welcomeIndex + 1) }
+        } label: {
+          Text(welcomePrimaryTitle(step, lettersSendActive: lettersSendActive))
+            .font(.headline)
+            .frame(maxWidth: buttonWidth)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.extraLarge)
+        .keyboardShortcut(.defaultAction)
+        .disabled(primaryDisabled)
+        .accessibilityFocused($primaryFocused)
+      }
+      .frame(maxWidth: buttonWidth + 120, alignment: frameAlignment)
+      if let footnote = step.footnote {
+        Text(footnote)
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+          .multilineTextAlignment(textAlignment)
+          .frame(maxWidth: buttonWidth, alignment: frameAlignment)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: frameAlignment)
+    #if !os(macOS)
+    .padding(.horizontal, 24)
+    .padding(.top, 12)
+    .padding(.bottom, 24)
+    #endif
+  }
+
+  /// The words on the welcome's primary button: Next on a tour card, the
+  /// step's own words on a step. A `finish` button that is not on the last
+  /// screen says Continue and moves on; the last screen opens Today.
+  private func welcomePrimaryTitle(_ step: RegistryFirstRunStep, lettersSendActive: Bool) -> String {
+    if lettersSendActive, let letters = step.letters {
+      return lettersState == .sending ? letters.sending : letters.submit
+    }
+    let isLast = welcomeIndex == (welcome?.count ?? 0) - 1
+    let openToday = RegistryFirstRun.steps.last?.primary?.title ?? RegistryFirstRunTour.nextTitle
+    if step.id == .tour { return isLast ? openToday : RegistryFirstRunTour.nextTitle }
+    if isLast { return interacted ? openToday : (step.primary?.title ?? openToday) }
+    if step.primary?.action == .finish { return RegistryFirstRunTour.continueTitle }
+    return (interacted ? step.afterDone?.title : nil) ?? step.primary?.title ?? RegistryFirstRunTour.nextTitle
+  }
+
+  @ViewBuilder
+  private func stepButtons(for step: RegistryFirstRunStep) -> some View {
     VStack(alignment: alignment, spacing: 12) {
       // An account step's buttons are the sign-in methods in its content.
       if !Self.isAccountKind(step.kind), let primary = step.primary {
@@ -623,7 +793,9 @@ struct SeptenaFirstRunView: View {
       if checkingAccount, step.kind == "intro" {
         ProgressView().controlSize(.small)
       }
-      ForEach(step.links, id: \.title) { link in
+      // A device that held an account keeps that account's tasks after sign-out:
+      // it does not start local mode on them (ADR 0077 §2).
+      ForEach(step.links.filter { $0.action != .startLocal || !sync.hadAccount }, id: \.title) { link in
         Button(link.title) { perform(link.action) }
           .buttonStyle(.borderless)
           .disabled(checkingAccount)
@@ -650,7 +822,7 @@ struct SeptenaFirstRunView: View {
   private func perform(_ action: RegistryFirstRunActionID) {
     switch action {
     case .next:
-      if let step { advance(from: step) }
+      if welcome != nil { moveWelcome(to: welcomeIndex + 1) } else { finish() }
     case .finish:
       finish()
     case .signIn:
@@ -679,10 +851,22 @@ struct SeptenaFirstRunView: View {
       // Only a choice row carries the text to copy (`run(_:)`).
       break
     case .startLocal:
-      // Local mode (ADR 0077) ships on web first. The generator leaves the
-      // link out of the Apple registry until this platform runs it (#1227).
-      break
+      startLocal()
     }
+  }
+
+  /// "Start without an account" (ADR 0077): local mode. Nothing signs in.
+  /// Every change stays on this device and waits in the outbox, which drains
+  /// after a later sign-in (§2). The local path shows the shape tour once per
+  /// device; `finish` then seeds the starter project and opens Today.
+  private func startLocal() {
+    if sync.signedIn {
+      Task { await continueSignedIn() }
+      return
+    }
+    returning = false
+    startWelcome(SeptenaWelcome.screens(.local, facts: SeptenaWelcomeFacts(
+      signedIn: false, betaMember: false, welcomeSeen: SeptenaWelcome.seen, agentConnected: false)))
   }
 
   /// Opens the Create account or Sign in step. Already signed in (Show
@@ -696,14 +880,20 @@ struct SeptenaFirstRunView: View {
     show(target.id)
   }
 
-  private func show(_ id: RegistryFirstRunStepID) {
-    guard id != currentID else { return }
+  /// Clears what the person did on the screen before.
+  private func resetStepState() {
     copiedAction = nil
+    copiedChoice = nil
     interacted = false
     copiedLink = false
     lettersOptIn = false
     lettersEmail = ""
     lettersState = .idle
+  }
+
+  private func show(_ id: RegistryFirstRunStepID) {
+    guard id != currentID else { return }
+    resetStepState()
     let target = RegistryFirstRun.steps.first { $0.id == id }
     // Switching between the two account steps replaces the step, so Back
     // still returns to the welcome.
@@ -715,59 +905,101 @@ struct SeptenaFirstRunView: View {
     }
   }
 
-  /// The next step that applies on this device in the current state. A new
-  /// account never lands on "Welcome back" (the `finish` step): when no
-  /// other step is left, the first run ends.
-  private func advance(from step: RegistryFirstRunStep) {
-    let steps = RegistryFirstRun.steps
-    guard let index = steps.firstIndex(where: { $0.id == step.id }) else { return }
-    guard let next = steps[(index + 1)...].first(where: applies), next.kind != "finish" else {
-      finish()
-      return
-    }
-    show(next.id)
-  }
+  // MARK: Welcome (ADR 0087)
 
-  private func applies(_ step: RegistryFirstRunStep) -> Bool {
-    let platform = SeptenaFirstRunGate.platform
-    if !step.platforms.isEmpty, !step.platforms.contains(platform) { return false }
-    if let featureId = step.featureId,
-       !RegistryCapabilities.isAvailable(featureId, on: platform) {
-      return false
-    }
-    if step.skipWhen == "signedIn", sync.signedIn { return false }
-    if step.requires == "signedIn", !sync.signedIn { return false }
-    if step.requires == "betaMember", !BetaCenter.shared.isMember { return false }
-    return true
-  }
-
-  /// Signed in: pull the account and read the beta state, each bounded so
-  /// the step never waits forever. Then the beta screen (its Continue leads
-  /// on to the agent step), "Welcome back" for an account that already
-  /// finished its first run (on another device) or already holds tasks, else
-  /// the agent step or Today.
+  /// Signed in: pull the account, read the beta state and whether it has an
+  /// agent, each bounded so the step never waits forever. Then the welcome
+  /// of the account's case: `newAccount` for an account that was not set up
+  /// before, `newDevice` ("Welcome back") for one that finished its first run
+  /// on another device.
   private func continueSignedIn() async {
     guard !checkingAccount else { return }
     checkingAccount = true
     await Self.bounded(seconds: 15) { await TaskSyncEngine.shared.syncNow() }
     settings.reloadFromMirror(context: modelContext)
     await Self.bounded(seconds: 8) { await BetaCenter.shared.refresh() }
+    let hasAgent = await agentConnected()
     checkingAccount = false
-    let established = settings.serverSettings?.onboardedAt != nil
-      || SettingsMirror.accountHasExistingContent(context: modelContext)
-    returning = established
-    // The beta screen is for the account's first run only: an account that
-    // finished it on another device gets "Welcome back" (as on web).
+    // Only a finished first run (`onboardedAt`) makes the account
+    // established. Content does not: an account made through agent sign-in
+    // holds its agent's tasks before its first app open, and it is new (#1584).
     let onboarded = settings.serverSettings?.onboardedAt != nil
-    if !onboarded, let beta = RegistryFirstRun.steps.first(where: { $0.kind == "beta" }), applies(beta) {
-      show(beta.id)
-    } else if established, let last = RegistryFirstRun.steps.last {
-      show(last.id)
-    } else if let agents = RegistryFirstRun.steps.first(where: { $0.id == .connectAgent }), applies(agents) {
-      show(agents.id)
-    } else {
-      finish()
+    let established = onboarded
+    returning = established
+    startWelcome(SeptenaWelcome.screens(established ? .newDevice : .newAccount, facts: SeptenaWelcomeFacts(
+      signedIn: true,
+      // The beta screen is for the account's first run only (as on web).
+      betaMember: BetaCenter.shared.isMember && !onboarded,
+      welcomeSeen: SeptenaWelcome.seen,
+      agentConnected: hasAgent)))
+  }
+
+  /// Settings, Show Welcome Again while signed in: the whole welcome, tour
+  /// included, from the first card (`firstRun.paths.replay`).
+  private func startReplayIfForced() async {
+    guard welcome == nil, !checkingAccount, sync.signedIn,
+          UserDefaults.standard.bool(forKey: SettingsKey.welcomeForce) else { return }
+    checkingAccount = true
+    let hasAgent = await agentConnected()
+    checkingAccount = false
+    returning = true
+    startWelcome(SeptenaWelcome.screens(.replay, facts: SeptenaWelcomeFacts(
+      signedIn: true, betaMember: BetaCenter.shared.isMember, welcomeSeen: false, agentConnected: hasAgent)))
+  }
+
+  /// The account has an agent. No answer within 2 s means no agent yet.
+  private func agentConnected() async -> Bool {
+    await Self.bounded(seconds: 2) { await AgentRoster.shared.refresh() }
+    return (AgentRoster.shared.access?.agentCount ?? 0) > 0
+  }
+
+  private static func stepID(_ screen: SeptenaWelcomeScreen) -> RegistryFirstRunStepID {
+    switch screen {
+    case .tour: return .tour
+    case .step(let id): return id
     }
+  }
+
+  private func startWelcome(_ screens: [SeptenaWelcomeScreen]) {
+    guard let first = screens.first else {
+      finish()
+      return
+    }
+    resetStepState()
+    history = []
+    a11yAnimate(.easeInOut(duration: 0.2)) {
+      welcome = screens
+      welcomeIndex = 0
+      currentID = Self.stepID(first)
+    }
+    screenShown()
+  }
+
+  /// Moves to the screen at `index`; past the last one the welcome ends.
+  private func moveWelcome(to index: Int) {
+    guard let welcome, index >= 0, lettersState != .sending else { return }
+    guard index < welcome.count else {
+      finish()
+      return
+    }
+    guard index != welcomeIndex else { return }
+    resetStepState()
+    a11yAnimate(.easeInOut(duration: 0.2)) {
+      welcomeIndex = index
+      currentID = Self.stepID(welcome[index])
+    }
+    screenShown()
+  }
+
+  /// Focus to the primary button, and VoiceOver hears "Step n of N" and the title (spec §3.7).
+  private func screenShown() {
+    guard let welcome, let step else { return }
+    let progress = RegistryFirstRunTour.progress(n: String(welcomeIndex + 1), total: String(welcome.count))
+    A11y.announce(progress + ": " + title(for: step))
+    primaryFocused = true
+    #if os(macOS)
+    keysFocused = true
+    #endif
   }
 
   /// Runs `work`, giving up on the wait after `seconds`.
@@ -781,21 +1013,28 @@ struct SeptenaFirstRunView: View {
   }
 
   private func finish() {
-    // A new account gets the starter project once (#812). Read before the
-    // stamp below: `onboardedAt` counts as prior use. A beta tester gets the
-    // server's beta checklist project instead, so one welcome project
-    // is enough.
-    let tester = BetaCenter.shared.isMember
-    let seedsStarter = !returning && !tester
+    // Every new account gets the starter project once (#812), beta members
+    // too (ADR 0079): their checklist sits on the Today card, never in the
+    // list. Read before the stamp below: `onboardedAt` counts as prior use;
+    // the tasks and projects an agent made before the first open do not (#1584).
+    let seedsStarter = !returning
       && settings.serverSettings?.onboardedAt == nil
-      && !SettingsMirror.accountHasExistingContent(context: modelContext)
     settings.markOnboardingComplete(now: dayClock.now, context: modelContext,
                                     engine: SeptenaServices.shared.ckEngine)
+    // The device flag: this device has seen the welcome (ADR 0087).
+    SeptenaWelcome.stampSeen()
     if seedsStarter {
+      let local = !sync.signedIn
       Task {
-        await Self.bounded(seconds: 2) { await AgentRoster.shared.refresh() }
-        let hasAgent = (AgentRoster.shared.access?.agentCount ?? 0) > 0
-        await StarterProject.seed(includeAgentTask: !hasAgent)
+        if local {
+          // Local mode (ADR 0077): no agent step, as on web. The mark lets the
+          // first sign-in drop the project untouched from an account that
+          // already had its welcome (#943).
+          await StarterProject.seed(includeAgentTask: false)?.write()
+        } else {
+          let hasAgent = await agentConnected()
+          await StarterProject.seed(includeAgentTask: !hasAgent)
+        }
       }
     }
     // A new user gets one line after the first task saved on Today.
@@ -806,11 +1045,13 @@ struct SeptenaFirstRunView: View {
   // MARK: Helpers
 
   private func title(for step: RegistryFirstRunStep) -> String {
-    returning ? (step.returningTitle ?? step.title) : step.title
+    if step.id == .tour, let card = tourCard { return card.title }
+    return returning ? (step.returningTitle ?? step.title) : step.title
   }
 
   private func body(for step: RegistryFirstRunStep) -> String {
-    returning ? (step.returningBody ?? step.body) : step.body
+    if step.id == .tour, let card = tourCard { return card.body }
+    return returning ? (step.returningBody ?? step.body) : step.body
   }
 
   private func hints(for step: RegistryFirstRunStep) -> [RegistryFirstRunHint] {

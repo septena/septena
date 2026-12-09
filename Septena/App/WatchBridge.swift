@@ -59,6 +59,21 @@ final class WatchBridge: NSObject {
         MainActor.assumeIsolated { WatchBridge.shared.schedulePublish() }
       })
     }
+    // Any setting the registry marks `watchos`: publish when its value
+    // changes, whichever screen wrote it. No per-setting wiring.
+    lastSettingsPayload = WatchLink.settingsPayload()
+    observers.append(NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in
+      MainActor.assumeIsolated { WatchBridge.shared.settingsMayHaveChanged() }
+    })
+  }
+
+  @ObservationIgnored private var lastSettingsPayload: Data?
+
+  private func settingsMayHaveChanged() {
+    let payload = WatchLink.settingsPayload()
+    guard !WatchLink.sameSettings(payload, lastSettingsPayload) else { return }
+    lastSettingsPayload = payload
+    schedulePublish()
   }
 
   /// App came to the foreground: refresh the watch's context, and hand over
@@ -133,6 +148,7 @@ final class WatchBridge: NSObject {
       WatchLink.contextUserKey: currentUserID ?? "",
       WatchLink.contextAccentHexKey: fruit.darkHex,
       WatchLink.contextAccentInkHexKey: fruit.checkDarkHex,
+      WatchLink.contextSettingsKey: WatchLink.settingsPayload() ?? Data(),
     ]
     guard currentUserID != nil else {
       do { try s.updateApplicationContext(context) } catch {
@@ -153,6 +169,7 @@ final class WatchBridge: NSObject {
     let accentHex = fruit.darkHex
     let accentInkHex = fruit.checkDarkHex
     let uid = currentUserID ?? ""
+    let settings = WatchLink.settingsPayload() ?? Data()
 
     Task.detached(priority: .utility) {
       let data = Self.buildTodayContextData(
@@ -172,6 +189,7 @@ final class WatchBridge: NSObject {
           WatchLink.contextUserKey: uid,
           WatchLink.contextAccentHexKey: accentHex,
           WatchLink.contextAccentInkHexKey: accentInkHex,
+          WatchLink.contextSettingsKey: settings,
         ]
         if let data {
           ctx[WatchLink.contextTodayKey] = data

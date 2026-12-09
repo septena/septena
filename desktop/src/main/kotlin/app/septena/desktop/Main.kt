@@ -92,6 +92,7 @@ import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryPlacesScreenIds
 import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.generated.RegistrySurfaceIds
+import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskRowIds
 import app.septena.core.stringValue
 import app.septena.ui.CollapsibleTaskGroup
@@ -724,6 +725,7 @@ internal fun DesktopTasks(
     var editingTask by remember { mutableStateOf<OpenTaskEditorState?>(null) }
     /** Ctrl+Shift+C opened the editor: its checklist new-step field takes focus once (#1481). */
     var focusChecklistAdd by remember { mutableStateOf(false) }
+    var openEditorPanel by remember { mutableStateOf<String?>(null) }
     var movingTask by remember { mutableStateOf<String?>(null) }
     var batchMoving by remember { mutableStateOf<Set<String>?>(null) }
     var quickFind by remember { mutableStateOf<QuickFindSearch?>(null) }
@@ -979,12 +981,16 @@ internal fun DesktopTasks(
         state: OpenTaskEditorState,
         focusAdd: Boolean = false,
         onAddFocused: () -> Unit = {},
+        openPanel: String? = null,
+        onPanelOpened: () -> Unit = {},
         onRefreshed: (OpenTaskEditorState) -> Unit,
     ): DesktopTaskExtras {
         val task = state.task
         return DesktopTaskExtras(
             focusChecklistAdd = focusAdd,
             onChecklistAddFocused = onAddFocused,
+            openPanel = openPanel,
+            onPanelOpened = onPanelOpened,
             checklistItems = state.checklistItems,
             onAddChecklistItem = { itemTitle ->
                 work({
@@ -1405,6 +1411,24 @@ internal fun DesktopTasks(
                                 selected.task.fields[RegistryEntityFields.Task.STATUS].stringValue() == RegistryEntityEnums.TaskStatus.OPEN
                             if (open) {
                                 focusChecklistAdd = true
+                                editingTask = selected
+                            }
+                        }
+                    }
+                }
+                DesktopShortcutAction.OpenTags, DesktopShortcutAction.OpenReminder -> if (loaded && !busy) {
+                    val targetId = selectedIds.singleOrNull()
+                    if (targetId != null) {
+                        val attribute = if (shortcut.action == DesktopShortcutAction.OpenTags) {
+                            RegistryTaskAttributeIds.TAGS
+                        } else {
+                            RegistryTaskAttributeIds.REMINDER
+                        }
+                        work({ loadEditorState(targetId) }, refresh = false) { selected ->
+                            val open = selected.task.deletedAt == null &&
+                                selected.task.fields[RegistryEntityFields.Task.STATUS].stringValue() == RegistryEntityEnums.TaskStatus.OPEN
+                            if (open) {
+                                openEditorPanel = attribute
                                 editingTask = selected
                             }
                         }
@@ -1956,6 +1980,8 @@ internal fun DesktopTasks(
                 state = state,
                 focusAdd = focusChecklistAdd,
                 onAddFocused = { focusChecklistAdd = false },
+                openPanel = openEditorPanel,
+                onPanelOpened = { openEditorPanel = null },
             ) { refreshed -> editingTask = refreshed },
         ) { change, done ->
             leaveStore.noteLocal(listOf(task.id))
@@ -2194,6 +2220,7 @@ internal fun DesktopTasks(
             taskStore = workspace.taskStore,
             shareClient = live?.shareClient,
             languageTag = languageTag,
+            dataVersion = liveData?.value ?: 0L,
             onBeforeCreate = live?.let { l -> { l.account.sync.syncAndWait() } },
             onAfterMutation = {
                 live?.account?.sync?.requestSync()

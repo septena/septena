@@ -11,7 +11,7 @@ import UIKit
 /// a sheet (`SeptenaAddAgentSheet`), on every platform.
 struct SeptenaClaudePairingSections: View {
 
-  private enum CopiedTarget: Equatable { case url, setupPrompt, starterPrompt }
+  private enum CopiedTarget: Equatable { case choice(String), setupPrompt, starterPrompt }
 
   private var sync: TaskSyncEngine { .shared }
   @State private var copied: CopiedTarget?
@@ -19,6 +19,9 @@ struct SeptenaClaudePairingSections: View {
   @State private var plansMoment: String?
   @Environment(\.openURL) private var openURL
   private static let connectorURL = RegistryFirstRun.connectorUrl
+  /// Every way to connect an agent, each with its provider logo: the first-run
+  /// connect step's choices (`registry/surfaces.json`), as on web and Android.
+  private static let agentChoices = RegistryFirstRun.steps.first { $0.id == .connectAgent }?.choices ?? []
   // One copy of each prompt, shared with the first run (`registry/surfaces.json`).
   private static let setupPrompt = RegistryFirstRun.setupPrompt
   private static let starterPrompt = RegistryFirstRun.firstPrompt
@@ -65,18 +68,18 @@ struct SeptenaClaudePairingSections: View {
     }
 
     Section {
-      HStack(spacing: 12) {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(RegistrySettings.copy("claude_connector", "claudeDirectory"))
-          Text(RegistrySettings.copy("claude_connector", "claudeDirectoryDetail"))
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-        Spacer(minLength: 12)
-        Button(RegistrySettings.copy("claude_connector", "open")) {
-          if let url = URL(string: RegistryFirstRun.claudeDirectoryUrl) { openURL(url) }
-        }
+      ForEach(Self.agentChoices) { choice in
+        choiceRow(choice)
       }
+      // The lifecycle and sheet hang off one row that always exists, never the ForEach
+      // (a modifier on a ForEach runs once per row).
+      copyRow(
+        title: RegistrySettings.copy("claude_connector", "setupPrompt"),
+        subtitle: RegistrySettings.copy("claude_connector", "setupPromptDetail"),
+        monospacedSubtitle: false,
+        target: .setupPrompt,
+        value: Self.setupPrompt
+      )
       .task(id: sync.signedIn) {
         if sync.signedIn, AgentRoster.shared.access == nil {
           await AgentRoster.shared.refresh()
@@ -85,20 +88,6 @@ struct SeptenaClaudePairingSections: View {
       .sheet(isPresented: $showingPlans) {
         SeptenaPlusSheet(upsellID: plansMoment)
       }
-      copyRow(
-        title: RegistrySettings.copy("claude_connector", "connectorUrl"),
-        subtitle: Self.connectorURL,
-        monospacedSubtitle: true,
-        target: .url,
-        value: Self.connectorURL
-      )
-      copyRow(
-        title: RegistrySettings.copy("claude_connector", "setupPrompt"),
-        subtitle: RegistrySettings.copy("claude_connector", "setupPromptDetail"),
-        monospacedSubtitle: false,
-        target: .setupPrompt,
-        value: Self.setupPrompt
-      )
       copyRow(
         title: RegistrySettings.copy("claude_connector", "firstPrompt"),
         subtitle: RegistrySettings.copy("claude_connector", "firstPromptDetail"),
@@ -116,6 +105,39 @@ struct SeptenaClaudePairingSections: View {
       Text(RegistrySettings.copy("claude_connector", "approveHeader"))
     } footer: {
       Text(RegistrySettings.copy("claude_connector", "footer"))
+    }
+  }
+
+  /// One connect choice: the provider logo, what to do, and Open (the Claude
+  /// directory) or Copy (the server address or a command).
+  private func choiceRow(_ choice: RegistryFirstRunChoice) -> some View {
+    let opens = choice.action == .openClaudeDirectory
+    let target = CopiedTarget.choice(choice.id)
+    return HStack(spacing: 12) {
+      SeptenaAgentMark(logo: choice.logo)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(choice.title)
+        Text(choice.detail)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+        if choice.action == .copyConnectorUrl {
+          Text(Self.connectorURL)
+            .font(.caption.monospaced())
+            .foregroundStyle(.secondary)
+            .textSelection(.enabled)
+        }
+      }
+      Spacer(minLength: 12)
+      if opens {
+        Button(RegistrySettings.copy("claude_connector", "open")) {
+          if let url = URL(string: RegistryFirstRun.claudeDirectoryUrl) { openURL(url) }
+        }
+      } else {
+        Button(copied == target ? RegistrySettings.copy("claude_connector", "copied") : RegistrySettings.copy("claude_connector", "copy")) {
+          copyText(choice.value ?? Self.connectorURL, target: target)
+        }
+      }
     }
   }
 

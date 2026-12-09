@@ -64,15 +64,20 @@ start (`addMissingColumnsSQL`); a new Durable Object class needs a
 ADR 0076 decision 6 and #1232. `src/api/lifecycleMails.ts` sends three mails
 from `notify@septena.app`; the text is `registry/mails.json`.
 
-- Day 0, the welcome: once, when an email-code account is created
-  (`resolveOrCreateEmailAccount`).
+- Day 0, the welcome: once, when an account is created through any sign-in
+  (`resolveOrCreateEmailAccount`, and `noteProviderSignIn` from
+  `resolveProviderLogin` for Apple, Google and Microsoft).
 - Day 11 and day 14: the trial ends in three days, then the account is on
   Free. The hourly cron reads the `lifecycle_due` schedule in `AccountStore`
   (filled from the account summaries, so a moved trial end follows within a
   day), decides from the account's own rows and stamps `mail.*SentAt` in its
   `TaskStore` `meta` before it sends. Each mail goes at most once.
-- Only accounts with an email sign-in get mail. Apple, Google and Microsoft
-  sign-in store no readable address. Beta-code members and accounts with any
+- Every account with a verified address gets mail: its email sign-in, else
+  the email of its last Apple, Google or Microsoft ID token, kept in the
+  `TaskStore` table `mail_address` only when the token marks it verified
+  (Apple's always counts, relay addresses included). An older account keeps
+  it at its next provider sign-in. It is used only for these mails and goes
+  with the account (ADR 0043 amendment, 2026-12-09). Beta-code members and accounts with any
   other active plan get none of the trial mails.
 - `/mail/unsubscribe/:token` (a signed `lm1.` token, one year) sets
   `mail.optOutAt`. The trial mails carry `List-Unsubscribe` for one-click.

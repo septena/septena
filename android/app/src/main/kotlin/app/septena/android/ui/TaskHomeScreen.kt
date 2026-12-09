@@ -70,6 +70,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -717,6 +718,23 @@ fun TaskHomeScreen(
                 if (state.selectedIds.isNotEmpty()) homeViewModel.clearSelection()
                 expandedTaskId = id
                 inlineReveal = id to CHECKLIST_ADD_REQUEST
+                true
+            }
+            // task.tags (⇧⌘T / Ctrl+Shift+T) and task.reminder (⌥⌘R / Ctrl+Alt+R): the
+            // one selected open task, or the open foldout, opens with that field
+            // revealed, as the row menu's Set ▸ Tags and Reminder do (#1508).
+            primary && openedTaskId == null && !quickFindOpen && !settingsOpen &&
+                ((event.isShiftPressed && !event.isAltPressed && event.key == Key.T) ||
+                    (event.isAltPressed && !event.isShiftPressed && event.key == Key.R)) -> {
+                val actionId = if (event.key == Key.T) RegistryActionIds.TASK_TAGS else RegistryActionIds.TASK_REMINDER
+                val id = state.selectedIds.singleOrNull()
+                    ?: expandedTaskId.takeIf { state.selectedIds.isEmpty() }
+                    ?: return@onPreviewKeyEvent false
+                val item = state.tasks.firstOrNull { it.id == id }
+                if (item == null || item.isCompleted) return@onPreviewKeyEvent false
+                if (state.selectedIds.isNotEmpty()) homeViewModel.clearSelection()
+                expandedTaskId = id
+                inlineReveal = id to RegistryCatalog.actionOpensAttribute(actionId).orEmpty()
                 true
             }
             primary && event.key == Key.Comma -> {
@@ -1778,14 +1796,17 @@ private fun TaskHomeScaffold(
                 graph = graph,
                 isDark = isDark,
                 hasActiveTexture = appearance.hasActiveTexture,
-                onOpenProject = { projectId ->
-                    val project = state.projects.firstOrNull {
-                        (it.location as? TaskHomeLocation.Project)?.id == projectId
-                    }?.location ?: TaskHomeLocation.Project(projectId, "")
-                    onSelectHomeLocation(project)
-                },
                 modifier = Modifier.padding(bottom = 10.dp),
             )
+            // The first day after the first run: one line on where new tasks wait (#1260), as on web.
+            if (remember { graph.firstRun.todayCueDue() }) {
+                Text(
+                    text = remember(languageTag) { todayCueText(languageTag) },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = TaskCardMetrics.HeaderLeading, end = TaskCardMetrics.Margin, bottom = 10.dp),
+                )
+            }
             TodayPlanNoticeCard(
                 graph = graph,
                 languageTag = languageTag,

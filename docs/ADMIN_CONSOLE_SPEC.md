@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-05
+verified: 2026-12-09
 owns:
   - backend/src/admin
   - registry/tokens.json
@@ -28,7 +28,7 @@ millions of accounts. It never shows what a user wrote (ADR 0043).
 | Growth | Accounts, new accounts (7 d), WAU, MAU, activated, paying, signups, each with the change against 7 days before and a 30-day line. DAU, DAU/MAU, activation %, trial to paid. | Account index + `metric_days` |
 | Closing the loop | Closers (7 d, with change and a 30-day line), tasks created by people and by agents (today, 7 d with change against the 7 days before, per day for 30 d), accounts that finished a task per day, devices connected (and seen in 30 d), agents connected (and used in 7 d). Kept in the daily snapshot as `closersWeek`, `closersToday`, `created7d`, `createdAgent7d`, `devices`, `devicesSeen30d`, `agents`, `agentsUsed7d`. | Account index (`loopDays` in `accountSummary`: the last 37 days of `stat_days` `done`, `done_agent`, `created`, `created_agent`, ADR 0063) + `metric_days` |
 | Funnels | Website: visitors → left an email → clicked a download (30 d). Product: accounts → activated → agent → reached a Free limit (more devices than Free syncs, or a free account older than the memory window with finished work; ADR 0075) → trial → paying. | Plausible, account index |
-| Website | Visitors (7 d with change, 30 d), bounce, visit length, visitors and signups per day, CTA goals with conversion, sources, pages, countries, download clicks by platform, list-keeper CTA by placement. Lists site events with no Plausible goal. | Plausible Stats API v2 (`PLAUSIBLE_API_KEY`; the site is in the Envisioning Plausible account, ADR 0058). Without a key: a shared dashboard, embedded (`PLAUSIBLE_SHARED_LINK`). |
+| Website | Visitors (7 d with change, 30 d), bounce, visit length, visitors and signups per day, CTA goals with conversion, sources, pages, countries, download clicks by platform, list-keeper CTA by placement. Lists site events with no Plausible goal. "Sign-ups by source" counts, per sign-up ref, accounts, first agent, second device, trial ended, active on day 7 and upgraded (first production purchase, `isCustomerRow`; sandbox and admin grants excluded). | Plausible Stats API v2 (`PLAUSIBLE_API_KEY`; the site is in the Envisioning Plausible account, ADR 0058). Without a key: a shared dashboard, embedded (`PLAUSIBLE_SHARED_LINK`). |
 | Retention by week | Per start week: size, activated, active this week, more devices than Free syncs, paying. | Account index |
 | Clients and agents | Devices and versions seen in 30 d, agents per client, sign-in providers, Mac downloads per release. | Account index, GitHub releases |
 | Appearance | Accent color, texture, and (for accounts with a texture) texture intensity and motion, as the share of active signed-in accounts (30 d). Kept in the daily snapshot as `appearance.<setting>.<value>`. Accounts without sign-in keep their settings on the device and are not counted (#859). | Account index (synced settings in `accountSummary`) + `metric_days` |
@@ -134,3 +134,46 @@ Each phase is a GitHub issue in the milestone "Admin console".
 - The page stays one HTML document with no script (CSP `default-src 'none'`).
   Charts are inline SVG; hover text is the SVG `title`.
 - Every count has a definition in §4. A new count adds its definition here.
+
+## 7. Operator routes
+
+The page is not the only admin surface. The `/v1/admin/*` routes take the
+`X-Admin-Token` header (the `ADMIN_TOKEN` Worker secret; unset, they answer
+404). They are not behind Cloudflare Access, so an agent can call them with
+the token. On mz's laptop the token is in the keychain as
+`septena-cf/ADMIN_TOKEN`. The grant, backup, copy and reviewer routes are in
+`docs/SYNC_SUBSCRIPTION_SPEC.md` §6, `docs/backups.md` and ADR 0055.
+
+### 7.1 Lifecycle mail test hook (#1570)
+
+Why: the launch walkthrough tests the day-11 and day-14 lifecycle mails on
+a fresh test account. Without a hook it waits 14 days for the trial to end.
+
+`POST /v1/admin/lifecycle/:userId`, JSON body:
+
+- `trial_ends_at` (optional): an ISO 8601 time, at most 30 days from now.
+  The hook moves the account's `trial` entitlement row to it and starts the
+  account's lifecycle schedule again at stage 0.
+- `run` (optional, default false): sweep this one account now, with the
+  same decision as the hourly cron (`sweepLifecycleMails`).
+
+Send one of them or both. The answer is `{ trial_ends_at, stage, ran,
+mails_on, sent }`. `sent` is `trialEnding`, `trialEnded` or null.
+
+- Day 11: `trial_ends_at` two days from now, `run: true`.
+- Day 14: `trial_ends_at` one hour ago, `run: true`.
+
+Rules:
+
+- It refuses (409 `owner_account`) the accounts the admin page leaves out:
+  `ADMIN_EXCLUDED_ACCOUNTS` (mz's own) and the reviewer accounts.
+- It refuses (409 `store_purchase`) any account with an Apple, Google or
+  Stripe row in any status, so a paying customer's plan never moves.
+- It refuses (409 `no_trial`) an account with no trial row, and answers 404
+  for an account that is not in the index.
+- Each mail still goes at most once per account: the sent-at stamps in the
+  account's TaskStore stay. A fresh test account is needed for a second run.
+- Every call, refused or not, logs `admin_lifecycle_test` with the account
+  id and the result.
+- The account gets the mails only when it has a verified address, is not a
+  beta-code member and `LIFECYCLE_MAILS` is on (`mails_on`).

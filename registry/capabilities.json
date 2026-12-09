@@ -1437,24 +1437,15 @@
       "docs": [
         "getting-started"
       ],
-      "ios": "planned",
-      "ipados": "planned",
-      "macos": "planned",
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
       "web": "ships",
       "android": "planned",
       "windows": "planned",
       "linux": "planned",
       "watchos": "not_applicable",
       "gaps": {
-        "ios": [
-          "septena#1417"
-        ],
-        "ipados": [
-          "septena#1417"
-        ],
-        "macos": [
-          "septena#1417"
-        ],
         "android": [
           "septena#1418"
         ],
@@ -1466,7 +1457,6 @@
         ]
       },
       "refs": [
-        "septena#1417",
         "septena#1418",
         "septena#1419"
       ]
@@ -1515,30 +1505,21 @@
     },
     "account.local-mode": {
       "title": "Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077)",
-      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/TaskStoreMode.swift",
+      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/StarterOnSignIn.swift, Septena/App/SeptenaLocalMode.swift",
       "agent": "none",
       "docs": [
         "getting-started",
         "sync"
       ],
-      "ios": "planned",
-      "ipados": "planned",
-      "macos": "planned",
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
       "web": "ships",
       "android": "planned",
       "windows": "planned",
       "linux": "planned",
       "watchos": "not_applicable",
       "gaps": {
-        "ios": [
-          "septena#1227"
-        ],
-        "ipados": [
-          "septena#1227"
-        ],
-        "macos": [
-          "septena#1227"
-        ],
         "android": [
           "septena#1228"
         ],
@@ -1550,7 +1531,6 @@
         ]
       },
       "refs": [
-        "septena#1227",
         "septena#1228",
         "septena#1229"
       ]

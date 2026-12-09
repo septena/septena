@@ -237,6 +237,7 @@ export const INTERNAL_ROUTES: Array<{ method: Method | "OPTIONS"; path: string; 
   { method: "POST", path: "/auth/oidc/:provider/callback", why: "The provider's form post back, not an API call." },
   { method: "POST", path: "/admin/grants", why: "Operator only (X-Admin-Token)." },
   { method: "DELETE", path: "/admin/grants/:userId/:name", why: "Operator only." },
+  { method: "POST", path: "/admin/lifecycle/:userId", why: "Operator only (lifecycle mail test hook, #1570)." },
   { method: "POST", path: "/admin/reviewer/prepare", why: "Operator only." },
   { method: "POST", path: "/admin/reviewer/approve-device", why: "Operator only." },
   { method: "GET", path: "/admin/copy/:userId/snapshot", why: "Operator only (account move)." },

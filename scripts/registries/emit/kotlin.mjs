@@ -363,6 +363,8 @@ export function generateKotlinCore(bundle) {
   lines.push("        val name = clientName.lowercase()");
   lines.push("        return LOGOS.firstOrNull { logo -> logo.match.any { name.contains(it) } } ?: FALLBACK");
   lines.push("    }");
+  lines.push("    /** The logo with this id (a connect choice's `logo`), else [FALLBACK]. */");
+  lines.push("    fun byId(id: String?): RegistryAgentLogo = LOGOS.firstOrNull { it.id == id } ?: FALLBACK");
   lines.push("}");
   lines.push("");
   lines.push("/** A signed-in device's mark (`icons.json` `deviceLogos`): one even-odd path on a 24 by 24 grid. */");
@@ -490,6 +492,7 @@ export function generateKotlinCore(bundle) {
     actions: bundle.actions,
     surfaces: bundle.surfaces,
     plans: bundle.plans,
+    beta: bundle.beta,
     signIn: bundle.signIn,
     conformance: bundle.conformance,
     interop: bundle.interop,

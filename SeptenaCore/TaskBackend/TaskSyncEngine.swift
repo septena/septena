@@ -45,6 +45,8 @@ final class TaskSyncEngine {
 
   /// Notes a pull replaced on this device, per row, since launch.
   @ObservationIgnored private var replacedNotes: [String: [String]] = [:]
+  /// A pull since the last reset carried a set `onboardedAt` (#943).
+  @ObservationIgnored var pulledOnboardedAt = false
   /// The base of a notes write that is saved but not captured yet.
   @ObservationIgnored private var editedNotes: [String: String] = [:]
   /// Last pushed privacy-safe companion day blocks, keyed by YYYY-MM-DD so unchanged
@@ -187,7 +189,13 @@ final class TaskSyncEngine {
   /// nil the sign-in keeps the tasks and signs out: it fails closed.
   static var confirmAccountSwitch: (@MainActor (AccountSwitchSummary) async -> AccountSwitchChoice)?
 
-  private init() {}
+  private init() {
+    // The server ended this device's session (#1593). The client posts this
+    // from its refresh; the engine owns the wipe.
+    NotificationCenter.default.addObserver(forName: .septenaSessionEnded, object: nil, queue: .main) { _ in
+      Task { @MainActor in await TaskSyncEngine.shared.sessionEndedByServer() }
+    }
+  }
 
   var main: ModelContext { LocalStore.shared.container.mainContext }
 
@@ -1091,6 +1099,7 @@ final class TaskSyncEngine {
     repeat {
       syncAgain = false
       do {
+        try await settleStarterOnSignIn(store: store)
         try await pushPending(store: store)
         // After the first task push, before the pull replaces the table.
         try await seedStatsIfNeeded()
@@ -1132,6 +1141,47 @@ final class TaskSyncEngine {
     // A finished run means the network is back: send an avatar edit that waited (#857).
     AvatarStore.shared.flushIfPending()
     await pushCompanionDayBlocksIfNeeded()
+  }
+
+  /// The first sync after a sign-in from local mode (#943, ADR 0077 §2).
+  /// Local mode seeded the starter project before the device knew an
+  /// account. Pull the account before the outbox drains: when its first run
+  /// already finished (a pulled `onboardedAt`), drop an untouched starter
+  /// project so it never reaches the account. A touched one goes up with
+  /// every other local row. The mark is settled once: dropped or kept, it
+  /// is removed. Web reference: `settleStarterOnSignIn` in `web/src/lib/sync/engine.ts`.
+  private func settleStarterOnSignIn(store: TaskSyncStore) async throws {
+    guard let mark = StarterMark.read() else { return }
+    guard since == 0 else {
+      // An earlier pull of this account ran, so this pull cannot see the
+      // whole account. Keep the starter project (the old behavior).
+      StarterMark.clear()
+      return
+    }
+    pulledOnboardedAt = false
+    try await pull(store: store)
+    let context = main
+    if StarterOnSignIn.shouldDrop(mark, accountOnboarded: pulledOnboardedAt, context: context) {
+      let taskIDs = Set(mark.tasks.keys)
+      for op in store.allOps() {
+        let drop: Bool
+        switch BackendEntity(rawValue: op.opEntity) {
+        case .project?: drop = op.rowID == mark.projectID
+        case .task?, .convo?, .turn?: drop = taskIDs.contains(op.rowID)
+        default: drop = false
+        }
+        if drop { store.remove(op) }
+      }
+      store.saveNow()
+      for id in taskIDs { if let t = fetchTask(id) { context.delete(t) } }
+      if let p = fetchProject(mark.projectID) { context.delete(p) }
+      _ = StoreHealth.save(context, op: "taskSync.starterDrop")
+      refreshPendingCount()
+      NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
+      NotificationCenter.default.post(name: .septenaStructureChanged, object: nil)
+      SeptenaLog.info("[TaskSync] dropped the untouched starter project: the account already had its welcome")
+    }
+    StarterMark.clear()
   }
 
   /// Pushes today's EventKit minute spans + colors (zero titles) for companion displays
@@ -1928,6 +1978,8 @@ final class TaskSyncEngine {
   /// attachment row (with the attachment files). The engine stops first so
   /// that no push in flight writes rows back after the server emptied the
   /// store. On failure nothing local changes and the engine starts again.
+  /// After the wipe the device is a fresh install (#1593): no plan, and the
+  /// welcome shows again (`septenaAccountEnded`).
   func deleteAccount() async throws {
     _ = await pauseSync()
     do {
@@ -1936,19 +1988,44 @@ final class TaskSyncEngine {
       start()
       throw error
     }
+    await endAccountOnDevice(reason: "account deleted")
+    start()
+  }
+
+  /// The server refused this device's refresh token (`invalid_grant`): the
+  /// account was deleted on another device, or the session was revoked. The
+  /// device signs out and drops the account's data, the same as a deletion
+  /// here (#1593). Edits not sent yet go with it: the account they belong to
+  /// no longer takes them.
+  func sessionEndedByServer() async {
+    // A sign-in that landed in between keeps its session and its data.
+    guard !TaskBackendClient.hasSession, lastUserID != nil else { return }
+    let wasRunning = await pauseSync()
+    await endAccountOnDevice(reason: "session ended by the server")
+    if wasRunning { start() }
+  }
+
+  /// Wipes the ended account's data and account state on this device, then
+  /// posts `septenaAccountEnded` so the app shows the welcome again.
+  private func endAccountOnDevice(reason: String) async {
     let outcome = wipeLocalTaskData()
     signedIn = TaskBackendClient.hasSession
     AvatarStore.shared.clear()
+    // The system search index holds the old account's titles and notes.
+    SeptenaSpotlightIndexer.shared.removeAll()
+    await WidgetSession.signOut()
+    await PlanStatus.shared.refresh()
     guard outcome == .wiped else {
       // The account is gone on the server, so this does not throw. The
-      // deleted account's id stays as the last user: the next sign-in sees
+      // ended account's id stays as the last user: the next sign-in sees
       // another account, asks, and retries the wipe (#825).
       lastError = AccountSwitchFailed().errorDescription
-      SeptenaLog.error("[TaskSync] account deleted; the local wipe did not save (\(outcome))")
+      SeptenaLog.error("[TaskSync] \(reason); the local wipe did not save (\(outcome))")
       return
     }
     lastUserID = nil
-    SeptenaLog.info("[TaskSync] account deleted; local task data wiped")
+    SeptenaLog.info("[TaskSync] \(reason); local task data wiped")
+    NotificationCenter.default.post(name: .septenaAccountEnded, object: nil)
   }
 
   /// Object-by-object deletes through the context, never `delete(model:)`:

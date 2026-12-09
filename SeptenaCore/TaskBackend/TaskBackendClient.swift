@@ -335,6 +335,9 @@ actor TaskBackendClient {
         throw TaskBackendError.network("the session changed")
       }
       KeychainStore.delete(account: Self.refreshAccount)
+      // The account was deleted (here or on another device) or this session
+      // was revoked: the engine wipes this device's copy of it (#1593).
+      Task { @MainActor in NotificationCenter.default.post(name: .septenaSessionEnded, object: nil) }
       throw TaskBackendError.notSignedIn
     }
     guard status == 200 else { throw Self.httpError(status, data) }
@@ -848,10 +851,11 @@ actor TaskBackendClient {
 
   // MARK: - Beta checklist (ADR 0064, docs/BETA_ONBOARDING_SPEC.md §7)
 
-  /// `GET /v1/beta?platform=…`: `{ member: false }`, or the tester's
-  /// checklist for this platform.
+  /// `GET /v1/beta?platform=…&checklist=page`: `{ member: false }`, or the
+  /// member's card and checklist items. `checklist=page` (ADR 0079): the app
+  /// shows the checklist on the Today card, so the server seeds no project.
   func betaState(platform: String) async throws -> BetaWire.State {
-    let (data, status) = try await authed(path: "/v1/beta?platform=\(platform)", method: "GET", body: nil)
+    let (data, status) = try await authed(path: "/v1/beta?platform=\(platform)&checklist=page", method: "GET", body: nil)
     guard status == 200 else { throw Self.httpError(status, data) }
     return try decode(BetaWire.State.self, from: data, what: "beta")
   }

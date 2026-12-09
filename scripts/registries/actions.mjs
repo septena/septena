@@ -103,6 +103,15 @@ export function validateActions(actions, icons, caps, destIds) {
   for (const id of [...actions.swipeActions.leading, ...actions.swipeActions.trailing]) {
     assert(id in actions.actions, `actions.json: swipeActions references unknown action "${id}"`);
   }
+  // The watch's own slots: its rows offer the wrist's quick verbs (complete,
+  // tomorrow, Today), not the phone's Select and Delete.
+  for (const ctx of ["today", "list"]) {
+    const slots = actions.swipeActions.watch?.[ctx];
+    assert(slots && Array.isArray(slots.leading) && Array.isArray(slots.trailing), `actions.json: swipeActions.watch.${ctx} needs leading and trailing`);
+    for (const id of [...slots.leading, ...slots.trailing]) {
+      assert(id in actions.actions, `actions.json: swipeActions.watch.${ctx} references unknown action "${id}"`);
+    }
+  }
   for (const grp of actions.shortcutsSheet) {
     for (const id of grp.actionIds) {
       assert(id in actions.actions, `actions.json: shortcutsSheet.${grp.id} references unknown action "${id}"`);
@@ -251,6 +260,13 @@ export function swiftActions(lines, bundle, ctx) {
   lines.push("  /// each edge is the full swipe from that edge.");
   lines.push(`  static let swipeLeading: [RegistryActionID] = [${actions.swipeActions.leading.map(swiftCaseRef).join(", ")}]`);
   lines.push(`  static let swipeTrailing: [RegistryActionID] = [${actions.swipeActions.trailing.map(swiftCaseRef).join(", ")}]`);
+  lines.push("  /// The watch's swipe slots (`swipeActions.watch`): rows on Today, and rows");
+  lines.push("  /// on every other list.");
+  for (const ctx of ["today", "list"]) {
+    const cap = ctx[0].toUpperCase() + ctx.slice(1);
+    lines.push(`  static let watchSwipe${cap}Leading: [RegistryActionID] = [${actions.swipeActions.watch[ctx].leading.map(swiftCaseRef).join(", ")}]`);
+    lines.push(`  static let watchSwipe${cap}Trailing: [RegistryActionID] = [${actions.swipeActions.watch[ctx].trailing.map(swiftCaseRef).join(", ")}]`);
+  }
   lines.push("");
   lines.push("  static let contextMenus: [RegistryContextMenuID: [RegistryMenuItem]] = [");
   for (const [name, items] of Object.entries(actions.contextMenus)) {

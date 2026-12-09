@@ -47,6 +47,7 @@ import app.septena.transport.AccountEntitlement
 import app.septena.transport.EntitlementRow
 import app.septena.android.billing.PlayBilling
 import android.app.Activity
+import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import app.septena.ui.TaskCardMetrics
 import app.septena.ui.TaskCardPosition
@@ -101,6 +102,9 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
     var buying by mutableStateOf<String?>(null)
         private set
     var buyNote by mutableStateOf<String?>(null)
+        private set
+    /** True while Restore Purchases runs. */
+    var restoring by mutableStateOf(false)
         private set
 
     suspend fun refresh(signedIn: Boolean) {
@@ -172,6 +176,32 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
         } finally {
             buying = null
         }
+    }
+
+    /**
+     * Restore Purchases (Apple `PlusStore.restore`): hands this Google account's Play purchases to
+     * RevenueCat under the Septena account, asks the server to pull them, and reads the plan again.
+     * As on Apple, the plan the server answers is the result; a failure keeps the plan it had.
+     */
+    suspend fun restore(context: Context) {
+        if (restoring) return
+        val userId = graph.credentials.userId.value ?: return
+        restoring = true
+        buyNote = null
+        try {
+            if (PlayBilling.restore(context, userId)) {
+                runCatching { withContext(Dispatchers.IO) { graph.access.syncPurchases() } }
+            }
+            refresh(signedIn = true)
+        } finally {
+            restoring = false
+        }
+    }
+
+    /** The product id of the account's active Google Play subscription, for Manage Subscription; null when none. */
+    fun playSubscriptionProduct(languageTag: String): String? {
+        val passProduct = plansText(languageTag, "pass", "productId")
+        return rows.firstOrNull { it.active && it.source == "google" && it.productId != null && it.productId != passProduct }?.productId
     }
 
     suspend fun claimSyncDevice(languageTag: String): Boolean {
@@ -425,7 +455,8 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
         PlanBuyButtons(plans, document, tier, languageTag)
         PlanPrices(document, if (tier == PlanTier.PRO) "proPrices" else "prices", languageTag, showPass = tier == PlanTier.PLUS, last = tier == above.last())
     }
-    if (above.isNotEmpty() && canBuyHere(plans)) {
+    // Every plan screen links the terms and privacy policy, also while checkout is closed (App Review 3.1.2, #1592).
+    if (above.isNotEmpty()) {
         val legalHandler = LocalUriHandler.current
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -439,6 +470,9 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
             }
         }
     }
+
+    // Manage Subscription and Restore Purchases, as on every other platform (Apple `PlusOwnedView`).
+    PlayStoreActions(plans, languageTag)
 
     if (plans.plan == AccountPlan.Device) {
         HorizontalDivider()
@@ -457,8 +491,44 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
         headlineContent = { Text(plansText(languageTag, "paywall", "compareAll"), color = MaterialTheme.colorScheme.primary) },
         modifier = Modifier.fillMaxWidth().clickable(enabled = compareURL != null) { compareURL?.let(uriHandler::openUri) },
     )
-    document.objects("promises").forEach { promise ->
+    // Nothing to cancel while checkout is closed (#1592).
+    val checkoutOpen = (document.fields["checkout"] as? JsonValue.ObjectValue)?.fields?.get("open").booleanValue() == true
+    document.objects("promises").filter { checkoutOpen || it.fields["id"].stringValue() != "cancel" }.forEach { promise ->
         SectionFooter("✓  " + registryText(promise.fields["title"].stringValue(), languageTag))
+    }
+}
+
+/**
+ * Manage Subscription opens the Play subscription center for the account's active Play subscription.
+ * Restore Purchases runs in a copy that Google Play installed, for a signed-in account.
+ */
+@Composable
+private fun PlayStoreActions(plans: PlanSettingsModel, languageTag: String) {
+    val context = LocalContext.current
+    val signedIn = plans.plan != null && plans.plan != AccountPlan.Device
+    if (!signedIn) return
+    val uriHandler = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    val managed = plans.playSubscriptionProduct(languageTag)
+    val canRestore = PlayBilling.available(context)
+    if (managed == null && !canRestore) return
+    HorizontalDivider()
+    managed?.let { productId ->
+        ListItem(
+            headlineContent = { Text(plansText(languageTag, "actions", "manage"), color = MaterialTheme.colorScheme.primary) },
+            modifier = Modifier.fillMaxWidth().clickable { uriHandler.openUri(PlayBilling.manageUrl(context, productId)) },
+        )
+    }
+    if (canRestore) {
+        ListItem(
+            headlineContent = {
+                Text(
+                    plansText(languageTag, "actions", "restore"),
+                    color = if (plans.restoring) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                )
+            },
+            modifier = Modifier.fillMaxWidth().clickable(enabled = !plans.restoring) { scope.launch { plans.restore(context) } },
+        )
     }
 }
 

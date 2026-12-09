@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-05
+verified: 2026-12-09
 owns:
   - backend/src/api/beta.ts
   - backend/src/store/betaInvites.ts
@@ -320,6 +320,17 @@ not tick the checklist's connect-agent and second-device tasks. `POST /v1/beta/p
   code-only items. One project, never two.
 - No account made before the cutoff, and no account that finished its first
   run, is ever enrolled: no retroactive seed.
+- **The end switch (ADR 0078 amendment 2).** The optional Worker var
+  `BETA_OPEN_UNTIL` (an ISO date, e.g. `2027-01-15T00:00:00Z`) ends
+  enrolment: an account made at or after it is not enrolled. Members
+  enrolled before it stay members. Unset, the open beta has no end. A value
+  that does not parse ends enrolment at once and logs
+  `beta_open_until_invalid`. The value is the App Store 1.0 launch time.
+  The launch date is not fixed (mz, 2026-12-09), so the var is unset in
+  `wrangler.toml` until mz fixes the day.
+- The App Review demo accounts (the store reviewer account of ADR 0055 and
+  `REVIEWER_ACCOUNT_ID`) always get `{ member: false }` and are never
+  enrolled.
 - The open beta sends no beta mail. Its accounts get the lifecycle mails of
   ADR 0076 decision 6.
 - Support marks a message from an open-beta account `beta`.

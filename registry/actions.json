@@ -301,6 +301,21 @@
       },
       "featureId": "lists.today"
     },
+    "task.tomorrow": {
+      "title": "Tomorrow",
+      "icon": "date.tomorrow",
+      "role": "default",
+      "availability": {
+        "selection": "single",
+        "platforms": [
+          "watchos"
+        ],
+        "excludeDestinations": [
+          "recentlyDeleted"
+        ]
+      },
+      "featureId": "task.when-deadline"
+    },
     "task.toggleToday": {
       "title": "Toggle Today",
       "addTitle": "Move to Today",
@@ -2189,7 +2204,26 @@
     ],
     "trailing": [
       "task.delete"
-    ]
+    ],
+    "watch": {
+      "today": {
+        "leading": [
+          "task.toggleComplete"
+        ],
+        "trailing": [
+          "task.tomorrow",
+          "task.toggleToday"
+        ]
+      },
+      "list": {
+        "leading": [
+          "task.toggleComplete"
+        ],
+        "trailing": [
+          "task.toggleToday"
+        ]
+      }
+    }
   },
   "shortcutsSheet": [
     {

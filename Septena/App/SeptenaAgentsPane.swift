@@ -104,7 +104,13 @@ struct SeptenaAgentsPane: View {
 
   var body: some View {
     Form {
-      SeptenaAgentsSections()
+      if SeptenaLocalMode.isOn {
+        // Local mode (ADR 0077): agents reach the list through the server,
+        // so this page offers a free account in place of its server content.
+        Section { SeptenaLocalModeCard(momentID: "local_agent") }
+      } else {
+        SeptenaAgentsSections()
+      }
       Section {
         NavigationLink {
           TasksSkillPane()
@@ -121,7 +127,7 @@ struct SeptenaAgentsPane: View {
     .navigationBarTitleDisplayMode(.inline)
     #endif
     .toolbar {
-      if let section = Self.connectSection, section.presentation == "sheet" {
+      if let section = Self.connectSection, section.presentation == "sheet", !SeptenaLocalMode.isOn {
         ToolbarItem(placement: .primaryAction) {
           Button { adding = true } label: {
             Label(section.addLabel ?? "", systemImage: section.addSFSymbol ?? "plus")
@@ -522,12 +528,20 @@ struct SeptenaAgentDetailPane: View {
 
 /// A connected agent's mark: its client's logo when the registry knows the
 /// client (`icons.json` `agentLogos`), else the letters AI in a rounded
-/// square. Drawn in the text color, not the accent.
+/// square. Drawn in the text color, not the accent. A connect choice names
+/// its logo by id (`firstRun` `connectAgent` choices, `logo`).
 struct SeptenaAgentMark: View {
-  let clientName: String
+  private let mark: RegistryAgentLogo
+
+  init(clientName: String) {
+    mark = RegistryAgentLogos.mark(forClient: clientName)
+  }
+
+  init(logo: String?) {
+    mark = RegistryAgentLogos.mark(id: logo)
+  }
 
   var body: some View {
-    let mark = RegistryAgentLogos.mark(forClient: clientName)
     Image(mark.asset)
       .resizable()
       .scaledToFit()

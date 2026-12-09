@@ -211,7 +211,10 @@ internal fun ShareProjectDialog(
     }
 
     val shareId = share?.id
-    LaunchedEffect(shareId, signedIn) {
+    // The synced row changes when someone joins or leaves: read the details again, so a used invite leaves
+    // the list while the sheet is open (#1586).
+    val membersKey = share?.members?.joinToString(",") { it.id }
+    LaunchedEffect(shareId, signedIn, membersKey) {
         if (shareId == null || !signedIn) return@LaunchedEffect
         try {
             refresh(shareId)

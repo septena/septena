@@ -246,16 +246,31 @@ private struct PlanPitch: View {
 }
 
 /// The reassurance under the price: cancel at any time, and nothing is held
-/// back when a plan ends (`promises`).
+/// back when a plan ends (`promises`). The cancel line shows only where the
+/// sheet can sell: with checkout closed there is nothing to cancel (#1592).
 private struct PlanTrustLine: View {
+  var showsCancel = true
+
   var body: some View {
     VStack(spacing: 2) {
-      Text(RegistryPlans.Paywall.cancelNote)
+      if showsCancel { Text(RegistryPlans.Paywall.cancelNote) }
       if let promise = RegistryPlans.promises.first(where: { $0.id == "no_hostage" }) {
         Text(promise.title)
       }
     }
     .multilineTextAlignment(.center)
+  }
+}
+
+/// The Terms of Use and Privacy Policy links. Every plan screen shows them,
+/// whether or not it can sell (App Review 3.1.2, #1592).
+struct PlanPolicyLinks: View {
+  var body: some View {
+    HStack(spacing: 12) {
+      Link(RegistrySignIn.Copy.termsLabel, destination: RegistryPlans.termsURL)
+      Link(RegistrySignIn.Copy.privacyLabel, destination: RegistryPlans.privacyURL)
+    }
+    .font(.footnote)
   }
 }
 
@@ -275,6 +290,12 @@ private struct PlusInfoView: View {
     self.tiers = tiers
     self._selection = selection
     self.onSynced = onSynced
+  }
+
+  /// The Mac download build sells here through web checkout once it opens.
+  private var sellsHere: Bool {
+    !status.plusOwnedByAnotherAccount && status.plan != .device && status.plan != nil
+      && RegistryPlans.checkoutOpen && PlusStore.isDirectDownload
   }
 
   var body: some View {
@@ -305,13 +326,16 @@ private struct PlusInfoView: View {
             Text(RegistryPlans.Paywall.startTrial).font(.headline)
             Text(RegistryPlans.trialDetail).font(.subheadline).foregroundStyle(.secondary)
             SeptenaSignInButton()
-          } else if RegistryPlans.checkoutOpen, PlusStore.isDirectDownload {
+          } else if sellsHere {
             WebCheckoutButtons(tier: selection)
           } else {
             Text(RegistryPlans.checkoutNotice).font(.subheadline).foregroundStyle(.secondary)
           }
-          PlanTrustLine().font(.footnote).foregroundStyle(.secondary)
+          PlanTrustLine(showsCancel: sellsHere).font(.footnote).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)
+          // Every plan screen links the terms and the privacy policy, also
+          // while checkout is closed (App Review 3.1.2, #1592).
+          PlanPolicyLinks().frame(maxWidth: .infinity)
         }
         .padding(.horizontal)
       }
@@ -359,11 +383,6 @@ private struct WebCheckoutButtons: View {
         Text(note).font(.subheadline).foregroundStyle(.secondary)
       }
       Text(RegistryPlans.priceFootnote).font(.footnote).foregroundStyle(.secondary)
-      HStack(spacing: 12) {
-        Link(RegistrySignIn.Copy.termsLabel, destination: RegistryPlans.termsURL)
-        Link(RegistrySignIn.Copy.privacyLabel, destination: RegistryPlans.privacyURL)
-      }
-      .font(.footnote)
     }
     #if os(macOS)
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

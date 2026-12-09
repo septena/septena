@@ -740,6 +740,17 @@ export class AccountStore extends DurableObject<Env> {
     );
   }
 
+  /// Sets the account's trial end and starts its schedule again at stage 0.
+  /// Only the admin test hook calls it (`moveTrialForTest`): the sent-at
+  /// stamps in the TaskStore still keep each mail to once.
+  resetLifecycle(userId: string, trialEndsAt: number): void {
+    this.sql.exec(
+      `INSERT INTO lifecycle_due (userId, trialEndsAt, stage) VALUES (?, ?, 0)
+       ON CONFLICT(userId) DO UPDATE SET trialEndsAt = excluded.trialEndsAt, stage = 0`,
+      userId, trialEndsAt,
+    );
+  }
+
   /// The accounts with a trial mail due: the day-11 mail from three days
   /// before the end, the day-14 mail from the end. Soonest end first.
   lifecycleDue(now: number, limit: number): { userId: string; trialEndsAt: number; stage: number }[] {
@@ -947,16 +958,18 @@ export class AccountStore extends DurableObject<Env> {
   }
 
   /// True when the account may join the open beta: it was made on or after
-  /// `since`, it is no code tester's and it holds no open-beta row yet. The
-  /// caller also checks that the account's first run has not finished.
-  betaOpenEligible(userId: string, since: number): boolean {
+  /// `since` and before `until` (null: no end, `BETA_OPEN_UNTIL`), it is no
+  /// code tester's and it holds no open-beta row yet. The caller also checks
+  /// that the account's first run has not finished.
+  betaOpenEligible(userId: string, since: number, until: number | null = null): boolean {
     const r = this.sql.exec<{ createdAt: number }>("SELECT createdAt FROM account_index WHERE userId = ?", userId).toArray()[0];
     if (!r || r.createdAt < since) return false;
+    if (until !== null && r.createdAt >= until) return false;
     return !this.beta.testerForUser(userId) && !this.beta.openForUser(userId);
   }
 
-  betaOpenTake(userId: string, since: number, now = Date.now()): BetaOpen | null {
-    return this.ctx.storage.transactionSync(() => (this.betaOpenEligible(userId, since) ? this.beta.takeOpen(userId, now) : null));
+  betaOpenTake(userId: string, since: number, now = Date.now(), until: number | null = null): BetaOpen | null {
+    return this.ctx.storage.transactionSync(() => (this.betaOpenEligible(userId, since, until) ? this.beta.takeOpen(userId, now) : null));
   }
 
   betaOpenFinishSeed(userId: string, projectId: string, taskIds: Record<string, string>): void {

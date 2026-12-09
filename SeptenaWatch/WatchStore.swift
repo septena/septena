@@ -112,6 +112,41 @@ final class WatchStore {
     }
   }
 
+  /// Bumps when the phone's watch settings change, so views that read them
+  /// redraw. The values live in UserDefaults under their registry storage
+  /// keys, so a cold launch draws with the last ones the phone sent.
+  private(set) var settingsRevision = 0
+  private static let settingsPayloadKey = "septena.watch.settingsPayload"
+
+  /// Takes the phone's `WatchLink.contextSettingsKey` payload. A key the phone
+  /// does not send goes back to the registry default.
+  func adoptSettings(_ payload: Data) {
+    let defaults = UserDefaults.standard
+    guard !WatchLink.sameSettings(payload, defaults.data(forKey: Self.settingsPayloadKey)),
+          let values = WatchLink.settings(from: payload) else { return }
+    for key in RegistrySettings.watchStorageKeys {
+      if let value = values[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+    }
+    defaults.set(payload, forKey: Self.settingsPayloadKey)
+    settingsRevision &+= 1
+  }
+
+  /// Group Today by List, as the phone has it.
+  var todayGroupByList: Bool {
+    _ = settingsRevision
+    return UserDefaults.standard.object(forKey: RegistrySettings.StorageKey.todayGroupByList) as? Bool
+      ?? RegistrySettings.Defaults.todayGroupByList
+  }
+
+  /// Task title lines, as the phone has them.
+  var taskTitleLines: Int {
+    _ = settingsRevision
+    let lines = UserDefaults.standard.object(forKey: RegistrySettings.StorageKey.tasksTitleLines) as? Int
+      ?? RegistrySettings.Defaults.tasksTitleLines
+    let allowed = (RegistrySettings.optionsByKey["tasksTitleLines"] ?? []).compactMap { Int($0.value) }
+    return allowed.contains(lines) ? lines : RegistrySettings.Defaults.tasksTitleLines
+  }
+
   struct Undoable: Equatable {
     let op: WatchOp
     let task: WatchTask

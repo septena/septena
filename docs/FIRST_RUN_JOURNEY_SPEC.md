@@ -53,7 +53,7 @@ mz runs the checklist in §6 by hand. A journey ships when every row passes.
 
 | # | Screen | What the person sees and does | Done when |
 |---|---|---|---|
-| A1 | Welcome | "Welcome to Septena", Create account (primary), Sign in. Web also offers Start without an account (ADR 0077). | One tap moves on. |
+| A1 | Welcome | "Welcome to Septena", Create account (primary), Sign in, and the quiet Start without an account link (ADR 0077; not yet on Android and the desktop app). | One tap moves on. |
 | A2 | Create account | Sign in with Apple, Google (#137), or email. Email sends a code. | The code mail is in the inbox (#1253). |
 | A3 | Email code | One field with the one-time-code type, so the system offers the code from Mail. Send a new code, Use a different email and Cancel each on their own line at any text size. | Code fills or pastes in one tap (#1254). |
 | A4 | Your name | New, skippable. Prefilled from Apple or Google when they give one, with their photo as the avatar when they give one. | The Account page never says "Your name" empty after sign-up (#1256). |
@@ -61,7 +61,7 @@ mz runs the checklist in §6 by hand. A journey ships when every row passes.
 | A5 | You're in the beta | Three points: Things to try, Tell me what you think, What I can see. No project is named. Only while the server says `member`. | Copy matches ADR 0079. |
 | A6 | Connect your agent | Journey B, step B1, inside the first run. Skip for now is always there. | Shows Connected when it worked (B5). |
 | A7 | Your other devices | A large screen shows a QR code to septena.app/get and the link with Copy. A phone-width screen shows the link with Copy. Skip for now, then Continue after Copy. Every platform renders it (#1238). | |
-| A7b | Your first three weeks, by email | Optional checkbox opt-in ("Email me the four weekly notes" for days 0, 7, 14, and 21) revealing the email field (`POST https://septena.app/api/letters/subscribe`). Web prefills the account email when signed in by email. Primary button sends the first note when checked, or opens Today when unchecked. | |
+| A7b | Your first three weeks, by email | Optional checkbox opt-in ("Email me one note a week", four notes in all) revealing the email field (`POST https://septena.app/api/letters/subscribe`). Web prefills the account email when signed in by email. Primary button sends the first note when checked, or opens Today when unchecked. | |
 | A8 | Today | The Inbox band shows the starter Inbox task and Today shows two starter tasks; each tour card has one starter task that practises it (§3.6). A one-line cue says where new tasks go. Never an empty white screen on day one (#1260). | |
 
 Sign in (returning person) is A1 ▸ Sign in ▸ the same methods. Its subtitle
@@ -95,8 +95,8 @@ whose `skipWhen` holds. No client keeps its own order.
 
 | Case | When | Path |
 |---|---|---|
-| `newAccount` | Signed in on this device, the account has no `onboardedAt` and no tasks | tour ▸ beta (`requires: betaMember`) ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ letters ▸ Today |
-| `newDevice` | Signed in on this device, the account was set up before (`onboardedAt` or tasks) | tour ▸ Welcome back ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ Today |
+| `newAccount` | Signed in on this device, the account has no `onboardedAt`. Tasks an agent made before the first app open do not count (#1584) | tour ▸ beta (`requires: betaMember`) ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ letters ▸ Today |
+| `newDevice` | Signed in on this device, the account was set up before (`onboardedAt`) | tour ▸ Welcome back ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ Today |
 | `local` | Start without an account (ADR 0077) on a fresh device | tour ▸ Today |
 | `fromLocal` | Local mode creates or signs in to an account | beta (`requires: betaMember`) ▸ connectAgent ▸ otherDevices ▸ Today. No tour: this device saw it. |
 
@@ -214,10 +214,10 @@ Today with tasks 3 and 4.
 - `requires: "signedIn"` drops the task where there is no account (local
   mode); `key: "agent"` is still dropped when an agent is connected.
 
-The web seeder reads `inbox` and `requires`. The Apple
-(`TaskNotices.swift`) and Android (`StarterProject.kt`) seeders do not yet:
-until #1417 and #1418 land they put task 1 in the project, where its words
-are wrong. The desktop app has no seeder yet (#1419). Local mode's sign-in
+Every seeder reads `inbox`: web, Apple (`TaskNotices.swift`) and Android
+(`StarterProject.kt`). Web and Apple read `requires`: Android has no local
+mode yet, so every seed there has an account. The desktop app has
+no seeder yet (#1419). Local mode's sign-in
 drop (#943) treats the Inbox task as part of the starter set.
 
 **The words** (registry, after the humanizer pass):
@@ -233,8 +233,8 @@ drop (#943) treats the Inbox task as part of the starter set.
 - Open this task and answer its question: "Click or tap this task to open
   it. If one click only selects it, double-click. Septena asks you one
   question inside. Pick an answer, and it shows under the question."
-- Write one line in this project's notes: "Open Welcome to Septena and
-  choose Notes at the top. Write what you want from Septena. The line stays
+- Write one line in this project's notes: "Go to Welcome to Septena and
+  click or tap its notes at the top. Write what you want from Septena. The line stays
   above the tasks, and your agent reads it before it works on a task here."
 - Connect your agent: "Open Settings ▸ Agents and connect the agent you
   already use. When it worked, its name shows there. No agent yet? Check
@@ -356,7 +356,8 @@ Each row is pass or fail.
    it serves every platform at once.
 3. Connected confirmation (B5, #1281): web first.
 4. First-run copy and name step (A3 to A5): web first.
-5. The shape tour (ADR 0087, §3.1 to §3.8): web first.
+5. The shape tour (ADR 0087, §3.1 to §3.8): web first, then Apple (#1417).
+   Android (#1418) and the desktop app (#1419) follow.
 6. mz approves web, then Apple, Android, Windows (#1271, #1276 to #1278, the
    ADR 0087 port issues and the issues from steps 2 to 4).
 7. mz runs §6.

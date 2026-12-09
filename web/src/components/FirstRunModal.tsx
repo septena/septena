@@ -9,7 +9,7 @@ import { hexWithAlpha } from "@/lib/headerWash";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { qrMatrix } from "@/lib/qrMatrix";
 import { copyToClipboard } from "@/lib/clipboard";
-import { DirectoryButton, LISTED_DIRECTORIES, OTHER_AGENT_CHOICES, choiceCopyValue } from "./AgentConnect";
+import { ChoiceMark, DirectoryButton, LISTED_DIRECTORIES, OTHER_AGENT_CHOICES, choiceCopyValue } from "./AgentConnect";
 import { HeaderWash } from "./HeaderWash";
 import { QrCode } from "./QrCode";
 import { TourMini } from "./TourMini";
@@ -350,8 +350,9 @@ export function FirstRunModal({ screens, index, language, isDark, accountEmail, 
                   </p>
                   <ul className="mt-3 space-y-4">
                     {OTHER_AGENT_CHOICES.map((choice) => (
-                      <li key={choice.id} className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">
+                      <li key={choice.id} className="flex items-center gap-3">
+                        <ChoiceMark choice={choice} />
+                        <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold text-[var(--text-primary)]">{registryText(choice.title, language)}</p>
                           <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{registryText(choice.detail, language)}</p>
                           {choice.action === "copyConnectorUrl" && (

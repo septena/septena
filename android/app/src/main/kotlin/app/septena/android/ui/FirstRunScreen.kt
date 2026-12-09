@@ -127,8 +127,10 @@ private data class FirstRunLetters(
     val failed: String,
 )
 
-private data class FirstRunChoice(
+internal data class FirstRunChoice(
     val id: String,
+    /** The provider logo id (`icons.json` `agentLogos`). */
+    val logo: String?,
     val title: String,
     val detail: String,
     val action: String,
@@ -147,6 +149,10 @@ private val RENDERED_KINDS = setOf("intro", "createAccount", "account", "connect
 
 private val firstRun: JsonValue.ObjectValue?
     get() = RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue
+
+/** Every way to connect an agent: the connect step's choices. Settings ▸ Agents lists them too. */
+internal fun connectAgentChoices(languageTag: String): List<FirstRunChoice> =
+    firstRunSteps(languageTag).firstOrNull { it.id == RegistryFirstRunStepIds.CONNECT_AGENT }?.choices.orEmpty()
 
 private fun firstRunSteps(languageTag: String): List<FirstRunStep> {
     fun text(value: JsonValue?): String = registryText(value.stringValue(), languageTag)
@@ -199,6 +205,7 @@ private fun firstRunSteps(languageTag: String): List<FirstRunStep> {
                 val c = (choice as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
                 FirstRunChoice(
                     id = c["id"].stringValue() ?: return@mapNotNull null,
+                    logo = c["logo"].stringValue(),
                     title = text(c["title"]),
                     detail = text(c["detail"]),
                     action = c["action"].stringValue() ?: return@mapNotNull null,
@@ -238,6 +245,10 @@ private fun firstRunChrome(id: String, languageTag: String): String {
 /** The one-time line after the first task saved on Today (`firstRun.firstSaveCue`). */
 internal fun firstSaveCueText(languageTag: String): String =
     registryText(firstRun?.fields?.get("firstSaveCue").stringValue(), languageTag)
+
+/** The line on Today for the first day after the first run (`firstRun.todayCue`). */
+internal fun todayCueText(languageTag: String): String =
+    registryText(firstRun?.fields?.get("todayCue").stringValue(), languageTag)
 
 private fun lettersUrl(): String =
     firstRun?.fields?.get("lettersUrl").stringValue().orEmpty()
@@ -296,14 +307,17 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
     fun finish() {
         // A new user gets one line after the first task saved on Today.
         val newUser = !returning
-        val tester = graph.beta.state.value != null
-        if (newUser) graph.firstRun.armFirstSaveCue()
+        if (newUser) {
+            graph.firstRun.armFirstSaveCue()
+            graph.firstRun.armTodayCue()
+        }
         scope.launch {
             withContext(Dispatchers.IO) {
-                // A new account gets the starter project once (#812). Read before the stamp: `onboardedAt`
-                // counts as prior use. Seed before the stamp too: the stamp closes this screen. A beta tester
-                // gets the server's beta checklist project instead, so one welcome project is enough.
-                if (newUser && !tester && !graph.firstRun.accountIsEstablished()) {
+                // Every new account gets the starter project once (#812, ADR 0079), beta members too: their
+                // checklist sits in the Today card, never in the list. Read before the stamp: `onboardedAt`
+                // counts as prior use; the tasks and projects an agent made before the first open do not
+                // (#1584). Seed before the stamp too: the stamp closes this screen.
+                if (newUser && !graph.firstRun.accountIsOnboarded()) {
                     val agentCount = withTimeoutOrNull(2_000L) {
                         runCatching { graph.access.access().agentCount }.getOrNull()
                     } ?: 0
@@ -331,8 +345,10 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
         checkingAccount = true
         runCatching { withTimeoutOrNull(SIGN_IN_PULL_WAIT_MS) { withContext(Dispatchers.IO) { graph.sync.syncAndWait() } } }
         val member = graph.beta.refreshAndWait(signedIn = true) != null
-        val established = withContext(Dispatchers.IO) { graph.firstRun.accountIsEstablished() }
+        // Only a finished first run makes the account established. An account made through agent sign-in
+        // holds its agent's tasks before its first app open, and it is new (#1584).
         val onboarded = withContext(Dispatchers.IO) { graph.firstRun.accountIsOnboarded() }
+        val established = onboarded
         checkingAccount = false
         returning = established
         // The beta screen is for the account's first run only: an onboarded account gets "Welcome back" (as on web).
@@ -578,6 +594,7 @@ private fun AgentChoices(choices: List<FirstRunChoice>, languageTag: String, onI
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    AgentLogoMark(choice.logo)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(choice.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text(

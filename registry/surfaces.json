@@ -589,8 +589,9 @@
     "completionSetting": "onboardedAt",
     "deviceCompletionSetting": "welcomeSeenAt",
     "connectorUrl": "https://api.septena.app/mcp",
-    "claudeDirectoryUrl": "https://claude.ai/directory/connectors/septena",
+    "claudeDirectoryUrl": "https://claude.ai/directory/septena",
     "getUrl": "https://septena.app/get",
+    "webUrl": "https://web.septena.app",
     "lettersUrl": "https://septena.app/api/letters/subscribe",
     "connectAgent": {
       "description": "claudeListed: whether Septena is live in the Claude connector directory (ADR 0076). While false, the claude choice copies connectorUrl and its detail gives the custom connector steps; when true, it uses the openClaudeDirectory action. gen-registries checks that the choice matches the flag. directories: the agents whose own connector directory lists Septena, in the order Settings, Agents shows them (#1259). An entry with listed false has no url and shows nowhere. catalogs: every other place that lists the Septena connector (MCP registries, catalogs and lists, #1483). The apps do not show them; septena.app/agents draws its gallery of listed directories and catalogs from both lists. When a listing goes live, set listed true and copy the url from the live page. The claude entry must match claudeListed and claudeDirectoryUrl.",
@@ -600,7 +601,7 @@
           "id": "claude",
           "name": "Claude",
           "logo": "claude",
-          "url": "https://claude.ai/directory/connectors/septena",
+          "url": "https://claude.ai/directory/septena",
           "listed": true
         },
         {
@@ -651,8 +652,8 @@
           "id": "grok-build",
           "name": "Grok Build Directory",
           "kind": "catalog",
-          "url": "https://grok-build.directory/plugins/septena",
-          "listed": true
+          "url": null,
+          "listed": false
         },
         {
           "id": "docker",
@@ -717,7 +718,7 @@
           {
             "title": "Start without an account",
             "action": "startLocal",
-            "platforms": ["web"]
+            "platforms": ["ios", "ipados", "macos", "web"]
           }
         ]
       },
@@ -726,7 +727,7 @@
         "kind": "createAccount",
         "icon": "onboarding.account",
         "title": "Create your account",
-        "body": "Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card.",
+        "body": "Free on two devices. Every new account starts with 14 days of Pro.",
         "skipWhen": "signedIn",
         "links": [
           {
@@ -755,7 +756,7 @@
         "icon": "onboarding.welcome",
         "title": "The shape of Septena",
         "skipWhen": "welcomeSeen",
-        "platforms": ["web"]
+        "platforms": ["web", "ios", "ipados", "macos"]
       },
       {
         "id": "beta",
@@ -769,13 +770,13 @@
             "icon": "action.checklist",
             "title": "Things to try",
             "detail": "A short checklist of parts to try, on a card at the top of Today.",
-            "platforms": ["web"]
+            "platforms": ["web", "android", "ios", "ipados", "macos"]
           },
           {
             "icon": "action.checklist",
             "title": "Things to try",
             "detail": "The Septena beta project in your list has one task for each part to try.",
-            "platforms": ["ios", "ipados", "macos", "android", "windows", "linux"]
+            "platforms": ["windows", "linux"]
           },
           {
             "icon": "settings.feedback",
@@ -806,6 +807,7 @@
           {
             "id": "claude",
             "icon": "onboarding.agent",
+            "logo": "claude",
             "title": "Claude",
             "detail": "Find Septena in the Claude directory and add it.",
             "action": "openClaudeDirectory"
@@ -813,6 +815,7 @@
           {
             "id": "chatgpt",
             "icon": "onboarding.agent",
+            "logo": "openai",
             "title": "ChatGPT",
             "detail": "Copy the server address. In ChatGPT, add it as a custom connector in Settings.",
             "action": "copyConnectorUrl"
@@ -820,6 +823,7 @@
           {
             "id": "geminiCli",
             "icon": "onboarding.agent",
+            "logo": "gemini",
             "title": "Gemini CLI",
             "detail": "Copy the command and run it, then run /mcp auth septena.",
             "action": "copy",
@@ -828,6 +832,7 @@
           {
             "id": "other",
             "icon": "onboarding.agent",
+            "logo": "agent",
             "title": "Any other agent",
             "detail": "Copy the server address and add it as a custom MCP server.",
             "action": "copyConnectorUrl"
@@ -872,10 +877,10 @@
         "icon": "auth.email",
         "requires": "signedIn",
         "title": "Your first three weeks, by email",
-        "body": "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops.",
+        "body": "Four short notes from Michell on running your list with agents, one a week. Then they stop.",
         "letters": {
-          "toggle": "Email me the four weekly notes",
-          "toggleDetail": "Days 0, 7, 14, and 21. Reply goes straight to Michell.",
+          "toggle": "Email me one note a week",
+          "toggleDetail": "Replies go straight to Michell.",
           "placeholder": "you@email.com",
           "submit": "Send first note",
           "sending": "Sending…",
@@ -1036,7 +1041,7 @@
           "key": "notes",
           "practises": "tourNotes",
           "title": "Write one line in this project’s notes",
-          "detail": "Open Welcome to Septena and choose Notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here.",
+          "detail": "Go to Welcome to Septena and click or tap its notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here.",
           "today": true
         },
         {

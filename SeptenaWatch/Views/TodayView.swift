@@ -1,14 +1,16 @@
 import SwiftUI
 import WatchKit
 
-// Today: the root, where the app opens (docs/WATCH.md §3). The Inbox section
-// first, then the rest of Today, in the phone's order. The circle completes;
+// Today: where the app opens (docs/WATCH.md §3). It sits on top of Lists, so
+// the top-left control is the system back chevron to Lists. The Inbox section
+// first, then the rest of Today, in the phone's order: one section per list
+// when the phone groups Today by list, else one flat section. The circle completes;
 // the row opens the task. Swipe right to complete, left for Tomorrow /
 // Remove from Today.
 
 enum WatchRoute: Hashable {
   case task(WatchTask, onToday: Bool)
-  case lists
+  case today
   case review
   case upcoming
   case repeating
@@ -22,39 +24,34 @@ enum WatchRoute: Hashable {
 
 struct TodayView: View {
   @Bindable private var store = WatchStore.shared
-  @State private var path: [WatchRoute] = []
+  /// Lists is the root and Today opens on top of it, so the top-left
+  /// control is always the system back chevron, never a custom button.
+  @State private var path: [WatchRoute] = [.today]
   @State private var captured: String?
   @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
     NavigationStack(path: $path) {
-      content
-        .navigationTitle("Today")
-        .toolbar {
-          ToolbarItem(placement: .topBarLeading) {
-            NavigationLink(value: WatchRoute.lists) {
-              Image(systemName: "list.bullet")
-                .foregroundStyle(.primary)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Lists")
-          }
-          ToolbarItem(placement: .topBarTrailing) {
-            CaptureButton { captured = $0 }
-          }
-        }
+      ListsView()
         .navigationDestination(for: WatchRoute.self) { route in
           switch route {
+          case .today:
+            content
+              .navigationTitle(WatchRegistry.destination(.today).title)
+              .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                  CaptureButton { captured = $0 }
+                }
+              }
           case .task(let task, let onToday): TaskDetailView(task: task, onToday: onToday)
-          case .review: SmartView(title: String(localized: "Review"), view: .review, symbol: "eye", emptyText: String(localized: "Nothing to review."))
+          case .review: SmartView(destination: WatchRegistry.destination(.review), view: .review)
           case .upcoming: UpcomingView()
           case .repeating: RepeatingView()
           case .anytime: AnytimeView()
           case .logbook: LogbookView()
-          case .starred: SmartView(title: String(localized: "Starred"), view: .starred, symbol: "star.fill", emptyText: String(localized: "No starred tasks."))
+          case .starred: SmartView(destination: WatchRegistry.destination(.starred), view: .starred)
           case .area(let area): ContainerTasksView(title: area.title, areaID: area.id, projectID: nil)
           case .project(let project): ContainerTasksView(title: project.title, areaID: nil, projectID: project.id)
-          case .lists: ListsView()
           case .status: StatusView()
           }
         }
@@ -84,6 +81,8 @@ struct TodayView: View {
       LoadingList { await store.refreshNow(.today) }
     } else if rows.isEmpty {
       AllClearView()
+    } else if store.todayGroupByList {
+      grouped(rows)
     } else {
       let inbox = rows.filter(\.isInbox)
       let rest = rows.filter { !$0.isInbox }
@@ -92,7 +91,7 @@ struct TodayView: View {
           Section {
             ForEach(inbox) { row($0) }
           } header: {
-            SectionHeader(title: String(localized: "Inbox"), count: inbox.count)
+            SectionHeader(title: WatchRegistry.destination(.inbox).title, count: inbox.count)
           }
         }
         if !rest.isEmpty {
@@ -100,7 +99,7 @@ struct TodayView: View {
             ForEach(rest) { row($0) }
           } header: {
             if !inbox.isEmpty {
-              SectionHeader(title: String(localized: "Today"), count: rest.count)
+              SectionHeader(title: WatchRegistry.destination(.today).title, count: rest.count)
             }
           }
         }
@@ -112,20 +111,38 @@ struct TodayView: View {
     }
   }
 
+  /// Group Today by List is on (the phone's setting): Inbox with the loose
+  /// rows, then one section per area and project (`TodayGroups`).
+  private func grouped(_ rows: [WatchTask]) -> some View {
+    let split = TodayGroups.split(rows, structure: store.structure)
+    return List {
+      if !split.inbox.isEmpty {
+        Section {
+          ForEach(split.inbox) { row($0) }
+        } header: {
+          SectionHeader(title: WatchRegistry.destination(.inbox).title, count: split.inbox.count)
+        }
+      }
+      ForEach(split.groups) { group in
+        Section {
+          ForEach(group.tasks) { row($0) }
+        } header: {
+          SectionHeader(title: group.emoji.map { "\($0) \(group.title)" } ?? group.title,
+                        count: group.tasks.count)
+        }
+      }
+      Section {
+        SyncFooter()
+      }
+      .listRowBackground(Color.clear)
+    }
+  }
+
   private func row(_ task: WatchTask) -> some View {
     TaskRowView(task: task, today: store.todayDay, inTodayList: true,
                 onComplete: { store.complete(task) },
                 onOpen: { path.append(.task(task, onToday: true)) })
-      .swipeActions(edge: .leading, allowsFullSwipe: true) {
-        Button { store.complete(task) } label: { Label("Complete", systemImage: "checkmark") }
-          .tint(.green)
-      }
-      .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-        Button { store.tomorrow(task) } label: { Label("Tomorrow", systemImage: "sunrise") }
-          .tint(.orange)
-        Button { store.removeFromToday(task) } label: { Label("Remove from Today", systemImage: "calendar.badge.minus") }
-          .tint(.gray)
-      }
+      .watchSwipes(task, onToday: true)
   }
 }
 

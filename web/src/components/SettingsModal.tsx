@@ -90,7 +90,7 @@ import type {
   StoreSnapshot,
 } from "@/lib/types";
 import { HeaderWashPreview } from "./HeaderWash";
-import { PlanBenefitRow, PlanHead, PlanMark, PlanPriceLine, PlanSheet, PlanUpsellCard, PlanWash } from "./PlanLanguage";
+import { PlanBenefitRow, PlanHead, PlanMark, PlanPolicyLinks, PlanPriceLine, PlanSheet, PlanUpsellCard, PlanWash } from "./PlanLanguage";
 import { previewAccess, previewEntitlement, type PlanPreviewPreset } from "@/lib/planPreview";
 import { openWebManage, startWebCheckout } from "@/lib/webCheckout";
 import { SignInMethodsSection } from "./SignInMethodsSection";
@@ -98,7 +98,7 @@ import { AccountAvatar, AvatarEditor, type AccountAvatarController } from "./Ava
 import { avatarCopy } from "@/lib/avatar";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { copyToClipboard } from "@/lib/clipboard";
-import { CONNECT_EXPLAINER, DirectoryButton, LISTED_DIRECTORIES, OTHER_AGENT_CHOICES, choiceCopyValue } from "./AgentConnect";
+import { CONNECT_EXPLAINER, ChoiceMark, DirectoryButton, LISTED_DIRECTORIES, OTHER_AGENT_CHOICES, RegistrySvgMark, choiceCopyValue } from "./AgentConnect";
 import { reflectionShown } from "@/lib/reflection";
 
 export type SettingsTab = (typeof SETTINGS_REGISTRY.desktopTabs)[number]["id"];
@@ -241,14 +241,6 @@ function iconFor(iconId?: string): ComponentType<{ className?: string }> {
   if (!iconId) return Info;
   const lucide = (ICONS as Record<string, { lucide?: string }>)[iconId]?.lucide;
   return (lucide && LUCIDE_BY_NAME[lucide]) || Info;
-}
-
-function RegistrySvgMark({ mark }: { mark: { readonly name: string; readonly path: string } }) {
-  return (
-    <svg viewBox="0 0 24 24" role="img" aria-label={mark.name} className="h-4 w-4 shrink-0 text-[var(--text-primary)]">
-      <path d={mark.path} fill="currentColor" fillRule="evenodd" />
-    </svg>
-  );
 }
 
 /**
@@ -1652,7 +1644,8 @@ export function SettingsModal({
               </div>
             ) : null}
             <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
-              {PLAN_UI.promises.map((p) => (
+              {/* Nothing to cancel while checkout is closed (#1592). */}
+              {PLAN_UI.promises.filter((p) => PLAN_UI.checkout.open || p.id !== "cancel").map((p) => (
                 <div key={p.id}>
                   <p className="font-medium text-[var(--text-primary)]">{registryText(p.title, lang)}</p>
                   <p className="text-[11px] text-[var(--text-secondary)]">{registryText(p.detail, lang)}</p>
@@ -1667,6 +1660,9 @@ export function SettingsModal({
             >
               {registryText(PLAN_UI.paywall.compareAll, lang)}
             </a>
+            <div className="text-xs text-[var(--text-secondary)] [&>p]:justify-start">
+              <PlanPolicyLinks lang={lang} />
+            </div>
           </div>
         );
 
@@ -2276,8 +2272,9 @@ export function SettingsModal({
               </div>
 
               {OTHER_AGENT_CHOICES.map((choice) => (
-                <div key={choice.id} className="flex items-center justify-between gap-3 py-2">
-                  <div className="min-w-0">
+                <div key={choice.id} className="flex items-center gap-3 py-2">
+                  <ChoiceMark choice={choice} />
+                  <div className="min-w-0 flex-1">
                     <p className="font-medium text-[var(--text-primary)]">{registryText(choice.title, lang)}</p>
                     <p className="text-[11px] text-[var(--text-secondary)]">{registryText(choice.detail, lang)}</p>
                     {choice.action === "copyConnectorUrl" && (

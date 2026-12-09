@@ -507,6 +507,12 @@
       "settings.pages.advanced.title"
     ]
   },
+  "After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.": {
+    "text": "After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.",
+    "paths": [
+      "plans.trial.detail"
+    ]
+  },
   "After completion": {
     "text": "After completion",
     "paths": [
@@ -1880,12 +1886,6 @@
       "surfaces.taskDetail.repeatUnits.0.title"
     ]
   },
-  "Days 0, 7, 14, and 21. Reply goes straight to Michell.": {
-    "text": "Days 0, 7, 14, and 21. Reply goes straight to Michell.",
-    "paths": [
-      "surfaces.firstRun.steps.letters.letters.toggleDetail"
-    ]
-  },
   "Deadline": {
     "text": "Deadline",
     "paths": [
@@ -2344,8 +2344,8 @@
       "signIn.existingAccount.button"
     ]
   },
-  "Email me the four weekly notes": {
-    "text": "Email me the four weekly notes",
+  "Email me one note a week": {
+    "text": "Email me one note a week",
     "paths": [
       "surfaces.firstRun.steps.letters.letters.toggle"
     ]
@@ -2686,8 +2686,8 @@
       "surfaces.logbookRhythm.foundations.title"
     ]
   },
-  "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops.": {
-    "text": "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops.",
+  "Four short notes from Michell on running your list with agents, one a week. Then they stop.": {
+    "text": "Four short notes from Michell on running your list with agents, one a week. Then they stop.",
     "paths": [
       "surfaces.firstRun.steps.letters.body"
     ]
@@ -2705,8 +2705,8 @@
       "plans.status.free"
     ]
   },
-  "Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card.": {
-    "text": "Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card.",
+  "Free on two devices. Every new account starts with 14 days of Pro.": {
+    "text": "Free on two devices. Every new account starts with 14 days of Pro.",
     "paths": [
       "surfaces.firstRun.steps.create.body"
     ]
@@ -2845,6 +2845,12 @@
     "text": "Go Online",
     "paths": [
       "surfaces.desktopSync.goOnline.label"
+    ]
+  },
+  "Go to Welcome to Septena and click or tap its notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here.": {
+    "text": "Go to Welcome to Septena and click or tap its notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.3.detail"
     ]
   },
   "Got It Back": {
@@ -4482,12 +4488,6 @@
       "settings.copy.import_sources.todoistTokenLink.label"
     ]
   },
-  "Open Welcome to Septena and choose Notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here.": {
-    "text": "Open Welcome to Septena and choose Notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here.",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.3.detail"
-    ]
-  },
   "Open a task or choose Keep to bring it back, or review the list and let the rest go.": {
     "text": "Open a task or choose Keep to bring it back, or review the list and let the rest go.",
     "paths": [
@@ -5275,6 +5275,12 @@
       "surfaces.prompts.items.agentReplaces.title"
     ]
   },
+  "Replies go straight to Michell.": {
+    "text": "Replies go straight to Michell.",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.toggleDetail"
+    ]
+  },
   "Reply to thread": {
     "text": "Reply to thread",
     "paths": [
@@ -6043,6 +6049,7 @@
     "paths": [
       "settings.copy.syncStatus.needsSignIn.label",
       "surfaces.firstRun.steps.welcome.secondary.title",
+      "plans.noAccount.signIn",
       "signIn.email.signIn"
     ]
   },
@@ -6443,6 +6450,12 @@
     "text": "Sync lists",
     "paths": [
       "settings.copy.reminders_sync.header.label"
+    ]
+  },
+  "Sync, backup, agents and sharing need a free account.": {
+    "text": "Sync, backup, agents and sharing need a free account.",
+    "paths": [
+      "plans.noAccount.missing"
     ]
   },
   "Synced": {
@@ -7100,6 +7113,7 @@
   "Tomorrow": {
     "text": "Tomorrow",
     "paths": [
+      "actions.actions.task.tomorrow.title",
       "surfaces.taskDateBoard.tomorrow.label"
     ]
   },
@@ -7556,6 +7570,12 @@
       "settings.copy.access_agents.replaceHint.label"
     ]
   },
+  "When you sign in, the tasks on this device move into your account.": {
+    "text": "When you sign in, the tasks on this device move into your account.",
+    "paths": [
+      "plans.noAccount.moveNote"
+    ]
+  },
   "When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself.": {
     "text": "When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself.",
     "paths": [
@@ -7748,12 +7768,6 @@
     "paths": [
       "surfaces.prompts.items.deletePermanently.message",
       "surfaces.prompts.items.emptyTrash.message"
-    ]
-  },
-  "You do not need a card. After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.": {
-    "text": "You do not need a card. After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.",
-    "paths": [
-      "plans.trial.detail"
     ]
   },
   "You finished {done} and let go of {letGo}.": {

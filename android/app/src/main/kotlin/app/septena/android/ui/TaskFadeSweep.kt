@@ -269,6 +269,7 @@ internal fun FadeSweepBannerCard(
     onDismiss: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     title: String? = null,
+    footer: (@Composable () -> Unit)? = null,
 ) {
     TaskCardSlice(
         position = TaskCardPosition.Solo,
@@ -317,6 +318,7 @@ internal fun FadeSweepBannerCard(
                     }
                 }
             }
+            footer?.invoke()
         }
     }
 }

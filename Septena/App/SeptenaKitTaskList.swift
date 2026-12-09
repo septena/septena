@@ -1908,9 +1908,14 @@ final class SeptenaKitTaskListController: NSViewController {
     return cell
   }
 
-  /// Does a Get started step: opens the Settings page that sets it up, or
+  /// Does a checklist row: a beta item opens the septena.app page its title
+  /// names; a Get started step opens the Settings page that sets it up, or
   /// opens Quick Entry for a first task.
-  private func openNoticeStep(_ id: TaskNoticeStep.ID) {
+  private func openNoticeStep(_ step: TaskNoticeStep) {
+    guard let id = step.getStartedID else {
+      if let link = step.link { NSWorkspace.shared.open(link) }
+      return
+    }
     switch id {
     case .addTask:
       SeptenaKitQuickEntry.show()
@@ -1928,16 +1933,11 @@ final class SeptenaKitTaskListController: NSViewController {
     reload()
   }
 
-  /// The beta card's open button: the beta project the server seeded in the
-  /// tester's list. Opening it closes the card for good, as "Not now" does.
-  /// Without a project it only closes the card.
-  private func openBetaProject() {
-    let projectID = BetaCenter.shared.projectID
-    dismissNotice(.beta)
-    guard let projectID else { return }
-    let title = LocalCache.projects(in: context).first(where: { $0.id == projectID })?.title
-      ?? TaskFilter.project(projectID).title
-    onNavigate?(.filter(.project(projectID), title: title))
+  /// The beta card's toggle: shows or hides the checklist inside the card
+  /// (ADR 0079 amendment 1), as rows under it.
+  private func toggleBetaChecklist() {
+    BetaCenter.shared.toggleChecklist()
+    reload()
   }
 
   /// ⌘K on selected notices: dismisses each one, the same as its close
@@ -1963,7 +1963,7 @@ final class SeptenaKitTaskListController: NSViewController {
     switch id {
     case .signIn: return { SeptenaSignInWindow.present() }
     case .weeklySweep: return { [weak self] in self?.presentWeeklySweepSheet() }
-    case .beta: return { [weak self] in self?.openBetaProject() }
+    case .beta: return { [weak self] in self?.toggleBetaChecklist() }
     case .trialEnd, .secondDevice:
       guard let upsell = id.registryID.flatMap({ RegistryNotices.byId[$0] })?.upsellId else { return nil }
       return { [weak self] in self?.presentPlusSheet(upsellID: upsell) }
@@ -3907,7 +3907,7 @@ final class SeptenaKitTaskListController: NSViewController {
     guard !steps.isEmpty else { return }
     let reopen = steps.allSatisfy(\.done)
     for step in steps {
-      if reopen { TaskNotices.reopenStep(step.id) } else { TaskNotices.completeStep(step.id) }
+      TaskNotices.setStep(step, done: !reopen)
     }
     reload()
   }
@@ -4895,7 +4895,7 @@ final class SeptenaKitTaskListController: NSViewController {
     }
     // Return on a Get started step does the step.
     if rows.indices.contains(row), let step = rows[row].noticeStep {
-      openNoticeStep(step.id)
+      openNoticeStep(step)
       return
     }
     // Return on a notice does its button (Sweep, Sign In). A notice with no
@@ -6034,7 +6034,10 @@ final class SeptenaKitTaskListController: NSViewController {
       case .noticeToggleStep:
         return .init(variant: allDone ? .active : .base,
                      perform: steps.isEmpty ? nil : { self.toggleSelectedNoticeSteps() })
-      case .noticeHideGetStarted: return .init { self.dismissNotice(.getStarted) }
+      // A beta row has no Hide Get Started: the card's own button hides it.
+      case .noticeHideGetStarted:
+        guard steps.allSatisfy({ $0.getStartedID != nil }) else { return nil }
+        return .init { self.dismissNotice(.getStarted) }
       default: return nil
       }
     }
@@ -6113,7 +6116,7 @@ final class SeptenaKitTaskListController: NSViewController {
 
   private func menuOpenNoticeStep() {
     guard let step = selectedNoticeSteps.first else { return }
-    openNoticeStep(step.id)
+    openNoticeStep(step)
   }
 
   /// True when the list is showing a project (the only surface where headings live).

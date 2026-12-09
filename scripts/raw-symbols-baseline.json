@@ -1,0 +1,935 @@
+{
+  "description": "SF Symbol literals that exist today (scripts/lint-raw-symbols.py). `--strict` fails only on a hit beyond this list. Each entry leaves when its icon reads registry/icons.json; regenerate with --write-baseline.",
+  "entries": [
+    {
+      "file": "Septena/App/ContentView.swift",
+      "symbol": "folder",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/ContentView.swift",
+      "symbol": "number",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaApproveSignIn.swift",
+      "symbol": "checkmark.circle.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "symbol": "doc.badge.plus",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "symbol": "doc.text",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "symbol": "square.and.arrow.down",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaDataTransfer.swift",
+      "symbol": "square.and.arrow.up",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaFirstRun.swift",
+      "symbol": "checkmark.circle.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaFirstRun.swift",
+      "symbol": "chevron.left",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaFirstRun.swift",
+      "symbol": "keyboard",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaFirstRun.swift",
+      "symbol": "xmark",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "symbol": "plus",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "symbol": "xmark",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitContainerNotes.swift",
+      "symbol": "sparkles",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitConversation.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitConversation.swift",
+      "symbol": "chevron.right",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "symbol": "keyboard",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDatePopover.swift",
+      "symbol": "minus",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitDoScreen.swift",
+      "symbol": "chevron.right",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitInspector.swift",
+      "symbol": "ellipsis.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitInspector.swift",
+      "symbol": "pencil",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitInspector.swift",
+      "symbol": "xmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitMovePicker.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitMovePicker.swift",
+      "symbol": "tray.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitNotice.swift",
+      "symbol": "xmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "symbol": "number",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "symbol": "plus",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaKitSidebar.swift",
+      "symbol": "square.stack.3d.up",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "symbol": "arrow.down",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "symbol": "arrow.down.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "symbol": "chevron.down",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "symbol": "chevron.right",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "symbol": "circle.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "symbol": "ellipsis",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "symbol": "plus",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "symbol": "trash",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaLocalMode.swift",
+      "symbol": "person.crop.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaPlusPane.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSettingsView.swift",
+      "symbol": "arrow.counterclockwise",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSettingsView.swift",
+      "symbol": "arrow.up.right",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSettingsView.swift",
+      "symbol": "textformat.size.larger",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSettingsView.swift",
+      "symbol": "textformat.size.smaller",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSignIn.swift",
+      "symbol": "bubble.left.and.text.bubble.right",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSignIn.swift",
+      "symbol": "checklist",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSignIn.swift",
+      "symbol": "gearshape",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSignIn.swift",
+      "symbol": "paperclip",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSignIn.swift",
+      "symbol": "rectangle.portrait.and.arrow.right",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSignIn.swift",
+      "symbol": "trash",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaSignInCodeScanner.swift",
+      "symbol": "video.slash",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "symbol": "applewatch",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "symbol": "arrow.down.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaWatchSettings.swift",
+      "symbol": "arrow.triangle.2.circlepath",
+      "count": 1
+    },
+    {
+      "file": "Septena/App/SeptenaWelcomeTour.swift",
+      "symbol": "bubble.left.and.bubble.right",
+      "count": 2
+    },
+    {
+      "file": "Septena/App/SeptenaWelcomeTour.swift",
+      "symbol": "text.alignleft",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Capture/AddInfo/AddInfoRow.swift",
+      "symbol": "chevron.right",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Capture/QuickFindView.swift",
+      "symbol": "magnifyingglass",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Capture/QuickFindView.swift",
+      "symbol": "square.stack",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/AISettingsPane.swift",
+      "symbol": "apple.intelligence",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/AISettingsPane.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "symbol": "checkmark.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "symbol": "chevron.right",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "symbol": "clock.arrow.circlepath",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "symbol": "plus",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "symbol": "rectangle.split.1x2",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "symbol": "trash",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "symbol": "xmark.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/NotesProposalAndHistoryView.swift",
+      "symbol": "sparkles",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "symbol": "chevron.right",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "symbol": "eye.slash",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "symbol": "number",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "symbol": "slider.horizontal.3",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "symbol": "square.stack.3d.up",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/SidebarView.swift",
+      "symbol": "tray",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Sidebar/TaskNavMenu.swift",
+      "symbol": "chevron.down",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/AddTaskPage.swift",
+      "symbol": "circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/AddTaskPage.swift",
+      "symbol": "circle.inset.filled",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/AddTaskPage.swift",
+      "symbol": "plus.circle.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/AgentQuestions.swift",
+      "symbol": "checkmark",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/AgentQuestions.swift",
+      "symbol": "chevron.right",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "symbol": "arrow.up.right",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "symbol": "arrowshape.turn.up.left",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "symbol": "checkmark.seal.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "symbol": "circle.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "symbol": "doc.text",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "symbol": "ellipsis.bubble",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "symbol": "iphone",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "symbol": "lock.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "symbol": "stop.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ConversationCard.swift",
+      "symbol": "target",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/DoScreen.swift",
+      "symbol": "chevron.down",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "symbol": "arrow.down.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "symbol": "clock",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "symbol": "clock.arrow.circlepath",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "symbol": "doc.badge.plus",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
+      "symbol": "person.crop.circle.badge.checkmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "symbol": "arrow.down",
+      "count": 3
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "symbol": "checklist",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "symbol": "eye.slash",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "symbol": "flag.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "symbol": "trash",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttachmentsPanel.swift",
+      "symbol": "photo",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttachmentsPanel.swift",
+      "symbol": "plus",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttachmentsPanel.swift",
+      "symbol": "xmark.circle.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "symbol": "arrow.down",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "symbol": "arrow.up",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "symbol": "chevron.right",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "symbol": "ellipsis",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "symbol": "plus",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "symbol": "trash",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
+      "symbol": "xmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskCheckbox.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComponents.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComponents.swift",
+      "symbol": "circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComponents.swift",
+      "symbol": "circle.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComposer.swift",
+      "symbol": "ellipsis.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComposer.swift",
+      "symbol": "pencil",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComposer.swift",
+      "symbol": "xmark.circle.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
+      "symbol": "checkmark.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
+      "symbol": "plus",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
+      "symbol": "xmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListNotice.swift",
+      "symbol": "xmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListToolbars.swift",
+      "symbol": "checkmark.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListToolbars.swift",
+      "symbol": "chevron.right",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListToolbars.swift",
+      "symbol": "plus",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListToolbars.swift",
+      "symbol": "rectangle.split.1x2",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "symbol": "arrow.right.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "symbol": "arrow.up.forward",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "symbol": "calendar",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "symbol": "checkmark.circle",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "symbol": "chevron.down",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "symbol": "circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "symbol": "doc.on.doc",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "symbol": "ellipsis.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "symbol": "eye.slash",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "symbol": "star.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "symbol": "trash",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "symbol": "xmark.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "symbol": "arrow.clockwise",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "symbol": "arrow.triangle.merge",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "symbol": "bell.slash",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "symbol": "checkmark",
+      "count": 3
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "symbol": "ellipsis.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "symbol": "magnifyingglass",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "symbol": "minus",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "symbol": "paintpalette",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "symbol": "pencil",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "symbol": "tag",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "symbol": "trash",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "symbol": "tray.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskReferences.swift",
+      "symbol": "plus",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/WaitingOnSheet.swift",
+      "symbol": "checkmark",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/Tasks/WaitingOnSheet.swift",
+      "symbol": "pencil",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/Tasks/WeeklyReflectionHeader.swift",
+      "symbol": "chevron.down",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/UI/AppearancePickerView.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "symbol": "face.smiling",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "symbol": "magnifyingglass",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/UI/EmojiPicker.swift",
+      "symbol": "xmark.circle.fill",
+      "count": 2
+    },
+    {
+      "file": "Septena/Shell/UI/GroupedListSection.swift",
+      "symbol": "plus.circle",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/HomeChrome.swift",
+      "symbol": "gearshape",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/HomeChrome.swift",
+      "symbol": "magnifyingglass",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/ProfileAvatar.swift",
+      "symbol": "person.fill",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/SeptenaPage.swift",
+      "symbol": "gearshape",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/SeptenaPage.swift",
+      "symbol": "plus",
+      "count": 1
+    },
+    {
+      "file": "Septena/Shell/UI/SupportView.swift",
+      "symbol": "arrow.up.right",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/CaptureView.swift",
+      "symbol": "plus",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "symbol": "arrow.clockwise",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "symbol": "iphone",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/ListsView.swift",
+      "symbol": "wifi.slash",
+      "count": 2
+    },
+    {
+      "file": "SeptenaWatch/Views/TaskRowView.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TodayView.swift",
+      "symbol": "checkmark.circle",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TodayView.swift",
+      "symbol": "iphone.and.arrow.forward",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TodayView.swift",
+      "symbol": "list.bullet",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatch/Views/TodayView.swift",
+      "symbol": "wifi.slash",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatchComplication/TasksTodayComplication.swift",
+      "symbol": "checklist",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWatchComplication/TasksTodayComplication.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/SeptenaTasksWidgetViews.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/SeptenaTasksWidgetViews.swift",
+      "symbol": "checkmark.circle",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/SeptenaTasksWidgetViews.swift",
+      "symbol": "checkmark.circle.fill",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/SeptenaTasksWidgetViews.swift",
+      "symbol": "lock.fill",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/TodayProgressRing.swift",
+      "symbol": "checklist",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/TodayProgressRing.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "SeptenaWidgets/WidgetStyle.swift",
+      "symbol": "checkmark",
+      "count": 1
+    },
+    {
+      "file": "ShareExtension/ShareViewController.swift",
+      "symbol": "circle",
+      "count": 1
+    }
+  ]
+}

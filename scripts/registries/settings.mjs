@@ -318,6 +318,10 @@ export function swiftSettings(lines, bundle, ctx) {
   lines.push("  /// The public version history (changelog/updates/, rendered by septena.app).");
   lines.push(`  static let changelogURL = URL(string: ${swiftStr(settings.changelogURL)})!`);
   lines.push(`  static let syncedKeys: [String] = [${syncedKeys.map(swiftStr).join(", ")}]`);
+  lines.push("  /// Storage keys the phone hands to its watch (keys whose `platforms` list");
+  lines.push("  /// `watchos`). The watch draws with the phone's value, or the default.");
+  const watchKeys = Object.values(settings.keys).filter((d) => d.storageKey && d.platforms.includes("watchos")).map((d) => d.storageKey);
+  lines.push(`  static let watchStorageKeys: [String] = [${watchKeys.map(swiftStr).join(", ")}]`);
   lines.push("");
   lines.push("  enum StorageKey {");
   for (const [k, def] of Object.entries(settings.keys)) {

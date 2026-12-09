@@ -6,11 +6,13 @@ installWorkerTestHooks();
 
 // The lifecycle mails of a new account (ADR 0076 decision 6, #1232).
 
-const { sendWelcomeMail, sweepLifecycleMails, trialMailDue, lifecycleMail, unsubscribeUrl, unsubscribePage, unsubscribeSave } = await import("../src/api/lifecycleMails.ts");
+const { resolveProviderLogin } = await import("../src/api/authLink.ts");
+const { sendWelcomeMail, providerMailAddress, sweepLifecycleMails, moveTrialForTest, trialMailDue, lifecycleMail, unsubscribeUrl, unsubscribePage, unsubscribeSave } = await import("../src/api/lifecycleMails.ts");
 const { trialRow, grantRow } = await import("../src/entitlement/entitlement.ts");
 const { LIFECYCLE_MAILS, PLAN_LIMITS, PLAN_UI } = await import("../src/generated/registries.ts");
 const { lifecycleMailsSection } = await import("../src/admin/page.ts");
 const { Hono } = await import("hono");
+const { api } = await import("../src/api/routes.ts");
 
 const ORIGIN = "https://api.septena.app";
 const DAY = 86_400_000;
@@ -18,7 +20,7 @@ const HOUR = 3_600_000;
 const NO_STAMPS = { welcome: null, trialEnding: null, trialEnded: null, optOut: null };
 const SIGNING_KEY = Buffer.alloc(32, 9).toString("base64");
 
-async function harness(opts: { on?: string; excluded?: string } = {}) {
+async function harness(opts: { on?: string; excluded?: string; adminToken?: string } = {}) {
   const { store: accounts } = await createTestAccountStore();
   const tasks = new Map<string, Awaited<ReturnType<typeof createTestTaskStore>>["store"]>();
   const map = new Map<string, string>();
@@ -37,7 +39,7 @@ async function harness(opts: { on?: string; excluded?: string } = {}) {
   const mails: { to: string; subject: string; text: string; html: string; headers?: Record<string, string> }[] = [];
   const env = {
     API_PUBLIC_URL: ORIGIN, STATE: kv, TOKENS: kv, CLIENTS: kv, SESSION_SIGNING_KEY: SIGNING_KEY,
-    LIFECYCLE_MAILS: opts.on ?? "true", ADMIN_EXCLUDED_ACCOUNTS: opts.excluded,
+    LIFECYCLE_MAILS: opts.on ?? "true", ADMIN_EXCLUDED_ACCOUNTS: opts.excluded, ADMIN_TOKEN: opts.adminToken,
     TASK_STORE: ns(taskStore), ACCOUNT_STORE: ns(async () => accounts),
     EMAIL: { async send(m: (typeof mails)[number]) { mails.push(m); } },
   } as never;
@@ -116,6 +118,23 @@ describe("the welcome", () => {
     assert.equal(h.mails[0].headers, undefined, "no unsubscribe header on the welcome");
   });
 
+  it("says what the account has: the trial line only with a trial (#1585)", async () => {
+    const h = await harness();
+    const trial = await h.account("trial@x.io", Date.now());
+    await sendWelcomeMail(h.env, trial, "trial@x.io");
+    assert.match(h.mails[0].text, /Pro for the next 14 days/);
+    // A re-made account whose trial was used: no trial row, so Free.
+    const { userId: remade } = await h.accounts.resolveOrCreateIdentity("email", "remade@x.io");
+    await sendWelcomeMail(h.env, remade, "remade@x.io");
+    assert.doesNotMatch(h.mails[1].text, /Pro|trial/);
+    assert.match(h.mails[1].text, /on Free/);
+    // An expired trial is Free too.
+    const expired = await h.account("old@x.io", Date.now() - 30 * DAY);
+    await sendWelcomeMail(h.env, expired, "old@x.io");
+    assert.doesNotMatch(h.mails[2].text, /Pro for the next/);
+    assert.match(h.mails[2].text, /on Free/);
+  });
+
   it("goes to no beta-code member", async () => {
     const h = await harness();
     const id = await h.account("tester@x.io", Date.now());
@@ -147,6 +166,65 @@ describe("the welcome", () => {
     assert.deepEqual(counts.map((c) => [c.kind, c.n]), [["welcome", 1]]);
     assert.match(lifecycleMailsSection(counts), /<td>1<\/td>/);
     assert.doesNotMatch(lifecycleMailsSection(counts), /@/);
+  });
+});
+
+describe("provider sign-in (ADR 0043 amendment, 2026-12-09)", () => {
+  it("keeps only a verified address; Apple's always counts", () => {
+    assert.equal(providerMailAddress("google", " A@X.io ", true), "a@x.io");
+    assert.equal(providerMailAddress("google", "a@x.io", false), null);
+    assert.equal(providerMailAddress("microsoft", "a@x.io", undefined), null);
+    assert.equal(providerMailAddress("apple", "r1@privaterelay.appleid.com", false), "r1@privaterelay.appleid.com");
+    assert.equal(providerMailAddress("apple", undefined, true), null);
+  });
+
+  it("welcomes a new Google account once and keeps its address", async () => {
+    const h = await harness();
+    const first = await resolveProviderLogin(h.env, { provider: "google", subject: "g-1", email: "G@x.io", emailVerified: true });
+    assert.equal(first.outcome, "signed_in");
+    const userId = (first as { userId: string }).userId;
+    assert.equal(h.mails.length, 1);
+    assert.equal(h.mails[0].to, "g@x.io");
+    assert.equal(h.mails[0].subject, LIFECYCLE_MAILS.mails.welcome.subject);
+    assert.equal((await h.taskStore(userId)).mailAddress(), "g@x.io");
+    await resolveProviderLogin(h.env, { provider: "google", subject: "g-1", email: "g@x.io", emailVerified: true });
+    assert.equal(h.mails.length, 1, "the welcome goes once");
+  });
+
+  it("welcomes a new Apple account at its relay address", async () => {
+    const h = await harness();
+    await resolveProviderLogin(h.env, { provider: "apple", subject: "a-1", email: "r1@privaterelay.appleid.com", emailVerified: false });
+    assert.deepEqual(h.mails.map((m) => m.to), ["r1@privaterelay.appleid.com"]);
+  });
+
+  it("keeps and sends nothing for an unverified address", async () => {
+    const h = await harness();
+    const login = await resolveProviderLogin(h.env, { provider: "microsoft", subject: "m-1", email: "m@x.io", emailVerified: false });
+    assert.equal(h.mails.length, 0);
+    assert.equal((await h.taskStore((login as { userId: string }).userId)).mailAddress(), null);
+  });
+
+  it("an older account keeps its address at the next sign-in and gets the trial mails, no welcome", async () => {
+    const h = await harness();
+    const now = Date.now();
+    const userId = (await h.accounts.resolveOrCreateIdentity("apple", "a-old", "u_" + "b".repeat(43))).userId;
+    (await h.taskStore(userId)).startTrialOnce(trialRow(now - 12 * DAY));
+    h.accounts.scheduleLifecycle(userId, now + 2 * DAY, now);
+
+    await resolveProviderLogin(h.env, { provider: "apple", subject: "a-old", preferredUserId: "u_" + "b".repeat(43), email: "old@x.io", emailVerified: true });
+    assert.equal(h.mails.length, 0, "no welcome for an older account");
+    assert.equal(await sweepLifecycleMails(h.env, now), 1);
+    assert.equal(h.mails[0].to, "old@x.io");
+    assert.equal(h.mails[0].subject, LIFECYCLE_MAILS.mails.trialEnding.subject);
+  });
+
+  it("goes with the account", async () => {
+    const h = await harness();
+    const login = await resolveProviderLogin(h.env, { provider: "google", subject: "g-del", email: "del@x.io", emailVerified: true });
+    const store = await h.taskStore((login as { userId: string }).userId);
+    assert.equal(store.mailAddress(), "del@x.io");
+    await store.deleteAccount();
+    assert.equal(store.mailAddress(), null);
   });
 });
 
@@ -239,5 +317,89 @@ describe("the one-line unsubscribe", () => {
 
     const bad = await app.fetch(new Request(`${ORIGIN}/mail/unsubscribe/lm1.forged.sig`), h.env);
     assert.equal(bad.status, 404);
+  });
+});
+
+describe("the admin test hook (#1570)", () => {
+  const TOKEN = "test-admin-token-0123456789abcdef";
+  const call = (env: unknown, userId: string, body: unknown, token: string | null = TOKEN) =>
+    api.fetch(new Request(`${ORIGIN}/admin/lifecycle/${userId}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { "X-Admin-Token": token } : {}) },
+      body: JSON.stringify(body),
+    }), env as never);
+
+  it("moves the trial end, then sends day 11 and day 14 on run, once each", async () => {
+    const h = await harness({ adminToken: TOKEN });
+    const now = Date.now();
+    const id = await h.account("walkthrough@x.io", now - DAY);
+
+    const ending = await moveTrialForTest(h.env, id, { trialEndsAt: now + 2 * DAY, run: true }, now);
+    assert.deepEqual(ending, { ok: true, trialEndsAt: now + 2 * DAY, stage: 1, ran: true, mailsOn: true, sent: "trialEnding" });
+    assert.equal(h.mails[0].subject, LIFECYCLE_MAILS.mails.trialEnding.subject);
+    const trial = (await h.taskStore(id)).entitlements().find((r) => r.source === "trial")!;
+    assert.equal(trial.expiresAt, now + 2 * DAY);
+
+    const ended = await moveTrialForTest(h.env, id, { trialEndsAt: now - HOUR, run: true }, now);
+    assert.equal(ended.ok && ended.sent, "trialEnded");
+    assert.equal(h.mails[1].subject, LIFECYCLE_MAILS.mails.trialEnded.subject);
+
+    const again = await moveTrialForTest(h.env, id, { trialEndsAt: now - HOUR, run: true }, now);
+    assert.equal(again.ok && again.sent, null, "the stamps keep each mail to once");
+    assert.equal(h.mails.length, 2);
+  });
+
+  it("moves without sending when run is off, and the hourly sweep picks it up", async () => {
+    const h = await harness();
+    const now = Date.now();
+    const id = await h.account("later@x.io", now - DAY);
+    const moved = await moveTrialForTest(h.env, id, { trialEndsAt: now + 2 * DAY, run: false }, now);
+    assert.equal(moved.ok && moved.stage, 0);
+    assert.equal(h.mails.length, 0);
+    assert.equal(await sweepLifecycleMails(h.env, now), 1);
+  });
+
+  it("refuses the owner account, a store purchase, an unknown account and one with no trial", async () => {
+    const h = await harness();
+    const now = Date.now();
+    const owner = await h.account("owner@x.io", now - DAY);
+    const ownerEnv = { ...(h.env as object), ADMIN_EXCLUDED_ACCOUNTS: owner } as never;
+    assert.deepEqual(await moveTrialForTest(ownerEnv, owner, { trialEndsAt: now, run: true }, now), { ok: false, error: "owner_account" });
+
+    const paid = await h.account("paid@x.io", now - DAY);
+    (await h.taskStore(paid)).putEntitlement({
+      id: "apple:1", source: "apple", productId: "p", expiresAt: now - DAY, originalTransactionId: "1",
+      status: "expired", plan: "plus", environment: "Production", note: null, signedAt: now,
+    }, "webhook");
+    assert.deepEqual(await moveTrialForTest(h.env, paid, { trialEndsAt: now, run: true }, now), { ok: false, error: "store_purchase" });
+
+    assert.deepEqual(await moveTrialForTest(h.env, "u_" + "z".repeat(43), { run: true }, now), { ok: false, error: "not_found" });
+
+    const { userId: bare } = await h.accounts.resolveOrCreateIdentity("email", "bare@x.io");
+    assert.deepEqual(await moveTrialForTest(h.env, bare, { run: true }, now), { ok: false, error: "no_trial" });
+    assert.equal(h.mails.length, 0);
+  });
+
+  it("answers only the admin token, and checks the body", async () => {
+    const h = await harness({ adminToken: TOKEN });
+    const now = Date.now();
+    const id = await h.account("route@x.io", now - DAY);
+    const at = new Date(now + 2 * DAY).toISOString();
+
+    assert.equal((await call(h.env, id, { trial_ends_at: at, run: true }, null)).status, 403);
+    assert.equal((await call(h.env, id, { trial_ends_at: at, run: true }, "wrong")).status, 403);
+    const off = await harness();
+    assert.equal((await call(off.env, id, { run: true })).status, 404, "no ADMIN_TOKEN: no route");
+    assert.equal((await call(h.env, id, {})).status, 400, "nothing to do");
+    assert.equal((await call(h.env, id, { trial_ends_at: new Date(now + 90 * DAY).toISOString() })).status, 400, "outside the window");
+    assert.equal((await call(h.env, "u_bad", { run: true })).status, 400);
+    assert.equal(h.mails.length, 0);
+
+    const res = await call(h.env, id, { trial_ends_at: at, run: true });
+    assert.equal(res.status, 200);
+    const body = await res.json() as { sent: string; trial_ends_at: string; ran: boolean };
+    assert.equal(body.sent, "trialEnding");
+    assert.equal(body.ran, true);
+    assert.equal(Date.parse(body.trial_ends_at), Date.parse(at));
   });
 });

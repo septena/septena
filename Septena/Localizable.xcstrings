@@ -6862,6 +6862,18 @@
         }
       }
     },
+    "After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are." : {
+      "comment" : "Generated from registry plans.trial.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Após 14 dias você escolhe Plus ou Pro, ou a conta passa a ser gratuita. Suas tarefas continuam onde estão."
+          }
+        }
+      }
+    },
     "after completion" : {
       "localizations" : {
         "pt-BR" : {
@@ -20047,6 +20059,10 @@
       "comment" : "Generated from registry signIn.existingAccount.button. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Email me one note a week" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.toggle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Email me the four weekly notes" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.toggle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -22409,6 +22425,10 @@
       "comment" : "Generated from registry surfaces.logbookRhythm.foundations.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Four short notes from Michell on running your list with agents, one a week. Then they stop." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.letters.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -22626,6 +22646,10 @@
       "extractionState" : "manual"
     },
     "Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.create.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Free on two devices. Every new account starts with 14 days of Pro." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.create.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
@@ -23416,6 +23440,10 @@
           }
         }
       }
+    },
+    "Go to Welcome to Septena and click or tap its notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.3.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Goal" : {
       "localizations" : {
@@ -40911,6 +40939,10 @@
         }
       }
     },
+    "Replies go straight to Michell." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.toggleDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Reply to thread" : {
       "comment" : "Generated from registry surfaces.prompts.text.conversationReply.placeholder. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -48539,6 +48571,10 @@
         }
       }
     },
+    "Sync, backup, agents and sharing need a free account." : {
+      "comment" : "Generated from registry plans.noAccount.missing. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Synced" : {
       "comment" : "Generated from registry settings.copy.syncStatus.synced.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -55517,6 +55553,10 @@
     },
     "When you approve a new agent, you can replace an existing one, or upgrade your plan." : {
       "comment" : "Generated from registry settings.copy.access_agents.replaceHint.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "When you sign in, the tasks on this device move into your account." : {
+      "comment" : "Generated from registry plans.noAccount.moveNote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself." : {

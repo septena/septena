@@ -4,7 +4,7 @@ import { escapeHtml, logEvent } from "../util.js";
 import { LIFECYCLE_MAILS, PLAN_LIMITS, PLAN_TRIAL_DAYS, PLAN_UI } from "../generated/registries.js";
 import { accountStoreFor, LIFECYCLE_ENDED_GRACE_MS, LIFECYCLE_ENDING_LEAD_MS } from "../store/AccountStore.js";
 import { identityDirectoryFor } from "../store/identityDirectory.js";
-import { isRowActive, type EntitlementRow } from "../entitlement/entitlement.js";
+import { isRowActive, isStoreRow, type EntitlementRow } from "../entitlement/entitlement.js";
 import type { LifecycleStamps } from "../store/TaskStore.js";
 import { excludedAccountIds } from "../admin/accounts.js";
 import { dayKey } from "../admin/metrics.js";
@@ -14,18 +14,24 @@ import { answerPage } from "./beta.js";
 
 // The lifecycle mails of a new account (ADR 0076 decision 6, #1232).
 //
-// - Day 0, the welcome: sent once when an email-code account is created
-//   (`sendWelcomeMail`, called from emailSignIn.ts).
+// - Day 0, the welcome: sent once when an account is created, through any
+//   sign-in (`sendWelcomeMail`: from emailSignIn.ts for an email code, and
+//   through `noteProviderSignIn`, called from authLink.ts, for Apple, Google
+//   and Microsoft).
 // - Day 11 and day 14: the trial ends in three days, then the account is on
 //   Free. The hourly cron (`sweepLifecycleMails`) opens the accounts that
 //   AccountStore's schedule names, decides from the account's own rows and
 //   stamps the mail in its TaskStore before it sends, so each mail goes at
 //   most once.
 //
-// Only an account with an email-code identity gets mail: that address is
-// verified by its code. Apple, Google and Microsoft sign-in store no readable
-// address (ADR 0043), so those accounts get nothing until they add an email
-// sign-in. Beta-code members get none of these; they have their own mails.
+// Every account with a verified address gets mail (mz decided 2026-12-09,
+// ADR 0043 amendment). An email-code identity is verified by its code. Apple,
+// Google and Microsoft sign-in keep the identity hashed, but the account's
+// TaskStore keeps the email of the provider's ID token when the token marks
+// it verified (Apple's always counts, relay addresses included). It is stored
+// at account creation, or at the next provider sign-in of an older account,
+// is used only for these mails, and goes with the account. Beta-code members
+// get none of these; they have their own mails.
 // `LIFECYCLE_MAILS = "true"` in wrangler.toml turns all of it on.
 
 export type LifecycleKind = "welcome" | "trialEnding" | "trialEnded";
@@ -49,8 +55,21 @@ function fill(text: string, vars: Record<string, string>): string {
   return text.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
 }
 
+/// The account's plan when a mail is sent: a block with `plan` shows only
+/// to that plan (registry/mails.json, #1585).
+export type MailPlan = "trial" | "free" | "paid";
+
+/// The plan the account's rows give now: an active trial, another active
+/// row (a purchase or a grant), or neither.
+export function mailPlanOf(rows: readonly EntitlementRow[], now: number): MailPlan {
+  const active = rows.filter((r) => isRowActive(r, now));
+  if (active.some((r) => r.source !== "trial")) return "paid";
+  return active.length > 0 ? "trial" : "free";
+}
+
 /// One mail, ready to send. `unsubscribeUrl` is needed for the trial mails.
-export function lifecycleMail(kind: LifecycleKind, opts: { trialEndsAt?: number; unsubscribeUrl?: string } = {}): Mail {
+/// `plan` picks the plan blocks; without it the mail is written for a trial.
+export function lifecycleMail(kind: LifecycleKind, opts: { trialEndsAt?: number; unsubscribeUrl?: string; plan?: MailPlan } = {}): Mail {
   const spec = LIFECYCLE_MAILS.mails[kind];
   const free = PLAN_LIMITS.account;
   const vars: Record<string, string> = {
@@ -61,7 +80,9 @@ export function lifecycleMail(kind: LifecycleKind, opts: { trialEndsAt?: number;
     checkoutNotice: PLAN_UI.checkout.notice,
   };
   const blocks: Block[] = [];
+  const plan = opts.plan ?? "trial";
   for (const b of spec.blocks as readonly Record<string, unknown>[]) {
+    if ("plan" in b && b.plan !== plan) continue;
     if ("p" in b) {
       // The checkout notice shows only while checkout is closed.
       if ((b.p as string).includes("{checkoutNotice}") && PLAN_UI.checkout.open) continue;
@@ -81,10 +102,38 @@ export function lifecycleMail(kind: LifecycleKind, opts: { trialEndsAt?: number;
 
 // ---- who gets mail ----
 
-/// The account's verified address: its email-code identity, or null.
+/// The account's verified address: its email-code identity first, else the
+/// address its last provider sign-in gave, else null.
 export async function lifecycleAddress(env: Env, userId: string): Promise<string | null> {
   const rows = (await identityDirectoryFor(env)?.listIdentitiesForUser(userId)) ?? [];
-  return rows.find((r) => r.provider === "email")?.subject ?? null;
+  return rows.find((r) => r.provider === "email")?.subject ?? (await storeFor(env, userId).mailAddress());
+}
+
+/// The address a provider sign-in may keep: the token's email when the token
+/// marks it verified. Apple's token always counts as verified: Apple checks
+/// the address, and a relay address forwards to one that Apple checked.
+export function providerMailAddress(provider: string, email: string | undefined, emailVerified: boolean | undefined): string | null {
+  const normalized = email?.trim().toLowerCase();
+  if (!normalized || !normalized.includes("@")) return null;
+  return provider === "apple" || emailVerified === true ? normalized : null;
+}
+
+/// After an Apple, Google or Microsoft sign-in: keep the verified address
+/// for the lifecycle mails, and send the welcome when the sign-in made the
+/// account. Never throws: a sign-in must not fail on this.
+export async function noteProviderSignIn(
+  env: Env,
+  input: { userId: string; provider: string; email?: string; emailVerified?: boolean; created: boolean },
+  now = Date.now(),
+): Promise<void> {
+  try {
+    const address = providerMailAddress(input.provider, input.email, input.emailVerified);
+    if (!address) return;
+    await storeFor(env, input.userId).setMailAddress(address, input.provider, now);
+    if (input.created) await sendWelcomeMail(env, input.userId, address, now);
+  } catch (e) {
+    logEvent("lifecycle_mail_failed", { kind: "address", error: String((e as Error)?.message ?? e).slice(0, 200) });
+  }
 }
 
 async function isBetaMember(env: Env, userId: string): Promise<boolean> {
@@ -121,8 +170,12 @@ export async function sendWelcomeMail(env: Env, userId: string, email: string, n
   if (!lifecycleMailsOn(env)) return false;
   try {
     if (await isBetaMember(env, userId)) return false;
-    if (!(await storeFor(env, userId).takeLifecycleMail("welcome", now))) return false;
-    const sent = await send(env, email, lifecycleMail("welcome"));
+    const store = storeFor(env, userId);
+    if (!(await store.takeLifecycleMail("welcome", now))) return false;
+    // The welcome says what the account has: a re-made account whose trial
+    // was used is on Free and gets no trial line (#1585).
+    const { entitlements } = await store.lifecycleState();
+    const sent = await send(env, email, lifecycleMail("welcome", { plan: mailPlanOf(entitlements, now) }));
     if (sent) await count(env, userId, "welcome", now);
     logEvent("lifecycle_mail", { kind: "welcome", sent });
     return sent;
@@ -154,6 +207,28 @@ export async function unsubscribeUrl(env: Env, userId: string, now = Date.now())
   return `${env.API_PUBLIC_URL}/mail/unsubscribe/${token}`;
 }
 
+/// One account of the sweep: decides from the account's own rows, sends the
+/// mail that is due (at most once, through the stamp) and moves the schedule
+/// on. Returns the mail it sent, or null.
+async function sweepAccount(env: Env, accounts: NonNullable<ReturnType<typeof accountStoreFor>>, userId: string, now: number): Promise<"trialEnding" | "trialEnded" | null> {
+  const store = storeFor(env, userId);
+  const { entitlements, stamps } = await store.lifecycleState();
+  const d = trialMailDue(entitlements, stamps, now);
+  let sent: "trialEnding" | "trialEnded" | null = null;
+  if (d.kind && !(await isBetaMember(env, userId))) {
+    const to = await lifecycleAddress(env, userId);
+    if (to && (await store.takeLifecycleMail(d.kind, now))) {
+      const url = await unsubscribeUrl(env, userId, now);
+      if (await send(env, to, lifecycleMail(d.kind, { trialEndsAt: d.trialEndsAt!, unsubscribeUrl: url }), url)) {
+        await count(env, userId, d.kind, now);
+        sent = d.kind;
+      }
+    }
+  }
+  await accounts.advanceLifecycle(userId, d.stage, d.trialEndsAt ?? undefined);
+  return sent;
+}
+
 /// Hourly: the day-11 and day-14 mails that are due. Returns how many went.
 export async function sweepLifecycleMails(env: Env, now = Date.now()): Promise<number> {
   if (!lifecycleMailsOn(env)) return 0;
@@ -162,26 +237,60 @@ export async function sweepLifecycleMails(env: Env, now = Date.now()): Promise<n
   let sent = 0;
   for (const due of await accounts.lifecycleDue(now, SWEEP_LIMIT)) {
     try {
-      const store = storeFor(env, due.userId);
-      const { entitlements, stamps } = await store.lifecycleState();
-      const d = trialMailDue(entitlements, stamps, now);
-      if (d.kind && !(await isBetaMember(env, due.userId))) {
-        const to = await lifecycleAddress(env, due.userId);
-        if (to && (await store.takeLifecycleMail(d.kind, now))) {
-          const url = await unsubscribeUrl(env, due.userId, now);
-          if (await send(env, to, lifecycleMail(d.kind, { trialEndsAt: d.trialEndsAt!, unsubscribeUrl: url }), url)) {
-            await count(env, due.userId, d.kind, now);
-            sent++;
-          }
-        }
-      }
-      await accounts.advanceLifecycle(due.userId, d.stage, d.trialEndsAt ?? undefined);
+      if (await sweepAccount(env, accounts, due.userId, now)) sent++;
     } catch (e) {
       logEvent("lifecycle_mail_failed", { userId: due.userId, error: String(e) });
     }
   }
   logEvent("lifecycle_sweep", { sent });
   return sent;
+}
+
+// ---- the admin test hook (#1570) ----
+// The launch walkthrough tests the day-11 and day-14 mails on a fresh test
+// account. Without this hook it waits 14 days. `POST
+// /v1/admin/lifecycle/:userId` (X-Admin-Token) moves the account's trial end
+// and, with `run`, sweeps that one account now. It refuses the accounts the
+// admin page leaves out (mz's own, the reviewer accounts) and any account
+// with a store or checkout row, so a paying customer's plan never moves.
+
+/// How far from now the hook may put a trial end.
+export const LIFECYCLE_TEST_WINDOW_MS = 30 * 86_400_000;
+
+export type LifecycleTestRefusal = "not_found" | "owner_account" | "store_purchase" | "no_trial";
+export type LifecycleTestResult =
+  | { ok: false; error: LifecycleTestRefusal }
+  | { ok: true; trialEndsAt: number; stage: number | null; ran: boolean; mailsOn: boolean; sent: "trialEnding" | "trialEnded" | null };
+
+export async function moveTrialForTest(
+  env: Env, userId: string, input: { trialEndsAt?: number; run: boolean }, now = Date.now(),
+): Promise<LifecycleTestResult> {
+  const refuse = (error: LifecycleTestRefusal): LifecycleTestResult => {
+    logEvent("admin_lifecycle_test", { userId, ok: false, error });
+    return { ok: false, error };
+  };
+  const accounts = accountStoreFor(env);
+  if (!accounts || !(await accounts.hasAccount(userId))) return refuse("not_found");
+  if (excludedAccountIds(env).has(userId)) return refuse("owner_account");
+  const store = storeFor(env, userId);
+  const rows = await store.entitlements();
+  if (rows.some(isStoreRow)) return refuse("store_purchase");
+  const trial = rows.find((r) => r.source === "trial");
+  if (!trial || trial.expiresAt === null) return refuse("no_trial");
+
+  let trialEndsAt = trial.expiresAt;
+  if (input.trialEndsAt !== undefined) {
+    trialEndsAt = input.trialEndsAt;
+    const { updatedAt: _u, ...row } = trial;
+    await store.putEntitlement({ ...row, expiresAt: trialEndsAt, signedAt: now, note: "reverse trial (moved by admin test hook)" }, "admin");
+    await accounts.resetLifecycle(userId, trialEndsAt);
+  }
+  const mailsOn = lifecycleMailsOn(env);
+  const ran = input.run && mailsOn;
+  const sent = ran ? await sweepAccount(env, accounts, userId, now) : null;
+  const stage = (await accounts.lifecycleStage(userId))?.stage ?? null;
+  logEvent("admin_lifecycle_test", { userId, ok: true, moved: input.trialEndsAt !== undefined, trialEndsAt, run: input.run, ran, sent, stage });
+  return { ok: true, trialEndsAt, stage, ran, mailsOn, sent };
 }
 
 // ---- the one-line unsubscribe: GET shows a button, POST stores ----

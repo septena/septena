@@ -1,6 +1,6 @@
 # Connector directory submission packet (#85)
 
-**Status:** ready for mz to submit (neither directory has been submitted yet).
+**Status:** Claude: live in the Claude directory as a community connector, approved by Anthropic on 2026-11-26 ([listing](https://claude.ai/directory/septena)). ChatGPT: not listed yet.
 **Tracks:** GitHub issue #85 ("Connector: tool annotations, then submit to the Claude and ChatGPT directories").
 **Server audited:** `https://api.septena.app/mcp` (`backend/src/shadow/mcp.ts`, `backend/src/tools/taskTools.ts`, `backend/src/shadow/agent.ts`, `backend/src/shadow/notes.ts`, `backend/src/shadow/oauth.ts`, `backend/test/annotations.test.mjs`).
 
@@ -29,6 +29,8 @@ Complete these checks before clicking Submit in either portal:
 ---
 
 ## 2. Claude Connectors Directory (copy-paste fields)
+
+**Status:** live. Anthropic approved Septena as a community connector on 2026-11-26. The listing is `https://claude.ai/directory/septena` (the old path `https://claude.ai/directory/connectors/septena` redirects there). `registry/surfaces.json` `firstRun.connectAgent` carries `claudeListed: true` and this URL.
 
 **Portal:** `https://claude.ai/directory/manage` (requires a paid Claude plan; for Team/Enterprise, Owner or Directory management role).
 

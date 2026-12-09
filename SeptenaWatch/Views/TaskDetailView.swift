@@ -32,7 +32,7 @@ struct TaskDetailView: View {
         Button {
           act { store.complete(task) }
         } label: {
-          Label("Complete", systemImage: "checkmark")
+          Label(WatchRegistry.title(.taskToggleComplete, "shortTitle"), systemImage: WatchRegistry.symbol(.taskToggleComplete))
             .foregroundStyle(store.accentInkColor)
             .frame(maxWidth: .infinity)
         }
@@ -42,16 +42,17 @@ struct TaskDetailView: View {
         .handGestureShortcut(.primaryAction)
         .padding(.top, 4)
 
+        let tomorrow = (WatchRegistry.title(.taskTomorrow), WatchRegistry.symbol(.taskTomorrow))
         if onToday {
-          action("Tomorrow", "sunrise") { store.tomorrow(task) }
-          action("Remove from Today", "calendar.badge.minus") { store.removeFromToday(task) }
+          action(tomorrow.0, tomorrow.1) { store.tomorrow(task) }
+          action(WatchRegistry.title(.taskToggleToday, "removeTitle"), RegistryIcons.sfSymbol(for: "action.today_remove")) { store.removeFromToday(task) }
         } else {
-          action("Today", "sun.max.fill") { store.moveToToday(task) }
-          action("Tomorrow", "sunrise") { store.tomorrow(task) }
+          action(WatchRegistry.title(.taskToggleToday, "shortTitle"), WatchRegistry.symbol(.taskToggleToday)) { store.moveToToday(task) }
+          action(tomorrow.0, tomorrow.1) { store.tomorrow(task) }
         }
 
         Button(role: .destructive) { confirmCancel = true } label: {
-          Label("Cancel Task", systemImage: "xmark.circle")
+          Label(WatchRegistry.title(.taskCancel), systemImage: WatchRegistry.symbol(.taskCancel))
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
@@ -64,7 +65,7 @@ struct TaskDetailView: View {
     .navigationTitle(task.container ?? String(localized: "Task"))
     .navigationBarTitleDisplayMode(.inline)
     .confirmationDialog("Cancel this task?", isPresented: $confirmCancel, titleVisibility: .visible) {
-      Button("Cancel Task", role: .destructive) { act { store.cancel(task) } }
+      Button(WatchRegistry.title(.taskCancel), role: .destructive) { act { store.cancel(task) } }
       Button("Keep", role: .cancel) {}
     }
   }
@@ -97,7 +98,7 @@ struct TaskDetailView: View {
     Label(text, systemImage: symbol).foregroundStyle(color)
   }
 
-  private func action(_ title: LocalizedStringKey, _ symbol: String, _ run: @escaping () -> Void) -> some View {
+  private func action(_ title: String, _ symbol: String, _ run: @escaping () -> Void) -> some View {
     Button { act(run) } label: {
       Label(title, systemImage: symbol)
         .foregroundStyle(.primary)

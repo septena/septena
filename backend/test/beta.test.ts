@@ -6,13 +6,14 @@ installWorkerTestHooks();
 
 // The beta by invite code (ADR 0064, docs/BETA_ONBOARDING_SPEC.md).
 
-const { BETA_OPEN_SINCE, betaJoin, grantBetaAtSignIn, setBetaLaunch, sweepBeta, refreshBetaUsage, afterJoin, betaState, betaProgress, betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave, publicTestimonials, zBetaProgressBody, STORY_SUBJECT } = await import("../src/api/beta.ts");
+const { BETA_OPEN_SINCE, betaOpenUntil, betaJoin, grantBetaAtSignIn, setBetaLaunch, sweepBeta, refreshBetaUsage, afterJoin, betaState, betaProgress, betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave, publicTestimonials, zBetaProgressBody, STORY_SUBJECT } = await import("../src/api/beta.ts");
 const { shownName } = await import("../src/store/betaInvites.ts");
 const { BETA_CHECKLIST } = await import("../src/generated/registries.ts");
 const { testerStats } = await import("../src/store/AccountStore.ts");
 const { renderAdmin, betaFunnel } = await import("../src/admin/page.ts");
 const { claimPlusLink, betaGrantEnd } = await import("../src/api/plusLinks.ts");
 const { normalizeBetaCode } = await import("../src/store/betaInvites.ts");
+const { STORE_REVIEWER_ACCOUNT_ID } = await import("../src/api/storeReviewer.ts");
 const { Hono } = await import("hono");
 
 const ORIGIN = "https://api.septena.app";
@@ -654,6 +655,38 @@ describe("The open beta (ADR 0078)", () => {
     assert.deepEqual(await betaState(h.env, userId(8)), { member: false });
     for (const n of [6, 7, 8]) assert.equal((await betaProjects(h, n)).length, 0);
     assert.deepEqual(await betaState(h.env, userId(9)), { member: false }, "no account index row, no enrollment");
+  });
+
+  it("stops enrolling accounts made at or after BETA_OPEN_UNTIL and keeps earlier members", async () => {
+    const h = await harness();
+    const until = Date.now() - DAY;
+    (h.env as { BETA_OPEN_UNTIL?: string }).BETA_OPEN_UNTIL = new Date(until).toISOString();
+    assert.equal(betaOpenUntil(h.env), until);
+    h.accounts.seedAccounts([userId(2)], until - DAY);
+    h.accounts.seedAccounts([userId(3)], until);
+    h.accounts.seedAccounts([userId(4)]);
+    assert.ok((await betaState(h.env, userId(2))).member, "made before the end: enrolled");
+    assert.deepEqual(await betaState(h.env, userId(3)), { member: false }, "made at the end: not enrolled");
+    assert.deepEqual(await betaState(h.env, userId(4), undefined, true), { member: false }, "made after the end: not enrolled");
+    assert.equal(h.accounts.betaOpenForUser(userId(4)), null);
+    assert.ok((await betaState(h.env, userId(2))).member, "a member stays a member");
+  });
+
+  it("treats an unset BETA_OPEN_UNTIL as no end and a malformed one as ended", () => {
+    assert.equal(betaOpenUntil({} as never), null);
+    assert.equal(betaOpenUntil({ BETA_OPEN_UNTIL: " " } as never), null);
+    assert.equal(betaOpenUntil({ BETA_OPEN_UNTIL: "soon" } as never), 0);
+    assert.equal(betaOpenUntil({ BETA_OPEN_UNTIL: "2027-01-15" } as never), Date.UTC(2027, 0, 15));
+  });
+
+  it("never makes the App Review demo accounts beta members", async () => {
+    const h = await harness();
+    h.accounts.seedAccounts([STORE_REVIEWER_ACCOUNT_ID, userId(4)]);
+    assert.deepEqual(await betaState(h.env, STORE_REVIEWER_ACCOUNT_ID), { member: false });
+    assert.deepEqual(await betaState(h.env, STORE_REVIEWER_ACCOUNT_ID, undefined, true), { member: false });
+    assert.equal(h.accounts.betaOpenForUser(STORE_REVIEWER_ACCOUNT_ID), null);
+    (h.env as { REVIEWER_ACCOUNT_ID?: string }).REVIEWER_ACCOUNT_ID = userId(4);
+    assert.deepEqual(await betaState(h.env, userId(4)), { member: false });
   });
 
   it("keeps one project when a code reaches an open-beta account later", async () => {

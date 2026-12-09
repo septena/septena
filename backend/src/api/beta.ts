@@ -17,6 +17,7 @@ import { grantRow } from "../entitlement/entitlement.js";
 import { plusLinkGrantId } from "../store/plusLinks.js";
 import { betaGrantEnd, createPlusLink } from "./plusLinks.js";
 import { storeFor } from "./session.js";
+import { STORE_REVIEWER_ACCOUNT_ID } from "./storeReviewer.js";
 import { FAVICON_LINK } from "../generated/brand.js";
 import { MAIL_BRAND, renderMail, type Mail } from "./mailRender.js";
 
@@ -508,6 +509,28 @@ export async function refreshBetaUsage(env: Env, tester: BetaTester, now = Date.
 /// second welcome project after its starter project.
 export const BETA_OPEN_SINCE = Date.parse("2026-12-04T00:00:00Z");
 
+/// The end of the open beta (ADR 0078 amendment, 2026-12-09): accounts made
+/// at or after `BETA_OPEN_UNTIL` (an ISO date) are not enrolled. Null when
+/// the var is unset, so the open beta has no end. A value that does not
+/// parse ends enrolment now (fail closed) and logs.
+export function betaOpenUntil(env: Env): number | null {
+  const raw = env.BETA_OPEN_UNTIL?.trim();
+  if (!raw) return null;
+  const t = Date.parse(raw);
+  if (Number.isNaN(t)) {
+    logEvent("beta_open_until_invalid", { value: raw });
+    return 0;
+  }
+  return t;
+}
+
+/// The App Review demo accounts (ADR 0055 store reviewer, and the
+/// REVIEWER_ACCOUNT_ID demo account) are never beta members: a reviewer
+/// must see the app a customer sees.
+export function isReviewerAccount(env: Env, userId: string): boolean {
+  return userId === STORE_REVIEWER_ACCOUNT_ID || (!!env.REVIEWER_ACCOUNT_ID && userId === env.REVIEWER_ACCOUNT_ID);
+}
+
 /// Enrolls a new account in the open beta and seeds its project, once
 /// (ADR 0078): only while its first run has not finished and it holds no
 /// project. Never throws. Answers the row, or null when the account is not
@@ -516,20 +539,22 @@ export async function seedOpenBeta(env: Env, userId: string, now = Date.now(), p
   const accounts = accountStoreFor(env);
   if (!accounts) return null;
   let taken = false;
+  const until = betaOpenUntil(env);
   try {
-    if (!(await accounts.betaOpenEligible(userId, BETA_OPEN_SINCE))) return null;
+    if (isReviewerAccount(env, userId)) return null;
+    if (!(await accounts.betaOpenEligible(userId, BETA_OPEN_SINCE, until))) return null;
     const store = storeFor(env, userId);
     // An app with the Beta page (ADR 0079) enrolls the account and seeds
     // nothing: the app gives it the starter project. Only the first run
     // must still be open.
     if (page) {
       if (!(await store.firstRunOpen())) return null;
-      const row = await accounts.betaOpenTake(userId, BETA_OPEN_SINCE, now);
+      const row = await accounts.betaOpenTake(userId, BETA_OPEN_SINCE, now, until);
       if (row) logEvent("beta_open_enrolled", { userId });
       return row;
     }
     if (!(await store.betaFresh())) return null;
-    if (!(await accounts.betaOpenTake(userId, BETA_OPEN_SINCE, now))) return null;
+    if (!(await accounts.betaOpenTake(userId, BETA_OPEN_SINCE, now, until))) return null;
     taken = true;
     const { ops, projectId, taskIds } = betaSeedOps(new Date(now), "open");
     const { result } = await store.push(ops, BETA_SEED_ACTOR, "beta checklist");
@@ -570,10 +595,11 @@ function itemStates(audience: BetaAudience, did: Record<string, number | null>, 
 /// so the app shows nothing. With `page` (ADR 0079) the answer carries the
 /// checklist items for the Beta page and the server seeds no project: the
 /// first call only enrolls. Without it, an older app gets the seeded project
-/// as before (ADR 0078), so its first run is never empty.
+/// as before (ADR 0078), so its first run is never empty. The App Review
+/// demo accounts always get `{ member: false }`.
 export async function betaState(env: Env, userId: string, ctx?: { waitUntil(p: Promise<unknown>): void }, page = false) {
   const accounts = accountStoreFor(env);
-  if (!accounts) return { member: false as const };
+  if (!accounts || isReviewerAccount(env, userId)) return { member: false as const };
   let tester = await accounts.betaForUser(userId);
   if (!tester) return openBetaState(env, userId, page);
   if (tester.seededAt === null) {

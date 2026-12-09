@@ -4,7 +4,7 @@ import type { AccountSummary } from "./TaskStore.js";
 // The funnel past the click (ADR 0076 decision 7, #1234). The site appends
 // `ref=<page>:<placement>` to every web app create link. The web app keeps it
 // through sign-up and sends it with the account-create call. AccountStore
-// keeps it once on the account's index row (first value wins) and counts five
+// keeps it once on the account's index row (first value wins) and counts six
 // steps per UTC day and per ref. Counts only, never per person (ADR 0043).
 //
 // The steps come from the account summaries that the sweep reads anyway
@@ -18,12 +18,12 @@ export const SIGNUP_REF_RE = /^[a-z0-9:_/-]{1,64}$/;
 export const zSignupRef = z.string().regex(SIGNUP_REF_RE);
 
 /// The counted steps, in funnel order.
-export const FUNNEL_STEPS = ["created", "agent", "secondDevice", "trialEnded", "activeDay7"] as const;
+export const FUNNEL_STEPS = ["created", "agent", "secondDevice", "trialEnded", "activeDay7", "paid"] as const;
 export type FunnelStep = (typeof FUNNEL_STEPS)[number];
 
 /// One bit per step in `account_index.funnel`.
-export const FUNNEL_BIT: Record<FunnelStep, number> = { created: 1, agent: 2, secondDevice: 4, trialEnded: 8, activeDay7: 16 };
-export const FUNNEL_ALL = 31;
+export const FUNNEL_BIT: Record<FunnelStep, number> = { created: 1, agent: 2, secondDevice: 4, trialEnded: 8, activeDay7: 16, paid: 32 };
+export const FUNNEL_ALL = 63;
 
 /// The ref key of an account with no ref (the native apps, a direct visit).
 export const NO_REF = "";
@@ -35,6 +35,14 @@ const DAY_MS = 86_400_000;
 export const FUNNEL_FRESH_MS = 2 * DAY_MS;
 
 export const funnelDayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+export const PAID_SOURCES = new Set(["apple", "stripe", "google"]);
+
+/// A purchase that counts as a customer: sandbox purchases are tests, and an
+/// admin grant or a trial is not a purchase. One definition for the admin
+/// plan word and the funnel's "paid" step.
+export const isCustomerRow = (e: AccountSummary["entitlements"][number]) =>
+  PAID_SOURCES.has(e.source) && (e.environment === null || e.environment === "Production");
 
 /// The last time a device or an agent of the account reached the server.
 export function lastSeen(summary: AccountSummary | null): number | null {
@@ -53,6 +61,8 @@ export function funnelSteps(createdAt: number, summary: AccountSummary | null, n
   if (devices.length >= 2) out.secondDevice = { at: devices[1], counts: true };
   const trialEnd = summary?.entitlements.find((e) => e.source === "trial")?.expiresAt ?? null;
   if (trialEnd !== null && trialEnd <= now) out.trialEnded = { at: trialEnd, counts: true };
+  const bought = (summary?.entitlements ?? []).filter(isCustomerRow).map((e) => e.signedAt);
+  if (bought.length) out.paid = { at: Math.min(...bought), counts: true };
   const day7 = createdAt + 7 * DAY_MS;
   if (day7 <= now) out.activeDay7 = { at: day7, counts: (lastSeen(summary) ?? 0) >= createdAt + 6 * DAY_MS };
   return out;
@@ -88,7 +98,7 @@ export function funnelByRef(rows: FunnelCount[]): { ref: string; counts: Record<
   const m = new Map<string, Record<FunnelStep, number>>();
   for (const r of rows) {
     if (!(FUNNEL_STEPS as readonly string[]).includes(r.step)) continue;
-    const c = m.get(r.ref) ?? { created: 0, agent: 0, secondDevice: 0, trialEnded: 0, activeDay7: 0 };
+    const c = m.get(r.ref) ?? { created: 0, agent: 0, secondDevice: 0, trialEnded: 0, activeDay7: 0, paid: 0 };
     c[r.step as FunnelStep] += r.n;
     m.set(r.ref, c);
   }

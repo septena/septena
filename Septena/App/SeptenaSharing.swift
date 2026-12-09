@@ -126,6 +126,9 @@ private struct ShareProjectView: View {
           members(share)
           if share.isOwner { inviting(share) }
           ending(share)
+        } else if SeptenaLocalMode.isOn {
+          // Local mode (ADR 0077): sharing runs on the server.
+          Section { SeptenaLocalModeCard(momentID: "local_share") }
         } else {
           starting
         }
@@ -160,7 +163,9 @@ private struct ShareProjectView: View {
     }
     .disabled(working)
     .onAppear { if name.isEmpty { name = welcomeName } }
-    .task(id: share?.id) { await load() }
+    // The synced row changes when someone joins or leaves: read the invites
+    // again, so a used invite leaves the list while the sheet is open (#1586).
+    .task(id: detailsKey) { await load() }
     .sheet(isPresented: $showingPlans) {
       SeptenaPlusSheet(upsellID: limitUpsell?.id ?? "share_create")
     }
@@ -271,6 +276,12 @@ private struct ShareProjectView: View {
 
   private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+  /// The share and its members: a change to either reads the details again.
+  private var detailsKey: String {
+    guard let share else { return "" }
+    return ([share.id] + share.members.map(\.id)).joined(separator: ",")
+  }
+
   private func load() async {
     guard let share, share.isOwner,
           let details = try? await TaskBackendClient.shared.shareDetails(id: share.id) else { return }
@@ -330,6 +341,10 @@ private struct JoinShareView: View {
           }
         } footer: {
           Text(signedIn ? RegistrySharing.joinDetail : RegistrySharing.signInFirst)
+        }
+        if SeptenaLocalMode.isOn {
+          // Local mode (ADR 0077): joining needs a free account.
+          Section { SeptenaLocalModeCard(momentID: "local_share") }
         }
         if let message {
           Text(message).foregroundStyle(.secondary)
