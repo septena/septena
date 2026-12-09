@@ -260,14 +260,31 @@ fun RowScope.TaskLeaveTrailing(
             trailing()
         }
         Box(Modifier.matchParentSize().wrapContentWidth(Alignment.End, unbounded = true)) {
-            AnimatedVisibility(
-                visible = chip != null,
-                enter = if (reduce) fadeIn(snap()) else fadeIn(tween(markInMs)) + slideInHorizontally(tween(markInMs)) { from },
-                exit = if (reduce) fadeOut(snap()) else fadeOut(tween(markInMs)) + slideOutHorizontally(tween(markInMs)) { from },
-            ) {
-                shown?.let { current -> current.chip?.let { LeaveChipView(it, current.announcement, todayTint, mutedTint) } }
-            }
+            LeaveChipSlot(chip != null, shown, reduce, markInMs, from, todayTint, mutedTint)
         }
+    }
+}
+
+/**
+ * The chip's fade and travel. A plain function, not a RowScope extension, so it calls the
+ * scope-free AnimatedVisibility (the RowScope one cannot run inside the Box above).
+ */
+@Composable
+private fun LeaveChipSlot(
+    visible: Boolean,
+    shown: TaskLeaveMark?,
+    reduce: Boolean,
+    markInMs: Int,
+    from: Int,
+    todayTint: Color,
+    mutedTint: Color,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = if (reduce) fadeIn(snap()) else fadeIn(tween(markInMs)) + slideInHorizontally(tween(markInMs)) { from },
+        exit = if (reduce) fadeOut(snap()) else fadeOut(tween(markInMs)) + slideOutHorizontally(tween(markInMs)) { from },
+    ) {
+        shown?.let { current -> current.chip?.let { LeaveChipView(it, current.announcement, todayTint, mutedTint) } }
     }
 }
 
