@@ -783,14 +783,40 @@ enum TaskJSONTransfer {
     case json
     case markdown
     case csv
+    case jscalendar
+    case ics
+    case todotxt
 
     var id: String { rawValue }
+
+    /// The open formats (ADR 0081) are written by the shared core, one file per export.
+    var openFormat: OpenExportFormat? {
+      switch self {
+      case .jscalendar: return .jscalendar
+      case .ics: return .ics
+      case .todotxt: return .todotxt
+      default: return nil
+      }
+    }
 
     var label: String {
       switch self {
       case .json: return String(localized: "JSON Backup", comment: "Export format")
       case .markdown: return String(localized: "Markdown", comment: "Export format")
       case .csv: return String(localized: "CSV", comment: "Export format")
+      case .jscalendar: return String(localized: "JSCalendar", comment: "Export format")
+      case .ics: return String(localized: "iCalendar (.ics)", comment: "Export format")
+      case .todotxt: return String(localized: "todo.txt", comment: "Export format")
+      }
+    }
+
+    /// One-line description of an open format (registry `export_formats`).
+    var detail: String {
+      switch self {
+      case .jscalendar: return RegistrySettings.copy("export_formats", "exportJscalendarDetail")
+      case .ics: return RegistrySettings.copy("export_formats", "exportIcsDetail")
+      case .todotxt: return RegistrySettings.copy("export_formats", "exportTodotxtDetail")
+      default: return ""
       }
     }
 
@@ -799,6 +825,9 @@ enum TaskJSONTransfer {
       case .json: return .json
       case .markdown: return UTType(filenameExtension: "md") ?? .plainText
       case .csv: return .commaSeparatedText
+      case .jscalendar: return .json
+      case .ics: return UTType(filenameExtension: "ics") ?? .calendarEvent
+      case .todotxt: return .plainText
       }
     }
 
@@ -807,12 +836,22 @@ enum TaskJSONTransfer {
       case .json: return "json"
       case .markdown: return "md"
       case .csv: return "csv"
+      case .jscalendar: return "json"
+      case .ics: return "ics"
+      case .todotxt: return "todo.txt"
       }
     }
 
     @MainActor
     func suggestedFilename(stamp: String? = nil) -> String {
-      "septena-tasks-\(stamp ?? TaskJSONTransfer.todayStamp).\(fileExtension)"
+      let day = stamp ?? TaskJSONTransfer.todayStamp
+      switch self {
+      case .jscalendar: return "septena-jscalendar-\(day).json"
+      case .ics: return "septena-ics-\(day).ics"
+      case .todotxt: return "septena-\(day).todo.txt"
+      default: break
+      }
+      return "septena-tasks-\(stamp ?? TaskJSONTransfer.todayStamp).\(fileExtension)"
     }
   }
 
@@ -829,6 +868,9 @@ enum TaskJSONTransfer {
     case .csv:
       let text = try exportCSV(context: context, includeCompleted: includeCompleted)
       return Data(text.utf8)
+    case .jscalendar, .ics, .todotxt:
+      // Written to a file by `OpenExport` through `TaskExportBundle`.
+      throw CocoaError(.featureUnsupported)
     }
   }
 
@@ -1039,6 +1081,8 @@ enum TaskExportBundle {
   struct Result {
     let url: URL
     let contentType: UTType
+    /// Tasks an open format left out because the core refused them.
+    var skipped: Int = 0
     var filename: String { url.lastPathComponent }
     /// The temporary folder that holds `url`. Remove it when done.
     var workDirectory: URL { url.deletingLastPathComponent() }
@@ -1054,7 +1098,7 @@ enum TaskExportBundle {
                           includeAttachments: Bool,
                           attachmentCount: Int,
                           attachmentBytes: Int64) -> Bool {
-    guard includeAttachments, attachmentCount > 0 else { return false }
+    guard format.openFormat == nil, includeAttachments, attachmentCount > 0 else { return false }
     return format != .json || attachmentBytes > inlineAttachmentLimit
   }
 
@@ -1086,6 +1130,11 @@ enum TaskExportBundle {
                                 context: ModelContext,
                                 progress: @escaping @MainActor @Sendable (Double) -> Void) async throws -> Result {
     progress(0)
+    if let open = format.openFormat {
+      let result = try OpenExport.build(format: open, includeCompleted: includeCompleted,
+                                        context: context, into: work)
+      return Result(url: result.url, contentType: result.contentType, skipped: result.skipped)
+    }
     let rows = includeAttachments
       ? try attachmentRows(format: format, includeCompleted: includeCompleted, context: context)
       : []
@@ -1197,7 +1246,7 @@ enum TaskExportBundle {
 
   /// Zips `directory` into `destination`. The coordinator hands over a
   /// temporary .zip that is valid only inside the accessor, so copy it out.
-  nonisolated private static func zipDirectory(_ directory: URL, to destination: URL) throws {
+  nonisolated static func zipDirectory(_ directory: URL, to destination: URL) throws {
     var coordinatorError: NSError?
     var copyError: Error?
     NSFileCoordinator().coordinate(readingItemAt: directory,
@@ -1293,8 +1342,6 @@ struct SeptenaExportPane: View {
     ) { result in
       if case .failure(let error) = result {
         exportError = error.localizedDescription
-      } else {
-        exportError = nil
       }
       discardExportFile()
     }
@@ -1320,15 +1367,21 @@ struct SeptenaExportPane: View {
           Text(fmt.label).tag(fmt)
         }
       }
-      .pickerStyle(.segmented)
+      .pickerStyle(.menu)
       .disabled(isExporting)
+
+      if exportFormat.openFormat != nil {
+        Text(exportFormat.detail)
+          .font(.septenaCaption)
+          .foregroundStyle(.secondary)
+      }
 
       if exportFormat != .json {
         Toggle("Include completed tasks", isOn: $includeCompleted)
           .disabled(isExporting)
       }
 
-      if attachments.count > 0 {
+      if attachments.count > 0, exportFormat.openFormat == nil {
         Toggle("Include attachments", isOn: $includeAttachments)
           .disabled(isExporting)
         if willZip {
@@ -1395,6 +1448,9 @@ struct SeptenaExportPane: View {
           return
         }
         exportResult = result
+        if result.skipped > 0 {
+          exportError = String(localized: "\(result.skipped) tasks could not be exported.")
+        }
         exportDocument = TaskExportDocument(url: result.url)
         showingFileExporter = true
       } catch is CancellationError {

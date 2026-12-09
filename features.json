@@ -1474,11 +1474,11 @@
       "id": "data-open-formats",
       "name": "Export as JSCalendar, iCalendar (.ics) or todo.txt, with no account",
       "area": "Data",
-      "owner": "core/crates/septena-core, registry/interop.json, web/src/lib/openExport.ts",
+      "owner": "core/crates/septena-core, registry/interop.json, web/src/lib/openExport.ts, Septena/App/SeptenaOpenExport.swift",
       "surfaces": {
-        "ios": "planned",
-        "ipad": "planned",
-        "mac": "planned",
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
         "web": "ships",
         "android": "planned",
         "windows": "planned",
@@ -1486,7 +1486,6 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1560",
         "septena#1561",
         "septena#1562"
       ]

@@ -202,7 +202,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Export as JSON, Markdown or CSV; import JSON with a preview | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Export as JSCalendar, iCalendar (.ics) or todo.txt, with no account | ○ | ○ | ○ | ✓ | ○ | ○ | ○ | – | septena#1560, septena#1561, septena#1562 |
+| Export as JSCalendar, iCalendar (.ics) or todo.txt, with no account | ✓ | ✓ | ✓ | ✓ | ○ | ○ | ○ | – | septena#1561, septena#1562 |
 
 ## Settings
 

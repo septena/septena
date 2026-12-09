@@ -1943,29 +1943,20 @@
     },
     "data.open-formats": {
       "title": "Export as JSCalendar, iCalendar (.ics) or todo.txt, with no account",
-      "owner": "core/crates/septena-core, registry/interop.json, web/src/lib/openExport.ts",
+      "owner": "core/crates/septena-core, registry/interop.json, web/src/lib/openExport.ts, Septena/App/SeptenaOpenExport.swift",
       "agent": "none",
       "docs": [
         "import-and-export"
       ],
-      "ios": "planned",
-      "ipados": "planned",
-      "macos": "planned",
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
       "web": "ships",
       "android": "planned",
       "windows": "planned",
       "linux": "planned",
       "watchos": "not_applicable",
       "gaps": {
-        "ios": [
-          "septena#1560"
-        ],
-        "ipados": [
-          "septena#1560"
-        ],
-        "macos": [
-          "septena#1560"
-        ],
         "android": [
           "septena#1561"
         ],
@@ -1977,7 +1968,6 @@
         ]
       },
       "refs": [
-        "septena#1560",
         "septena#1561",
         "septena#1562"
       ]
