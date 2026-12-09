@@ -1694,6 +1694,12 @@
       "surfaces.firstRun.steps.connectAgent.choices.chatgpt.detail"
     ]
   },
+  "Copy the server address. In Claude, open Settings ▸ Connectors, choose Add custom connector and paste it.": {
+    "text": "Copy the server address. In Claude, open Settings ▸ Connectors, choose Add custom connector and paste it.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.claude.detail"
+    ]
+  },
   "Could not add sign-in method.": {
     "text": "Could not add sign-in method.",
     "paths": [
@@ -2619,12 +2625,6 @@
     "text": "Fill in",
     "paths": [
       "settings.copy.import_sources.fillIn.label"
-    ]
-  },
-  "Find Septena in the Claude directory and add it.": {
-    "text": "Find Septena in the Claude directory and add it.",
-    "paths": [
-      "surfaces.firstRun.steps.connectAgent.choices.claude.detail"
     ]
   },
   "Find any task, project, or area.": {
