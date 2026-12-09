@@ -67,18 +67,10 @@ struct TaskHistoryPanel: View {
   /// detail shows until the account has seen this moment; after that only
   /// the title and the button stay (spec §7.1).
   private func edgeLine(_ moment: RegistryPlanNote) -> some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text(moment.title).font(.caption).foregroundStyle(.secondary)
-      if !edgeSeen {
-        Text(moment.detail).font(.caption2).foregroundStyle(.secondary)
-      }
-      Button(RegistryPlans.Paywall.seePlus) {
-        TaskNotices.markUpsellSeen(moment.id, context: modelContext)
-        edgeSeen = true
-        showingPlus = true
-      }
-      .font(.caption)
-      .buttonStyle(.borderless)
+    PlanUpsellLine(moment: moment, seen: edgeSeen) {
+      TaskNotices.markUpsellSeen(moment.id, context: modelContext)
+      edgeSeen = true
+      showingPlus = true
     }
   }
 

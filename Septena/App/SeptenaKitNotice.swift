@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import SwiftUI
 
 // The ONE inline notice of the AppKit task list. Every statement ABOUT the
 // list that sits on top of it (rolled into Today, not signed in, a sync
@@ -44,6 +45,9 @@ struct KitNotice {
   /// same card: `KitCardRowView` owns the unified card backdrop and this cell
   /// drops its bottom gap so the header joins directly onto row 1.
   var headsCard: Bool = false
+  /// A plan notice (an upsell moment) draws this plan's `PlanMark` in place
+  /// of the glyph and a brand-tinted action (docs/PREMIUM_LANGUAGE.md).
+  var planTier: PlanTier? = nil
 }
 
 extension KitNotice {
@@ -51,7 +55,8 @@ extension KitNotice {
   init(_ notice: TaskNotice) {
     self.init(kind: notice.kind, symbol: notice.symbol, title: notice.title,
               detail: notice.detail, primaryTitle: notice.primaryTitle,
-              secondaryTitle: notice.secondaryTitle, dismissible: notice.dismissible, headsCard: !notice.steps.isEmpty)
+              secondaryTitle: notice.secondaryTitle, dismissible: notice.dismissible, headsCard: !notice.steps.isEmpty,
+              planTier: notice.planTier)
   }
 }
 
@@ -90,6 +95,10 @@ final class KitNoticeCell: NSTableCellView, KitSelfSelectingCell {
 
   private let fill = KitNoticeFill()
   private let glyph = NSImageView()
+  /// The plan's mark, shown in the glyph's place on a plan notice.
+  private let planMark = NSHostingView(rootView: PlanMark(tier: .plus, size: KitNoticeCell.planMarkSize))
+  /// The plan mark's side: fits the checkbox column of a one-line row.
+  static let planMarkSize: CGFloat = 24
   private let titleLabel = NSTextField(labelWithString: "")
   private let detailLabel = NSTextField(labelWithString: "")
   private let textStack = NSStackView()
@@ -124,6 +133,9 @@ final class KitNoticeCell: NSTableCellView, KitSelfSelectingCell {
     glyph.translatesAutoresizingMaskIntoConstraints = false
     glyph.setContentHuggingPriority(.required, for: .horizontal)
     glyph.kitA11yIgnore()
+    planMark.translatesAutoresizingMaskIntoConstraints = false
+    planMark.isHidden = true
+    planMark.setAccessibilityElement(false)
 
     titleLabel.font = SeptenaKitTheme.taskTitle
     titleLabel.textColor = SeptenaKitTheme.inkPrimary
@@ -196,6 +208,7 @@ final class KitNoticeCell: NSTableCellView, KitSelfSelectingCell {
     hit.kitA11yIgnore()
 
     fill.addSubview(glyph)
+    fill.addSubview(planMark)
     fill.addSubview(textStack)
     fill.addSubview(trailingLabel)
     // Over the content, under the two real buttons.
@@ -225,6 +238,10 @@ final class KitNoticeCell: NSTableCellView, KitSelfSelectingCell {
       glyph.centerXAnchor.constraint(equalTo: fill.leadingAnchor,
                                      constant: SeptenaKitLayout.leadingGlyphCenterX),
       glyph.centerYAnchor.constraint(equalTo: fill.centerYAnchor),
+      planMark.centerXAnchor.constraint(equalTo: glyph.centerXAnchor),
+      planMark.centerYAnchor.constraint(equalTo: fill.centerYAnchor),
+      planMark.widthAnchor.constraint(equalToConstant: Self.planMarkSize),
+      planMark.heightAnchor.constraint(equalToConstant: Self.planMarkSize),
       textStack.leadingAnchor.constraint(equalTo: fill.leadingAnchor, constant: Self.textLeading),
       textStack.centerYAnchor.constraint(equalTo: fill.centerYAnchor),
       textStack.trailingAnchor.constraint(lessThanOrEqualTo: fill.trailingAnchor, constant: -10),
@@ -258,6 +275,13 @@ final class KitNoticeCell: NSTableCellView, KitSelfSelectingCell {
     glyph.image = NSImage(systemSymbolName: notice.symbol, accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: SeptenaTypeScale.size(.body), weight: .regular))
     glyph.contentTintColor = Self.tint(for: notice.kind)
+    if let tier = notice.planTier {
+      planMark.rootView = PlanMark(tier: tier, size: Self.planMarkSize)
+    }
+    planMark.isHidden = notice.planTier == nil
+    glyph.isHidden = notice.planTier != nil
+    // A plan's action wears the brand, never the system accent.
+    primary.bezelColor = notice.planTier == nil ? nil : AppearancePreferences.shared.magicPlusNSColor
 
     titleLabel.stringValue = notice.title
     detailLabel.stringValue = notice.detail ?? ""

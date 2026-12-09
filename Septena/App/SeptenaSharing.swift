@@ -145,6 +145,7 @@ private struct ShareProjectView: View {
             Button(moment.plan == "pro" ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus) {
               showingPlans = true
             }
+            .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)
           }
         }
         if let message {

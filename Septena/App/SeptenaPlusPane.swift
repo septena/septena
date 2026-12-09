@@ -76,6 +76,7 @@ struct SeptenaPlusPane: View {
             showingSheet = true
           }
           .fontWeight(.semibold)
+          .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)
         } footer: {
           if tier == tiersAbove.last {
             Text(RegistryPlans.checkoutOpen ? RegistryPlans.priceFootnote : RegistryPlans.checkoutNotice)

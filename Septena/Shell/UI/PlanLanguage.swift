@@ -225,3 +225,52 @@ struct PlanWash: View {
     .accessibilityHidden(true)
   }
 }
+
+extension RegistryPlanNote {
+  /// The plan that answers this upsell moment (`upsells[].plan`); Plus when
+  /// the moment names none.
+  var tier: PlanTier { plan.flatMap(PlanTier.init(rawValue:)) ?? .plus }
+}
+
+/// A quiet inline upsell line where a limit is (task history, files): the
+/// moment's plan mark, its title, its detail until the account has seen the
+/// moment, and one brand-tinted button to the plan sheet. Text wraps; it
+/// never truncates.
+struct PlanUpsellLine: View {
+  let moment: RegistryPlanNote
+  /// Replaces the moment's title where the caller knows a better line.
+  var title: String? = nil
+  let seen: Bool
+  let onSee: () -> Void
+
+  var body: some View {
+    HStack(alignment: .top, spacing: 8) {
+      PlanMark(tier: moment.tier, size: 22)
+      VStack(alignment: .leading, spacing: 4) {
+        Text(title ?? moment.title).font(.caption).foregroundStyle(.secondary)
+        if !seen {
+          Text(moment.detail).font(.caption2).foregroundStyle(.secondary)
+        }
+        Button(moment.tier == .pro ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus, action: onSee)
+          .font(.caption.weight(.semibold))
+          .buttonStyle(.borderless)
+          .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      Spacer(minLength: 0)
+    }
+  }
+}
+
+extension View {
+  /// A plan's primary button: filled in the brand color, ink text. Never the
+  /// system accent (docs/PREMIUM_LANGUAGE.md).
+  @MainActor
+  func planProminentButton() -> some View {
+    let appearance = AppearancePreferences.shared
+    return self
+      .buttonStyle(.borderedProminent)
+      .tint(appearance.magicPlusSwiftUIColor)
+      .foregroundStyle(appearance.magicPlusInkSwiftUIColor)
+  }
+}

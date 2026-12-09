@@ -2873,6 +2873,7 @@ struct TaskListView: View {
       TaskListNotice(
         kind: notice.kind,
         symbol: notice.symbol,
+        planTier: notice.planTier,
         title: Text(notice.title),
         detail: notice.detail.map { Text($0) }
       ) {
@@ -2894,6 +2895,7 @@ struct TaskListView: View {
         TaskListNotice(
           kind: notice.kind,
           symbol: notice.symbol,
+          planTier: notice.planTier,
           title: Text(notice.title),
           detail: notice.detail.map { Text($0) },
           onDismiss: notice.dismissible ? { dismissNotice(notice.id) } : nil,
@@ -3063,6 +3065,8 @@ struct TaskListView: View {
       }
       .buttonStyle(.bordered)
       .controlSize(.small)
+      // A plan's action wears the brand, never the system accent.
+      .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)
     }
   }
 

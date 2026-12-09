@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import SwiftUI
 
 // The inspector's History panel: the task's Do sessions (docs/DO_SPEC.md §8,
 // from this device's rows), then who changed the task and what, newest first,
@@ -148,6 +149,17 @@ final class KitHistoryView: NSStackView {
   /// detail shows until the account has seen this moment; after that only
   /// the title and the button stay (spec §7.1).
   private func edgeView(_ moment: RegistryPlanNote) -> NSView {
+    let row = NSStackView()
+    row.orientation = .horizontal
+    row.alignment = .top
+    row.spacing = 6
+    let mark = NSHostingView(rootView: PlanMark(tier: moment.tier, size: 20))
+    mark.translatesAutoresizingMaskIntoConstraints = false
+    mark.kitA11yIgnore()
+    NSLayoutConstraint.activate([
+      mark.widthAnchor.constraint(equalToConstant: 20),
+      mark.heightAnchor.constraint(equalToConstant: 20),
+    ])
     let stack = NSStackView()
     stack.orientation = .vertical
     stack.alignment = .leading
@@ -160,12 +172,20 @@ final class KitHistoryView: NSStackView {
       stack.addArrangedSubview(label)
       label.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
     }
-    let button = NSButton(title: RegistryPlans.Paywall.seePlus, target: self, action: #selector(seePlus))
+    let title = moment.tier == .pro ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus
+    let button = NSButton(title: title, target: self, action: #selector(seePlus))
     button.bezelStyle = .inline
     button.font = SeptenaKitTheme.meta
+    button.contentTintColor = AppearancePreferences.shared.magicPlusNSColor
     button.refusesFirstResponder = true
     stack.addArrangedSubview(button)
-    return stack
+    // The text column takes the rest of the width, so its lines wrap there.
+    row.distribution = .fill
+    mark.setContentHuggingPriority(.required, for: .horizontal)
+    stack.setContentHuggingPriority(.defaultLow, for: .horizontal)
+    row.addArrangedSubview(mark)
+    row.addArrangedSubview(stack)
+    return row
   }
 
   @objc private func seePlus() {

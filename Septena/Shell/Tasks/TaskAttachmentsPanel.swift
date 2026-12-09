@@ -117,20 +117,14 @@ struct TaskAttachmentsPanel: View {
   /// account has seen this moment, then keeps the title and "See Plus".
   private func upsellLine(_ moment: RegistryPlanNote) -> some View {
     let showElsewhereTitle = limitUpsell != nil || hasElsewhereRows
-    return VStack(alignment: .leading, spacing: 4) {
-      Text(showElsewhereTitle ? moment.title : RegistryPlans.Status.device)
-        .font(.caption)
-        .foregroundStyle(.secondary)
-      if !upsellSeen {
-        Text(moment.detail).font(.caption2).foregroundStyle(.secondary)
-      }
-      Button(RegistryPlans.Paywall.seePlus) {
-        TaskNotices.markUpsellSeen(moment.id, context: modelContext)
-        upsellSeen = true
-        showingPlus = true
-      }
-      .font(.caption)
-      .buttonStyle(.borderless)
+    return PlanUpsellLine(
+      moment: moment,
+      title: showElsewhereTitle ? nil : RegistryPlans.Status.device,
+      seen: upsellSeen
+    ) {
+      TaskNotices.markUpsellSeen(moment.id, context: modelContext)
+      upsellSeen = true
+      showingPlus = true
     }
     .padding(.top, 2)
   }
