@@ -127,8 +127,10 @@ private data class FirstRunLetters(
     val failed: String,
 )
 
-private data class FirstRunChoice(
+internal data class FirstRunChoice(
     val id: String,
+    /** The provider logo id (`icons.json` `agentLogos`). */
+    val logo: String?,
     val title: String,
     val detail: String,
     val action: String,
@@ -147,6 +149,10 @@ private val RENDERED_KINDS = setOf("intro", "createAccount", "account", "connect
 
 private val firstRun: JsonValue.ObjectValue?
     get() = RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue
+
+/** Every way to connect an agent: the connect step's choices. Settings ▸ Agents lists them too. */
+internal fun connectAgentChoices(languageTag: String): List<FirstRunChoice> =
+    firstRunSteps(languageTag).firstOrNull { it.id == RegistryFirstRunStepIds.CONNECT_AGENT }?.choices.orEmpty()
 
 private fun firstRunSteps(languageTag: String): List<FirstRunStep> {
     fun text(value: JsonValue?): String = registryText(value.stringValue(), languageTag)
@@ -199,6 +205,7 @@ private fun firstRunSteps(languageTag: String): List<FirstRunStep> {
                 val c = (choice as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
                 FirstRunChoice(
                     id = c["id"].stringValue() ?: return@mapNotNull null,
+                    logo = c["logo"].stringValue(),
                     title = text(c["title"]),
                     detail = text(c["detail"]),
                     action = c["action"].stringValue() ?: return@mapNotNull null,
@@ -585,6 +592,7 @@ private fun AgentChoices(choices: List<FirstRunChoice>, languageTag: String, onI
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    AgentLogoMark(choice.logo)
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(choice.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text(

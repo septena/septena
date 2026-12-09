@@ -5,7 +5,7 @@
 // agents. A choice whose id is a listed directory shows as the button only, so
 // no agent appears twice.
 
-import { AGENT_LOGOS, FIRST_RUN } from "@/lib/generated/registries";
+import { FIRST_RUN, agentMarkById } from "@/lib/generated/registries";
 
 // The generated registry is `as const`, so a list where no entry is listed
 // would narrow to never. The row shape is written out to keep both states typed.
@@ -33,8 +33,31 @@ export function choiceCopyValue(choice: (typeof OTHER_AGENT_CHOICES)[number]): s
   return "value" in choice && typeof choice.value === "string" ? choice.value : FIRST_RUN.connectorUrl;
 }
 
-function directoryMark(dir: ListedDirectory) {
-  return AGENT_LOGOS.logos.find((logo) => logo.id === dir.logo) ?? AGENT_LOGOS.fallback;
+/** An agent's mark from the registry (`icons.json` `agentLogos`), one even-odd path in the current color. */
+export function RegistrySvgMark({
+  mark,
+  className = "h-4 w-4 shrink-0 text-[var(--text-primary)]",
+  decorative = false,
+}: {
+  mark: { readonly name: string; readonly path: string };
+  className?: string;
+  /** True when the text next to the mark already names the agent. */
+  decorative?: boolean;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": mark.name })}
+    >
+      <path d={mark.path} fill="currentColor" fillRule="evenodd" />
+    </svg>
+  );
+}
+
+/** The provider logo of a connect choice (`logo`), drawn at the start of its row. */
+export function ChoiceMark({ choice }: { choice: (typeof OTHER_AGENT_CHOICES)[number] }) {
+  return <RegistrySvgMark mark={agentMarkById("logo" in choice ? choice.logo : undefined)} decorative />;
 }
 
 /** One full-width "Connect <name>" button that opens the agent's own directory page. */
@@ -47,7 +70,6 @@ export function DirectoryButton({
   label: string;
   onOpen?: () => void;
 }) {
-  const mark = directoryMark(dir);
   return (
     <a
       href={dir.url}
@@ -57,9 +79,7 @@ export function DirectoryButton({
       className="flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold"
       style={{ color: "var(--accent-check)" }}
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0">
-        <path d={mark.path} fill="currentColor" fillRule="evenodd" />
-      </svg>
+      <RegistrySvgMark mark={agentMarkById(dir.logo)} className="h-4 w-4 shrink-0" decorative />
       {label}
     </a>
   );

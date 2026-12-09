@@ -102,6 +102,10 @@ export function swiftIcons(lines, bundle, ctx) {
   lines.push("    let name = clientName.lowercased()");
   lines.push("    return logos.first { logo in logo.match.contains { name.contains($0) } } ?? fallback");
   lines.push("  }");
+  lines.push("  /// The logo with this id (a connect choice's `logo`), else `fallback`.");
+  lines.push("  static func mark(id: String?) -> RegistryAgentLogo {");
+  lines.push("    logos.first { $0.id == id } ?? fallback");
+  lines.push("  }");
   lines.push("}");
   lines.push("");
   lines.push("/// A signed-in device's mark (`icons.json` `deviceLogos`). The vector is the");

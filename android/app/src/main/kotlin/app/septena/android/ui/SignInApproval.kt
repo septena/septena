@@ -90,8 +90,8 @@ internal fun SignInApprovalSection(
 }
 
 /**
- * Surface `claude_connector` (Settings ▸ Agents): the setup and first prompts,
- * the connector URL, and the code field for the browser's code. Same as Apple
+ * Surface `claude_connector` (Settings ▸ Agents): every connect choice with its logo, the prompts,
+ * and the code field for the browser's code. Same as Apple
  * `SeptenaClaudePairingSections`; the agent tools row is the page's next section.
  */
 @Composable
@@ -141,27 +141,42 @@ internal fun ClaudeConnectorSection(
         SectionHeader(connectorCopy("signInHeader", languageTag))
         SectionFooter(connectorCopy("signInBody", languageTag))
     }
-    ListItem(
-        headlineContent = { Text(connectorCopy("claudeDirectory", languageTag)) },
-        supportingContent = {
-            Text(connectorCopy("claudeDirectoryDetail", languageTag), style = MaterialTheme.typography.bodySmall)
-        },
-        trailingContent = {
-            TextButton(onClick = { openClaudeDirectory(context) }) { Text(connectorCopy("open", languageTag)) }
-        },
-        modifier = Modifier.fillMaxWidth(),
-    )
+    // Every way to connect an agent, each with its provider logo (as on web and Apple).
+    for (choice in connectAgentChoices(languageTag)) {
+        val opens = choice.action == "openClaudeDirectory"
+        ListItem(
+            leadingContent = { AgentLogoMark(choice.logo) },
+            headlineContent = { Text(choice.title) },
+            supportingContent = {
+                Column {
+                    Text(choice.detail, style = MaterialTheme.typography.bodySmall)
+                    if (choice.action == "copyConnectorUrl") {
+                        Text(connectorUrl(), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            trailingContent = {
+                TextButton(
+                    onClick = {
+                        if (opens) {
+                            openClaudeDirectory(context)
+                        } else {
+                            copyToClipboard(context, choice.title, choice.value ?: connectorUrl())
+                            copied = "choice_${choice.id}"
+                        }
+                    },
+                ) {
+                    val id = if (opens) "open" else if (copied == "choice_${choice.id}") "copied" else "copy"
+                    Text(connectorCopy(id, languageTag))
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     val prompts = (RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue)
         ?.fields?.get("prompts") as? JsonValue.ObjectValue
     val setupPrompt = registryText(prompts?.fields?.get("setup").stringValue(), languageTag)
     val firstPrompt = registryText(prompts?.fields?.get("first").stringValue(), languageTag)
-    CopyRow(
-        connectorCopy("connectorUrl", languageTag),
-        copied == "connectorUrl",
-        languageTag,
-        supporting = connectorUrl(),
-        monospacedSupporting = true,
-    ) { copy("connectorUrl", connectorUrl()) }
     CopyRow(
         connectorCopy("setupPrompt", languageTag),
         copied == "setupPrompt",

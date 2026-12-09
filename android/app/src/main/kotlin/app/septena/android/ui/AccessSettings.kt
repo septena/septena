@@ -671,6 +671,16 @@ private fun AgentMark(clientName: String) {
 }
 
 /**
+ * A connect choice's provider logo (`firstRun` connect step, `logo`; iOS `SeptenaAgentMark(logo:)`).
+ * The choice's title names the agent, so the mark carries no description of its own.
+ */
+@Composable
+internal fun AgentLogoMark(logo: String?) {
+    val mark = remember(logo) { RegistryAgentLogos.byId(logo) }
+    RegistrySvgMark(id = mark.id, name = null, path = mark.path)
+}
+
+/**
  * A signed-in device's mark (iOS `SeptenaDeviceMark`): its platform logo when the registry
  * knows the client (`icons.json` `deviceLogos`), else a generic display outline.
  * Drawn in the text color, not the accent.
@@ -682,7 +692,7 @@ private fun DeviceMark(client: String?) {
 }
 
 @Composable
-private fun RegistrySvgMark(id: String, name: String, path: String) {
+private fun RegistrySvgMark(id: String, name: String?, path: String) {
     val vector = remember(id, path) {
         ImageVector.Builder(name = id, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd)

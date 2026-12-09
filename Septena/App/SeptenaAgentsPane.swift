@@ -522,12 +522,20 @@ struct SeptenaAgentDetailPane: View {
 
 /// A connected agent's mark: its client's logo when the registry knows the
 /// client (`icons.json` `agentLogos`), else the letters AI in a rounded
-/// square. Drawn in the text color, not the accent.
+/// square. Drawn in the text color, not the accent. A connect choice names
+/// its logo by id (`firstRun` `connectAgent` choices, `logo`).
 struct SeptenaAgentMark: View {
-  let clientName: String
+  private let mark: RegistryAgentLogo
+
+  init(clientName: String) {
+    mark = RegistryAgentLogos.mark(forClient: clientName)
+  }
+
+  init(logo: String?) {
+    mark = RegistryAgentLogos.mark(id: logo)
+  }
 
   var body: some View {
-    let mark = RegistryAgentLogos.mark(forClient: clientName)
     Image(mark.asset)
       .resizable()
       .scaledToFit()

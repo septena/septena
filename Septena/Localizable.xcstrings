@@ -20047,6 +20047,10 @@
       "comment" : "Generated from registry signIn.existingAccount.button. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Email me one note a week" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.toggle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Email me the four weekly notes" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.toggle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -22407,6 +22411,10 @@
     },
     "Foundations" : {
       "comment" : "Generated from registry surfaces.logbookRhythm.foundations.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Four short notes from Michell on running your list with agents, one a week. Then they stop." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops." : {
@@ -40914,6 +40922,10 @@
           }
         }
       }
+    },
+    "Replies go straight to Michell." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.letters.letters.toggleDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Reply to thread" : {
       "comment" : "Generated from registry surfaces.prompts.text.conversationReply.placeholder. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
