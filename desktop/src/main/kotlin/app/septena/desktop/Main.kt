@@ -1,5 +1,6 @@
 package app.septena.desktop
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,6 +65,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import app.septena.ui.ChecklistSuggestion
+import app.septena.ui.checklistAddTyped
 import app.septena.core.Leave
 import app.septena.core.LeaveCause
 import app.septena.core.LeaveRow
@@ -689,6 +692,8 @@ private data class NameEditor(
     val fieldLabel: String,
     val confirmTitle: String,
     val initialValue: String = "",
+    /** Checklist add-field suggestions for the typed text (#896); null when the field has none. */
+    val suggest: (suspend (String) -> List<ChecklistSuggestion>?)? = null,
     val save: suspend (String) -> DesktopLocation?,
 )
 
@@ -927,7 +932,12 @@ internal fun DesktopTasks(
     fun openNewTaskEditor() {
         if (!canAdd || busy) return
         val target = destination
-        openEditor(NameEditor(newTaskTitle, localized("Title", languageTag), localized("Add", languageTag)) { title ->
+        openEditor(NameEditor(
+            newTaskTitle,
+            localized("Title", languageTag),
+            localized("Add", languageTag),
+            suggest = { typed -> workspace.checklistSuggestions(target, typed, languageTag) },
+        ) { title ->
             workspace.add(title, target)
             null
         })
@@ -1956,7 +1966,21 @@ internal fun DesktopTasks(
         }
     }
     editor?.let { edit ->
-        EditNameDialog(edit, busy, error, languageTag, onDismiss = { editor = null }) { value ->
+        EditNameDialog(
+            edit, busy, error, languageTag,
+            onDismiss = { editor = null },
+            onPick = { picked ->
+                // A checked row reopens; an active row is already on the list, so the dialog closes (#896).
+                if (picked.isChecked) {
+                    work({ workspace.reopenChecklistRow(picked.taskId) }) {
+                        editor = null
+                        status = savedStatus
+                    }
+                } else {
+                    editor = null
+                }
+            },
+        ) { value ->
             work({ edit.save(value) }) { next ->
                 if (next != null) destination = next
                 editor = null
@@ -2402,12 +2426,29 @@ private fun EditNameDialog(
     error: String?,
     languageTag: String,
     onDismiss: () -> Unit,
+    onPick: (ChecklistSuggestion) -> Unit = {},
     onSave: (String) -> Unit,
 ) {
     var title by remember(edit) { mutableStateOf(edit.initialValue) }
     val focus = remember(edit) { FocusRequester() }
     val canSave = !busy && title.isNotBlank() && title.trim() != edit.initialValue
     LaunchedEffect(edit) { focus.requestFocus() }
+    // Checklist add-field suggestions (#896): the core's matches, then Add "...". Typing alone changes nothing.
+    var matches by remember(edit) { mutableStateOf<List<ChecklistSuggestion>?>(null) }
+    LaunchedEffect(edit, title) {
+        val suggest = edit.suggest
+        matches = if (suggest == null) null else withContext(Dispatchers.IO) { runCatching { suggest(title) }.getOrNull() }
+    }
+    val showSuggestions = matches != null && title.isNotBlank()
+    val rowCount = if (showSuggestions) matches.orEmpty().size + 1 else 0
+    // The row Return picks. Add "..." is last and starts selected, so Return adds as before.
+    var highlighted by remember(edit) { mutableStateOf(0) }
+    LaunchedEffect(matches) { highlighted = rowCount - 1 }
+    fun pickHighlighted() {
+        val list = matches.orEmpty()
+        val row = highlighted.coerceIn(0, rowCount - 1)
+        if (row < list.size) onPick(list[row]) else onSave(title)
+    }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(edit.title) },
@@ -2427,12 +2468,37 @@ private fun EditNameDialog(
                                 return@onPreviewKeyEvent false
                             }
                             when (event.key) {
-                                Key.Enter -> if (canSave) { onSave(title); true } else false
+                                Key.Enter -> when {
+                                    busy -> false
+                                    showSuggestions -> { pickHighlighted(); true }
+                                    canSave -> { onSave(title); true }
+                                    else -> false
+                                }
+                                Key.DirectionDown -> if (showSuggestions) { highlighted = (highlighted + 1).coerceAtMost(rowCount - 1); true } else false
+                                Key.DirectionUp -> if (showSuggestions) { highlighted = (highlighted - 1).coerceAtLeast(0); true } else false
                                 Key.Escape -> if (!busy) { onDismiss(); true } else false
                                 else -> false
                             }
                         },
                 )
+                if (showSuggestions) {
+                    val list = matches.orEmpty()
+                    val addLabel = checklistAddTyped(title.trim(), languageTag)
+                    val labels = list.map { it.label } + addLabel
+                    Column {
+                        labels.forEachIndexed { index, label ->
+                            val isAdd = index == list.size
+                            ListItem(
+                                headlineContent = { Text(label) },
+                                modifier = Modifier
+                                    .clickable(enabled = !busy) { if (isAdd) onSave(title) else onPick(list[index]) }
+                                    .background(
+                                        if (index == highlighted) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent,
+                                    ),
+                            )
+                        }
+                    }
+                }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },

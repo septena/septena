@@ -512,20 +512,9 @@
       "macos": "ships",
       "web": "ships",
       "android": "ships",
-      "windows": "partial",
-      "linux": "partial",
-      "watchos": "not_applicable",
-      "gaps": {
-        "windows": [
-          "septena#896"
-        ],
-        "linux": [
-          "septena#896"
-        ]
-      },
-      "refs": [
-        "septena#896"
-      ]
+      "windows": "ships",
+      "linux": "ships",
+      "watchos": "not_applicable"
     },
     "task.when-deadline": {
       "title": "When and Deadline as separate dates",
