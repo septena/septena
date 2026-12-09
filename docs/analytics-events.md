@@ -6,17 +6,12 @@ The site `septena.app` sends these events to Plausible through its own Worker at
 
 | Event | Meaning | Properties |
 |---|---|---|
-| Signup | A person joins the launch list or a waitlist (step one of the form). | `list` (label), `keeper` (label), `cast` (label), `ai_ref` (label) |
+| Signup | A person joins the launch list or a waitlist (step one of the form). | `list` (label), `cast` (label), `ai_ref` (label) |
 | Signup answers | A person answers the questions after joining. | `list` (label), `platforms` (labels), `tools` (labels), `agents` (labels), `found` (label) |
-| Download click | A click on a download link. | `platform` (label), `placement` (label), `keeper` (label) |
-| TestFlight click | A click on the TestFlight link. | `page` (page), `placement` (label), `keeper` (label) |
-| Web app click | A click on a link to the web app. | `page` (page), `placement` (label), `keeper` (label) |
+| Download click | A click on a download link. | `platform` (label), `page` (page), `placement` (label) |
+| TestFlight click | A click on the TestFlight link. | `page` (page), `placement` (label) |
+| Web app click | A click on a link to the web app. | `page` (page), `placement` (label) |
 | Beta join | A person asks to join the beta. | `state` (label), `device` (label) |
 | Ask agent | A person copies a prompt for their agent. | `prompt` (label), `target` (label), `placement` (label) |
-| List-keeper CTA | A click on a link to the list keeper quiz. | `placement` (label) |
-| List-keeper start | A person answers the first quiz question. | none |
-| List-keeper step | A person moves to the next quiz question. | `question` (label) |
-| List-keeper finish | A person gets a quiz result. | `type` (label), `second` (label), `agent` (label) |
-| List-keeper share | A person shares a quiz result. | `type` (label) |
 | Help answered | A person answers whether a help page helped. | `page` (page), `answer` (label) |
 | Social click | A click on a social account link. | `account` (label), `page` (page) |

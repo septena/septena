@@ -38,7 +38,10 @@ export interface TrafficView {
   /// goal with no events, so this cannot tell "no events" from "no goal".
   missingGoals: string[];
   downloads: Row[];
-  ctaPlacements: Row[];
+  /// Visits by the page they started on: the long tail is judged by this.
+  entryPages: Row[];
+  /// Web app clicks by the page they came from.
+  startPages: Row[];
   fetchedAt: number;
 }
 
@@ -74,7 +77,7 @@ async function load(env: Env, site: string): Promise<TrafficView> {
     logEvent("admin_plausible_part_failed", { error: String(e) });
     return [];
   });
-  const [daily, totals, sources, pages, countries, goals, downloads, ctaPlacements] = await Promise.all([
+  const [daily, totals, sources, pages, countries, goals, downloads, entryPages, startPages] = await Promise.all([
     soft(query(env, site, { metrics: ["visitors", "pageviews"], date_range: "30d", dimensions: ["time:day"] })),
     query(env, site, { metrics: ["visitors", "visits", "pageviews", "bounce_rate", "visit_duration"], date_range: "30d" }),
     soft(breakdown(env, site, "visit:source", "visits", 10)),
@@ -82,7 +85,8 @@ async function load(env: Env, site: string): Promise<TrafficView> {
     soft(breakdown(env, site, "visit:country_name", "visits", 10)),
     soft(query(env, site, { metrics: ["visitors", "events", "conversion_rate"], date_range: "30d", dimensions: ["event:goal"] })),
     soft(breakdown(env, site, "event:props:platform", "events", 10, goalFilter("Download click"))),
-    soft(breakdown(env, site, "event:props:placement", "events", 10, goalFilter("List-keeper CTA"))),
+    soft(breakdown(env, site, "visit:entry_page", "visits", 12)),
+    soft(breakdown(env, site, "event:props:page", "events", 10, goalFilter("Web app click"))),
   ]);
   const t = totals[0]?.metrics ?? [];
   const goalRows = goals.map((r) => ({ name: r.dimensions[0], visitors: num(r.metrics[0]), n: num(r.metrics[1]), rate: r.metrics[2] ?? null }));
@@ -94,7 +98,7 @@ async function load(env: Env, site: string): Promise<TrafficView> {
     sources, pages, countries,
     goals: goalRows.sort((a, b) => b.visitors - a.visitors),
     missingGoals: CTA_GOALS.filter((g) => !goalRows.some((r) => r.name === g)),
-    downloads, ctaPlacements,
+    downloads, entryPages, startPages,
     fetchedAt: Date.now(),
   };
 }
