@@ -1,6 +1,6 @@
 # 0078. Every new account is in the beta; the code is a gift
 
-- Status: accepted (2026-12-04), amended 2026-12-04 (the agent and devices steps follow the beta screen); decision 3 amended by [ADR 0079](0079-welcome-first-the-beta-checklist-is-not-a-project.md) (welcome first, no beta project)
+- Status: accepted (2026-12-04), amended 2026-12-04 (the agent and devices steps follow the beta screen), amended 2026-12-09 (an end switch, `BETA_OPEN_UNTIL`); decision 3 amended by [ADR 0079](0079-welcome-first-the-beta-checklist-is-not-a-project.md) (welcome first, no beta project)
 - Date: 2026-12-04
 - Deciders: mz (product), agent (mechanism)
 - Amends: [ADR 0064](0064-beta-by-invite-code-tied-to-email.md) (decision 1
@@ -109,6 +109,21 @@ step for weekly loop closers, so it comes back:
    connector address does not prove a connection, and the open beta has no
    usage measurement (BETA_ONBOARDING_SPEC §7.6). The person ticks them, as
    every checklist task.
+
+## Amendment 2 (2026-12-09): the open beta has an end switch
+
+The open beta had a start (`BETA_OPEN_SINCE`) and no end. A person who
+downloads the App Store 1.0 and an App Review reviewer would both get "You're
+in the beta".
+
+10. **`BETA_OPEN_UNTIL` ends enrolment.** An optional Worker var, an ISO
+    date. An account made at or after it is not enrolled. An account
+    enrolled before it stays a member. Unset, the open beta has no end. A
+    value that does not parse ends enrolment at once (fail closed). mz picks
+    the date; `wrangler.toml` holds no value.
+11. **App Review demo accounts are never members.** `GET /v1/beta` answers
+    `{ member: false }` for the store reviewer account (ADR 0055) and for
+    `REVIEWER_ACCOUNT_ID`, whatever the date.
 
 ## Links
 

@@ -134,6 +134,13 @@ export interface Env {
   PLAY_OPTIN_URL?: string;
   REVIEWER_ACCOUNT_ID?: string;
   REVIEWER_MODE_UNTIL?: string;
+  /// The end of the open beta (ADR 0078, src/api/beta.ts `betaOpenUntil`):
+  /// an ISO date such as `2027-01-15T00:00:00Z`. Accounts made at or after
+  /// it are not enrolled; members enrolled before it stay members. Unset:
+  /// the open beta has no end. A value that does not parse ends enrolment
+  /// at once. mz sets it (`wrangler secret put` or a [vars] entry) when the
+  /// App Store 1.0 ships; wrangler.toml holds no value.
+  BETA_OPEN_UNTIL?: string;
   /// Store reviewer sign-in (ADR 0055, src/api/storeReviewer.ts). The email
   /// code flow accepts the fixed 6-digit STORE_REVIEWER_CODE for the one
   /// address STORE_REVIEWER_EMAIL, sends no mail for it, and signs in to the
