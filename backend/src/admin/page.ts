@@ -328,7 +328,7 @@ function websiteSection(t: TrafficResult, signupsByDay: Map<string, number>): st
   <h3>Calls to action, 30 days</h3>
   ${table(["Goal", "Visitors", "Events", "Conversion"], goalRows, "No goals counted.")}
   ${v.missingGoals.length ? `<p class="dim">No events in 30 days: ${esc(v.missingGoals.join(", "))}. Plausible leaves a goal out when it has no events, so a goal that stays here may also be missing in Plausible ▸ Goals.</p>` : ""}
-  <div class="grid2" style="margin-top:18px">${tallyList("Sources", v.sources)}${tallyList("Pages", v.pages)}</div><div class="cols" style="margin-top:18px">${tallyList("Countries", v.countries)}${tallyList("Download clicks by platform", v.downloads)}</div><div class="grid2" style="margin-top:18px">${tallyList("Entry pages", v.entryPages)}${tallyList("Web app clicks by page", v.startPages)}</div>
+  <div class="grid2" style="margin-top:18px">${tallyList("Sources", v.sources)}${tallyList("Pages", v.pages)}</div><div class="cols" style="margin-top:18px">${tallyList("Countries", v.countries)}${tallyList("Download clicks by platform", v.downloads)}</div><div class="cols" style="margin-top:18px">${tallyList("Entry pages", v.entryPages)}${tallyList("Entries by page family", v.entryFamilies)}${tallyList("Web app clicks by page", v.startPages)}</div>
   <p class="dim" style="margin-bottom:0">From Plausible, ${esc(v.site)}, ${esc(when(v.fetchedAt, Date.now()))}; cached for 10 minutes. <a href="https://plausible.io/${esc(v.site)}">Open Plausible</a></p>`;
 }
 
