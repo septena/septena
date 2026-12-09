@@ -77,7 +77,7 @@ describe("admin growth", () => {
       site: "septena.app", days: [{ day: "2026-11-26", visitors: 5, pageviews: 9 }],
       totals: { visitors: 5, visits: 6, pageviews: 9, bounceRate: 40, visitDuration: 75 },
       sources: [{ name: "<script>", visitors: 3, n: 3, rate: null }], pages: [], countries: [],
-      goals: [{ name: "Signup", visitors: 1, n: 1, rate: 20 }], missingGoals: ["Download click"], downloads: [], ctaPlacements: [], fetchedAt: NOW,
+      goals: [{ name: "Signup", visitors: 1, n: 1, rate: 20 }], missingGoals: ["Download click"], downloads: [], entryPages: [], entryFamilies: [], startPages: [], fetchedAt: NOW,
     };
     const on = renderAdmin("website", { ...base, traffic: { state: "ok", view } });
     assert.ok(on.includes("&lt;script&gt;") && !on.includes("<script>"));
