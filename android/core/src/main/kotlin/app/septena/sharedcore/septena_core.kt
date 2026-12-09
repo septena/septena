@@ -2194,7 +2194,12 @@ data class TaskSnapshot (
      * work goes on elsewhere: the task is tracked (ADR 0066) and leaves the
      * working lists.
      */
-    var `endState`: kotlin.String? = null
+    var `endState`: kotlin.String? = null, 
+    /**
+     * The last user gesture on the task (ISO-8601), as fade reads it. None on
+     * a task never touched after creation. Sort By Last touched reads it.
+     */
+    var `touchedAt`: kotlin.String? = null
 ) {
     
     companion object
@@ -2235,6 +2240,7 @@ public object FfiConverterTypeTaskSnapshot: FfiConverterRustBuffer<TaskSnapshot>
             FfiConverterOptionalString.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
         )
     }
 
@@ -2267,7 +2273,8 @@ public object FfiConverterTypeTaskSnapshot: FfiConverterRustBuffer<TaskSnapshot>
             FfiConverterOptionalBoolean.allocationSize(value.`recurrenceAfterCompletion`) +
             FfiConverterOptionalString.allocationSize(value.`recurrenceAnchorDate`) +
             FfiConverterBoolean.allocationSize(value.`assignedToOther`) +
-            FfiConverterOptionalString.allocationSize(value.`endState`)
+            FfiConverterOptionalString.allocationSize(value.`endState`) +
+            FfiConverterOptionalString.allocationSize(value.`touchedAt`)
     )
 
     override fun write(value: TaskSnapshot, buf: ByteBuffer) {
@@ -2300,6 +2307,7 @@ public object FfiConverterTypeTaskSnapshot: FfiConverterRustBuffer<TaskSnapshot>
             FfiConverterOptionalString.write(value.`recurrenceAnchorDate`, buf)
             FfiConverterBoolean.write(value.`assignedToOther`, buf)
             FfiConverterOptionalString.write(value.`endState`, buf)
+            FfiConverterOptionalString.write(value.`touchedAt`, buf)
     }
 }
 

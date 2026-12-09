@@ -2114,6 +2114,11 @@ public struct TaskSnapshot {
      * working lists.
      */
     public var endState: String?
+    /**
+     * The last user gesture on the task (ISO-8601), as fade reads it. None on
+     * a task never touched after creation. Sort By Last touched reads it.
+     */
+    public var touchedAt: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -2141,7 +2146,11 @@ public struct TaskSnapshot {
          * The conversation's end state. `decomposed` on an open task means the
          * work goes on elsewhere: the task is tracked (ADR 0066) and leaves the
          * working lists.
-         */endState: String? = nil) {
+         */endState: String? = nil, 
+        /**
+         * The last user gesture on the task (ISO-8601), as fade reads it. None on
+         * a task never touched after creation. Sort By Last touched reads it.
+         */touchedAt: String? = nil) {
         self.id = id
         self.title = title
         self.status = status
@@ -2171,6 +2180,7 @@ public struct TaskSnapshot {
         self.recurrenceAnchorDate = recurrenceAnchorDate
         self.assignedToOther = assignedToOther
         self.endState = endState
+        self.touchedAt = touchedAt
     }
 }
 
@@ -2268,6 +2278,9 @@ extension TaskSnapshot: Equatable, Hashable {
         if lhs.endState != rhs.endState {
             return false
         }
+        if lhs.touchedAt != rhs.touchedAt {
+            return false
+        }
         return true
     }
 
@@ -2301,6 +2314,7 @@ extension TaskSnapshot: Equatable, Hashable {
         hasher.combine(recurrenceAnchorDate)
         hasher.combine(assignedToOther)
         hasher.combine(endState)
+        hasher.combine(touchedAt)
     }
 }
 
@@ -2341,7 +2355,8 @@ public struct FfiConverterTypeTaskSnapshot: FfiConverterRustBuffer {
                 recurrenceAfterCompletion: FfiConverterOptionBool.read(from: &buf), 
                 recurrenceAnchorDate: FfiConverterOptionString.read(from: &buf), 
                 assignedToOther: FfiConverterBool.read(from: &buf), 
-                endState: FfiConverterOptionString.read(from: &buf)
+                endState: FfiConverterOptionString.read(from: &buf), 
+                touchedAt: FfiConverterOptionString.read(from: &buf)
         )
     }
 
@@ -2375,6 +2390,7 @@ public struct FfiConverterTypeTaskSnapshot: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.recurrenceAnchorDate, into: &buf)
         FfiConverterBool.write(value.assignedToOther, into: &buf)
         FfiConverterOptionString.write(value.endState, into: &buf)
+        FfiConverterOptionString.write(value.touchedAt, into: &buf)
     }
 }
 
