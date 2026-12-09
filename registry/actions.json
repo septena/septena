@@ -336,6 +336,23 @@
         "modifiers": [
           "primary",
           "shift"
+        ],
+        "alternates": [
+          {
+            "key": "t",
+            "modifiers": [
+              "primary",
+              "alt"
+            ],
+            "excludePlatforms": [
+              "ios",
+              "ipados",
+              "macos",
+              "android",
+              "windows",
+              "linux"
+            ]
+          }
         ]
       },
       "availability": {

@@ -33,6 +33,11 @@ export function checkEditorMoreMenu({ actions, surfaces }) {
   }
 }
 
+/** Platforms where a shortcut (or one of its `alternates`) is not bound: the parent's `excludePlatforms` plus the alternate's own. */
+export function shortcutExcludes(sc, alt) {
+  return [...new Set([...(sc.excludePlatforms ?? []), ...(alt?.excludePlatforms ?? [])])];
+}
+
 export function validateActions(actions, icons, caps, destIds) {
   assert(actions.version === 1, "actions.json: version must be 1");
   const validMods = new Set(["primary", "alt", "shift", "ctrl"]);
@@ -206,8 +211,8 @@ export function swiftActions(lines, bundle, ctx) {
   for (const [id, a] of Object.entries(actions.actions)) {
     if (!a.shortcut) continue;
     const sc = a.shortcut;
-    const excl = `[${(sc.excludePlatforms ?? []).map(swiftStr).join(", ")}]`;
-    const one = (k) => `RegistryShortcut(key: ${swiftStr(k.key)}, modifiers: [${k.modifiers.map(swiftStr).join(", ")}], keycaps: [${appleKeycaps(k).map(swiftStr).join(", ")}], excludePlatforms: ${excl}`;
+    // An alternate is excluded where its parent is, plus its own `excludePlatforms`.
+    const one = (k) => `RegistryShortcut(key: ${swiftStr(k.key)}, modifiers: [${k.modifiers.map(swiftStr).join(", ")}], keycaps: [${appleKeycaps(k).map(swiftStr).join(", ")}], excludePlatforms: [${shortcutExcludes(sc, k).map(swiftStr).join(", ")}]`;
     const alts = (sc.alternates ?? []).map((k) => `${one(k)})`);
     lines.push(`    ${swiftCaseRef(id)}: ${one(sc)}${alts.length ? `, alternates: [${alts.join(", ")}]` : ""}),`);
   }
@@ -268,12 +273,13 @@ export function swiftActions(lines, bundle, ctx) {
     for (const actionId of grp.actionIds) {
       const a = actions.actions[actionId];
       if (!a.shortcut) continue;
-      const excl = (a.shortcut.excludePlatforms ?? []).map(swiftStr).join(", ");
+      const excl = shortcutExcludes(a.shortcut).map(swiftStr).join(", ");
       const primaryCaps = appleKeycaps(a.shortcut).map(swiftStr).join(", ");
       lines.push(`    RegistryShortcutEntry(id: ${swiftStr(actionId)}, actionId: ${swiftCaseRef(actionId)}, label: ${L(a.title, a, "title")}, keycaps: [${primaryCaps}], excludePlatforms: [${excl}]),`);
       for (const [idx, alt] of (a.shortcut.alternates ?? []).entries()) {
         const altCaps = appleKeycaps(alt).map(swiftStr).join(", ");
-        lines.push(`    RegistryShortcutEntry(id: ${swiftStr(`${actionId}.alt${idx}`)}, actionId: ${swiftCaseRef(actionId)}, label: ${L(a.title, a, "title")}, keycaps: [${altCaps}], excludePlatforms: [${excl}]),`);
+        const altExcl = shortcutExcludes(a.shortcut, alt).map(swiftStr).join(", ");
+        lines.push(`    RegistryShortcutEntry(id: ${swiftStr(`${actionId}.alt${idx}`)}, actionId: ${swiftCaseRef(actionId)}, label: ${L(a.title, a, "title")}, keycaps: [${altCaps}], excludePlatforms: [${altExcl}]),`);
       }
     }
     lines.push("  ]");

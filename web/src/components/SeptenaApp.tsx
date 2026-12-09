@@ -3388,6 +3388,23 @@ export function SeptenaApp() {
           if (activeSelectedTasks.length === 1 && single.status === "open") void beginDo(single);
           return;
         }
+        // task.tags (⇧⌘T) and its web alternate ⌥⌘T / Ctrl+Alt+T, because the
+        // browser keeps ⇧⌘T. task.reminder: ⌥⌘R / Ctrl+Alt+R. e.code, because
+        // Option changes e.key on a Mac. Both open the focused open task with
+        // that field open, as the row menu does (#654). The web has no Tags
+        // picker for a multi-selection, so several selected rows act on the
+        // focused one.
+        const tagsKey = primary && e.code === "KeyT" && (e.shiftKey !== e.altKey);
+        const reminderKey = primary && e.altKey && !e.shiftKey && e.code === "KeyR";
+        if (tagsKey || reminderKey) {
+          const focused = activeSelectedTasks.find((t) => t.id === selectedTaskId) ?? single;
+          if (focused.status === "open") {
+            e.preventDefault();
+            setInlineReveal({ taskId: focused.id, reveal: tagsKey ? "tags" : "reminder" });
+            openTask(focused);
+          }
+          return;
+        }
         if (primary && !e.shiftKey && !e.altKey && key === "t") {
           e.preventDefault();
           if (activeSelectedTasks.length === 1) void requestToggleToday(single);
