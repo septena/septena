@@ -12,6 +12,7 @@ import com.revenuecat.purchases.PurchasesTransactionException
 import com.revenuecat.purchases.awaitLogIn
 import com.revenuecat.purchases.awaitOfferings
 import com.revenuecat.purchases.awaitPurchase
+import com.revenuecat.purchases.awaitRestore
 import com.revenuecat.purchases.models.GoogleReplacementMode
 
 /**
@@ -56,13 +57,8 @@ object PlayBilling {
      */
     suspend fun purchase(activity: Activity, userId: String, productId: String, replacing: String?): Outcome {
         if (key.isBlank()) return Outcome.FAILED
-        if (!configured) {
-            Purchases.configure(PurchasesConfiguration.Builder(activity.applicationContext, key).appUserID(userId).build())
-            configured = true
-        }
         return try {
-            val purchases = Purchases.sharedInstance
-            if (purchases.appUserID != userId) purchases.awaitLogIn(userId)
+            val purchases = signedInPurchases(activity.applicationContext, userId)
             val offering = purchases.awaitOfferings().current ?: return Outcome.FAILED
             // A Play subscription's id is "<product>:<base plan>"; a one-time product's is the product id.
             val pkg = offering.availablePackages.firstOrNull { it.product.id.substringBefore(':') == productId }
@@ -80,5 +76,38 @@ object PlayBilling {
         } catch (failure: PurchasesException) {
             Outcome.FAILED
         }
+    }
+
+    /**
+     * Restore Purchases: asks Google Play for the purchases of this Google account and hands them to
+     * RevenueCat under [userId], as a purchase does. The webhook then writes the `google` row on the
+     * server; the caller asks the server to pull them and reads the plan again. False on a failure.
+     */
+    suspend fun restore(context: Context, userId: String): Boolean {
+        if (key.isBlank()) return false
+        return try {
+            signedInPurchases(context.applicationContext, userId).awaitRestore()
+            true
+        } catch (failure: PurchasesException) {
+            false
+        }
+    }
+
+    /**
+     * The Play subscription center for [productId] (Manage Subscription), as the system subscription
+     * sheet on Apple. A Play subscription id may carry its base plan ("<product>:<base plan>").
+     */
+    fun manageUrl(context: Context, productId: String): String =
+        "https://play.google.com/store/account/subscriptions?sku=${productId.substringBefore(':')}&package=${context.packageName}"
+
+    /** RevenueCat, configured once and logged in as the Septena account [userId]. */
+    private suspend fun signedInPurchases(appContext: Context, userId: String): Purchases {
+        if (!configured) {
+            Purchases.configure(PurchasesConfiguration.Builder(appContext, key).appUserID(userId).build())
+            configured = true
+        }
+        val purchases = Purchases.sharedInstance
+        if (purchases.appUserID != userId) purchases.awaitLogIn(userId)
+        return purchases
     }
 }
