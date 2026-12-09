@@ -476,7 +476,13 @@ internal fun DesktopSettingsDialog(
 
                 if (resolvedPlanModel != null) {
                     HorizontalDivider()
-                    SettingsSection(desktopSettingsPageTitle("plus", plansText(languageTag, "name"), languageTag)) {
+                    // The plan row wears the plan's mark, as on Android (Settings, the plan status row).
+                    SettingsSection(
+                        title = desktopSettingsPageTitle("plus", plansText(languageTag, "name"), languageTag),
+                        leading = {
+                            PlanMark(if (resolvedPlanModel.currentBenefitTier == DesktopPlanTier.PRO) DesktopPlanTier.PRO else DesktopPlanTier.PLUS, 22.dp)
+                        },
+                    ) {
                         DesktopPlanSettingsSection(
                             model = resolvedPlanModel,
                             languageTag = languageTag,
@@ -806,17 +812,24 @@ private fun DisplayToggleRow(
 @Composable
 private fun SettingsSection(
     title: String,
+    leading: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading?.invoke()
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
         content()
     }
 }

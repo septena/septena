@@ -454,33 +454,11 @@ internal fun DesktopShareProjectDialog(
                 }
 
                 limitUpsellId?.let { upsellId ->
-                    planUpsell(upsellId, languageTag)?.let { (upsellTitle, upsellDetail) ->
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(10.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(upsellTitle, style = MaterialTheme.typography.labelLarge)
-                                Text(
-                                    upsellDetail,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                if (onOpenPlanUpsell != null) {
-                                    TextButton(onClick = { onOpenPlanUpsell(upsellId) }) {
-                                        Text(
-                                            plansText(
-                                                languageTag,
-                                                "paywall",
-                                                if (upsellId == "share_people") "seePro" else "seePlus",
-                                            ),
-                                        )
-                                    }
-                                }
+                    // The limit as a plan notice; the tier is the moment's own plan (plans.json `upsells[].plan`).
+                    DesktopPlanRegistry.upsell(upsellId, languageTag)?.let { moment ->
+                        PlanNoticeCard(tier = moment.tier(), title = moment.title, detail = moment.detail) {
+                            if (onOpenPlanUpsell != null) {
+                                SeePlanButton(moment.tier(), languageTag) { onOpenPlanUpsell(upsellId) }
                             }
                         }
                     }

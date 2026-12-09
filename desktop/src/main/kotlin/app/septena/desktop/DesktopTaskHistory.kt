@@ -363,7 +363,7 @@ internal fun DesktopProvenanceRow(
 private sealed interface DesktopHistoryUiState {
     data object Loading : DesktopHistoryUiState
     data object Unavailable : DesktopHistoryUiState
-    data class Loaded(val rows: List<DesktopTaskHistoryRow>) : DesktopHistoryUiState
+    data class Loaded(val rows: List<DesktopTaskHistoryRow>, val edge: DesktopPlanUpsell? = null) : DesktopHistoryUiState
 }
 
 @Composable
@@ -374,6 +374,7 @@ internal fun DesktopTaskHistoryDialog(
     enabled: Boolean,
     loadHistory: (suspend (String) -> DesktopHistoryLoadResult)?,
     onBack: () -> Unit,
+    onOpenPlanUpsell: ((String) -> Unit)? = null,
 ) {
     fun localized(key: String): String = RegistryCatalog.localizedString(key, languageTag) ?: key
     val detailControls = remember(languageTag) {
@@ -402,7 +403,7 @@ internal fun DesktopTaskHistoryDialog(
             is DesktopHistoryLoadResult.Loaded -> {
                 val rows = DesktopTaskHistoryText(::control, languageTag)
                     .rows(loaded.page.changes) { loaded.listTitles[it] }
-                DesktopHistoryUiState.Loaded(rows)
+                DesktopHistoryUiState.Loaded(rows, historyEdgeUpsell(loaded.page.upsell, languageTag))
             }
             DesktopHistoryLoadResult.Unavailable -> DesktopHistoryUiState.Unavailable
         }
@@ -429,7 +430,7 @@ internal fun DesktopTaskHistoryDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    is DesktopHistoryUiState.Loaded -> if (current.rows.isEmpty()) {
+                    is DesktopHistoryUiState.Loaded -> if (current.rows.isEmpty() && current.edge == null) {
                         Text(
                             text = control(RegistryTaskDetail.Controls.HISTORY_EMPTY),
                             style = MaterialTheme.typography.bodySmall,
@@ -450,6 +451,15 @@ internal fun DesktopTaskHistoryDialog(
                                 )
                             }
                         }
+                        // The history edge (plans.json `history_edge`): the server hid older changes on the free
+                        // plan, so the last line says so, with the plan sheet one click away (Android `HistoryEdgeLine`).
+                        current.edge?.let { edge ->
+                            PlanNoticeCard(tier = edge.tier(), title = edge.title, detail = edge.detail) {
+                                if (onOpenPlanUpsell != null) {
+                                    SeePlanButton(edge.tier(), languageTag) { onOpenPlanUpsell(edge.id) }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -461,3 +471,9 @@ internal fun DesktopTaskHistoryDialog(
         },
     )
 }
+
+private const val HISTORY_EDGE_UPSELL_ID = "history_edge"
+
+/** The `history_edge` moment when the server sent it with the page (`TaskChangesPage.upsell`); null otherwise. */
+internal fun historyEdgeUpsell(upsellId: String?, languageTag: String): DesktopPlanUpsell? =
+    if (upsellId == HISTORY_EDGE_UPSELL_ID) DesktopPlanRegistry.upsell(upsellId, languageTag)?.takeIf { it.title.isNotEmpty() } else null

@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import app.septena.ui.HeaderWashSeeds
 import app.septena.ui.FruitAccents
 import app.septena.ui.FruitAccent
 import app.septena.ui.registryThemeColors

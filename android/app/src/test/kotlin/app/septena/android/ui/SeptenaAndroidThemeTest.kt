@@ -1,5 +1,8 @@
 package app.septena.android.ui
 
+import app.septena.ui.HeaderWashSeeds
+import app.septena.ui.Mulberry32
+import app.septena.ui.NoiseVolume
 import app.septena.ui.FruitAccents
 import app.septena.ui.registryThemeColors
 import org.junit.Assert.assertEquals
