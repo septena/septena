@@ -516,6 +516,10 @@
     "RegistryDocuments.interopJson": {
       "reason": "The open task model is read by the shared core (septena-core interop.rs); no app reads it yet. The CalDAV server and the importers (#1343 parts of ADR 0081) read it next.",
       "issue": "#1343"
+    },
+    "RegistryEntityEnums.ListSort.TOUCHED": {
+      "reason": "Sort By Last touched ships on web first (phase 1); Android and Windows read it when they pass touchedAt to the core (phase 2).",
+      "issue": "#908"
     }
   },
   "ships": {

@@ -7,15 +7,15 @@ import SwiftUI
 // pick. Changing the sort is a view change and never goes on the undo stack.
 
 enum ListSortMenuNodes {
-  /// The five choices, the current one checked. A list that takes no sort
-  /// (or no list in front) gets the same five rows disabled, so the View
+  /// The choices this platform offers, the current one checked. A list that
+  /// takes no sort (or no list in front) gets the same rows disabled, so the View
   /// menu's Sort By stays where the user expects it.
   @MainActor
   static func nodes(for filter: TaskFilter?) -> [RegistryMenuNode] {
     let prefs = ListSortPreferences.shared
     let target = filter.flatMap { ListSort.key(for: $0) != nil ? $0 : nil }
     let current = target.map { prefs.sort(for: $0) }
-    return ListSort.options.map { option in
+    return ListSort.menuOptions(on: RegistryPlatform.current).map { option in
       RegistryMenuEntry.slot(
         id: "listSort.\(option.value)", title: option.title,
         isOn: option.value == current,

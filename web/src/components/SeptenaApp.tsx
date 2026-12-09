@@ -82,7 +82,7 @@ import {
 import { hexWithAlpha, type HeaderTextureStyle } from "@/lib/headerWash";
 import { groupTasksByList, moveIdToTarget, orderByPosition, positionAbove, positionBelow } from "@/lib/listOrder";
 import {
-  LIST_SORT_OPTIONS,
+  listSortOptions,
   LIST_SORT_SURFACE,
   listSortFor,
   listSortKey,
@@ -6333,7 +6333,7 @@ export function SeptenaApp() {
                 kind: "submenu",
                 icon: LIST_SORT_SURFACE.icon,
                 label: registryText(LIST_SORT_SURFACE.menuTitle, lang),
-                items: LIST_SORT_OPTIONS.map((option) => ({
+                items: listSortOptions().map((option) => ({
                   kind: "item" as const,
                   label: registryText(option.title, lang),
                   checked: option.value === currentListSort,
@@ -6617,7 +6617,7 @@ export function SeptenaApp() {
                   setContextMenu({
                     x: rect.left,
                     y: rect.bottom + 4,
-                    items: LIST_SORT_OPTIONS.map((option) => ({
+                    items: listSortOptions().map((option) => ({
                       kind: "item" as const,
                       label: registryText(option.title, lang),
                       checked: option.value === currentListSort,

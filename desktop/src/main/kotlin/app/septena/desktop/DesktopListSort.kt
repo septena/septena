@@ -30,6 +30,7 @@ import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
+import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
 import app.septena.ui.CheckmarkGlyph
@@ -225,7 +226,7 @@ internal fun DesktopListSortMenu(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             )
-            copy.options.forEach { option ->
+            copy.menuOptions(RegistryPlatformIds.WINDOWS).forEach { option ->
                 DropdownMenuItem(
                     text = { Text(option.title) },
                     trailingIcon = if (option.value == currentSort) {

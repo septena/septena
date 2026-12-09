@@ -415,6 +415,11 @@
         {
           "value": "created",
           "title": "Created"
+        },
+        {
+          "value": "touched",
+          "title": "Last touched",
+          "featureId": "lists.sortTouched"
         }
       ],
       "ui": false,

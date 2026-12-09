@@ -6,7 +6,7 @@ import app.septena.core.generated.RegistrySurfaceIds
 import app.septena.sharedcore.invokeJson
 
 /** One Sort By choice: its `listSort` value and its localized title (registry/settings.json `listSort.options`). */
-data class ListSortOption(val value: String, val title: String)
+data class ListSortOption(val value: String, val title: String, val featureId: String? = null)
 
 /** The Sort By copy from registry/surfaces.json `listSort` and the options from registry/settings.json. */
 data class ListSortCopy(
@@ -17,6 +17,16 @@ data class ListSortCopy(
     private val sortedByTemplate: String,
 ) {
     fun title(sort: String): String = options.firstOrNull { it.value == sort }?.title ?: sort
+
+    /**
+     * The choices the Sort By menu offers on [platform]: an option whose capability is not
+     * available there stays out (Last touched waits for #908 phase 2, when the platform passes
+     * `touchedAt` to the core). [options] keeps every choice, so a stored one keeps its title.
+     */
+    fun menuOptions(platform: String): List<ListSortOption> = options.filter { option ->
+        option.featureId == null ||
+            RegistryCatalog.capabilityStatus(option.featureId, platform) in setOf("ships", "partial")
+    }
 
     /** "Sorted by <label>" for the list header, or null for Manual. */
     fun sortedBy(sort: String): String? =
@@ -31,7 +41,7 @@ data class ListSortCopy(
                 .mapNotNull { it as? JsonValue.ObjectValue }
                 .mapNotNull { option ->
                     val value = option.fields["value"].stringValue() ?: return@mapNotNull null
-                    ListSortOption(value, text(option.fields["title"].stringValue() ?: value))
+                    ListSortOption(value, text(option.fields["title"].stringValue() ?: value), option.fields["featureId"].stringValue())
                 }
             return ListSortCopy(
                 menuTitle = text(surface["menuTitle"].stringValue()),

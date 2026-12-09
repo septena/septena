@@ -88,6 +88,7 @@ function toCoreTask(task: TaskRow) {
     recurrenceAnchorDate: task.recurrenceAnchorDate ?? null,
     assignedToOther: Boolean(task.assignedToOther),
     endState: task.endState ?? null,
+    touchedAt: task.touchedAt ?? null,
   };
 }
 
