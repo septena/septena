@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -87,6 +88,9 @@ internal data class DesktopTaskExtras(
     /** Ctrl+Shift+C opened the editor: the checklist's new-step field takes focus once (#1481). */
     val focusChecklistAdd: Boolean = false,
     val onChecklistAddFocused: () -> Unit = {},
+    /** Ctrl+Shift+T or Ctrl+Alt+R opened the editor: the Tags or Reminder panel opens once (#1508). */
+    val openPanel: String? = null,
+    val onPanelOpened: () -> Unit = {},
     val checklistItems: List<DesktopChecklistItem> = emptyList(),
     val onAddChecklistItem: ((String) -> Unit)? = null,
     val onToggleChecklistItem: ((String, Boolean) -> Unit)? = null,
@@ -180,6 +184,14 @@ internal fun DesktopTaskEditor(
     onEdit: (DesktopTaskEdit, () -> Unit) -> Unit,
 ) {
     var panel by remember(task.id) { mutableStateOf(TaskEditorPanel.Details) }
+    LaunchedEffect(task.id, extras.openPanel) {
+        when (extras.openPanel) {
+            RegistryTaskAttributeIds.TAGS -> panel = TaskEditorPanel.Tags
+            RegistryTaskAttributeIds.REMINDER -> if (extras.onSetReminder != null) panel = TaskEditorPanel.Reminder
+            else -> return@LaunchedEffect
+        }
+        extras.onPanelOpened()
+    }
     var rescheduleDay by remember(task.id) { mutableStateOf<LocalDate?>(null) }
     var title by remember(task.id) { mutableStateOf(task.title) }
     val currentNotes = task.fields[Task.NOTES].stringValue().orEmpty()

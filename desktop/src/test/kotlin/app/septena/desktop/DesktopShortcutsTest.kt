@@ -142,5 +142,17 @@ class DesktopShortcutsTest {
             DesktopShortcut.Action(DesktopShortcutAction.AddChecklistItem),
             desktopShortcutFor(Key.C, isShiftPressed = true),
         )
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.OpenTags),
+            desktopShortcutFor(Key.T, isShiftPressed = true),
+        )
+        assertNull(desktopShortcutFor(Key.T, isShiftPressed = false))
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.OpenReminder),
+            desktopShortcutFor(Key.R, isAltPressed = true),
+        )
+        assertNull(desktopShortcutFor(Key.R))
+        assertNull(desktopShortcutFor(Key.R, isAltPressed = true, isShiftPressed = true))
+        assertNull(desktopShortcutFor(Key.R, isAltPressed = true, isMetaPressed = true))
     }
 }

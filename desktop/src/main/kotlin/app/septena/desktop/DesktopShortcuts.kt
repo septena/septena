@@ -24,6 +24,10 @@ internal enum class DesktopShortcutAction {
     StartDo,
     /** task.addChecklistItem (Ctrl+Shift+C): the selected task's editor with the new-step field focused (#1481). */
     AddChecklistItem,
+    /** task.tags (Ctrl+Shift+T): the selected task's editor with the Tags picker open (#1508). */
+    OpenTags,
+    /** task.reminder (Ctrl+Alt+R): the selected task's editor with the Reminder dialog open (#1508). */
+    OpenReminder,
 }
 
 /** Resolved desktop keyboard shortcut: an app action or a smart-list index (0..8). */
@@ -74,6 +78,9 @@ internal fun desktopShortcutFor(
     isShiftPressed: Boolean = false,
     isQuickFind: Boolean = false,
 ): DesktopShortcut? {
+    if (type == KeyEventType.KeyDown && isCtrlPressed && isAltPressed && !isMetaPressed && !isShiftPressed && key == Key.R) {
+        return DesktopShortcut.Action(DesktopShortcutAction.OpenReminder)
+    }
     if (type != KeyEventType.KeyDown || !isCtrlPressed || isAltPressed || isMetaPressed) return null
     if (isQuickFind) return DesktopShortcut.Action(DesktopShortcutAction.QuickFind)
     if (isShiftPressed) {
@@ -82,6 +89,7 @@ internal fun desktopShortcutFor(
             Key.Slash -> DesktopShortcut.Action(DesktopShortcutAction.KeyboardShortcuts)
             Key.B -> DesktopShortcut.Action(DesktopShortcutAction.ToggleSidebarCounts)
             Key.C -> DesktopShortcut.Action(DesktopShortcutAction.AddChecklistItem)
+            Key.T -> DesktopShortcut.Action(DesktopShortcutAction.OpenTags)
             else -> null
         }
     }
