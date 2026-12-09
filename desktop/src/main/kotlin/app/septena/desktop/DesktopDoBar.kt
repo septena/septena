@@ -487,6 +487,7 @@ internal fun DesktopDoBar(
                     Spacer(Modifier.padding(start = 4.dp))
                     Text(doActionLabel(RegistryActionIds.DO_STOP, languageTag))
                 }
+                // surface-part: doing.noticeLater
                 if (onLater != null) {
                     TextButton(enabled = !busy, onClick = { onLater(doing) }) {
                         Text(doActionLabel(RegistryActionIds.DO_LATER, languageTag))

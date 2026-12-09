@@ -15,8 +15,7 @@
       },
       "gaps": [
         { "platform": "web", "ids": ["doing.needsYou"], "issue": "https://github.com/septena/septena/issues/1505" },
-        { "platform": "windows", "ids": ["doing.needsYou"], "issue": "https://github.com/septena/septena/issues/1505" },
-        { "platform": "windows", "ids": ["doing.noticeLater"], "issue": "https://github.com/septena/septena/issues/1503", "note": "Later on the Do bar ships in the desktop Do parity PR (branch wt/desktop-do-parity); remove this gap there." }
+        { "platform": "windows", "ids": ["doing.needsYou"], "issue": "https://github.com/septena/septena/issues/1505" }
       ]
     }
   }
