@@ -320,7 +320,8 @@ internal fun ShareProjectDialog(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.Top,
                         ) {
-                            PlanMark(PlanTier.PLUS, 30.dp)
+                            // The tier comes from the moment: share_people answers with Pro (Apple `SeptenaSharing`).
+                            PlanMark(planUpsellTier(id), 30.dp)
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     text = upsellTitle,
@@ -332,11 +333,11 @@ internal fun ShareProjectDialog(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                TextButton(
+                                PlanTextButton(
                                     onClick = { showingPlus = true },
                                     contentPadding = PaddingValues(0.dp),
                                 ) {
-                                    Text(plansText(languageTag, "paywall", "seePlus"))
+                                    Text(planUpsellAction(id, languageTag))
                                 }
                             }
                         }
@@ -352,6 +353,7 @@ internal fun ShareProjectDialog(
         PlusOfferSheet(
             graph = graph,
             languageTag = languageTag,
+            upsellId = limitUpsellId ?: SHARE_CREATE_UPSELL_ID,
             onDismiss = { showingPlus = false },
         )
     }

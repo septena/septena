@@ -101,8 +101,6 @@ internal fun SettingsCustomSurface(
             env.graph,
             env.signedIn,
             languageTag,
-            access = accessModel?.access,
-            plans = env.plans,
             onOpenPlans = onOpenPlans,
         )
         "export_formats" -> ExportSection(env.graph, languageTag)

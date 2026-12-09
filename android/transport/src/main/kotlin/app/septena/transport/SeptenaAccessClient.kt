@@ -82,6 +82,8 @@ data class AccountEntitlement(
     val deviceLimit: Int? = null,
     /** Plan's synced file storage quota in GB (`limits.attachmentsGB`); null when unlimited or absent. */
     val attachmentsGb: Double? = null,
+    /** Plan's memory window in days (`limits.memoryDays`, ADR 0075); null when the plan remembers everything. */
+    val memoryDays: Int? = null,
 )
 
 /** The private calendar feed (`GET /v1/ical/settings`). [scope] is `all` or `timed`. */
@@ -306,6 +308,7 @@ class SeptenaAccessClient(
             deviceSyncing = device?.fields?.get("syncing").booleanValue(),
             deviceLimit = limits?.fields?.get("devices").longValue()?.toInt(),
             attachmentsGb = limits?.fields?.get("attachmentsGB").numberDouble(),
+            memoryDays = limits?.fields?.get("memoryDays").longValue()?.toInt(),
         )
     }
 

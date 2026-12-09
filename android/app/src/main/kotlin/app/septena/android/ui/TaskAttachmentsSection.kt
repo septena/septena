@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -85,7 +84,8 @@ internal fun TaskAttachmentsSection(
     var limitUpsellId by remember(taskId) { mutableStateOf<String?>(null) }
     var fileStillSyncing by remember(taskId) { mutableStateOf(false) }
     var upsellSeen by remember(taskId) { mutableStateOf(false) }
-    var showingPlus by remember { mutableStateOf(false) }
+    /** The moment whose "See Plus" opened the plan sheet; null while it is closed. */
+    var showingPlus by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(graph, signedIn) {
         plans.refresh(signedIn)
@@ -340,7 +340,7 @@ internal fun TaskAttachmentsSection(
                     verticalAlignment = Alignment.Top,
                     modifier = notePadding,
                 ) {
-                    PlanMark(PlanTier.PLUS, 24.dp)
+                    PlanMark(planUpsellTier(activeUpsellId), 24.dp)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = if (showElsewhereTitle) upsellTitle else plansText(languageTag, "status", "device"),
@@ -354,18 +354,18 @@ internal fun TaskAttachmentsSection(
                                 color = mutedInk,
                             )
                         }
-                        TextButton(
+                        PlanTextButton(
                             onClick = {
                                 upsellSeen = true
                                 scope.launch {
                                     runCatching { withContext(Dispatchers.IO) { markUpsellSeen(graph, activeUpsellId) } }
                                 }
-                                showingPlus = true
+                                showingPlus = activeUpsellId
                             },
                             contentPadding = PaddingValues(0.dp),
                         ) {
                             Text(
-                                text = plansText(languageTag, "paywall", "seePlus"),
+                                text = planUpsellAction(activeUpsellId, languageTag),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -393,11 +393,12 @@ internal fun TaskAttachmentsSection(
         }
     }
 
-    if (showingPlus) {
+    showingPlus?.let { moment ->
         PlusOfferSheet(
             graph = graph,
             languageTag = languageTag,
-            onDismiss = { showingPlus = false },
+            upsellId = moment,
+            onDismiss = { showingPlus = null },
         )
     }
 }
