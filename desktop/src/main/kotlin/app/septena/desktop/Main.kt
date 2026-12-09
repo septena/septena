@@ -2194,6 +2194,7 @@ internal fun DesktopTasks(
             taskStore = workspace.taskStore,
             shareClient = live?.shareClient,
             languageTag = languageTag,
+            dataVersion = liveData?.value ?: 0L,
             onBeforeCreate = live?.let { l -> { l.account.sync.syncAndWait() } },
             onAfterMutation = {
                 live?.account?.sync?.requestSync()

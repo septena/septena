@@ -86,6 +86,9 @@ export function ShareProjectModal({
   useEscapeToClose(open, handleEscape);
 
   const shareId = share?.id ?? null;
+  // The synced project row changes when someone joins or leaves. Its member list is the signal to read the
+  // details again, so the members and the unused invites update while the sheet is open (#1586).
+  const rowMembersKey = rowShare ? rowShare.members.map((m) => m.id).join(",") : "";
   const loadDetails = useCallback(
     async (id: string) => {
       try {
@@ -118,7 +121,7 @@ export function ShareProjectModal({
     return () => {
       cancelled = true;
     };
-  }, [api, bootPhase, language, open, shareId]);
+  }, [api, bootPhase, language, open, shareId, rowMembersKey]);
 
   if (!open || !project) return null;
 

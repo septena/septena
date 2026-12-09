@@ -160,7 +160,9 @@ private struct ShareProjectView: View {
     }
     .disabled(working)
     .onAppear { if name.isEmpty { name = welcomeName } }
-    .task(id: share?.id) { await load() }
+    // The synced row changes when someone joins or leaves: read the invites
+    // again, so a used invite leaves the list while the sheet is open (#1586).
+    .task(id: detailsKey) { await load() }
     .sheet(isPresented: $showingPlans) {
       SeptenaPlusSheet(upsellID: limitUpsell?.id ?? "share_create")
     }
@@ -270,6 +272,12 @@ private struct ShareProjectView: View {
   }
 
   private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+  /// The share and its members: a change to either reads the details again.
+  private var detailsKey: String {
+    guard let share else { return "" }
+    return ([share.id] + share.members.map(\.id)).joined(separator: ",")
+  }
 
   private func load() async {
     guard let share, share.isOwner,
