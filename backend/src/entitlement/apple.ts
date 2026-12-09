@@ -1,6 +1,6 @@
 import type { Env } from "../env.js";
 import type { JwsRenewalInfo, JwsTransaction, NotificationV2 } from "./appleJws.js";
-import { addCalendarYears, type EntitlementRow, type EntitlementStatus, type PaidPlanId } from "./entitlement.js";
+import { addCalendarYears, capSandboxExpiry, type EntitlementRow, type EntitlementStatus, type PaidPlanId } from "./entitlement.js";
 import { PLAN_PASS_PRODUCTS, PLAN_PRODUCT_PLANS } from "../generated/registries.js";
 
 // App Store transaction / notification → entitlement row.
@@ -92,9 +92,16 @@ export function appleRow(
   // the renewal info (when present) says it is in grace.
   if (status === "expired" && opts.renewal?.gracePeriodExpiresDate && opts.renewal.gracePeriodExpiresDate > now) status = "grace";
   if (status === "expired" && opts.renewal?.isInBillingRetryPeriod) status = "billing_retry";
-  const expiresAt = status === "grace"
-    ? opts.renewal?.gracePeriodExpiresDate ?? computedExpiresDate ?? null
-    : computedExpiresDate ?? null;
+  // A sandbox transaction (TestFlight, App Review) never gives more than
+  // SANDBOX_MAX_MS from its purchase, also for the non-expiring one-time pass.
+  const expiresAt = capSandboxExpiry(
+    status === "grace"
+      ? opts.renewal?.gracePeriodExpiresDate ?? computedExpiresDate ?? null
+      : computedExpiresDate ?? null,
+    tx.purchaseDate ?? tx.signedDate,
+    tx.environment,
+  );
+  if (status === "active" && expiresAt !== null && expiresAt <= now && tx.environment !== "Production") status = "expired";
   return {
     id: `apple:${tx.originalTransactionId}`,
     source: "apple",

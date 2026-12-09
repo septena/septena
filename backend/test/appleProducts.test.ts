@@ -54,7 +54,7 @@ describe("App Store products and plans", () => {
     const passTx = {
       productId: "com.septena.tasks.sync.plus.once",
       bundleId: "app.septena.tasks",
-      environment: "Sandbox",
+      environment: "Production",
       originalTransactionId: "2000",
       transactionId: "2000",
       purchaseDate: now,

@@ -295,7 +295,11 @@ transactions are signed locally and fail this check by design.
 (`com.septena.tasks`), environment in `APPLE_IAP_ENVIRONMENTS`
 (`Production,Sandbox`), product id starting `com.septena.tasks.sync.`.
 *(default: Sandbox counts until public launch, so TestFlight and P1 testing
-work; remove it from the var at launch.)*
+work; remove it from the var at launch.)* A row from a sandbox transaction
+(Apple `Sandbox`, RevenueCat `SANDBOX`) ends 7 days after its purchase at
+most (`SANDBOX_MAX_MS`, `capSandboxExpiry`), also for the one-time Plus
+purchase: a TestFlight or App Review purchase never gives a permanent plan.
+The row's `environment` marks it. Production rows do not change.
 
 **Status mapping (webhook).** `data.status` decides (1 active, 2 expired,
 3 billing retry, 4 grace, 5 revoked). Without it: `REFUND` / `REVOKE` →

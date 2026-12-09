@@ -656,14 +656,14 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
     assert.equal(ent.plan, "pro", "the reverse trial gives Pro (ADR 0075)");
     assert.equal(typeof ent.trialEndsAt, "number");
 
-    // Scenario 1b: Apple Sandbox Plus Monthly purchase posted by app + matching RevenueCat INITIAL_PURCHASE webhook (deduped)
+    // Scenario 1b: Apple Production Plus Monthly purchase posted by app + matching RevenueCat INITIAL_PURCHASE webhook (deduped)
     const plusExpires = t0 + 30 * DAY;
     store.putEntitlement(
       appleRow(
         {
           productId: "com.septena.tasks.sync.monthly",
           bundleId: "com.septena.tasks",
-          environment: "Sandbox",
+          environment: "Production",
           originalTransactionId: "orig-upgrade-1",
           transactionId: "tx-upgrade-1",
           purchaseDate: t0,
@@ -681,7 +681,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       product_id: "com.septena.tasks.sync.monthly",
       entitlement_ids: ["plus"],
       store: "APP_STORE",
-      environment: "SANDBOX",
+      environment: "PRODUCTION",
       purchased_at_ms: t0,
       expiration_at_ms: plusExpires,
       event_timestamp_ms: t0 + 200,
@@ -693,7 +693,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
     assert.equal(ent.trialEndsAt, null);
     assert.equal(ent.entitlements.filter((r) => r.source === "apple").length, 1);
     assert.equal(ent.entitlements.find((r) => r.source === "apple")?.id, "apple:orig-upgrade-1");
-    assert.equal(ent.entitlements.find((r) => r.source === "apple")?.environment, "Sandbox");
+    assert.equal(ent.entitlements.find((r) => r.source === "apple")?.environment, "Production");
 
     // Scenario 2: Immediate Plus Monthly -> Pro Yearly upgrade via app, followed by newer PRODUCT_CHANGE carrying old product_id
     const proExpires = t0 + 365 * DAY;
@@ -702,7 +702,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
         {
           productId: "com.septena.tasks.sync.pro.annual",
           bundleId: "com.septena.tasks",
-          environment: "Sandbox",
+          environment: "Production",
           originalTransactionId: "orig-upgrade-1",
           transactionId: "tx-upgrade-2",
           purchaseDate: t0 + 1000,
@@ -721,7 +721,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       new_product_id: "com.septena.tasks.sync.pro.annual",
       entitlement_ids: ["pro"],
       store: "APP_STORE",
-      environment: "SANDBOX",
+      environment: "PRODUCTION",
       purchased_at_ms: t0,
       expiration_at_ms: plusExpires,
       event_timestamp_ms: t0 + 1500,
@@ -741,7 +741,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       product_id: "com.septena.tasks.sync.pro.annual",
       entitlement_ids: ["pro"],
       store: "APP_STORE",
-      environment: "SANDBOX",
+      environment: "PRODUCTION",
       purchased_at_ms: t0 + 1800,
       expiration_at_ms: proExpires,
       event_timestamp_ms: t0 + 1800,
@@ -756,7 +756,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       new_product_id: "com.septena.tasks.sync.pro.annual",
       entitlement_ids: ["plus"],
       store: "APP_STORE",
-      environment: "SANDBOX",
+      environment: "PRODUCTION",
       expiration_at_ms: plusExpires,
       event_timestamp_ms: t0 + 2200,
       transaction_id: "tx-upgrade-1",
@@ -777,14 +777,14 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
               subscriptions: {
                 "com.septena.tasks.sync.monthly": {
                   store: "app_store",
-                  is_sandbox: true,
+                  is_sandbox: false,
                   expires_date: new Date(t0 - 1000).toISOString(),
                   purchase_date: new Date(t0 - 5000).toISOString(),
                   store_transaction_id: "tx-upgrade-1",
                 },
                 "com.septena.tasks.sync.pro.annual": {
                   store: "app_store",
-                  is_sandbox: true,
+                  is_sandbox: false,
                   expires_date: new Date(proExpires).toISOString(),
                   purchase_date: new Date(t0 + 1000).toISOString(),
                   store_transaction_id: "tx-upgrade-2",
@@ -813,7 +813,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       product_id: "com.septena.tasks.sync.pro.annual",
       entitlement_ids: ["pro"],
       store: "APP_STORE",
-      environment: "SANDBOX",
+      environment: "PRODUCTION",
       purchased_at_ms: t0,
       expiration_at_ms: proExpires,
       event_timestamp_ms: t0,
@@ -828,7 +828,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       product_id: "com.septena.tasks.sync.pro.annual",
       entitlement_ids: ["pro"],
       store: "APP_STORE",
-      environment: "SANDBOX",
+      environment: "PRODUCTION",
       expiration_at_ms: proExpires,
       event_timestamp_ms: t0 + 3000,
       transaction_id: "tx-lapsed-1",
@@ -843,7 +843,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       product_id: "com.septena.tasks.sync.pro.annual",
       entitlement_ids: ["pro"],
       store: "APP_STORE",
-      environment: "SANDBOX",
+      environment: "PRODUCTION",
       expiration_at_ms: t0 + 4000,
       event_timestamp_ms: t0 + 4000,
       transaction_id: "tx-lapsed-1",
@@ -862,7 +862,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       product_id: "com.septena.tasks.sync.monthly",
       entitlement_ids: ["plus"],
       store: "APP_STORE",
-      environment: "SANDBOX",
+      environment: "PRODUCTION",
       purchased_at_ms: t0,
       expiration_at_ms: plusExpires,
       event_timestamp_ms: t0,
@@ -878,7 +878,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       product_id: "com.septena.tasks.sync.monthly",
       entitlement_ids: ["plus"],
       store: "APP_STORE",
-      environment: "SANDBOX",
+      environment: "PRODUCTION",
       expiration_at_ms: plusExpires,
       event_timestamp_ms: t0 + 1000,
       transaction_id: "tx-ref-1",
@@ -956,7 +956,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       product_id: "com.septena.tasks.sync.plus.once",
       entitlement_ids: ["plus"],
       store: "APP_STORE",
-      environment: "SANDBOX",
+      environment: "PRODUCTION",
       purchased_at_ms: t0,
       expiration_at_ms: null,
       event_timestamp_ms: t0,
@@ -977,7 +977,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
                   {
                     id: "cadba0c81b",
                     store: "app_store",
-                    is_sandbox: true,
+                    is_sandbox: false,
                     purchase_date: new Date(t0).toISOString(),
                   },
                 ],
@@ -1012,7 +1012,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
                   {
                     id: "rc-non-first",
                     store: "app_store",
-                    is_sandbox: true,
+                    is_sandbox: false,
                     purchase_date: new Date(t0).toISOString(),
                   },
                 ],
@@ -1039,7 +1039,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       product_id: "com.septena.tasks.sync.plus.once",
       entitlement_ids: ["plus"],
       store: "APP_STORE",
-      environment: "SANDBOX",
+      environment: "PRODUCTION",
       purchased_at_ms: t0 + 2000,
       expiration_at_ms: null,
       event_timestamp_ms: t0 + 2000,
@@ -1062,7 +1062,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
               subscriptions: {},
               non_subscriptions: {
                 "com.septena.tasks.sync.plus.once": [
-                  { id: "cadba0c81b", store: "app_store", is_sandbox: true, purchase_date: new Date(t0).toISOString() },
+                  { id: "cadba0c81b", store: "app_store", is_sandbox: false, purchase_date: new Date(t0).toISOString() },
                 ],
               },
             },
@@ -1083,7 +1083,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       product_id: "com.septena.tasks.sync.pro.monthly",
       entitlement_ids: ["pro"],
       store: "APP_STORE",
-      environment: "SANDBOX",
+      environment: "PRODUCTION",
       purchased_at_ms: t0 + 7000,
       expiration_at_ms: t0 + 30 * 86_400_000,
       event_timestamp_ms: t0 + 7000,
@@ -1099,7 +1099,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       product_id: "com.septena.tasks.sync.pro.monthly",
       entitlement_ids: ["pro"],
       store: "APP_STORE",
-      environment: "SANDBOX",
+      environment: "PRODUCTION",
       expiration_at_ms: t0 + 8000,
       event_timestamp_ms: t0 + 8000,
       transaction_id: "tx-pass-once-pro",
@@ -1121,7 +1121,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
                   {
                     id: "rc-non-first",
                     store: "app_store",
-                    is_sandbox: true,
+                    is_sandbox: false,
                     purchase_date: new Date(t0).toISOString(),
                     refunded_at: new Date(t0 + 9000).toISOString(),
                   },
