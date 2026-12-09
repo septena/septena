@@ -1601,6 +1601,24 @@ enum LocalCache {
     return result
   }
 
+  /// The plan's memory window hides at least one finished task (ADR 0075):
+  /// the Logbook then shows the `history_edge` line. Reads only the oldest
+  /// finished row, so it costs one fetch.
+  @MainActor
+  static func logbookHidesOlder(in context: ModelContext) -> Bool {
+    guard PlanStatus.shared.memoryEdgeStamp != nil else { return false }
+    var descriptor = FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { e in
+        e.deletedAt == nil && !e.pendingDeletion && e.completedAt != nil &&
+        (e.statusRaw == "done" || e.statusRaw == "cancelled")
+      },
+      sortBy: [SortDescriptor(\.completedAt, order: .forward)]
+    )
+    descriptor.fetchLimit = 1
+    guard let oldest = StoreHealth.fetch(context, descriptor).first else { return false }
+    return PlanStatus.shared.forgets(completedAt: oldest.completedAt)
+  }
+
   /// Logbook rows finished (or cancelled) on `day` (`YYYY-MM-DD`), newest
   /// first. Same rows as filtering the whole `.logbook` read on
   /// `completedAt.hasPrefix(day)`, but it pages the logbook newest-first and
@@ -1747,6 +1765,9 @@ enum LocalCache {
       // tasks. Cancelled rows carry `completedAt` (set by the cancel mutator)
       // so they sort into the same most-recent-first archive as done rows.
       guard e.status == .done || e.status == .cancelled else { return nil }
+      // The plan's memory window (ADR 0075): finished work older than the
+      // edge is hidden while the server enforces limits. Nothing is deleted.
+      if PlanStatus.shared.forgets(completedAt: e.completedAt) { return nil }
       return SeptenaTask(e, projectShares: projectShares)
     case .project(let pid):
       // A tracked task (ADR 0066) leaves its area and project lists.

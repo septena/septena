@@ -158,6 +158,9 @@ enum TasksSkill {
       tasks_list(view: "anytime")
       ```
 
+      ### Memory
+      The plan sets how far back reads go: 30 days on Free, a year on Plus, everything on Pro. Older finished tasks, changes and conversation turns are hidden, never deleted; open tasks never are. A read that hid something carries `hiddenOlder` and a `memory` line: tell the person once, in their words. `memory_window` on `tasks_get` means the task exists but is outside the window. Any number of agents may connect. Writes have a daily count that resets at 00:00 UTC (numbers: https://septena.app/spec.md, Plans).
+
       ### Refusals and retries
       A refused call returns `isError` with `{ error: { code, message, hint, retryable } }` (also in `structuredContent`). `code` names the rule (`paused`, `held`, `human_accepts`, `stale`, `idempotency_conflict`, …). Follow the `hint`. Send the same call again only when `retryable` is true (`held`, `rate_limited`, `unavailable`).
 

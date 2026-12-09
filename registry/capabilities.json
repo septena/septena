@@ -1693,24 +1693,15 @@
       "docs": [
         "billing"
       ],
-      "ios": "partial",
-      "ipados": "partial",
-      "macos": "partial",
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
       "web": "ships",
       "android": "partial",
       "windows": "partial",
       "linux": "partial",
       "watchos": "not_applicable",
       "gaps": {
-        "ios": [
-          "septena#1548"
-        ],
-        "ipados": [
-          "septena#1548"
-        ],
-        "macos": [
-          "septena#1548"
-        ],
         "android": [
           "septena#1549"
         ],
@@ -1722,7 +1713,6 @@
         ]
       },
       "refs": [
-        "septena#1548",
         "septena#1549",
         "septena#1550"
       ]

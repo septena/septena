@@ -73,8 +73,10 @@ final class AgentRoster {
       limitUpsellID = nil
       return created.key
     } catch TaskBackendError.limitReached(let limit) {
-      lastError = nil
-      limitUpsellID = limit.resolvedUpsellID ?? (PlanStatus.shared.isPlus ? "agents_full_plus" : "agents_full")
+      // No plan limits agents (ADR 0075). A 402 here is another limit
+      // (the daily agent change cap): its moment, else its message.
+      limitUpsellID = limit.resolvedUpsellID
+      lastError = limitUpsellID == nil ? limit.userMessage : nil
       return nil
     } catch {
       lastError = error.localizedDescription
@@ -247,7 +249,6 @@ struct SeptenaAgentsSections: View {
       ForEach(roster.agents) { agent in
         agentRow(agent)
       }
-      agentsFullRow
       newKeyRow
       if let error = roster.lastError {
         Text(error).font(.caption).foregroundStyle(OverdueRed.color)
@@ -257,52 +258,14 @@ struct SeptenaAgentsSections: View {
     }
   }
 
-  /// Every agent slot of the plan is in use: one line that says so and
-  /// what the next plan connects, with the plan sheet one tap away. Free
-  /// opens on Plus, Plus and the trial on Pro (`upsells[].plan`). The server
-  /// only logs past the limit today (#445); the line is the honest state.
-  private var agentsFullMoment: RegistryPlanNote? {
-    guard let access = roster.access, let limit = access.agents?.limit,
-          access.agentCount >= limit, !PlanStatus.shared.isPro else { return nil }
-    return RegistryPlans.upsell(PlanStatus.shared.isPlus ? "agents_full_plus" : "agents_full")
-  }
-
-  @ViewBuilder
-  private var agentsFullRow: some View {
-    if let moment = agentsFullMoment {
-      VStack(alignment: .leading, spacing: 6) {
-        HStack(alignment: .top, spacing: 12) {
-          PlanMark(tier: moment.plan == "pro" ? .pro : .plus, size: 30)
-          VStack(alignment: .leading, spacing: 2) {
-            Text(moment.title).font(.body.weight(.semibold))
-            Text(moment.detail).font(.subheadline).foregroundStyle(.secondary)
-          }
-          .fixedSize(horizontal: false, vertical: true)
-        }
-        Button(moment.plan == "pro" ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus) {
-          plansMoment = moment.id
-          showingPlans = true
-        }
-      }
-      .padding(.vertical, 2)
-    }
-  }
-
   /// The count row. It always exists, so the load, the rename alert and the
   /// disconnect dialog hang off it: a modifier on a `Section` with no rows
   /// never runs (the `Group` trap in AGENTS.md).
   private var summaryRow: some View {
     LabeledContent {
       if let access = roster.access {
-        if let limit = access.agents?.limit {
-          Text(
-            RegistrySettings.copy("access_agents", "slotsUsed")
-              .replacingOccurrences(of: "{used}", with: String(access.agentCount))
-              .replacingOccurrences(of: "{limit}", with: String(limit))
-          )
-        } else {
-          Text(RegistryPrompts.agentsPhrase(count: access.agentCount))
-        }
+        // No plan limits agents (ADR 0075): the row shows the count only.
+        Text(RegistryPrompts.agentsPhrase(count: access.agentCount))
       } else if roster.loading {
         ProgressView().controlSize(.small)
       }

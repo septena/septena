@@ -1366,8 +1366,12 @@ final class SeptenaKitTaskListController: NSViewController {
                            detailsOpen: rhythmDetailsOpen)]
       } ?? []
       : []
+    // The memory edge (ADR 0075) under the reflection, as on iPhone and iPad.
+    let edgeRows: [Row] = filter == .logbook && !showingRecentlyDeleted
+      ? TaskNotices.historyEdge(context: context).map { [.notice($0)] } ?? []
+      : []
     let titleRows: [Row] = (screenTitleRow().map { [$0] } ?? []) + sortRows + doRows + logbookBarRows
-      + reflectionRows + tagBarRows
+      + reflectionRows + edgeRows + tagBarRows
     var newRows: [Row]
     loggedClearIDs = []
     switch filter {
@@ -1967,6 +1971,12 @@ final class SeptenaKitTaskListController: NSViewController {
     case .trialEnd, .secondDevice:
       guard let upsell = id.registryID.flatMap({ RegistryNotices.byId[$0] })?.upsellId else { return nil }
       return { [weak self] in self?.presentPlusSheet(upsellID: upsell) }
+    case .historyEdge:
+      // Opening the sheet marks the moment seen, as in the task history.
+      return { [weak self] in
+        TaskNotices.markUpsellSeen("history_edge", context: self?.context)
+        self?.presentPlusSheet(upsellID: "history_edge")
+      }
     default: return nil
     }
   }

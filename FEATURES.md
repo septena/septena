@@ -173,7 +173,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Sign in with an email code (creates an account) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Sign in by approval from another signed-in device | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Signed-in devices: see each device and sign one out | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Plans in the app: see your plan and its limits, and upgrade | ◐ | ◐ | ◐ | ✓ | ◐ | ◐ | ◐ | – | septena#1548, septena#1549, septena#1550 |
+| Plans in the app: see your plan and its limits, and upgrade | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | ◐ | – | septena#1549, septena#1550 |
 
 ## Widgets
 

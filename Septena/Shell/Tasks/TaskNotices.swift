@@ -58,11 +58,15 @@ struct TaskNotice: Identifiable, Equatable {
     /// The beta welcome card (docs/BETA_ONBOARDING_SPEC.md §7). Testers
     /// only; its words come from `GET /v1/beta`, so it has no registry row.
     case beta
+    /// The memory edge on top of the Logbook (ADR 0075): the plan hides
+    /// older finished work. Its words are the `history_edge` upsell in
+    /// `registry/plans.json`, so it has no notice row.
+    case historyEdge
 
     /// The notice's row in `registry/surfaces.json`. Nil for the beta card.
     var registryID: RegistryNoticeID? {
       switch self {
-      case .beta: return nil
+      case .beta, .historyEdge: return nil
       case .signIn: return .signIn
       case .rolledIn: return .rolledIn
       case .weeklySweep: return .weeklySweep
@@ -201,6 +205,8 @@ enum TaskNotices {
       if let upsell = registry(id).upsellId { markUpsellSeen(upsell, context: context) }
     case .beta:
       BetaCenter.shared.dismissCard()
+    case .historyEdge:
+      break
     }
   }
 
@@ -495,6 +501,21 @@ enum TaskNotices {
       title: row.title ?? "",
       detail: row.detail(for: RegistryPlatform.current),
       primaryTitle: row.primaryTitle, dismissible: row.dismissible)
+  }
+
+  /// The memory edge line on top of the Logbook (ADR 0075), when the plan's
+  /// window hides older finished work. The detail shows until the account
+  /// has seen the moment; then the title and the button stay (spec §7.1).
+  /// Nil when nothing is hidden. Both shells draw it.
+  static func historyEdge(context: ModelContext) -> TaskNotice? {
+    guard LocalCache.logbookHidesOlder(in: context),
+          let moment = RegistryPlans.upsell("history_edge") else { return nil }
+    let seen = SettingsMirror.upsellsSeen(context: context).contains(moment.id)
+    return TaskNotice(
+      id: .historyEdge, kind: .info, symbol: RegistryIcons.sfSymbol(for: "plans.history"),
+      title: moment.title, detail: seen ? nil : moment.detail,
+      primaryTitle: moment.plan == "pro" ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus,
+      upsellID: moment.id, dismissible: false)
   }
 
   // MARK: - Explainers

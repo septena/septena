@@ -7564,12 +7564,6 @@
       "settings.copy.reminders_inbox.autoImportFooter.label"
     ]
   },
-  "When you approve a new agent, you can replace an existing one, or upgrade your plan.": {
-    "text": "When you approve a new agent, you can replace an existing one, or upgrade your plan.",
-    "paths": [
-      "settings.copy.access_agents.replaceHint.label"
-    ]
-  },
   "When you sign in, the tasks on this device move into your account.": {
     "text": "When you sign in, the tasks on this device move into your account.",
     "paths": [
@@ -8451,16 +8445,6 @@
     ],
     "paths": [
       "settings.copy.import_sources.tokenField.label"
-    ]
-  },
-  "{used} of {limit}": {
-    "text": "{used} of {limit}",
-    "placeholders": [
-      "used",
-      "limit"
-    ],
-    "paths": [
-      "settings.copy.access_agents.slotsUsed.label"
     ]
   },
   "{used} of {limit} syncing": {

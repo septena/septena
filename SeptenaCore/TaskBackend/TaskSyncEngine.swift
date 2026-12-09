@@ -1239,7 +1239,7 @@ final class TaskSyncEngine {
         disconnectSocket()
         SeptenaLog.info("[TaskSync] live sync not in plan (402 \(limit.error)); using 2-minute poll")
       case .attachmentsNotInPlan, .attachmentQuota, .historyEdge,
-           .connectorCap, .shareCreate, .agentLimitReached, .other:
+           .connectorCap, .shareCreate, .sharePeopleFull, .other:
         SeptenaLog.info("[TaskSync] plan limit reached (402 \(limit.error))")
       }
       PlanStatus.shared.noteLimitReached(limit)

@@ -78,11 +78,11 @@ import Testing
 
   @Test func decodesAllOtherSpec63LimitCodes() {
     let cases: [(String, String, String, BackendLimitError.Kind)] = [
-      ("history_edge", "changeLogDays", "history_edge", .historyEdge),
+      ("history_edge", "memoryDays", "history_edge", .historyEdge),
       ("connector_cap", "connectorWritesPerDay", "connector_cap", .connectorCap),
-      ("share_create", "createShares", "share_create", .shareCreate),
-      // No agent limit since ADR 0075: the registry has no agents_full upsell
-      // any more. The Apple limit kinds follow in septena/septena#1183.
+      ("shares_not_in_plan", "sharePeople", "share_create", .shareCreate),
+      ("share_people_full", "sharePeople", "share_people", .sharePeopleFull),
+      // No agent limit since ADR 0075: no plan limits agents.
     ]
     for (error, limit, upsell, expected) in cases {
       let json = """
@@ -94,6 +94,17 @@ import Testing
       #expect(decoded.upsellNote?.id == upsell)
       #expect(!decoded.userMessage.contains("402"))
     }
+  }
+
+  @Test func sharePeopleFullOnProHasNoMoment() {
+    // Pro has no next plan (ADR 0075): the server sends no upsell, only its message.
+    let json = """
+      {"error":"share_people_full","limit":"sharePeople","upsell":null,"message":"This plan shares your projects with up to 10 people."}
+      """
+    let decoded = BackendLimitError.decode(from: Data(json.utf8))
+    #expect(decoded.kind == .sharePeopleFull)
+    #expect(decoded.resolvedUpsellID == nil)
+    #expect(decoded.userMessage == "This plan shares your projects with up to 10 people.")
   }
 
   @Test func classifiesFutureErrorCodesByLimitOrUpsellAndHandlesMalformedBodies() {
