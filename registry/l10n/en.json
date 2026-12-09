@@ -7113,6 +7113,7 @@
   "Tomorrow": {
     "text": "Tomorrow",
     "paths": [
+      "actions.actions.task.tomorrow.title",
       "surfaces.taskDateBoard.tomorrow.label"
     ]
   },

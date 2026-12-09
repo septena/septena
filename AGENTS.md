@@ -350,7 +350,8 @@ commit on the branch first (or let the cron do it).
   On iPhone and iPad the task rows live in the system `List` and carry SwiftUI
   `.swipeActions`; on Android they sit in Material 3 `SwipeToDismissBox`; the
   watch keeps `List` `.swipeActions`. The slots come from
-  `registry/actions.json` `swipeActions` (leading = Select, trailing = Delete).
+  `registry/actions.json` `swipeActions` (leading = Select, trailing = Delete;
+  the watch's own quick verbs in `swipeActions.watch`).
   Never build a swipe from a pan or drag gesture: the hand-built swipes of
   2026-11 (`f3861931`) fought scroll, drag-reorder and back-swipe because the
   container had no system swipe. The row context menu stays the full action

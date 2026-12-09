@@ -53,12 +53,27 @@ final class WatchBridge: NSObject {
     let session = WCSession.default
     session.delegate = self
     session.activate()
-    let names: [Notification.Name] = [.septenaTasksChanged, .septenaStructureChanged, .septenaAppearanceChanged, .septenaTaskViewOptionsChanged, .NSCalendarDayChanged]
+    let names: [Notification.Name] = [.septenaTasksChanged, .septenaStructureChanged, .septenaAppearanceChanged, .NSCalendarDayChanged]
     for name in names {
       observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
         MainActor.assumeIsolated { WatchBridge.shared.schedulePublish() }
       })
     }
+    // Any setting the registry marks `watchos`: publish when its value
+    // changes, whichever screen wrote it. No per-setting wiring.
+    lastSettingsPayload = WatchLink.settingsPayload()
+    observers.append(NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in
+      MainActor.assumeIsolated { WatchBridge.shared.settingsMayHaveChanged() }
+    })
+  }
+
+  @ObservationIgnored private var lastSettingsPayload: Data?
+
+  private func settingsMayHaveChanged() {
+    let payload = WatchLink.settingsPayload()
+    guard !WatchLink.sameSettings(payload, lastSettingsPayload) else { return }
+    lastSettingsPayload = payload
+    schedulePublish()
   }
 
   /// App came to the foreground: refresh the watch's context, and hand over
@@ -133,7 +148,7 @@ final class WatchBridge: NSObject {
       WatchLink.contextUserKey: currentUserID ?? "",
       WatchLink.contextAccentHexKey: fruit.darkHex,
       WatchLink.contextAccentInkHexKey: fruit.checkDarkHex,
-      WatchLink.contextGroupByListKey: Self.todayGroupByList,
+      WatchLink.contextSettingsKey: WatchLink.settingsPayload() ?? Data(),
     ]
     guard currentUserID != nil else {
       do { try s.updateApplicationContext(context) } catch {
@@ -154,7 +169,7 @@ final class WatchBridge: NSObject {
     let accentHex = fruit.darkHex
     let accentInkHex = fruit.checkDarkHex
     let uid = currentUserID ?? ""
-    let groupByList = Self.todayGroupByList
+    let settings = WatchLink.settingsPayload() ?? Data()
 
     Task.detached(priority: .utility) {
       let data = Self.buildTodayContextData(
@@ -174,7 +189,7 @@ final class WatchBridge: NSObject {
           WatchLink.contextUserKey: uid,
           WatchLink.contextAccentHexKey: accentHex,
           WatchLink.contextAccentInkHexKey: accentInkHex,
-          WatchLink.contextGroupByListKey: groupByList,
+          WatchLink.contextSettingsKey: settings,
         ]
         if let data {
           ctx[WatchLink.contextTodayKey] = data
@@ -185,12 +200,6 @@ final class WatchBridge: NSObject {
         }
       }
     }
-  }
-
-  /// Group Today by List as this phone has it. Absent → the registry default (on).
-  private static var todayGroupByList: Bool {
-    UserDefaults.standard.object(forKey: SettingsKey.todayGroupByList) as? Bool
-      ?? RegistrySettings.Defaults.todayGroupByList
   }
 
   /// Build & encode `WatchTaskList` on a detached background `ModelContext`

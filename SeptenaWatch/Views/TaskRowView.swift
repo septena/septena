@@ -69,7 +69,7 @@ struct TaskRowView: View {
         VStack(alignment: .leading, spacing: 2) {
           Text(task.title)
             .font(.body)
-            .lineLimit(3)
+            .lineLimit(WatchStore.shared.taskTitleLines)
             .strikethrough(checked)
             .foregroundStyle(checked ? .secondary : .primary)
           TaskMetaLine(task: task, today: today, inTodayList: inTodayList)

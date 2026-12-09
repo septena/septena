@@ -850,6 +850,9 @@ enum RegistrySettings {
   /// The public version history (changelog/updates/, rendered by septena.app).
   static let changelogURL = URL(string: "https://septena.app/changelog")!
   static let syncedKeys: [String] = ["welcomeName", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "agentCommentNotifications", "agentCommentNotificationsByAgent", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "companionShowInbox", "companionDayRing", "showReflectionStats", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
+  /// Storage keys the phone hands to its watch (keys whose `platforms` list
+  /// `watchos`). The watch draws with the phone's value, or the default.
+  static let watchStorageKeys: [String] = ["septena.today.groupByList", "septena.tasks.titleLines"]
 
   enum StorageKey {
     static let welcomeName = "septena.homepage.welcomeName"
@@ -1555,6 +1558,7 @@ enum RegistryActionID: String, CaseIterable, Hashable, Sendable {
   case doAddAndDo = "do.addAndDo"
   case taskToggleComplete = "task.toggleComplete"
   case taskCancel = "task.cancel"
+  case taskTomorrow = "task.tomorrow"
   case taskToggleToday = "task.toggleToday"
   case taskToggleStar = "task.toggleStar"
   case taskTags = "task.tags"
@@ -1740,6 +1744,7 @@ enum RegistryActions {
     .doAddAndDo: RegistryL10n.t("Add and Do"),
     .taskToggleComplete: RegistryL10n.t("Mark as Complete"),
     .taskCancel: RegistryL10n.t("Cancel Task"),
+    .taskTomorrow: RegistryL10n.t("Tomorrow"),
     .taskToggleToday: RegistryL10n.t("Toggle Today"),
     .taskToggleStar: RegistryL10n.t("Toggle Star"),
     .taskTags: RegistryL10n.t("Tags…"),
@@ -1847,6 +1852,7 @@ enum RegistryActions {
     .doAddAndDo: "play.circle",
     .taskToggleComplete: "checkmark.circle",
     .taskCancel: "xmark.circle",
+    .taskTomorrow: "sunrise",
     .taskToggleToday: "sun.max.fill",
     .taskToggleStar: "star",
     .taskTags: "tag",
@@ -2051,6 +2057,7 @@ enum RegistryActions {
     .doAddAndDo: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "task.do"),
     .taskToggleComplete: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "lists.today"),
     .taskCancel: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "lists.today"),
+    .taskTomorrow: RegistryActionAvailability(selection: "single", platforms: ["watchos"], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "task.when-deadline"),
     .taskToggleToday: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "lists.today"),
     .taskToggleStar: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "lists.starred"),
     .taskTags: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "task.tags"),
@@ -2140,6 +2147,12 @@ enum RegistryActions {
   /// each edge is the full swipe from that edge.
   static let swipeLeading: [RegistryActionID] = [.taskSelect]
   static let swipeTrailing: [RegistryActionID] = [.taskDelete]
+  /// The watch's swipe slots (`swipeActions.watch`): rows on Today, and rows
+  /// on every other list.
+  static let watchSwipeTodayLeading: [RegistryActionID] = [.taskToggleComplete]
+  static let watchSwipeTodayTrailing: [RegistryActionID] = [.taskTomorrow, .taskToggleToday]
+  static let watchSwipeListLeading: [RegistryActionID] = [.taskToggleComplete]
+  static let watchSwipeListTrailing: [RegistryActionID] = [.taskToggleToday]
 
   static let contextMenus: [RegistryContextMenuID: [RegistryMenuItem]] = [
     .taskRow: [

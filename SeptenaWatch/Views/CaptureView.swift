@@ -34,16 +34,18 @@ struct WhenPicker: View {
           .font(.headline)
           .lineLimit(4)
           .padding(.bottom, 2)
-        choice(.inbox, "Inbox", "tray")
+        let inbox = WatchRegistry.destination(.inbox)
+        let today = WatchRegistry.destination(.today)
+        choice(.inbox, inbox.title, inbox.sfSymbol)
           .handGestureShortcut(.primaryAction)
-        choice(.today, "Today", "sun.max.fill")
-        choice(.tomorrow, "Tomorrow", "sunrise")
+        choice(.today, today.title, today.sfSymbol)
+        choice(.tomorrow, RegistrySurfaces.tomorrowLabel, WatchRegistry.symbol(.taskTomorrow))
       }
     }
     .navigationTitle("Add to")
   }
 
-  private func choice(_ when: WatchOp.When, _ label: LocalizedStringKey, _ symbol: String) -> some View {
+  private func choice(_ when: WatchOp.When, _ label: String, _ symbol: String) -> some View {
     let store = WatchStore.shared
     let isDefault = when == .inbox
     return Button { onPick(when) } label: {
