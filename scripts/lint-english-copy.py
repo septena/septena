@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""english-copy-literal: a web or Windows component spells out English copy.
+"""english-copy-literal: a web, Windows or Apple component spells out English copy.
 
 ADR 0020 and ADR 0028 (#947, #1225): text people read comes from
 `registry/*.json`. `scripts/lint-registry-literals.py` only catches a literal
 that already equals a registry string. This check catches new English copy in
-`web/src/components` (TSX) and `desktop/src` (Kotlin) that does not go through
-`registryText(...)`, `localized(...)` or the `t(...)` wrapper over them.
+`web/src/components` (TSX), `desktop/src` (Kotlin) and the Apple targets
+(Swift: the app, the watch, widgets, the share extension, App Intents and
+notifications in `SeptenaCore`) that does not go through `registryText(...)`,
+`localized(...)`, the `t(...)` wrapper, or a generated `Registry*` constant.
 
 A literal counts when it starts with a capital letter, has a letter, and sits
 in a place people read:
@@ -16,6 +18,12 @@ in a place people read:
   - Web calls: `toast(...)`, `toast.<kind>(...)`, `confirm(...)`, `alert(...)`.
   - Kotlin: `Text("...")`, `text =`, `label =`, `placeholder =`, `title =`,
     `contentDescription =`, `tooltip =` with a string literal.
+  - Swift: `Text("...")`, `Label("...",`, `Button("...",`, `Toggle("...",`,
+    `Picker("...",`, `Section("...")`, `Menu("...",`, `navigationTitle("...")`,
+    `String(localized: "...")`, `.help("...")`, `accessibilityLabel("...")`,
+    `confirmationDialog("...",`, `alert("...",`, and `title:`, `message:`,
+    `subtitle:`, `prompt:`, `placeholder:`, `body:` arguments with a string
+    literal.
 A single Capitalized word counts only in those positions; a phrase counts when
 it has a space. Literals inside `registryText(...)`, `localized(...)` or
 `t(...)` are skipped, as are comments, import paths, URLs, identifiers, class
@@ -51,6 +59,11 @@ from collections import Counter
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 WEB_DIRS = ["web/src/components"]
 KOTLIN_DIRS = ["desktop/src/main"]
+# SeptenaCore holds models and sync too; only its user-facing files are scanned.
+SWIFT_DIRS = ["Septena", "SeptenaWatch", "SeptenaWatchComplication", "SeptenaWidgets", "ShareExtension"]
+SWIFT_FILES = ["SeptenaCore/SeptenaAppIntents.swift", "SeptenaCore/SeptenaItemIntents.swift",
+               "SeptenaCore/TasksWidgetIntents.swift", "SeptenaCore/TaskReminderScheduler.swift",
+               "SeptenaCore/DoEndAlert.swift"]
 RULE = "septena-lint:allow english-copy"
 ALLOWLIST = "scripts/english-copy-allowlist.json"
 BASELINE = "scripts/english-copy-baseline.json"
@@ -65,6 +78,9 @@ JSX_INLINE = re.compile(r'(?<![=\-])>([^<>{}\n]*[A-Za-z][^<>{}\n]*)<')
 JSX_LINE = re.compile(r"^[A-Z][A-Za-z0-9,.'’!?:&…\- ]*$")
 KT_CALL = re.compile(r'\bText\(\s*(?:text\s*=\s*)?' + STR)
 KT_NAMED = re.compile(r'\b(?:text|label|placeholder|title|contentDescription|tooltip)\s*=\s*' + STR)
+SWIFT_CALL = re.compile(r'\b(?:Text|Label|Button|Toggle|Picker|Section|Menu|navigationTitle|help|accessibilityLabel|confirmationDialog|alert)\(\s*' + STR)
+SWIFT_LOCALIZED = re.compile(r'\bString\(localized:\s*' + STR)
+SWIFT_NAMED = re.compile(r'(?<![\w.])(?:title|message|subtitle|prompt|placeholder|body):\s*' + STR)
 
 
 def blank_safe_calls(line):
@@ -114,6 +130,7 @@ def counts(s):
 
 def scan_file(rel, text):
     kotlin = rel.endswith(".kt")
+    swift = rel.endswith(".swift")
     hits = []
     clean = strip_comments(text, kotlin)
     raw_lines = text.split("\n")
@@ -125,7 +142,10 @@ def scan_file(rel, text):
             continue
         line = blank_safe_calls(line)
         found = []
-        if kotlin:
+        if swift:
+            for rx in (SWIFT_CALL, SWIFT_LOCALIZED, SWIFT_NAMED):
+                found += [m.group(1) for m in rx.finditer(line)]
+        elif kotlin:
             for rx in (KT_CALL, KT_NAMED):
                 found += [m.group(1) for m in rx.finditer(line)]
         else:
@@ -152,12 +172,15 @@ def scan_file(rel, text):
 
 def source_files():
     out = []
-    for base, ext in [(d, (".tsx",)) for d in WEB_DIRS] + [(d, (".kt",)) for d in KOTLIN_DIRS]:
+    for rel in SWIFT_FILES:
+        if os.path.exists(os.path.join(ROOT, rel)):
+            out.append(rel)
+    for base, ext in [(d, (".tsx",)) for d in WEB_DIRS] + [(d, (".kt",)) for d in KOTLIN_DIRS] + [(d, (".swift",)) for d in SWIFT_DIRS]:
         top = os.path.join(ROOT, base)
         if not os.path.isdir(top):
             continue
         for dirpath, dirs, files in os.walk(top):
-            dirs[:] = [d for d in dirs if d not in ("node_modules", "__tests__", "generated")]
+            dirs[:] = [d for d in dirs if d not in ("node_modules", "__tests__", "generated", "Generated", "Preview Content")]
             for f in sorted(files):
                 if f.endswith(ext) and not re.search(r"\.(test|spec|stories)\.", f):
                     out.append(os.path.relpath(os.path.join(dirpath, f), ROOT))
