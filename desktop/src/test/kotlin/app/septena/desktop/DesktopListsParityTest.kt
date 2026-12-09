@@ -173,6 +173,41 @@ class DesktopListsParityTest {
     }
 
     @Test
+    fun doLaterOffersNoDateAndOnlyADateEndsTheDo() = runBlocking {
+        newHarness().use { h ->
+            val controller = DesktopDoController(h.store, h.doSessions, h.tasks, h.clock)
+            val task = h.tasks.create("Plan the offsite")
+            val active = checkNotNull(controller.begin(task.id))
+
+            // Clear (Anytime): When empties and the Do stays open, as web onClear.
+            assertTrue(controller.later(active, null))
+            assertEquals(active.sessionId, controller.resolveCurrent()?.sessionId)
+
+            // A saved date moves the task and ends the Do as `later`.
+            val day = h.clock.today().plusDays(3)
+            assertTrue(controller.later(active, day))
+            assertNull(controller.resolveCurrent())
+            assertEquals(RegistryEntityEnums.DoExit.LATER, checkNotNull(h.doSessions.session(active.sessionId)).exit)
+        }
+    }
+
+    @Test
+    fun doLaterQuickDaysAndFullSessionRestore() {
+        val today = LocalDate.parse("2026-12-09")
+        assertEquals(listOf(today, today.plusDays(1)), DesktopDoScreenRules.laterQuickDays(today, taskOnToday = false))
+        assertEquals(listOf(today.plusDays(1)), DesktopDoScreenRules.laterQuickDays(today, taskOnToday = true))
+        assertTrue(DesktopDoScreenRules.laterEndsDo(today))
+        assertFalse(DesktopDoScreenRules.laterEndsDo(null))
+
+        // Before the first read the stored id waits; after it, it stays only while that Do is open.
+        assertEquals("s1", DesktopDoScreenRules.keptFullSession("s1", loaded = false, currentSessionId = null))
+        assertEquals("s1", DesktopDoScreenRules.keptFullSession("s1", loaded = true, currentSessionId = "s1"))
+        assertNull(DesktopDoScreenRules.keptFullSession("s1", loaded = true, currentSessionId = null))
+        assertNull(DesktopDoScreenRules.keptFullSession("s1", loaded = true, currentSessionId = "s2"))
+        assertNull(DesktopDoScreenRules.keptFullSession(null, loaded = true, currentSessionId = "s2"))
+    }
+
+    @Test
     fun doScreenLengthChoicesRingAndNextTodayTask() {
         assertEquals(listOf(10, 25, 45, 50), DesktopDoScreenRules.lengthChoices(listOf(10, 25, 50), 45))
         assertEquals(listOf(10, 25, 50), DesktopDoScreenRules.lengthChoices(listOf(10, 25, 50), 25))
