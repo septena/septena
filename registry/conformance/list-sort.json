@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Golden conformance vectors for sortTasks (docs/LIST_SORT_SPEC.md). Input tasks arrive in manual order; the sort is stable, so manual order breaks every tie. A task without the sorted field sinks to the bottom. when and deadline: earliest day first. title: A to Z, ignoring case and accents, then accented after plain. created: newest first (createdAt, else the created day). An invalid day reads as no date. bands (bandTasks, ADR 0069): the group arrives in its shown order; tasks on Today first, then the rest, then faded tasks, each band keeping the input order. A faded task is in the Faded band even when it is on Today.",
+  "description": "Golden conformance vectors for sortTasks (docs/LIST_SORT_SPEC.md). Input tasks arrive in manual order; the sort is stable, so manual order breaks every tie. A task without the sorted field sinks to the bottom. when and deadline: earliest day first. title: A to Z, ignoring case and accents, then accented after plain. created: newest first (createdAt, else the created day). An invalid day reads as no date. touched (Last touched, #908; its own section so a pinned core older than the sort skips it): newest touchedAt first, so the task untouched longest is at the bottom; a task without touchedAt (or with an invalid one) reads as touched at its creation (createdAt, else the created day). bands (bandTasks, ADR 0069): the group arrives in its shown order; tasks on Today first, then the rest, then faded tasks, each band keeping the input order. A faded task is in the Faded band even when it is on Today.",
   "cases": [
     {
       "name": "manual keeps the input order",
@@ -396,6 +396,133 @@
       "expected": {
         "error": "`sort` is not a list sort: priority"
       }
+    }
+  ],
+  "touched": [
+    {
+      "name": "touched: newest touch first, the oldest touch at the bottom",
+      "sort": "touched",
+      "tasks": [
+        {
+          "id": "old",
+          "title": "old",
+          "status": "open",
+          "today": false,
+          "createdAt": "2026-10-01T08:00:00Z",
+          "touchedAt": "2026-11-01T08:00:00Z"
+        },
+        {
+          "id": "new",
+          "title": "new",
+          "status": "open",
+          "today": false,
+          "createdAt": "2026-10-01T08:00:00Z",
+          "touchedAt": "2026-12-07T17:45:00Z"
+        },
+        {
+          "id": "mid",
+          "title": "mid",
+          "status": "open",
+          "today": false,
+          "createdAt": "2026-10-01T08:00:00Z",
+          "touchedAt": "2026-11-20T08:00:00Z"
+        }
+      ],
+      "expected": [
+        "new",
+        "mid",
+        "old"
+      ]
+    },
+    {
+      "name": "touched: no touchedAt reads as touched at creation",
+      "sort": "touched",
+      "tasks": [
+        {
+          "id": "touchedEarly",
+          "title": "touchedEarly",
+          "status": "open",
+          "today": false,
+          "createdAt": "2026-11-01T08:00:00Z",
+          "touchedAt": "2026-11-10T08:00:00Z"
+        },
+        {
+          "id": "neverTouched",
+          "title": "neverTouched",
+          "status": "open",
+          "today": false,
+          "createdAt": "2026-11-25T08:00:00Z"
+        },
+        {
+          "id": "dayOnly",
+          "title": "dayOnly",
+          "status": "open",
+          "today": false,
+          "created": "2026-11-15"
+        },
+        {
+          "id": "noDates",
+          "title": "noDates",
+          "status": "open",
+          "today": false
+        }
+      ],
+      "expected": [
+        "neverTouched",
+        "dayOnly",
+        "touchedEarly",
+        "noDates"
+      ]
+    },
+    {
+      "name": "touched: the same touch keeps manual order",
+      "sort": "touched",
+      "tasks": [
+        {
+          "id": "second",
+          "title": "second",
+          "status": "open",
+          "today": false,
+          "touchedAt": "2026-11-30T12:00:00Z"
+        },
+        {
+          "id": "first",
+          "title": "first",
+          "status": "open",
+          "today": false,
+          "touchedAt": "2026-11-30T12:00:00Z"
+        }
+      ],
+      "expected": [
+        "second",
+        "first"
+      ]
+    },
+    {
+      "name": "touched: an invalid touchedAt falls back to creation",
+      "sort": "touched",
+      "tasks": [
+        {
+          "id": "bad",
+          "title": "bad",
+          "status": "open",
+          "today": false,
+          "createdAt": "2026-11-05T08:00:00Z",
+          "touchedAt": "yesterday"
+        },
+        {
+          "id": "good",
+          "title": "good",
+          "status": "open",
+          "today": false,
+          "createdAt": "2026-11-01T08:00:00Z",
+          "touchedAt": "2026-11-12T08:00:00Z"
+        }
+      ],
+      "expected": [
+        "good",
+        "bad"
+      ]
     }
   ],
   "bands": [

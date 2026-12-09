@@ -30,6 +30,9 @@ export function validateSettings(settings, entities, icons, caps) {
       for (const opt of def.options) {
         assert(typeof opt.value === "string" && opt.value.length > 0, `settings.json: ${key} option missing value`);
         assert(typeof opt.title === "string" && opt.title.length > 0, `settings.json: ${key} option missing title`);
+        if (opt.featureId !== undefined) {
+          assert(opt.featureId in caps.capabilities, `settings.json: ${key} option ${opt.value} unknown featureId "${opt.featureId}"`);
+        }
       }
     }
   }
@@ -244,7 +247,10 @@ export function swiftSettings(lines, bundle, ctx) {
   lines.push("struct RegistrySettingsOption: Sendable, Hashable, Identifiable {");
   lines.push("  let value: String");
   lines.push("  let title: String");
+  lines.push("  /// A capability (`capabilities.json`) the option needs; nil when every platform has it.");
+  lines.push("  var featureId: String? = nil");
   lines.push("  var id: String { value }");
+  lines.push("  func applies(to platform: String) -> Bool { featureId.map { RegistryCapabilities.isAvailable($0, on: platform) } ?? true }");
   lines.push("}");
   lines.push("");
   lines.push("/// One item in a Settings root group or page section (`registry/settings.json`).");
@@ -352,7 +358,9 @@ export function swiftSettings(lines, bundle, ctx) {
   lines.push("  static let optionsByKey: [String: [RegistrySettingsOption]] = [");
   for (const [k, def] of Object.entries(settings.keys)) {
     if (!def.options) continue;
-    const opts = def.options.map((o) => `RegistrySettingsOption(value: ${swiftStr(o.value)}, title: ${L(o.title, o, "title")})`).join(", ");
+    const opts = def.options
+      .map((o) => `RegistrySettingsOption(value: ${swiftStr(o.value)}, title: ${L(o.title, o, "title")}${o.featureId ? `, featureId: ${swiftStr(o.featureId)}` : ""})`)
+      .join(", ");
     lines.push(`    ${swiftStr(k)}: [${opts}],`);
   }
   lines.push("  ]");

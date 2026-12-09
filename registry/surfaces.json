@@ -593,7 +593,7 @@
     "getUrl": "https://septena.app/get",
     "lettersUrl": "https://septena.app/api/letters/subscribe",
     "connectAgent": {
-      "description": "claudeListed: whether Septena is live in the Claude connector directory (ADR 0076). While false, the claude choice copies connectorUrl and its detail gives the custom connector steps; when true, it uses the openClaudeDirectory action. gen-registries checks that the choice matches the flag. directories: the agents whose own connector directory lists Septena, in the order Settings, Agents shows them (#1259). An entry with listed false has no url and shows nowhere. The claude entry must match claudeListed and claudeDirectoryUrl.",
+      "description": "claudeListed: whether Septena is live in the Claude connector directory (ADR 0076). While false, the claude choice copies connectorUrl and its detail gives the custom connector steps; when true, it uses the openClaudeDirectory action. gen-registries checks that the choice matches the flag. directories: the agents whose own connector directory lists Septena, in the order Settings, Agents shows them (#1259). An entry with listed false has no url and shows nowhere. catalogs: every other place that lists the Septena connector (MCP registries, catalogs and lists, #1483). The apps do not show them; septena.app/agents draws its gallery of listed directories and catalogs from both lists. When a listing goes live, set listed true and copy the url from the live page. The claude entry must match claudeListed and claudeDirectoryUrl.",
       "claudeListed": true,
       "directories": [
         {
@@ -607,6 +607,78 @@
           "id": "chatgpt",
           "name": "ChatGPT",
           "logo": "openai",
+          "url": null,
+          "listed": false
+        },
+        {
+          "id": "perplexity",
+          "name": "Perplexity",
+          "logo": "perplexity",
+          "url": null,
+          "listed": false
+        },
+        {
+          "id": "grok",
+          "name": "Grok",
+          "logo": "grok",
+          "url": null,
+          "listed": false
+        }
+      ],
+      "catalogs": [
+        {
+          "id": "mcp-registry",
+          "name": "MCP Registry",
+          "kind": "registry",
+          "url": "https://registry.modelcontextprotocol.io/v0/servers?search=app.septena",
+          "listed": true
+        },
+        {
+          "id": "glama",
+          "name": "Glama",
+          "kind": "catalog",
+          "url": "https://glama.ai/mcp/connectors/app.septena.api/septena",
+          "listed": true
+        },
+        {
+          "id": "lobehub",
+          "name": "LobeHub",
+          "kind": "catalog",
+          "url": "https://lobehub.com/mcp/septena-mcp",
+          "listed": true
+        },
+        {
+          "id": "grok-build",
+          "name": "Grok Build Directory",
+          "kind": "catalog",
+          "url": "https://grok-build.directory/plugins/septena",
+          "listed": true
+        },
+        {
+          "id": "docker",
+          "name": "Docker MCP Catalog",
+          "kind": "catalog",
+          "url": null,
+          "listed": false
+        },
+        {
+          "id": "mcp-so",
+          "name": "mcp.so",
+          "kind": "catalog",
+          "url": null,
+          "listed": false
+        },
+        {
+          "id": "mcpservers",
+          "name": "mcpservers.org",
+          "kind": "catalog",
+          "url": null,
+          "listed": false
+        },
+        {
+          "id": "awesome-remote",
+          "name": "Awesome Remote MCP Servers",
+          "kind": "list",
           "url": null,
           "listed": false
         }

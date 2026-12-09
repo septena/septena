@@ -24,6 +24,9 @@ pub fn sort_tasks(tasks: Vec<TaskSnapshot>, sort: String) -> Result<Vec<String>,
         list_sort::TITLE => |t| Key::title(&t.title),
         // Newest first: a later instant has a smaller key.
         list_sort::CREATED => |t| Key::number(created_ms(t).map(|ms| -ms)),
+        // Newest touch first, so the task nobody touched for longest is at
+        // the bottom. A task never touched reads as touched when it was made.
+        list_sort::TOUCHED => |t| Key::number(touched_ms(t).map(|ms| -ms)),
         other => return Err(CoreError::invalid(format!("`sort` is not a list sort: {other}"))),
     };
     let keys: Vec<Key> = tasks.iter().map(key).collect();
@@ -124,6 +127,15 @@ fn created_ms(task: &TaskSnapshot) -> Option<i64> {
         .or_else(|| parse_day(&task.created).map(|d| d.start_ms(0)))
 }
 
+/// `touchedAt`, else the creation instant (`created_ms`): a task with no
+/// touch was never touched after creation (`docs/TASK_FADE_SPEC.md`).
+fn touched_ms(task: &TaskSnapshot) -> Option<i64> {
+    task.touched_at
+        .as_deref()
+        .and_then(parse_instant_ms)
+        .or_else(|| created_ms(task))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -157,6 +169,44 @@ mod tests {
             t("ft", true, true),
         ]);
         assert_eq!(out, vec!["t", "a", "f", "ft"]);
+    }
+
+    fn touched(id: &str, touched_at: Option<&str>, created_at: Option<&str>) -> TaskSnapshot {
+        TaskSnapshot {
+            touched_at: touched_at.map(Into::into),
+            created_at: created_at.map(Into::into),
+            ..task(id, id)
+        }
+    }
+
+    #[test]
+    fn touched_puts_the_oldest_touch_last() {
+        let out = sort_tasks(
+            vec![
+                touched("old", Some("2026-11-01T08:00:00Z"), Some("2026-10-01T08:00:00Z")),
+                touched("new", Some("2026-12-07T08:00:00Z"), Some("2026-10-01T08:00:00Z")),
+                touched("mid", Some("2026-11-20T08:00:00Z"), Some("2026-10-01T08:00:00Z")),
+            ],
+            "touched".into(),
+        )
+        .unwrap();
+        assert_eq!(out, vec!["new", "mid", "old"]);
+    }
+
+    #[test]
+    fn touched_falls_back_to_created_and_keeps_manual_order_on_ties() {
+        let out = sort_tasks(
+            vec![
+                touched("none", None, None),
+                touched("never", None, Some("2026-11-25T08:00:00Z")),
+                touched("tieB", Some("2026-11-10T08:00:00Z"), None),
+                touched("tieA", Some("2026-11-10T08:00:00Z"), None),
+                touched("bad", Some("not a date"), Some("2026-11-05T08:00:00Z")),
+            ],
+            "touched".into(),
+        )
+        .unwrap();
+        assert_eq!(out, vec!["never", "tieB", "tieA", "bad", "none"]);
     }
 
     #[test]
