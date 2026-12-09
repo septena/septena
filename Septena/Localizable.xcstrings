@@ -241,10 +241,6 @@
         }
       }
     },
-    "€15 a year for 7 years. Pay for 3 years, get 7." : {
-      "comment" : "Generated from registry plans.pass.rateDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "€35 a year" : {
       "comment" : "Generated from registry plans.prices.annual.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -787,10 +783,6 @@
         }
       }
     },
-    "€30 a year for 7 years. Pay for 3 years, get 7." : {
-      "comment" : "Generated from registry plans.pass.rateDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "€70 a year" : {
       "comment" : "Generated from registry plans.prices.annual.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -865,24 +857,12 @@
         }
       }
     },
-    "$30 a year for 7 years. Half the annual rate." : {
-      "comment" : "Generated from registry plans.currencies.1.plus.pass.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "$210 once" : {
       "comment" : "Generated from registry plans.currencies.1.plus.pass.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
-    "£25 a year for 7 years. Half the annual rate." : {
-      "comment" : "Generated from registry plans.currencies.2.plus.pass.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "£175 once" : {
       "comment" : "Generated from registry plans.currencies.2.plus.pass.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
-    "€30 a year for 7 years. Half the annual rate." : {
-      "comment" : "Generated from registry plans.pass.rateDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "€210 once" : {
@@ -22851,10 +22831,6 @@
         }
       }
     },
-    "Get 7-Year Pass" : {
-      "comment" : "Generated from registry plans.pass.action. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "Get a new code" : {
       "comment" : "Generated from registry surfaces.deviceSignIn.copy.retry.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -24970,14 +24946,6 @@
           }
         }
       }
-    },
-    "If you prefer not to keep a subscription, one payment covers seven years of Septena Plus across your devices, for the price of three annual years. When the seven years end, your tasks stay on your devices, and you can extend, move to a free account, or export everything. Support for running the open-source sync server on your own Cloudflare account is on the roadmap." : {
-      "comment" : "Generated from registry plans.pass.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
-    "If you prefer not to keep a subscription, one payment covers seven years of Septena Plus across your devices. That works out to half the annual rate. When the seven years end, your tasks stay on your devices, and you can extend, move to a free account, or export everything. Support for running the open-source sync server on your own Cloudflare account is on the roadmap." : {
-      "comment" : "Generated from registry plans.pass.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
     },
     "If you skip this, your tasks stay on this device until you sign in." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.account.footnote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -36867,10 +36835,6 @@
         }
       }
     },
-    "Pay once for seven years of Plus" : {
-      "comment" : "Generated from registry plans.pass.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "Pay once, no subscription." : {
       "comment" : "Generated from registry plans.pass.rateDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -38221,10 +38185,6 @@
         }
       }
     },
-    "Pro starts right away. Upgrading to Pro does not refund a 7-Year Pass. If you cancel Pro later, you return to the time remaining on your pass." : {
-      "comment" : "Generated from registry plans.paywall.upgradeFromPassNote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "Pro starts right away. Upgrading to Pro does not refund a one-time Plus purchase. If you cancel Pro later, you return to Plus." : {
       "comment" : "Generated from registry plans.paywall.upgradeFromPassNote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -39054,10 +39014,6 @@
     },
     "R$ 58 a month" : {
       "comment" : "Generated from registry plans.currencies.3.pro.month.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
-    "R$ 120 a year for 7 years. Half the annual rate." : {
-      "comment" : "Generated from registry plans.currencies.3.plus.pass.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "R$ 240 a year" : {
