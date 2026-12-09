@@ -127,7 +127,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1512"
+        "septena#1519"
       ]
     },
     {
@@ -162,7 +162,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1512"
+        "septena#1519"
       ]
     },
     {
@@ -456,8 +456,7 @@
         "watch": "planned"
       },
       "refs": [
-        "septena#518",
-        "septena#1385"
+        "septena#518"
       ]
     },
     {
@@ -572,7 +571,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1513"
+        "septena#1528"
       ]
     },
     {
@@ -591,7 +590,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1512"
+        "septena#1520"
       ]
     },
     {
@@ -658,7 +657,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1513"
+        "septena#1526"
       ]
     },
     {
@@ -677,7 +676,8 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1215"
+        "septena#1546",
+        "septena#1547"
       ]
     },
     {
@@ -696,7 +696,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1513"
+        "septena#1525"
       ]
     },
     {
@@ -715,7 +715,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1512"
+        "septena#1521"
       ]
     },
     {
@@ -759,15 +759,14 @@
         "ios": "ships",
         "ipad": "ships",
         "mac": "ships",
-        "web": "planned",
+        "web": "no",
         "android": "ships",
         "windows": "planned",
         "linux": "planned",
         "watch": "ships"
       },
       "refs": [
-        "septena#1382",
-        "septena#1512"
+        "septena#1522"
       ]
     },
     {
@@ -802,8 +801,12 @@
         "watch": "partial"
       },
       "refs": [
-        "septena#1381",
-        "septena#1512"
+        "septena#1523",
+        "septena#1524",
+        "septena#1556",
+        "septena#1557",
+        "septena#1558",
+        "septena#1559"
       ]
     },
     {
@@ -838,7 +841,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1513"
+        "septena#1527"
       ]
     },
     {
@@ -858,7 +861,8 @@
       },
       "refs": [
         "septena#253",
-        "septena#1516"
+        "septena#1537",
+        "septena#1538"
       ]
     },
     {
@@ -928,8 +932,9 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1034",
-        "septena#1516"
+        "septena#1536",
+        "septena#1540",
+        "septena#1541"
       ]
     },
     {
@@ -949,7 +954,7 @@
       },
       "refs": [
         "septena#1384",
-        "septena#1514"
+        "septena#1530"
       ]
     },
     {
@@ -968,7 +973,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1514"
+        "septena#1531"
       ]
     },
     {
@@ -987,7 +992,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1514"
+        "septena#1532"
       ]
     },
     {
@@ -1038,7 +1043,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1514"
+        "septena#1533"
       ]
     },
     {
@@ -1115,8 +1120,7 @@
       "refs": [
         "septena#1227",
         "septena#1228",
-        "septena#1229",
-        "septena#1515"
+        "septena#1229"
       ]
     },
     {
@@ -1135,7 +1139,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1515"
+        "septena#1534"
       ]
     },
     {
@@ -1154,7 +1158,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1515"
+        "septena#1535"
       ]
     },
     {
@@ -1269,7 +1273,9 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1183"
+        "septena#1548",
+        "septena#1549",
+        "septena#1550"
       ]
     },
     {
@@ -1320,7 +1326,8 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1117"
+        "septena#1551",
+        "septena#1552"
       ]
     },
     {
@@ -1359,8 +1366,9 @@
         "watch": "planned"
       },
       "refs": [
-        "septena#1117",
-        "septena#1113"
+        "septena#1113",
+        "septena#1551",
+        "septena#1552"
       ]
     },
     {
@@ -1379,7 +1387,8 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1117"
+        "septena#1551",
+        "septena#1552"
       ]
     },
     {
@@ -1414,7 +1423,9 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1014"
+        "septena#1553",
+        "septena#1554",
+        "septena#1555"
       ]
     },
     {
@@ -1458,14 +1469,16 @@
         "ios": "planned",
         "ipad": "planned",
         "mac": "planned",
-        "web": "partial",
+        "web": "ships",
         "android": "planned",
         "windows": "planned",
         "linux": "planned",
         "watch": "no"
       },
       "refs": [
-        "septena#1354"
+        "septena#1560",
+        "septena#1561",
+        "septena#1562"
       ]
     },
     {
@@ -1500,7 +1513,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1513"
+        "septena#1529"
       ]
     },
     {
