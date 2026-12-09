@@ -62,8 +62,8 @@ and that the code only adds a gift.
    "A year of Pro" point: it is not true for every account, and App Review
    3.1.1 keeps the code and the claim on the web. The apps change nothing
    else: they already render what `GET /v1/beta` answers.
-7. **The open beta sends no beta mail.** The backend stores no readable
-   email for most sign-ins (ADR 0043). Open-beta accounts get the lifecycle
+7. **The open beta sends no beta mail.** The backend keeps a sign-in's
+   address only for the lifecycle mails (ADR 0043, amended 2026-12-09). Open-beta accounts get the lifecycle
    mails of ADR 0076 decision 6, as every new account does. Code testers
    still get their own mails and no lifecycle mails.
 
@@ -120,7 +120,9 @@ in the beta".
     date. An account made at or after it is not enrolled. An account
     enrolled before it stays a member. Unset, the open beta has no end. A
     value that does not parse ends enrolment at once (fail closed). mz picks
-    the date; `wrangler.toml` holds no value.
+    the date. **Set 2026-12-09:** mz decided the open beta stops enrolling at
+    the launch on 4 January 2027, `BETA_OPEN_UNTIL = "2027-01-04T00:00:00Z"`
+    in `backend/wrangler.toml`.
 11. **App Review demo accounts are never members.** `GET /v1/beta` answers
     `{ member: false }` for the store reviewer account (ADR 0055) and for
     `REVIEWER_ACCOUNT_ID`, whatever the date.

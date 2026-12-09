@@ -6,7 +6,8 @@ installWorkerTestHooks();
 
 // The lifecycle mails of a new account (ADR 0076 decision 6, #1232).
 
-const { sendWelcomeMail, sweepLifecycleMails, trialMailDue, lifecycleMail, unsubscribeUrl, unsubscribePage, unsubscribeSave } = await import("../src/api/lifecycleMails.ts");
+const { resolveProviderLogin } = await import("../src/api/authLink.ts");
+const { sendWelcomeMail, providerMailAddress, sweepLifecycleMails, trialMailDue, lifecycleMail, unsubscribeUrl, unsubscribePage, unsubscribeSave } = await import("../src/api/lifecycleMails.ts");
 const { trialRow, grantRow } = await import("../src/entitlement/entitlement.ts");
 const { LIFECYCLE_MAILS, PLAN_LIMITS, PLAN_UI } = await import("../src/generated/registries.ts");
 const { lifecycleMailsSection } = await import("../src/admin/page.ts");
@@ -147,6 +148,65 @@ describe("the welcome", () => {
     assert.deepEqual(counts.map((c) => [c.kind, c.n]), [["welcome", 1]]);
     assert.match(lifecycleMailsSection(counts), /<td>1<\/td>/);
     assert.doesNotMatch(lifecycleMailsSection(counts), /@/);
+  });
+});
+
+describe("provider sign-in (ADR 0043 amendment, 2026-12-09)", () => {
+  it("keeps only a verified address; Apple's always counts", () => {
+    assert.equal(providerMailAddress("google", " A@X.io ", true), "a@x.io");
+    assert.equal(providerMailAddress("google", "a@x.io", false), null);
+    assert.equal(providerMailAddress("microsoft", "a@x.io", undefined), null);
+    assert.equal(providerMailAddress("apple", "r1@privaterelay.appleid.com", false), "r1@privaterelay.appleid.com");
+    assert.equal(providerMailAddress("apple", undefined, true), null);
+  });
+
+  it("welcomes a new Google account once and keeps its address", async () => {
+    const h = await harness();
+    const first = await resolveProviderLogin(h.env, { provider: "google", subject: "g-1", email: "G@x.io", emailVerified: true });
+    assert.equal(first.outcome, "signed_in");
+    const userId = (first as { userId: string }).userId;
+    assert.equal(h.mails.length, 1);
+    assert.equal(h.mails[0].to, "g@x.io");
+    assert.equal(h.mails[0].subject, LIFECYCLE_MAILS.mails.welcome.subject);
+    assert.equal((await h.taskStore(userId)).mailAddress(), "g@x.io");
+    await resolveProviderLogin(h.env, { provider: "google", subject: "g-1", email: "g@x.io", emailVerified: true });
+    assert.equal(h.mails.length, 1, "the welcome goes once");
+  });
+
+  it("welcomes a new Apple account at its relay address", async () => {
+    const h = await harness();
+    await resolveProviderLogin(h.env, { provider: "apple", subject: "a-1", email: "r1@privaterelay.appleid.com", emailVerified: false });
+    assert.deepEqual(h.mails.map((m) => m.to), ["r1@privaterelay.appleid.com"]);
+  });
+
+  it("keeps and sends nothing for an unverified address", async () => {
+    const h = await harness();
+    const login = await resolveProviderLogin(h.env, { provider: "microsoft", subject: "m-1", email: "m@x.io", emailVerified: false });
+    assert.equal(h.mails.length, 0);
+    assert.equal((await h.taskStore((login as { userId: string }).userId)).mailAddress(), null);
+  });
+
+  it("an older account keeps its address at the next sign-in and gets the trial mails, no welcome", async () => {
+    const h = await harness();
+    const now = Date.now();
+    const userId = (await h.accounts.resolveOrCreateIdentity("apple", "a-old", "u_" + "b".repeat(43))).userId;
+    (await h.taskStore(userId)).startTrialOnce(trialRow(now - 12 * DAY));
+    h.accounts.scheduleLifecycle(userId, now + 2 * DAY, now);
+
+    await resolveProviderLogin(h.env, { provider: "apple", subject: "a-old", preferredUserId: "u_" + "b".repeat(43), email: "old@x.io", emailVerified: true });
+    assert.equal(h.mails.length, 0, "no welcome for an older account");
+    assert.equal(await sweepLifecycleMails(h.env, now), 1);
+    assert.equal(h.mails[0].to, "old@x.io");
+    assert.equal(h.mails[0].subject, LIFECYCLE_MAILS.mails.trialEnding.subject);
+  });
+
+  it("goes with the account", async () => {
+    const h = await harness();
+    const login = await resolveProviderLogin(h.env, { provider: "google", subject: "g-del", email: "del@x.io", emailVerified: true });
+    const store = await h.taskStore((login as { userId: string }).userId);
+    assert.equal(store.mailAddress(), "del@x.io");
+    await store.deleteAccount();
+    assert.equal(store.mailAddress(), null);
   });
 });
 

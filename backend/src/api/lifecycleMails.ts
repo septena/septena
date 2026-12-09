@@ -14,18 +14,24 @@ import { answerPage } from "./beta.js";
 
 // The lifecycle mails of a new account (ADR 0076 decision 6, #1232).
 //
-// - Day 0, the welcome: sent once when an email-code account is created
-//   (`sendWelcomeMail`, called from emailSignIn.ts).
+// - Day 0, the welcome: sent once when an account is created, through any
+//   sign-in (`sendWelcomeMail`: from emailSignIn.ts for an email code, and
+//   through `noteProviderSignIn`, called from authLink.ts, for Apple, Google
+//   and Microsoft).
 // - Day 11 and day 14: the trial ends in three days, then the account is on
 //   Free. The hourly cron (`sweepLifecycleMails`) opens the accounts that
 //   AccountStore's schedule names, decides from the account's own rows and
 //   stamps the mail in its TaskStore before it sends, so each mail goes at
 //   most once.
 //
-// Only an account with an email-code identity gets mail: that address is
-// verified by its code. Apple, Google and Microsoft sign-in store no readable
-// address (ADR 0043), so those accounts get nothing until they add an email
-// sign-in. Beta-code members get none of these; they have their own mails.
+// Every account with a verified address gets mail (mz decided 2026-12-09,
+// ADR 0043 amendment). An email-code identity is verified by its code. Apple,
+// Google and Microsoft sign-in keep the identity hashed, but the account's
+// TaskStore keeps the email of the provider's ID token when the token marks
+// it verified (Apple's always counts, relay addresses included). It is stored
+// at account creation, or at the next provider sign-in of an older account,
+// is used only for these mails, and goes with the account. Beta-code members
+// get none of these; they have their own mails.
 // `LIFECYCLE_MAILS = "true"` in wrangler.toml turns all of it on.
 
 export type LifecycleKind = "welcome" | "trialEnding" | "trialEnded";
@@ -81,10 +87,38 @@ export function lifecycleMail(kind: LifecycleKind, opts: { trialEndsAt?: number;
 
 // ---- who gets mail ----
 
-/// The account's verified address: its email-code identity, or null.
+/// The account's verified address: its email-code identity first, else the
+/// address its last provider sign-in gave, else null.
 export async function lifecycleAddress(env: Env, userId: string): Promise<string | null> {
   const rows = (await identityDirectoryFor(env)?.listIdentitiesForUser(userId)) ?? [];
-  return rows.find((r) => r.provider === "email")?.subject ?? null;
+  return rows.find((r) => r.provider === "email")?.subject ?? (await storeFor(env, userId).mailAddress());
+}
+
+/// The address a provider sign-in may keep: the token's email when the token
+/// marks it verified. Apple's token always counts as verified: Apple checks
+/// the address, and a relay address forwards to one that Apple checked.
+export function providerMailAddress(provider: string, email: string | undefined, emailVerified: boolean | undefined): string | null {
+  const normalized = email?.trim().toLowerCase();
+  if (!normalized || !normalized.includes("@")) return null;
+  return provider === "apple" || emailVerified === true ? normalized : null;
+}
+
+/// After an Apple, Google or Microsoft sign-in: keep the verified address
+/// for the lifecycle mails, and send the welcome when the sign-in made the
+/// account. Never throws: a sign-in must not fail on this.
+export async function noteProviderSignIn(
+  env: Env,
+  input: { userId: string; provider: string; email?: string; emailVerified?: boolean; created: boolean },
+  now = Date.now(),
+): Promise<void> {
+  try {
+    const address = providerMailAddress(input.provider, input.email, input.emailVerified);
+    if (!address) return;
+    await storeFor(env, input.userId).setMailAddress(address, input.provider, now);
+    if (input.created) await sendWelcomeMail(env, input.userId, address, now);
+  } catch (e) {
+    logEvent("lifecycle_mail_failed", { kind: "address", error: String((e as Error)?.message ?? e).slice(0, 200) });
+  }
 }
 
 async function isBetaMember(env: Env, userId: string): Promise<boolean> {

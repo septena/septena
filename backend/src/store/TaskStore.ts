@@ -987,6 +987,12 @@ export class TaskStore extends DurableObject<Env> {
         key TEXT PRIMARY KEY,
         createdAt INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS mail_address (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        email TEXT NOT NULL,
+        provider TEXT NOT NULL,
+        updatedAt INTEGER NOT NULL
+      );
     `);
     this.sessions.migrate();
     this.shares.migrate();
@@ -4101,6 +4107,21 @@ export class TaskStore extends DurableObject<Env> {
   /// sends only on true, so each mail goes at most once per account.
   takeLifecycleMail(kind: keyof typeof LIFECYCLE_META, now = Date.now()): boolean {
     return this.sql.exec("INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)", LIFECYCLE_META[kind], now).rowsWritten > 0;
+  }
+
+  /// The verified address a provider sign-in (Apple, Google, Microsoft) gave
+  /// (ADR 0043 amendment, 2026-12-09). Used only for the lifecycle mails.
+  /// One row; the newest sign-in wins. Account deletion empties it with the
+  /// rest of the store.
+  setMailAddress(email: string, provider: string, now = Date.now()): void {
+    this.sql.exec(
+      "INSERT INTO mail_address (id, email, provider, updatedAt) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET email = excluded.email, provider = excluded.provider, updatedAt = excluded.updatedAt",
+      email, provider, now,
+    );
+  }
+
+  mailAddress(): string | null {
+    return this.sql.exec<{ email: string }>("SELECT email FROM mail_address WHERE id = 1").toArray()[0]?.email ?? null;
   }
 
   /// The one-line unsubscribe: no more trial mails for this account.

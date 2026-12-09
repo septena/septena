@@ -325,8 +325,9 @@ not tick the checklist's connect-agent and second-device tasks. `POST /v1/beta/p
   enrolment: an account made at or after it is not enrolled. Members
   enrolled before it stay members. Unset, the open beta has no end. A value
   that does not parse ends enrolment at once and logs
-  `beta_open_until_invalid`. mz sets the date for the App Store 1.0 launch;
-  `wrangler.toml` holds no value.
+  `beta_open_until_invalid`. mz set the date for the App Store 1.0 launch
+  on 2026-12-09: `BETA_OPEN_UNTIL = "2027-01-04T00:00:00Z"` in
+  `wrangler.toml`.
 - The App Review demo accounts (the store reviewer account of ADR 0055 and
   `REVIEWER_ACCOUNT_ID`) always get `{ member: false }` and are never
   enrolled.
