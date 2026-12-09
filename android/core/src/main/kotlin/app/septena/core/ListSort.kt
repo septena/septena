@@ -19,9 +19,9 @@ data class ListSortCopy(
     fun title(sort: String): String = options.firstOrNull { it.value == sort }?.title ?: sort
 
     /**
-     * The choices the Sort By menu offers on [platform]: an option whose capability is not
-     * available there stays out (Last touched waits for #908 phase 2, when the platform passes
-     * `touchedAt` to the core). [options] keeps every choice, so a stored one keeps its title.
+     * The choices the Sort By menu offers on [platform]: an option whose capability
+     * (`featureId`) is not available there stays out. [options] keeps every choice, so a
+     * stored one keeps its title.
      */
     fun menuOptions(platform: String): List<ListSortOption> = options.filter { option ->
         option.featureId == null ||
@@ -233,6 +233,8 @@ object ListSortRules {
             "createdAt" to JsonValue.stringOrNull(task.createdAt),
             "scheduled" to JsonValue.stringOrNull(task.scheduled),
             "deadline" to JsonValue.stringOrNull(task.deadline),
+            // Last touched: the core reads a missing or invalid value as the creation time.
+            "touchedAt" to JsonValue.stringOrNull(task.touchedAt),
         ),
     )
 }

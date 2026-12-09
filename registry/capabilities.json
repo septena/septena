@@ -334,40 +334,14 @@
       "docs": [
         "lists"
       ],
-      "ios": "planned",
-      "ipados": "planned",
-      "macos": "planned",
-      "web": "partial",
-      "android": "planned",
-      "windows": "planned",
-      "linux": "planned",
-      "watchos": "not_applicable",
-      "refs": [
-        "septena#908"
-      ],
-      "gaps": {
-        "ios": [
-          "septena#908"
-        ],
-        "ipados": [
-          "septena#908"
-        ],
-        "macos": [
-          "septena#908"
-        ],
-        "web": [
-          "septena#908"
-        ],
-        "android": [
-          "septena#908"
-        ],
-        "windows": [
-          "septena#908"
-        ],
-        "linux": [
-          "septena#908"
-        ]
-      }
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "ships",
+      "android": "ships",
+      "windows": "ships",
+      "linux": "ships",
+      "watchos": "not_applicable"
     },
     "lists.repeating": {
       "title": "Repeating",

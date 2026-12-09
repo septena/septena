@@ -36,6 +36,7 @@ object ConformanceTestRunner {
             bandVectors()
             bandInGroupsKeepsGroupsAndFixedRows()
         }
+        ListSortRulesTest().touchedVectors()
         FixedRepeatRescheduleConformanceTest().runAll()
         RecurringCompletionCommitTest().runAll()
         NavigationHistoryTest().run {

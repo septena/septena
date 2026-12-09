@@ -518,7 +518,7 @@
       "issue": "#1343"
     },
     "RegistryEntityEnums.ListSort.TOUCHED": {
-      "reason": "Sort By Last touched ships on web first (phase 1); Android and Windows read it when they pass touchedAt to the core (phase 2).",
+      "reason": "Android and Windows pass the stored Sort By value to the core as a string and pass touchedAt in each snapshot; no Kotlin code needs to name the Last touched value.",
       "issue": "#908"
     }
   },
