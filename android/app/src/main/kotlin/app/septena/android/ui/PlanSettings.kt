@@ -455,7 +455,8 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
         PlanBuyButtons(plans, document, tier, languageTag)
         PlanPrices(document, if (tier == PlanTier.PRO) "proPrices" else "prices", languageTag, showPass = tier == PlanTier.PLUS, last = tier == above.last())
     }
-    if (above.isNotEmpty() && canBuyHere(plans)) {
+    // Every plan screen links the terms and privacy policy, also while checkout is closed (App Review 3.1.2, #1592).
+    if (above.isNotEmpty()) {
         val legalHandler = LocalUriHandler.current
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -490,7 +491,9 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
         headlineContent = { Text(plansText(languageTag, "paywall", "compareAll"), color = MaterialTheme.colorScheme.primary) },
         modifier = Modifier.fillMaxWidth().clickable(enabled = compareURL != null) { compareURL?.let(uriHandler::openUri) },
     )
-    document.objects("promises").forEach { promise ->
+    // Nothing to cancel while checkout is closed (#1592).
+    val checkoutOpen = (document.fields["checkout"] as? JsonValue.ObjectValue)?.fields?.get("open").booleanValue() == true
+    document.objects("promises").filter { checkoutOpen || it.fields["id"].stringValue() != "cancel" }.forEach { promise ->
         SectionFooter("✓  " + registryText(promise.fields["title"].stringValue(), languageTag))
     }
 }

@@ -1429,8 +1429,8 @@ private struct SeptenaDeleteAccountSheet: View {
       do {
         try await TaskSyncEngine.shared.deleteAccount()
         dismiss()
-        // Back to the first run: Today shows Get started again.
-        TaskNotices.resetGetStarted()
+        // The engine posts `septenaAccountEnded`: the app resets the first
+        // run and shows the welcome (`SeptenaLaunch.observeAccountEnded`).
       } catch {
         let detail = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         self.error = "\(RegistrySettings.copy("delete_account", "failed")) \(detail)"

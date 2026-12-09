@@ -24,6 +24,7 @@ enum SeptenaLaunch {
     let localStore = LocalStore.shared
 
     services.bindWriteBoundary()
+    observeAccountEnded(settings: settings)
     #if os(iOS)
     // The Apple Watch link (docs/WATCH.md), before the first-frame wait: a
     // watch message can launch the app in the background, where no frame is
@@ -67,6 +68,27 @@ enum SeptenaLaunch {
       // CloudKit, and Septena no longer reads CloudKit. `engine` above is
       // only the "push allowed" signal; in Septena the push goes to the task
       // backend (SettingsMirror.upsert), and the engine never starts.
+    }
+  }
+
+  private static var accountEndedObserver: NSObjectProtocol?
+
+  /// The account ended on this device (#1593): deleted here, deleted on
+  /// another device, or its session revoked. The engine has wiped its data;
+  /// this resets the device to a fresh install and shows the welcome.
+  private static func observeAccountEnded(settings: SettingsStore) {
+    guard accountEndedObserver == nil else { return }
+    accountEndedObserver = NotificationCenter.default.addObserver(
+      forName: .septenaAccountEnded, object: nil, queue: .main
+    ) { _ in
+      Task { @MainActor in
+        settings.resetFirstRunForEndedAccount()
+        TaskNotices.resetGetStarted()
+        await BetaCenter.shared.refresh()
+        #if os(macOS)
+        SeptenaKitFirstRunWindow.present()
+        #endif
+      }
     }
   }
 

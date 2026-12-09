@@ -310,6 +310,13 @@ class AndroidAppGraph(application: Application) {
     }
 
     init {
+        // The server ended the session: wipe the account here and show the first run (#1593).
+        appScope.launch {
+            credentials.sessionEnded.collect { runCatching { sessionEndedByServer() } }
+        }
+    }
+
+    init {
         // Another account must not inherit this one's fade pass day or sweep state.
         appScope.launch {
             credentials.signedIn.collect { signedIn ->

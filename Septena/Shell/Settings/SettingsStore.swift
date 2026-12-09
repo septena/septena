@@ -298,6 +298,19 @@ final class SettingsStore {
     UserDefaults.standard.set(true, forKey: SettingsKey.welcomeForce)
   }
 
+  /// The account ended on this device (#1593): forget that the first run
+  /// happened, here and in the account's synced settings, so the device
+  /// behaves as a fresh install. `welcomeForce` opens the welcome now (iOS
+  /// waits for Settings to close); finishing the welcome clears it.
+  func resetFirstRunForEndedAccount() {
+    let defaults = UserDefaults.standard
+    defaults.removeObject(forKey: SettingsKey.welcomeCompleted)
+    defaults.removeObject(forKey: RegistrySettings.StorageKey.welcomeSeenAt)
+    defaults.set(true, forKey: SettingsKey.welcomeForce)
+    serverSettings = nil
+    ResponseCache.clear(forKey: CacheKey.serverSettings)
+  }
+
   /// Reconcile the CloudKit-synced `onboardedAt` with the device-local
   /// `welcomeCompleted` flag the welcome gate reads. Same inbound/outbound
   /// shape as `reconcileWelcomeName`:

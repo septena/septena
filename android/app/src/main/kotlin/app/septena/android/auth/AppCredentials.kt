@@ -3,8 +3,11 @@ package app.septena.android.auth
 import app.septena.transport.SeptenaAuthClient
 import app.septena.transport.SessionTokens
 import app.septena.transport.SyncCredentials
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,6 +37,14 @@ class AppCredentials(
     /** Signed-in backend user id for Settings ▸ Account (#565), or null when signed out. */
     private val _userId = MutableStateFlow(store.load()?.userId)
     val userId: StateFlow<String?> = _userId.asStateFlow()
+
+    private val _sessionEnded = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /**
+     * The server refused the refresh token (`invalid_grant`): the account was deleted on another device, or
+     * this session was revoked. The app graph wipes this device's copy of the account (#1593).
+     */
+    val sessionEnded: SharedFlow<Unit> = _sessionEnded.asSharedFlow()
 
     init {
         // A session stored by a build before the account-switch check: its account is the last one.
@@ -98,6 +109,7 @@ class AppCredentials(
             access = null
             _signedIn.value = false
             _userId.value = null
+            _sessionEnded.tryEmit(Unit)
             return null
         }
         remember(tokens)

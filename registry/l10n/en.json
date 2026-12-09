@@ -507,6 +507,12 @@
       "settings.pages.advanced.title"
     ]
   },
+  "After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.": {
+    "text": "After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.",
+    "paths": [
+      "plans.trial.detail"
+    ]
+  },
   "After completion": {
     "text": "After completion",
     "paths": [
@@ -2699,8 +2705,8 @@
       "plans.status.free"
     ]
   },
-  "Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card.": {
-    "text": "Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card.",
+  "Free on two devices. Every new account starts with 14 days of Pro.": {
+    "text": "Free on two devices. Every new account starts with 14 days of Pro.",
     "paths": [
       "surfaces.firstRun.steps.create.body"
     ]
@@ -7761,12 +7767,6 @@
     "paths": [
       "surfaces.prompts.items.deletePermanently.message",
       "surfaces.prompts.items.emptyTrash.message"
-    ]
-  },
-  "You do not need a card. After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.": {
-    "text": "You do not need a card. After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.",
-    "paths": [
-      "plans.trial.detail"
     ]
   },
   "You finished {done} and let go of {letGo}.": {
