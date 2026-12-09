@@ -190,14 +190,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1512"
+          "septena#1519"
         ],
         "linux": [
-          "septena#1512"
+          "septena#1519"
         ]
       },
       "refs": [
-        "septena#1512"
+        "septena#1519"
       ]
     },
     "review.waiting": {
@@ -240,14 +240,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1512"
+          "septena#1519"
         ],
         "linux": [
-          "septena#1512"
+          "septena#1519"
         ]
       },
       "refs": [
-        "septena#1512"
+        "septena#1519"
       ]
     },
     "lists.agent": {
@@ -650,13 +650,11 @@
       "watchos": "planned",
       "gaps": {
         "watchos": [
-          "septena#518",
-          "septena#1385"
+          "septena#518"
         ]
       },
       "refs": [
-        "septena#518",
-        "septena#1385"
+        "septena#518"
       ]
     },
     "task.references": {
@@ -792,14 +790,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1513"
+          "septena#1528"
         ],
         "linux": [
-          "septena#1513"
+          "septena#1528"
         ]
       },
       "refs": [
-        "septena#1513"
+        "septena#1528"
       ]
     },
     "task.alerts": {
@@ -822,14 +820,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1512"
+          "septena#1520"
         ],
         "linux": [
-          "septena#1512"
+          "septena#1520"
         ]
       },
       "refs": [
-        "septena#1512"
+        "septena#1520"
       ]
     },
     "fade.sweep": {
@@ -898,14 +896,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1513"
+          "septena#1526"
         ],
         "linux": [
-          "septena#1513"
+          "septena#1526"
         ]
       },
       "refs": [
-        "septena#1513"
+        "septena#1526"
       ]
     },
     "capture.share-target": {
@@ -925,14 +923,15 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1215"
+          "septena#1547"
         ],
         "linux": [
-          "septena#1215"
+          "septena#1546"
         ]
       },
       "refs": [
-        "septena#1215"
+        "septena#1546",
+        "septena#1547"
       ]
     },
     "capture.quick-entry": {
@@ -952,14 +951,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1513"
+          "septena#1525"
         ],
         "linux": [
-          "septena#1513"
+          "septena#1525"
         ]
       },
       "refs": [
-        "septena#1513"
+        "septena#1525"
       ]
     },
     "edit.filing-suggestion": {
@@ -979,14 +978,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1512"
+          "septena#1521"
         ],
         "linux": [
-          "septena#1512"
+          "septena#1521"
         ]
       },
       "refs": [
-        "septena#1512"
+        "septena#1521"
       ]
     },
     "edit.undo": {
@@ -1031,25 +1030,21 @@
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
-      "web": "planned",
+      "web": "not_applicable",
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
       "watchos": "ships",
       "gaps": {
-        "web": [
-          "septena#1382"
-        ],
         "windows": [
-          "septena#1512"
+          "septena#1522"
         ],
         "linux": [
-          "septena#1512"
+          "septena#1522"
         ]
       },
       "refs": [
-        "septena#1382",
-        "septena#1512"
+        "septena#1522"
       ]
     },
     "find.quick-find": {
@@ -1090,33 +1085,40 @@
       "watchos": "partial",
       "gaps": {
         "ios": [
-          "septena#1381"
+          "septena#1558"
         ],
         "ipados": [
-          "septena#1381"
+          "septena#1558"
         ],
         "macos": [
-          "septena#1381"
+          "septena#1558"
         ],
         "web": [
-          "septena#1381"
+          "septena#1556",
+          "septena#1557"
         ],
         "android": [
-          "septena#1381"
+          "septena#1558"
         ],
         "windows": [
-          "septena#1512"
+          "septena#1523",
+          "septena#1524"
         ],
         "linux": [
-          "septena#1512"
+          "septena#1523",
+          "septena#1524"
         ],
         "watchos": [
-          "septena#1381"
+          "septena#1559"
         ]
       },
       "refs": [
-        "septena#1381",
-        "septena#1512"
+        "septena#1523",
+        "septena#1524",
+        "septena#1556",
+        "septena#1557",
+        "septena#1558",
+        "septena#1559"
       ]
     },
     "mac.keyboard": {
@@ -1153,14 +1155,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1513"
+          "septena#1527"
         ],
         "linux": [
-          "septena#1513"
+          "septena#1527"
         ]
       },
       "refs": [
-        "septena#1513"
+        "septena#1527"
       ]
     },
     "calendar.events": {
@@ -1180,18 +1182,20 @@
       "watchos": "not_applicable",
       "gaps": {
         "web": [
+          "septena#1538",
           "septena#253"
         ],
         "windows": [
-          "septena#1516"
+          "septena#1537"
         ],
         "linux": [
-          "septena#1516"
+          "septena#1537"
         ]
       },
       "refs": [
         "septena#253",
-        "septena#1516"
+        "septena#1537",
+        "septena#1538"
       ]
     },
     "import.reminders": {
@@ -1275,21 +1279,22 @@
       "watchos": "not_applicable",
       "gaps": {
         "web": [
-          "septena#1034"
+          "septena#1540"
         ],
         "android": [
-          "septena#1034"
+          "septena#1541"
         ],
         "windows": [
-          "septena#1516"
+          "septena#1536"
         ],
         "linux": [
-          "septena#1516"
+          "septena#1536"
         ]
       },
       "refs": [
-        "septena#1034",
-        "septena#1516"
+        "septena#1536",
+        "septena#1540",
+        "septena#1541"
       ]
     },
     "ai.discuss": {
@@ -1318,15 +1323,15 @@
           "septena#1384"
         ],
         "windows": [
-          "septena#1514"
+          "septena#1530"
         ],
         "linux": [
-          "septena#1514"
+          "septena#1530"
         ]
       },
       "refs": [
         "septena#1384",
-        "septena#1514"
+        "septena#1530"
       ]
     },
     "ai.reach-dial": {
@@ -1346,14 +1351,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1514"
+          "septena#1531"
         ],
         "linux": [
-          "septena#1514"
+          "septena#1531"
         ]
       },
       "refs": [
-        "septena#1514"
+        "septena#1531"
       ]
     },
     "agents.connector": {
@@ -1376,14 +1381,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1514"
+          "septena#1532"
         ],
         "linux": [
-          "septena#1514"
+          "septena#1532"
         ]
       },
       "refs": [
-        "septena#1514"
+        "septena#1532"
       ]
     },
     "agents.context": {
@@ -1442,14 +1447,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1514"
+          "septena#1533"
         ],
         "linux": [
-          "septena#1514"
+          "septena#1533"
         ]
       },
       "refs": [
-        "septena#1514"
+        "septena#1533"
       ]
     },
     "onboarding.shape-tour": {
@@ -1568,14 +1573,13 @@
           "septena#1229"
         ],
         "linux": [
-          "septena#1515"
+          "septena#1229"
         ]
       },
       "refs": [
         "septena#1227",
         "septena#1228",
-        "septena#1229",
-        "septena#1515"
+        "septena#1229"
       ]
     },
     "account.delete": {
@@ -1595,14 +1599,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1515"
+          "septena#1534"
         ],
         "linux": [
-          "septena#1515"
+          "septena#1534"
         ]
       },
       "refs": [
-        "septena#1515"
+        "septena#1534"
       ]
     },
     "account.avatar": {
@@ -1622,14 +1626,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1515"
+          "septena#1535"
         ],
         "linux": [
-          "septena#1515"
+          "septena#1535"
         ]
       },
       "refs": [
-        "septena#1515"
+        "septena#1535"
       ]
     },
     "account.sign-in-apple": {
@@ -1746,26 +1750,28 @@
       "watchos": "not_applicable",
       "gaps": {
         "ios": [
-          "septena#1183"
+          "septena#1548"
         ],
         "ipados": [
-          "septena#1183"
+          "septena#1548"
         ],
         "macos": [
-          "septena#1183"
+          "septena#1548"
         ],
         "android": [
-          "septena#1183"
+          "septena#1549"
         ],
         "windows": [
-          "septena#1183"
+          "septena#1550"
         ],
         "linux": [
-          "septena#1183"
+          "septena#1550"
         ]
       },
       "refs": [
-        "septena#1183"
+        "septena#1548",
+        "septena#1549",
+        "septena#1550"
       ]
     },
     "task.times": {
@@ -1820,14 +1826,15 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1117"
+          "septena#1552"
         ],
         "linux": [
-          "septena#1117"
+          "septena#1551"
         ]
       },
       "refs": [
-        "septena#1117"
+        "septena#1551",
+        "septena#1552"
       ]
     },
     "widgets.controls": {
@@ -1878,18 +1885,19 @@
       "watchos": "planned",
       "gaps": {
         "windows": [
-          "septena#1117"
+          "septena#1552"
         ],
         "linux": [
-          "septena#1117"
+          "septena#1551"
         ],
         "watchos": [
           "septena#1113"
         ]
       },
       "refs": [
-        "septena#1117",
-        "septena#1113"
+        "septena#1113",
+        "septena#1551",
+        "septena#1552"
       ]
     },
     "widgets.do": {
@@ -1909,14 +1917,15 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1117"
+          "septena#1552"
         ],
         "linux": [
-          "septena#1117"
+          "septena#1551"
         ]
       },
       "refs": [
-        "septena#1117"
+        "septena#1551",
+        "septena#1552"
       ]
     },
     "system.shortcuts": {
@@ -1952,17 +1961,19 @@
       "watchos": "not_applicable",
       "gaps": {
         "android": [
-          "septena#1014"
+          "septena#1555"
         ],
         "windows": [
-          "septena#1014"
+          "septena#1553"
         ],
         "linux": [
-          "septena#1014"
+          "septena#1554"
         ]
       },
       "refs": [
-        "septena#1014"
+        "septena#1553",
+        "septena#1554",
+        "septena#1555"
       ]
     },
     "watch.app": {
@@ -2008,36 +2019,35 @@
       "ios": "planned",
       "ipados": "planned",
       "macos": "planned",
-      "web": "partial",
+      "web": "ships",
       "android": "planned",
       "windows": "planned",
       "linux": "planned",
       "watchos": "not_applicable",
       "gaps": {
         "ios": [
-          "septena#1354"
+          "septena#1560"
         ],
         "ipados": [
-          "septena#1354"
+          "septena#1560"
         ],
         "macos": [
-          "septena#1354"
-        ],
-        "web": [
-          "septena#1354"
+          "septena#1560"
         ],
         "android": [
-          "septena#1354"
+          "septena#1561"
         ],
         "windows": [
-          "septena#1354"
+          "septena#1562"
         ],
         "linux": [
-          "septena#1354"
+          "septena#1562"
         ]
       },
       "refs": [
-        "septena#1354"
+        "septena#1560",
+        "septena#1561",
+        "septena#1562"
       ]
     },
     "agents.list": {
@@ -2073,14 +2083,14 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1513"
+          "septena#1529"
         ],
         "linux": [
-          "septena#1513"
+          "septena#1529"
         ]
       },
       "refs": [
-        "septena#1513"
+        "septena#1529"
       ]
     },
     "support.contact": {

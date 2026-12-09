@@ -23,7 +23,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Inbox band on Today | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | septena#1385 |
 | Today | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | septena#1385 |
-| Review (questions, finished work, agent work in progress, faded tasks) | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1512 |
+| Review (questions, finished work, agent work in progress, faded tasks) | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1519 |
 | Agent work by stage (Working, Queued, Stopped groups in Review) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Upcoming | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Anytime | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
@@ -40,7 +40,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Waiting: work handed to a person, in Review | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Tracked: tasks whose work goes on elsewhere, in Review | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1512 |
+| Tracked: tasks whose work goes on elsewhere, in Review | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1519 |
 
 ## Areas and projects
 
@@ -59,16 +59,16 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Repeat from schedule or after completion, pause | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Notes | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Attachments | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Do: one task now, on every screen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | septena#518, septena#1385 |
+| Do: one task now, on every screen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | septena#518 |
 | References: the email, link, issue or task that a task is about | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Per-task change history | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Who added a task: you or a named agent, on the row and the task page | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Aging fade across open lists | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Checklists inside a task | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Tags | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Share a task (title and notes) through the system share sheet | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1513 |
-| Timed reminders | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1512 |
-| Task page (ADR 0029) | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | septena#1381, septena#1512 |
+| Share a task (title and notes) through the system share sheet | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1528 |
+| Timed reminders | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1520 |
+| Task page (ADR 0029) | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | septena#1523, septena#1524, septena#1556, septena#1557, septena#1558, septena#1559 |
 | Start time and duration on a task | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 
 ## Fade
@@ -82,24 +82,24 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Quick Add sheet | ✓ | ✓ | – | ✓ | ✓ | – | – | – |  |
-| Share into Inbox | ✓ | ✓ | – | ✓ | ✓ | ○ | ○ | – | septena#1215 |
-| Quick Entry global panel | – | – | ✓ | – | – | ○ | ○ | – | septena#1513 |
+| Share into Inbox | ✓ | ✓ | – | ✓ | ✓ | ○ | ○ | – | septena#1546, septena#1547 |
+| Quick Entry global panel | – | – | ✓ | – | – | ○ | ○ | – | septena#1525 |
 
 ## Sharing
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Share a project with other people (invite link, members, assign) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Invite links open the app (universal links, Android app links) | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | – | septena#1513 |
+| Invite links open the app (universal links, Android app links) | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | – | septena#1526 |
 
 ## Editing
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| On-device filing suggestion | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1512 |
+| On-device filing suggestion | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1521 |
 | Shared undo history | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Select multiple tasks | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Swipe a task to select or delete it | ✓ | ✓ | ✓ | ○ | ✓ | ○ | ○ | ✓ | septena#1382, septena#1512 |
+| Swipe a task to select or delete it | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | ✓ | septena#1522 |
 
 ## Find
 
@@ -112,13 +112,13 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Keyboard-first shortcuts | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| In-app updates (Sparkle) | – | – | ✓ | – | – | ○ | ○ | – | septena#1513 |
+| In-app updates (Sparkle) | – | – | ✓ | – | – | ○ | ○ | – | septena#1527 |
 
 ## Calendar
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Calendar events in Today and Upcoming | ✓ | ✓ | ✓ | ○ | ✓ | ○ | ○ | – | septena#253, septena#1516 |
+| Calendar events in Today and Upcoming | ✓ | ✓ | ✓ | ○ | ✓ | ○ | ○ | – | septena#253, septena#1537, septena#1538 |
 | Private read-only calendar feed (.ics) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 
 ## Import
@@ -127,7 +127,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Apple Reminders into Inbox | ✓ | ✓ | ✓ | – | – | – | – | – |  |
 | One-time Things import | ✓ | ✓ | ✓ | – | – | – | – | – |  |
-| One-time Todoist import | ✓ | ✓ | ✓ | ○ | ○ | ○ | ○ | – | septena#1034, septena#1516 |
+| One-time Todoist import | ✓ | ✓ | ✓ | ○ | ○ | ○ | ○ | – | septena#1536, septena#1540, septena#1541 |
 
 ## Sync
 
@@ -140,14 +140,14 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Discuss: conversation on one task | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | ◐ | – | septena#1384, septena#1514 |
-| Where AI runs | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1514 |
+| Discuss: conversation on one task | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | ◐ | – | septena#1384, septena#1530 |
+| Where AI runs | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1531 |
 
 ## Agents
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Official MCP connector at api.septena.app/mcp | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1514 |
+| Official MCP connector at api.septena.app/mcp | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1532 |
 | Agents read your area and project notes before they act | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Source skills: your agent proposes tasks from the apps you use | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Stop one task, pause all agents | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
@@ -157,39 +157,39 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| First run: a welcome with Create account and Sign in, for a new account the beta screen, connect your agent and your other devices with the checklist project, Welcome back for an existing one, then Today | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1514 |
+| First run: a welcome with Create account and Sign in, for a new account the beta screen, connect your agent and your other devices with the checklist project, Welcome back for an existing one, then Today | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1533 |
 | Welcome tour: four cards on how Septena works, with dots, Back and Skip, once on every device (ADR 0087) | ○ | ○ | ○ | ✓ | ○ | ○ | ○ | – | septena#1417, septena#1418, septena#1419 |
 
 ## Account
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077) | ○ | ○ | ○ | ✓ | ○ | ○ | ○ | – | septena#1227, septena#1228, septena#1229, septena#1515 |
-| Delete account | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1515 |
-| Edit your avatar: a photo, an emoji, or initials with a color | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1515 |
+| Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077) | ○ | ○ | ○ | ✓ | ○ | ○ | ○ | – | septena#1227, septena#1228, septena#1229 |
+| Delete account | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1534 |
+| Edit your avatar: a photo, an emoji, or initials with a color | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1535 |
 | Sign in with Apple (creates an account) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Sign in with Google (creates an account) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Sign in with Microsoft (creates an account) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Sign in with an email code (creates an account) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Sign in by approval from another signed-in device | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Signed-in devices: see each device and sign one out | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Plans in the app: see your plan and its limits, and upgrade | ◐ | ◐ | ◐ | ✓ | ◐ | ◐ | ◐ | – | septena#1183 |
+| Plans in the app: see your plan and its limits, and upgrade | ◐ | ◐ | ◐ | ✓ | ◐ | ◐ | ◐ | – | septena#1548, septena#1549, septena#1550 |
 
 ## Widgets
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Widgets for any list | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | – | septena#1117 |
+| Widgets for any list | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | – | septena#1551, septena#1552 |
 | Controls for Quick Add, Today and Do | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | ○ | septena#1117, septena#1113 |
-| Quick Add widget | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | ○ | septena#1117, septena#1113 |
-| Do widget | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | – | septena#1117 |
+| Quick Add widget | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | ○ | septena#1113, septena#1551, septena#1552 |
+| Do widget | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | – | septena#1551, septena#1552 |
 
 ## System
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Siri and Shortcuts actions | ✓ | ✓ | ✓ | – | – | – | – | – |  |
-| Find tasks, projects and areas in system search | ✓ | ✓ | ✓ | – | ○ | ○ | ○ | – | septena#1014 |
+| Find tasks, projects and areas in system search | ✓ | ✓ | ✓ | – | ○ | ○ | ○ | – | septena#1553, septena#1554, septena#1555 |
 
 ## Watch
 
@@ -202,13 +202,13 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Export as JSON, Markdown or CSV; import JSON with a preview | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Export as JSCalendar, iCalendar (.ics) or todo.txt, with no account | ○ | ○ | ○ | ◐ | ○ | ○ | ○ | – | septena#1354 |
+| Export as JSCalendar, iCalendar (.ics) or todo.txt, with no account | ○ | ○ | ○ | ✓ | ○ | ○ | ○ | – | septena#1560, septena#1561, septena#1562 |
 
 ## Settings
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Display, badge and privacy preferences | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1513 |
+| Display, badge and privacy preferences | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1529 |
 
 ## Support
 
