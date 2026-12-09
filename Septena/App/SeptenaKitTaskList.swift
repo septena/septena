@@ -7617,7 +7617,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   private let starGlyph = NSImageView()
   /// The trailing cluster, and the destination chip that takes its place
   /// while the row leaves the list (docs/TASK_LEAVE_MOTION_SPEC.md §4.1).
-  private var trailingCluster: NSStackView!
+  private var trailingCluster: LeaveInertStackView!
   private let leaveChipGlyph = NSImageView()
   private let leaveChipLabel = NSTextField(labelWithString: "")
   private let leaveChip = NSStackView()
@@ -7831,7 +7831,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
         registryViews.append(view)
       }
     }
-    let cluster = NSStackView(views: [trailingShove, suggestionChip] + registryViews + [fromGlyph])
+    let cluster = LeaveInertStackView(views: [trailingShove, suggestionChip] + registryViews + [fromGlyph])
     trailingCluster = cluster
     cluster.orientation = .horizontal
     cluster.alignment = .centerY
@@ -8078,6 +8078,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     leaveChipLabel.stringValue = content.label
     leaveChipGlyph.image = Self.leaveChipImage(content.glyph)
     trailingCluster.alphaValue = 0
+    trailingCluster.isInert = true
     leaveChip.isHidden = false
     guard animated, let layer = leaveChip.layer else { return }
     let fade = CABasicAnimation(keyPath: "opacity")
@@ -8117,6 +8118,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     leaveChip.alphaValue = 1
     leaveChip.isHidden = true
     trailingCluster.alphaValue = 1
+    trailingCluster.isInert = false
   }
 
   /// The destination's glyph as the sidebar draws it: a list's registry
@@ -10756,6 +10758,23 @@ private final class KitLogbookBarCell: NSTableCellView {
 
   @objc private func emptyTrashPressed() {
     onEmptyTrash?()
+  }
+}
+
+/// The row's trailing cluster. While a leave chip shows, the cluster keeps its
+/// layout width at alpha 0 (spec §4.1), but it takes no clicks and VoiceOver
+/// does not see it, as on iPhone, iPad and Android.
+final class LeaveInertStackView: NSStackView {
+  var isInert = false {
+    didSet { NSAccessibility.post(element: self, notification: .layoutChanged) }
+  }
+
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    isInert ? nil : super.hitTest(point)
+  }
+
+  override func accessibilityChildren() -> [Any]? {
+    isInert ? [] : super.accessibilityChildren()
   }
 }
 #endif

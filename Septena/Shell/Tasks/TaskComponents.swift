@@ -906,6 +906,7 @@ struct TaskRow: View {
     HStack(spacing: Theme.iconTextGap) { cluster }
       .opacity(leaveChip == nil ? 1 : 0)
       .accessibilityHidden(leaveChip != nil)
+      .allowsHitTesting(leaveChip == nil)
       .overlay(alignment: .trailing) {
         if let leaveChip {
           TaskLeaveChip(content: leaveChip)

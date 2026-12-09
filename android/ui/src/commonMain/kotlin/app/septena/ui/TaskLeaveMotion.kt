@@ -40,6 +40,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -255,12 +257,21 @@ fun RowScope.TaskLeaveTrailing(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
                 .graphicsLayer { alpha = clusterAlpha }
-                .then(if (chip != null) Modifier.clearAndSetSemantics { } else Modifier),
+                .then(if (chip != null) Modifier.clearAndSetSemantics { }.then(ConsumeAllPointers) else Modifier),
         ) {
             trailing()
         }
         Box(Modifier.matchParentSize().wrapContentWidth(Alignment.End, unbounded = true)) {
             LeaveChipSlot(chip != null, shown, reduce, markInMs, from, todayTint, mutedTint)
+        }
+    }
+}
+
+/** While the chip shows, the invisible cluster takes no taps: the parent consumes each event first. */
+private val ConsumeAllPointers = Modifier.pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
         }
     }
 }
