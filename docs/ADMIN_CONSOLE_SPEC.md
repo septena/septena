@@ -134,3 +134,46 @@ Each phase is a GitHub issue in the milestone "Admin console".
 - The page stays one HTML document with no script (CSP `default-src 'none'`).
   Charts are inline SVG; hover text is the SVG `title`.
 - Every count has a definition in §4. A new count adds its definition here.
+
+## 7. Operator routes
+
+The page is not the only admin surface. The `/v1/admin/*` routes take the
+`X-Admin-Token` header (the `ADMIN_TOKEN` Worker secret; unset, they answer
+404). They are not behind Cloudflare Access, so an agent can call them with
+the token. On mz's laptop the token is in the keychain as
+`septena-cf/ADMIN_TOKEN`. The grant, backup, copy and reviewer routes are in
+`docs/SYNC_SUBSCRIPTION_SPEC.md` §6, `docs/backups.md` and ADR 0055.
+
+### 7.1 Lifecycle mail test hook (#1570)
+
+Why: the launch walkthrough tests the day-11 and day-14 lifecycle mails on
+a fresh test account. Without a hook it waits 14 days for the trial to end.
+
+`POST /v1/admin/lifecycle/:userId`, JSON body:
+
+- `trial_ends_at` (optional): an ISO 8601 time, at most 30 days from now.
+  The hook moves the account's `trial` entitlement row to it and starts the
+  account's lifecycle schedule again at stage 0.
+- `run` (optional, default false): sweep this one account now, with the
+  same decision as the hourly cron (`sweepLifecycleMails`).
+
+Send one of them or both. The answer is `{ trial_ends_at, stage, ran,
+mails_on, sent }`. `sent` is `trialEnding`, `trialEnded` or null.
+
+- Day 11: `trial_ends_at` two days from now, `run: true`.
+- Day 14: `trial_ends_at` one hour ago, `run: true`.
+
+Rules:
+
+- It refuses (409 `owner_account`) the accounts the admin page leaves out:
+  `ADMIN_EXCLUDED_ACCOUNTS` (mz's own) and the reviewer accounts.
+- It refuses (409 `store_purchase`) any account with an Apple, Google or
+  Stripe row in any status, so a paying customer's plan never moves.
+- It refuses (409 `no_trial`) an account with no trial row, and answers 404
+  for an account that is not in the index.
+- Each mail still goes at most once per account: the sent-at stamps in the
+  account's TaskStore stay. A fresh test account is needed for a second run.
+- Every call, refused or not, logs `admin_lifecycle_test` with the account
+  id and the result.
+- The account gets the mails only when it has a verified address, is not a
+  beta-code member and `LIFECYCLE_MAILS` is on (`mails_on`).

@@ -66,6 +66,12 @@ export const SANDBOX_MAX_MS = 7 * 24 * HOUR_MS;
 
 const STORE_SOURCES: ReadonlySet<EntitlementSource> = new Set(["apple", "google", "stripe"]);
 
+/// True for a row a store or checkout made (Apple, Google, Stripe), in any
+/// status. A grant or a trial is false.
+export function isStoreRow(row: Pick<EntitlementRow, "source">): boolean {
+  return STORE_SOURCES.has(row.source);
+}
+
 /// True for a store row that came from a sandbox transaction. The row's
 /// `environment` column is the mark ("Sandbox"); Production rows and grants
 /// are never sandbox rows.

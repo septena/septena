@@ -25,6 +25,7 @@ import {
   redeemWsTicket,
   webCorsMiddleware,
 } from "./webAuth.js";
+import { LIFECYCLE_TEST_WINDOW_MS, moveTrialForTest } from "./lifecycleMails.js";
 import { enabledSignInMethods, startEmailSignIn, verifyEmailSignIn, zEmailStartBody, zEmailVerifyBody } from "./emailSignIn.js";
 import {
   completeCollisionLink,
@@ -1568,6 +1569,33 @@ api.delete("/admin/grants/:userId/:name", async (c) => {
   const removed = await storeFor(c.env, userId.data).deleteEntitlement(`grant:${name.data}`);
   logEvent("entitlement_grant_revoked", { userId: userId.data, name: name.data, removed });
   return removed ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
+});
+
+// ---- admin: lifecycle mail test hook (#1570, docs/ADMIN_CONSOLE_SPEC.md) ----
+// Same gate as the grant routes. Moves one test account's trial end
+// (`trial_ends_at`) and, with `run`, sweeps that one account now, so the
+// day-11 and day-14 mails can be tested without a 14-day wait. Refuses mz's
+// own and the reviewer accounts and any account with a store or checkout row.
+// Every call is logged (`admin_lifecycle_test`).
+
+api.post("/admin/lifecycle/:userId", async (c) => {
+  if (!c.env.ADMIN_TOKEN) return c.notFound();
+  if (!(await adminAllowed(c))) return c.json({ error: "forbidden" }, 403);
+  const userId = zUserId.safeParse(c.req.param("userId"));
+  if (!userId.success) return c.json({ error: "invalid_request" }, 400);
+  const now = Date.now();
+  const body = await parse(c, z.object({
+    trial_ends_at: z.string().datetime({ offset: true }).transform((s) => Date.parse(s))
+      .refine((t) => Math.abs(t - now) <= LIFECYCLE_TEST_WINDOW_MS, "within 30 days of now").optional(),
+    run: z.boolean().default(false),
+  }).strict().refine((b) => b.trial_ends_at !== undefined || b.run, "send trial_ends_at, run, or both"));
+  if (body instanceof Response) return body;
+  const result = await moveTrialForTest(c.env, userId.data, { trialEndsAt: body.trial_ends_at, run: body.run }, now);
+  if (!result.ok) return c.json({ error: result.error }, result.error === "not_found" ? 404 : 409);
+  return c.json({
+    trial_ends_at: new Date(result.trialEndsAt).toISOString(), stage: result.stage,
+    ran: result.ran, mails_on: result.mailsOn, sent: result.sent,
+  }, 200, { "Cache-Control": "no-store" });
 });
 
 // ---- admin: the directory reviewer demo account (ADR 0055) ----
