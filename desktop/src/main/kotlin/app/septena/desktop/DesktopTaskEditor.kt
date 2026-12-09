@@ -28,10 +28,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -225,6 +227,12 @@ internal fun DesktopTaskEditor(
     val waitingSummary = DesktopWaiting.formatLabel(task, today, languageTag)
     val isEditableTask = task.deletedAt == null && task.status == TaskStatus.OPEN
     val back = { panel = TaskEditorPanel.Details }
+    // An open agent question shows in the task itself, not in a second dialog (#1414).
+    val openQuestion = conversation.question()?.takeIf { isEditableTask }
+    val questionFlow = rememberHeldAnswerFlow(openQuestion) { edit, done -> onEdit(DesktopTaskEdit.Conversation(edit), done) }
+    // A held answer is written when the task closes: it is never lost.
+    val latestQuestionFlow by rememberUpdatedState(questionFlow)
+    DisposableEffect(task.id) { onDispose { latestQuestionFlow.leave {} } }
     val done = copy.label("Done")
     val cancel = copy.control(RegistryTaskDetail.Controls.CANCEL)
 
@@ -358,8 +366,12 @@ internal fun DesktopTaskEditor(
                                 else -> Unit
                             }
                         }
-                        TaskPageBlockKinds.CONVERSATION ->
+                        TaskPageBlockKinds.CONVERSATION -> {
+                            if (openQuestion != null) {
+                                DesktopQuestionCard(openQuestion, questionFlow, languageTag, !busy, !busy)
+                            }
                             EditorAttribute(block.label.orEmpty(), "", !busy) { panel = TaskEditorPanel.Conversation }
+                        }
                         TaskPageBlockKinds.PROVENANCE ->
                             DesktopProvenanceRow(task, block.label.orEmpty(), languageTag)
                         TaskPageBlockKinds.HISTORY ->

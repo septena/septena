@@ -157,6 +157,8 @@ export interface TaskRowItemProps {
   todayYMD: string;
   lang: string;
   onRowClick: (e: React.MouseEvent) => void;
+  /** A double-click opens the task; a single mouse click only selects it (#1414). */
+  onRowDoubleClick?: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   onDragStart?: (e: React.DragEvent) => void;
   onDragOver?: (e: React.DragEvent) => void;
@@ -2463,6 +2465,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
           onDragLeave={props.onDragLeave}
           onDrop={props.onDrop}
           onClick={props.onRowClick}
+          onDoubleClick={props.onRowDoubleClick}
           onContextMenu={props.onContextMenu}
           role="button"
           tabIndex={0}

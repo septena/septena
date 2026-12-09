@@ -44,6 +44,7 @@ import {
 } from "@/lib/core";
 import { evaluateConversation, groupTurnsByTask } from "@/lib/conversation";
 import { historyStepForKey, isMacPlatform } from "@/lib/historyKeys";
+import { isPointerSelectClick } from "@/lib/rowPointer";
 import {
   CHECKLIST_CHECKED,
   checklistLayout,
@@ -4415,7 +4416,14 @@ export function SeptenaApp() {
         }
         setSelectedIds(new Set([task.id]));
         setSelectedTaskId(task.id);
+        // A mouse click selects; touch and Return open. A double-click opens (onRowDoubleClick).
+        if (isPointerSelectClick(e)) return;
         toggleExpanded(task);
+      },
+      onRowDoubleClick: () => {
+        setSelectedIds(new Set([task.id]));
+        setSelectedTaskId(task.id);
+        if (expandedTaskId !== task.id) openTask(task);
       },
       onContextMenu: (e) => {
         e.preventDefault();
@@ -4836,6 +4844,13 @@ export function SeptenaApp() {
             base.onRowClick(e);
             return;
           }
+          setExpandedTaskId(null);
+          setSelectedIds(new Set([task.id]));
+          setSelectedTaskId(task.id);
+          if (isPointerSelectClick(e)) return;
+          openTask(task, "page");
+        }}
+        onRowDoubleClick={() => {
           setExpandedTaskId(null);
           setSelectedIds(new Set([task.id]));
           setSelectedTaskId(task.id);

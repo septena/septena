@@ -1396,12 +1396,6 @@
       "surfaces.webMessages.magicPlusHint.label"
     ]
   },
-  "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer, and it shows under the question.": {
-    "text": "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer, and it shows under the question.",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.2.detail"
-    ]
-  },
   "Close": {
     "text": "Close",
     "paths": [
@@ -6534,6 +6528,12 @@
     "text": "Tap + to add a task.",
     "paths": [
       "destinations.genericEmptyState.touchDetail"
+    ]
+  },
+  "Tap this task to open it. With a mouse, click it to select it, then double-click or press Return to open it. Septena asks you one question inside. Pick an answer, and it shows under the question.": {
+    "text": "Tap this task to open it. With a mouse, click it to select it, then double-click or press Return to open it. Septena asks you one question inside. Pick an answer, and it shows under the question.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.2.detail"
     ]
   },
   "Task": {
