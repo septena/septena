@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-06
+verified: 2026-12-09
 owns:
   - registry/analytics.json
   - backend/src/admin/plausible.ts
