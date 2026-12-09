@@ -5,7 +5,6 @@ import SwiftUI
 // standalone projects, areas with their projects, the bottom lists, and Sync.
 
 struct ListsView: View {
-  @Environment(\.dismiss) private var dismiss
   private var store: WatchStore { .shared }
 
   var body: some View {
@@ -90,8 +89,6 @@ struct ListsView: View {
     let n = count(d.id, counts)
     if d.visibility == "whenNonEmpty", n == 0 {
       EmptyView()
-    } else if d.id == .today {
-      Button { dismiss() } label: { ListCountRow(title: d.title, symbol: d.sfSymbol, count: n) }
     } else if let route = WatchRegistry.route(for: d.id) {
       NavigationLink(value: route) { ListCountRow(title: d.title, symbol: d.sfSymbol, count: n) }
     }

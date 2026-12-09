@@ -1,7 +1,8 @@
 import SwiftUI
 import WatchKit
 
-// Today: the root, where the app opens (docs/WATCH.md §3). The Inbox section
+// Today: where the app opens (docs/WATCH.md §3). It sits on top of Lists, so
+// the top-left control is the system back chevron to Lists. The Inbox section
 // first, then the rest of Today, in the phone's order: one section per list
 // when the phone groups Today by list, else one flat section. The circle completes;
 // the row opens the task. Swipe right to complete, left for Tomorrow /
@@ -9,7 +10,7 @@ import WatchKit
 
 enum WatchRoute: Hashable {
   case task(WatchTask, onToday: Bool)
-  case lists
+  case today
   case review
   case upcoming
   case repeating
@@ -23,29 +24,25 @@ enum WatchRoute: Hashable {
 
 struct TodayView: View {
   @Bindable private var store = WatchStore.shared
-  @State private var path: [WatchRoute] = []
+  /// Lists is the root and Today opens on top of it, so the top-left
+  /// control is always the system back chevron, never a custom button.
+  @State private var path: [WatchRoute] = [.today]
   @State private var captured: String?
   @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
     NavigationStack(path: $path) {
-      content
-        .navigationTitle(WatchRegistry.destination(.today).title)
-        .toolbar {
-          ToolbarItem(placement: .topBarLeading) {
-            NavigationLink(value: WatchRoute.lists) {
-              Image(systemName: "list.bullet")
-                .foregroundStyle(.primary)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Lists")
-          }
-          ToolbarItem(placement: .topBarTrailing) {
-            CaptureButton { captured = $0 }
-          }
-        }
+      ListsView()
         .navigationDestination(for: WatchRoute.self) { route in
           switch route {
+          case .today:
+            content
+              .navigationTitle(WatchRegistry.destination(.today).title)
+              .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                  CaptureButton { captured = $0 }
+                }
+              }
           case .task(let task, let onToday): TaskDetailView(task: task, onToday: onToday)
           case .review: SmartView(destination: WatchRegistry.destination(.review), view: .review)
           case .upcoming: UpcomingView()
@@ -55,7 +52,6 @@ struct TodayView: View {
           case .starred: SmartView(destination: WatchRegistry.destination(.starred), view: .starred)
           case .area(let area): ContainerTasksView(title: area.title, areaID: area.id, projectID: nil)
           case .project(let project): ContainerTasksView(title: project.title, areaID: nil, projectID: project.id)
-          case .lists: ListsView()
           case .status: StatusView()
           }
         }

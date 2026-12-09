@@ -17,7 +17,7 @@ enum WatchRegistry {
     var out: [RegistryDestination] = []
     for d in RegistryDestinations.all where d.sidebarSection == section {
       guard d.visibility == "always" || d.visibility == "whenNonEmpty" else { continue }
-      guard d.id == .today || route(for: d.id) != nil else { continue }
+      guard route(for: d.id) != nil else { continue }
       out.append(d)
     }
     return out
@@ -25,6 +25,7 @@ enum WatchRegistry {
 
   static func route(for id: RegistryDestinationID) -> WatchRoute? {
     switch id {
+    case .today: return .today
     case .review: return .review
     case .upcoming: return .upcoming
     case .repeating: return .repeating

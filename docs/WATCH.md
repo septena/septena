@@ -45,7 +45,9 @@ api.septena.app  ◀────────────────────
 
 ## UX / IA
 
-- **Today (root).** Inbox section, then the rest of Today, in the phone's
+- **Today (opens first).** Lists is the root of the navigation stack and
+  Today opens on top of it, so the top-left control is always the system
+  back chevron (to Lists); there is no custom Lists button. Inbox section, then the rest of Today, in the phone's
   order. When the phone groups Today by list (`todayGroupByList`), the watch
   does too: the Inbox takes the loose rows,
   then one section per area and project in sidebar order
