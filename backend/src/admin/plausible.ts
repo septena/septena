@@ -13,7 +13,9 @@ import { CTA_GOALS } from "../generated/registries.js";
 // eight API calls.
 
 const ENDPOINT = "https://plausible.io/api/v2/query";
-const CACHE_KEY = "admin:plausible:v1";
+const CACHE_KEY = "admin:plausible:v2";
+/// Every public page of septena.app and its family (front, connect, switch, …), from the site tree.
+const FAMILIES_URL = "https://septena.app/page-families.json";
 const CACHE_SECONDS = 600;
 const TIMEOUT_MS = 6000;
 
@@ -25,6 +27,34 @@ const zResult = z.object({
 });
 
 export interface Row { name: string; visitors: number; n: number; rate: number | null }
+
+const zFamilies = z.object({ pages: z.record(z.string(), z.string()) });
+
+/// The site's page families, or an empty map when the file cannot be read.
+async function pageFamilies(): Promise<Record<string, string>> {
+  try {
+    const res = await fetch(FAMILIES_URL, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!res.ok) return {};
+    return zFamilies.parse(await res.json()).pages;
+  } catch {
+    return {};
+  }
+}
+
+/// Entry pages summed by family. `visitors` adds up per page, so a person who entered on two pages counts twice;
+/// `n` (visits) is exact. A page the map does not know counts as "other".
+export function byFamily(rows: Row[], families: Record<string, string>): Row[] {
+  const sums = new Map<string, Row>();
+  for (const r of rows) {
+    const path = r.name.length > 1 ? r.name.replace(/\/$/, "") : r.name;
+    const name = families[path] ?? "other";
+    const s = sums.get(name) ?? { name, visitors: 0, n: 0, rate: null };
+    s.visitors += r.visitors;
+    s.n += r.n;
+    sums.set(name, s);
+  }
+  return [...sums.values()].sort((a, b) => b.n - a.n);
+}
 
 export interface TrafficView {
   site: string;
@@ -38,7 +68,12 @@ export interface TrafficView {
   /// goal with no events, so this cannot tell "no events" from "no goal".
   missingGoals: string[];
   downloads: Row[];
-  ctaPlacements: Row[];
+  /// Visits by the page they started on: the long tail is judged by this.
+  entryPages: Row[];
+  /// The same visits summed by page family (septena.app/page-families.json).
+  entryFamilies: Row[];
+  /// Web app clicks by the page they came from.
+  startPages: Row[];
   fetchedAt: number;
 }
 
@@ -74,7 +109,7 @@ async function load(env: Env, site: string): Promise<TrafficView> {
     logEvent("admin_plausible_part_failed", { error: String(e) });
     return [];
   });
-  const [daily, totals, sources, pages, countries, goals, downloads, ctaPlacements] = await Promise.all([
+  const [daily, totals, sources, pages, countries, goals, downloads, entryAll, startPages, families] = await Promise.all([
     soft(query(env, site, { metrics: ["visitors", "pageviews"], date_range: "30d", dimensions: ["time:day"] })),
     query(env, site, { metrics: ["visitors", "visits", "pageviews", "bounce_rate", "visit_duration"], date_range: "30d" }),
     soft(breakdown(env, site, "visit:source", "visits", 10)),
@@ -82,7 +117,9 @@ async function load(env: Env, site: string): Promise<TrafficView> {
     soft(breakdown(env, site, "visit:country_name", "visits", 10)),
     soft(query(env, site, { metrics: ["visitors", "events", "conversion_rate"], date_range: "30d", dimensions: ["event:goal"] })),
     soft(breakdown(env, site, "event:props:platform", "events", 10, goalFilter("Download click"))),
-    soft(breakdown(env, site, "event:props:placement", "events", 10, goalFilter("List-keeper CTA"))),
+    soft(breakdown(env, site, "visit:entry_page", "visits", 500)),
+    soft(breakdown(env, site, "event:props:page", "events", 10, goalFilter("Web app click"))),
+    pageFamilies(),
   ]);
   const t = totals[0]?.metrics ?? [];
   const goalRows = goals.map((r) => ({ name: r.dimensions[0], visitors: num(r.metrics[0]), n: num(r.metrics[1]), rate: r.metrics[2] ?? null }));
@@ -94,7 +131,7 @@ async function load(env: Env, site: string): Promise<TrafficView> {
     sources, pages, countries,
     goals: goalRows.sort((a, b) => b.visitors - a.visitors),
     missingGoals: CTA_GOALS.filter((g) => !goalRows.some((r) => r.name === g)),
-    downloads, ctaPlacements,
+    downloads, entryPages: entryAll.slice(0, 12), entryFamilies: byFamily(entryAll, families), startPages,
     fetchedAt: Date.now(),
   };
 }
