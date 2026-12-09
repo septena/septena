@@ -67,4 +67,112 @@ describe("Missed recurrence windows", () => {
     }], "app:test");
     assert.equal(store.readTask(currentHabit)?.task.status, "open");
   });
+
+  it("ignores stale head-derived fixed catch-up creations on done and deleted occurrences (#1378)", async () => {
+    const { store } = await createTestTaskStore();
+    const seriesId = "series-fixed";
+    const headId = occurrenceId(seriesId, "2026-11-19");
+    const doneId = occurrenceId(headId, "2026-11-20");
+
+    // Seed the series root and an intermediate head from an earlier completion.
+    store.push([
+      {
+        clientOpId: "seed_root", op: "upsert", entity: "task", id: seriesId,
+        fields: {
+          title: "Daily check", status: "done", scheduled: "2026-11-18",
+          completedAt: "2026-11-18T10:00:00",
+          recurrenceUnit: "day", recurrenceInterval: 1, recurrenceAfterCompletion: false,
+          recurrenceSeriesID: seriesId, recurrenceAnchorDate: "2026-11-18",
+          createdAt: "2026-11-18T08:00:00Z",
+        },
+      },
+      {
+        clientOpId: "seed_head", op: "upsert", entity: "task", id: headId,
+        fields: {
+          title: "Daily check", status: "done", scheduled: "2026-11-19",
+          completedAt: "2026-11-19T10:00:00",
+          recurrenceUnit: "day", recurrenceInterval: 1, recurrenceAfterCompletion: false,
+          recurrenceSeriesID: seriesId, recurrenceAnchorDate: "2026-11-19",
+          createdAt: "2026-11-19T08:00:00Z",
+        },
+      },
+      {
+        clientOpId: "seed_done_occ", op: "upsert", entity: "task", id: doneId,
+        fields: {
+          title: "Daily check", status: "done", scheduled: "2026-11-20",
+          completedAt: "2026-11-20T10:00:00",
+          recurrenceUnit: "day", recurrenceInterval: 1, recurrenceAfterCompletion: false,
+          recurrenceSeriesID: seriesId, recurrenceAnchorDate: "2026-11-20",
+          createdAt: "2026-11-20T08:00:00Z",
+        },
+      },
+    ], "app:deviceA");
+
+    const revBefore = Number(store.readTask(doneId)?.task.rev);
+    assert.ok(doneId.startsWith("recur-"));
+
+    // 1) Stale catch-up creation (createdAt present, status: "open", recur-* head-derived id)
+    // against an existing done occurrence returns noop, preserves done, and bumps rev.
+    const staleCreate = store.push([{
+      clientOpId: "stale_catchup_done", op: "upsert", entity: "task", id: doneId,
+      fields: {
+        title: "Daily check", status: "open", scheduled: "2026-11-20",
+        createdAt: "2026-11-21T00:01:00Z",
+        recurrenceUnit: "day", recurrenceInterval: 1, recurrenceAfterCompletion: false,
+        recurrenceSeriesID: seriesId, recurrenceAnchorDate: "2026-11-20",
+      },
+    }], "app:deviceB");
+    assert.equal(staleCreate.result.results[0].status, "noop");
+    assert.equal(store.readTask(doneId)?.task.status, "done");
+    assert.ok(Number(store.readTask(doneId)?.task.rev) > revBefore);
+
+    // 2) Explicit user reopen (no createdAt) on that done occurrence succeeds and sets status: "open".
+    const reopen = store.push([{
+      clientOpId: "user_reopen_occ", op: "upsert", entity: "task", id: doneId,
+      fields: { status: "open", completedAt: null },
+    }], "app:deviceA");
+    assert.equal(reopen.result.results[0].status, "applied");
+    assert.equal(store.readTask(doneId)?.task.status, "open");
+
+    // 3) Stale catch-up creation against a deleted recur-* occurrence (head-derived or series-derived)
+    // does NOT resurrect it.
+    const seriesDeletedId = occurrenceId(seriesId, "2026-11-21");
+    store.push([{
+      clientOpId: "seed_series_occ", op: "upsert", entity: "task", id: seriesDeletedId,
+      fields: {
+        title: "Daily check", status: "open", scheduled: "2026-11-21",
+        createdAt: "2026-11-21T08:00:00Z",
+        recurrenceUnit: "day", recurrenceInterval: 1, recurrenceAfterCompletion: false,
+        recurrenceSeriesID: seriesId, recurrenceAnchorDate: "2026-11-21",
+      },
+    }], "app:deviceA");
+    store.push([
+      { clientOpId: "delete_head_occ", op: "delete", entity: "task", id: doneId },
+      { clientOpId: "delete_series_occ", op: "delete", entity: "task", id: seriesDeletedId },
+    ], "app:deviceA");
+
+    const staleDeletedHead = store.push([{
+      clientOpId: "stale_catchup_deleted_head", op: "upsert", entity: "task", id: doneId,
+      fields: {
+        title: "Daily check", status: "open", scheduled: "2026-11-20",
+        createdAt: "2026-11-22T00:01:00Z",
+        recurrenceUnit: "day", recurrenceInterval: 1, recurrenceAfterCompletion: false,
+        recurrenceSeriesID: seriesId, recurrenceAnchorDate: "2026-11-20",
+      },
+    }], "app:deviceB");
+    assert.equal(staleDeletedHead.result.results[0].status, "dropped");
+    assert.equal(store.readTask(doneId), null);
+
+    const staleDeletedSeries = store.push([{
+      clientOpId: "stale_catchup_deleted_series", op: "upsert", entity: "task", id: seriesDeletedId,
+      fields: {
+        title: "Daily check", status: "open", scheduled: "2026-11-21",
+        createdAt: "2026-11-22T00:01:00Z",
+        recurrenceUnit: "day", recurrenceInterval: 1, recurrenceAfterCompletion: false,
+        recurrenceSeriesID: seriesId, recurrenceAnchorDate: "2026-11-21",
+      },
+    }], "app:deviceB");
+    assert.equal(staleDeletedSeries.result.results[0].status, "dropped");
+    assert.equal(store.readTask(seriesDeletedId), null);
+  });
 });

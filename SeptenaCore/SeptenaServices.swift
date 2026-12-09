@@ -135,7 +135,10 @@ final class SeptenaServices {
         forName: .NSCalendarDayChanged, object: nil, queue: .main
       ) { _ in
         Task { @MainActor in
-          SeptenaServices.shared.taskMutator.catchUpFixedSchedules()
+          if !DemoSeedMode.isOn {
+            await TaskSyncEngine.shared.syncNow()
+          }
+          SeptenaServices.shared.catchUpFixedSchedulesIfSynced()
           SeptenaServices.shared.runFadePassIfDue()
           SeptenaServices.shared.purgeExpiredTasksIfDue()
         }
@@ -157,7 +160,7 @@ final class SeptenaServices {
     await areasMutator.sweepDeletedContainerOrphans()
     SomedayStatusMigrator.runIfNeeded(context: context, engine: ckEngine)
     PeekAckProposalRecovery.runIfNeeded(context: context, mutator: taskMutator)
-    taskMutator.catchUpFixedSchedules()
+    catchUpFixedSchedulesIfSynced()
     if TaskSyncEngine.shared.syncedRecently { SettingsMirror.reconcileFadeEnabled(publish: true) }
     runFadePassIfDue()
     purgeExpiredTasksIfDue()
@@ -165,6 +168,16 @@ final class SeptenaServices {
     // After the pull, so a reminder another device linked finds its task by
     // key instead of being imported twice (#1352).
     RemindersSync.shared.start()
+  }
+
+  /// Runs fixed-schedule catch-up only when a signed-in syncing device has a
+  /// recent pull (`!needsSyncFirst`), so an outdated device does not recreate
+  /// occurrences another device already completed or deleted (#1378). Offline
+  /// and local-only accounts (`!hasSession` or `deviceNotSyncing`) still catch up.
+  @MainActor
+  func catchUpFixedSchedulesIfSynced() {
+    guard !TaskSyncEngine.shared.needsSyncFirst else { return }
+    taskMutator.catchUpFixedSchedules()
   }
 
   /// The app calendar day the fade pass last ran in this process.

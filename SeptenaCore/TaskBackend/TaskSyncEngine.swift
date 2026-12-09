@@ -1128,6 +1128,7 @@ final class TaskSyncEngine {
     // delete cascade; `AreasMutator.sweepDeletedContainerOrphans`).
     await SeptenaServices.shared.areasMutator.sweepDeletedContainerOrphans()
     lastSyncAt = Date()
+    SeptenaServices.shared.catchUpFixedSchedulesIfSynced()
     SeptenaServices.shared.runFadePassIfDue()
     // A finished run means the network is back: send an avatar edit that waited (#857).
     AvatarStore.shared.flushIfPending()

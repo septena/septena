@@ -92,9 +92,10 @@ enum SeptenaLaunch {
     Task { @MainActor in await BetaCenter.shared.refresh() }
     // Opened after midnight (or after a few days away): a backgrounded app
     // does not reliably receive `NSCalendarDayChanged`, so the foreground is
-    // the reliable place to advance fixed-schedule repeats. Idempotent —
-    // keep in parity with Septena's `.active` branch in App.swift.
-    services.taskMutator.catchUpFixedSchedules()
+    // the reliable place to advance fixed-schedule repeats. Idempotent.
+    // SeptenaApp's `.active` branch calls this, so every catch-up goes
+    // through the sync gate (#1378).
+    services.catchUpFixedSchedulesIfSynced()
     services.runFadePassIfDue()
     TaskReminderScheduler.shared.scheduleReconcile()
     SeptenaPushNotifications.shared.syncRegistrationIfNeeded()
