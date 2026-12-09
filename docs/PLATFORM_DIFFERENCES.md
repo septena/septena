@@ -64,6 +64,12 @@ iPhone; it compiles no local task database.
 | `capture.quick-entry` (Quick Entry global panel) | `mac` (ships), `windows`, `linux` (planned) | `ios`, `ipad`, `web`, `android`, `watch` | Global hotkey-triggered floating panel requires desktop windowing and OS-wide shortcut registration, which mobile OSes and browsers do not allow. |
 | `capture.share-target` (Share into Inbox) | `ios`, `ipad`, `web`, `android` (ships), `windows`, `linux` (planned) | `mac`, `watch` | Mobile (`ShareExtension`, Android `ACTION_SEND`) and Web Share Target expose an OS share-sheet destination. On Mac, Quick Entry and drag-and-drop fill this role; Watch has no system share sheet. |
 
+### Task rows
+
+| Capability | Ships / Planned | `no` (`not_applicable`) | Why |
+|---|---|---|---|
+| `edit.swipe-actions` (Swipe a task to select or delete it) | `ios`, `ipad`, `mac`, `android`, `watch` (ships), `windows`, `linux` (planned) | `web` | ADR 0083 bans hand-built swipes, and a browser has no native swipe container. On the web, Select and Delete are in the row menu and on the keyboard (decided 2026-12-09, #1382 closed). |
+
 ### Keyboard & desktop updates
 
 | Capability | Ships / Planned | `no` (`not_applicable`) | Why |
