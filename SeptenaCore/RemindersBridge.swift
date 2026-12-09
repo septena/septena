@@ -1,8 +1,8 @@
 import Foundation
 import EventKit
-#if canImport(UIKit)
+#if os(iOS)
 import UIKit
-#elseif canImport(AppKit)
+#elseif os(macOS)
 import AppKit
 #endif
 
@@ -408,9 +408,9 @@ final class RemindersAutoImporter {
     guard !started else { return }
     started = true
     var names: [Notification.Name] = [.EKEventStoreChanged]
-    #if canImport(UIKit)
+    #if os(iOS)
     names.append(UIApplication.didBecomeActiveNotification)
-    #elseif canImport(AppKit)
+    #elseif os(macOS)
     names.append(NSApplication.didBecomeActiveNotification)
     #endif
     for name in names {
