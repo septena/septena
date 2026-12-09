@@ -1,8 +1,8 @@
 import SwiftUI
 
-// Lists: matches the Phone/Mac sidebar — Today, Review (when non-empty),
-// Upcoming, Repeating, Anytime, Logbook, standalone projects, areas with
-// their projects, Starred (when non-empty), and Sync at the bottom.
+// Lists: the phone's sidebar, from the registry (`destinations.json`): the
+// top lists in registry order (a `whenNonEmpty` list only with tasks),
+// standalone projects, areas with their projects, the bottom lists, and Sync.
 
 struct ListsView: View {
   @Environment(\.dismiss) private var dismiss
@@ -16,26 +16,7 @@ struct ListsView: View {
 
     List {
       Section {
-        Button { dismiss() } label: {
-          ListCountRow(title: String(localized: "Today"), symbol: "sun.max.fill", count: counts?.today ?? store.todayRows.count)
-        }
-        if let rev = counts?.review, rev > 0 {
-          NavigationLink(value: WatchRoute.review) {
-            ListCountRow(title: String(localized: "Review"), symbol: "eye", count: rev)
-          }
-        }
-        NavigationLink(value: WatchRoute.upcoming) {
-          ListCountRow(title: String(localized: "Upcoming"), symbol: "calendar", count: counts?.upcoming ?? 0)
-        }
-        NavigationLink(value: WatchRoute.repeating) {
-          ListCountRow(title: String(localized: "Repeating"), symbol: "arrow.clockwise", count: counts?.repeating ?? 0)
-        }
-        NavigationLink(value: WatchRoute.anytime) {
-          ListCountRow(title: String(localized: "Anytime"), symbol: "rectangle.stack.fill", count: counts?.anytime ?? 0)
-        }
-        NavigationLink(value: WatchRoute.logbook) {
-          ListCountRow(title: String(localized: "Logbook"), symbol: "checkmark", count: 0)
-        }
+        ForEach(WatchRegistry.sidebar("top")) { destinationRow($0, counts: counts) }
       }
 
       if store.structure == nil, store.connection == .connected, !store.loadFailed {
@@ -53,7 +34,7 @@ struct ListsView: View {
         Section("Projects") {
           ForEach(standaloneProjects) { project in
             NavigationLink(value: WatchRoute.project(project)) {
-              ListCountRow(title: project.title, symbol: "number", count: project.count)
+              ListCountRow(title: project.title, symbol: WatchRegistry.projectSymbol, count: project.count)
             }
           }
         }
@@ -63,21 +44,20 @@ struct ListsView: View {
         let areaProjects = projects.filter { $0.area == area.id }
         Section {
           NavigationLink(value: WatchRoute.area(area)) {
-            ListCountRow(title: area.title, emoji: area.emoji, symbol: "folder", count: area.count)
+            ListCountRow(title: area.title, emoji: area.emoji, symbol: WatchRegistry.areaSymbol, count: area.count)
           }
           ForEach(areaProjects) { project in
             NavigationLink(value: WatchRoute.project(project)) {
-              ListCountRow(title: project.title, symbol: "number", count: project.count)
+              ListCountRow(title: project.title, symbol: WatchRegistry.projectSymbol, count: project.count)
             }
           }
         }
       }
 
-      if let starred = counts?.starred, starred > 0 {
+      let bottom = WatchRegistry.sidebar("bottom")
+      if !bottom.isEmpty {
         Section {
-          NavigationLink(value: WatchRoute.starred) {
-            ListCountRow(title: String(localized: "Starred"), symbol: "star.fill", count: starred)
-          }
+          ForEach(bottom) { destinationRow($0, counts: counts) }
         }
       }
 
@@ -91,6 +71,30 @@ struct ListsView: View {
     }
     .navigationTitle("Lists")
     .task { await store.refreshStructure() }
+  }
+
+  private func count(_ id: RegistryDestinationID, _ counts: WatchListCounts?) -> Int {
+    switch id {
+    case .today: return counts?.today ?? store.todayRows.count
+    case .review: return counts?.review ?? 0
+    case .upcoming: return counts?.upcoming ?? 0
+    case .repeating: return counts?.repeating ?? 0
+    case .anytime: return counts?.anytime ?? 0
+    case .starred: return counts?.starred ?? 0
+    default: return 0
+    }
+  }
+
+  @ViewBuilder
+  private func destinationRow(_ d: RegistryDestination, counts: WatchListCounts?) -> some View {
+    let n = count(d.id, counts)
+    if d.visibility == "whenNonEmpty", n == 0 {
+      EmptyView()
+    } else if d.id == .today {
+      Button { dismiss() } label: { ListCountRow(title: d.title, symbol: d.sfSymbol, count: n) }
+    } else if let route = WatchRegistry.route(for: d.id) {
+      NavigationLink(value: route) { ListCountRow(title: d.title, symbol: d.sfSymbol, count: n) }
+    }
   }
 }
 
@@ -133,7 +137,7 @@ struct UpcomingView: View {
     let days = groups.keys.sorted()
     Group {
       if rows.isEmpty, store.upcoming != nil {
-        EmptyList(symbol: "calendar", text: String(localized: "Nothing scheduled."))
+        EmptyList(.upcoming)
       } else if rows.isEmpty {
         LoadingList { await store.refreshNow(.upcoming) }
       } else {
@@ -150,7 +154,7 @@ struct UpcomingView: View {
         }
       }
     }
-    .navigationTitle("Upcoming")
+    .navigationTitle(WatchRegistry.destination(.upcoming).title)
     .navigationDestination(item: $open) { TaskDetailView(task: $0, onToday: false) }
     .task { await store.refreshNow(.upcoming) }
   }
@@ -158,7 +162,7 @@ struct UpcomingView: View {
   static func title(_ ymd: String, today: String) -> String {
     guard let date = WatchDay.date(from: ymd), let now = WatchDay.date(from: today) else { return ymd }
     let days = Calendar.current.dateComponents([.day], from: now, to: date).day ?? 0
-    if days == 1 { return String(localized: "Tomorrow") }
+    if days == 1 { return RegistrySurfaces.tomorrowLabel }
     if days < 7 { return date.formatted(.dateTime.weekday(.wide)) }
     return date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
   }
@@ -172,7 +176,7 @@ struct AnytimeView: View {
     let rows = store.anytimeRows
     Group {
       if rows.isEmpty, store.anytime != nil {
-        EmptyList(symbol: "square.stack", text: String(localized: "No undated tasks."))
+        EmptyList(.anytime)
       } else if rows.isEmpty {
         LoadingList { await store.refreshNow(.anytime) }
       } else {
@@ -183,7 +187,7 @@ struct AnytimeView: View {
         }
       }
     }
-    .navigationTitle("Anytime")
+    .navigationTitle(WatchRegistry.destination(.anytime).title)
     .navigationDestination(item: $open) { TaskDetailView(task: $0, onToday: false) }
     .task { await store.refreshNow(.anytime) }
   }
@@ -197,7 +201,7 @@ struct RepeatingView: View {
     let rows = store.repeatingRows
     ZStack {
       if rows.isEmpty, store.repeating != nil {
-        EmptyList(symbol: "arrow.clockwise", text: String(localized: "No repeating tasks."))
+        EmptyList(.repeating)
       } else if rows.isEmpty {
         LoadingList { await store.refreshNow(.repeating) }
       } else {
@@ -208,17 +212,15 @@ struct RepeatingView: View {
         }
       }
     }
-    .navigationTitle("Repeating")
+    .navigationTitle(WatchRegistry.destination(.repeating).title)
     .navigationDestination(item: $open) { TaskDetailView(task: $0, onToday: false) }
     .task { await store.refreshNow(.repeating) }
   }
 }
 
 struct SmartView: View {
-  let title: String
+  let destination: RegistryDestination
   let view: WatchTaskList.View
-  let symbol: String
-  let emptyText: String
 
   @State private var open: WatchTask?
   private var store: WatchStore { .shared }
@@ -242,7 +244,7 @@ struct SmartView: View {
   var body: some View {
     ZStack {
       if rows.isEmpty, loaded {
-        EmptyList(symbol: symbol, text: emptyText)
+        EmptyList(destination.id)
       } else if rows.isEmpty {
         LoadingList { await store.refreshNow(view) }
       } else {
@@ -253,7 +255,7 @@ struct SmartView: View {
         }
       }
     }
-    .navigationTitle(title)
+    .navigationTitle(destination.title)
     .navigationDestination(item: $open) { TaskDetailView(task: $0, onToday: false) }
     .task { await store.refreshNow(view) }
   }
@@ -266,7 +268,7 @@ struct LogbookView: View {
     let rows = store.logbookRows
     ZStack {
       if rows.isEmpty, store.logbook != nil {
-        EmptyList(symbol: "checkmark", text: String(localized: "Logbook is empty."))
+        EmptyList(.logbook)
       } else if rows.isEmpty {
         LoadingList { await store.refreshNow(.completed) }
       } else {
@@ -288,7 +290,7 @@ struct LogbookView: View {
         }
       }
     }
-    .navigationTitle("Logbook")
+    .navigationTitle(WatchRegistry.destination(.logbook).title)
     .task { await store.refreshNow(.completed) }
   }
 }
@@ -310,7 +312,8 @@ struct ContainerTasksView: View {
     let loaded = store.containers[key] != nil
     ZStack {
       if rows.isEmpty, loaded {
-        EmptyList(symbol: projectID != nil ? "number" : "folder", text: String(localized: "No open tasks."))
+        EmptyList(symbol: projectID != nil ? WatchRegistry.projectSymbol : WatchRegistry.areaSymbol,
+                  text: RegistryDestinations.GenericEmpty.title)
       } else if rows.isEmpty {
         LoadingList { await store.refreshContainer(area: areaID, project: projectID) }
       } else {
@@ -336,14 +339,7 @@ private struct LaterRow: View {
 
   var body: some View {
     TaskRowView(task: task, today: today, onComplete: { store.complete(task) }, onOpen: onOpen)
-      .swipeActions(edge: .leading, allowsFullSwipe: true) {
-        Button { store.complete(task) } label: { Label("Complete", systemImage: "checkmark") }
-          .tint(.green)
-      }
-      .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-        Button { store.moveToToday(task) } label: { Label("Today", systemImage: "sun.max.fill") }
-          .tint(.yellow)
-      }
+      .watchSwipes(task, onToday: false)
   }
 }
 
@@ -381,6 +377,17 @@ struct LoadingList: View {
 private struct EmptyList: View {
   let symbol: String
   let text: String
+
+  init(symbol: String, text: String) {
+    self.symbol = symbol
+    self.text = text
+  }
+
+  /// The list's own empty state from the registry (`emptyState.title`).
+  init(_ id: RegistryDestinationID) {
+    let d = WatchRegistry.destination(id)
+    self.init(symbol: d.sfSymbol, text: d.emptyTitle)
+  }
 
   var body: some View {
     VStack(spacing: 8) {

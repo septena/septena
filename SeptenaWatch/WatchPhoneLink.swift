@@ -83,8 +83,8 @@ final class WatchPhoneLink: NSObject {
       let ink = context[WatchLink.contextAccentInkHexKey] as? String
       WatchStore.shared.adoptAccent(hex: hex, inkHex: ink)
     }
-    if let groupByList = context[WatchLink.contextGroupByListKey] as? Bool {
-      WatchStore.shared.adoptGroupByList(groupByList)
+    if let settings = context[WatchLink.contextSettingsKey] as? Data {
+      WatchStore.shared.adoptSettings(settings)
     }
     if let session = context[WatchLink.contextSessionKey] as? Data {
       Task { await adoptIfNew(session) }
@@ -109,7 +109,7 @@ extension WatchPhoneLink: WCSessionDelegate {
     let handoff = context[WatchLink.contextSessionKey] as? Data
     let accentHex = context[WatchLink.contextAccentHexKey] as? String
     let accentInkHex = context[WatchLink.contextAccentInkHexKey] as? String
-    let groupByList = context[WatchLink.contextGroupByListKey] as? Bool
+    let settings = context[WatchLink.contextSettingsKey] as? Data
     Task { @MainActor in
       var c: [String: Any] = [:]
       if let data { c[WatchLink.contextTodayKey] = data }
@@ -117,7 +117,7 @@ extension WatchPhoneLink: WCSessionDelegate {
       if let handoff { c[WatchLink.contextSessionKey] = handoff }
       if let accentHex { c[WatchLink.contextAccentHexKey] = accentHex }
       if let accentInkHex { c[WatchLink.contextAccentInkHexKey] = accentInkHex }
-      if let groupByList { c[WatchLink.contextGroupByListKey] = groupByList }
+      if let settings { c[WatchLink.contextSettingsKey] = settings }
       WatchPhoneLink.shared.receive(context: c)
       if !WatchAPI.hasSession && handoff == nil { WatchPhoneLink.shared.requestSession() }
     }
@@ -129,7 +129,7 @@ extension WatchPhoneLink: WCSessionDelegate {
     let handoff = applicationContext[WatchLink.contextSessionKey] as? Data
     let accentHex = applicationContext[WatchLink.contextAccentHexKey] as? String
     let accentInkHex = applicationContext[WatchLink.contextAccentInkHexKey] as? String
-    let groupByList = applicationContext[WatchLink.contextGroupByListKey] as? Bool
+    let settings = applicationContext[WatchLink.contextSettingsKey] as? Data
     Task { @MainActor in
       var c: [String: Any] = [:]
       if let data { c[WatchLink.contextTodayKey] = data }
@@ -137,7 +137,7 @@ extension WatchPhoneLink: WCSessionDelegate {
       if let handoff { c[WatchLink.contextSessionKey] = handoff }
       if let accentHex { c[WatchLink.contextAccentHexKey] = accentHex }
       if let accentInkHex { c[WatchLink.contextAccentInkHexKey] = accentInkHex }
-      if let groupByList { c[WatchLink.contextGroupByListKey] = groupByList }
+      if let settings { c[WatchLink.contextSettingsKey] = settings }
       WatchPhoneLink.shared.receive(context: c)
     }
   }

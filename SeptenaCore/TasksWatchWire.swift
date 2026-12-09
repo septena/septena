@@ -146,9 +146,34 @@ enum WatchLink {
   static let contextUserKey = "septena.userId"      // String, "" when signed out
   static let contextAccentHexKey = "septena.accentHex"       // "#RRGGBB" dark-mode accent
   static let contextAccentInkHexKey = "septena.accentInkHex" // "#RRGGBB" contrasting ink on accent
-  /// Bool: the phone's Group Today by List (`todayGroupByList`). The watch
-  /// draws Today the same way: by list when on, flat when off.
-  static let contextGroupByListKey = "septena.todayGroupByList"
+  /// The phone's values for the settings the watch draws with: a binary
+  /// property list of `[storageKey: value]` over
+  /// `RegistrySettings.watchStorageKeys` (keys whose `platforms` list
+  /// `watchos`). A key the phone never set is absent: the watch uses the
+  /// registry default.
+  static let contextSettingsKey = "septena.settings"
+
+  /// Encodes the watch settings this device holds (phone side).
+  static func settingsPayload(_ defaults: UserDefaults = .standard) -> Data? {
+    var values: [String: Any] = [:]
+    for key in RegistrySettings.watchStorageKeys {
+      if let value = defaults.object(forKey: key) { values[key] = value }
+    }
+    return try? PropertyListSerialization.data(fromPropertyList: values, format: .binary, options: 0)
+  }
+
+  /// True when two payloads hold the same values (a property list does not
+  /// promise one byte order for a dictionary).
+  static func sameSettings(_ a: Data?, _ b: Data?) -> Bool {
+    let da = a.flatMap(settings(from:)).map { NSDictionary(dictionary: $0) }
+    let db = b.flatMap(settings(from:)).map { NSDictionary(dictionary: $0) }
+    return da == db
+  }
+
+  /// Decodes `settingsPayload` (watch side).
+  static func settings(from payload: Data) -> [String: Any]? {
+    try? PropertyListSerialization.propertyList(from: payload, format: nil) as? [String: Any]
+  }
   /// The newest `WatchSessionHandoff` JSON. Application context is the one
   /// channel that is always delivered on activation, so the handoff rides it
   /// too (a queued `transferUserInfo` can take minutes). The watch adopts a

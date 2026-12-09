@@ -30,7 +30,7 @@ struct TodayView: View {
   var body: some View {
     NavigationStack(path: $path) {
       content
-        .navigationTitle("Today")
+        .navigationTitle(WatchRegistry.destination(.today).title)
         .toolbar {
           ToolbarItem(placement: .topBarLeading) {
             NavigationLink(value: WatchRoute.lists) {
@@ -47,12 +47,12 @@ struct TodayView: View {
         .navigationDestination(for: WatchRoute.self) { route in
           switch route {
           case .task(let task, let onToday): TaskDetailView(task: task, onToday: onToday)
-          case .review: SmartView(title: String(localized: "Review"), view: .review, symbol: "eye", emptyText: String(localized: "Nothing to review."))
+          case .review: SmartView(destination: WatchRegistry.destination(.review), view: .review)
           case .upcoming: UpcomingView()
           case .repeating: RepeatingView()
           case .anytime: AnytimeView()
           case .logbook: LogbookView()
-          case .starred: SmartView(title: String(localized: "Starred"), view: .starred, symbol: "star.fill", emptyText: String(localized: "No starred tasks."))
+          case .starred: SmartView(destination: WatchRegistry.destination(.starred), view: .starred)
           case .area(let area): ContainerTasksView(title: area.title, areaID: area.id, projectID: nil)
           case .project(let project): ContainerTasksView(title: project.title, areaID: nil, projectID: project.id)
           case .lists: ListsView()
@@ -95,7 +95,7 @@ struct TodayView: View {
           Section {
             ForEach(inbox) { row($0) }
           } header: {
-            SectionHeader(title: String(localized: "Inbox"), count: inbox.count)
+            SectionHeader(title: WatchRegistry.destination(.inbox).title, count: inbox.count)
           }
         }
         if !rest.isEmpty {
@@ -103,7 +103,7 @@ struct TodayView: View {
             ForEach(rest) { row($0) }
           } header: {
             if !inbox.isEmpty {
-              SectionHeader(title: String(localized: "Today"), count: rest.count)
+              SectionHeader(title: WatchRegistry.destination(.today).title, count: rest.count)
             }
           }
         }
@@ -124,7 +124,7 @@ struct TodayView: View {
         Section {
           ForEach(split.inbox) { row($0) }
         } header: {
-          SectionHeader(title: String(localized: "Inbox"), count: split.inbox.count)
+          SectionHeader(title: WatchRegistry.destination(.inbox).title, count: split.inbox.count)
         }
       }
       ForEach(split.groups) { group in
@@ -146,16 +146,7 @@ struct TodayView: View {
     TaskRowView(task: task, today: store.todayDay, inTodayList: true,
                 onComplete: { store.complete(task) },
                 onOpen: { path.append(.task(task, onToday: true)) })
-      .swipeActions(edge: .leading, allowsFullSwipe: true) {
-        Button { store.complete(task) } label: { Label("Complete", systemImage: "checkmark") }
-          .tint(.green)
-      }
-      .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-        Button { store.tomorrow(task) } label: { Label("Tomorrow", systemImage: "sunrise") }
-          .tint(.orange)
-        Button { store.removeFromToday(task) } label: { Label("Remove from Today", systemImage: "calendar.badge.minus") }
-          .tint(.gray)
-      }
+      .watchSwipes(task, onToday: true)
   }
 }
 
