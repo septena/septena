@@ -98,8 +98,8 @@ struct TaskNotice: Identifiable, Equatable {
 /// app the beta measured) or from ticking the row by hand, the same gesture
 /// as checking off a task.
 struct TaskNoticeStep: Identifiable, Equatable {
-  /// A Get started step.
-  enum ID: String, CaseIterable {
+  /// A Get started step. (Not `ID`: that name is `Identifiable`'s, and `id` is the selection id.)
+  enum GetStartedID: String, CaseIterable {
     case connectAI
     case importTasks
     case addTask
@@ -109,7 +109,7 @@ struct TaskNoticeStep: Identifiable, Equatable {
   /// inside the beta card (ADR 0079 amendment 1; the item id from
   /// `registry/beta.json`).
   enum Source: Hashable {
-    case getStarted(ID)
+    case getStarted(GetStartedID)
     case beta(String)
   }
 
@@ -124,7 +124,7 @@ struct TaskNoticeStep: Identifiable, Equatable {
   var id: String { selectionID }
 
   /// The Get started step, or nil for a beta item.
-  var getStartedID: ID? {
+  var getStartedID: GetStartedID? {
     if case .getStarted(let id) = source { return id }
     return nil
   }
@@ -237,7 +237,7 @@ enum TaskNotices {
 
   /// Ticks a checklist step: by hand from its checkbox, or from the code
   /// path that just did the thing (pairing approved, an import finished).
-  static func completeStep(_ id: TaskNoticeStep.ID, context: ModelContext? = nil) {
+  static func completeStep(_ id: TaskNoticeStep.GetStartedID, context: ModelContext? = nil) {
     let ctx = context ?? LocalStore.shared.container.mainContext
     let synced = SettingsMirror.getStartedSteps(context: ctx)
     var done = Set(synced ?? (UserDefaults.standard.stringArray(forKey: stepsKey) ?? []))
@@ -248,7 +248,7 @@ enum TaskNotices {
     }
     SettingsMirror.setGetStartedSteps(sorted, context: ctx,
                                       engine: SeptenaServices.shared.ckEngine)
-    if TaskNoticeStep.ID.allCases.allSatisfy({ done.contains($0.rawValue) }) {
+    if TaskNoticeStep.GetStartedID.allCases.allSatisfy({ done.contains($0.rawValue) }) {
       markSeen(.getStarted)
       SettingsMirror.dismissGetStarted(context: ctx,
                                        engine: SeptenaServices.shared.ckEngine)
@@ -258,7 +258,7 @@ enum TaskNotices {
   /// Unticks a step ticked by hand (Mark as Not Done). A step the data shows
   /// as done (an agent task, an import, a first task) ticks itself again on
   /// the next read, the same as before.
-  static func reopenStep(_ id: TaskNoticeStep.ID, context: ModelContext? = nil) {
+  static func reopenStep(_ id: TaskNoticeStep.GetStartedID, context: ModelContext? = nil) {
     let ctx = context ?? LocalStore.shared.container.mainContext
     let synced = SettingsMirror.getStartedSteps(context: ctx)
     var done = Set(synced ?? (UserDefaults.standard.stringArray(forKey: stepsKey) ?? []))
@@ -412,7 +412,7 @@ enum TaskNotices {
       }
     }
     let headingKind = TaskKind.heading
-    func done(_ id: TaskNoticeStep.ID, source: String) -> Bool {
+    func done(_ id: TaskNoticeStep.GetStartedID, source: String) -> Bool {
       if latched.contains(id.rawValue) { return true }
       // Inline capture inserts an untitled placeholder (`title == ""`) as soon
       // as the user taps "New task" and fills `title` only on save (or purges
@@ -427,11 +427,11 @@ enum TaskNotices {
       completeStep(id, context: context)
       return true
     }
-    let sources: [TaskNoticeStep.ID: String] = [
+    let sources: [TaskNoticeStep.GetStartedID: String] = [
       .connectAI: TaskSource.mcp, .importTasks: TaskSource.things, .addTask: TaskSource.app,
     ]
     let steps: [TaskNoticeStep] = registry(.getStarted).steps.compactMap { row in
-      guard let id = TaskNoticeStep.ID(rawValue: row.id), let source = sources[id] else { return nil }
+      guard let id = TaskNoticeStep.GetStartedID(rawValue: row.id), let source = sources[id] else { return nil }
       return TaskNoticeStep(source: .getStarted(id), title: row.title,
                             detail: row.detail(for: RegistryPlatform.current),
                             done: done(id, source: source))
