@@ -1277,9 +1277,9 @@
       "area": "Account",
       "owner": "registry/plans.json",
       "surfaces": {
-        "ios": "partial",
-        "ipad": "partial",
-        "mac": "partial",
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
         "web": "ships",
         "android": "partial",
         "windows": "partial",
@@ -1287,7 +1287,6 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1548",
         "septena#1549",
         "septena#1550"
       ]

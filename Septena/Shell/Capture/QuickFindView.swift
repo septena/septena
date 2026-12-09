@@ -301,6 +301,8 @@ struct QuickFindView: View {
       .enumerated().map { ($0.element, $0.offset) })
 
     for t in tasks where t.deletedAt == nil && !t.isHeading {   // Recently-Deleted rows + project headings aren't searchable
+      // Finished work past the plan's memory edge stays hidden here too (ADR 0075).
+      if t.status == .done || t.status == .cancelled, PlanStatus.shared.forgets(completedAt: t.completedAt) { continue }
       let tagText = t.tagIDs.compactMap { tagsByID[$0]?.name }.map { "\($0) #\($0)" }.joined(separator: " ")
       let found = score(title: t.title,
                         body: [t.notes, tagText, refTexts[t.id]].compactMap { $0 }.joined(separator: " "),

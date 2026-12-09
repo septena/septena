@@ -46,11 +46,14 @@ struct BackendEntitlement: Decodable, Sendable {
   struct Limits: Decodable, Sendable, Equatable {
     let devices: Int?
     let liveSync: Bool?
-    let changeLogDays: Int?
+    /// Memory (ADR 0075): how many days back finished work goes; nil means
+    /// everything.
+    let memoryDays: Int?
     let recentlyDeletedDays: Int?
     let attachmentsGB: Double?
     let connectorWritesPerDay: Int?
-    let createShares: Bool?
+    /// People to share projects with (ADR 0075); 0 means join only.
+    let sharePeople: Int?
   }
 
   struct Device: Decodable, Sendable {
@@ -85,7 +88,8 @@ final class PlanStatus {
   /// unknown plan rather than guess.
   private(set) var plan: Plan?
   /// The account is on Pro (ADR 0045). Pro has every Plus limit or more, so
-  /// `plan` is `.plus` and `isPlus` is true too. Only the words differ.
+  /// `plan` is `.plus` (or `.trial`: the reverse trial gives Pro, ADR 0075)
+  /// and `isPlus` is true too. Only the words differ.
   private(set) var isPro = false
   private(set) var lastError: String?
   /// Signed-in Septena user id (`u_...`) used to identify the account in RevenueCat.
@@ -201,6 +205,48 @@ final class PlanStatus {
     !(enforced && limits?.attachmentsGB == 0)
   }
 
+  /// The memory edge (ADR 0075): finished work older than this moment is
+  /// hidden from view, never deleted. Nil when the plan remembers everything
+  /// or the server only logs its limits, so the app and the agents agree.
+  var memoryEdge: Date? {
+    Self.memoryEdge(enforced: enforced, memoryDays: limits?.memoryDays, now: Date())
+  }
+
+  /// `memoryEdge` in the app's zone-less local stamp, the shape of
+  /// `completedAt`, so a plain string compare finds hidden rows. List reads
+  /// ask once per row, so the stamp is kept for the minute.
+  var memoryEdgeStamp: String? {
+    guard let edge = memoryEdge else { return nil }
+    let minute = Int(edge.timeIntervalSince1970 / 60)
+    if let cached = edgeStampCache, cached.minute == minute { return cached.stamp }
+    let stamp = TaskSyncEngine.localStamp(edge)
+    edgeStampCache = (minute, stamp)
+    return stamp
+  }
+  @ObservationIgnored private var edgeStampCache: (minute: Int, stamp: String)?
+
+  /// True when a conversation turn written at `date` lies past the memory
+  /// edge, so the app hides it (ADR 0075).
+  func forgets(turnAt date: Date) -> Bool {
+    guard let edge = memoryEdge else { return false }
+    return date < edge
+  }
+
+  /// The `history_edge` line for a conversation that hid older turns.
+  static var conversationEdgeTitle: String? { RegistryPlans.upsell("history_edge")?.title }
+
+  /// True when a finished item done at `completedAt` (a local stamp or ISO
+  /// text) lies past the memory edge, so the app hides it.
+  func forgets(completedAt: String?) -> Bool {
+    guard let edge = memoryEdgeStamp, let completedAt, !completedAt.isEmpty else { return false }
+    return completedAt < edge
+  }
+
+  nonisolated static func memoryEdge(enforced: Bool, memoryDays: Int?, now: Date) -> Date? {
+    guard enforced, let memoryDays else { return nil }
+    return now.addingTimeInterval(-Double(memoryDays) * 86_400)
+  }
+
   /// One status line for Settings, from the registry copy.
   var statusLine: String? {
     switch plan {
@@ -297,7 +343,7 @@ final class PlanStatus {
       deviceSyncing = false
       serverBlockedDevice = true
     case .liveSyncNotInPlan, .attachmentsNotInPlan, .attachmentQuota,
-         .historyEdge, .connectorCap, .shareCreate, .agentLimitReached, .other:
+         .historyEdge, .connectorCap, .shareCreate, .sharePeopleFull, .other:
       break
     }
     if noticeInputs != before {
@@ -337,10 +383,13 @@ final class PlanStatus {
     let plan: Plan?
     let deviceNotSyncing: Bool
     let trialEnded: Bool
+    /// The memory window the Logbook applies (ADR 0075).
+    let memoryDays: Int?
   }
 
   private var noticeInputs: NoticeInputs {
-    NoticeInputs(plan: plan, deviceNotSyncing: deviceNotSyncing, trialEnded: trialEnded)
+    NoticeInputs(plan: plan, deviceNotSyncing: deviceNotSyncing, trialEnded: trialEnded,
+                 memoryDays: enforced ? limits?.memoryDays : nil)
   }
 
   /// The trial ran out and nothing was ever bought or granted.
@@ -357,7 +406,9 @@ final class PlanStatus {
       return .free(lapsed: answer.entitlements.contains { $0.source != "trial" })
     }
     // The words name the plan the account is on, so its rows give the date.
-    let paid = live.filter { answer.plan == "pro" ? $0.plan == "pro" : $0.source != "trial" }
+    // The reverse trial gives Pro (ADR 0075): a trial row is never paid,
+    // so an account with only the trial stays `.trial` with `isPro` true.
+    let paid = live.filter { $0.source != "trial" && (answer.plan != "pro" || $0.plan == "pro") }
     guard let first = paid.first else {
       // Only the trial is active. The server reports its end; fall back to
       // the row's expiry for an older server.

@@ -135,14 +135,16 @@ private struct ShareProjectView: View {
         if let moment = limitUpsell {
           Section {
             HStack(alignment: .top, spacing: 12) {
-              PlanMark(tier: .plus, size: 30)
+              PlanMark(tier: moment.plan == "pro" ? .pro : .plus, size: 30)
               VStack(alignment: .leading, spacing: 2) {
                 Text(moment.title).font(.body.weight(.semibold))
                 Text(moment.detail).font(.subheadline).foregroundStyle(.secondary)
               }
               .fixedSize(horizontal: false, vertical: true)
             }
-            Button(RegistryPlans.Paywall.seePlus) { showingPlans = true }
+            Button(moment.plan == "pro" ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus) {
+              showingPlans = true
+            }
           }
         }
         if let message {
@@ -296,7 +298,13 @@ private struct ShareProjectView: View {
       do {
         try await work()
       } catch TaskBackendError.limitReached(let limit) {
-        limitUpsell = limit.upsellNote ?? RegistryPlans.upsell("share_create")
+        // An invite past the plan's people (ADR 0075) shows `share_people`;
+        // on Pro the server sends no moment, only its message.
+        if limit.kind == .sharePeopleFull, limit.upsellNote == nil {
+          message = limit.userMessage
+        } else {
+          limitUpsell = limit.upsellNote ?? RegistryPlans.upsell("share_create")
+        }
       } catch {
         message = SeptenaSharing.message(for: error)
       }

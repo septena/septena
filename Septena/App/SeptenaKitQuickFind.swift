@@ -234,6 +234,8 @@ final class SeptenaKitQuickFind {
     // every task's JSON each time. Same rows as `allTasks` (headings and
     // orphans already excluded).
     for e in LocalCache.liveAggregateEntities(in: context) {
+      // Finished work past the plan's memory edge stays hidden here too (ADR 0075).
+      if e.status == .done || e.status == .cancelled, PlanStatus.shared.forgets(completedAt: e.completedAt) { continue }
       if pointingIDs.contains(e.id) {
         pointingHits[e.id] = SeptenaTask(e)
       } else if Self.matches(e.title, query) {

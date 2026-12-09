@@ -439,8 +439,8 @@ struct BackendAccess: Decodable, Sendable, Equatable {
     /// What every surface shows for this agent.
     var displayName: String { name ?? clientName }
   }
-  /// The agent count and the plan's `connectedAgents` limit (nil = no cap).
-  /// The server only logs past the limit. Optional for an older server.
+  /// The agent count. No plan limits agents (ADR 0075): `limit` is nil from
+  /// the server and the apps never show it. Optional for an older server.
   struct AgentCount: Decodable, Sendable, Equatable {
     let count: Int
     let limit: Int?

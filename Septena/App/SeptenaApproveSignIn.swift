@@ -233,7 +233,13 @@ struct SeptenaApproveSignInFlow: View {
       step = .done(request)
       onApproved?(request.kind)
     } catch TaskBackendError.limitReached(let limit) {
-      limitUpsellID = limit.resolvedUpsellID ?? (PlanStatus.shared.isPlus ? "agents_full_plus" : "agents_full")
+      // No plan limits agents (ADR 0075): a 402 names its own moment, or
+      // fails with the server's message.
+      guard let upsellID = limit.resolvedUpsellID else {
+        step = .failed(limit.userMessage)
+        return
+      }
+      limitUpsellID = upsellID
       step = .confirm(request, approving: false)
     } catch {
       step = .failed(Self.message(for: error))

@@ -106,6 +106,9 @@ struct TaskListView: View {
   }
   @State private var logbookTab: LogbookTab = .completed
   @State private var logbookDeletedCount: Int = 0
+  /// The memory edge line on top of the Logbook (ADR 0075); nil when the
+  /// plan hides nothing.
+  @State private var historyEdgeNotice: TaskNotice?
 
   /// True when the list is displaying soft-deleted tasks — either inside
   /// Logbook's Deleted sub-view or via a direct `.recentlyDeleted` route.
@@ -1206,6 +1209,7 @@ struct TaskListView: View {
         logbookRevealAll = false
         logbookTab = .completed
         logbookDeletedCount = 0
+        historyEdgeNotice = nil
       }
       model.resetSession()
       selectedAssigneeFilter = nil
@@ -1515,6 +1519,7 @@ struct TaskListView: View {
     triageStorage = preHydrationTriage()
     fadedScopeStorage = (showFadedInLists && scopeLoggedFilterId != nil) ? preHydrationFaded() : []
     logbookDeletedCount = filter == .logbook ? LocalCache.recentlyDeletedCount(in: modelContext) : 0
+    historyEdgeNotice = filter == .logbook ? TaskNotices.historyEdge(context: modelContext) : nil
     storageFilter = filter
   }
 
@@ -2256,6 +2261,7 @@ struct TaskListView: View {
     }
     AnyView(logbookSubViewBar)
     AnyView(weeklyReflectionRow)
+    AnyView(historyEdgeRow)
     AnyView(noticesRow)
     AnyView(todayCalendarRow)
     AnyView(remindersRow)
@@ -2855,6 +2861,25 @@ struct TaskListView: View {
         .padding(.bottom, 12)
         .plainListChrome()
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
+    }
+  }
+
+  /// The memory edge (ADR 0075) on top of the Logbook's Completed view: the
+  /// plan hides older finished work, with the plan sheet one tap away. The
+  /// Mac draws the same notice in the same place.
+  @ViewBuilder
+  private var historyEdgeRow: some View {
+    if filter == .logbook, logbookTab == .completed, let notice = historyEdgeNotice {
+      TaskListNotice(
+        kind: notice.kind,
+        symbol: notice.symbol,
+        title: Text(notice.title),
+        detail: notice.detail.map { Text($0) }
+      ) {
+        noticeAction(notice)
+      }
+      .plainListChrome()
+      .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
     }
   }
 
@@ -6750,6 +6775,7 @@ struct TaskListView: View {
     logbookDeletedCount = filter == .logbook
       ? LocalCache.recentlyDeletedCount(in: modelContext)
       : 0
+    historyEdgeNotice = filter == .logbook ? TaskNotices.historyEdge(context: modelContext) : nil
     // Prune stale selection IDs (e.g. tasks moved out of this list via
     // SidebarTaskDrop or AreaDetailView project drop) so selection chrome
     // never lingers over vanished rows.

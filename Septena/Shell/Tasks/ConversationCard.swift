@@ -39,6 +39,13 @@ struct ConversationCard: View {
         VStack(alignment: .leading, spacing: 12) {
           // Resolved turns sit above as a compact history; the current open
           // question is promoted to a prominent title over its option pills.
+          // Turns past the plan's memory edge are hidden (ADR 0075): one
+          // quiet line says so.
+          if hidesOlderTurns, let edge = PlanStatus.conversationEdgeTitle {
+            Text(edge)
+              .font(.caption2)
+              .foregroundStyle(.secondary)
+          }
           ForEach(historyTurns, id: \.seq) { turn in
             VStack(alignment: .leading, spacing: 2) {
               transcriptRow(turn)
@@ -113,8 +120,14 @@ struct ConversationCard: View {
 
   /// Everything except the current open question (which renders as the title).
   private var historyTurns: [ConvoTurn] {
-    guard let q = openQuestion else { return convo.thread }
-    return convo.thread.filter { $0.seq != q.seq }
+    let kept = convo.thread.filter { !PlanStatus.shared.forgets(turnAt: $0.ts) }
+    guard let q = openQuestion else { return kept }
+    return kept.filter { $0.seq != q.seq }
+  }
+
+  /// The plan's memory window hid at least one turn (ADR 0075).
+  private var hidesOlderTurns: Bool {
+    convo.thread.contains { $0.seq != openQuestion?.seq && PlanStatus.shared.forgets(turnAt: $0.ts) }
   }
 
   // MARK: Transcript (resolved history)
