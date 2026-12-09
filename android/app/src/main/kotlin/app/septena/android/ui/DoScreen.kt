@@ -33,6 +33,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import app.septena.ui.ChevronDownGlyph
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -121,6 +133,8 @@ internal fun DoScreen(
     var lastNote by remember(doing.sessionId) { mutableStateOf<String?>(null) }
     var doCount by remember(doing.sessionId) { mutableIntStateOf(0) }
     var pickingLater by rememberSaveable(doing.sessionId) { mutableStateOf(false) }
+    // Details (#1509): closed each time a Do starts; the open state is not kept.
+    var detailsOpen by rememberSaveable(doing.sessionId) { mutableStateOf(false) }
 
     LaunchedEffect(graph, doing.sessionId, dataVersion) {
         val history = withContext(Dispatchers.IO) { graph.doSessions.history(doing.taskId) }
@@ -138,6 +152,17 @@ internal fun DoScreen(
         taskId = doing.taskId,
         onBack = graph.doing::showList,
         onOpenTask = onOpenTask,
+        // do.toggleDetails (Ctrl+Alt+J on a hardware keyboard) opens and closes the details.
+        modifier = Modifier.onPreviewKeyEvent { event ->
+            if (event.type == KeyEventType.KeyDown && (event.isCtrlPressed || event.isMetaPressed) &&
+                event.isAltPressed && !event.isShiftPressed && event.key == Key.J
+            ) {
+                detailsOpen = !detailsOpen
+                true
+            } else {
+                false
+            }
+        },
         doPage = DoPage(
             showListTitle = doActionTitle(RegistryActionIds.DO_SHOW_LIST, languageTag),
             actions = {
@@ -148,8 +173,24 @@ internal fun DoScreen(
                     PlusSmallGlyph(tint = MaterialTheme.colorScheme.onSurface, size = 20.dp)
                 }
             },
+            belowTitle = { task ->
+                // surface-part: doing.details
+                DoDetailsToggle(
+                    title = copy.detailsTitle,
+                    open = detailsOpen,
+                    actionTitle = doActionTitle(
+                        RegistryActionIds.DO_TOGGLE_DETAILS,
+                        languageTag,
+                        field = if (detailsOpen) "activeTitle" else "title",
+                    ),
+                    onToggle = { detailsOpen = !detailsOpen },
+                )
+                DoTime(graph, doing, copy, ownDuration = task.durationMinutes)
+            },
+            detailsOpen = detailsOpen,
+            detailsBlocks = copy.detailsBlocks,
             // surface-part: doing.lastTime
-            aboveTitle = {
+            detailsLead = {
                 val note = lastNote
                 if (note != null) {
                     Column(
@@ -176,10 +217,7 @@ internal fun DoScreen(
                     )
                 }
             },
-            belowTitle = { task ->
-                DoFirstStep(task, copy)
-                DoTime(graph, doing, copy, ownDuration = task.durationMinutes)
-            },
+            firstStep = { task -> DoFirstStep(task, copy) },
             exits = { save ->
                 DoExits(
                     languageTag = languageTag,
@@ -228,61 +266,67 @@ internal fun DoFloat(graph: AndroidAppGraph) {
 }
 
 /**
- * The first open checklist step, large; a tap checks it. With no checklist:
- * one line to type a first step, which adds a checklist step (#604 item 1).
+ * In the details of a task with no checklist: one line to type a first step,
+ * which adds a checklist step (#604 item 1, #1509). A task with a checklist
+ * shows the task page's own checklist there instead.
  */
 // surface-part: doing.firstStep
 @Composable
 private fun DoFirstStep(task: DoPageTask, copy: DoCopy) {
-    val outer = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = TaskCardMetrics.HeaderLeading, vertical = 8.dp)
-    val stepStyle = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface)
-    val step = task.firstOpenStep
-    if (step != null) {
-        Row(
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(TaskCardMetrics.IconTextGap),
+    if (task.hasChecklist || !task.isOpen) return
+    val stepStyle = MaterialTheme.typography.titleMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+    var draft by rememberSaveable { mutableStateOf("") }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TaskCardMetrics.HeaderLeading, vertical = 8.dp),
+    ) {
+        if (draft.isEmpty()) {
+            Text(
+                text = copy.firstStepTitle,
+                style = stepStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)),
+            )
+        }
+        BasicTextField(
+            value = draft,
+            onValueChange = { draft = it },
+            enabled = task.canWrite,
+            singleLine = true,
+            textStyle = stepStyle,
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = {
+                if (draft.isNotBlank()) {
+                    task.addStep(draft)
+                    draft = ""
+                }
+            }),
             modifier = Modifier
-                .clickable(enabled = task.canWrite, onClick = task.checkFirstStep)
-                .then(outer),
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 3.dp)
-                    .size(22.dp)
-                    .border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape),
-            )
-            Text(text = step, style = stepStyle, modifier = Modifier.weight(1f))
-        }
-    } else if (!task.hasChecklist && task.isOpen) {
-        var draft by rememberSaveable { mutableStateOf("") }
-        Box(modifier = outer) {
-            if (draft.isEmpty()) {
-                Text(
-                    text = copy.firstStepTitle,
-                    style = stepStyle.copy(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)),
-                )
-            }
-            BasicTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                enabled = task.canWrite,
-                singleLine = true,
-                textStyle = stepStyle,
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = {
-                    if (draft.isNotBlank()) {
-                        task.addStep(draft)
-                        draft = ""
-                    }
-                }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = copy.firstStepTitle },
-            )
-        }
+                .fillMaxWidth()
+                .semantics { contentDescription = copy.firstStepTitle },
+        )
+    }
+}
+
+/**
+ * Details, under the title (#1509): a chevron that turns as the details open
+ * and close in place. The time stays in view above them.
+ */
+@Composable
+private fun DoDetailsToggle(title: String, open: Boolean, actionTitle: String, onToggle: () -> Unit) {
+    val turn by animateFloatAsState(targetValue = if (open) 180f else 0f, label = "doDetails")
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .padding(horizontal = TaskCardMetrics.HeaderLeading - 4.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClickLabel = actionTitle, onClick = onToggle)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+    ) {
+        Text(text = title, style = MaterialTheme.typography.labelLarge, color = ink)
+        ChevronDownGlyph(tint = ink, size = 14.dp, modifier = Modifier.rotate(turn))
     }
 }
 
@@ -738,5 +782,5 @@ private fun doNow(graph: AndroidAppGraph, doing: DoState): Instant {
     return now
 }
 
-private fun doActionTitle(actionId: String, languageTag: String): String =
-    RegistryCatalog.actionTitle(actionId, languageTag = languageTag).orEmpty()
+private fun doActionTitle(actionId: String, languageTag: String, field: String = "title"): String =
+    RegistryCatalog.actionTitle(actionId, field = field, languageTag = languageTag).orEmpty()

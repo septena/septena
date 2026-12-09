@@ -204,6 +204,12 @@ internal class DesktopDoCopy(private val languageTag: String) {
     val capturePlaceholder: String get() = text("screen", "capture", "placeholder")
     val afterDoneTitle: String get() = text("screen", "afterDone", "title")
     val afterDoneEmptyTitle: String get() = text("screen", "afterDone", "empty", "title")
+    val detailsTitle: String get() = text("screen", "details", "title")
+
+    /** The task page block kinds Details shows, in order (`screen.details.blocks`, #1509). */
+    val detailsBlocks: List<String>
+        get() = (node("screen", "details", "blocks") as? JsonValue.ArrayValue)?.values.orEmpty()
+            .mapNotNull { it.stringValue() }
 
     /** "3 times on this" (`doing.screen.count`). */
     fun countLine(count: Int): String {

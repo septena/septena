@@ -7,7 +7,7 @@ import {
   doMinutes,
   doRingFill,
   doRulesInput,
-  firstOpenStep,
+  hasChecklist,
   lastDoNote,
   type DoState,
 } from "../src/lib/doing.ts";
@@ -110,7 +110,7 @@ describe("task reads", () => {
     assert.equal(lastDoNote(rows, "t3"), null);
   });
 
-  it("finds the first open checklist step in checklist order", () => {
+  it("knows a task has a checklist, open steps or not, deleted steps aside", () => {
     const items: ChecklistItemRow[] = [
       { id: "s3", taskId: "t1", title: "Third", position: 3 },
       { id: "s1", taskId: "t1", title: "First", position: 1, checked: true },
@@ -118,8 +118,9 @@ describe("task reads", () => {
       { id: "s0", taskId: "t1", title: "Deleted", position: 0, deletedAt: iso(0) },
       { id: "x", taskId: "t2", title: "Other", position: 0 },
     ];
-    assert.equal(firstOpenStep(items, "t1")?.id, "s2");
-    assert.equal(firstOpenStep(items.filter((i) => i.id !== "s2" && i.id !== "s3"), "t1"), null);
+    assert.equal(hasChecklist(items, "t1"), true);
+    assert.equal(hasChecklist(items.filter((i) => i.id !== "s1" && i.id !== "s2" && i.id !== "s3"), "t1"), false);
+    assert.equal(hasChecklist(items, "t3"), false);
   });
 });
 

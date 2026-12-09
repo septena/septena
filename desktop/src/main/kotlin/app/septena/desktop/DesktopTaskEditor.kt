@@ -281,14 +281,17 @@ internal fun DesktopTaskEditor(
                                 }
                             }
                         }
-                        TaskPageBlockKinds.NOTES -> OutlinedTextField(
-                            value = notes,
-                            onValueChange = { notes = it },
-                            minLines = 3,
-                            maxLines = 6,
-                            enabled = !busy,
-                            label = { Text(copy.field(RegistryTaskDetail.Fields.NOTES)) },
-                            modifier = Modifier.fillMaxWidth(),
+                        TaskPageBlockKinds.NOTES, TaskPageBlockKinds.CHECKLIST, TaskPageBlockKinds.ATTACHMENTS,
+                        TaskPageBlockKinds.REFERENCES -> DesktopTaskPageBlockView(
+                            block = block,
+                            task = task,
+                            title = title,
+                            notes = notes,
+                            onNotesChange = { notes = it },
+                            languageTag = languageTag,
+                            enabled = !busy && task.deletedAt == null,
+                            notesEnabled = !busy,
+                            extras = extras,
                         )
                         TaskPageBlockKinds.ATTRIBUTES -> for (attribute in attributes) {
                             when (attribute.id) {
@@ -343,46 +346,6 @@ internal fun DesktopTaskEditor(
                                 else -> Unit
                             }
                         }
-                        TaskPageBlockKinds.CHECKLIST -> DesktopChecklistSection(
-                            taskId = task.id,
-                            heading = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
-                            items = extras.checklistItems,
-                            languageTag = languageTag,
-                            enabled = !busy && task.deletedAt == null,
-                            onAdd = extras.onAddChecklistItem,
-                            onToggle = extras.onToggleChecklistItem,
-                            onRename = extras.onRenameChecklistItem,
-                            onDelete = extras.onDeleteChecklistItem,
-                            focusNewItem = extras.focusChecklistAdd,
-                            onNewItemFocused = extras.onChecklistAddFocused,
-                        )
-                        TaskPageBlockKinds.ATTACHMENTS -> DesktopTaskAttachmentsSection(
-                            heading = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
-                            items = extras.attachments,
-                            languageTag = languageTag,
-                            enabled = !busy && task.deletedAt == null,
-                            fileSyncInPlan = extras.fileSyncInPlan,
-                            onAttachFile = extras.onAttachFile,
-                            onOpenAttachment = extras.onOpenAttachment,
-                            onDownloadAttachment = extras.onDownloadAttachment,
-                            onRemoveAttachment = extras.onRemoveAttachment,
-                            onOpenPlanUpsell = extras.onOpenPlanUpsell,
-                        )
-                        TaskPageBlockKinds.REFERENCES -> DesktopTaskReferencesSection(
-                            taskId = task.id,
-                            heading = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
-                            taskTitle = title,
-                            taskNotes = notes,
-                            references = extras.references,
-                            liveTaskIds = extras.liveTaskIds,
-                            languageTag = languageTag,
-                            enabled = !busy && task.deletedAt == null,
-                            onAddReference = extras.onAddReference,
-                            onRemoveReference = extras.onRemoveReference,
-                            onOpenUrl = extras.onOpenUrl,
-                            onOpenTask = extras.onOpenTask,
-                            onCopyText = extras.onCopyText,
-                        )
                         TaskPageBlockKinds.CONVERSATION ->
                             EditorAttribute(block.label.orEmpty(), "", !busy) { panel = TaskEditorPanel.Conversation }
                         TaskPageBlockKinds.PROVENANCE ->
@@ -551,6 +514,79 @@ internal fun DesktopTaskEditor(
                 },
             )
         }
+    }
+}
+
+/**
+ * One task page block that the task editor and the Do screen's Details share (docs/DO_SPEC.md §4,
+ * #1509): notes, the checklist, attachments and references. One renderer per block, never a copy.
+ * The caller owns the notes text and when it saves; other kinds draw nothing.
+ */
+@Composable
+internal fun DesktopTaskPageBlockView(
+    block: TaskPageBlock,
+    task: TaskRecord,
+    title: String,
+    notes: String,
+    onNotesChange: (String) -> Unit,
+    languageTag: String,
+    enabled: Boolean,
+    notesEnabled: Boolean,
+    extras: DesktopTaskExtras,
+    notesModifier: Modifier = Modifier,
+) {
+    val notesLabel = remember(languageTag) { TaskEditorCopy(languageTag).field(RegistryTaskDetail.Fields.NOTES) }
+    when (block.kind) {
+        TaskPageBlockKinds.NOTES -> OutlinedTextField(
+            value = notes,
+            onValueChange = onNotesChange,
+            minLines = 3,
+            maxLines = 6,
+            enabled = notesEnabled,
+            label = { Text(notesLabel) },
+            modifier = notesModifier.fillMaxWidth(),
+        )
+        TaskPageBlockKinds.CHECKLIST -> DesktopChecklistSection(
+            taskId = task.id,
+            heading = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
+            items = extras.checklistItems,
+            languageTag = languageTag,
+            enabled = enabled,
+            onAdd = extras.onAddChecklistItem,
+            onToggle = extras.onToggleChecklistItem,
+            onRename = extras.onRenameChecklistItem,
+            onDelete = extras.onDeleteChecklistItem,
+            focusNewItem = extras.focusChecklistAdd,
+            onNewItemFocused = extras.onChecklistAddFocused,
+        )
+        TaskPageBlockKinds.ATTACHMENTS -> DesktopTaskAttachmentsSection(
+            heading = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
+            items = extras.attachments,
+            languageTag = languageTag,
+            enabled = enabled,
+            fileSyncInPlan = extras.fileSyncInPlan,
+            onAttachFile = extras.onAttachFile,
+            onOpenAttachment = extras.onOpenAttachment,
+            onDownloadAttachment = extras.onDownloadAttachment,
+            onRemoveAttachment = extras.onRemoveAttachment,
+            onOpenPlanUpsell = extras.onOpenPlanUpsell,
+        )
+        TaskPageBlockKinds.REFERENCES -> DesktopTaskReferencesSection(
+            taskId = task.id,
+            heading = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
+            taskTitle = title,
+            taskNotes = notes,
+            references = extras.references,
+            liveTaskIds = extras.liveTaskIds,
+            languageTag = languageTag,
+            enabled = enabled,
+            onAddReference = extras.onAddReference,
+            onRemoveReference = extras.onRemoveReference,
+            onOpenUrl = extras.onOpenUrl,
+            onOpenTask = extras.onOpenTask,
+            onCopyText = extras.onCopyText,
+        )
+        else -> Unit
     }
 }
 

@@ -2,30 +2,50 @@
 import AppKit
 import SwiftData
 
-// The Do screen (docs/DO_SPEC.md §4, the new design of #604): one task in
-// place of the list, on the Mac where the user started it or chose Do Here.
-// Top to bottom: where the user stopped (or how many times they were on it),
-// the title, the first step, the time in a thin ring with the lengths, a
-// capture field to the Inbox, and the exits. The reads and writes of each
-// part are `DoFlow`'s, shared with the SwiftUI screen. The shell window swaps
-// it in and out (`SeptenaKitWindowController`).
+// The Do screen (docs/DO_SPEC.md §4, the new design of #604, focused by
+// #1509): one task in place of the list, on the Mac where the user started
+// it or chose Do Here. Focused, top to bottom: the title, Details, the time
+// in a thin ring with the lengths, a capture field to the Inbox, and the
+// exits. Details (⌥⌘J, `do.toggleDetails`) opens in place under the time
+// and the lengths, above capture, closed each time a Do starts: where the user stopped (or how many times
+// they were on it), then the task page's own checklist, notes, attachments
+// and references (`RegistryDoing.detailsBlocks`). The reads and writes of
+// each part are `DoFlow`'s and the task page's, shared with the SwiftUI
+// screen. The shell window swaps it in and out (`SeptenaKitWindowController`).
 @MainActor
-final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate {
+final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate, NSTextViewDelegate {
   /// Later: the window opens the When popover at the button.
   var onLater: ((DoState, NSView) -> Void)?
 
   private static let columnWidth: CGFloat = 560
   private static let ringSize: CGFloat = 192
+  private static let notesHeight: CGFloat = 96
 
   // surface-part: doing.showList (Esc is cancelOperation on the root view)
   private lazy var showListButton = SeptenaKitDo.button(.doShowList, target: self, action: #selector(showListPressed))
-  // surface-part: doing.lastTime
-  private let leadTitle = NSTextField(labelWithString: RegistryDoing.lastTimeTitle)
-  private let leadNote = NSTextField(wrappingLabelWithString: "")
   // surface-part: doing.title
   private let titleLabel = NSTextField(wrappingLabelWithString: "")
-  // surface-part: doing.firstStep (the step, or the field when there is no checklist)
-  private let stepButton = KitDoStepView()
+  // surface-part: doing.details (the control; ⌥⌘J is performKeyEquivalent on the root view)
+  private let detailsToggle = KitDoDetailsToggle()
+  /// The details, under the time and above capture. They scroll only when
+  /// the window is too short for them.
+  private let detailsScroll = NSScrollView()
+  private let detailsStack = NSStackView()
+  private var detailsHeight: NSLayoutConstraint?
+  // surface-part: doing.lastTime (first in the details)
+  private let leadTitle = NSTextField(labelWithString: RegistryDoing.lastTimeTitle)
+  private let leadNote = NSTextField(wrappingLabelWithString: "")
+  private let lead = NSStackView()
+  // surface-part: doing.detailsBlocks (the task page's own Kit views, in `RegistryDoing.detailsBlocks` order)
+  private let checklistView = KitChecklistView()
+  private let notesScroll = NSScrollView()
+  private let notesView = NSTextView()
+  private let attachmentsView = KitAttachmentsView()
+  private let attachFileButton = NSButton()
+  private let referencesView = KitReferencesView()
+  private let addReferenceButton = NSButton()
+  private var blockHeadings: [RegistryTaskPageBlockKind: NSTextField] = [:]
+  // surface-part: doing.firstStep (in the details, in place of a checklist the task does not have)
   private let stepField = NSTextField()
   // surface-part: doing.time
   private let ring = KitDoRingView()
@@ -41,10 +61,13 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
   private lazy var laterButton = SeptenaKitDo.button(.doLater, target: self, action: #selector(laterPressed))
 
   private var doing: DoState?
-  private var step: ChecklistItem?
   /// The length chips show until one is picked; a click on the time shows
   /// them again.
   private var lengthsOpen = false
+  /// Details is closed each time a Do starts; the open state is not kept.
+  private var detailsOpen = false
+  /// The notes as loaded, so a blur writes only a real change.
+  private var loadedNotes = ""
   private var observers: [NSObjectProtocol] = []
 
   private var context: ModelContext { LocalStore.shared.container.mainContext }
@@ -55,35 +78,20 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
   override func loadView() {
     let root = KitDoRootView()
     root.onCancel = { [weak self] in self?.cancel() }
+    root.onToggleDetails = { [weak self] in self?.toggleDetails() }
 
     showListButton.isBordered = false
     showListButton.contentTintColor = SeptenaKitTheme.inkSecondary
-
-    leadTitle.font = SeptenaKitTheme.chip
-    leadTitle.textColor = SeptenaKitTheme.inkSecondary
-    leadNote.font = SeptenaKitTheme.taskTitle
-    leadNote.textColor = SeptenaKitTheme.inkPrimary
-    leadNote.isSelectable = true
-    let lead = NSStackView(views: [leadTitle, leadNote])
-    lead.orientation = .vertical
-    lead.alignment = .leading
-    lead.spacing = 4
 
     titleLabel.font = .systemFont(ofSize: SeptenaTypeScale.size(.largeTitle), weight: .semibold)
     titleLabel.textColor = SeptenaKitTheme.inkPrimary
     titleLabel.isSelectable = true
     titleLabel.setAccessibilityRole(.staticText)
 
-    let stepFont = KitDoStepView.font
-    stepButton.onPress = { [weak self] in self?.stepPressed() }
+    detailsToggle.title = RegistryDoing.detailsTitle
+    detailsToggle.onPress = { [weak self] in self?.toggleDetails() }
 
-    stepField.placeholderString = RegistryDoing.firstStepTitle
-    stepField.setAccessibilityLabel(RegistryDoing.firstStepTitle)
-    stepField.font = stepFont
-    stepField.isBordered = false
-    stepField.drawsBackground = false
-    stepField.focusRingType = .none
-    stepField.delegate = self
+    buildDetails()
 
     ring.onPress = { [weak self] in self?.toggleLengths() }
     ring.toolTip = RegistryDoing.lengthTitle
@@ -109,10 +117,10 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
     smallExits.distribution = .fillEqually
     smallExits.spacing = 10
 
-    let top = NSStackView(views: [showListButton, lead, titleLabel, stepButton, stepField])
+    let top = NSStackView(views: [showListButton, titleLabel, detailsToggle])
     top.orientation = .vertical
     top.alignment = .leading
-    top.spacing = 18
+    top.spacing = 12
     top.setCustomSpacing(24, after: showListButton)
 
     let bottom = NSStackView(views: [captureField, doneButton, smallExits])
@@ -121,7 +129,7 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
     bottom.spacing = 10
 
     let column = NSView()
-    for part in [top, time, bottom] as [NSView] {
+    for part in [top, time, detailsScroll, bottom] as [NSView] {
       part.translatesAutoresizingMaskIntoConstraints = false
       column.addSubview(part)
     }
@@ -130,6 +138,11 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
 
     let wide = column.widthAnchor.constraint(equalToConstant: Self.columnWidth)
     wide.priority = .defaultHigh
+    // Closed: no height. Open: the content's height, which gives way first
+    // when the window is short: the details then scroll in what is left.
+    let detailsHeight = detailsScroll.heightAnchor.constraint(equalToConstant: 0)
+    detailsHeight.priority = NSLayoutConstraint.Priority(740)
+    self.detailsHeight = detailsHeight
     var constraints: [NSLayoutConstraint] = [
       // The title bar covers the top of a full-size content view.
       column.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor,
@@ -149,16 +162,24 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
       time.leadingAnchor.constraint(greaterThanOrEqualTo: column.leadingAnchor),
       time.trailingAnchor.constraint(lessThanOrEqualTo: column.trailingAnchor),
 
-      bottom.topAnchor.constraint(greaterThanOrEqualTo: time.bottomAnchor, constant: 24),
+      // The details open under the time and the lengths, above capture, so
+      // the time stays where it is.
+      detailsScroll.topAnchor.constraint(equalTo: time.bottomAnchor, constant: 16),
+      detailsScroll.leadingAnchor.constraint(equalTo: column.leadingAnchor),
+      detailsScroll.trailingAnchor.constraint(equalTo: column.trailingAnchor),
+
+      bottom.topAnchor.constraint(greaterThanOrEqualTo: detailsScroll.bottomAnchor, constant: 24),
       bottom.leadingAnchor.constraint(equalTo: column.leadingAnchor),
       bottom.trailingAnchor.constraint(equalTo: column.trailingAnchor),
       bottom.bottomAnchor.constraint(equalTo: column.bottomAnchor),
 
       ring.widthAnchor.constraint(equalToConstant: Self.ringSize),
       ring.heightAnchor.constraint(equalToConstant: Self.ringSize),
+      detailsHeight,
+      detailsScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 0),
     ]
     // The wrapping parts take the column's width; the exits fill it.
-    for view in [lead, leadNote, titleLabel, stepButton, stepField] as [NSView] {
+    for view in [titleLabel] as [NSView] {
       constraints.append(view.widthAnchor.constraint(equalTo: top.widthAnchor))
     }
     for view in [captureField, doneButton, smallExits] as [NSView] {
@@ -166,17 +187,151 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
     }
     NSLayoutConstraint.activate(constraints)
     view = root
+    applyDetailsOpen(animated: false)
 
     observers.append(NotificationCenter.default.addObserver(
       forName: .septenaTasksChanged, object: nil, queue: .main
     ) { [weak self] _ in
-      MainActor.assumeIsolated { self?.refreshStep() }
+      MainActor.assumeIsolated { self?.refreshDetails() }
     })
     observers.append(NotificationCenter.default.addObserver(
       forName: SeptenaKitDo.ticked, object: nil, queue: .main
     ) { [weak self] _ in
       MainActor.assumeIsolated { self?.refreshTime() }
     })
+  }
+
+  /// The details column: where the user stopped, then the task page blocks
+  /// that `RegistryDoing.detailsBlocks` names, in that order. Each block is
+  /// the inspector's own Kit view (`KitChecklistView`, the Markdown notes
+  /// text view, `KitAttachmentsView`, `KitReferencesView`).
+  private func buildDetails() {
+    leadTitle.font = SeptenaKitTheme.chip
+    leadTitle.textColor = SeptenaKitTheme.inkSecondary
+    leadNote.font = SeptenaKitTheme.taskTitle
+    leadNote.textColor = SeptenaKitTheme.inkPrimary
+    leadNote.isSelectable = true
+    lead.orientation = .vertical
+    lead.alignment = .leading
+    lead.spacing = 4
+    lead.addArrangedSubview(leadTitle)
+    lead.addArrangedSubview(leadNote)
+
+    detailsStack.orientation = .vertical
+    detailsStack.alignment = .leading
+    detailsStack.spacing = 8
+    detailsStack.translatesAutoresizingMaskIntoConstraints = false
+    detailsStack.addArrangedSubview(lead)
+    detailsStack.setCustomSpacing(16, after: lead)
+    var fills: [NSView] = [lead, leadNote]
+
+    // The page blocks of this platform, in the order the Do names them.
+    let pageBlocks = RegistrySurfaces.taskPageBlocks(.page, on: RegistryPlatform.current)
+    let blocks = RegistryDoing.detailsBlocks.compactMap { id in pageBlocks.first { $0.kind.rawValue == id } }
+    for block in blocks {
+      let heading = NSTextField(labelWithString: block.label ?? "")
+      heading.font = SeptenaKitTheme.chip
+      heading.textColor = SeptenaKitTheme.iconMuted
+      blockHeadings[block.kind] = heading
+      detailsStack.addArrangedSubview(heading)
+      let last: NSView
+      switch block.kind {
+      case .checklist:
+        checklistView.translatesAutoresizingMaskIntoConstraints = false
+        checklistView.onChanged = { [weak self] in
+          self?.refreshChecklist()
+          NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
+        }
+        stepField.placeholderString = RegistryDoing.firstStepTitle
+        stepField.setAccessibilityLabel(RegistryDoing.firstStepTitle)
+        stepField.font = SeptenaKitTheme.taskTitle
+        stepField.isBordered = false
+        stepField.drawsBackground = false
+        stepField.focusRingType = .none
+        stepField.delegate = self
+        detailsStack.addArrangedSubview(checklistView)
+        detailsStack.addArrangedSubview(stepField)
+        fills += [checklistView, stepField]
+        last = stepField
+      case .notes:
+        notesScroll.borderType = .noBorder
+        notesScroll.hasVerticalScroller = true
+        notesScroll.drawsBackground = false
+        notesScroll.translatesAutoresizingMaskIntoConstraints = false
+        notesView.delegate = self
+        notesView.isRichText = true
+        notesView.importsGraphics = false
+        notesView.allowsUndo = true
+        notesView.drawsBackground = false
+        notesView.textContainerInset = NSSize(width: 2, height: 6)
+        notesView.isAutomaticQuoteSubstitutionEnabled = false
+        notesView.isVerticallyResizable = true
+        notesView.isHorizontallyResizable = false
+        notesView.autoresizingMask = [.width]
+        notesView.textContainer?.widthTracksTextView = true
+        notesView.typingAttributes = MarkdownNotesStyle.baseAttributes(fontSize: SeptenaKitTheme.notesFontSize)
+        notesView.setAccessibilityLabel(block.label)
+        notesScroll.documentView = notesView
+        notesScroll.heightAnchor.constraint(equalToConstant: Self.notesHeight).isActive = true
+        detailsStack.addArrangedSubview(notesScroll)
+        fills.append(notesScroll)
+        last = notesScroll
+      case .attachments:
+        attachmentsView.onChanged = { [weak self] in
+          self?.refreshDetailsHeight()
+          NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
+        }
+        attachFileButton.title = String(localized: "Attach File…", comment: "SeptenaKit: inspector attach file")
+        attachFileButton.bezelStyle = .rounded
+        attachFileButton.target = self
+        attachFileButton.action = #selector(attachFile)
+        detailsStack.addArrangedSubview(attachmentsView)
+        detailsStack.addArrangedSubview(attachFileButton)
+        fills.append(attachmentsView)
+        last = attachFileButton
+      case .references:
+        referencesView.translatesAutoresizingMaskIntoConstraints = false
+        referencesView.onTakeSuggestion = { [weak self] offer in
+          guard let self, let doing = self.doing else { return }
+          _ = TaskRefActions.add(offer.input, to: doing.taskID)
+          self.refreshReferences()
+        }
+        addReferenceButton.title = RegistryActions.title(.taskAddReference)
+        addReferenceButton.bezelStyle = .rounded
+        addReferenceButton.target = self
+        addReferenceButton.action = #selector(addReference)
+        detailsStack.addArrangedSubview(referencesView)
+        detailsStack.addArrangedSubview(addReferenceButton)
+        fills.append(referencesView)
+        last = addReferenceButton
+      default:
+        continue
+      }
+      detailsStack.setCustomSpacing(16, after: last)
+    }
+    for view in fills {
+      view.widthAnchor.constraint(equalTo: detailsStack.widthAnchor).isActive = true
+    }
+
+    let document = KitDoFlippedView()
+    document.translatesAutoresizingMaskIntoConstraints = false
+    document.addSubview(detailsStack)
+    detailsScroll.borderType = .noBorder
+    detailsScroll.drawsBackground = false
+    detailsScroll.hasVerticalScroller = true
+    detailsScroll.autohidesScrollers = true
+    detailsScroll.translatesAutoresizingMaskIntoConstraints = false
+    detailsScroll.documentView = document
+    let clip = detailsScroll.contentView
+    NSLayoutConstraint.activate([
+      document.topAnchor.constraint(equalTo: clip.topAnchor),
+      document.leadingAnchor.constraint(equalTo: clip.leadingAnchor),
+      document.widthAnchor.constraint(equalTo: clip.widthAnchor),
+      detailsStack.topAnchor.constraint(equalTo: document.topAnchor),
+      detailsStack.leadingAnchor.constraint(equalTo: document.leadingAnchor),
+      detailsStack.trailingAnchor.constraint(equalTo: document.trailingAnchor),
+      detailsStack.bottomAnchor.constraint(equalTo: document.bottomAnchor, constant: -4),
+    ])
   }
 
   deinit {
@@ -198,6 +353,7 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
     loadViewIfNeeded()
     let isNew = self.doing?.sessionID != doing.sessionID
     let lengthPicked = self.doing?.plannedMinutes == nil && doing.plannedMinutes != nil
+    if isNew, self.doing != nil { flushNotes() }
     self.doing = doing
     titleLabel.stringValue = doing.title
     if isNew {
@@ -207,27 +363,79 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
       leadTitle.stringValue = note == nil ? RegistryDoing.timesOnThis(count: count) : RegistryDoing.lastTimeTitle
       leadNote.stringValue = note ?? ""
       leadNote.isHidden = note == nil
-      leadTitle.superview?.isHidden = note == nil && count < 2
+      lead.isHidden = note == nil && count < 2
       stepField.stringValue = ""
       captureField.stringValue = ""
       lengthsOpen = doing.plannedMinutes == nil
+      checklistView.configure(taskID: doing.taskID)
+      attachmentsView.configure(taskID: doing.taskID)
+      loadNotes(LocalCache.task(id: doing.taskID, in: context)?.notes ?? "")
+      // Details is closed each time a Do starts (#1509).
+      detailsOpen = false
+      applyDetailsOpen(animated: false)
     } else if lengthPicked {
       // A length picked on another device closes the chips here too.
       lengthsOpen = false
     }
-    refreshStep()
+    refreshDetails()
     refreshChips()
     refreshTime()
   }
 
-  /// The first open step, large; with no checklist, the line to type one.
-  private func refreshStep() {
+  /// The task page blocks again, after a change here or on another device.
+  private func refreshDetails() {
+    guard doing != nil else { return }
+    refreshChecklist()
+    attachmentsView.reload()
+    attachFileButton.title = attachmentsView.attachmentCount == 0
+      ? String(localized: "Attach File…", comment: "SeptenaKit: inspector attach file")
+      : String(localized: "Attach Another File…", comment: "SeptenaKit: inspector attach another file")
+    if let doing, view.window?.firstResponder !== notesView,
+       let fresh = LocalCache.task(id: doing.taskID, in: context),
+       SeptenaKitInspectorController.savedNotes(fresh.notes ?? "") != loadedNotes {
+      loadNotes(fresh.notes ?? "")
+    }
+    refreshReferences()
+    refreshDetailsHeight()
+  }
+
+  /// The checklist, checkable; with no checklist, the line to type a first
+  /// step.
+  private func refreshChecklist() {
+    checklistView.reload(focusItemID: nil)
+    let hasSteps = checklistView.hasItems
+    stepField.isHidden = hasSteps
+    blockHeadings[.checklist]?.isHidden = !hasSteps
+    refreshDetailsHeight()
+  }
+
+  private func refreshReferences() {
     guard let doing else { return }
-    let first = DoFlow.firstStep(taskID: doing.taskID, context: context)
-    step = first.step
-    stepButton.title = first.step?.title ?? ""
-    stepButton.isHidden = first.step == nil
-    stepField.isHidden = first.hasChecklist
+    referencesView.reload(taskID: doing.taskID, title: doing.title, notes: notesView.string)
+    let canAdd = TaskRefActions.canAdd
+    referencesView.isHidden = referencesView.isEmpty
+    blockHeadings[.references]?.isHidden = referencesView.isEmpty && !canAdd
+    addReferenceButton.isHidden = !canAdd
+  }
+
+  private func loadNotes(_ notes: String) {
+    loadedNotes = SeptenaKitInspectorController.savedNotes(notes)
+    let fontSize = SeptenaKitTheme.notesFontSize
+    notesView.textStorage?.setAttributedString(MarkdownNotesStyle.attributed(notes, fontSize: fontSize))
+    notesView.typingAttributes = MarkdownNotesStyle.baseAttributes(fontSize: fontSize)
+  }
+
+  /// Writes the notes when they changed, as the inspector does: one update,
+  /// one entry on the shared undo stack.
+  private func flushNotes() {
+    guard let doing else { return }
+    let notes = SeptenaKitInspectorController.savedNotes(notesView.string)
+    guard notes != loadedNotes else { return }
+    let before = loadedNotes
+    loadedNotes = notes
+    mutator.update(id: doing.taskID, notes: notes, notesFrom: before)
+    TaskUndo.recordEdit(id: doing.taskID, beforeTitle: doing.title, afterTitle: doing.title,
+                        beforeNotes: before, afterNotes: notes, mutator: mutator)
   }
 
   private func refreshTime() {
@@ -265,6 +473,64 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
       chip.onPress = { [weak self] _ in self?.pickLength(option.minutes) }
       chips.addArrangedSubview(chip)
     }
+  }
+
+  // MARK: - Details
+
+  /// Details, or ⌥⌘J: opens or closes the details in place.
+  func toggleDetails() {
+    guard isViewLoaded else { return }
+    detailsOpen.toggle()
+    if !detailsOpen {
+      flushNotes()
+      checklistView.flushPendingEdits()
+      // The keyboard leaves a field that is about to fold away.
+      if let responder = view.window?.firstResponder as? NSView, responder.isDescendant(of: detailsScroll) {
+        focus()
+      }
+    }
+    applyDetailsOpen(animated: true)
+  }
+
+  /// The content's height. The constraint gives way when the window is
+  /// shorter, and the details scroll.
+  private var openDetailsHeight: CGFloat {
+    detailsStack.layoutSubtreeIfNeeded()
+    return ceil(detailsStack.fittingSize.height) + 4
+  }
+
+  /// Folds the details open or closed. It animates; Reduce Motion makes it
+  /// instant (`KitMotion`).
+  private func applyDetailsOpen(animated: Bool) {
+    detailsToggle.isOpen = detailsOpen
+    let shortcut = RegistryActions.shortcut(for: .doToggleDetails)?.keycaps.joined() ?? ""
+    let actionTitle = detailsOpen
+      ? (RegistryActions.alternateTitles[.doToggleDetails]?["activeTitle"] ?? RegistryActions.title(.doToggleDetails))
+      : RegistryActions.title(.doToggleDetails)
+    detailsToggle.toolTip = shortcut.isEmpty ? actionTitle : "\(actionTitle) (\(shortcut))"
+    let height = detailsOpen ? openDetailsHeight : 0
+    if detailsOpen { detailsScroll.isHidden = false }
+    let duration = animated && !KitMotion.reduce ? 0.22 : 0
+    NSAnimationContext.runAnimationGroup({ ctx in
+      ctx.duration = duration
+      ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+      ctx.allowsImplicitAnimation = duration > 0
+      detailsHeight?.animator().constant = height
+      detailsScroll.animator().alphaValue = detailsOpen ? 1 : 0
+      view.layoutSubtreeIfNeeded()
+    }, completionHandler: { [weak self] in
+      // AppKit may call this off the main actor; hop back before touching UI.
+      DispatchQueue.main.async {
+        guard let self, !self.detailsOpen else { return }
+        self.detailsScroll.isHidden = true
+      }
+    })
+  }
+
+  /// Open details follow their content (a step added, a file attached).
+  private func refreshDetailsHeight() {
+    guard isViewLoaded, detailsOpen else { return }
+    detailsHeight?.constant = openDetailsHeight
   }
 
   // MARK: - Keyboard
@@ -314,12 +580,31 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
     (obj.object as? NSTextField)?.septenaFlattenPastedLineBreaks()
   }
 
+  // The notes view's own keys: Esc leaves the notes and saves them.
+  func textView(_ textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+    guard textView === notesView, commandSelector == #selector(NSResponder.cancelOperation(_:)) else { return false }
+    flushNotes()
+    focus()
+    return true
+  }
+
+  func textDidChange(_ notification: Notification) {
+    guard let textView = notification.object as? NSTextView, textView === notesView else { return }
+    MarkdownNotesStyle.restyle(textView, fontSize: SeptenaKitTheme.notesFontSize)
+  }
+
+  func textDidEndEditing(_ notification: Notification) {
+    guard (notification.object as? NSTextView) === notesView else { return }
+    flushNotes()
+  }
+
   // MARK: - Actions
 
   /// Done from the screen (the button, or ⌘K over it): one line and the next
   /// task on Today follow.
   func done() {
     guard let doing else { return }
+    flushNotes()
     let next = DoFlow.nextOnToday(after: doing.taskID, context: context)
     SeptenaKitDo.shared.done(doing)
     SeptenaKitAfterDone.shared.present(nextTaskID: next)
@@ -329,6 +614,7 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
 
   @objc private func stopPressed() {
     guard let doing else { return }
+    flushNotes()
     SeptenaKitDo.shared.stop(doing)
   }
 
@@ -336,24 +622,30 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
 
   func presentLater() {
     guard let doing else { return }
+    flushNotes()
     onLater?(doing, laterButton)
   }
 
   @objc private func showListPressed() {
+    flushNotes()
     SeptenaKitDo.shared.showList()
   }
 
-  private func stepPressed() {
-    guard let step else { return }
-    DoFlow.checkStep(step, mutator: mutator)
-    refreshStep()
+  @objc private func attachFile() {
+    attachmentsView.pickFilesToAttach()
+  }
+
+  @objc private func addReference() {
+    guard let doing else { return }
+    SeptenaKitAddReferencePopover.present(taskID: doing.taskID, relativeTo: addReferenceButton.bounds,
+                                          of: addReferenceButton)
   }
 
   private func submitStep() {
     guard let doing else { return }
     DoFlow.addStep(taskID: doing.taskID, title: stepField.stringValue, mutator: mutator)
     stepField.stringValue = ""
-    refreshStep()
+    refreshChecklist()
     focus()
   }
 
@@ -377,12 +669,10 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
   }
 }
 
-/// The first open step, large, behind its open circle. A click checks it.
-/// Built as a view, not a button, so a long step wraps.
+/// Details: its word and a chevron that turns down when the details are
+/// open. A click toggles them. Built as a view so the chevron can turn.
 @MainActor
-private final class KitDoStepView: NSView {
-  static var font: NSFont { .systemFont(ofSize: SeptenaTypeScale.size(.title2)) }
-
+private final class KitDoDetailsToggle: NSView {
   var onPress: (() -> Void)?
   var title: String {
     get { label.stringValue }
@@ -392,43 +682,56 @@ private final class KitDoStepView: NSView {
     }
   }
 
-  private let circle = NSImageView()
-  private let label = NSTextField(wrappingLabelWithString: "")
+  var isOpen = false {
+    didSet {
+      guard isOpen != oldValue else { return }
+      setAccessibilityExpanded(isOpen)
+      let angle: CGFloat = isOpen ? -90 : 0
+      if KitMotion.reduce {
+        chevron.frameCenterRotation = angle
+      } else {
+        NSAnimationContext.runAnimationGroup { ctx in
+          ctx.duration = 0.22
+          chevron.animator().frameCenterRotation = angle
+        }
+      }
+    }
+  }
+
+  private let chevron = NSImageView()
+  private let label = NSTextField(labelWithString: "")
 
   override init(frame frameRect: NSRect) {
     super.init(frame: frameRect)
     translatesAutoresizingMaskIntoConstraints = false
-    circle.image = NSImage(systemSymbolName: "circle", accessibilityDescription: nil)?
-      .withSymbolConfiguration(.init(pointSize: Self.font.pointSize, weight: .regular))
-    circle.contentTintColor = SeptenaKitTheme.iconMuted
-    label.font = Self.font
-    label.textColor = SeptenaKitTheme.inkPrimary
+    chevron.image = NSImage(systemSymbolName: "chevron.right", accessibilityDescription: nil)?
+      .withSymbolConfiguration(.init(pointSize: 10, weight: .semibold))
+    chevron.contentTintColor = SeptenaKitTheme.inkSecondary
+    chevron.wantsLayer = true
+    label.font = SeptenaKitTheme.chip
+    label.textColor = SeptenaKitTheme.inkSecondary
     label.setAccessibilityElement(false)
-    for view in [circle, label] as [NSView] {
+    chevron.setAccessibilityElement(false)
+    for view in [chevron, label] as [NSView] {
       view.translatesAutoresizingMaskIntoConstraints = false
       addSubview(view)
     }
-    circle.setContentHuggingPriority(.required, for: .horizontal)
     NSLayoutConstraint.activate([
-      circle.leadingAnchor.constraint(equalTo: leadingAnchor),
-      circle.firstBaselineAnchor.constraint(equalTo: label.firstBaselineAnchor),
-      label.leadingAnchor.constraint(equalTo: circle.trailingAnchor, constant: 12),
+      chevron.leadingAnchor.constraint(equalTo: leadingAnchor),
+      chevron.centerYAnchor.constraint(equalTo: label.centerYAnchor),
+      chevron.widthAnchor.constraint(equalToConstant: 12),
+      chevron.heightAnchor.constraint(equalToConstant: 12),
+      label.leadingAnchor.constraint(equalTo: chevron.trailingAnchor, constant: 6),
       label.trailingAnchor.constraint(equalTo: trailingAnchor),
-      label.topAnchor.constraint(equalTo: topAnchor),
-      label.bottomAnchor.constraint(equalTo: bottomAnchor),
+      label.topAnchor.constraint(equalTo: topAnchor, constant: 2),
+      label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2),
     ])
     setAccessibilityElement(true)
-    setAccessibilityRole(.checkBox)
+    setAccessibilityRole(.disclosureTriangle)
+    setAccessibilityExpanded(false)
   }
 
-  required init?(coder: NSCoder) { fatalError("KitDoStepView is code-only") }
-
-  override func layout() {
-    super.layout()
-    // A wrapping label needs its width to know its height.
-    let width = max(0, label.frame.width)
-    if label.preferredMaxLayoutWidth != width { label.preferredMaxLayoutWidth = width }
-  }
+  required init?(coder: NSCoder) { fatalError("KitDoDetailsToggle is code-only") }
 
   override func mouseDown(with event: NSEvent) { onPress?() }
 
@@ -438,6 +741,12 @@ private final class KitDoStepView: NSView {
   }
 
   override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+}
+
+/// The details' document view: flipped, so its content starts at the top.
+@MainActor
+private final class KitDoFlippedView: NSView {
+  override var isFlipped: Bool { true }
 }
 
 /// The time of the Do in a thin ring of the accent color, never red. The
@@ -530,6 +839,7 @@ private final class KitDoRingView: NSView {
 @MainActor
 private final class KitDoRootView: NSView {
   var onCancel: (() -> Void)?
+  var onToggleDetails: (() -> Void)?
 
   override init(frame frameRect: NSRect) {
     super.init(frame: frameRect)
@@ -557,5 +867,20 @@ private final class KitDoRootView: NSView {
   }
 
   override func cancelOperation(_ sender: Any?) { onCancel?() }
+
+  /// `do.toggleDetails` (⌥⌘J), read from the registry. The window offers a
+  /// key equivalent to its views before the menu bar, and the screen is in
+  /// the window only while it shows, so the key works only here, also while
+  /// a field of the screen is being edited.
+  override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    if let shortcut = RegistryActions.shortcut(for: .doToggleDetails),
+       event.type == .keyDown,
+       event.modifierFlags.intersection(.deviceIndependentFlagsMask) == shortcut.appKitModifiers,
+       event.charactersIgnoringModifiers?.lowercased() == shortcut.appKitKeyEquivalent {
+      onToggleDetails?()
+      return true
+    }
+    return super.performKeyEquivalent(with: event)
+  }
 }
 #endif

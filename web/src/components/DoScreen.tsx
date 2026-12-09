@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
-import { Check, Circle } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { ACTIONS_CATALOG, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import {
   doCountForTask,
   doMinutes,
   doRingFill,
-  firstOpenStep,
   formatDoLength,
   hasChecklist,
   lastDoNote,
@@ -17,12 +16,21 @@ import {
 import type { ChecklistItemRow, DoSessionRow, TaskRow } from "@/lib/types";
 import { anchorOf, type DateBoardAnchor } from "./DateBoard";
 import { RegistryIcon } from "./RegistryIcon";
+import { TaskDetailEditor, type TaskRowItemProps } from "./TaskRowItem";
+import { formatShortcutKeycaps } from "./KeyboardShortcutsModal";
+import type { TaskPageBlockKind } from "@/lib/taskPage";
 
 // The Do screen (docs/DO_SPEC.md §4, issue #522): one task now, the list away.
 // Every word comes from the registry (`surfaces.json` `doing`, `actions.json` `do.*`).
 
 const DOING = SURFACES_CATALOG.doing;
 const ACTIONS = ACTIONS_CATALOG.actions;
+/** The task page blocks of the Details, in order (`doing.screen.details.blocks`). */
+const DETAIL_KINDS = DOING.screen.details.blocks as readonly TaskPageBlockKind[];
+
+function isMacPlatform(): boolean {
+  return typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
+}
 
 function actionTitle(id: keyof typeof ACTIONS, lang: string): string {
   return registryText(ACTIONS[id].title, lang);
@@ -97,6 +105,8 @@ function TimeRing({ fill, children, onClick, label }: { fill: number; children: 
 export interface DoScreenProps {
   doing: DoState;
   task: TaskRow | null;
+  /** The task page's own props, for the Details (its blocks render through `TaskDetailEditor`). */
+  details: TaskRowItemProps | null;
   lang: string;
   checklistItems: readonly ChecklistItemRow[];
   doSessions: readonly DoSessionRow[];
@@ -106,7 +116,6 @@ export interface DoScreenProps {
   onShowList: () => void;
   onSetLength: (minutes: number | null) => void;
   onAddStep: (title: string) => void;
-  onCheckStep: (item: ChecklistItemRow) => void;
   onCapture: (text: string) => void;
 }
 
@@ -118,6 +127,23 @@ export function DoScreen(props: DoScreenProps) {
   const [lengthsOpen, setLengthsOpen] = useState(doing.plannedMinutes === null);
   const [stepDraft, setStepDraft] = useState("");
   const [capture, setCapture] = useState("");
+  // Details (#1509): closed each time a Do starts (the screen is keyed by the
+  // session), never kept.
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
+  // do.toggleDetails (⌥⌘J, Ctrl+Alt+J): the global key handler stands down
+  // while the Do screen shows, so the screen binds its own key.
+  useEffect(() => {
+    const shortcut = ACTIONS["do.toggleDetails"].shortcut;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const primary = e.metaKey || e.ctrlKey;
+      if (!primary || !e.altKey || e.shiftKey || e.code !== `Key${shortcut.key.toUpperCase()}`) return;
+      e.preventDefault();
+      setDetailsOpen((open) => !open);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   // A length picked on another device closes the chips here too.
   useEffect(() => {
@@ -125,7 +151,6 @@ export function DoScreen(props: DoScreenProps) {
   }, [doing.plannedMinutes]);
 
   const minutes = doMinutes(doing, now);
-  const step = firstOpenStep(props.checklistItems, doing.taskId);
   const noChecklist = !hasChecklist(props.checklistItems, doing.taskId);
   const note = lastDoNote(props.doSessions, doing.taskId);
   const count = doCountForTask(props.doSessions, doing.taskId);
@@ -144,49 +169,24 @@ export function DoScreen(props: DoScreenProps) {
       <ShowListButton lang={lang} onShowList={props.onShowList} />
 
       <div className="mt-6 flex flex-1 flex-col gap-6">
-        {/* surface-part: doing.lastTime */}
-        {note ? (
-          <div className="text-sm text-[var(--text-secondary)]">
-            <div className="text-xs font-medium uppercase tracking-wide">{registryText(DOING.screen.lastTime.title, lang)}</div>
-            <p className="mt-1 text-[var(--text-primary)]">{note}</p>
-          </div>
-        ) : count >= 2 ? (
-          <p className="text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">
-            {registryText(DOING.screen.count.format.other, lang, { count })}
-          </p>
-        ) : null}
-
         {/* surface-part: doing.title */}
-        <h1 className="text-2xl font-semibold leading-tight text-[var(--text-primary)] md:text-3xl">{doing.title}</h1>
-
-        {/* surface-part: doing.firstStep */}
-        {step ? (
+        <div className="flex flex-col items-start gap-2">
+          <h1 className="text-2xl font-semibold leading-tight text-[var(--text-primary)] md:text-3xl">{doing.title}</h1>
+          {/* surface-part: doing.details (the control; the key is do.toggleDetails above) */}
           <button
             type="button"
-            onClick={() => props.onCheckStep(step)}
-            className="group flex items-start gap-3 text-left"
+            aria-expanded={detailsOpen}
+            onClick={() => setDetailsOpen((open) => !open)}
+            title={`${registryText(detailsOpen ? ACTIONS["do.toggleDetails"].activeTitle : ACTIONS["do.toggleDetails"].title, lang)} (${formatShortcutKeycaps(ACTIONS["do.toggleDetails"].shortcut, isMacPlatform()).join(isMacPlatform() ? "" : "+")})`}
+            className="-ml-2 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
-            <span className="mt-1.5 text-[var(--checkbox-stroke)] group-hover:text-[var(--accent)]">
-              <Circle className="h-6 w-6 group-hover:hidden" />
-              <Check className="hidden h-6 w-6 group-hover:block" />
-            </span>
-            <span className="text-xl leading-snug text-[var(--text-primary)] md:text-2xl">{step.title}</span>
+            {registryText(DOING.screen.details.title, lang)}
+            <ChevronDown
+              className={`h-4 w-4 transition-transform duration-200 motion-reduce:transition-none ${detailsOpen ? "rotate-180" : ""}`}
+              aria-hidden="true"
+            />
           </button>
-        ) : noChecklist ? (
-          <input
-            value={stepDraft}
-            onChange={(e) => setStepDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-              const title = stepDraft.trim();
-              if (!title) return;
-              props.onAddStep(title);
-              setStepDraft("");
-            }}
-            placeholder={registryText(DOING.screen.firstStep.title, lang)}
-            className="w-full bg-transparent text-xl text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)] md:text-2xl"
-          />
-        ) : null}
+        </div>
 
         <div className="flex flex-col items-center gap-4 py-2">
           {/* surface-part: doing.time */}
@@ -228,6 +228,56 @@ export function DoScreen(props: DoScreenProps) {
                   </button>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* The details open in place under the time, so the time stays in view. */}
+        <div
+          className="grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none"
+          style={{ gridTemplateRows: detailsOpen ? "1fr" : "0fr", opacity: detailsOpen ? 1 : 0 }}
+          aria-hidden={!detailsOpen}
+          inert={!detailsOpen}
+        >
+          <div className="overflow-hidden">
+            <div className="flex flex-col gap-4">
+              {/* surface-part: doing.lastTime */}
+              {note ? (
+                <div className="text-sm text-[var(--text-secondary)]">
+                  <div className="text-xs font-medium uppercase tracking-wide">{registryText(DOING.screen.lastTime.title, lang)}</div>
+                  <p className="mt-1 text-[var(--text-primary)]">{note}</p>
+                </div>
+              ) : count >= 2 ? (
+                <p className="text-xs font-medium uppercase tracking-wide text-[var(--text-secondary)]">
+                  {registryText(DOING.screen.count.format.other, lang, { count })}
+                </p>
+              ) : null}
+
+              {/* surface-part: doing.firstStep (with no checklist, in place of the checklist block) */}
+              {noChecklist && (
+                <input
+                  value={stepDraft}
+                  onChange={(e) => setStepDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                    const title = stepDraft.trim();
+                    if (!title) return;
+                    props.onAddStep(title);
+                    setStepDraft("");
+                  }}
+                  placeholder={registryText(DOING.screen.firstStep.title, lang)}
+                  className="w-full bg-transparent text-base text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)]"
+                />
+              )}
+
+              {/* surface-part: doing.detailsBlocks (the task page's own blocks, in registry order) */}
+              {props.details && (
+                <TaskDetailEditor
+                  props={props.details}
+                  isPageMode
+                  onlyKinds={DETAIL_KINDS.filter((kind) => kind !== "checklist" || !noChecklist)}
+                />
+              )}
             </div>
           </div>
         </div>

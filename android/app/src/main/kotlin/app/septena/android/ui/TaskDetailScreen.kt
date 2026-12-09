@@ -6,6 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -201,21 +206,50 @@ class DoPageTask(
 )
 
 /**
- * The Do screen (docs/DO_SPEC.md §4, the design of #604) is the task page with
- * these parts around the title. It shows no other block, as on web. The page
- * keeps the one save path.
+ * The Do screen (docs/DO_SPEC.md §4, #604 and #1509) is the task page with
+ * these parts around the title. Focused, it shows no task page block. Details
+ * opens, in place and animated, the blocks `detailsBlocks` names, in that
+ * order, drawn by this page's own renderers. The page keeps the one save path.
  */
 class DoPage(
     val showListTitle: String,
     val actions: @Composable RowScope.() -> Unit,
-    val aboveTitle: @Composable () -> Unit,
+    /** Under the title: the Details control, the time and the lengths. */
     val belowTitle: @Composable (DoPageTask) -> Unit,
+    /** The details show (`do.toggleDetails`); closed each time a Do starts. */
+    val detailsOpen: Boolean,
+    /** The task page block kinds of the details, in order (`doing.screen.details.blocks`). */
+    val detailsBlocks: List<String>,
+    /** First in the details: where the user stopped, or the count. */
+    val detailsLead: @Composable () -> Unit,
+    /** In place of the checklist when the task has none: one line for a first step. */
+    val firstStep: @Composable (DoPageTask) -> Unit,
     /** Each exit calls `save` first, so typed text is never lost. */
     val exits: @Composable (save: (then: () -> Unit) -> Unit) -> Unit,
 )
 
-// The new Do screen (#604) draws the first step itself and no task page block.
-private val DO_PAGE_BLOCKS = emptySet<String>()
+/**
+ * The task page blocks, or on the Do screen its details: in place, and only
+ * while open. They expand and fade in and out (animate, never teleport).
+ */
+@Composable
+private fun ColumnScope.DoDetailsGate(doPage: DoPage?, content: @Composable ColumnScope.() -> Unit) {
+    if (doPage == null) {
+        content()
+        return
+    }
+    // surface-part: doing.detailsBlocks (the task page blocks below, in the details)
+    AnimatedVisibility(
+        visible = doPage.detailsOpen,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut(),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            doPage.detailsLead()
+            content()
+        }
+    }
+}
 
 /** Standalone task-detail surface styled with iOS-aligned translucent glass cards. */
 @Composable
@@ -455,7 +489,10 @@ fun TaskDetailScreen(
         RegistryCatalog.taskPageBlocks(
             if (isReviewDepth && !isDoPage) TaskPageDepths.REVIEW else TaskPageDepths.PAGE,
             languageTag = languageTag,
-        ).filter { !isDoPage || it.kind in DO_PAGE_BLOCKS }
+        ).let { blocks ->
+            val order = doPage?.detailsBlocks ?: return@let blocks
+            blocks.filter { it.kind in order }.sortedBy { order.indexOf(it.kind) }
+        }
     }
     val doAction = RegistryCatalog.actionTitle(RegistryActionIds.TASK_DO, languageTag = languageTag).orEmpty()
     // Do starts work the person does; it never answers an agent (spec §2).
@@ -865,8 +902,50 @@ fun TaskDetailScreen(
                             .imePadding()
                             .padding(top = 4.dp, bottom = 48.dp),
                     ) {
-                        if (doPage != null) {
-                            doPage.aboveTitle()
+                        val checklist = data?.checklist.orEmpty()
+                        val firstOpen = checklist.firstOrNull { !it.checked }
+                        val doPageTask = if (doPage == null) null else DoPageTask(
+                            durationMinutes = durationMinutes,
+                            isOpen = isTaskOpen,
+                            canWrite = canEdit,
+                            firstOpenStep = firstOpen?.title,
+                            hasChecklist = checklist.isNotEmpty(),
+                            checkFirstStep = {
+                                if (firstOpen != null) {
+                                    haptics.commit()
+                                    val checkedAt = WireTimestamp.format(graph.clock.now())
+                                    writeChecklist {
+                                        check(
+                                            graph.registryEntityMutator.update(
+                                                RegistryEntityNames.CHECKLIST_ITEM,
+                                                firstOpen.id,
+                                                mapOf(
+                                                    RegistryEntityFields.ChecklistItem.CHECKED to JsonValue.BooleanValue(true),
+                                                    RegistryEntityFields.ChecklistItem.CHECKED_AT to JsonValue.StringValue(checkedAt),
+                                                ),
+                                            ) != null,
+                                        )
+                                    }
+                                }
+                            },
+                            addStep = { title ->
+                                val text = title.trim().take(CHECKLIST_TITLE_MAX_LENGTH.toInt())
+                                if (text.isNotEmpty()) {
+                                    val nextPosition = checklist.maxOfOrNull(ChecklistLine::position)?.plus(1.0) ?: 0.0
+                                    writeChecklist {
+                                        graph.registryEntityMutator.create(
+                                            RegistryEntityNames.CHECKLIST_ITEM,
+                                            mapOf(
+                                                RegistryEntityFields.ChecklistItem.TASK_ID to JsonValue.StringValue(taskId),
+                                                RegistryEntityFields.ChecklistItem.TITLE to JsonValue.StringValue(text),
+                                                RegistryEntityFields.ChecklistItem.POSITION to JsonValue.DecimalValue(nextPosition),
+                                            ),
+                                        )
+                                    }
+                                }
+                            },
+                        )
+                        if (doPage != null && doPageTask != null) {
                             // surface-part: doing.title
                             DoPageTitle(
                                 title = titleDraft,
@@ -879,52 +958,9 @@ fun TaskDetailScreen(
                                     saveFailed = false
                                 },
                             )
-                            val checklist = data?.checklist.orEmpty()
-                            val firstOpen = checklist.firstOrNull { !it.checked }
-                            doPage.belowTitle(
-                                DoPageTask(
-                                    durationMinutes = durationMinutes,
-                                    isOpen = isTaskOpen,
-                                    canWrite = canEdit,
-                                    firstOpenStep = firstOpen?.title,
-                                    hasChecklist = checklist.isNotEmpty(),
-                                    checkFirstStep = {
-                                        if (firstOpen != null) {
-                                            haptics.commit()
-                                            val checkedAt = WireTimestamp.format(graph.clock.now())
-                                            writeChecklist {
-                                                check(
-                                                    graph.registryEntityMutator.update(
-                                                        RegistryEntityNames.CHECKLIST_ITEM,
-                                                        firstOpen.id,
-                                                        mapOf(
-                                                            RegistryEntityFields.ChecklistItem.CHECKED to JsonValue.BooleanValue(true),
-                                                            RegistryEntityFields.ChecklistItem.CHECKED_AT to JsonValue.StringValue(checkedAt),
-                                                        ),
-                                                    ) != null,
-                                                )
-                                            }
-                                        }
-                                    },
-                                    addStep = { title ->
-                                        val text = title.trim().take(CHECKLIST_TITLE_MAX_LENGTH.toInt())
-                                        if (text.isNotEmpty()) {
-                                            val nextPosition = checklist.maxOfOrNull(ChecklistLine::position)?.plus(1.0) ?: 0.0
-                                            writeChecklist {
-                                                graph.registryEntityMutator.create(
-                                                    RegistryEntityNames.CHECKLIST_ITEM,
-                                                    mapOf(
-                                                        RegistryEntityFields.ChecklistItem.TASK_ID to JsonValue.StringValue(taskId),
-                                                        RegistryEntityFields.ChecklistItem.TITLE to JsonValue.StringValue(text),
-                                                        RegistryEntityFields.ChecklistItem.POSITION to JsonValue.DecimalValue(nextPosition),
-                                                    ),
-                                                )
-                                            }
-                                        }
-                                    },
-                                ),
-                            )
+                            doPage.belowTitle(doPageTask)
                         }
+                        DoDetailsGate(doPage) {
                         pageBlocks.forEachIndexed { blockIndex, block ->
                             val heading = RegistryCatalog.taskPageBlockHeading(block, languageTag)
                             val prevKind = pageBlocks.getOrNull(blockIndex - 1)?.kind
@@ -1519,7 +1555,10 @@ fun TaskDetailScreen(
                                     }
                                 }
 
-                                TaskPageBlockKinds.CHECKLIST -> {
+                                TaskPageBlockKinds.CHECKLIST -> if (doPage != null && doPageTask != null && checklist.isEmpty()) {
+                                    // The details of a Do with no checklist: one line for a first step.
+                                    doPage.firstStep(doPageTask)
+                                } else {
                                     val checklistItems = data?.checklist.orEmpty()
                                     val canAddMore = checklistItems.size.toLong() < RegistryEntityLimits.MAX_CHECKLIST_ITEMS_PER_TASK
                                     val totalSlices = checklistItems.size + if (canAddMore) 1 else 0
@@ -1731,6 +1770,7 @@ fun TaskDetailScreen(
 
                                 else -> Unit
                             }
+                        }
                         }
                     }
                 }

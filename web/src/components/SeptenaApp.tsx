@@ -5003,6 +5003,12 @@ export function SeptenaApp() {
       collapse,
     });
 
+  // The task the Do screen shows, for its Details (#1509).
+  const doDetailsItem = useMemo(() => {
+    if (!doing) return null;
+    return evaluatedTasks.find((e) => e.task.id === doing.taskId) ?? null;
+  }, [evaluatedTasks, doing]);
+
   const taskPageItem = useMemo(() => {
     if (!taskPageId) return null;
     return evaluatedTasks.find((e) => e.task.id === taskPageId) ?? null;
@@ -7820,8 +7826,11 @@ export function SeptenaApp() {
 
       {doing && doFullHere && (
         <DoScreen
+          // A new Do starts with the Details closed (#1509).
+          key={doing.sessionId}
           doing={doing}
           task={syncState.snapshot.tasks.find((t) => t.id === doing.taskId) ?? null}
+          details={doDetailsItem ? buildTaskRowProps(doDetailsItem) : null}
           lang={lang}
           checklistItems={syncState.snapshot.checklistItems}
           doSessions={syncState.snapshot.doSessions}
@@ -7831,7 +7840,6 @@ export function SeptenaApp() {
           onShowList={() => setFullDoSession(null)}
           onSetLength={(minutes) => void engine.setDoLength(doing.sessionId, minutes)}
           onAddStep={(title) => void engine.addChecklistItem(doing.taskId, title)}
-          onCheckStep={(item) => void engine.toggleChecklistItem(item)}
           onCapture={(text) => void engine.createTask({ title: text })}
         />
       )}

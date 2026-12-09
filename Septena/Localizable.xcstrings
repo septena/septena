@@ -18326,7 +18326,7 @@
       }
     },
     "Details" : {
-      "comment" : "Generated from registry surfaces.logbookRhythm.details.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.doing.screen.details.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Developer" : {
@@ -24307,6 +24307,10 @@
     },
     "Hide area and project" : {
       "comment" : "Generated from registry widgets.options.hideSubtitle.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Hide Details" : {
+      "comment" : "Generated from registry actions.actions.do.toggleDetails.activeTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Hide Feedback Button" : {
@@ -45326,6 +45330,10 @@
     },
     "Show completed today" : {
       "comment" : "Generated from registry widgets.options.showCompleted.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Show Details" : {
+      "comment" : "Generated from registry actions.actions.do.toggleDetails.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Show faded tasks" : {
