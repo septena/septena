@@ -115,8 +115,10 @@ internal class AccessSettingsModel(
             } catch (failure: Exception) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
                 val http = failure as? AccessHttpException
-                if (http?.statusCode == 402) {
-                    limitUpsellId = http.upsell ?: "agents_full"
+                // A 402 names its moment; the plan that answers it comes from that moment.
+                val upsell = http?.upsell?.takeIf { http.statusCode == 402 && hasPlanUpsell(it) }
+                if (upsell != null) {
+                    limitUpsellId = upsell
                 } else {
                     failed = failure.message ?: failure.toString()
                 }
@@ -241,15 +243,15 @@ internal fun AccessDevicesList(
         if (upsellId != null) {
             planUpsell(upsellId, languageTag)?.let { (title, detail) ->
                 ListItem(
-                    leadingContent = { PlanMark(PlanTier.PLUS, 30.dp) },
+                    leadingContent = { PlanMark(planUpsellTier(upsellId), 30.dp) },
                     headlineContent = { Text(title) },
                     supportingContent = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(detail)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (onOpenPlans != null) {
-                                    TextButton(onClick = onOpenPlans) {
-                                        Text(plansText(languageTag, "paywall", "seePlus"))
+                                    PlanTextButton(onClick = onOpenPlans) {
+                                        Text(planUpsellAction(upsellId, languageTag))
                                     }
                                 }
                                 if (upsellId == "second_device" && plans != null) {
@@ -313,7 +315,6 @@ internal fun AccessAgentsList(
     model: AccessSettingsModel,
     signedIn: Boolean,
     languageTag: String,
-    plans: PlanSettingsModel? = null,
     notificationOverrides: Map<String, String> = emptyMap(),
     onOpenPlans: (() -> Unit)? = null,
 ) {
@@ -359,29 +360,6 @@ internal fun AccessAgentsList(
         },
         modifier = Modifier.fillMaxWidth(),
     )
-    // Every agent slot of the plan is in use (iOS `SeptenaAgentsSections.agentsFullRow`):
-    // what the next plan connects. Free names Plus; Plus and the trial name Pro.
-    val limit = access?.agentLimit
-    if (access != null && limit != null && access.agentCount >= limit && plans?.isPro != true) {
-        val upsellId = if (plans?.isPlus == true) "agents_full_plus" else "agents_full"
-        val seePlanKey = if (plans?.isPlus == true) "seePro" else "seePlus"
-        planUpsell(upsellId, languageTag)?.let { (title, detail) ->
-            ListItem(
-                leadingContent = { PlanMark(if (plans?.isPlus == true) PlanTier.PRO else PlanTier.PLUS, 30.dp) },
-                headlineContent = { Text(title) },
-                supportingContent = {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(detail)
-                        if (onOpenPlans != null) {
-                            TextButton(onClick = onOpenPlans) {
-                                Text(plansText(languageTag, "paywall", seePlanKey))
-                            }
-                        }
-                    }
-                },
-            )
-        }
-    }
     // One row per agent: mark, name, last use and its notification override. A tap opens
     // the agent's sheet with Notifications, Rename and Disconnect (iOS `SeptenaAgentDetailPane`);
     // Disconnect never sits on the row.
@@ -494,7 +472,6 @@ internal fun AccessAgentsList(
     }
 
     model.limitUpsellId?.let { upsellId ->
-        val isProOffer = upsellId == "agents_full_plus"
         planUpsell(upsellId, languageTag)?.let { (title, detail) ->
             AlertDialog(
                 onDismissRequest = { model.clearLimitUpsell() },
@@ -502,10 +479,10 @@ internal fun AccessAgentsList(
                 text = { Text(detail) },
                 confirmButton = {
                     if (onOpenPlans != null) {
-                        TextButton(onClick = {
+                        PlanTextButton(onClick = {
                             model.clearLimitUpsell()
                             onOpenPlans()
-                        }) { Text(plansText(languageTag, "paywall", if (isProOffer) "seePro" else "seePlus")) }
+                        }) { Text(planUpsellAction(upsellId, languageTag)) }
                     }
                 },
                 dismissButton = {

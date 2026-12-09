@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
@@ -66,8 +67,8 @@ internal sealed interface AccountPlan {
     /** Signed in, no active entitlement. */
     data class Free(val lapsed: Boolean) : AccountPlan
 
-    /** The reverse trial: Plus limits, nothing paid. */
-    data class Trial(val endsAtMs: Long) : AccountPlan
+    /** The reverse trial, nothing paid; [isPro] when the server says the trial gives Pro. */
+    data class Trial(val endsAtMs: Long, val isPro: Boolean = false) : AccountPlan
 
     /**
      * An active entitlement; [paidThroughMs] is null for a grant with no expiry. Pro
@@ -90,6 +91,12 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
     var trialEnded by mutableStateOf(false)
         private set
     var attachmentsGb by mutableStateOf<Double?>(null)
+        private set
+    /**
+     * The plan's memory window in days (ADR 0075), only while the server enforces it; null
+     * when the plan remembers everything. The Logbook hides finished work older than it.
+     */
+    var memoryDays by mutableStateOf<Int?>(null)
         private set
     var claimError by mutableStateOf<String?>(null)
         private set
@@ -115,6 +122,7 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
             enforced = false
             trialEnded = false
             attachmentsGb = null
+            memoryDays = null
             claimError = null
             rows = emptyList()
             return
@@ -127,6 +135,7 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
             enforced = answer.enforced
             trialEnded = computeTrialEnded(answer)
             attachmentsGb = answer.attachmentsGb
+            memoryDays = answer.memoryDays.takeIf { answer.enforced }
             rows = answer.rows
         } catch (failure: Exception) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
@@ -225,6 +234,13 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
 
     val isPro: Boolean get() = (plan as? AccountPlan.Plus)?.isPro == true
 
+    /**
+     * The account is on Pro, the 14-day Pro trial included: the plan mark, the plan page's
+     * title and the account card name Pro (web `currentTier`, Apple `PlanStatus.isPro`).
+     * [isPro] stays paid-only, so a trial account can still buy.
+     */
+    val isProTier: Boolean get() = isPro || (plan as? AccountPlan.Trial)?.isPro == true
+
     val isPlus: Boolean get() = plan is AccountPlan.Plus || plan is AccountPlan.Trial
 
     /** The account's plan includes file sync (`PlanStatus.fileSyncInPlan` on Apple); null while loading. */
@@ -240,7 +256,7 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
      * offer, and an account on Pro sees its own plan.
      */
     fun title(languageTag: String): String =
-        if (isPro) proCard(languageTag, "title") else plansText(languageTag, "name")
+        if (isProTier) proCard(languageTag, "title") else plansText(languageTag, "name")
 
     /** One status line for Settings (`statusKey: planStatus`), from plans.json `status`. */
     fun statusLine(languageTag: String): String? = when (val current = plan) {
@@ -269,7 +285,7 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
             val paid = live.filter { if (isPro) it.plan == PRO else it.source != TRIAL }
             if (paid.isEmpty()) {
                 val end = answer.trialEndsAtMs ?: live.mapNotNull { it.expiresAtMs }.maxOrNull() ?: 0L
-                return AccountPlan.Trial(end)
+                return AccountPlan.Trial(end, isPro)
             }
             paid.firstOrNull { it.expiresAtMs == null }?.let { return AccountPlan.Plus(null, it.source, isPro) }
             val latest = paid.maxBy { it.expiresAtMs ?: 0L }
@@ -329,7 +345,7 @@ internal fun AccountProfileCard(
     val title = name.trim().ifEmpty { settingsCopy(ACCOUNT_CARD, "yourProfile", languageTag) }
     val detail = if (signedIn) {
         val plan = when {
-            plans.isPro -> plansText(languageTag, "proName")
+            plans.isProTier -> plansText(languageTag, "proName")
             plans.isPlus -> plansText(languageTag, "shortName")
             else -> plansText(languageTag, "status", "free")
         }
@@ -362,12 +378,30 @@ private const val ACCOUNT_CARD = "account_profile_card"
  * Google Play purchase is #176. The full comparison is on the website.
  */
 @Composable
-internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState: SyncState? = null) {
+internal fun PlusOffer(
+    plans: PlanSettingsModel,
+    languageTag: String,
+    syncState: SyncState? = null,
+    upsellId: String? = null,
+) {
     val document = RegistryCatalog.document("plans")
     val current: PlanTier? = when {
-        plans.isPro -> PlanTier.PRO
+        plans.isProTier -> PlanTier.PRO
         plans.isPlus -> PlanTier.PLUS
         else -> null
+    }
+    // Why first (docs/PREMIUM_LANGUAGE.md, spec §7.1): the moment that opened the sheet
+    // comes before any plan, as on Apple `PlanPitch.reason` and the web sheet.
+    val moment = upsellId?.let { planUpsell(it, languageTag) }
+    moment?.let { (title, detail) ->
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                detail,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
     }
     Box(modifier = Modifier.fillMaxWidth()) {
         PlanWashBackdrop(
@@ -380,7 +414,7 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
                 val status = plans.statusLine(languageTag)
                 val name = if (current == PlanTier.PRO) plansText(languageTag, "proName") else plansText(languageTag, "shortName")
                 PlanHead(current, if (status == null || status == name) planCardField(current.id, "detail", languageTag) else status, languageTag)
-            } else {
+            } else if (moment == null) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(plansText(languageTag, "headline"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
@@ -403,12 +437,14 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
     // The second-device moment (iOS `SeptenaPlusPane`): the server answered HTTP 402 to sync.
     val scope = rememberCoroutineScope()
     if (syncState == SyncState.NotSyncing || plans.deviceNotSyncing) {
-        planUpsell("second_device", languageTag)?.let { (title, detail) ->
+        planUpsell(SECOND_DEVICE_UPSELL_ID, languageTag)?.let { (title, detail) ->
+            // The moment above already said it: only the free way out stays here.
+            val said = upsellId == SECOND_DEVICE_UPSELL_ID
             ListItem(
-                headlineContent = { Text(title) },
+                headlineContent = { if (!said) Text(title) },
                 supportingContent = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(detail)
+                        if (!said) Text(detail)
                         OutlinedButton(
                             enabled = !plans.claimingDevice,
                             onClick = { scope.launch { plans.claimSyncDevice(languageTag) } },
@@ -435,11 +471,13 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
         planBenefits(current, languageTag).forEach { PlanBenefitRow(it) }
     }
 
-    // Each plan above the account's: Plus and Pro, or only Pro on Plus (ADR 0059).
+    // Each plan above the account's: Plus and Pro, or only Pro on Plus (ADR 0059). The plan
+    // that answers the moment comes first (Apple `PlanTier.recommended`).
+    val recommended = upsellId?.let(::planUpsellTier)
     val above = when {
         plans.isPro -> emptyList()
         plans.plan is AccountPlan.Plus -> listOf(PlanTier.PRO)
-        else -> PlanTier.values().toList()
+        else -> PlanTier.values().sortedBy { if (it == recommended) 0 else 1 }
     }
     above.forEach { tier ->
         HorizontalDivider()
@@ -488,7 +526,7 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
     val uriHandler = LocalUriHandler.current
     val compareURL = document.fields["compareURL"].stringValue()
     ListItem(
-        headlineContent = { Text(plansText(languageTag, "paywall", "compareAll"), color = MaterialTheme.colorScheme.primary) },
+        headlineContent = { Text(plansText(languageTag, "paywall", "compareAll"), color = LocalMagicPlusColors.current.fill) },
         modifier = Modifier.fillMaxWidth().clickable(enabled = compareURL != null) { compareURL?.let(uriHandler::openUri) },
     )
     // Nothing to cancel while checkout is closed (#1592).
@@ -515,7 +553,7 @@ private fun PlayStoreActions(plans: PlanSettingsModel, languageTag: String) {
     HorizontalDivider()
     managed?.let { productId ->
         ListItem(
-            headlineContent = { Text(plansText(languageTag, "actions", "manage"), color = MaterialTheme.colorScheme.primary) },
+            headlineContent = { Text(plansText(languageTag, "actions", "manage"), color = LocalMagicPlusColors.current.fill) },
             modifier = Modifier.fillMaxWidth().clickable { uriHandler.openUri(PlayBilling.manageUrl(context, productId)) },
         )
     }
@@ -524,7 +562,7 @@ private fun PlayStoreActions(plans: PlanSettingsModel, languageTag: String) {
             headlineContent = {
                 Text(
                     plansText(languageTag, "actions", "restore"),
-                    color = if (plans.restoring) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                    color = if (plans.restoring) MaterialTheme.colorScheme.onSurfaceVariant else LocalMagicPlusColors.current.fill,
                 )
             },
             modifier = Modifier.fillMaxWidth().clickable(enabled = !plans.restoring) { scope.launch { plans.restore(context) } },
@@ -561,16 +599,16 @@ private fun PlanBuyButtons(plans: PlanSettingsModel, document: JsonValue.ObjectV
             val label = registryText(price.fields["label"].stringValue(), languageTag)
             val onClick = { scope.launch { plans.buy(activity, id, productId, isPass = false, languageTag, uriHandler::openUri) } }
             if (price.fields["highlighted"].booleanValue() == true) {
-                Button(enabled = plans.buying == null, onClick = { onClick() }, modifier = Modifier.fillMaxWidth()) { Text(label) }
+                PlanFilledButton(onClick = { onClick() }, enabled = plans.buying == null, modifier = Modifier.fillMaxWidth()) { Text(label) }
             } else {
-                OutlinedButton(enabled = plans.buying == null, onClick = { onClick() }, modifier = Modifier.fillMaxWidth()) { Text(label) }
+                PlanOutlinedButton(onClick = { onClick() }, enabled = plans.buying == null, modifier = Modifier.fillMaxWidth()) { Text(label) }
             }
         }
         pass?.let { p ->
             val id = p.fields["id"].stringValue()
             val productId = p.fields["productId"].stringValue()
             if (id != null && productId != null) {
-                OutlinedButton(
+                PlanOutlinedButton(
                     enabled = plans.buying == null,
                     onClick = { scope.launch { plans.buy(activity, id, productId, isPass = true, languageTag, uriHandler::openUri) } },
                     modifier = Modifier.fillMaxWidth(),
@@ -632,6 +670,78 @@ internal fun planUpsell(id: String, languageTag: String): Pair<String, String>? 
     RegistryCatalog.document("plans").objects("upsells").firstOrNull { it.fields["id"].stringValue() == id }
         ?.let { registryText(it.fields["title"].stringValue(), languageTag) to registryText(it.fields["detail"].stringValue(), languageTag) }
 
+/** True when plans.json `upsells` has a moment with this id. */
+internal fun hasPlanUpsell(id: String): Boolean =
+    RegistryCatalog.document("plans").objects("upsells").any { it.fields["id"].stringValue() == id }
+
+/** The plan that answers an upsell moment (plans.json `upsells[].plan`); Plus when the moment names none. */
+internal fun planUpsellTier(id: String): PlanTier {
+    val plan = RegistryCatalog.document("plans").objects("upsells")
+        .firstOrNull { it.fields["id"].stringValue() == id }?.fields?.get("plan").stringValue()
+    return if (plan == PlanTier.PRO.id) PlanTier.PRO else PlanTier.PLUS
+}
+
+/** "See Plus" or "See Pro": the button of an upsell moment, for the plan that answers it. */
+internal fun planUpsellAction(id: String, languageTag: String): String =
+    plansText(languageTag, "paywall", if (planUpsellTier(id) == PlanTier.PRO) "seePro" else "seePlus")
+
+/**
+ * A plan's call to action (docs/PREMIUM_LANGUAGE.md "Color"): brand fill with brand ink
+ * text, never the platform accent. Persimmon under Colorful, the chosen fruit otherwise.
+ */
+@Composable
+internal fun PlanFilledButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    val brand = LocalMagicPlusColors.current
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        colors = ButtonDefaults.buttonColors(containerColor = brand.fill, contentColor = brand.ink),
+        content = content,
+    )
+}
+
+/** A plan's second action: an outlined button with brand text. */
+@Composable
+internal fun PlanOutlinedButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalMagicPlusColors.current.fill),
+        content = content,
+    )
+}
+
+/** A plan's quiet action ("See Plus", "See Pro"): a text button in the brand color. */
+@Composable
+internal fun PlanTextButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentPadding: androidx.compose.foundation.layout.PaddingValues = ButtonDefaults.TextButtonContentPadding,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        contentPadding = contentPadding,
+        colors = ButtonDefaults.textButtonColors(contentColor = LocalMagicPlusColors.current.fill),
+        content = content,
+    )
+}
+
 /** A field of a plan card (plans.json `cards`). Pro has one; the paywalls offer it in #719 (ADR 0059). */
 internal fun planCardField(id: String, field: String, languageTag: String): String =
     RegistryCatalog.document("plans").objects("cards").firstOrNull { it.fields["id"].stringValue() == id }
@@ -669,6 +779,8 @@ internal fun SectionFooter(text: String) {
 internal fun PlusOfferSheet(
     graph: AndroidAppGraph,
     languageTag: String,
+    /** The upsell moment that opened the sheet (plans.json `upsells[].id`); it shows first. */
+    upsellId: String?,
     syncState: SyncState? = null,
     onDismiss: () -> Unit,
 ) {
@@ -695,7 +807,7 @@ internal fun PlusOfferSheet(
                     Text(plansText(languageTag, "paywall", "done"))
                 }
             }
-            PlusOffer(plans = plans, languageTag = languageTag, syncState = syncState)
+            PlusOffer(plans = plans, languageTag = languageTag, syncState = syncState, upsellId = upsellId)
         }
     }
 }
@@ -735,7 +847,8 @@ internal fun TodayPlanNoticeCard(
     val plans = remember(graph) { PlanSettingsModel(graph) }
     var seen by remember { mutableStateOf<Set<String>>(emptySet()) }
     var loadedSeen by remember { mutableStateOf(false) }
-    var showingPlus by remember { mutableStateOf(false) }
+    /** The moment whose "See Plus" opened the plan sheet; null while it is closed. */
+    var showingPlus by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(graph, signedIn, syncState == SyncState.NotSyncing) {
@@ -767,6 +880,7 @@ internal fun TodayPlanNoticeCard(
         else -> null
     }
     if (momentId != null) {
+        val tier = planUpsellTier(momentId)
         planUpsell(momentId, languageTag)?.let { (title, detail) ->
             TaskCardSlice(
                 position = TaskCardPosition.Solo,
@@ -782,7 +896,7 @@ internal fun TodayPlanNoticeCard(
                         .fillMaxWidth()
                         .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 12.dp),
                 ) {
-                    PlanMark(PlanTier.PLUS, 28.dp)
+                    PlanMark(tier, 28.dp)
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.weight(1f),
@@ -823,21 +937,21 @@ internal fun TodayPlanNoticeCard(
                                 ) {
                                     Text(plansText(languageTag, "actions", "syncThisDevice"))
                                 }
-                                TextButton(
-                                    onClick = { showingPlus = true },
+                                PlanTextButton(
+                                    onClick = { showingPlus = momentId },
                                     modifier = Modifier.heightIn(min = 42.dp),
                                 ) {
-                                    Text(plansText(languageTag, "paywall", "seePlus"))
+                                    Text(planUpsellAction(momentId, languageTag))
                                 }
                             } else {
-                                Button(
+                                PlanFilledButton(
                                     onClick = {
                                         dismissTrialEnd()
-                                        showingPlus = true
+                                        showingPlus = momentId
                                     },
                                     modifier = Modifier.heightIn(min = 42.dp),
                                 ) {
-                                    Text(plansText(languageTag, "paywall", "seePlus"))
+                                    Text(planUpsellAction(momentId, languageTag))
                                 }
                                 TextButton(
                                     onClick = ::dismissTrialEnd,
@@ -853,15 +967,99 @@ internal fun TodayPlanNoticeCard(
         }
     }
 
-    if (showingPlus) {
+    showingPlus?.let { moment ->
         PlusOfferSheet(
             graph = graph,
             languageTag = languageTag,
+            upsellId = moment,
             syncState = syncState,
-            onDismiss = { showingPlus = false },
+            onDismiss = { showingPlus = null },
         )
     }
 }
 
-private const val SECOND_DEVICE_UPSELL_ID = "second_device"
+internal const val SECOND_DEVICE_UPSELL_ID = "second_device"
 private const val TRIAL_END_UPSELL_ID = "trial_end"
+
+/**
+ * The memory edge on the Logbook (ADR 0075, Apple `TaskNotices.historyEdge`, web
+ * `PlanUpsellBanner`): the plan's window hides older finished work. The detail shows
+ * until the account has seen the moment; then the title and the button stay (spec §7.1).
+ * The caller draws it only while [TaskHomeUiState.logbookHiddenOlder] is above zero.
+ */
+@Composable
+internal fun LogbookMemoryEdgeCard(
+    graph: AndroidAppGraph,
+    languageTag: String,
+    isDark: Boolean,
+    hasActiveTexture: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
+    val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
+    var seen by remember { mutableStateOf(true) }
+    var showingPlus by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(graph, signedIn, dataVersion) {
+        seen = signedIn && HISTORY_EDGE_UPSELL_ID in withContext(Dispatchers.IO) { upsellsSeen(graph) }
+    }
+    val (title, detail) = planUpsell(HISTORY_EDGE_UPSELL_ID, languageTag) ?: return
+    TaskCardSlice(
+        position = TaskCardPosition.Solo,
+        isSelected = false,
+        isDark = isDark,
+        hasActiveTexture = hasActiveTexture,
+        modifier = modifier,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 12.dp),
+        ) {
+            PlanMark(planUpsellTier(HISTORY_EDGE_UPSELL_ID), 28.dp)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 14.5.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                if (!seen) {
+                    Text(
+                        text = detail,
+                        fontSize = 13.5.sp,
+                        lineHeight = 18.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                PlanTextButton(
+                    onClick = {
+                        // Opening the sheet from the moment counts as seeing it (spec §7.1).
+                        seen = true
+                        showingPlus = true
+                        scope.launch {
+                            runCatching { withContext(Dispatchers.IO) { markUpsellSeen(graph, HISTORY_EDGE_UPSELL_ID) } }
+                        }
+                    },
+                    modifier = Modifier.heightIn(min = 42.dp),
+                ) {
+                    Text(planUpsellAction(HISTORY_EDGE_UPSELL_ID, languageTag))
+                }
+            }
+        }
+    }
+    if (showingPlus) {
+        PlusOfferSheet(
+            graph = graph,
+            languageTag = languageTag,
+            upsellId = HISTORY_EDGE_UPSELL_ID,
+            onDismiss = { showingPlus = false },
+        )
+    }
+}

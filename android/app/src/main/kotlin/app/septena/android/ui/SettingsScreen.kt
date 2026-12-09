@@ -465,7 +465,7 @@ private fun SettingsRegistryRow(
             // `calendarStatus` has no registry words yet, so the Calendar row shows none (#770).
             ListItem(
                 leadingContent = if (item.statusKey == PlanSettingsModel.PLAN_STATUS_KEY) {
-                    { PlanMark(if (surfaceEnv.plans.isPro) PlanTier.PRO else PlanTier.PLUS, 22.dp) }
+                    { PlanMark(if (surfaceEnv.plans.isProTier) PlanTier.PRO else PlanTier.PLUS, 22.dp) }
                 } else {
                     null
                 },
@@ -525,9 +525,9 @@ private fun SettingsRegistryRow(
                             modifier = Modifier.fillMaxWidth(),
                         )
                         if (blocked) {
-                            planUpsell("second_device", languageTag)?.let { (title, detail) ->
+                            planUpsell(SECOND_DEVICE_UPSELL_ID, languageTag)?.let { (title, detail) ->
                                 ListItem(
-                                    leadingContent = { PlanMark(PlanTier.PLUS, 28.dp) },
+                                    leadingContent = { PlanMark(planUpsellTier(SECOND_DEVICE_UPSELL_ID), 28.dp) },
                                     headlineContent = { Text(title) },
                                     supportingContent = {
                                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -539,8 +539,8 @@ private fun SettingsRegistryRow(
                                                 ) {
                                                     Text(plansText(languageTag, "actions", "syncThisDevice"))
                                                 }
-                                                TextButton(onClick = { onPage(PlanSettingsModel.PAGE) }) {
-                                                    Text(plansText(languageTag, "paywall", "seePlus"))
+                                                PlanTextButton(onClick = { onPage(PlanSettingsModel.PAGE) }) {
+                                                    Text(planUpsellAction(SECOND_DEVICE_UPSELL_ID, languageTag))
                                                 }
                                             }
                                             surfaceEnv.plans.claimError?.let { msg ->
@@ -587,7 +587,6 @@ private fun SettingsRegistryRow(
                         accessModel,
                         signedIn,
                         languageTag,
-                        surfaceEnv.plans,
                         overrides,
                         onOpenPlans = { onPage(PlanSettingsModel.PAGE) },
                     )

@@ -1496,6 +1496,15 @@ private fun TaskHomeScaffold(
     LaunchedEffect(destinationId == RegistryDestinationIds.TODAY, betaSignedIn) {
         if (destinationId == RegistryDestinationIds.TODAY) graph.beta.refresh(betaSignedIn)
     }
+    // The plan's memory window (ADR 0075), read each time the Logbook opens: the Logbook
+    // hides finished work older than it and shows the memory edge line.
+    val memoryPlans = remember(graph) { PlanSettingsModel(graph) }
+    LaunchedEffect(destinationId == RegistryDestinationIds.LOGBOOK, betaSignedIn) {
+        if (destinationId == RegistryDestinationIds.LOGBOOK) {
+            memoryPlans.refresh(betaSignedIn)
+            homeViewModel.setMemoryDays(memoryPlans.memoryDays)
+        }
+    }
     // A list with `showsFilterBar: false` (Review) draws no Starred toggle (docs/REVIEW_SPEC.md §2).
     val showStarFilterButton = destinationId != RegistryDestinationIds.STARRED &&
         destinationId?.let(RegistryCatalog::destinationShowsFilterBar) != false &&
@@ -1911,6 +1920,19 @@ private fun TaskHomeScaffold(
         // The Weekly Reflection leads the Logbook (docs/USER_STATS_SPEC.md §6), never the Deleted tab.
         // A tap opens it into the Logbook Rhythm (§6.2).
         if (destinationId == RegistryDestinationIds.LOGBOOK && !logbookShowingDeleted) {
+            if (state.logbookHiddenOlder > 0) {
+                LogbookMemoryEdgeCard(
+                    graph = graph,
+                    languageTag = languageTag,
+                    isDark = isDark,
+                    hasActiveTexture = appearance.hasActiveTexture,
+                    modifier = Modifier.padding(
+                        start = TaskCardMetrics.HeaderLeading,
+                        end = TaskCardMetrics.Margin,
+                        bottom = 12.dp,
+                    ),
+                )
+            }
             weeklyReflection?.let {
                 LogbookRhythmCard(
                     graph = graph,

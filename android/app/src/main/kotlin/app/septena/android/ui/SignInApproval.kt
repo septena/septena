@@ -46,7 +46,6 @@ import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.stringValue
 import app.septena.transport.AccessHttpException
-import app.septena.transport.AccountAccess
 import app.septena.transport.AgentConnection
 import app.septena.transport.PairCode
 import app.septena.transport.PairingRequest
@@ -99,8 +98,6 @@ internal fun ClaudeConnectorSection(
     graph: AndroidAppGraph,
     signedIn: Boolean,
     languageTag: String,
-    access: AccountAccess? = null,
-    plans: PlanSettingsModel? = null,
     onOpenPlans: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -108,33 +105,6 @@ internal fun ClaudeConnectorSection(
     fun copy(id: String, text: String) {
         copyToClipboard(context, connectorCopy(id, languageTag), text)
         copied = id
-    }
-
-    val limit = access?.agentLimit
-    if (signedIn && access != null && limit != null && access.agentCount >= limit && plans?.isPro != true) {
-        val upsellId = if (plans?.isPlus == true) "agents_full_plus" else "agents_full"
-        val seePlanKey = if (plans?.isPlus == true) "seePro" else "seePlus"
-        planUpsell(upsellId, languageTag)?.let { (title, detail) ->
-            ListItem(
-                leadingContent = { PlanMark(if (plans?.isPlus == true) PlanTier.PRO else PlanTier.PLUS, 30.dp) },
-                headlineContent = { Text(title) },
-                supportingContent = {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(detail)
-                        Text(
-                            settingsCopy("access_agents", "replaceHint", languageTag),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (onOpenPlans != null) {
-                            TextButton(onClick = onOpenPlans) {
-                                Text(plansText(languageTag, "paywall", seePlanKey))
-                            }
-                        }
-                    }
-                },
-            )
-        }
     }
 
     if (!signedIn) {
@@ -368,8 +338,10 @@ internal fun ApproveSignInDialog(
             } catch (failure: Exception) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
                 val http = failure as? AccessHttpException
-                if (http?.statusCode == 402) {
-                    limitUpsellId = http.upsell ?: "agents_full"
+                // A 402 names its moment; the plan that answers it comes from that moment.
+                val upsell = http?.upsell?.takeIf { http.statusCode == 402 && hasPlanUpsell(it) }
+                if (upsell != null) {
+                    limitUpsellId = upsell
                     ApprovalStep.Confirm(request, approving = false)
                 } else {
                     ApprovalStep.Failed(approvalErrorMessage(failure, languageTag))
@@ -444,13 +416,12 @@ internal fun ApproveSignInDialog(
                             )
                         }
                         limitUpsellId?.let { upsellId ->
-                            val isProOffer = upsellId == "agents_full_plus"
                             planUpsell(upsellId, languageTag)?.let { (title, detail) ->
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     verticalAlignment = Alignment.Top,
                                 ) {
-                                    PlanMark(if (isProOffer) PlanTier.PRO else PlanTier.PLUS, 28.dp)
+                                    PlanMark(planUpsellTier(upsellId), 28.dp)
                                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(title, fontWeight = FontWeight.SemiBold)
                                         Text(
@@ -459,10 +430,10 @@ internal fun ApproveSignInDialog(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                         if (onOpenPlans != null) {
-                                            TextButton(onClick = {
+                                            PlanTextButton(onClick = {
                                                 onDismiss()
                                                 onOpenPlans()
-                                            }) { Text(plansText(languageTag, "paywall", if (isProOffer) "seePro" else "seePlus")) }
+                                            }) { Text(planUpsellAction(upsellId, languageTag)) }
                                         }
                                     }
                                 }
