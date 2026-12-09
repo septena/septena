@@ -235,18 +235,15 @@
       "area": "Lists",
       "owner": "core/crates/septena-core, registry/entities.json",
       "surfaces": {
-        "ios": "planned",
-        "ipad": "planned",
-        "mac": "planned",
-        "web": "partial",
-        "android": "planned",
-        "windows": "planned",
-        "linux": "planned",
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#908"
-      ]
+      }
     },
     {
       "id": "lists-repeating",

@@ -30,8 +30,7 @@ enum ListSort {
   }()
 
   /// The choices the Sort By menu offers on this platform: an option whose
-  /// capability is not available here stays out (Last touched waits for
-  /// #908 phase 2, when this platform passes `touchedAt` to the core).
+  /// capability (`featureId`) is not available here stays out.
   /// `options` keeps every choice, so a stored one still has its title.
   static func menuOptions(on platform: String) -> [RegistrySettingsOption] {
     options.filter { $0.applies(to: platform) }
@@ -277,6 +276,9 @@ enum ListSort {
     let createdAt: String?
     let scheduled: String?
     let deadline: String?
+    /// The last user gesture (ISO-8601), nil on a task never touched; the
+    /// core reads it for Last touched and falls back to the creation time.
+    let touchedAt: String?
 
     init(_ task: SeptenaTask) {
       id = task.id
@@ -287,6 +289,7 @@ enum ListSort {
       createdAt = task.createdAt == .distantPast ? nil : SharedCoreValues.instant(task.createdAt)
       scheduled = task.scheduled
       deadline = task.deadline
+      touchedAt = task.touchedAt.map(SharedCoreValues.instant)
     }
   }
 }

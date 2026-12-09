@@ -101,7 +101,7 @@ One synced record setting, `listSort` in `registry/settings.json`:
 - **Menu.** Each list that takes a sort has a Sort By menu with every
   choice of §2 and a check on the current one. An option with a `featureId`
   in `registry/settings.json` shows only where that capability ships or is
-  partial (Last touched: web first, the other platforms in #908 phase 2).
+  partial (Last touched ships on every platform since #908 phase 2).
   Web also leaves out a choice its pinned core cannot sort by yet (the core
   refuses it), and shows a stored choice of that kind as Manual. It sits where the list keeps its
   other list-level commands: the list's toolbar or header menu on iPhone,
