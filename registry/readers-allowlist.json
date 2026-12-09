@@ -522,6 +522,46 @@
     "web:task.provenance": {
       "reason": "Web ships task provenance chips without referencing taskPage.provenance surface ID yet.",
       "issue": "#285"
+    },
+    "windows:review.tracked": {
+      "reason": "The Tracked group comes from the shared core (TaskViewRules.reviewGroup); Bring back (task.bringBack) is not built on the desktop yet.",
+      "issue": "#1512"
+    },
+    "linux:review.tracked": {
+      "reason": "The Tracked group comes from the shared core (TaskViewRules.reviewGroup); Bring back (task.bringBack) is not built on the desktop yet.",
+      "issue": "#1512"
+    },
+    "windows:lists.agent": {
+      "reason": "The Working, Queued and Stopped groups come from the shared core (TaskViewRules.reviewGroup); the desktop does not read the agent destination.",
+      "issue": "#1517"
+    },
+    "linux:lists.agent": {
+      "reason": "The Working, Queued and Stopped groups come from the shared core (TaskViewRules.reviewGroup); the desktop does not read the agent destination.",
+      "issue": "#1517"
+    },
+    "windows:task.provenance": {
+      "reason": "The desktop task editor renders the provenance block by kind (TaskPageBlockKinds.PROVENANCE), not by its ID.",
+      "issue": "#1517"
+    },
+    "linux:task.provenance": {
+      "reason": "The desktop task editor renders the provenance block by kind (TaskPageBlockKinds.PROVENANCE), not by its ID.",
+      "issue": "#1517"
+    },
+    "windows:calendar.feed": {
+      "reason": "DesktopCalendarFeedSection reads its copy from calendar_detail, not the connections settings page.",
+      "issue": "#1517"
+    },
+    "linux:calendar.feed": {
+      "reason": "DesktopCalendarFeedSection reads its copy from calendar_detail, not the connections settings page.",
+      "issue": "#1517"
+    },
+    "windows:appearance.accents": {
+      "reason": "The desktop stores the accent as accentId in preferences.properties, not under the accentColor setting key.",
+      "issue": "#1517"
+    },
+    "linux:appearance.accents": {
+      "reason": "The desktop stores the accent as accentId in preferences.properties, not under the accentColor setting key.",
+      "issue": "#1517"
     }
   }
 }
