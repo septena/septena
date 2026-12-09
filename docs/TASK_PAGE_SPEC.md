@@ -80,9 +80,11 @@ Rules:
   tap opens. Mouse or trackpad: one click selects the row, a double-click or
   Return opens it (Mac, iPad with a pointer, web, the desktop app). Ctrl or
   Cmd-click still adds the row to the selection.
-- **An open agent question shows inline** in the opened task on every
-  platform, as the question card (`docs/AGENT_QUESTIONS_SPEC.md` §3). The
-  desktop app has no second dialog for it.
+- **An open agent question** shows inline, as the question card
+  (`docs/AGENT_QUESTIONS_SPEC.md` §3), in the opened task in the desktop app,
+  which has no second dialog for it. The web app still opens the separate
+  Answer page (`docs/AGENT_QUESTIONS_SPEC.md` §2). The other platforms keep
+  what they have today. A member without write access cannot answer.
 - On a wide screen the inspector follows the selection. On iPhone and
   Android, Back leaves the page.
 - Inline and page edit the same draft rules and commit through

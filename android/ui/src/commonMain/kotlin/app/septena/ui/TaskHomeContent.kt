@@ -28,6 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -272,8 +274,8 @@ fun TaskSelection.rowTapped(taskId: String, isMouse: Boolean, onOpen: (String) -
 }
 
 /** Time of the last mouse click on a row, to tell a double-click from two single clicks. */
-private object RowClickClock {
-    private val window = 400.milliseconds
+internal object RowClickClock {
+    val window = 400.milliseconds
     private var lastId: String? = null
     private var lastAt: TimeMark? = null
 
@@ -317,8 +319,10 @@ fun Modifier.selectableTaskRow(
     onMenu: () -> Unit,
 ): Modifier {
     val pointer = remember { RowPointer() }
+    val keyFocus = remember { FocusRequester() }
     return this
         .trackRowPointer(pointer)
+        .focusRequester(keyFocus)
         .onPreviewKeyEvent { event ->
             if (event.type == KeyEventType.KeyDown && event.key == Key.Enter && !selection.isActive) {
                 onOpen(taskId)
@@ -328,7 +332,11 @@ fun Modifier.selectableTaskRow(
             }
         }
         .combinedClickable(
-            onClick = { selection.rowTapped(taskId, pointer.isMouse, onOpen) },
+            onClick = {
+                // A click does not move key focus by itself; Return needs it on this row (#1414).
+                if (pointer.isMouse) runCatching { keyFocus.requestFocus() }
+                selection.rowTapped(taskId, pointer.isMouse, onOpen)
+            },
             onLongClick = {
                 if (selection.isActive && !selection.longPressOpensMenu) selection.onToggle(taskId) else onMenu()
             },

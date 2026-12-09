@@ -368,7 +368,7 @@ internal fun DesktopTaskEditor(
                         }
                         TaskPageBlockKinds.CONVERSATION -> {
                             if (openQuestion != null) {
-                                DesktopQuestionCard(openQuestion, questionFlow, languageTag, !busy, !busy)
+                                DesktopQuestionCard(openQuestion, questionFlow, languageTag, !busy, !busy && task.status == TaskStatus.OPEN)
                             }
                             EditorAttribute(block.label.orEmpty(), "", !busy) { panel = TaskEditorPanel.Conversation }
                         }
