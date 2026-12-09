@@ -456,6 +456,8 @@ struct SeptenaFirstRunView: View {
       VStack(alignment: .leading, spacing: 18) {
         ForEach(step.choices) { choice in
           HStack(alignment: .center, spacing: 14) {
+            SeptenaAgentMark(logo: choice.logo)
+              .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
               Text(choice.title).font(.headline)
               Text(choice.detail)

@@ -129,6 +129,12 @@ export function validateFirstRun(surfaces, icons, caps, settings, extra = {}) {
     for (const pt of st.points ?? []) for (const p of pt.platforms ?? []) assert(platforms.has(p), `surfaces.json: firstRun ${st.id} point unknown platform "${p}"`);
     for (const ch of st.choices ?? []) {
       assert(ch.icon in icons.icons, `surfaces.json: firstRun ${st.id}.${ch.id} unknown icon "${ch.icon}"`);
+      // `logo`: the agent's mark (`icons.json` `agentLogos`, or the fallback id for any other agent),
+      // drawn in place of the icon on every platform.
+      if (st.kind === "connectAgent") {
+        const known = (icons.agentLogos?.logos ?? []).some((l) => l.id === ch.logo) || ch.logo === icons.agentLogos?.fallback?.id;
+        assert(known, `surfaces.json: firstRun ${st.id}.${ch.id} logo "${ch.logo}" is not in icons.json agentLogos`);
+      }
       assert(FIRST_RUN_ACTIONS.has(ch.action), `surfaces.json: firstRun ${st.id}.${ch.id} unknown action "${ch.action}"`);
       for (const p of ch.platforms ?? []) assert(platforms.has(p), `surfaces.json: firstRun ${st.id}.${ch.id} unknown platform "${p}"`);
     }
@@ -302,6 +308,8 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push("struct RegistryFirstRunChoice: Sendable, Hashable, Identifiable {");
   lines.push("  let id: String");
   lines.push("  let icon: String");
+  lines.push("  /// The agent's mark id (`icons.json` `agentLogos`) on a connect choice.");
+  lines.push("  let logo: String?");
   lines.push("  let title: String");
   lines.push("  let detail: String");
   lines.push("  let action: RegistryFirstRunActionID");
@@ -396,7 +404,7 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push("  static let steps: [RegistryFirstRunStep] = [");
   for (const st of fr.steps) {
     const points = (st.points ?? []).filter((pt) => !pt.platforms || pt.platforms.some((p) => ["ios", "ipados", "macos"].includes(p))).map((pt) => `RegistryFirstRunPoint(icon: ${swiftStr(pt.icon)}, title: ${L(pt.title, pt, "title")}, detail: ${L(pt.detail, pt, "detail")})`).join(", ");
-    const choices = (st.choices ?? []).map((ch) => `RegistryFirstRunChoice(id: ${swiftStr(ch.id)}, icon: ${swiftStr(ch.icon)}, title: ${L(ch.title, ch, "title")}, detail: ${L(ch.detail, ch, "detail")}, action: ${swiftCaseRef(ch.action)}, value: ${swiftOptStr(ch.value)}, platforms: [${(ch.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ");
+    const choices = (st.choices ?? []).map((ch) => `RegistryFirstRunChoice(id: ${swiftStr(ch.id)}, icon: ${swiftStr(ch.icon)}, logo: ${swiftOptStr(ch.logo)}, title: ${L(ch.title, ch, "title")}, detail: ${L(ch.detail, ch, "detail")}, action: ${swiftCaseRef(ch.action)}, value: ${swiftOptStr(ch.value)}, platforms: [${(ch.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ");
     lines.push(`    RegistryFirstRunStep(id: ${swiftCaseRef(st.id)}, kind: ${swiftStr(st.kind)}, icon: ${swiftStr(st.icon)}, title: ${L(st.title, st, "title")}, body: ${st.body === undefined ? '""' : L(st.body, st, "body")}, footnote: ${LOpt(st.footnote, st, "footnote")}, returningTitle: ${LOpt(st.returningTitle, st, "returningTitle")}, returningBody: ${LOpt(st.returningBody, st, "returningBody")}, skipWhen: ${swiftOptStr(st.skipWhen)}, requires: ${swiftOptStr(st.requires)}, completesGetStartedStep: ${swiftOptStr(st.completesGetStartedStep)}, platforms: [${(st.platforms ?? []).map(swiftStr).join(", ")}], featureId: ${swiftOptStr(st.featureId)}, points: [${points}], choices: [${choices}], primary: ${frButton(st.primary)}, secondary: ${frButton(st.secondary)}, afterDone: ${frButton(st.afterDone)}, links: [${(st.links ?? []).filter((b) => !b.platforms || b.platforms.some((p) => ["ios", "ipados", "macos"].includes(p))).map(frButton).join(", ")}], hints: [${(st.hints ?? []).map((h) => `RegistryFirstRunHint(text: ${L(h.detail, h, "detail")}, platforms: [${(h.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ")}], qrDetail: ${LOpt(st.qr?.detail, st.qr ?? {}, "detail")}, letters: ${frLetters(st.letters)}),`);
   }
   lines.push("  ]");

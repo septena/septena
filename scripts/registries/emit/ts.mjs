@@ -55,6 +55,10 @@ export function generateTS(bundle) {
   lines.push("  const name = clientName.toLowerCase();");
   lines.push("  return AGENT_LOGOS.logos.find((logo) => logo.match.some((term) => name.includes(term))) ?? AGENT_LOGOS.fallback;");
   lines.push("}");
+  lines.push("/** The logo with this id (a connect choice's or directory's `logo`), else the fallback. */");
+  lines.push("export function agentMarkById(id: string | undefined): { readonly id: string; readonly name: string; readonly path: string } {");
+  lines.push("  return AGENT_LOGOS.logos.find((logo) => logo.id === id) ?? AGENT_LOGOS.fallback;");
+  lines.push("}");
   lines.push("/** Signed-in devices' marks (`icons.json` `deviceLogos`): one even-odd path on a 24 by 24 grid each. */");
   lines.push(`export const DEVICE_LOGOS = ${JSON.stringify({ fallback: icons.deviceLogos.fallback, logos: icons.deviceLogos.logos })} as const;`);
   lines.push("/** The first logo with a match term inside the device's client name, else the fallback device outline. */");

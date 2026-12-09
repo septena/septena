@@ -1694,12 +1694,6 @@
       "surfaces.firstRun.steps.connectAgent.choices.chatgpt.detail"
     ]
   },
-  "Copy the server address. In Claude, open Settings ▸ Connectors, choose Add custom connector and paste it.": {
-    "text": "Copy the server address. In Claude, open Settings ▸ Connectors, choose Add custom connector and paste it.",
-    "paths": [
-      "surfaces.firstRun.steps.connectAgent.choices.claude.detail"
-    ]
-  },
   "Could not add sign-in method.": {
     "text": "Could not add sign-in method.",
     "paths": [
@@ -1884,12 +1878,6 @@
     "text": "Day",
     "paths": [
       "surfaces.taskDetail.repeatUnits.0.title"
-    ]
-  },
-  "Days 0, 7, 14, and 21. Reply goes straight to Michell.": {
-    "text": "Days 0, 7, 14, and 21. Reply goes straight to Michell.",
-    "paths": [
-      "surfaces.firstRun.steps.letters.letters.toggleDetail"
     ]
   },
   "Deadline": {
@@ -2350,8 +2338,8 @@
       "signIn.existingAccount.button"
     ]
   },
-  "Email me the four weekly notes": {
-    "text": "Email me the four weekly notes",
+  "Email me one note a week": {
+    "text": "Email me one note a week",
     "paths": [
       "surfaces.firstRun.steps.letters.letters.toggle"
     ]
@@ -2627,6 +2615,12 @@
       "settings.copy.import_sources.fillIn.label"
     ]
   },
+  "Find Septena in the Claude directory and add it.": {
+    "text": "Find Septena in the Claude directory and add it.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.claude.detail"
+    ]
+  },
   "Find any task, project, or area.": {
     "text": "Find any task, project, or area.",
     "paths": [
@@ -2686,8 +2680,8 @@
       "surfaces.logbookRhythm.foundations.title"
     ]
   },
-  "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops.": {
-    "text": "Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops.",
+  "Four short notes from Michell on running your list with agents, one a week. Then they stop.": {
+    "text": "Four short notes from Michell on running your list with agents, one a week. Then they stop.",
     "paths": [
       "surfaces.firstRun.steps.letters.body"
     ]
@@ -5273,6 +5267,12 @@
     "text": "Replaces",
     "paths": [
       "surfaces.prompts.items.agentReplaces.title"
+    ]
+  },
+  "Replies go straight to Michell.": {
+    "text": "Replies go straight to Michell.",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.toggleDetail"
     ]
   },
   "Reply to thread": {
