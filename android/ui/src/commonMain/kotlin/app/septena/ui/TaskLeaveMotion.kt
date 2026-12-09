@@ -2,6 +2,7 @@ package app.septena.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -13,10 +14,12 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +39,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -213,8 +217,8 @@ private fun leaveExitModifier(mark: TaskLeaveMark): Modifier {
 }
 
 /**
- * The row's trailing cluster, or the destination chip in its place while the row leaves
- * (spec §4.1). The chip comes in over `leave.markInMs`, travelling the last 6 dp from the side
+ * The row's trailing cluster, with the destination chip drawn over it while the row leaves
+ * (spec §4.1). The cluster keeps its layout width, so the title never rewraps. The chip comes in over `leave.markInMs`, travelling the last 6 dp from the side
  * the row will exit toward, and goes back out the same way when Undo keeps the row.
  */
 @Composable
@@ -238,21 +242,32 @@ fun RowScope.TaskLeaveTrailing(
         TaskLeaveExit.Back -> travel * trailingSign
         else -> 0
     }.takeUnless { reduce } ?: 0
-    AnimatedVisibility(
-        visible = chip == null,
-        enter = fadeIn(if (reduce) snap() else tween(markInMs)),
-        exit = fadeOut(if (reduce) snap() else tween(markInMs)),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    // The cluster keeps its place in layout (invisible) while the chip shows, so the title column keeps its
+    // width and never rewraps (§4.1). The chip draws over the slot's trailing edge and takes no layout width.
+    val clusterAlpha by animateFloatAsState(
+        targetValue = if (chip == null) 1f else 0f,
+        animationSpec = if (reduce) snap() else tween(markInMs),
+        label = "leaveClusterAlpha",
+    )
+    Box {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .graphicsLayer { alpha = clusterAlpha }
+                .then(if (chip != null) Modifier.clearAndSetSemantics { } else Modifier),
+        ) {
             trailing()
         }
-    }
-    AnimatedVisibility(
-        visible = chip != null,
-        enter = if (reduce) fadeIn(snap()) else fadeIn(tween(markInMs)) + slideInHorizontally(tween(markInMs)) { from },
-        exit = if (reduce) fadeOut(snap()) else fadeOut(tween(markInMs)) + slideOutHorizontally(tween(markInMs)) { from },
-    ) {
-        shown?.let { current -> current.chip?.let { LeaveChipView(it, current.announcement, todayTint, mutedTint) } }
+        Box(Modifier.matchParentSize().wrapContentWidth(Alignment.End, unbounded = true)) {
+            AnimatedVisibility(
+                visible = chip != null,
+                enter = if (reduce) fadeIn(snap()) else fadeIn(tween(markInMs)) + slideInHorizontally(tween(markInMs)) { from },
+                exit = if (reduce) fadeOut(snap()) else fadeOut(tween(markInMs)) + slideOutHorizontally(tween(markInMs)) { from },
+            ) {
+                shown?.let { current -> current.chip?.let { LeaveChipView(it, current.announcement, todayTint, mutedTint) } }
+            }
+        }
     }
 }
 

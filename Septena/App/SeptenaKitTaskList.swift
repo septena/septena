@@ -7857,7 +7857,10 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     leaveChip.isHidden = true
     leaveChip.kitA11yIgnore()
 
-    let trailing = NSStackView(views: [cluster, leaveChip])
+    // The chip is not an arranged view: the cluster keeps its width in the
+    // stack while the chip shows, so the title never rewraps (spec §4.1). The
+    // chip draws over the cluster's trailing edge.
+    let trailing = NSStackView(views: [cluster])
     trailing.orientation = .horizontal
     trailing.alignment = .centerY
     trailing.distribution = .fill
@@ -7877,6 +7880,13 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     shoveCollapsed.priority = .defaultHigh
     shoveCollapsed.isActive = true
     trailing.kitA11yIgnore()
+    leaveChip.translatesAutoresizingMaskIntoConstraints = false
+    trailing.addSubview(leaveChip)
+    NSLayoutConstraint.activate([
+      leaveChip.trailingAnchor.constraint(equalTo: trailing.trailingAnchor),
+      leaveChip.centerYAnchor.constraint(equalTo: trailing.centerYAnchor),
+      leaveChip.widthAnchor.constraint(lessThanOrEqualToConstant: 168),
+    ])
 
     subtitle.font = SeptenaKitTheme.meta
     subtitle.textColor = SeptenaKitTheme.inkSecondary
@@ -8061,12 +8071,13 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// Put the destination chip in place of the trailing cluster. It fades in
   /// over `leave.markInMs` and travels the last few points from the side the
   /// row will exit toward (`travel`: +1 trailing, -1 leading, 0 none). The
-  /// title and the checkbox do not move. Under Reduce Motion it appears
+  /// cluster keeps its width (invisible) and the chip draws over its trailing
+  /// edge, so the title and the checkbox do not move. Under Reduce Motion it appears
   /// without travel; the fade stays (the chip is information).
   func showLeaveChip(_ content: TaskLeaveChipContent, travel: CGFloat, animated: Bool) {
     leaveChipLabel.stringValue = content.label
     leaveChipGlyph.image = Self.leaveChipImage(content.glyph)
-    trailingCluster.isHidden = true
+    trailingCluster.alphaValue = 0
     leaveChip.isHidden = false
     guard animated, let layer = leaveChip.layer else { return }
     let fade = CABasicAnimation(keyPath: "opacity")
@@ -8105,7 +8116,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     leaveChip.layer?.removeAllAnimations()
     leaveChip.alphaValue = 1
     leaveChip.isHidden = true
-    trailingCluster.isHidden = false
+    trailingCluster.alphaValue = 1
   }
 
   /// The destination's glyph as the sidebar draws it: a list's registry
