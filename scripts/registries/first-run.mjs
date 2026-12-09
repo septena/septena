@@ -66,6 +66,17 @@ export function validateFirstRun(surfaces, icons, caps, settings, extra = {}) {
     assert(typeof d.listed === "boolean", `surfaces.json: directories.${d.id} listed must be true or false`);
     assert(d.listed ? typeof d.url === "string" && d.url.startsWith("https://") : d.url === null, `surfaces.json: directories.${d.id} needs an https url when listed and null when not`);
   }
+  // Every other place that lists the connector (#1483). The site's /agents gallery reads these.
+  const cats = fr.connectAgent.catalogs;
+  assert(Array.isArray(cats), "surfaces.json: firstRun.connectAgent.catalogs missing");
+  for (const c of cats) {
+    assert(typeof c.id === "string" && !dirIds.has(c.id), `surfaces.json: catalogs id "${c.id}" missing or repeated`);
+    dirIds.add(c.id);
+    assert(typeof c.name === "string" && c.name.length > 0, `surfaces.json: catalogs.${c.id} needs a name`);
+    assert(["registry", "catalog", "list"].includes(c.kind), `surfaces.json: catalogs.${c.id} kind must be registry, catalog or list`);
+    assert(typeof c.listed === "boolean", `surfaces.json: catalogs.${c.id} listed must be true or false`);
+    assert(c.listed ? typeof c.url === "string" && c.url.startsWith("https://") : c.url === null, `surfaces.json: catalogs.${c.id} needs an https url when listed and null when not`);
+  }
   const claudeDir = dirs.find((d) => d.id === "claude");
   assert(claudeDir && claudeDir.listed === fr.connectAgent.claudeListed && (!claudeDir.listed || claudeDir.url === fr.claudeDirectoryUrl), "surfaces.json: directories.claude must match claudeListed and claudeDirectoryUrl");
   assert(typeof fr.firstSaveCue === "string" && fr.firstSaveCue.length > 0, "surfaces.json: firstRun.firstSaveCue missing");
