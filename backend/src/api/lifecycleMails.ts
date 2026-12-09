@@ -4,7 +4,7 @@ import { escapeHtml, logEvent } from "../util.js";
 import { LIFECYCLE_MAILS, PLAN_LIMITS, PLAN_TRIAL_DAYS, PLAN_UI } from "../generated/registries.js";
 import { accountStoreFor, LIFECYCLE_ENDED_GRACE_MS, LIFECYCLE_ENDING_LEAD_MS } from "../store/AccountStore.js";
 import { identityDirectoryFor } from "../store/identityDirectory.js";
-import { isRowActive, type EntitlementRow } from "../entitlement/entitlement.js";
+import { isRowActive, isStoreRow, type EntitlementRow } from "../entitlement/entitlement.js";
 import type { LifecycleStamps } from "../store/TaskStore.js";
 import { excludedAccountIds } from "../admin/accounts.js";
 import { dayKey } from "../admin/metrics.js";
@@ -188,6 +188,28 @@ export async function unsubscribeUrl(env: Env, userId: string, now = Date.now())
   return `${env.API_PUBLIC_URL}/mail/unsubscribe/${token}`;
 }
 
+/// One account of the sweep: decides from the account's own rows, sends the
+/// mail that is due (at most once, through the stamp) and moves the schedule
+/// on. Returns the mail it sent, or null.
+async function sweepAccount(env: Env, accounts: NonNullable<ReturnType<typeof accountStoreFor>>, userId: string, now: number): Promise<"trialEnding" | "trialEnded" | null> {
+  const store = storeFor(env, userId);
+  const { entitlements, stamps } = await store.lifecycleState();
+  const d = trialMailDue(entitlements, stamps, now);
+  let sent: "trialEnding" | "trialEnded" | null = null;
+  if (d.kind && !(await isBetaMember(env, userId))) {
+    const to = await lifecycleAddress(env, userId);
+    if (to && (await store.takeLifecycleMail(d.kind, now))) {
+      const url = await unsubscribeUrl(env, userId, now);
+      if (await send(env, to, lifecycleMail(d.kind, { trialEndsAt: d.trialEndsAt!, unsubscribeUrl: url }), url)) {
+        await count(env, userId, d.kind, now);
+        sent = d.kind;
+      }
+    }
+  }
+  await accounts.advanceLifecycle(userId, d.stage, d.trialEndsAt ?? undefined);
+  return sent;
+}
+
 /// Hourly: the day-11 and day-14 mails that are due. Returns how many went.
 export async function sweepLifecycleMails(env: Env, now = Date.now()): Promise<number> {
   if (!lifecycleMailsOn(env)) return 0;
@@ -196,26 +218,60 @@ export async function sweepLifecycleMails(env: Env, now = Date.now()): Promise<n
   let sent = 0;
   for (const due of await accounts.lifecycleDue(now, SWEEP_LIMIT)) {
     try {
-      const store = storeFor(env, due.userId);
-      const { entitlements, stamps } = await store.lifecycleState();
-      const d = trialMailDue(entitlements, stamps, now);
-      if (d.kind && !(await isBetaMember(env, due.userId))) {
-        const to = await lifecycleAddress(env, due.userId);
-        if (to && (await store.takeLifecycleMail(d.kind, now))) {
-          const url = await unsubscribeUrl(env, due.userId, now);
-          if (await send(env, to, lifecycleMail(d.kind, { trialEndsAt: d.trialEndsAt!, unsubscribeUrl: url }), url)) {
-            await count(env, due.userId, d.kind, now);
-            sent++;
-          }
-        }
-      }
-      await accounts.advanceLifecycle(due.userId, d.stage, d.trialEndsAt ?? undefined);
+      if (await sweepAccount(env, accounts, due.userId, now)) sent++;
     } catch (e) {
       logEvent("lifecycle_mail_failed", { userId: due.userId, error: String(e) });
     }
   }
   logEvent("lifecycle_sweep", { sent });
   return sent;
+}
+
+// ---- the admin test hook (#1570) ----
+// The launch walkthrough tests the day-11 and day-14 mails on a fresh test
+// account. Without this hook it waits 14 days. `POST
+// /v1/admin/lifecycle/:userId` (X-Admin-Token) moves the account's trial end
+// and, with `run`, sweeps that one account now. It refuses the accounts the
+// admin page leaves out (mz's own, the reviewer accounts) and any account
+// with a store or checkout row, so a paying customer's plan never moves.
+
+/// How far from now the hook may put a trial end.
+export const LIFECYCLE_TEST_WINDOW_MS = 30 * 86_400_000;
+
+export type LifecycleTestRefusal = "not_found" | "owner_account" | "store_purchase" | "no_trial";
+export type LifecycleTestResult =
+  | { ok: false; error: LifecycleTestRefusal }
+  | { ok: true; trialEndsAt: number; stage: number | null; ran: boolean; mailsOn: boolean; sent: "trialEnding" | "trialEnded" | null };
+
+export async function moveTrialForTest(
+  env: Env, userId: string, input: { trialEndsAt?: number; run: boolean }, now = Date.now(),
+): Promise<LifecycleTestResult> {
+  const refuse = (error: LifecycleTestRefusal): LifecycleTestResult => {
+    logEvent("admin_lifecycle_test", { userId, ok: false, error });
+    return { ok: false, error };
+  };
+  const accounts = accountStoreFor(env);
+  if (!accounts || !(await accounts.hasAccount(userId))) return refuse("not_found");
+  if (excludedAccountIds(env).has(userId)) return refuse("owner_account");
+  const store = storeFor(env, userId);
+  const rows = await store.entitlements();
+  if (rows.some(isStoreRow)) return refuse("store_purchase");
+  const trial = rows.find((r) => r.source === "trial");
+  if (!trial || trial.expiresAt === null) return refuse("no_trial");
+
+  let trialEndsAt = trial.expiresAt;
+  if (input.trialEndsAt !== undefined) {
+    trialEndsAt = input.trialEndsAt;
+    const { updatedAt: _u, ...row } = trial;
+    await store.putEntitlement({ ...row, expiresAt: trialEndsAt, signedAt: now, note: "reverse trial (moved by admin test hook)" }, "admin");
+    await accounts.resetLifecycle(userId, trialEndsAt);
+  }
+  const mailsOn = lifecycleMailsOn(env);
+  const ran = input.run && mailsOn;
+  const sent = ran ? await sweepAccount(env, accounts, userId, now) : null;
+  const stage = (await accounts.lifecycleStage(userId))?.stage ?? null;
+  logEvent("admin_lifecycle_test", { userId, ok: true, moved: input.trialEndsAt !== undefined, trialEndsAt, run: input.run, ran, sent, stage });
+  return { ok: true, trialEndsAt, stage, ran, mailsOn, sent };
 }
 
 // ---- the one-line unsubscribe: GET shows a button, POST stores ----

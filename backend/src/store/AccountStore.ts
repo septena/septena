@@ -740,6 +740,17 @@ export class AccountStore extends DurableObject<Env> {
     );
   }
 
+  /// Sets the account's trial end and starts its schedule again at stage 0.
+  /// Only the admin test hook calls it (`moveTrialForTest`): the sent-at
+  /// stamps in the TaskStore still keep each mail to once.
+  resetLifecycle(userId: string, trialEndsAt: number): void {
+    this.sql.exec(
+      `INSERT INTO lifecycle_due (userId, trialEndsAt, stage) VALUES (?, ?, 0)
+       ON CONFLICT(userId) DO UPDATE SET trialEndsAt = excluded.trialEndsAt, stage = 0`,
+      userId, trialEndsAt,
+    );
+  }
+
   /// The accounts with a trial mail due: the day-11 mail from three days
   /// before the end, the day-14 mail from the end. Soonest end first.
   lifecycleDue(now: number, limit: number): { userId: string; trialEndsAt: number; stage: number }[] {
