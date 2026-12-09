@@ -7,11 +7,13 @@
 
 import { AGENT_LOGOS, FIRST_RUN } from "@/lib/generated/registries";
 
-type Directory = (typeof FIRST_RUN.connectAgent.directories)[number];
+// The generated registry is `as const`, so a list where no entry is listed
+// would narrow to never. The row shape is written out to keep both states typed.
+type Directory = { id: string; name: string; logo: string; url: string | null; listed: boolean };
 type ListedDirectory = Directory & { url: string };
 
 /** The agent directories that list Septena now, in registry order. */
-export const LISTED_DIRECTORIES: readonly ListedDirectory[] = FIRST_RUN.connectAgent.directories.filter(
+export const LISTED_DIRECTORIES: readonly ListedDirectory[] = (FIRST_RUN.connectAgent.directories as readonly Directory[]).filter(
   (dir): dir is ListedDirectory => dir.listed && typeof dir.url === "string",
 );
 
