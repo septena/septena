@@ -98,6 +98,8 @@ export async function resolveProviderLogin(
   if (existing) {
     await accounts.resolveOrCreateIdentity(input.provider, input.subject, input.preferredUserId);
     await grantBetaAtSignIn(env, existing.userId, input.email, input.emailVerified);
+    // An older account keeps its verified address from this sign-in on.
+    await noteProviderSignIn(env, { userId: existing.userId, provider: input.provider, email: input.email, emailVerified: input.emailVerified, created: false });
     return { outcome: "signed_in", userId: existing.userId, created: false };
   }
 
@@ -155,7 +157,16 @@ export async function resolveProviderLogin(
     }
   }
   await grantBetaAtSignIn(env, userId, input.email, input.emailVerified);
+  // The verified address and the day-0 welcome (ADR 0043 amendment,
+  // 2026-12-09). After the beta grant, so a code tester gets no welcome.
+  await noteProviderSignIn(env, { userId, provider: input.provider, email: input.email, emailVerified: input.emailVerified, created });
   return { outcome: "signed_in", userId, created };
+}
+
+/// A dynamic import, like emailSignIn.ts uses for the welcome, to keep the
+/// sign-in modules out of an import loop.
+async function noteProviderSignIn(env: Env, input: Parameters<typeof import("./lifecycleMails.js").noteProviderSignIn>[1]): Promise<void> {
+  await (await import("./lifecycleMails.js")).noteProviderSignIn(env, input);
 }
 
 // ---- complete collision linking (POST /v1/auth/link/complete) ----

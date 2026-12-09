@@ -1,6 +1,7 @@
 # 0043. Plus is given by link, and the admin page sees counts only
 
-- Status: accepted (2026-11-25)
+- Status: accepted (2026-11-25), amended 2026-12-09 (a verified sign-in
+  address is kept for the lifecycle mails)
 - Date: 2026-11-25
 - Deciders: mz (product), agent (mechanism)
 - Amended by: [ADR 0045](0045-pro-is-a-real-plan-that-is-only-given.md) (a link
@@ -55,3 +56,23 @@ stored for the user alone.
   an account id, a person deletes their own account in the app.
 - Adding a sign-in provider needs no change to links or to the page. It needs
   a change to the privacy page before it opens.
+
+## Amendment (2026-12-09): a verified sign-in address for the lifecycle mails
+
+mz decided 2026-12-09. Until then only an email-code account got the
+lifecycle mails of ADR 0076 decision 6 (welcome, trial ends in three days,
+moved to Free): Apple, Google and Microsoft sign-in stored only hashes.
+
+- **The account keeps the verified email of the provider's ID token.** The
+  identity stays hashed. The address goes in the account's own `TaskStore`
+  (`mail_address`), not in the identity index.
+- **Only a verified address.** Google and Microsoft: only when the token marks
+  the email verified. Apple's token always counts as verified, relay addresses
+  (Hide My Email) included.
+- **Stored at sign-in.** A new account stores it at creation. An older account
+  stores it at its next provider sign-in. The newest sign-in replaces it.
+- **Used only for the lifecycle mails.** No admin view, no lookup, no other
+  mail. The welcome goes once on account creation through any provider, with
+  the same sent-once guard as email sign-in.
+- **Deleted with the account.** Account deletion empties the `TaskStore`.
+- The privacy page says so (septena/site).
