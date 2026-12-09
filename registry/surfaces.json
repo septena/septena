@@ -755,7 +755,7 @@
         "icon": "onboarding.welcome",
         "title": "The shape of Septena",
         "skipWhen": "welcomeSeen",
-        "platforms": ["web"]
+        "platforms": ["web", "ios", "ipados", "macos"]
       },
       {
         "id": "beta",
@@ -1036,7 +1036,7 @@
           "key": "notes",
           "practises": "tourNotes",
           "title": "Write one line in this project’s notes",
-          "detail": "Open Welcome to Septena and choose Notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here.",
+          "detail": "Go to Welcome to Septena and click or tap its notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here.",
           "today": true
         },
         {

@@ -1068,9 +1068,9 @@
       "area": "Onboarding",
       "owner": "registry/surfaces.json",
       "surfaces": {
-        "ios": "planned",
-        "ipad": "planned",
-        "mac": "planned",
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
         "web": "ships",
         "android": "planned",
         "windows": "planned",
@@ -1078,7 +1078,6 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1417",
         "septena#1418",
         "septena#1419"
       ]

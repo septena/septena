@@ -1,5 +1,6 @@
 import { assert } from "./lib/common.mjs";
-import { L, LOpt, swiftCaseRef, swiftOptStr, swiftStr } from "./lib/swift.mjs";
+import * as L10N from "./l10n.mjs";
+import { BY_KEY, L, LOpt, swiftCaseRef, swiftOptStr, swiftStr } from "./lib/swift.mjs";
 
 // First run (ADR 0015): the steps, copy and button actions every client
 // renders. `kind` picks the view; `action` is the only behavior a button may
@@ -277,6 +278,7 @@ export function swiftFirstRun(lines, bundle, ctx) {
   const fr = surfaces.firstRun;
   emitIdEnum("RegistryFirstRunStepID", "Canonical first-run step IDs (`registry/surfaces.json` `firstRun.steps`).", fr.steps.map((s) => s.id));
   emitIdEnum("RegistryFirstRunActionID", "Canonical first-run button action IDs (`registry/surfaces.json` `firstRun.steps`).", [...FIRST_RUN_ACTIONS]);
+  emitIdEnum("RegistryFirstRunPathID", "The welcome cases (`registry/surfaces.json` `firstRun.paths`, ADR 0087).", FIRST_RUN_PATHS);
   const frButton = (b) => (b === undefined ? "nil" : `RegistryFirstRunButton(title: ${L(b.title, b, "title")}, action: ${swiftCaseRef(b.action)})`);
   const frLetters = (lt) => (lt === undefined ? "nil" : `RegistryFirstRunLetters(toggle: ${L(lt.toggle, lt, "toggle")}, toggleDetail: ${L(lt.toggleDetail, lt, "toggleDetail")}, placeholder: ${L(lt.placeholder, lt, "placeholder")}, submit: ${L(lt.submit, lt, "submit")}, sending: ${L(lt.sending, lt, "sending")}, sent: ${L(lt.sent, lt, "sent")}, badEmail: ${L(lt.badEmail, lt, "badEmail")}, failed: ${L(lt.failed, lt, "failed")})`);
   lines.push("/// One button in the first run. `action` is one of a closed set the client implements.");
@@ -398,6 +400,80 @@ export function swiftFirstRun(lines, bundle, ctx) {
     lines.push(`    RegistryFirstRunStep(id: ${swiftCaseRef(st.id)}, kind: ${swiftStr(st.kind)}, icon: ${swiftStr(st.icon)}, title: ${L(st.title, st, "title")}, body: ${st.body === undefined ? '""' : L(st.body, st, "body")}, footnote: ${LOpt(st.footnote, st, "footnote")}, returningTitle: ${LOpt(st.returningTitle, st, "returningTitle")}, returningBody: ${LOpt(st.returningBody, st, "returningBody")}, skipWhen: ${swiftOptStr(st.skipWhen)}, requires: ${swiftOptStr(st.requires)}, completesGetStartedStep: ${swiftOptStr(st.completesGetStartedStep)}, platforms: [${(st.platforms ?? []).map(swiftStr).join(", ")}], featureId: ${swiftOptStr(st.featureId)}, points: [${points}], choices: [${choices}], primary: ${frButton(st.primary)}, secondary: ${frButton(st.secondary)}, afterDone: ${frButton(st.afterDone)}, links: [${(st.links ?? []).filter((b) => !b.platforms || b.platforms.some((p) => ["ios", "ipados", "macos"].includes(p))).map(frButton).join(", ")}], hints: [${(st.hints ?? []).map((h) => `RegistryFirstRunHint(text: ${L(h.detail, h, "detail")}, platforms: [${(h.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ")}], qrDetail: ${LOpt(st.qr?.detail, st.qr ?? {}, "detail")}, letters: ${frLetters(st.letters)}),`);
   }
   lines.push("  ]");
+  lines.push("  /// The steps of each welcome case, in order (`firstRun.paths`, ADR 0087). A client drops each step whose");
+  lines.push("  /// `requires` fails or whose `skipWhen` holds; the `tour` step expands to `RegistryFirstRunTour.cards`.");
+  lines.push("  static let paths: [RegistryFirstRunPathID: [RegistryFirstRunStepID]] = [");
+  for (const name of FIRST_RUN_PATHS) lines.push(`    ${swiftCaseRef(name)}: [${fr.paths[name].map(swiftCaseRef).join(", ")}],`);
+  lines.push("  ]");
+  lines.push("}");
+  lines.push("");
+  swiftTour(lines, bundle);
+}
+
+/** The shape tour for Apple (ADR 0087, spec §3.4): the cards with their cast text resolved, and the tour chrome. */
+function swiftTour(lines, bundle) {
+  const tour = bundle.surfaces.firstRun.tour;
+  const resolved = bundle.firstRunTour;
+  const chrome = (id) => tour.chrome.find((c) => c.id === id);
+  const strs = (xs) => `[${xs.map(swiftStr).join(", ")}]`;
+  const scene = (card) => {
+    const s = card.scene;
+    switch (card.mini) {
+      case "inboxBand":
+        return `.inboxBand(inbox: [${s.inbox.map((t) => `RegistryTourInboxTask(title: ${swiftStr(t.title)}, proposal: ${t.proposal})`).join(", ")}], capture: ${swiftOptStr(s.capture)}, today: ${strs(s.today)})`;
+      case "fade":
+        return `.fade(before: ${swiftStr(s.before)}, faded: ${swiftStr(s.faded)}, after: ${swiftStr(s.after)})`;
+      case "agentTurn":
+        return `.agentTurn(title: ${swiftStr(s.title)}, question: ${swiftStr(s.question)}, options: ${strs(s.options)}, answer: ${swiftStr(s.answer)}, artifact: ${swiftStr(s.artifact)})`;
+      case "projectNotes":
+        return `.projectNotes(project: ${swiftStr(s.project)}, notes: ${swiftStr(s.notes)}, tasks: ${strs(s.tasks)}, agentTitle: ${swiftOptStr(s.agentTitle)}, say: ${swiftStr(s.say)})`;
+      default:
+        throw new Error(`first-run: no Swift scene for mini "${card.mini}"`);
+    }
+  };
+  lines.push("/// One Inbox row of the tour's `inboxBand` view. `proposal` draws the dashed box of an agent's suggestion.");
+  lines.push("struct RegistryTourInboxTask: Sendable, Hashable {");
+  lines.push("  let title: String");
+  lines.push("  let proposal: Bool");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// What a tour card's small live view draws (`firstRun.tour.cards[].mini`, spec §3.5). The text is the");
+  lines.push("/// cast's, resolved by gen-registries, so no client reads `registry/cast/`.");
+  lines.push("enum RegistryTourScene: Sendable, Hashable {");
+  lines.push("  case inboxBand(inbox: [RegistryTourInboxTask], capture: String?, today: [String])");
+  lines.push("  case fade(before: String, faded: String, after: String)");
+  lines.push("  case agentTurn(title: String, question: String, options: [String], answer: String, artifact: String)");
+  lines.push("  case projectNotes(project: String, notes: String, tasks: [String], agentTitle: String?, say: String)");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// One card of the shape tour (`firstRun.tour.cards`). `label` is the one screen-reader sentence for the");
+  lines.push("/// mini view; `url` opens its part of septena.app/anatomy. The card shows only where `featureId` ships.");
+  lines.push("struct RegistryTourCard: Sendable, Hashable, Identifiable {");
+  lines.push("  let id: String");
+  lines.push("  let featureId: String");
+  lines.push("  let title: String");
+  lines.push("  let body: String");
+  lines.push("  let label: String");
+  lines.push("  let url: String");
+  lines.push("  let scene: RegistryTourScene");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// The shape tour at the start of the welcome (`firstRun.tour`, ADR 0087).");
+  lines.push("enum RegistryFirstRunTour {");
+  lines.push("  static let cards: [RegistryTourCard] = [");
+  resolved.cards.forEach((card, i) => {
+    const src = tour.cards[i];
+    lines.push(`    RegistryTourCard(id: ${swiftStr(card.id)}, featureId: ${swiftStr(card.featureId)}, title: ${L(card.title, src, "title")}, body: ${L(card.body, src, "body")}, label: ${L(card.label, src, "label")}, url: ${swiftStr(card.url)}, scene: ${scene(card)}),`);
+  });
+  lines.push("  ]");
+  lines.push(`  static let linkTitle: String = ${L(tour.link.title, tour.link, "title")}`);
+  lines.push(`  static let nextTitle: String = ${L(chrome("tourNext").label, chrome("tourNext"), "label")}`);
+  lines.push(`  static let continueTitle: String = ${L(chrome("tourContinue").label, chrome("tourContinue"), "label")}`);
+  lines.push(`  static let skipTitle: String = ${L(chrome("tourSkip").label, chrome("tourSkip"), "label")}`);
+  const progress = chrome("tourProgress");
+  const t = L10N.swiftTemplate(BY_KEY, progress.l10nKeys?.label ?? progress.label);
+  lines.push("  /// \"Step n of N\", read to screen readers instead of the dots.");
+  lines.push(`  static func progress(${t.params}) -> String { ${t.body} }`);
   lines.push("}");
   lines.push("");
 }

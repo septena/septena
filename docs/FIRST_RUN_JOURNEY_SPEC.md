@@ -214,10 +214,10 @@ Today with tasks 3 and 4.
 - `requires: "signedIn"` drops the task where there is no account (local
   mode); `key: "agent"` is still dropped when an agent is connected.
 
-The web seeder reads `inbox` and `requires`. The Apple
-(`TaskNotices.swift`) and Android (`StarterProject.kt`) seeders do not yet:
-until #1417 and #1418 land they put task 1 in the project, where its words
-are wrong. The desktop app has no seeder yet (#1419). Local mode's sign-in
+Every seeder reads `inbox`: web, Apple (`TaskNotices.swift`) and Android
+(`StarterProject.kt`). Only the web reads `requires`: Apple and Android have
+no local mode yet, so every seed there has an account. The desktop app has
+no seeder yet (#1419). Local mode's sign-in
 drop (#943) treats the Inbox task as part of the starter set.
 
 **The words** (registry, after the humanizer pass):
@@ -233,8 +233,8 @@ drop (#943) treats the Inbox task as part of the starter set.
 - Open this task and answer its question: "Click or tap this task to open
   it. If one click only selects it, double-click. Septena asks you one
   question inside. Pick an answer, and it shows under the question."
-- Write one line in this project's notes: "Open Welcome to Septena and
-  choose Notes at the top. Write what you want from Septena. The line stays
+- Write one line in this project's notes: "Go to Welcome to Septena and
+  click or tap its notes at the top. Write what you want from Septena. The line stays
   above the tasks, and your agent reads it before it works on a task here."
 - Connect your agent: "Open Settings ▸ Agents and connect the agent you
   already use. When it worked, its name shows there. No agent yet? Check
@@ -356,7 +356,8 @@ Each row is pass or fail.
    it serves every platform at once.
 3. Connected confirmation (B5, #1281): web first.
 4. First-run copy and name step (A3 to A5): web first.
-5. The shape tour (ADR 0087, §3.1 to §3.8): web first.
+5. The shape tour (ADR 0087, §3.1 to §3.8): web first, then Apple (#1417).
+   Android (#1418) and the desktop app (#1419) follow.
 6. mz approves web, then Apple, Android, Windows (#1271, #1276 to #1278, the
    ADR 0087 port issues and the issues from steps 2 to 4).
 7. mz runs §6.
