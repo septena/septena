@@ -126,6 +126,9 @@ private struct ShareProjectView: View {
           members(share)
           if share.isOwner { inviting(share) }
           ending(share)
+        } else if SeptenaLocalMode.isOn {
+          // Local mode (ADR 0077): sharing runs on the server.
+          Section { SeptenaLocalModeCard(momentID: "local_share") }
         } else {
           starting
         }
@@ -330,6 +333,10 @@ private struct JoinShareView: View {
           }
         } footer: {
           Text(signedIn ? RegistrySharing.joinDetail : RegistrySharing.signInFirst)
+        }
+        if SeptenaLocalMode.isOn {
+          // Local mode (ADR 0077): joining needs a free account.
+          Section { SeptenaLocalModeCard(momentID: "local_share") }
         }
         if let message {
           Text(message).foregroundStyle(.secondary)

@@ -558,19 +558,27 @@ enum FirstSaveCue {
 /// (`starterProject.ts`) follow the same rule.
 @MainActor
 enum StarterProject {
-  static func seed(includeAgentTask: Bool = true) async {
+  /// Returns what it seeded, for the local-mode mark (#943), or nil when
+  /// the project could not be made.
+  @discardableResult
+  static func seed(includeAgentTask: Bool = true) async -> StarterMark? {
     let services = SeptenaServices.shared
     let projects = services.projectsMutator
     let tasks = services.taskMutator
     guard let project = try? await projects.create(title: RegistryFirstRun.starterProjectTitle) else {
       SeptenaLog.error("[StarterProject] project create failed", nil)
-      return
+      return nil
     }
-    try? await projects.setNotes(id: project.id, notes: RegistryFirstRun.starterProjectNotes)
+    let notes = RegistryFirstRun.starterProjectNotes
+    try? await projects.setNotes(id: project.id, notes: notes)
+    var seeded: [String: String] = [:]
     for item in RegistryFirstRun.starterTasks {
       if item.key == "agent" && !includeAgentTask { continue }
+      // Local mode (ADR 0077) has no account: tasks that need one stay out.
+      if item.requires == "signedIn" && !TaskSyncEngine.shared.signedIn { continue }
       let task = tasks.create(title: item.title, project: item.inbox ? nil : project.id, today: item.today,
                               notes: item.notes, atBottom: true)
+      seeded[task.id] = item.title
       if let question = item.question, !item.options.isEmpty {
         // A provider turn with options: the Discuss card shows it as a
         // question with one pill per option (ConversationCard).
@@ -580,5 +588,7 @@ enum StarterProject {
           inReplyTo: nil, note: nil, ts: Date()))
       }
     }
+    return StarterMark(projectID: project.id, tasks: seeded, title: RegistryFirstRun.starterProjectTitle,
+                       notes: notes, seededAt: Date())
   }
 }

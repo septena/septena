@@ -359,6 +359,10 @@ extension TaskSyncEngine {
       case .setting:
         // Never deleted on the backend; a tombstone is ignored. Unknown keys
         // (a newer server) are ignored too.
+        // The account finished its first run (#943): read before the local-op skip below.
+        if id == RegistryFirstRun.completionSetting, !tombstone, let v = change.row["value"], !v.isNull {
+          pulledOnboardedAt = true
+        }
         guard !tombstone, SeptenaSyncedSettings.keys.contains(id), !skip.contains("value"),
               let value = change.row["value"] else { continue }
         var s = settings ?? SeptenaSyncedSettings.current()

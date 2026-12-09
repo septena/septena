@@ -6043,6 +6043,7 @@
     "paths": [
       "settings.copy.syncStatus.needsSignIn.label",
       "surfaces.firstRun.steps.welcome.secondary.title",
+      "plans.noAccount.signIn",
       "signIn.email.signIn"
     ]
   },
@@ -6443,6 +6444,12 @@
     "text": "Sync lists",
     "paths": [
       "settings.copy.reminders_sync.header.label"
+    ]
+  },
+  "Sync, backup, agents and sharing need a free account.": {
+    "text": "Sync, backup, agents and sharing need a free account.",
+    "paths": [
+      "plans.noAccount.missing"
     ]
   },
   "Synced": {
@@ -7554,6 +7561,12 @@
     "text": "When you approve a new agent, you can replace an existing one, or upgrade your plan.",
     "paths": [
       "settings.copy.access_agents.replaceHint.label"
+    ]
+  },
+  "When you sign in, the tasks on this device move into your account.": {
+    "text": "When you sign in, the tasks on this device move into your account.",
+    "paths": [
+      "plans.noAccount.moveNote"
     ]
   },
   "When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself.": {

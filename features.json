@@ -1121,11 +1121,11 @@
       "id": "account-local-mode",
       "name": "Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077)",
       "area": "Account",
-      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/TaskStoreMode.swift",
+      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/StarterOnSignIn.swift, Septena/App/SeptenaLocalMode.swift",
       "surfaces": {
-        "ios": "planned",
-        "ipad": "planned",
-        "mac": "planned",
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
         "web": "ships",
         "android": "planned",
         "windows": "planned",
@@ -1133,7 +1133,6 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1227",
         "septena#1228",
         "septena#1229"
       ]

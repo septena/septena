@@ -164,7 +164,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077) | ○ | ○ | ○ | ✓ | ○ | ○ | ○ | – | septena#1227, septena#1228, septena#1229 |
+| Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077) | ✓ | ✓ | ✓ | ✓ | ○ | ○ | ○ | – | septena#1228, septena#1229 |
 | Delete account | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1534 |
 | Edit your avatar: a photo, an emoji, or initials with a color | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1535 |
 | Sign in with Apple (creates an account) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |

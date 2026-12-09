@@ -23,7 +23,10 @@ struct SeptenaDevicesAccessPane: View {
 
   var body: some View {
     Form {
-      if !sync.signedIn {
+      if SeptenaLocalMode.isOn {
+        // Local mode (ADR 0077): another device needs a free account.
+        Section { SeptenaLocalModeCard(momentID: "local_device") }
+      } else if !sync.signedIn {
         Section {
           Text("Sign in to see every device and app that can reach your tasks.")
             .foregroundStyle(.secondary)

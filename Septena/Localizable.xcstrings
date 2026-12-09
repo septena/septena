@@ -48555,6 +48555,10 @@
         }
       }
     },
+    "Sync, backup, agents and sharing need a free account." : {
+      "comment" : "Generated from registry plans.noAccount.missing. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Synced" : {
       "comment" : "Generated from registry settings.copy.syncStatus.synced.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -55533,6 +55537,10 @@
     },
     "When you approve a new agent, you can replace an existing one, or upgrade your plan." : {
       "comment" : "Generated from registry settings.copy.access_agents.replaceHint.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "When you sign in, the tasks on this device move into your account." : {
+      "comment" : "Generated from registry plans.noAccount.moveNote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself." : {
