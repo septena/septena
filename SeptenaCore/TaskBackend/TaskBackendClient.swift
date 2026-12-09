@@ -848,10 +848,11 @@ actor TaskBackendClient {
 
   // MARK: - Beta checklist (ADR 0064, docs/BETA_ONBOARDING_SPEC.md §7)
 
-  /// `GET /v1/beta?platform=…`: `{ member: false }`, or the tester's
-  /// checklist for this platform.
+  /// `GET /v1/beta?platform=…&checklist=page`: `{ member: false }`, or the
+  /// member's card and checklist items. `checklist=page` (ADR 0079): the app
+  /// shows the checklist on the Today card, so the server seeds no project.
   func betaState(platform: String) async throws -> BetaWire.State {
-    let (data, status) = try await authed(path: "/v1/beta?platform=\(platform)", method: "GET", body: nil)
+    let (data, status) = try await authed(path: "/v1/beta?platform=\(platform)&checklist=page", method: "GET", body: nil)
     guard status == 200 else { throw Self.httpError(status, data) }
     return try decode(BetaWire.State.self, from: data, what: "beta")
   }

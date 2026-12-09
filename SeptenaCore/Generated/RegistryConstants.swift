@@ -1,5 +1,5 @@
 // GENERATED FILE — DO NOT EDIT BY HAND.
-// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,import-sources}.json
+// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,beta,import-sources}.json
 // Regenerate: node scripts/gen-registries.mjs
 
 import Foundation
@@ -3351,7 +3351,7 @@ enum RegistryFirstRun {
     RegistryFirstRunStep(id: .create, kind: "createAccount", icon: "onboarding.account", title: RegistryL10n.t("Create your account"), body: RegistryL10n.t("Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn)], hints: [], qrDetail: nil, letters: nil),
     RegistryFirstRunStep(id: .account, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to Septena"), body: RegistryL10n.t("Use the same method as before."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("New to Septena? Create an account"), action: .createAccount)], hints: [], qrDetail: nil, letters: nil),
     RegistryFirstRunStep(id: .tour, kind: "tour", icon: "onboarding.welcome", title: RegistryL10n.t("The shape of Septena"), body: "", footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "welcomeSeen", requires: nil, completesGetStartedStep: nil, platforms: ["web"], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [], hints: [], qrDetail: nil, letters: nil),
-    RegistryFirstRunStep(id: .beta, kind: "beta", icon: "onboarding.beta", title: RegistryL10n.t("You’re in the beta"), body: RegistryL10n.t("Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "betaMember", completesGetStartedStep: nil, platforms: [], featureId: nil, points: [RegistryFirstRunPoint(icon: "action.checklist", title: RegistryL10n.t("Things to try"), detail: RegistryL10n.t("The Septena beta project in your list has one task for each part to try.")), RegistryFirstRunPoint(icon: "settings.feedback", title: RegistryL10n.t("Tell me what you think"), detail: RegistryL10n.t("The feedback button on every screen sends me your note with a screenshot.")), RegistryFirstRunPoint(icon: "settings.privacy", title: RegistryL10n.t("What I can see"), detail: RegistryL10n.t("I see which parts of the app you used and when, never what you wrote."))], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Continue"), action: .next), secondary: nil, afterDone: nil, links: [], hints: [], qrDetail: nil, letters: nil),
+    RegistryFirstRunStep(id: .beta, kind: "beta", icon: "onboarding.beta", title: RegistryL10n.t("You’re in the beta"), body: RegistryL10n.t("Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "betaMember", completesGetStartedStep: nil, platforms: [], featureId: nil, points: [RegistryFirstRunPoint(icon: "action.checklist", title: RegistryL10n.t("Things to try"), detail: RegistryL10n.t("A short checklist of parts to try, on a card at the top of Today.")), RegistryFirstRunPoint(icon: "settings.feedback", title: RegistryL10n.t("Tell me what you think"), detail: RegistryL10n.t("The feedback button on every screen sends me your note with a screenshot.")), RegistryFirstRunPoint(icon: "settings.privacy", title: RegistryL10n.t("What I can see"), detail: RegistryL10n.t("I see which parts of the app you used and when, never what you wrote."))], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Continue"), action: .next), secondary: nil, afterDone: nil, links: [], hints: [], qrDetail: nil, letters: nil),
     RegistryFirstRunStep(id: .connectAgent, kind: "connectAgent", icon: "onboarding.agent", title: RegistryL10n.t("Connect your agent"), body: RegistryL10n.t("Your agent sees your list and works on the tasks you give it. Anything it adds lands in your Inbox, and nothing counts as done until you say so."), footnote: RegistryL10n.t("You can connect now, or skip and find it later as a task in your list."), returningTitle: nil, returningBody: nil, skipWhen: "agentConnected", requires: "signedIn", completesGetStartedStep: nil, platforms: [], featureId: "agents.connector", points: [], choices: [RegistryFirstRunChoice(id: "claude", icon: "onboarding.agent", title: RegistryL10n.t("Claude"), detail: RegistryL10n.t("Find Septena in the Claude directory and add it."), action: .openClaudeDirectory, value: nil, platforms: []), RegistryFirstRunChoice(id: "chatgpt", icon: "onboarding.agent", title: RegistryL10n.t("ChatGPT"), detail: RegistryL10n.t("Copy the server address. In ChatGPT, add it as a custom connector in Settings."), action: .copyConnectorUrl, value: nil, platforms: []), RegistryFirstRunChoice(id: "geminiCli", icon: "onboarding.agent", title: RegistryL10n.t("Gemini CLI"), detail: RegistryL10n.t("Copy the command and run it, then run /mcp auth septena."), action: .copy, value: "gemini mcp add --transport http septena https://api.septena.app/mcp", platforms: []), RegistryFirstRunChoice(id: "other", icon: "onboarding.agent", title: RegistryL10n.t("Any other agent"), detail: RegistryL10n.t("Copy the server address and add it as a custom MCP server."), action: .copyConnectorUrl, value: nil, platforms: [])], primary: RegistryFirstRunButton(title: RegistryL10n.t("Skip for now"), action: .next), secondary: nil, afterDone: RegistryFirstRunButton(title: RegistryL10n.t("Continue"), action: .next), links: [], hints: [], qrDetail: nil, letters: nil),
     RegistryFirstRunStep(id: .otherDevices, kind: "devices", icon: "onboarding.devices", title: RegistryL10n.t("Your other devices"), body: RegistryL10n.t("Get Septena on your phone or computer and sign in with this account. Your list syncs to every device."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "signedIn", completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Skip for now"), action: .next), secondary: nil, afterDone: RegistryFirstRunButton(title: RegistryL10n.t("Continue"), action: .next), links: [], hints: [], qrDetail: RegistryL10n.t("Scan this code with your phone camera."), letters: nil),
     RegistryFirstRunStep(id: .letters, kind: "letters", icon: "auth.email", title: RegistryL10n.t("Your first three weeks, by email"), body: RegistryL10n.t("Four short notes from Michell on running your list with agents. One arrives today, then on days 7, 14, and 21. After that it stops."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "signedIn", completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), secondary: nil, afterDone: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), links: [], hints: [], qrDetail: nil, letters: RegistryFirstRunLetters(toggle: RegistryL10n.t("Email me the four weekly notes"), toggleDetail: RegistryL10n.t("Days 0, 7, 14, and 21. Reply goes straight to Michell."), placeholder: RegistryL10n.t("you@email.com"), submit: RegistryL10n.t("Send first note"), sending: RegistryL10n.t("Sending…"), sent: RegistryL10n.t("Check your inbox and press Confirm. The first note arrives right after."), badEmail: RegistryL10n.t("Check that email address and try again."), failed: RegistryL10n.t("Couldn’t send right now. You can join anytime at septena.app/letters."))),
@@ -3753,6 +3753,57 @@ enum RegistryInterop {
     RegistryInteropField(id: "waiting", septena: ["waitingOn", "waitingSince"], jscalendar: nil, vtodoProperty: nil, todotxt: nil, extensionName: "waiting-on"),
     RegistryInteropField(id: "created", septena: ["createdAt", "touchedAt"], jscalendar: "created", vtodoProperty: "CREATED", todotxt: "creation date", extensionName: nil),
   ] }
+}
+
+// MARK: - Beta checklist (registry/beta.json, ADR 0079)
+
+/// One beta checklist item (`registry/beta.json` `items`). English: the beta is English.
+struct RegistryBetaItem: Sendable, Hashable, Identifiable {
+  let id: String
+  /// The title, with Markdown links to septena.app pages (`[Do](/workflows/do)`).
+  let title: String
+  /// The `try` line: what to do.
+  let tryLine: String
+}
+
+/// The beta checklist's words and items (`registry/beta.json`). English only.
+enum RegistryBeta {
+  enum Copy {
+    static let cardTitle: String = "You’re in the beta"
+    static let cardBody: String = "Thanks for testing Septena. Your checklist is the Septena beta project in your list."
+    static let cardOpen: String = "Open the project"
+    static let cardBodyPage: String = "Thanks for testing Septena. Try each part of the app, then tick it here."
+    static let cardOpenPage: String = "Show the checklist"
+    static let cardHidePage: String = "Hide the checklist"
+    static let cardDismiss: String = "Not now"
+  }
+  enum Page {
+    static let title: String = "Checklist"
+    static let intro: String = "Each item is one part of the app I want your notes on. Try it, then tick it. The beta notes which parts you used and when, never what you wrote."
+    static let used: String = "You used it"
+    static let loading: String = "Loading the checklist"
+    static let failed: String = "The checklist did not load. Check your connection."
+    static let retry: String = "Try again"
+    static let tickFailed: String = "Your tick was not saved. Check your connection and tick it again."
+    static let restore: String = "Show on Today"
+    static let restoreFailed: String = "The card did not come back. Check your connection and try again."
+  }
+  /// Every item in registry order. The server says which ones an account gets.
+  static let items: [RegistryBetaItem] = [
+    RegistryBetaItem(id: "inbox-today", title: "File your [Inbox](/workflows/capture) into [projects](/workflows/projects)", tryLine: "Capture a few tasks, then file them from the Inbox at the top of Today into an area or a project."),
+    RegistryBetaItem(id: "do", title: "[Do](/workflows/do) one task", tryLine: "Pick one task to Do and work from it. Check that it stays with you on every screen."),
+    RegistryBetaItem(id: "second-device", title: "Use a [second device](/help/sync)", tryLine: "Sign in on another device. Change a task on one and check that the change arrives on the other."),
+    RegistryBetaItem(id: "fade", title: "Let a few tasks [fade](/workflows/fade)", tryLine: "Leave some tasks alone for a while. They fade, and once a week Septena asks if you still want them."),
+    RegistryBetaItem(id: "connect-agent", title: "Connect your [agent](/agents)", tryLine: "Connect Claude or another agent and give it one task you can check."),
+    RegistryBetaItem(id: "review-stop", title: "[Review](/workflows/agent-delegation) and [stop](/help/agent-controls) an agent", tryLine: "Answer its question, then Accept or Send back its work in Review. Press Stop on a task, or Pause all agents."),
+    RegistryBetaItem(id: "discuss", title: "[Discuss](/workflows/discuss) a task", tryLine: "Open a task and press Discuss. Talk it through and see what it suggests."),
+    RegistryBetaItem(id: "move-in", title: "[Move in](/moving-in) from another app", tryLine: "Bring your tasks over from the app you use now. Tell me what came across wrong."),
+    RegistryBetaItem(id: "siri", title: "Add a task with [Siri or Shortcuts](/help/siri-and-shortcuts)", tryLine: "Add a task with Siri or a Shortcut, or bring your Reminders into the Inbox."),
+    RegistryBetaItem(id: "capture", title: "[Capture](/workflows/capture) from anywhere", tryLine: "Add a task from wherever you are: Quick Entry, Quick Add or the share sheet."),
+    RegistryBetaItem(id: "feedback", title: "[Send feedback](/support) from any screen", tryLine: "Press the feedback button on any screen, or open Settings, then Beta. Tell me what broke, what confused you or what worked well. The screenshot shows me where you were."),
+    RegistryBetaItem(id: "quote", title: "Answer the [two-week questions](/beta)", tryLine: "Around day 14 I mail you four short questions about how it went. The last one asks for a line I could quote on septena.app. You decide if I may use it."),
+  ]
+  static let byId: [String: RegistryBetaItem] = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
 }
 
 /// Canonical capability parity ledger (`registry/capabilities.json`, ADR 0013 / ADR 0015).

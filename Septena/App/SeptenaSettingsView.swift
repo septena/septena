@@ -483,8 +483,38 @@ struct SeptenaSettingsView: View {
       }
     case "accent_color":
       AppearancePickerView()
+    case "beta_checklist":
+      betaChecklistRow(item)
     default:
       EmptyView()
+    }
+  }
+
+  /// Settings ▸ Beta ▸ Checklist (ADR 0079 amendment 1): says where the
+  /// checklist is and, while the Today card is closed, brings it back
+  /// (`page.restore`). A failure shows `page.restoreFailed`.
+  @ViewBuilder
+  private func betaChecklistRow(_ item: RegistrySettingsItem) -> some View {
+    let center = BetaCenter.shared
+    VStack(alignment: .leading, spacing: 6) {
+      HStack(spacing: 12) {
+        Label {
+          rowLabel(item.label ?? "", detail: item.detail)
+        } icon: {
+          if let symbol = item.sfSymbol { Image(systemName: symbol) }
+        }
+        Spacer(minLength: 8)
+        if center.card?.dismissedAt != nil {
+          Button(RegistryBeta.Page.restore) { center.restoreCard() }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+      }
+      if center.restoreFailed {
+        Text(RegistryBeta.Page.restoreFailed)
+          .font(.caption)
+          .foregroundStyle(Theme.overdueRed)
+      }
     }
   }
 

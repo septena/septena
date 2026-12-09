@@ -24,6 +24,7 @@ struct TaskListView: View {
   @Environment(\.a11yMotion) private var motion
   @Environment(\.usesPushNavigation) private var usesPushNavigation
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.openURL) private var openURL
   /// App-root celebration layer — only used by the day-cleared `.burst`
   /// (see `TaskCelebration`). Optional: hosts outside the root env keep
   /// the haptic and skip the visual.
@@ -721,7 +722,7 @@ struct TaskListView: View {
   /// A list row that is not a task: a Get started step or an embedded
   /// navigation row (`SelectableNavRow`). No task command applies to one.
   private static func isNonTaskRow(_ id: String) -> Bool {
-    TaskNoticeStep.stepID(fromSelection: id) != nil || SelectableNavRow.isNavRow(id)
+    TaskNoticeStep.isStep(selection: id) || SelectableNavRow.isNavRow(id)
   }
 
   /// The selected Get started steps, in list order.
@@ -2187,8 +2188,8 @@ struct TaskListView: View {
       return
     }
     // A Get started step: Return, a double-click or a tap does the step.
-    if let stepID = TaskNoticeStep.stepID(fromSelection: id) {
-      openNoticeStep(stepID)
+    if TaskNoticeStep.isStep(selection: id) {
+      if let step = todayNoticeSteps.first(where: { $0.selectionID == id }) { openNoticeStep(step) }
       return
     }
     guard selection.count <= 1 else { return }
@@ -2971,7 +2972,7 @@ struct TaskListView: View {
   @ViewBuilder
   private func noticeStepMenu(_ step: TaskNoticeStep) -> some View {
     Button {
-      openNoticeStep(step.id)
+      openNoticeStep(step)
     } label: {
       Label(String(localized: "Open", comment: "Get started step menu"),
             systemImage: "arrow.up.forward")
@@ -2987,12 +2988,15 @@ struct TaskListView: View {
               systemImage: "checkmark.circle")
       }
     }
-    Divider()
-    Button {
-      dismissNotice(.getStarted)
-    } label: {
-      Label(RegistryActions.title(.noticeHideGetStarted),
-            systemImage: "eye.slash")
+    // A beta row has no Hide Get Started: the card's own button hides it.
+    if step.getStartedID != nil {
+      Divider()
+      Button {
+        dismissNotice(.getStarted)
+      } label: {
+        Label(RegistryActions.title(.noticeHideGetStarted),
+              systemImage: "eye.slash")
+      }
     }
   }
 
@@ -3009,7 +3013,7 @@ struct TaskListView: View {
   private func noticeAction(_ notice: TaskNotice) -> some View {
     if notice.id == .beta {
       HStack(spacing: 8) {
-        Button(notice.primaryTitle ?? "") { openBetaProject() }
+        Button(notice.primaryTitle ?? "") { toggleBetaChecklist() }
           .buttonStyle(.bordered)
           .controlSize(.small)
         Button(notice.secondaryTitle ?? "") { dismissNotice(.beta) }
@@ -3044,9 +3048,14 @@ struct TaskListView: View {
     motion.run(.easeOut(duration: 0.2)) { noticeEpoch += 1; refreshTodayNotices() }
   }
 
-  /// Does a Get started step: opens the Settings page that sets it up, or
+  /// Does a checklist row: a beta item opens the septena.app page its title
+  /// names; a Get started step opens the Settings page that sets it up, or
   /// starts a new task.
-  private func openNoticeStep(_ id: TaskNoticeStep.ID) {
+  private func openNoticeStep(_ step: TaskNoticeStep) {
+    guard let id = step.getStartedID else {
+      if let link = step.link { openURL(link) }
+      return
+    }
     switch id {
     case .addTask:
       startCreate()
@@ -3059,13 +3068,14 @@ struct TaskListView: View {
     }
   }
 
-  /// The beta card's open button: the beta project the server seeded in the
-  /// tester's list. Opening it closes the card for good, as "Not now" does.
-  /// Without a project it only closes the card.
-  private func openBetaProject() {
-    let projectID = BetaCenter.shared.projectID
-    TaskNotices.dismiss(.beta, today: clock.today, context: modelContext)
-    if let projectID { nav.go(to: .project(id: projectID)) }
+  /// The beta card's toggle: shows or hides the checklist inside the card
+  /// (ADR 0079 amendment 1). The rows grow in and out.
+  private func toggleBetaChecklist() {
+    motion.run(.easeOut(duration: 0.2)) {
+      BetaCenter.shared.toggleChecklist()
+      noticeEpoch += 1
+      refreshTodayNotices()
+    }
   }
 
   private func dismissNotice(_ id: TaskNotice.ID) {
@@ -4222,9 +4232,7 @@ struct TaskListView: View {
     if !steps.isEmpty {
       let reopen = steps.allSatisfy(\.done)
       Haptics.commit()
-      for step in steps {
-        if reopen { TaskNotices.reopenStep(step.id) } else { TaskNotices.completeStep(step.id) }
-      }
+      for step in steps { TaskNotices.setStep(step, done: !reopen) }
       motion.run(.easeOut(duration: 0.2)) { noticeEpoch += 1; refreshTodayNotices() }
     }
     let ids = orderedActionIDs()

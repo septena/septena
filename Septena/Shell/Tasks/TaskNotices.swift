@@ -94,30 +94,56 @@ struct TaskNotice: Identifiable, Equatable {
 }
 
 /// One row of a checklist notice. `done` comes from what the user actually
-/// did (an approved agent pairing, an import, a first task) or from ticking
-/// the row by hand, the same gesture as checking off a task.
+/// did (an approved agent pairing, an import, a first task, a part of the
+/// app the beta measured) or from ticking the row by hand, the same gesture
+/// as checking off a task.
 struct TaskNoticeStep: Identifiable, Equatable {
+  /// A Get started step.
   enum ID: String, CaseIterable {
     case connectAI
     case importTasks
     case addTask
   }
 
-  let id: ID
+  /// The checklist a row belongs to: Get started, or the beta checklist
+  /// inside the beta card (ADR 0079 amendment 1; the item id from
+  /// `registry/beta.json`).
+  enum Source: Hashable {
+    case getStarted(ID)
+    case beta(String)
+  }
+
+  let source: Source
   var title: String
   var detail: String
   var done: Bool
+  /// The septena.app page the row's title names. Return or a double-click
+  /// opens it. Nil for Get started steps: they open a Settings page.
+  var link: URL? = nil
+
+  var id: String { selectionID }
+
+  /// The Get started step, or nil for a beta item.
+  var getStartedID: ID? {
+    if case .getStarted(let id) = source { return id }
+    return nil
+  }
 
   /// The step's identity in a task list's selection. Task ids are UUIDs, so
-  /// the `getstarted.` prefix can never collide with one; every task command
-  /// looks its id up as a task, finds none and does nothing.
-  var selectionID: String { Self.selectionPrefix + id.rawValue }
+  /// the `getstarted.` and `beta.` prefixes can never collide with one; every
+  /// task command looks its id up as a task, finds none and does nothing.
+  var selectionID: String {
+    switch source {
+    case .getStarted(let id): return Self.selectionPrefix + id.rawValue
+    case .beta(let item): return Self.betaSelectionPrefix + item
+    }
+  }
   static let selectionPrefix = "getstarted."
+  static let betaSelectionPrefix = "beta."
 
-  /// The step a selection id names, or nil for a task id.
-  static func stepID(fromSelection selection: String) -> ID? {
-    guard selection.hasPrefix(selectionPrefix) else { return nil }
-    return ID(rawValue: String(selection.dropFirst(selectionPrefix.count)))
+  /// True when a selection id names a checklist row, not a task.
+  static func isStep(selection: String) -> Bool {
+    selection.hasPrefix(selectionPrefix) || selection.hasPrefix(betaSelectionPrefix)
   }
 }
 
@@ -129,8 +155,8 @@ enum TaskNotices {
   static func today(pool: [SeptenaTask], requiresSignIn: Bool,
                     today: String, context: ModelContext) -> [TaskNotice] {
     var out: [TaskNotice] = []
-    // The beta card leads Today: shown once, until the tester opens the
-    // checklist or closes it (docs/BETA_ONBOARDING_SPEC.md §7).
+    // The beta card leads Today, with the checklist inside it, until the
+    // tester closes it (docs/BETA_ONBOARDING_SPEC.md §7.7).
     if let card = beta { out.append(card) }
     if requiresSignIn, !hasSeen(.signIn) { out.append(signIn) }
     if let upsell = upsell(context: context) { out.append(upsell) }
@@ -246,7 +272,18 @@ enum TaskNotices {
   /// Ticks or unticks a step: the ⌘K / checkbox gesture on a step row, the
   /// same toggle a task row has.
   static func toggleStep(_ step: TaskNoticeStep) {
-    if step.done { reopenStep(step.id) } else { completeStep(step.id) }
+    setStep(step, done: !step.done)
+  }
+
+  /// Ticks or unticks one row of either checklist. A beta item goes to the
+  /// server (`POST /v1/beta/progress`); a Get started step stays in settings.
+  static func setStep(_ step: TaskNoticeStep, done: Bool) {
+    switch step.source {
+    case .getStarted(let id):
+      if done { completeStep(id) } else { reopenStep(id) }
+    case .beta(let item):
+      BetaCenter.shared.setTick(item: item, ticked: done)
+    }
   }
 
   // MARK: - Notices
@@ -302,15 +339,28 @@ enum TaskNotices {
 
   private static var signIn: TaskNotice { notice(.signIn) }
 
-  /// The beta welcome card: copy from the server, two buttons (open the
-  /// beta project, not now), each closing the card for good.
+  /// The beta card (ADR 0079 amendment 1): copy from the server. The
+  /// primary button shows or hides the checklist inside the card, as its
+  /// rows; "Not now" closes the card. A tick the server did not save turns
+  /// the card into a warning until the next tick (`page.tickFailed`).
   private static var beta: TaskNotice? {
     let center = BetaCenter.shared
     guard center.showsCard, let copy = center.card?.copy else { return nil }
+    let open = center.checklistOpen
+    let steps: [TaskNoticeStep] = open ? center.checklist.map { row in
+      TaskNoticeStep(
+        source: .beta(row.item.id), title: BetaCenter.plainTitle(row.item.title),
+        detail: row.used ? row.item.tryLine + " " + RegistryBeta.Page.used + "." : row.item.tryLine,
+        done: row.done, link: BetaCenter.link(in: row.item.title))
+    } : []
+    let detail = center.tickFailed ? RegistryBeta.Page.tickFailed
+      : (open ? RegistryBeta.Page.intro : copy.cardBody)
     return TaskNotice(
-      id: .beta, kind: .info, symbol: RegistryIcons.sfSymbol(for: "action.checklist"),
-      title: copy.cardTitle, detail: copy.cardBody,
-      primaryTitle: copy.cardOpen, secondaryTitle: copy.cardDismiss, dismissible: false)
+      id: .beta, kind: center.tickFailed ? .warning : .info,
+      symbol: RegistryIcons.sfSymbol(for: "action.checklist"),
+      title: copy.cardTitle, detail: detail,
+      primaryTitle: open ? RegistryBeta.Copy.cardHidePage : copy.cardOpen,
+      secondaryTitle: copy.cardDismiss, dismissible: false, steps: steps)
   }
 
   /// Tasks that arrived on Today on their own. Same rule as the row's arrived
@@ -382,7 +432,7 @@ enum TaskNotices {
     ]
     let steps: [TaskNoticeStep] = registry(.getStarted).steps.compactMap { row in
       guard let id = TaskNoticeStep.ID(rawValue: row.id), let source = sources[id] else { return nil }
-      return TaskNoticeStep(id: id, title: row.title,
+      return TaskNoticeStep(source: .getStarted(id), title: row.title,
                             detail: row.detail(for: RegistryPlatform.current),
                             done: done(id, source: source))
     }

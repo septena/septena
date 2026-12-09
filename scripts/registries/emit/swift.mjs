@@ -1,5 +1,6 @@
 import * as L10N from "../l10n.mjs";
 import { swiftActions } from "../actions.mjs";
+import { swiftBeta } from "../beta.mjs";
 import { swiftCapabilities } from "../capabilities.mjs";
 import { swiftDestinations } from "../destinations.mjs";
 import { swiftEntities } from "../entities.mjs";
@@ -24,7 +25,7 @@ export function generateSwift(bundle) {
   const lines = [];
   const ctx = {};
   lines.push("// GENERATED FILE — DO NOT EDIT BY HAND.");
-  lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,import-sources}.json");
+  lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,beta,import-sources}.json");
   lines.push("// Regenerate: node scripts/gen-registries.mjs");
   lines.push("");
   lines.push("import Foundation");
@@ -45,6 +46,7 @@ export function generateSwift(bundle) {
   swiftFirstRun(lines, bundle, ctx);
   swiftPlans(lines, bundle, ctx);
   swiftSignIn(lines, bundle, ctx);
+  swiftBeta(lines, bundle);
   swiftCapabilities(lines, bundle, ctx);
 
   return lines.join("\n");
