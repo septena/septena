@@ -23,6 +23,12 @@ internal class DoCopy(private val languageTag: String) {
 
     val lastTimeTitle: String get() = text("screen", "lastTime", "title")
     val firstStepTitle: String get() = text("screen", "firstStep", "title")
+    val detailsTitle: String get() = text("screen", "details", "title")
+
+    /** The task page block kinds the details show, in order (`screen.details.blocks`). */
+    val detailsBlocks: List<String>
+        get() = (node("screen", "details", "blocks") as? JsonValue.ArrayValue)?.values.orEmpty()
+            .mapNotNull { it.stringValue() }
     val capturePlaceholder: String get() = text("screen", "capture", "placeholder")
     val afterDoneTitle: String get() = text("screen", "afterDone", "title")
     val afterDoneEmpty: String get() = text("screen", "afterDone", "empty", "title")

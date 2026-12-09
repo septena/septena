@@ -17,7 +17,7 @@ owns:
 
 # Do: one task now
 
-Status: building (2026-12-09; D0 to D2, D8, the float of §4.2 and the new Do screen on web and Apple are on `main`. Open: D3 to D7 and the new screen on Android, see §10).
+Status: building (2026-12-09; D0 to D2, D8, the float of §4.2 and the new Do screen on every platform are on `main`. Open: D3 to D7, see §10).
 **Decision:** [ADR 0041](adr/0041-do-is-one-task-now-on-every-screen.md).
 **Builds on:** [ADR 0006](adr/0006-tasks-fade-by-default.md) (no guilt, stuck
 question), [ADR 0008](adr/0008-agent-loop-rules-live-in-the-store.md) (rules in
@@ -153,7 +153,7 @@ synced. Web and Windows and Linux keep it across a restart (web `localStorage`,
 desktop Java preferences): the screen opens again when that Do is still open and
 not stale.
 
-The first design, kept for Android until it takes the new one:
+The first design, which the new one replaced on every platform by 2026-12-09:
 
 | Part | Content |
 |---|---|
@@ -168,17 +168,19 @@ The first design, kept for Android until it takes the new one:
 (D8), iPhone, iPad, Mac, Android (2026-12-09) and Windows and Linux
 (`desktop/DesktopDoScreen.kt`, the same reads as web `lib/doing.ts` in
 `DesktopDoScreenRules`). mz decided on 2026-12-08 that it ships everywhere
-without a web approval step. The screen shows no task page blocks (notes,
-attachments, references): the task page has them. The parts,
-top to bottom:
+without a web approval step.
+
+**Focused, and Details (mz, 2026-12-09, #1509).** When focused, the title is
+all the screen shows of the task. The rest is one toggle in place, Details.
+The parts, top to bottom:
 
 | Part | Content |
 |---|---|
-| Last time, or the count | "Where you stopped" when a row has a note. Without a note, from the second Do of the task: "3 times on this" (`doing.screen.count`). The core has no count, so the client counts the task's rows |
 | Title | Large |
-| First step | The first open checklist step, large; a click checks it. With no checklist: one line to type a first step (`doing.screen.firstStep`), which adds a checklist step |
+| Details | One control under the title (`doing.screen.details`). It opens and closes the details in place, under the time and the lengths, so the time stays in view. The opening and the closing animate. `do.toggleDetails` (⌥⌘J, Ctrl+Alt+J) does the same from the keyboard. The details are closed each time a Do starts, and the open state is not kept |
 | Time | In the center with a thin ring in the accent color, never red. The ring empties over a planned length, or fills once an hour |
 | Lengths | 10, 25, 50 and the task's own duration as chips until one is picked. A click on the time shows them again, with No length |
+| The details, when open | First where you stopped, or the count: "Where you stopped" when a row has a note; without a note, from the second Do of the task, "3 times on this" (`doing.screen.count`). The core has no count, so the client counts the task's rows. Then the task page blocks in `doing.screen.details.blocks` order: the checklist (checkable), notes, attachments, references. Each platform draws them with its task page's own components, never a second copy. With no checklist, the checklist's place holds one line to type a first step (`doing.screen.firstStep`), which adds a checklist step |
 | Capture | One field above the exits (`doing.screen.capture`). What it takes is a new task in the Inbox |
 | Exits | Done full width; Stop for Now and Later smaller below |
 | After Done | One line (`doing.screen.afterDone`), then the next open task on Today with a Do button. Nothing starts by itself. Only Done on the screen shows it (on the Mac, ⌘K over the screen too), not Done from a notice |

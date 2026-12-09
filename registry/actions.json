@@ -227,6 +227,23 @@
       },
       "featureId": "task.do"
     },
+    "do.toggleDetails": {
+      "title": "Show Details",
+      "activeTitle": "Hide Details",
+      "icon": "action.edit_details",
+      "role": "default",
+      "shortcut": {
+        "key": "j",
+        "modifiers": [
+          "primary",
+          "alt"
+        ]
+      },
+      "availability": {
+        "selection": "none"
+      },
+      "featureId": "task.do"
+    },
     "do.confirm": {
       "title": "Still on It",
       "icon": "action.do",

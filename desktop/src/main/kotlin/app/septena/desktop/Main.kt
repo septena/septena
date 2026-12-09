@@ -691,7 +691,7 @@ private data class NameEditor(
     val save: suspend (String) -> DesktopLocation?,
 )
 
-private data class OpenTaskEditorState(
+internal data class OpenTaskEditorState(
     val task: TaskRecord,
     val conversation: DesktopConversation,
     val checklistItems: List<DesktopChecklistItem>,
@@ -737,6 +737,8 @@ internal fun DesktopTasks(
     val fullDoSessionStore = remember { DesktopDoFullSessionStore() }
     var fullDoSession by remember { mutableStateOf(fullDoSessionStore.read()) }
     var doScreenData by remember { mutableStateOf<DesktopDoScreenData?>(null) }
+    /** The task page state behind the Do screen's Details (#1509): the editor's own reads. */
+    var doDetails by remember { mutableStateOf<OpenTaskEditorState?>(null) }
     /** After Done: the id of the next open task on Today, or null for the empty line. */
     var doAfterDone by remember { mutableStateOf<DesktopDoAfterDonePanel?>(null) }
     var doLaterFor by remember { mutableStateOf<DesktopDoState?>(null) }
@@ -969,6 +971,194 @@ internal fun DesktopTasks(
         })
     }
 
+    /**
+     * The task page's handlers for one open task: the editor and the Do screen's Details share them
+     * (docs/DO_SPEC.md §4, #1509). [onRefreshed] gets the task read again after each write.
+     */
+    fun taskExtras(
+        state: OpenTaskEditorState,
+        focusAdd: Boolean = false,
+        onAddFocused: () -> Unit = {},
+        onRefreshed: (OpenTaskEditorState) -> Unit,
+    ): DesktopTaskExtras {
+        val task = state.task
+        return DesktopTaskExtras(
+            focusChecklistAdd = focusAdd,
+            onChecklistAddFocused = onAddFocused,
+            checklistItems = state.checklistItems,
+            onAddChecklistItem = { itemTitle ->
+                work({
+                    workspace.addChecklistItem(task.id, itemTitle)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            onToggleChecklistItem = { itemId, checked ->
+                work({
+                    workspace.toggleChecklistItem(itemId, checked)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            onRenameChecklistItem = { itemId, itemTitle ->
+                work({
+                    workspace.renameChecklistItem(itemId, itemTitle)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            onDeleteChecklistItem = { itemId ->
+                work({
+                    workspace.deleteChecklistItem(itemId)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            availableTags = state.availableTags,
+            onToggleTag = { tagId, selected ->
+                work({
+                    workspace.toggleTag(task.id, tagId, selected)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            onCreateAndAssignTag = { rawName ->
+                work({
+                    workspace.createAndAssignTag(task.id, rawName)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            onSetTimeSlot = { startTime, durationMinutes, timeZone ->
+                work({
+                    workspace.setTimeSlot(task.id, startTime, durationMinutes, timeZone)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            onSetReminder = { reminderAt, reminderMode ->
+                work({
+                    workspace.setReminder(task.id, reminderAt, reminderMode)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            onSetWaiting = { name, checkBackDay ->
+                leaveStore.noteLocal(listOf(task.id))
+                work({
+                    workspace.setWaiting(task.id, name, checkBackDay)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            onGotItBack = {
+                leaveStore.noteLocal(listOf(task.id))
+                work({
+                    workspace.gotItBack(task.id)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            references = state.references,
+            liveTaskIds = state.liveTaskIds,
+            onAddReference = { input ->
+                val (res, updated) = withContext(Dispatchers.IO) {
+                    val res = workspace.addReference(task.id, input)
+                    if (res is app.septena.core.TaskRefAddResult.Added) {
+                        live?.account?.noteLocalChange()
+                        res to (workspace.lists(languageTag) to loadEditorState(task.id))
+                    } else {
+                        res to null
+                    }
+                }
+                if (updated != null) {
+                    lists = updated.first
+                    onRefreshed(updated.second)
+                    status = savedStatus
+                }
+                res
+            },
+            onRemoveReference = { refId ->
+                work({
+                    workspace.removeReference(refId)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            onOpenUrl = openExternalUrl,
+            onOpenTask = { refTaskId -> openTask(refTaskId) },
+            onCopyText = { text -> DesktopAwtActions.copyToClipboard(text) },
+            loadHistory = live?.let { l ->
+                { tid -> loadTaskHistory(l.taskBackendClient, workspace.taskStore, tid) }
+            },
+            projectShare = state.projectShare,
+            onAssignMember = { memberId ->
+                work({
+                    workspace.assignTask(task.id, memberId)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            attachments = state.attachments,
+            fileSyncInPlan = planModel?.let { model ->
+                if (model.plan == null) null else model.isPlusOrHigher || (model.attachmentsGb ?: 0.0) > 0.0
+            },
+            onAttachFile = { path ->
+                work({
+                    workspace.attachFile(task.id, path)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            onOpenAttachment = { item ->
+                val path = withContext(Dispatchers.IO) { workspace.openAttachment(item.record) }
+                DesktopAwtActions.openFile(path)
+            },
+            onDownloadAttachment = { item, destinationPath ->
+                withContext(Dispatchers.IO) { workspace.downloadAttachment(item.record, destinationPath) }
+                status = savedStatus
+            },
+            onRemoveAttachment = { item ->
+                work({
+                    workspace.removeAttachment(item.record)
+                    loadEditorState(task.id)
+                }) { refreshed ->
+                    onRefreshed(refreshed)
+                    status = savedStatus
+                }
+            },
+            onOpenPlanUpsell = { upsellId ->
+                planSheetRequest = upsellId to DesktopPlanRegistry.recommendedTier(upsellId, planModel?.plan)
+            },
+        )
+    }
+
     fun handleTaskAction(id: String, action: String, refreshOpenEditor: Boolean = false) {
         if (busy) return
         when (action) {
@@ -1152,6 +1342,7 @@ internal fun DesktopTasks(
         if (!doFullHere || taskId == null) return@LaunchedEffect
         try {
             doScreenData = withContext(Dispatchers.IO) { workspace.doScreenData(taskId) }
+            doDetails = withContext(Dispatchers.IO) { loadEditorState(taskId) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -1694,12 +1885,22 @@ internal fun DesktopTasks(
                 onAddStep = { title ->
                     work({ workspace.addChecklistItem(activeDo.taskId, title) }) { status = savedStatus }
                 },
-                onCheckStep = { item ->
-                    work({ workspace.toggleChecklistItem(item.id, true) }) { status = savedStatus }
-                },
                 // Capture is a plain Inbox task (docs/DO_SPEC.md §4).
                 onCapture = { text ->
                     work({ workspace.add(text) }) { status = savedStatus }
+                },
+                // Details (#1509): the task page's own blocks and handlers, read again after each write.
+                details = doDetails?.takeIf { it.task.id == activeDo.taskId },
+                detailsExtras = { state -> taskExtras(state) { refreshed -> doDetails = refreshed } },
+                onSaveNotes = { state, notes ->
+                    leaveStore.noteLocal(listOf(state.task.id))
+                    work({
+                        workspace.saveText(state.task, state.task.title, notes)
+                        loadEditorState(state.task.id)
+                    }) { refreshed ->
+                        doDetails = refreshed
+                        status = savedStatus
+                    }
                 },
             )
         } else {
@@ -1751,181 +1952,11 @@ internal fun DesktopTasks(
             error = error,
             onDismiss = { editingTask = null },
             onTaskAction = { actionId -> handleTaskAction(task.id, actionId, refreshOpenEditor = true) },
-            extras = DesktopTaskExtras(
-                focusChecklistAdd = focusChecklistAdd,
-                onChecklistAddFocused = { focusChecklistAdd = false },
-                checklistItems = state.checklistItems,
-                onAddChecklistItem = { itemTitle ->
-                    work({
-                        workspace.addChecklistItem(task.id, itemTitle)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                onToggleChecklistItem = { itemId, checked ->
-                    work({
-                        workspace.toggleChecklistItem(itemId, checked)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                onRenameChecklistItem = { itemId, itemTitle ->
-                    work({
-                        workspace.renameChecklistItem(itemId, itemTitle)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                onDeleteChecklistItem = { itemId ->
-                    work({
-                        workspace.deleteChecklistItem(itemId)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                availableTags = state.availableTags,
-                onToggleTag = { tagId, selected ->
-                    work({
-                        workspace.toggleTag(task.id, tagId, selected)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                onCreateAndAssignTag = { rawName ->
-                    work({
-                        workspace.createAndAssignTag(task.id, rawName)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                onSetTimeSlot = { startTime, durationMinutes, timeZone ->
-                    work({
-                        workspace.setTimeSlot(task.id, startTime, durationMinutes, timeZone)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                onSetReminder = { reminderAt, reminderMode ->
-                    work({
-                        workspace.setReminder(task.id, reminderAt, reminderMode)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                onSetWaiting = { name, checkBackDay ->
-                    leaveStore.noteLocal(listOf(task.id))
-                    work({
-                        workspace.setWaiting(task.id, name, checkBackDay)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                onGotItBack = {
-                    leaveStore.noteLocal(listOf(task.id))
-                    work({
-                        workspace.gotItBack(task.id)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                references = state.references,
-                liveTaskIds = state.liveTaskIds,
-                onAddReference = { input ->
-                    val (res, updated) = withContext(Dispatchers.IO) {
-                        val res = workspace.addReference(task.id, input)
-                        if (res is app.septena.core.TaskRefAddResult.Added) {
-                            live?.account?.noteLocalChange()
-                            res to (workspace.lists(languageTag) to loadEditorState(task.id))
-                        } else {
-                            res to null
-                        }
-                    }
-                    if (updated != null) {
-                        lists = updated.first
-                        editingTask = updated.second
-                        status = savedStatus
-                    }
-                    res
-                },
-                onRemoveReference = { refId ->
-                    work({
-                        workspace.removeReference(refId)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                onOpenUrl = openExternalUrl,
-                onOpenTask = { refTaskId -> openTask(refTaskId) },
-                onCopyText = { text -> DesktopAwtActions.copyToClipboard(text) },
-                loadHistory = live?.let { l ->
-                    { tid -> loadTaskHistory(l.taskBackendClient, workspace.taskStore, tid) }
-                },
-                projectShare = state.projectShare,
-                onAssignMember = { memberId ->
-                    work({
-                        workspace.assignTask(task.id, memberId)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                attachments = state.attachments,
-                fileSyncInPlan = planModel?.let { model ->
-                    if (model.plan == null) null else model.isPlusOrHigher || (model.attachmentsGb ?: 0.0) > 0.0
-                },
-                onAttachFile = { path ->
-                    work({
-                        workspace.attachFile(task.id, path)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                onOpenAttachment = { item ->
-                    val path = withContext(Dispatchers.IO) { workspace.openAttachment(item.record) }
-                    DesktopAwtActions.openFile(path)
-                },
-                onDownloadAttachment = { item, destinationPath ->
-                    withContext(Dispatchers.IO) { workspace.downloadAttachment(item.record, destinationPath) }
-                    status = savedStatus
-                },
-                onRemoveAttachment = { item ->
-                    work({
-                        workspace.removeAttachment(item.record)
-                        loadEditorState(task.id)
-                    }) { refreshed ->
-                        editingTask = refreshed
-                        status = savedStatus
-                    }
-                },
-                onOpenPlanUpsell = { upsellId ->
-                    planSheetRequest = upsellId to DesktopPlanRegistry.recommendedTier(upsellId, planModel?.plan)
-                },
-            ),
+            extras = taskExtras(
+                state = state,
+                focusAdd = focusChecklistAdd,
+                onAddFocused = { focusChecklistAdd = false },
+            ) { refreshed -> editingTask = refreshed },
         ) { change, done ->
             leaveStore.noteLocal(listOf(task.id))
             work({

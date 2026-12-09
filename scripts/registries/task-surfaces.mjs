@@ -316,7 +316,10 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
     ["stopNoteSkipTitle", doing.stopNote, "dismissTitle"], ["openExitLabel", doing.openExit, "label"],
     ["capturePlaceholder", doing.screen.capture, "placeholder"], ["afterDoneTitle", doing.screen.afterDone, "title"],
     ["afterDoneEmptyTitle", doing.screen.afterDone.empty, "title"],
+    ["detailsTitle", doing.screen.details, "title"],
   ]) lines.push(`  static let ${name}: String = ${L(node[field], node, field)}`);
+  lines.push("  /// The task page blocks the Details of the Do screen show, in order (`screen.details.blocks`).");
+  lines.push(`  static let detailsBlocks: [String] = [${doing.screen.details.blocks.map(swiftStr).join(", ")}]`);
   for (const [name, node] of [
     ["lengthOption", doing.screen.length.option], ["notice", doing.notice], ["stale", doing.stale],
     ["plannedEnd", doing.plannedEnd], ["needsYou", doing.needsYou], ["timesOnThis", doing.screen.count],

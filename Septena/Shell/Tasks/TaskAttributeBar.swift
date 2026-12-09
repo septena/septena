@@ -1271,7 +1271,7 @@ final class FocusedChecklistStep {
 /// empty step deletes it, ⌘K ticks the focused step. Move and delete sit in
 /// the row's context menu (long-press here, right-click on the Mac), with the
 /// same × delete button on the row. Every edit records on `TaskUndo`.
-private struct TaskChecklistPanel: View {
+struct TaskChecklistPanel: View {
   let taskID: String
   /// Each change appends a step and focuses it (the Checklist pill).
   var addRequest: Int = 0

@@ -1546,6 +1546,7 @@ enum RegistryActionID: String, CaseIterable, Hashable, Sendable {
   case doLater = "do.later"
   case doHere = "do.here"
   case doShowList = "do.showList"
+  case doToggleDetails = "do.toggleDetails"
   case doConfirm = "do.confirm"
   case doAddAndDo = "do.addAndDo"
   case taskToggleComplete = "task.toggleComplete"
@@ -1730,6 +1731,7 @@ enum RegistryActions {
     .doLater: RegistryL10n.t("Later…"),
     .doHere: RegistryL10n.t("Do Here"),
     .doShowList: RegistryL10n.t("Show List"),
+    .doToggleDetails: RegistryL10n.t("Show Details"),
     .doConfirm: RegistryL10n.t("Still on It"),
     .doAddAndDo: RegistryL10n.t("Add and Do"),
     .taskToggleComplete: RegistryL10n.t("Mark as Complete"),
@@ -1836,6 +1838,7 @@ enum RegistryActions {
     .doLater: "calendar",
     .doHere: "arrow.up.left.and.arrow.down.right",
     .doShowList: "list.bullet",
+    .doToggleDetails: "info.circle",
     .doConfirm: "play.circle",
     .doAddAndDo: "play.circle",
     .taskToggleComplete: "checkmark.circle",
@@ -1932,6 +1935,7 @@ enum RegistryActions {
     .taskSelect: ["activeTitle": RegistryL10n.t("Done"), "removeTitle": RegistryL10n.t("Deselect")],
     .taskSelectAll: ["activeTitle": RegistryL10n.t("Deselect All")],
     .taskDuplicate: ["pluralTitle": RegistryL10n.t("Duplicate Tasks")],
+    .doToggleDetails: ["activeTitle": RegistryL10n.t("Hide Details")],
     .taskToggleComplete: ["shortTitle": RegistryL10n.t("Complete")],
     .taskCancel: ["pluralTitle": RegistryL10n.t("Cancel Tasks")],
     .taskToggleToday: ["addTitle": RegistryL10n.t("Move to Today"), "removeTitle": RegistryL10n.t("Remove from Today"), "shortTitle": RegistryL10n.t("Today")],
@@ -1958,6 +1962,7 @@ enum RegistryActions {
     .taskCopy: RegistryShortcut(key: "c", modifiers: ["primary"], keycaps: ["⌘", "C"], excludePlatforms: []),
     .taskDuplicate: RegistryShortcut(key: "d", modifiers: ["primary"], keycaps: ["⌘", "D"], excludePlatforms: []),
     .taskDo: RegistryShortcut(key: "j", modifiers: ["primary"], keycaps: ["⌘", "J"], excludePlatforms: []),
+    .doToggleDetails: RegistryShortcut(key: "j", modifiers: ["primary", "alt"], keycaps: ["⌥", "⌘", "J"], excludePlatforms: []),
     .taskToggleComplete: RegistryShortcut(key: "return", modifiers: ["primary"], keycaps: ["⌘", "↩"], excludePlatforms: []),
     .taskCancel: RegistryShortcut(key: "return", modifiers: ["primary", "alt"], keycaps: ["⌥", "⌘", "↩"], excludePlatforms: []),
     .taskToggleToday: RegistryShortcut(key: "t", modifiers: ["primary"], keycaps: ["⌘", "T"], excludePlatforms: []),
@@ -2037,6 +2042,7 @@ enum RegistryActions {
     .doLater: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "task.do"),
     .doHere: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "task.do"),
     .doShowList: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "task.do"),
+    .doToggleDetails: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "task.do"),
     .doConfirm: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "task.do"),
     .doAddAndDo: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "task.do"),
     .taskToggleComplete: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "lists.today"),
@@ -2920,6 +2926,9 @@ enum RegistryDoing {
   static let capturePlaceholder: String = RegistryL10n.t("Add a thought to the Inbox")
   static let afterDoneTitle: String = RegistryL10n.t("Done. Here’s the next one on Today.")
   static let afterDoneEmptyTitle: String = RegistryL10n.t("Done. Today is clear.")
+  static let detailsTitle: String = RegistryL10n.t("Details")
+  /// The task page blocks the Details of the Do screen show, in order (`screen.details.blocks`).
+  static let detailsBlocks: [String] = ["checklist", "notes", "attachments", "references"]
   static func lengthOption(count: Int) -> String { RegistryL10n.format("%lld min", english: "%lld min", args: [count]) }
   static func notice(title: String) -> String { RegistryL10n.format("Doing %@", english: "Doing %@", args: [title]) }
   static func stale(title: String) -> String { RegistryL10n.format("Still on %@?", english: "Still on %@?", args: [title]) }

@@ -133,15 +133,6 @@ export function lastDoNote(rows: readonly DoSessionRow[], taskId: string): strin
   return withNote[0]?.note?.trim() ?? null;
 }
 
-/** The task's first open checklist step, in checklist order. */
-export function firstOpenStep(items: readonly ChecklistItemRow[], taskId: string): ChecklistItemRow | null {
-  return (
-    items
-      .filter((item) => item.taskId === taskId && !item.deletedAt && !item.checked)
-      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))[0] ?? null
-  );
-}
-
 /** True when the task has a checklist, open steps or not. */
 export function hasChecklist(items: readonly ChecklistItemRow[], taskId: string): boolean {
   return items.some((item) => item.taskId === taskId && !item.deletedAt);
