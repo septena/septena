@@ -343,6 +343,12 @@ commit on the branch first (or let the cron do it).
   - `.github/workflows/parity.yml` gates every PR on `scripts/verify --only lint`
     (`gen-registries.mjs --check`, `features.mjs --check`, `lint-design.sh`)
     and `vendor/factory/features.mjs --pr`.
+    Its job "Registry parity & design lint" runs on every PR, so its status is
+    stable. `backend.yml` also runs on every PR: its job "Contract checks"
+    passes when the path-filtered backend check passed or did not need to run
+    (OpenAPI route inventory, generated files), and fails when it failed. A
+    ruleset requires these two contexts (mz decided on 2026-12-08, #829); the
+    full build stays optional.
   - The generator is one module per registry in `scripts/registries/` (layout in
     `registry/README.md`); `scripts/gen-registries.mjs` is a shim. Change a
     registry in its module, and run `node --test scripts/registries/*.test.mjs`.
