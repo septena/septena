@@ -148,6 +148,35 @@ class DesktopPlansAndSharingTest {
     }
 
     @Test
+    fun premiumLanguageDrawsEveryBenefitGlyphTheMomentTierAndTheBrand() {
+        // Every benefit icon in plans.json has its own glyph, and each path parses.
+        for (tier in DesktopPlanTier.values()) {
+            for (benefit in DesktopPlanRegistry.benefits(tier, "en")) {
+                assertTrue("No glyph for ${benefit.icon}", benefit.icon in planGlyphPaths)
+                assertEquals(benefit.icon, planGlyph(benefit.icon).name)
+            }
+        }
+        assertEquals("plans.pro", planGlyph("plans.pro").name)
+
+        // A moment's tier is its own plan (plans.json `upsells[].plan`).
+        assertEquals(DesktopPlanTier.PRO, DesktopPlanRegistry.upsell("share_people", "en")!!.tier())
+        assertEquals(DesktopPlanTier.PLUS, DesktopPlanRegistry.upsell("trial_end", "en")!!.tier())
+        assertEquals("See Pro", seePlanLabel(DesktopPlanTier.PRO, "en"))
+
+        // The history edge shows only when the server sent `history_edge`.
+        assertEquals("history_edge", historyEdgeUpsell("history_edge", "en")?.id)
+        assertNull(historyEdgeUpsell(null, "en"))
+        assertNull(historyEdgeUpsell("file_elsewhere", "en"))
+
+        // The brand is Persimmon under Colorful and the chosen fruit otherwise (Magic Plus color).
+        val persimmon = app.septena.ui.FruitAccents.persimmon
+        val colorful = app.septena.ui.FruitAccents.all.first { it.multicolor }
+        assertEquals(persimmon.color(false), DesktopPlanBrand.resolve(dark = false, accentId = colorful.id).fill)
+        val other = app.septena.ui.FruitAccents.all.first { !it.multicolor && it.id != persimmon.id }
+        assertEquals(other.color(true), DesktopPlanBrand.resolve(dark = true, accentId = other.id).fill)
+    }
+
+    @Test
     fun planModelCheckoutHandlesSuccessOwnedElsewhereOwnedWebAndActivationRefresh() = runBlocking {
         val calls = CopyOnWriteArrayList<String>()
         var checkoutReply: () -> Pair<Int, String> = {

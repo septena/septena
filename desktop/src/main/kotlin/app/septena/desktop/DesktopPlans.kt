@@ -3,6 +3,7 @@ package app.septena.desktop
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -516,27 +517,25 @@ internal fun DesktopPlanSettingsSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // The plan page wears the plan wash (docs/PREMIUM_LANGUAGE.md "Wash"), as Android `PlusOffer`.
         Surface(
             shape = RoundedCornerShape(10.dp),
-            tonalElevation = 1.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth(),
         ) {
+          Box(modifier = Modifier.fillMaxWidth()) {
+            PlanWash(isPro = currentTier == DesktopPlanTier.PRO, modifier = Modifier.matchParentSize(), fadeHeight = 140.dp)
             Column(
                 modifier = Modifier.fillMaxWidth().padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 if (currentTier != null) {
                     val card = DesktopPlanRegistry.card(currentTier.id, languageTag)
-                    Text(
-                        text = card?.title ?: DesktopPlanRegistry.tierName(currentTier, languageTag),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = statusText ?: card?.detail.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    val name = DesktopPlanRegistry.tierName(currentTier, languageTag)
+                    PlanHead(
+                        tier = currentTier,
+                        line = if (statusText == null || statusText == name) card?.detail else statusText,
+                        languageTag = languageTag,
                     )
                 } else {
                     Text(
@@ -553,12 +552,13 @@ internal fun DesktopPlanSettingsSection(
                         Text(
                             text = "${plansText(languageTag, "labels", "yourPlan")}: $statusText",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 2.dp),
                         )
                     }
                 }
             }
+          }
         }
 
         if ((syncState == SyncState.NotSyncing || model.deviceNotSyncing) && onSyncThisDevice != null) {
@@ -566,21 +566,11 @@ internal fun DesktopPlanSettingsSection(
             if (secondDevice != null) {
                 var claiming by remember { mutableStateOf(false) }
                 var claimError by remember { mutableStateOf<String?>(null) }
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth(),
+                PlanNoticeCard(
+                    tier = secondDevice.tier(),
+                    title = secondDevice.title,
+                    detail = secondDevice.detail,
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Text(secondDevice.title, style = MaterialTheme.typography.labelLarge)
-                        Text(
-                            secondDevice.detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
                                 enabled = !claiming,
@@ -603,14 +593,13 @@ internal fun DesktopPlanSettingsSection(
                             ) {
                                 Text(plansText(languageTag, "actions", "syncThisDevice"))
                             }
-                            TextButton(onClick = { onOpenSheet("second_device", DesktopPlanTier.PLUS) }) {
-                                Text(plansText(languageTag, "paywall", "seePlus"))
+                            SeePlanButton(secondDevice.tier(), languageTag) {
+                                onOpenSheet("second_device", secondDevice.tier())
                             }
                         }
                         claimError?.let {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
-                    }
                 }
             }
         }
@@ -622,7 +611,7 @@ internal fun DesktopPlanSettingsSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             DesktopPlanRegistry.benefits(currentTier, languageTag).forEach { benefit ->
-                PlanBenefitSummaryRow(benefit)
+                PlanBenefitRow(benefit)
             }
         }
 
@@ -635,24 +624,15 @@ internal fun DesktopPlanSettingsSection(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth(),
             ) {
+              Box(modifier = Modifier.fillMaxWidth()) {
+                PlanWash(isPro = tier == DesktopPlanTier.PRO, modifier = Modifier.matchParentSize(), fadeHeight = 110.dp)
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(
-                        text = card?.title ?: DesktopPlanRegistry.tierName(tier, languageTag),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    card?.detail?.takeIf { it.isNotBlank() }?.let { detail ->
-                        Text(
-                            text = detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    PlanHead(tier, card?.detail?.takeIf { it.isNotBlank() }, languageTag, markSize = 40.dp)
                     DesktopPlanRegistry.benefits(tier, languageTag).forEach { benefit ->
-                        PlanBenefitSummaryRow(benefit)
+                        PlanBenefitRow(benefit)
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
                     prices.forEach { price ->
@@ -685,17 +665,13 @@ internal fun DesktopPlanSettingsSection(
                     }
                     Button(
                         onClick = { onOpenSheet(null, tier) },
+                        colors = planButtonColors(),
                         modifier = Modifier.padding(top = 4.dp),
                     ) {
-                        Text(
-                            plansText(
-                                languageTag,
-                                "paywall",
-                                if (tier == DesktopPlanTier.PRO) "seePro" else "seePlus",
-                            ),
-                        )
+                        Text(seePlanLabel(tier, languageTag))
                     }
                 }
+              }
             }
         }
 
@@ -714,6 +690,7 @@ internal fun DesktopPlanSettingsSection(
         if (model.hasWebSubscription) {
             OutlinedButton(
                 enabled = !model.managing,
+                colors = planOutlinedButtonColors(),
                 onClick = { scope.launch { model.manageSubscription(languageTag, onOpenUrl) } },
             ) {
                 Text(plansText(languageTag, "actions", "manage"))
@@ -742,7 +719,7 @@ internal fun DesktopPlanSettingsSection(
                 Text(
                     text = plansText(languageTag, "paywall", "compareAll"),
                     style = MaterialTheme.typography.bodySmall.copy(textDecoration = TextDecoration.Underline),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = LocalDesktopPlanBrand.current.fill,
                     modifier = Modifier.clickable { onOpenUrl(compareUrl) },
                 )
             }
@@ -816,9 +793,12 @@ internal fun DesktopPlanSheet(
         },
         onDismissRequest = onDismiss,
         title = {
-            Text(moment?.title ?: (card?.title ?: plansText(languageTag, "name")))
+            if (moment != null) Text(moment.title) else PlanWordmark(tier, languageTag, MaterialTheme.typography.headlineSmall)
         },
         text = {
+          // The plan sheet is a destination paid surface: it wears the plan wash (docs/PREMIUM_LANGUAGE.md).
+          Box(modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
+            PlanWash(isPro = tier == DesktopPlanTier.PRO, modifier = Modifier.matchParentSize(), fadeHeight = 160.dp)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -877,6 +857,7 @@ internal fun DesktopPlanSheet(
                             if (selected) {
                                 Button(
                                     onClick = { selectedTier = option },
+                                    colors = planButtonColors(),
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     Text(DesktopPlanRegistry.tierName(option, languageTag))
@@ -893,17 +874,11 @@ internal fun DesktopPlanSheet(
                     }
                 }
 
-                card?.detail?.takeIf { it.isNotBlank() }?.let { detail ->
-                    Text(
-                        text = detail,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
+                PlanHead(tier, card?.detail?.takeIf { it.isNotBlank() }, languageTag, markSize = 44.dp)
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     benefits.forEach { benefit ->
-                        PlanBenefitSummaryRow(benefit)
+                        PlanBenefitRow(benefit)
                     }
                 }
 
@@ -932,6 +907,7 @@ internal fun DesktopPlanSheet(
                                     Button(
                                         enabled = !busy,
                                         onClick = onClick,
+                                        colors = planButtonColors(),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Column(modifier = Modifier.fillMaxWidth()) {
@@ -945,6 +921,7 @@ internal fun DesktopPlanSheet(
                                     OutlinedButton(
                                         enabled = !busy,
                                         onClick = onClick,
+                                        colors = planOutlinedButtonColors(),
                                         modifier = Modifier.fillMaxWidth(),
                                     ) {
                                         Column(modifier = Modifier.fillMaxWidth()) {
@@ -964,6 +941,7 @@ internal fun DesktopPlanSheet(
                                 HorizontalDivider()
                                 OutlinedButton(
                                     enabled = !busy,
+                                    colors = planOutlinedButtonColors(),
                                     onClick = {
                                         scope.launch {
                                             val outcome = model.checkout(pass.id, languageTag, onOpenUrl)
@@ -1045,7 +1023,7 @@ internal fun DesktopPlanSheet(
                         Text(
                             text = plansText(languageTag, "paywall", "compareAll"),
                             style = MaterialTheme.typography.bodySmall.copy(textDecoration = TextDecoration.Underline),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = LocalDesktopPlanBrand.current.fill,
                             modifier = Modifier.clickable { onOpenUrl(compareUrl) },
                         )
                     }
@@ -1067,6 +1045,7 @@ internal fun DesktopPlanSheet(
                     }
                 }
             }
+          }
         },
         confirmButton = {
             Spacer(Modifier)
@@ -1075,20 +1054,4 @@ internal fun DesktopPlanSheet(
             }
         },
     )
-}
-
-@Composable
-private fun PlanBenefitSummaryRow(benefit: DesktopPlanBenefit) {
-    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(
-            text = benefit.title,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Text(
-            text = benefit.detail,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
 }

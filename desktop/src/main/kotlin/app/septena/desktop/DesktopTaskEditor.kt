@@ -496,6 +496,7 @@ internal fun DesktopTaskEditor(
             enabled = !busy,
             loadHistory = extras.loadHistory,
             onBack = back,
+            onOpenPlanUpsell = extras.onOpenPlanUpsell,
         )
         TaskEditorPanel.Reschedule -> {
             val prompt = RegistryCatalog.surface(RegistryPromptIds.RESCHEDULE_FIXED_REPEAT)

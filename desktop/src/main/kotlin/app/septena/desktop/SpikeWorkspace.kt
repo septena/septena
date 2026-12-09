@@ -134,6 +134,7 @@ internal open class DesktopTaskWorkspace(
             dismissedFadeSweepWeek = dismissedFadeSweepWeek,
         ).copy(
             agentsPaused = settings.value(RegistrySettingKeys.AGENTS_PAUSED).booleanValue() == true,
+            upsellsSeen = upsellsSeen(),
         )
     }
 
@@ -207,6 +208,21 @@ internal open class DesktopTaskWorkspace(
 
     suspend fun setAgentsPaused(paused: Boolean) {
         settingsMutator.set(RegistrySettingKeys.AGENTS_PAUSED, JsonValue.BooleanValue(paused))
+    }
+
+    private suspend fun upsellsSeen(): Set<String> =
+        (settings.value(RegistrySettingKeys.UPSELLS_SEEN) as? JsonValue.ArrayValue)
+            ?.values
+            ?.mapNotNull { it.stringValue() }
+            ?.toSet()
+            .orEmpty()
+
+    /** Records a plan notice as seen on the account, so it stays away on every device (Android `markUpsellSeen`). */
+    suspend fun markUpsellSeen(id: String) {
+        val current = upsellsSeen()
+        if (id in current) return
+        val updated = (current + id).sorted().map { JsonValue.StringValue(it) }
+        settingsMutator.set(RegistrySettingKeys.UPSELLS_SEEN, JsonValue.ArrayValue(updated))
     }
 
     suspend fun setTasksShowAging(enabled: Boolean) {

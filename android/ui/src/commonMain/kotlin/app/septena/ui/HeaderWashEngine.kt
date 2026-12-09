@@ -1,4 +1,4 @@
-package app.septena.android.ui
+package app.septena.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -20,13 +20,14 @@ import kotlin.math.min
 import kotlin.math.sin
 
 // Procedural Header Wash, ported from SeptenaCore/HeaderWashEngine.swift
-// (ADR 0019, docs/CUSTOMIZATION_SPEC.md). The same seed gives the same terrain
+// (ADR 0019, docs/CUSTOMIZATION_SPEC.md). Android and Windows share this file
+// (Windows compiles android/ui), so it holds no Android import. The same seed gives the same terrain
 // on every platform: the PRNG, the noise volume and the seeds match the Swift
 // code bit for bit (HeaderWashNoiseTest). Keep the two in step until the
 // generator moves into the shared core.
 
 /** Inputs for one Header Wash frame. Sizes are in dp. */
-internal data class HeaderWashParams(
+data class HeaderWashParams(
     val style: String,
     val isDark: Boolean,
     val accent: Color,
@@ -42,10 +43,10 @@ internal data class HeaderWashParams(
 )
 
 /** Deterministic seeds (FNV-1a), as `AppearancePreferences` derives them on Apple. */
-internal object HeaderWashSeeds {
+object HeaderWashSeeds {
     fun fnv1a(input: String): Int {
         var hash = 0x811C9DC5.toInt()
-        for (byte in input.toByteArray(Charsets.UTF_8)) {
+        for (byte in input.encodeToByteArray()) {
             hash = hash xor (byte.toInt() and 0xFF)
             hash *= 16777619
         }
@@ -59,7 +60,7 @@ internal object HeaderWashSeeds {
 }
 
 /** Mulberry32, on 32-bit wrapping ints like the Swift `UInt32` version. */
-internal class Mulberry32(private var state: Int) {
+class Mulberry32(private var state: Int) {
     fun next(): Double {
         state += 0x6D2B79F5
         var t = state
@@ -70,7 +71,7 @@ internal class Mulberry32(private var state: Int) {
 }
 
 /** Cached 3D value-noise fBm volume for one seed. */
-internal class NoiseVolume(seed: Int) {
+class NoiseVolume(seed: Int) {
     private val perm: IntArray
     private val vals: DoubleArray
 
@@ -153,8 +154,10 @@ internal class NoiseVolume(seed: Int) {
     }
 }
 
-internal object HeaderWashEngine {
-    internal const val TOPOGRAPHY = "topography"
+object HeaderWashEngine {
+    const val TOPOGRAPHY = "topography"
+    /** No texture (Pure Canvas): the wash draws nothing. */
+    const val NONE = "none"
     private const val FIELD_MATRIX = "fieldMatrix"
     private const val STIPPLE_DRIFT = "stippleDrift"
     private const val RIDGES = "ridges"
@@ -165,7 +168,7 @@ internal object HeaderWashEngine {
      * scales the scope by its density, so [size] is in dp too.
      */
     fun DrawScope.drawHeaderWash(size: Size, params: HeaderWashParams) {
-        if (params.style == AppearanceState.TEXTURE_NONE || size.width <= 1f || size.height <= 1f) return
+        if (params.style == NONE || size.width <= 1f || size.height <= 1f) return
         val w = size.width.toDouble()
         val h = (if (params.mini) size.height else min(size.height, params.fadeHeight)).toDouble()
         if (h <= 1.0) return

@@ -47,10 +47,11 @@ internal fun LiveSyncNotice(
         }
         SyncState.NotSyncing -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(settingsCopy("sync_account_status", "notSyncing", languageTag), style = MaterialTheme.typography.bodySmall)
-            planUpsell("second_device", languageTag)?.let { (title, detail) ->
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Text(detail, style = MaterialTheme.typography.bodySmall)
-                SyncThisDevice(languageTag, onSyncThisDevice)
+            // The plan notice in the premium language (docs/PREMIUM_LANGUAGE.md): the plan's mark, then the words.
+            DesktopPlanRegistry.upsell("second_device", languageTag)?.let { moment ->
+                PlanNoticeCard(tier = moment.tier(), title = moment.title, detail = moment.detail) {
+                    SyncThisDevice(languageTag, onSyncThisDevice)
+                }
             }
         }
         else -> Text(liveSyncLine(state, languageTag), style = MaterialTheme.typography.bodySmall)
