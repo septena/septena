@@ -112,6 +112,18 @@ final class WatchStore {
     }
   }
 
+  /// The phone's Group Today by List (`WatchLink.contextGroupByListKey`).
+  /// Kept on the watch so a cold launch draws Today the same way.
+  private(set) var todayGroupByList: Bool =
+    UserDefaults.standard.object(forKey: RegistrySettings.StorageKey.todayGroupByList) as? Bool
+      ?? RegistrySettings.Defaults.todayGroupByList
+
+  func adoptGroupByList(_ on: Bool) {
+    guard on != todayGroupByList else { return }
+    todayGroupByList = on
+    UserDefaults.standard.set(on, forKey: RegistrySettings.StorageKey.todayGroupByList)
+  }
+
   struct Undoable: Equatable {
     let op: WatchOp
     let task: WatchTask

@@ -53,7 +53,7 @@ final class WatchBridge: NSObject {
     let session = WCSession.default
     session.delegate = self
     session.activate()
-    let names: [Notification.Name] = [.septenaTasksChanged, .septenaStructureChanged, .septenaAppearanceChanged, .NSCalendarDayChanged]
+    let names: [Notification.Name] = [.septenaTasksChanged, .septenaStructureChanged, .septenaAppearanceChanged, .septenaTaskViewOptionsChanged, .NSCalendarDayChanged]
     for name in names {
       observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
         MainActor.assumeIsolated { WatchBridge.shared.schedulePublish() }
@@ -133,6 +133,7 @@ final class WatchBridge: NSObject {
       WatchLink.contextUserKey: currentUserID ?? "",
       WatchLink.contextAccentHexKey: fruit.darkHex,
       WatchLink.contextAccentInkHexKey: fruit.checkDarkHex,
+      WatchLink.contextGroupByListKey: Self.todayGroupByList,
     ]
     guard currentUserID != nil else {
       do { try s.updateApplicationContext(context) } catch {
@@ -153,6 +154,7 @@ final class WatchBridge: NSObject {
     let accentHex = fruit.darkHex
     let accentInkHex = fruit.checkDarkHex
     let uid = currentUserID ?? ""
+    let groupByList = Self.todayGroupByList
 
     Task.detached(priority: .utility) {
       let data = Self.buildTodayContextData(
@@ -172,6 +174,7 @@ final class WatchBridge: NSObject {
           WatchLink.contextUserKey: uid,
           WatchLink.contextAccentHexKey: accentHex,
           WatchLink.contextAccentInkHexKey: accentInkHex,
+          WatchLink.contextGroupByListKey: groupByList,
         ]
         if let data {
           ctx[WatchLink.contextTodayKey] = data
@@ -182,6 +185,12 @@ final class WatchBridge: NSObject {
         }
       }
     }
+  }
+
+  /// Group Today by List as this phone has it. Absent → the registry default (on).
+  private static var todayGroupByList: Bool {
+    UserDefaults.standard.object(forKey: SettingsKey.todayGroupByList) as? Bool
+      ?? RegistrySettings.Defaults.todayGroupByList
   }
 
   /// Build & encode `WatchTaskList` on a detached background `ModelContext`
