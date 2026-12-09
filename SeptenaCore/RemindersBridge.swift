@@ -1,5 +1,10 @@
 import Foundation
 import EventKit
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 // Bridge to Apple Reminders. Lets the user nominate one Reminders list as
 // Septena's "inbox source"; pending reminders from that list surface in the
@@ -114,7 +119,11 @@ final class RemindersBridge {
   /// `removeAfterImport` is on). Triggered
   /// on app launch and whenever the EventKit store changes.
   var autoImport: Bool = UserDefaults.standard.bool(forKey: autoImportKey) {
-    didSet { UserDefaults.standard.set(autoImport, forKey: Self.autoImportKey) }
+    didSet {
+      UserDefaults.standard.set(autoImport, forKey: Self.autoImportKey)
+      // Turning the switch on imports what waits now, not at the next launch.
+      if autoImport { RemindersAutoImporter.shared.schedulePass(after: .zero) }
+    }
   }
 
   // MARK: - After import
@@ -372,5 +381,69 @@ struct AutoImportLogEntry: Codable, Identifiable, Hashable {
     self.importedAt = importedAt
     self.succeeded = succeeded
     self.error = error
+  }
+}
+
+// MARK: - Auto-import owner
+
+/// The one caller of `RemindersBridge.runAutoImport`. Started once at launch
+/// (after the first pull, like `RemindersSync`), it runs a pass at once, on
+/// every `.EKEventStoreChanged` (debounced) and when the app becomes active.
+/// Both shells share it: it lives here, not in a list view. The import is not
+/// a user gesture, so it records no undo (AGENTS.md).
+@MainActor
+final class RemindersAutoImporter {
+  static let shared = RemindersAutoImporter()
+
+  private let bridge = RemindersBridge.shared
+  private var started = false
+  private var observers: [NSObjectProtocol] = []
+  private var pending: Task<Void, Never>?
+  private var running = false
+  private var rerun = false
+
+  private init() {}
+
+  func start() {
+    guard !started else { return }
+    started = true
+    var names: [Notification.Name] = [.EKEventStoreChanged]
+    #if canImport(UIKit)
+    names.append(UIApplication.didBecomeActiveNotification)
+    #elseif canImport(AppKit)
+    names.append(NSApplication.didBecomeActiveNotification)
+    #endif
+    for name in names {
+      observers.append(NotificationCenter.default.addObserver(
+        forName: name, object: nil, queue: .main
+      ) { _ in
+        MainActor.assumeIsolated { RemindersAutoImporter.shared.schedulePass() }
+      })
+    }
+    schedulePass(after: .zero)
+  }
+
+  func schedulePass(after delay: Duration = .seconds(2)) {
+    guard started || delay == .zero else { return }
+    pending?.cancel()
+    pending = Task { @MainActor [weak self] in
+      try? await Task.sleep(for: delay)
+      guard !Task.isCancelled else { return }
+      await self?.runPass()
+    }
+  }
+
+  private func runPass() async {
+    if running { rerun = true; return }
+    guard bridge.autoImport, !DemoSeedMode.isOn else { return }
+    running = true
+    defer { running = false }
+    repeat {
+      rerun = false
+      let mutator = SeptenaServices.shared.taskMutator
+      await bridge.runAutoImport { title, due, notes in
+        mutator.create(title: title, deadline: due, notes: notes, addedVia: .import)
+      }
+    } while rerun
   }
 }
