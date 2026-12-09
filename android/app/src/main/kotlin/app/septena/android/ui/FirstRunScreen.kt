@@ -239,6 +239,10 @@ private fun firstRunChrome(id: String, languageTag: String): String {
 internal fun firstSaveCueText(languageTag: String): String =
     registryText(firstRun?.fields?.get("firstSaveCue").stringValue(), languageTag)
 
+/** The line on Today for the first day after the first run (`firstRun.todayCue`). */
+internal fun todayCueText(languageTag: String): String =
+    registryText(firstRun?.fields?.get("todayCue").stringValue(), languageTag)
+
 private fun lettersUrl(): String =
     firstRun?.fields?.get("lettersUrl").stringValue().orEmpty()
 
@@ -296,14 +300,17 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
     fun finish() {
         // A new user gets one line after the first task saved on Today.
         val newUser = !returning
-        val tester = graph.beta.state.value != null
-        if (newUser) graph.firstRun.armFirstSaveCue()
+        if (newUser) {
+            graph.firstRun.armFirstSaveCue()
+            graph.firstRun.armTodayCue()
+        }
         scope.launch {
             withContext(Dispatchers.IO) {
-                // A new account gets the starter project once (#812). Read before the stamp: `onboardedAt`
-                // counts as prior use. Seed before the stamp too: the stamp closes this screen. A beta tester
-                // gets the server's beta checklist project instead, so one welcome project is enough.
-                if (newUser && !tester && !graph.firstRun.accountIsEstablished()) {
+                // Every new account gets the starter project once (#812, ADR 0079), beta members too: their
+                // checklist sits in the Today card, never in the list. Read before the stamp: `onboardedAt`
+                // counts as prior use. Seed before the stamp too: the stamp closes this screen. An older beta
+                // account that the server gave the checklist project holds a project, so it is established.
+                if (newUser && !graph.firstRun.accountIsEstablished()) {
                     val agentCount = withTimeoutOrNull(2_000L) {
                         runCatching { graph.access.access().agentCount }.getOrNull()
                     } ?: 0

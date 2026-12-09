@@ -106,6 +106,17 @@ class FirstRunState(
         preferences.edit().putBoolean(KEY_FIRST_SAVE_CUE, true).apply()
     }
 
+    /**
+     * The line on Today for the first day after the first run (#1260, `firstRun.todayCue`), as on web:
+     * finishing the first run as a new user shows it for [TODAY_CUE_MS].
+     */
+    fun armTodayCue() {
+        preferences.edit().putLong(KEY_TODAY_CUE_UNTIL, System.currentTimeMillis() + TODAY_CUE_MS).apply()
+    }
+
+    /** True while the Today line from [armTodayCue] is due. */
+    fun todayCueDue(): Boolean = System.currentTimeMillis() < preferences.getLong(KEY_TODAY_CUE_UNTIL, 0L)
+
     /** True once, the first time it is asked after [armFirstSaveCue]. */
     fun takeFirstSaveCue(): Boolean {
         if (!preferences.getBoolean(KEY_FIRST_SAVE_CUE, false)) return false
@@ -145,6 +156,8 @@ class FirstRunState(
         const val KEY_COMPLETED = "completed"
         const val KEY_FORCE = "force"
         const val KEY_FIRST_SAVE_CUE = "firstSaveCue"
+        const val KEY_TODAY_CUE_UNTIL = "todayCueUntil"
+        const val TODAY_CUE_MS = 24L * 60 * 60 * 1000
         const val PULL_WAIT_MS = 8_000L
     }
 }
