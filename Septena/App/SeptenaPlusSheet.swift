@@ -92,8 +92,14 @@ struct SeptenaPlusSheet: View {
     .onDisappear { store.clearOutcome() }
   }
 
-  @ViewBuilder
+  /// Every control inside the sheet wears the brand, StoreKit's purchase
+  /// button included; the toolbar's "Not now" stays the system's.
   private var content: some View {
+    sheetContent.tint(AppearancePreferences.shared.magicPlusSwiftUIColor)
+  }
+
+  @ViewBuilder
+  private var sheetContent: some View {
     if let outcome = store.outcome {
       PlusOutcomeView(outcome: outcome) { close() }
     } else {
@@ -376,7 +382,7 @@ private struct WebCheckoutButtons: View {
           .frame(maxWidth: .infinity, alignment: .leading)
         }
         .buttonStyle(.bordered)
-        .tint(option.highlighted ? .accentColor : nil)
+        .tint(option.highlighted ? AppearancePreferences.shared.magicPlusSwiftUIColor : nil)
         .disabled(busy != nil)
       }
       if let note {
@@ -435,7 +441,7 @@ private struct PlusOwnedView: View {
       // paid Plus). The subscription still renews, so Manage stays here. A
       // one-time Plus pass has no recurring subscription to manage.
       if PlanStatus.shared.hasAppleSubscription {
-        ManageSubscriptionButton().buttonStyle(.borderedProminent)
+        ManageSubscriptionButton().planProminentButton()
       }
       PlusRestoreButton().font(.footnote)
     }
@@ -484,7 +490,7 @@ private struct PlusOutcomeView: View {
       if outcome == .failed {
         Button(RegistryPlans.Action.subscribe) { PlusStore.shared.clearOutcome() }
       } else {
-        Button(RegistryPlans.Paywall.done, action: done).buttonStyle(.borderedProminent)
+        Button(RegistryPlans.Paywall.done, action: done).planProminentButton()
       }
     }
     .padding()

@@ -809,6 +809,7 @@ struct SeptenaSyncAccountSection: View {
             HStack(spacing: 12) {
               SyncThisDeviceButton()
               Button(RegistryPlans.Paywall.seePlus) { showingPlans = true }
+                .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)
             }
           }
           .padding(.vertical, 2)

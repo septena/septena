@@ -280,7 +280,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   var expandedHeight: CGFloat {
     recomputeContentHeights(notify: false)
     let checklistH = checklistView.isHidden ? 0 : checklistView.preferredHeight
-    let attachH = attachmentsView.isHidden ? 0 : attachmentsView.preferredHeight
+    let attachH = attachmentsView.isHidden ? 0 : attachmentsView.preferredHeight(width: textColumnWidth)
     return Self.height(titleHeight: measuredTitleHeight,
                        notesHeight: notesShown ? measuredNotesHeight : nil,
                        checklistHeight: checklistH,
@@ -735,7 +735,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   }
 
   private func syncAttachmentsHeight(notify: Bool) {
-    let h = attachmentsView.isHidden ? 0 : attachmentsView.preferredHeight
+    let h = attachmentsView.isHidden ? 0 : attachmentsView.preferredHeight(width: textColumnWidth)
     if abs(attachmentsHeightConstraint.constant - h) > 0.5 {
       attachmentsHeightConstraint.constant = h
       if notify { onContentHeightChanged?() }
@@ -1035,6 +1035,13 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       measuredNotesHeight = Self.notesMinHeight
       notesHeightConstraint.constant = Self.notesMinHeight
       notesScroll.hasVerticalScroller = false
+      changed = true
+    }
+
+    // The plan line under the files wraps, so its height follows the width.
+    let attachH = attachmentsView.isHidden ? 0 : attachmentsView.preferredHeight(width: width)
+    if abs(attachmentsHeightConstraint.constant - attachH) > 0.5 {
+      attachmentsHeightConstraint.constant = attachH
       changed = true
     }
 
@@ -2371,6 +2378,11 @@ enum KitAttachmentPasteHelper {
 final class KitAttachmentsView: NSView {
   static let chipHeight: CGFloat = 24
   private static let upsellHeight: CGFloat = 20
+  /// The plan mark beside the file upsell line (docs/PREMIUM_LANGUAGE.md).
+  private static let upsellMarkSize: CGFloat = 20
+  private static let upsellGap: CGFloat = 6
+  /// The width the upsell text is measured at before the view has one.
+  private static let fallbackWidth: CGFloat = 280
   private static let rowSpacing: CGFloat = 4
 
   var onChanged: (() -> Void)?
@@ -2410,14 +2422,37 @@ final class KitAttachmentsView: NSView {
     activeUpsell == nil && (hasElsewhereItems || hasLocalOnlyItems || fileStillSyncing)
   }
 
-  var preferredHeight: CGFloat {
+  var preferredHeight: CGFloat { preferredHeight(width: bounds.width > 60 ? bounds.width : nil) }
+
+  /// The strip's height at `width`: the file upsell line wraps, so it grows
+  /// with its text, never truncated.
+  func preferredHeight(width: CGFloat?) -> CGFloat {
     guard !items.isEmpty else { return 0 }
     var h = CGFloat(items.count) * Self.chipHeight
       + CGFloat(max(0, items.count - 1)) * Self.rowSpacing
-    if activeUpsell != nil || showsSyncingLine {
+    if let moment = activeUpsell {
+      h += Self.rowSpacing + upsellRowHeight(moment, width: width ?? Self.fallbackWidth)
+    } else if showsSyncingLine {
       h += Self.rowSpacing + Self.upsellHeight
     }
     return h
+  }
+
+  /// The upsell line's text: the moment's title when a file is on another
+  /// device, else its detail.
+  private func upsellText(_ moment: RegistryPlanNote) -> String {
+    let showElsewhereTitle = explicitUpsell != nil || hasElsewhereItems
+    return showElsewhereTitle ? moment.title : moment.detail
+  }
+
+  private func upsellRowHeight(_ moment: RegistryPlanNote, width: CGFloat) -> CGFloat {
+    let textWidth = max(40, width - Self.upsellMarkSize - Self.upsellGap)
+    let text = NSAttributedString(string: upsellText(moment), attributes: [.font: SeptenaKitTheme.meta])
+    let textHeight = ceil(text.boundingRect(
+      with: CGSize(width: textWidth, height: .greatestFiniteMagnitude),
+      options: [.usesLineFragmentOrigin, .usesFontLeading]).height)
+    let column = textHeight + 2 + Self.upsellHeight
+    return ceil(max(Self.upsellMarkSize, column))
   }
 
   override init(frame frameRect: NSRect) {
@@ -2506,8 +2541,7 @@ final class KitAttachmentsView: NSView {
     if let moment = activeUpsell {
       let row = upsellRowView(moment)
       stack.addArrangedSubview(row)
-      row.widthAnchor.constraint(lessThanOrEqualTo: stack.widthAnchor).isActive = true
-      row.heightAnchor.constraint(equalToConstant: Self.upsellHeight).isActive = true
+      row.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
     } else if showsSyncingLine {
       let label = NSTextField(labelWithString: RegistryPlans.Status.filesSyncing)
       label.font = SeptenaKitTheme.meta
@@ -2520,24 +2554,43 @@ final class KitAttachmentsView: NSView {
     }
   }
 
+  /// The plan mark, the line (wrapping, never truncated) and the moment's
+  /// See button in the brand color (docs/PREMIUM_LANGUAGE.md).
   private func upsellRowView(_ moment: RegistryPlanNote) -> NSView {
     let row = NSStackView()
     row.orientation = .horizontal
-    row.alignment = .centerY
-    row.spacing = 6
-    let showElsewhereTitle = explicitUpsell != nil || hasElsewhereItems
-    let label = NSTextField(labelWithString: showElsewhereTitle ? moment.title : moment.detail)
+    row.alignment = .top
+    row.spacing = Self.upsellGap
+    let mark = NSHostingView(rootView: PlanMark(tier: moment.tier, size: Self.upsellMarkSize))
+    mark.translatesAutoresizingMaskIntoConstraints = false
+    mark.kitA11yIgnore()
+    NSLayoutConstraint.activate([
+      mark.widthAnchor.constraint(equalToConstant: Self.upsellMarkSize),
+      mark.heightAnchor.constraint(equalToConstant: Self.upsellMarkSize),
+    ])
+    let column = NSStackView()
+    column.orientation = .vertical
+    column.alignment = .leading
+    column.spacing = 2
+    let label = NSTextField(wrappingLabelWithString: upsellText(moment))
     label.font = SeptenaKitTheme.meta
     label.textColor = SeptenaKitTheme.inkSecondary
-    label.lineBreakMode = .byTruncatingTail
-    label.maximumNumberOfLines = 1
-    let button = NSButton(title: RegistryPlans.Paywall.seePlus, target: self, action: #selector(seePlus))
+    label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    let title = moment.tier == .pro ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus
+    let button = NSButton(title: title, target: self, action: #selector(seePlus))
     button.bezelStyle = .inline
     button.font = SeptenaKitTheme.meta
+    button.contentTintColor = AppearancePreferences.shared.magicPlusNSColor
     button.refusesFirstResponder = true
-    button.setContentCompressionResistancePriority(.required, for: .horizontal)
-    row.addArrangedSubview(label)
-    row.addArrangedSubview(button)
+    column.addArrangedSubview(label)
+    column.addArrangedSubview(button)
+    label.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
+    // The text column takes the rest of the width, so its lines wrap there.
+    row.distribution = .fill
+    mark.setContentHuggingPriority(.required, for: .horizontal)
+    column.setContentHuggingPriority(.defaultLow, for: .horizontal)
+    row.addArrangedSubview(mark)
+    row.addArrangedSubview(column)
     return row
   }
 

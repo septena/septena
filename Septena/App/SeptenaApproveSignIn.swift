@@ -125,6 +125,7 @@ struct SeptenaApproveSignInFlow: View {
             Button(moment.plan == "pro" ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus) {
               showingPlans = true
             }
+            .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)
           }
           .padding(.vertical, 2)
         }

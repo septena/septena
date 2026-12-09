@@ -95,6 +95,14 @@ struct TaskNotice: Identifiable, Equatable {
   /// Checklist rows under the notice, drawn like task rows. Empty for a
   /// plain notice.
   var steps: [TaskNoticeStep] = []
+
+  /// The plan an upsell notice names (`upsells[].plan`): the shell draws
+  /// that plan's `PlanMark` in place of the glyph (docs/PREMIUM_LANGUAGE.md).
+  /// Nil for every other notice.
+  var planTier: PlanTier? {
+    guard let upsellID, let plan = RegistryPlans.upsell(upsellID)?.plan else { return nil }
+    return PlanTier(rawValue: plan)
+  }
 }
 
 /// One row of a checklist notice. `done` comes from what the user actually

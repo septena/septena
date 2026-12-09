@@ -22,6 +22,9 @@ typealias TaskListNoticeKind = TaskNoticeKind
 struct TaskListNotice<Actions: View>: View {
   let kind: TaskListNoticeKind
   let symbol: String
+  /// A plan notice (an upsell moment) draws this plan's `PlanMark` in place
+  /// of the glyph (docs/PREMIUM_LANGUAGE.md).
+  var planTier: PlanTier? = nil
   let title: Text
   var detail: Text?
   /// Non-nil draws a small close button at the trailing edge.
@@ -52,9 +55,7 @@ struct TaskListNotice<Actions: View>: View {
 
   private var header: some View {
     HStack(alignment: .firstTextBaseline, spacing: Theme.iconTextGap) {
-      Image(systemName: symbol)
-        .scaledFont(size: 16)
-        .foregroundStyle(tint)
+      glyph
         .frame(width: Theme.checkboxTap, alignment: .center)
         .offset(x: -Theme.checkboxLeadingNudge)
         .accessibilityHidden(true)
@@ -72,6 +73,29 @@ struct TaskListNotice<Actions: View>: View {
       #endif
       if let onDismiss { dismissButton(onDismiss) }
     }
+  }
+
+  /// The plan's mark for a plan notice, else the notice's glyph. The mark
+  /// sits on the title's baseline like the glyph does.
+  @ViewBuilder
+  private var glyph: some View {
+    if let planTier {
+      PlanMark(tier: planTier, size: Self.planMarkSize)
+        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+    } else {
+      Image(systemName: symbol)
+        .scaledFont(size: 16)
+        .foregroundStyle(tint)
+    }
+  }
+
+  /// The plan mark on a notice: small, in the checkbox column.
+  static var planMarkSize: CGFloat {
+    #if os(macOS)
+    24
+    #else
+    28
+    #endif
   }
 
   private var message: some View {

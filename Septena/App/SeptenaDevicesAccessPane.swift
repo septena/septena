@@ -201,6 +201,7 @@ struct SeptenaDevicesAccessPane: View {
           plansMoment = moment.id
           showingPlans = true
         }
+        .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)
         if showSyncThisDevice {
           SyncThisDeviceButton { Task { await load() } }
         }
