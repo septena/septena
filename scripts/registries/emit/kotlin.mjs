@@ -490,6 +490,7 @@ export function generateKotlinCore(bundle) {
     actions: bundle.actions,
     surfaces: bundle.surfaces,
     plans: bundle.plans,
+    beta: bundle.beta,
     signIn: bundle.signIn,
     conformance: bundle.conformance,
     interop: bundle.interop,

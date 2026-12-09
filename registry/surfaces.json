@@ -769,13 +769,13 @@
             "icon": "action.checklist",
             "title": "Things to try",
             "detail": "A short checklist of parts to try, on a card at the top of Today.",
-            "platforms": ["web"]
+            "platforms": ["web", "android"]
           },
           {
             "icon": "action.checklist",
             "title": "Things to try",
             "detail": "The Septena beta project in your list has one task for each part to try.",
-            "platforms": ["ios", "ipados", "macos", "android", "windows", "linux"]
+            "platforms": ["ios", "ipados", "macos", "windows", "linux"]
           },
           {
             "icon": "settings.feedback",

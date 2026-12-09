@@ -124,7 +124,7 @@ class AndroidAppGraph(application: Application) {
     val shares = SeptenaShareClient(access)
     /** The account's avatar and the members' photos (#857). */
     val avatars = AvatarStore(application, SeptenaAvatarClient(credentials, clientVersion), appScope)
-    /** The beta (ADR 0064): the one Today card. The checklist itself is a seeded project. */
+    /** The beta (ADR 0064, ADR 0079): the Today card with the checklist inside. */
     internal val beta = app.septena.android.ui.BetaModel(app.septena.transport.SeptenaBetaClient(access), appScope)
     /** Contact Support (ADR 0054): the client and this device's support key. */
     val support = SeptenaSupportClient(credentials, clientVersion)

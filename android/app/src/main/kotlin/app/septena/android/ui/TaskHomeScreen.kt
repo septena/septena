@@ -1778,14 +1778,17 @@ private fun TaskHomeScaffold(
                 graph = graph,
                 isDark = isDark,
                 hasActiveTexture = appearance.hasActiveTexture,
-                onOpenProject = { projectId ->
-                    val project = state.projects.firstOrNull {
-                        (it.location as? TaskHomeLocation.Project)?.id == projectId
-                    }?.location ?: TaskHomeLocation.Project(projectId, "")
-                    onSelectHomeLocation(project)
-                },
                 modifier = Modifier.padding(bottom = 10.dp),
             )
+            // The first day after the first run: one line on where new tasks wait (#1260), as on web.
+            if (remember { graph.firstRun.todayCueDue() }) {
+                Text(
+                    text = remember(languageTag) { todayCueText(languageTag) },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = TaskCardMetrics.HeaderLeading, end = TaskCardMetrics.Margin, bottom = 10.dp),
+                )
+            }
             TodayPlanNoticeCard(
                 graph = graph,
                 languageTag = languageTag,
