@@ -191,7 +191,8 @@ export async function joinLanding(c: Context<{ Bindings: Env }>) {
     ? `<h1>${escapeHtml(found.from)} invited you to “${escapeHtml(found.title)}”</h1>
   <p>Join to see its tasks in Septena and work on them together. A free account is enough.</p>
   <p><a class="button" href="septena://join/${token.data}">Open in Septena</a></p>
-  <p class="small">No Septena yet? <a href="${FIRST_RUN.getUrl}">Get the app</a>, then open this link again. You can also copy the link and choose Join a Shared Project in Septena.</p>`
+  <p><a class="button secondary" href="${FIRST_RUN.webUrl}/join/${token.data}">Open in your browser</a></p>
+  <p class="small">No Septena yet? Join in your browser, or <a href="${FIRST_RUN.getUrl}">get the app</a> and open this link again.</p>`
     : `<h1>This invite no longer works</h1>
   <p>It was used, it expired, or the owner took it back. Ask for a new link.</p>`;
   const html = `<!doctype html>
@@ -203,7 +204,8 @@ export async function joinLanding(c: Context<{ Bindings: Env }>) {
 <title>Septena invite</title>${FAVICON_LINK}
 <style>${PAGE_CSS}
   .button { display: block; text-align: center; padding: 12px; border-radius: 10px; background: #1a1a1a; color: #fff; text-decoration: none; font-weight: 600; }
-  @media (prefers-color-scheme: dark) { .button { background: #f5f5f5; color: #0a0a0a; } }
+  .button.secondary { background: transparent; color: #1a1a1a; border: 1px solid #d4d4d4; }
+  @media (prefers-color-scheme: dark) { .button { background: #f5f5f5; color: #0a0a0a; } .button.secondary { background: transparent; color: #f5f5f5; border-color: #3a3a3a; } }
 </style>
 </head>
 <body><main class="card">
