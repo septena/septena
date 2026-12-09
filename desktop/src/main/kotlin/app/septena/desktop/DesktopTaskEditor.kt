@@ -674,10 +674,10 @@ private fun DateEditor(
     enabled: Boolean,
     error: String?,
     onBack: () -> Unit,
-    onPick: (LocalDate?) -> Unit,
     quickDays: List<LocalDate> = listOf(today, today.plusDays(1)),
     /** When set, the clear button shows this label and works with no day set (Later on a Do). */
     clearLabel: String? = null,
+    onPick: (LocalDate?) -> Unit,
 ) {
     val displayed = initialDay ?: today
     val state = rememberDatePickerState(
