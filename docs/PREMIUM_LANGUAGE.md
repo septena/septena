@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-07
+verified: 2026-12-10
 owns:
   - Septena/Shell/UI/PlanLanguage.swift
   - android/app/src/main/kotlin/app/septena/android/ui/PlanLanguage.kt
@@ -40,10 +40,26 @@ generated `PLAN_UI`.
 - **Brand** is the Magic Plus color: Persimmon under Colorful (the default),
   the chosen fruit under any other accent (`magicPlusSwiftUIColor`,
   `LocalMagicPlusColors`). Never system blue for a plan.
+- **Buttons that sell or manage a plan** (the StoreKit button, See Plus,
+  See Pro, a price button, Manage, Restore, the button on a plan notice) are
+  brand-filled with brand-ink text, or brand text when plain. Never the app
+  accent: under Colorful the accent is system blue.
 - **Benefit tiles** use a soft brand tint (`12%` alpha in light mode, `16%`
   alpha in dark mode) with a brand-colored glyph (Persimmon under Colorful, the
   chosen fruit under any other accent), keeping the solid `PlanMark` and
   primary CTA buttons as the strong anchors.
+
+## Inline moments
+
+Every upsell moment in `plans.json` `upsells` that shows where the limit is
+(Today's trial-end and second-device notices, the Logbook memory edge, the
+task history edge, the file line, the sharing and devices limits) leads with
+a small `PlanMark` in the tier the moment names (`upsells[].plan`), never a
+stock symbol. Its button opens the plan sheet with that moment, and the sheet
+shows the moment first. Text wraps; it never truncates.
+
+The Settings row that opens the plan page shows the Plus mark and "Septena
+Plus" on Free and Plus, and the Pro mark and "Septena Pro" on Pro.
 
 ## Wash
 
@@ -90,6 +106,14 @@ untextured so contextual notices remain quiet.
 
 ## Onboarding
 
-The first run's trial step uses the same pieces: `PlanHead(.plus)` and the
-Plus benefit rows, so the trial reads as the plan the reader will see in
-Settings and in the sheet.
+There is no trial step. Every new account starts with 14 days of Pro, and the
+create-account step says so in one line (`surfaces.json`). A first-run step
+that names the trial uses `PlanHead(.pro)` and the Pro benefit rows.
+
+## The website
+
+septena.app draws the same pieces on `/pricing` and the home plan cards
+(septena/site `components/plan-identity.tsx`): the mark and wordmark head the
+Plus and Pro cards over the wash, the pay-once band carries the Plus mark, and
+a panel per paid plan shows its head and benefit rows from `plans.json`.
+Free has no mark there either.

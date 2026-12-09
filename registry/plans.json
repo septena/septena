@@ -141,7 +141,7 @@
     {
       "id": "plus",
       "title": "Septena Plus",
-      "icon": "settings.plus",
+      "icon": "plans.plus",
       "highlighted": true,
       "detail": "Your list on every device, updated live.",
       "footnote": "Everything in Free is included."
