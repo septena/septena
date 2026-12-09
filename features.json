@@ -84,14 +84,12 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "partial"
       },
       "refs": [
-        "septena#1385",
-        "septena#136",
-        "septena#773"
+        "septena#1385"
       ]
     },
     {
@@ -110,9 +108,7 @@
         "watch": "partial"
       },
       "refs": [
-        "septena#1385",
-        "septena#136",
-        "septena#773"
+        "septena#1385"
       ]
     },
     {
@@ -126,13 +122,12 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "ships",
-        "linux": "ships",
+        "windows": "partial",
+        "linux": "partial",
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1512"
       ]
     },
     {
@@ -149,11 +144,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "review-tracked",
@@ -166,13 +157,12 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "partial",
+        "linux": "partial",
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1512"
       ]
     },
     {
@@ -186,14 +176,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "lists-upcoming",
@@ -209,11 +195,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "lists-anytime",
@@ -229,11 +211,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "lists-sort",
@@ -249,11 +227,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "lists-repeating",
@@ -269,11 +243,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "lists-logbook",
@@ -289,11 +259,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "lists-faded",
@@ -306,14 +272,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "lists-starred",
@@ -329,11 +291,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "lists-recently-deleted",
@@ -349,11 +307,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "places-areas",
@@ -369,11 +323,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "places-projects",
@@ -389,11 +339,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "places-sections",
@@ -406,13 +352,28 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
+        "watch": "no"
+      }
+    },
+    {
+      "id": "places-checklists",
+      "name": "Checklist projects: use a project as a checklist, with checked items in one Checked group",
+      "area": "Areas and projects",
+      "owner": "registry/entities.json, android/core/src/main/kotlin/app/septena/core/ProjectChecklistRules.kt",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "partial",
+        "linux": "partial",
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#896"
       ]
     },
     {
@@ -426,14 +387,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "task-repeat",
@@ -446,14 +403,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "task-notes",
@@ -466,14 +419,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "task-attachments",
@@ -489,11 +438,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "task-do",
@@ -511,11 +456,8 @@
         "watch": "planned"
       },
       "refs": [
-        "septena#522",
         "septena#518",
-        "septena#1385",
-        "septena#136",
-        "septena#773"
+        "septena#1385"
       ]
     },
     {
@@ -532,11 +474,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "task-history",
@@ -552,11 +490,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "task-provenance",
@@ -569,14 +503,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "task-aging",
@@ -589,14 +519,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "task-checklists",
@@ -612,11 +538,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "task-tags",
@@ -632,11 +554,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "task-share",
@@ -654,8 +572,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1513"
       ]
     },
     {
@@ -669,13 +586,12 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "ships",
-        "linux": "ships",
+        "windows": "partial",
+        "linux": "partial",
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1512"
       ]
     },
     {
@@ -692,11 +608,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "capture-quick-add",
@@ -728,12 +640,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#1383",
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "sharing-app-links",
@@ -751,9 +658,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#560",
-        "septena#136",
-        "septena#773"
+        "septena#1513"
       ]
     },
     {
@@ -772,8 +677,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1215"
       ]
     },
     {
@@ -792,8 +696,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1513"
       ]
     },
     {
@@ -812,8 +715,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1512"
       ]
     },
     {
@@ -830,11 +732,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "edit-multi-select",
@@ -850,11 +748,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "edit-swipe-actions",
@@ -873,8 +767,7 @@
       },
       "refs": [
         "septena#1382",
-        "septena#136",
-        "septena#773"
+        "septena#1512"
       ]
     },
     {
@@ -888,14 +781,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "task-page",
@@ -908,14 +797,13 @@
         "mac": "partial",
         "web": "partial",
         "android": "partial",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "partial",
+        "linux": "partial",
         "watch": "partial"
       },
       "refs": [
         "septena#1381",
-        "septena#136",
-        "septena#773"
+        "septena#1512"
       ]
     },
     {
@@ -932,11 +820,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "mac-updates",
@@ -954,8 +838,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1513"
       ]
     },
     {
@@ -975,8 +858,7 @@
       },
       "refs": [
         "septena#253",
-        "septena#136",
-        "septena#773"
+        "septena#1516"
       ]
     },
     {
@@ -1047,8 +929,7 @@
       },
       "refs": [
         "septena#1034",
-        "septena#136",
-        "septena#773"
+        "septena#1516"
       ]
     },
     {
@@ -1062,14 +943,13 @@
         "mac": "ships",
         "web": "ships",
         "android": "partial",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "partial",
+        "linux": "partial",
         "watch": "no"
       },
       "refs": [
         "septena#1384",
-        "septena#136",
-        "septena#773"
+        "septena#1514"
       ]
     },
     {
@@ -1088,8 +968,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1514"
       ]
     },
     {
@@ -1103,13 +982,12 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "partial",
+        "linux": "partial",
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1514"
       ]
     },
     {
@@ -1126,11 +1004,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "agents-sources",
@@ -1143,14 +1017,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "onboarding-first-run",
@@ -1168,8 +1038,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1514"
       ]
     },
     {
@@ -1204,14 +1073,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "sync-backend",
@@ -1224,14 +1089,12 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "planned"
       },
       "refs": [
-        "septena#1385",
-        "septena#136",
-        "septena#773"
+        "septena#1385"
       ]
     },
     {
@@ -1253,8 +1116,7 @@
         "septena#1227",
         "septena#1228",
         "septena#1229",
-        "septena#136",
-        "septena#773"
+        "septena#1515"
       ]
     },
     {
@@ -1273,8 +1135,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1515"
       ]
     },
     {
@@ -1293,8 +1154,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1515"
       ]
     },
     {
@@ -1378,6 +1238,41 @@
       }
     },
     {
+      "id": "account-devices",
+      "name": "Signed-in devices: see each device and sign one out",
+      "area": "Account",
+      "owner": "backend/src/api/routes.ts, registry/settings.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
+        "watch": "no"
+      }
+    },
+    {
+      "id": "account-plans",
+      "name": "Plans in the app: see your plan and its limits, and upgrade",
+      "area": "Account",
+      "owner": "registry/plans.json",
+      "surfaces": {
+        "ios": "partial",
+        "ipad": "partial",
+        "mac": "partial",
+        "web": "ships",
+        "android": "partial",
+        "windows": "partial",
+        "linux": "partial",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#1183"
+      ]
+    },
+    {
       "id": "task-times",
       "name": "Start time and duration on a task",
       "area": "Tasks",
@@ -1391,11 +1286,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "calendar-feed",
@@ -1408,14 +1299,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "widgets-tasks",
@@ -1433,8 +1320,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1117"
       ]
     },
     {
@@ -1447,16 +1333,14 @@
         "ipad": "ships",
         "mac": "ships",
         "web": "no",
-        "android": "planned",
+        "android": "ships",
         "windows": "planned",
         "linux": "planned",
         "watch": "planned"
       },
       "refs": [
-        "septena#1113",
-        "septena#1116",
-        "septena#136",
-        "septena#773"
+        "septena#1117",
+        "septena#1113"
       ]
     },
     {
@@ -1469,16 +1353,14 @@
         "ipad": "ships",
         "mac": "ships",
         "web": "no",
-        "android": "planned",
+        "android": "ships",
         "windows": "planned",
         "linux": "planned",
         "watch": "planned"
       },
       "refs": [
-        "septena#1114",
-        "septena#1116",
-        "septena#136",
-        "septena#773"
+        "septena#1117",
+        "septena#1113"
       ]
     },
     {
@@ -1491,16 +1373,13 @@
         "ipad": "ships",
         "mac": "ships",
         "web": "no",
-        "android": "planned",
+        "android": "ships",
         "windows": "planned",
         "linux": "planned",
         "watch": "no"
       },
       "refs": [
-        "septena#1114",
-        "septena#1116",
-        "septena#136",
-        "septena#773"
+        "septena#1117"
       ]
     },
     {
@@ -1535,9 +1414,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1014",
-        "septena#136",
-        "septena#773"
+        "septena#1014"
       ]
     },
     {
@@ -1570,11 +1447,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "data-open-formats",
@@ -1592,9 +1465,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#1354",
-        "septena#136",
-        "septena#773"
+        "septena#1354"
       ]
     },
     {
@@ -1611,11 +1482,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "settings-display",
@@ -1628,13 +1495,12 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "ships",
-        "linux": "ships",
+        "windows": "partial",
+        "linux": "partial",
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1513"
       ]
     },
     {
@@ -1651,11 +1517,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "appearance-accents",
@@ -1668,14 +1530,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "appearance-textures",
@@ -1693,8 +1551,7 @@
         "watch": "no"
       },
       "refs": [
-        "septena#136",
-        "septena#773"
+        "septena#1499"
       ]
     },
     {
@@ -1711,11 +1568,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     },
     {
       "id": "appearance-text-size",
@@ -1731,11 +1584,7 @@
         "windows": "ships",
         "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#136",
-        "septena#773"
-      ]
+      }
     }
   ]
 }

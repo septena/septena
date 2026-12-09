@@ -27,7 +27,7 @@ iOS, iPadOS, macOS, Backend/MCP, Web, Android, and Windows. See
 | `registry/code-map.json` | The code map: each public claim and the file that keeps it. The site's `llms.txt` and open-source section render it; `gen-registries --check` and the site build fail on a missing path. No bindings | AS9 (ADR 0050) |
 | `registry/sign-in.json` | Sign-in methods (Apple, Google, Microsoft, email code, device approval), their flow and order per platform, and the sign-in screen's copy (ADR 0047). The backend's `GET /v1/auth/methods` says which are on | SI0 (`#635`) |
 | `registry/widgets.json` | Widgets, controls and their options: kinds, option list, list choices, density, relevance rules, push timing and widget copy (docs/WIDGETS_V2_SPEC.md, ADR 0073). Swift, TypeScript and Kotlin read the generated constants; the Rust core does not | WV0 (`#1105`) |
-| `registry/capabilities.json` | Capability parity ledger keyed by Feature ID (ADR 0013) | R4 (`#145`) |
+| `registry/capabilities.json` | Capability parity ledger keyed by Feature ID (ADR 0013). Each `partial` or `planned` cell names its open issues in `gaps` (see "Capability gaps" below) | R4 (`#145`) |
 | `registry/device-frames.json` | Canonical device shapes for marketing visuals (website scenes, App Store panels), and the OS each screen must look like (docs/PLATFORM_CHROME.md) | — |
 | `registry/cast/*.json` | The people whose lists marketing screens show (ADR 0030): content only, checked by `scripts/registries/cast.mjs`. No bindings of its own; the shape tour (`firstRun.tour`, ADR 0087) resolves its samples from it into `FIRST_RUN_TOUR` | — |
 | `registry/l10n/en.json` | Generated: every user-facing registry string, its placeholders and source paths | L1 (`#214`) |
@@ -73,6 +73,35 @@ Generated outputs (checked in, never hand-edited):
 - `registry/l10n/en.json`
 - the registry entries in `Septena/Localizable.xcstrings` (their comment
   starts "Generated from registry")
+
+## Capability gaps
+
+Each capability in `capabilities.json` holds one status per platform
+(`ships`, `partial`, `planned`, `not_applicable`). A `partial` or `planned`
+cell names the open issues that build it in `gaps`, keyed by the platform
+key from `platforms`:
+
+```json
+"task.alerts": {
+  "windows": "partial",
+  "linux": "partial",
+  "gaps": { "windows": ["septena#1512"], "linux": ["septena#1512"] },
+  "refs": ["septena#1512"]
+}
+```
+
+- `gaps` has an entry for every `partial` or `planned` cell and none for a
+  `ships` or `not_applicable` cell. Each value is a non-empty list of
+  `repo#n` issue refs.
+- `refs` lists exactly the issues `gaps` names, once each. `features.json`
+  and `FEATURES.md` carry `refs`; renderers that show one platform (the
+  site's parity page) read `gaps[<platform>]`.
+- `gen-registries --check` (`validateGaps` in
+  `scripts/registries/capabilities.mjs`) fails on a missing, extra or
+  mismatched entry. It does not call GitHub: keep each issue open until its
+  cell ships, then set the cell to `ships` and remove the `gaps` entry.
+- A `not_applicable` cell is an OS fact, explained in
+  `docs/PLATFORM_DIFFERENCES.md`.
 
 ## Enforcement (ADR 0020 P3)
 
