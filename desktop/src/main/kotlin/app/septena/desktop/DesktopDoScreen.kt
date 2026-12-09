@@ -47,6 +47,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import app.septena.ui.ChevronDownGlyph
+import app.septena.core.stringValue
+import app.septena.core.generated.RegistryEntityFields.Task
+import app.septena.core.TaskPageBlockKinds
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -70,7 +80,6 @@ import app.septena.ui.CheckmarkGlyph
 import app.septena.ui.ChevronLeftGlyph
 import app.septena.ui.DoGlyph
 import app.septena.ui.DoStopGlyph
-import app.septena.ui.SeptenaTaskCheckbox
 import app.septena.ui.TaskListItem
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -84,7 +93,7 @@ import java.time.Instant
  * leaves the screen and keeps the Do.
  */
 @Composable
-private fun DoLayer(onShowList: () -> Unit, content: @Composable () -> Unit) {
+private fun DoLayer(onShowList: () -> Unit, onToggleDetails: (() -> Unit)? = null, content: @Composable () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Surface(
@@ -92,10 +101,20 @@ private fun DoLayer(onShowList: () -> Unit, content: @Composable () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
-                    onShowList()
-                    true
-                } else false
+                when {
+                    event.type != KeyEventType.KeyDown -> false
+                    event.key == Key.Escape -> {
+                        onShowList()
+                        true
+                    }
+                    // do.toggleDetails (registry/actions.json): Ctrl+Alt+J opens and closes Details.
+                    onToggleDetails != null && event.key == Key.J && event.isCtrlPressed && event.isAltPressed &&
+                        !event.isShiftPressed && !event.isMetaPressed -> {
+                        onToggleDetails()
+                        true
+                    }
+                    else -> false
+                }
             }
             .focusRequester(focus)
             .focusable(),
@@ -181,14 +200,19 @@ internal fun DesktopDoScreen(
     onLater: () -> Unit,
     onSetLength: (Int?) -> Unit,
     onAddStep: (String) -> Unit,
-    onCheckStep: (DesktopChecklistItem) -> Unit,
     onCapture: (String) -> Unit,
+    details: OpenTaskEditorState?,
+    detailsExtras: (OpenTaskEditorState) -> DesktopTaskExtras,
+    onSaveNotes: (OpenTaskEditorState, String) -> Unit,
 ) {
     val copy = remember(languageTag) { DesktopDoCopy(languageTag) }
     var now by remember(doing.sessionId) { mutableStateOf(nowProvider()) }
     var lengthsOpen by remember(doing.sessionId) { mutableStateOf(doing.plannedMinutes == null) }
     var stepDraft by remember(doing.sessionId) { mutableStateOf("") }
     var capture by remember(doing.sessionId) { mutableStateOf("") }
+    // Details start closed each time a Do starts; the open state is not kept (#1509).
+    var detailsOpen by remember(doing.sessionId) { mutableStateOf(false) }
+    val chevronTurn by animateFloatAsState(if (detailsOpen) 180f else 0f)
 
     // Whole minutes are shown; the ring moves each second.
     LaunchedEffect(doing.sessionId) {
@@ -205,8 +229,15 @@ internal fun DesktopDoScreen(
     val screen = data?.takeIf { it.taskId == doing.taskId }
     val history = screen?.history.orEmpty()
     val note = DesktopDoScreenRules.lastNote(history)
-    val step = screen?.let { DesktopDoScreenRules.firstOpenStep(it.steps) }
-    val noChecklist = screen != null && screen.steps.isEmpty()
+    // With no checklist, Details shows the one line that adds a first step in its place.
+    val noChecklist = details?.checklistItems?.isEmpty() == true
+    val pageBlocks = remember(languageTag) { desktopTaskPageBlocks(languageTag) }
+    val detailBlocks = remember(languageTag) {
+        copy.detailsBlocks.mapNotNull { kind -> pageBlocks.firstOrNull { it.kind == kind } }
+    }
+    val extras = details?.let(detailsExtras)
+    val savedNotes = details?.task?.fields?.get(Task.NOTES).stringValue().orEmpty()
+    var notesDraft by remember(details?.task?.id, savedNotes) { mutableStateOf(savedNotes) }
     val lengths = DesktopDoScreenRules.lengthChoices(copy.lengths, screen?.durationMinutes)
 
     fun pickLength(value: Int?) {
@@ -214,28 +245,10 @@ internal fun DesktopDoScreen(
         lengthsOpen = false
     }
 
-    DoLayer(onShowList) {
+    DoLayer(onShowList, onToggleDetails = { detailsOpen = !detailsOpen }) {
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
             // surface-part: doing.showList (Escape is DoLayer)
             ShowListButton(languageTag, onShowList)
-
-            // surface-part: doing.lastTime
-            if (note != null) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = copy.lastTimeTitle,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(text = note, style = MaterialTheme.typography.bodyMedium)
-                }
-            } else if (DesktopDoScreenRules.showsCount(history)) {
-                Text(
-                    text = copy.countLine(history.size),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
 
             // surface-part: doing.title
             Text(
@@ -244,52 +257,23 @@ internal fun DesktopDoScreen(
                 fontWeight = FontWeight.SemiBold,
             )
 
-            // surface-part: doing.firstStep
-            if (step != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(enabled = !busy) { onCheckStep(step) },
-                ) {
-                    SeptenaTaskCheckbox(
-                        checked = false,
-                        enabled = !busy,
-                        accessibilityLabel = step.title,
-                        isDark = isDark,
-                        onToggle = { onCheckStep(step) },
-                    )
-                    Text(text = step.title, style = MaterialTheme.typography.titleLarge)
-                }
-            } else if (noChecklist) {
-                BasicTextField(
-                    value = stepDraft,
-                    onValueChange = { stepDraft = it.take(DesktopChecklists.titleMaxLength) },
-                    enabled = !busy,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { contentDescription = copy.firstStepPrompt }
-                        .submitOnEnter({ stepDraft }) { title ->
-                            onAddStep(title)
-                            stepDraft = ""
-                        },
-                    decorationBox = { field ->
-                        Box {
-                            if (stepDraft.isEmpty()) {
-                                Text(
-                                    text = copy.firstStepPrompt,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                )
-                            }
-                            field()
-                        }
-                    },
+            // surface-part: doing.details (the control; Ctrl+Alt+J is DoLayer)
+            TextButton(
+                onClick = { detailsOpen = !detailsOpen },
+                modifier = Modifier.semantics {
+                    contentDescription = doActionLabel(RegistryActionIds.DO_TOGGLE_DETAILS, languageTag)
+                },
+            ) {
+                Text(
+                    text = copy.detailsTitle,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(4.dp))
+                ChevronDownGlyph(
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    size = 14.dp,
+                    modifier = Modifier.rotate(chevronTurn),
                 )
             }
 
@@ -335,6 +319,84 @@ internal fun DesktopDoScreen(
                                 onClick = { pickLength(null) },
                                 label = { Text(copy.noLengthTitle) },
                             )
+                        }
+                    }
+                }
+            }
+
+            // The details open in place below the time, so the time stays in view (#1509).
+            AnimatedVisibility(
+                visible = detailsOpen,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
+                    // surface-part: doing.lastTime
+                    if (note != null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = copy.lastTimeTitle,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(text = note, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    } else if (DesktopDoScreenRules.showsCount(history)) {
+                        Text(
+                            text = copy.countLine(history.size),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    // surface-part: doing.detailsBlocks (the task page's own blocks, DesktopTaskPageBlockView)
+                    if (details != null && extras != null) {
+                        for (block in detailBlocks) {
+                            if (block.kind == TaskPageBlockKinds.CHECKLIST && noChecklist) {
+                                // surface-part: doing.firstStep
+                                BasicTextField(
+                                    value = stepDraft,
+                                    onValueChange = { stepDraft = it.take(DesktopChecklists.titleMaxLength) },
+                                    enabled = !busy,
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .semantics { contentDescription = copy.firstStepPrompt }
+                                        .submitOnEnter({ stepDraft }) { title ->
+                                            onAddStep(title)
+                                            stepDraft = ""
+                                        },
+                                    decorationBox = { field ->
+                                        Box {
+                                            if (stepDraft.isEmpty()) {
+                                                Text(
+                                                    text = copy.firstStepPrompt,
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                                )
+                                            }
+                                            field()
+                                        }
+                                    },
+                                )
+                            } else {
+                                DesktopTaskPageBlockView(
+                                    block = block,
+                                    task = details.task,
+                                    title = details.task.title,
+                                    notes = notesDraft,
+                                    onNotesChange = { notesDraft = it },
+                                    languageTag = languageTag,
+                                    enabled = !busy && details.task.deletedAt == null,
+                                    notesEnabled = !busy,
+                                    extras = extras,
+                                    // Notes save when the field loses focus, as the task page's fields do.
+                                    notesModifier = Modifier.onFocusChanged { focus ->
+                                        if (!focus.isFocused && notesDraft != savedNotes) onSaveNotes(details, notesDraft)
+                                    },
+                                )
+                            }
                         }
                     }
                 }

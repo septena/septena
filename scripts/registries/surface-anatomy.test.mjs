@@ -13,7 +13,7 @@ import { docs } from "./lib/test-support.mjs";
 
 test("surface-anatomy: the registry lists the Do parts", () => {
   const ids = surfaceAnatomies(docs.surfaces).doing;
-  for (const id of ["title", "firstStep", "time", "lengths", "capture", "done", "stop", "later", "showList", "afterDone", "needsYou"]) {
+  for (const id of ["title", "details", "detailsBlocks", "firstStep", "time", "lengths", "capture", "done", "stop", "later", "showList", "afterDone", "needsYou"]) {
     assert.ok(ids.includes(id), `doing.anatomy lists ${id}`);
   }
 });

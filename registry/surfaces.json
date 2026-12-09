@@ -1844,6 +1844,10 @@
       "firstStep": {
         "title": "What’s the first step?"
       },
+      "details": {
+        "title": "Details",
+        "blocks": ["checklist", "notes", "attachments", "references"]
+      },
       "capture": {
         "placeholder": "Add a thought to the Inbox"
       },
@@ -1915,9 +1919,11 @@
     "anatomy": {
       "description": "The parts of the Do screen, its panels and the notice, by id (docs/DO_SPEC.md §4 and §5). Every platform tags the draw site of each part `surface-part: doing.<id>`. scripts/lint-surface-anatomy.mjs fails a platform that has no tag and no gap (scripts/surface-anatomy.json). A new part is an entry here first, and ships on every platform.",
       "parts": [
-        { "part": "lastTime", "what": "Where you stopped, from the latest note; without a note, the count from the second Do" },
-        { "part": "title", "what": "The task title, large" },
-        { "part": "firstStep", "what": "The first open checklist step, which a click checks; with no checklist, one field that adds a first step" },
+        { "part": "title", "what": "The task title, large; with the time, the lengths, capture and the exits it is all the focused screen shows" },
+        { "part": "details", "what": "Details, one control under the title (and the do.toggleDetails shortcut): opens and closes the details in place under the time and the lengths, animated, so the time stays in view; closed each time a Do starts" },
+        { "part": "lastTime", "what": "First in the details: where you stopped, from the latest note; without a note, the count from the second Do" },
+        { "part": "detailsBlocks", "what": "In the details, in `screen.details.blocks` order: the checklist (checkable), notes, attachments and references, drawn by the task page's own components" },
+        { "part": "firstStep", "what": "In the details, in place of the checklist when the task has none: one field that adds a first step" },
         { "part": "time", "what": "The time in the center, in a thin accent ring that is never red; a click shows the lengths" },
         { "part": "lengths", "what": "The length chips: the registry lengths and the task's own duration, with No length once a length is set" },
         { "part": "capture", "what": "One field above the exits; what it takes is a new task in the Inbox" },

@@ -2102,6 +2102,7 @@
   "Details": {
     "text": "Details",
     "paths": [
+      "surfaces.doing.screen.details.title",
       "surfaces.logbookRhythm.details.title"
     ]
   },
@@ -2905,6 +2906,12 @@
     "text": "Hide",
     "paths": [
       "surfaces.webMessages.hide.label"
+    ]
+  },
+  "Hide Details": {
+    "text": "Hide Details",
+    "paths": [
+      "actions.actions.do.toggleDetails.activeTitle"
     ]
   },
   "Hide Feedback Button": {
@@ -5867,6 +5874,12 @@
     "text": "Show 24-hour day ring",
     "paths": [
       "settings.pages.devices_access.sections.companion_displays.items.1.label"
+    ]
+  },
+  "Show Details": {
+    "text": "Show Details",
+    "paths": [
+      "actions.actions.do.toggleDetails.title"
     ]
   },
   "Show Inbox": {

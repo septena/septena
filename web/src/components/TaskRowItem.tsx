@@ -552,9 +552,16 @@ export function SelectionMarkControl({
 export function TaskDetailEditor({
   props,
   isPageMode = false,
+  onlyKinds,
 }: {
   props: TaskRowItemProps;
   isPageMode?: boolean;
+  /**
+   * Only these page blocks, in this order, with no checkbox and no footer: the
+   * Details of the Do screen (`surfaces.json` `doing.screen.details.blocks`,
+   * docs/DO_SPEC.md §4). The blocks are the page's own renderers.
+   */
+  onlyKinds?: readonly TaskPageBlockKind[];
 }) {
   const {
     task,
@@ -802,7 +809,11 @@ export function TaskDetailEditor({
   if (checklistItems.length > 0) shownKinds.add("checklist");
   if (attachments.length > 0 || uploading || uploadError || fileUpsellId) shownKinds.add("attachments");
   if (taskRefs.length > 0) shownKinds.add("references");
-  const blocks = taskPageBlocks(depth, lang, undefined, undefined, Boolean(convoState?.hasStarted), depth === "inline" ? shownKinds : null);
+  const blocks = onlyKinds
+    ? taskPageBlocks("page", lang)
+        .filter((b) => onlyKinds.includes(b.kind))
+        .sort((x, y) => onlyKinds.indexOf(x.kind) - onlyKinds.indexOf(y.kind))
+    : taskPageBlocks(depth, lang, undefined, undefined, Boolean(convoState?.hasStarted), depth === "inline" ? shownKinds : null);
   const attributes = taskPageAttributes(lang);
   const hasHistoryBlock = blocks.some((b) => b.kind === "history");
   const orderedRefs = orderTaskRefs(taskRefs);
@@ -1872,6 +1883,16 @@ export function TaskDetailEditor({
         return null;
     }
   };
+
+  if (onlyKinds) {
+    return (
+      <div data-task-id={task.id} className="space-y-3">
+        {blocks.map((block) => (
+          <Fragment key={block.id}>{renderBlock(block)}</Fragment>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div

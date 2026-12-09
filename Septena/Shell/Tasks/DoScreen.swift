@@ -3,10 +3,12 @@ import SwiftUI
 
 // The Do screen (docs/DO_SPEC.md §4, the new design of #604): one task and
 // nothing else. The window root shows it in place of the lists while
-// `DoStore.isFullHere`. Top to bottom: where the user stopped (or how many
-// times they were on it), the title, the first step, the time in a thin ring
-// with the lengths, a capture field to the Inbox, and the exits. The reads
-// and writes of each part are `DoFlow`'s, shared with the Mac screen.
+// `DoStore.isFullHere`. Focused, top to bottom: the title, Details, the time
+// in a thin ring with the lengths, a capture field to the Inbox, and the
+// exits. Details (#1509) opens in place under the title: where the user
+// stopped (or how many times they were on it), then the task page's own
+// checklist, notes, attachments and references. The reads and writes of each
+// part are `DoFlow`'s, shared with the Mac screen.
 
 struct DoScreen: View {
   let doing: DoState
@@ -23,13 +25,19 @@ struct DoScreen: View {
   @State private var lastNote: String?
   /// Which Do of this task this is. Read once, like the note.
   @State private var count = 0
-  @State private var step: ChecklistItem?
   @State private var hasChecklist = false
   @State private var stepDraft = ""
   @State private var captureDraft = ""
   /// The length chips show until one is picked; a tap on the time shows them
   /// again.
   @State private var lengthsOpen = false
+  /// Details (#1509): closed each time a Do starts (`start`), never kept.
+  @State private var detailsOpen = false
+  /// The notes as typed in the Details; saved when the field lets go.
+  @State private var notesDraft = ""
+  @State private var notesFrom = ""
+  @State private var addingReference = false
+  @FocusState private var detailsFocus: TaskEditFocus?
 
   /// A readable column on iPad.
   private static let columnWidth: CGFloat = 560
@@ -42,15 +50,21 @@ struct DoScreen: View {
       GeometryReader { proxy in
         ScrollView {
           VStack(alignment: .leading, spacing: 24) {
-            lead
-            // surface-part: doing.title
-            Text(doing.title)
-              .font(.septenaScreenTitle)
-              .foregroundStyle(Theme.inkPrimary)
-              .fixedSize(horizontal: false, vertical: true)
-              .accessibilityAddTraits(.isHeader)
-            firstStep
+            VStack(alignment: .leading, spacing: 8) {
+              // surface-part: doing.title
+              Text(doing.title)
+                .font(.septenaScreenTitle)
+                .foregroundStyle(Theme.inkPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+              detailsControl
+            }
             time
+            // The details open under the time, so the time stays in view.
+            if detailsOpen {
+              details
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
             Spacer(minLength: 0)
             controls
           }
@@ -77,6 +91,7 @@ struct DoScreen: View {
       }
     }
     .onAppear(perform: start)
+    .onDisappear(perform: saveNotes)
     .onReceive(NotificationCenter.default.publisher(for: .septenaTasksChanged)) { _ in reload() }
     .onReceive(NotificationCenter.default.publisher(for: DoStore.plannedEndReached)) { _ in
       Haptics.success()
@@ -89,6 +104,74 @@ struct DoScreen: View {
   }
 
   // MARK: Parts
+
+  /// Details, under the title: opens and closes the details in place. ⌥⌘J
+  /// (`do.toggleDetails`) on a hardware keyboard.
+  // surface-part: doing.details
+  private var detailsControl: some View {
+    Button(action: toggleDetails) {
+      HStack(spacing: 4) {
+        Text(RegistryDoing.detailsTitle)
+        Image(systemName: "chevron.down")
+          .imageScale(.small)
+          .rotationEffect(.degrees(detailsOpen ? 180 : 0))
+          .accessibilityHidden(true)
+      }
+      .font(.septenaLabel)
+      .foregroundStyle(Theme.inkSecondary)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .keyboardShortcut(RegistryActions.shortcut(for: .doToggleDetails)?.keyboardShortcut)
+    .accessibilityValue(Text(RegistryActions.title(.doToggleDetails, detailsOpen ? .active : .base)))
+  }
+
+  /// The details: where the user stopped, then the task page blocks in
+  /// registry order (`doing.screen.details.blocks`).
+  private var details: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      lead
+      // surface-part: doing.detailsBlocks (the task page's own panels)
+      ForEach(RegistryDoing.detailsBlocks, id: \.self) { kind in
+        detailsBlock(kind)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .onChange(of: detailsFocus) { old, new in
+      if old == .notes, new != .notes { saveNotes() }
+    }
+    .sheet(isPresented: $addingReference) {
+      AddReferenceSheet(taskID: doing.taskID)
+        .taskPickerChrome(TaskPickerDetents.standard)
+    }
+  }
+
+  /// One task page block. Each branch is type-erased (AGENTS.md: a deep
+  /// `@ViewBuilder` switch can overflow the iOS main-thread stack).
+  private func detailsBlock(_ kind: String) -> AnyView {
+    switch kind {
+    case "checklist":
+      // surface-part: doing.firstStep (with no checklist, in place of it)
+      if !hasChecklist {
+        return AnyView(TextField(RegistryDoing.firstStepTitle, text: $stepDraft)
+          .font(.septenaTaskTitle)
+          .textFieldStyle(.plain)
+          .submitLabel(.done)
+          .onSubmit(addStep))
+      }
+      return AnyView(TaskChecklistPanel(taskID: doing.taskID, focus: $detailsFocus))
+    case "notes":
+      return AnyView(TaskMarkdownNotesEditor(text: $notesDraft, focus: $detailsFocus,
+                                             minHeight: 28, maxHeight: 240))
+    case "attachments":
+      return AnyView(TaskAttachmentsPanel(taskID: doing.taskID))
+    case "references":
+      return AnyView(TaskReferencesPanel(taskID: doing.taskID,
+                                         onAdd: TaskRefActions.canAdd ? { addingReference = true } : nil))
+    default:
+      return AnyView(EmptyView())
+    }
+  }
 
   /// "Where you stopped" when a Do of this task has a note; without one, from
   /// the second Do, how many times the user was on it.
@@ -110,40 +193,6 @@ struct DoScreen: View {
       Text(RegistryDoing.timesOnThis(count: count))
         .font(.septenaLabel)
         .foregroundStyle(Theme.inkSecondary)
-    }
-  }
-
-  /// The first open step, large; a tap checks it. With no checklist, one line
-  /// to type a first step. A checklist with every step checked shows nothing.
-  // surface-part: doing.firstStep
-  @ViewBuilder
-  private var firstStep: some View {
-    if let step {
-      Button {
-        DoFlow.checkStep(step, mutator: mutator)
-        reload()
-      } label: {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-          Image(systemName: "circle")
-            .foregroundStyle(Theme.iconMuted)
-            .accessibilityHidden(true)
-          Text(step.title)
-            .foregroundStyle(Theme.inkPrimary)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .font(.septenaSectionTitle)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityAddTraits(.isToggle)
-    } else if !hasChecklist {
-      TextField(RegistryDoing.firstStepTitle, text: $stepDraft)
-        .font(.septenaSectionTitle)
-        .textFieldStyle(.plain)
-        .submitLabel(.done)
-        .onSubmit(addStep)
     }
   }
 
@@ -228,6 +277,20 @@ struct DoScreen: View {
     nav.doSheet = .afterDone(nextTaskID: next)
   }
 
+  private func toggleDetails() {
+    Haptics.selection()
+    if detailsOpen { saveNotes() }
+    a11yAnimate(.easeOut(duration: 0.2)) { detailsOpen.toggle() }
+  }
+
+  /// Saves the notes typed in the Details, merged with an edit made elsewhere
+  /// since they were read (`notesFrom`).
+  private func saveNotes() {
+    guard notesDraft != notesFrom else { return }
+    mutator.update(id: doing.taskID, notes: notesDraft, notesFrom: notesFrom)
+    notesFrom = notesDraft
+  }
+
   private func addStep() {
     DoFlow.addStep(taskID: doing.taskID, title: stepDraft, mutator: mutator)
     stepDraft = ""
@@ -248,7 +311,10 @@ struct DoScreen: View {
     lastNote = DoStore.shared.lastNote(taskID: doing.taskID)
     count = DoFlow.doCount(taskID: doing.taskID)
     lengthsOpen = doing.plannedMinutes == nil
+    detailsOpen = false
     reload()
+    notesDraft = task?.notes ?? ""
+    notesFrom = notesDraft
   }
 
   private func reload() {
@@ -256,8 +322,12 @@ struct DoScreen: View {
       task = fresh
     }
     let first = DoFlow.firstStep(taskID: doing.taskID, context: modelContext)
-    if first.step != step { step = first.step }
     if first.hasChecklist != hasChecklist { hasChecklist = first.hasChecklist }
+    // Notes changed on another device show here while the field is not in use.
+    if detailsFocus != .notes, let notes = task?.notes, notes != notesFrom, notesDraft == notesFrom {
+      notesDraft = notes
+      notesFrom = notes
+    }
   }
 }
 
