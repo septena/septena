@@ -43,6 +43,7 @@ struct DoScreen: View {
         ScrollView {
           VStack(alignment: .leading, spacing: 24) {
             lead
+            // surface-part: doing.title
             Text(doing.title)
               .font(.septenaScreenTitle)
               .foregroundStyle(Theme.inkPrimary)
@@ -63,6 +64,7 @@ struct DoScreen: View {
       .background(Theme.paperBackground.ignoresSafeArea())
       .septenaInlineTitle()
       .toolbar {
+        // surface-part: doing.showList
         ToolbarItem(placement: .cancellationAction) {
           Button { DoStore.shared.showList() } label: {
             DoActionLabel(.doShowList).labelStyle(.titleAndIcon)
@@ -90,6 +92,7 @@ struct DoScreen: View {
 
   /// "Where you stopped" when a Do of this task has a note; without one, from
   /// the second Do, how many times the user was on it.
+  // surface-part: doing.lastTime
   @ViewBuilder
   private var lead: some View {
     if let lastNote {
@@ -112,6 +115,7 @@ struct DoScreen: View {
 
   /// The first open step, large; a tap checks it. With no checklist, one line
   /// to type a first step. A checklist with every step checked shows nothing.
+  // surface-part: doing.firstStep
   @ViewBuilder
   private var firstStep: some View {
     if let step {
@@ -147,11 +151,13 @@ struct DoScreen: View {
   /// shows the lengths.
   private var time: some View {
     VStack(spacing: 16) {
+      // surface-part: doing.time
       DoTimeRing(doing: doing, accent: accent, size: Self.ringSize) {
         Haptics.selection()
         a11yAnimate(.easeOut(duration: 0.2)) { lengthsOpen.toggle() }
       }
       if lengthsOpen {
+        // surface-part: doing.lengths
         DoLengthChips(doing: doing, ownMinutes: task?.durationMinutes, accent: accent) {
           a11yAnimate(.easeOut(duration: 0.2)) { lengthsOpen = false }
         }
@@ -164,6 +170,7 @@ struct DoScreen: View {
   /// The capture field, then Done full width, then Stop for Now and Later.
   private var controls: some View {
     VStack(spacing: 12) {
+      // surface-part: doing.capture
       TextField(RegistryDoing.capturePlaceholder, text: $captureDraft)
         .font(.septenaTaskTitle)
         .textFieldStyle(.plain)
@@ -174,6 +181,7 @@ struct DoScreen: View {
         .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous)
           .strokeBorder(Theme.border, lineWidth: 1))
+      // surface-part: doing.done
       Button(action: done) {
         Text(RegistryActions.title(.doDone))
           .font(.septenaButton)
@@ -192,8 +200,10 @@ struct DoScreen: View {
 
   @ViewBuilder
   private var smallExits: some View {
+    // surface-part: doing.stop
     Button { DoFlow.stop(doing, nav: nav) } label: { smallExitLabel(.doStop) }
       .buttonStyle(.bordered)
+    // surface-part: doing.later
     Button { DoFlow.openLater(doing, nav: nav) } label: { smallExitLabel(.doLater) }
       .buttonStyle(.bordered)
   }

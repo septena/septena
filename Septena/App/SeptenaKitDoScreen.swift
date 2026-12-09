@@ -17,17 +17,27 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate 
   private static let columnWidth: CGFloat = 560
   private static let ringSize: CGFloat = 192
 
+  // surface-part: doing.showList (Esc is cancelOperation on the root view)
   private lazy var showListButton = SeptenaKitDo.button(.doShowList, target: self, action: #selector(showListPressed))
+  // surface-part: doing.lastTime
   private let leadTitle = NSTextField(labelWithString: RegistryDoing.lastTimeTitle)
   private let leadNote = NSTextField(wrappingLabelWithString: "")
+  // surface-part: doing.title
   private let titleLabel = NSTextField(wrappingLabelWithString: "")
+  // surface-part: doing.firstStep (the step, or the field when there is no checklist)
   private let stepButton = KitDoStepView()
   private let stepField = NSTextField()
+  // surface-part: doing.time
   private let ring = KitDoRingView()
+  // surface-part: doing.lengths
   private let chips = NSStackView()
+  // surface-part: doing.capture
   private let captureField = NSTextField()
+  // surface-part: doing.done
   private lazy var doneButton = SeptenaKitDo.button(.doDone, target: self, action: #selector(donePressed))
+  // surface-part: doing.stop
   private lazy var stopButton = SeptenaKitDo.button(.doStop, target: self, action: #selector(stopPressed))
+  // surface-part: doing.later
   private lazy var laterButton = SeptenaKitDo.button(.doLater, target: self, action: #selector(laterPressed))
 
   private var doing: DoState?

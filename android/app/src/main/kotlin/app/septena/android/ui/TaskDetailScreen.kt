@@ -769,6 +769,7 @@ fun TaskDetailScreen(
                         scrolledContainerColor = Color.Transparent,
                     ),
                     title = {},
+                    // surface-part: doing.showList (on the Do page; Back is BackHandler)
                     navigationIcon = {
                         IconButton(
                             onClick = ::handleBack,
@@ -866,6 +867,7 @@ fun TaskDetailScreen(
                     ) {
                         if (doPage != null) {
                             doPage.aboveTitle()
+                            // surface-part: doing.title
                             DoPageTitle(
                                 title = titleDraft,
                                 label = labels.field(RegistryTaskDetail.Fields.TITLE),

@@ -383,6 +383,7 @@ internal fun DesktopDoBar(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 DoGlyph(tint = MaterialTheme.colorScheme.primary, size = 18.dp)
+                // surface-part: doing.noticeStale
                 Text(
                     text = copy.stale(doing.title),
                     style = MaterialTheme.typography.bodyMedium,
@@ -408,6 +409,8 @@ internal fun DesktopDoBar(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 DoGlyph(tint = MaterialTheme.colorScheme.primary, size = 18.dp)
+                // surface-part: doing.notice (a click on the title is Do Here)
+                // surface-part: doing.noticeDoHere
                 Text(
                     text = copy.notice(doing.title),
                     style = MaterialTheme.typography.bodyMedium,
@@ -472,16 +475,19 @@ internal fun DesktopDoBar(
                         }
                     }
                 }
+                // surface-part: doing.noticeDone
                 Button(enabled = !busy, onClick = { onComplete(doing) }) {
                     CheckmarkGlyph(tint = MaterialTheme.colorScheme.onPrimary, size = 14.dp)
                     Spacer(Modifier.padding(start = 4.dp))
                     Text(doActionLabel(RegistryActionIds.DO_DONE, languageTag))
                 }
+                // surface-part: doing.noticeStop
                 OutlinedButton(enabled = !busy, onClick = { onStop(doing) }) {
                     DoStopGlyph(tint = MaterialTheme.colorScheme.onSurface, size = 14.dp)
                     Spacer(Modifier.padding(start = 4.dp))
                     Text(doActionLabel(RegistryActionIds.DO_STOP, languageTag))
                 }
+                // surface-part: doing.noticeLater
                 if (onLater != null) {
                     TextButton(enabled = !busy, onClick = { onLater(doing) }) {
                         Text(doActionLabel(RegistryActionIds.DO_LATER, languageTag))
@@ -492,6 +498,7 @@ internal fun DesktopDoBar(
     }
 }
 
+// surface-part: doing.stopNote
 /** Optional stop-note prompt after stopping a Do session (`surfaces.json` `doing.stopNote`). */
 @Composable
 internal fun DesktopDoStopNoteDialog(

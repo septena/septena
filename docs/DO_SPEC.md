@@ -183,6 +183,11 @@ top to bottom:
 | Exits | Done full width; Stop for Now and Later smaller below |
 | After Done | One line (`doing.screen.afterDone`), then the next open task on Today with a Do button. Nothing starts by itself. Only Done on the screen shows it (on the Mac, ⌘K over the screen too), not Done from a notice |
 
+The parts of the screen, its panels and the notice are listed by id in
+`surfaces.json` `doing.anatomy`. Each platform tags the draw site of each part
+`surface-part: doing.<part>`, and `scripts/lint-surface-anatomy.mjs` fails a
+platform that lacks one without a gap in `scripts/surface-anatomy.json` (#1503).
+
 On Apple the parts read and write through `DoFlow` (`Septena/Shell/Tasks/DoFlow.swift`),
 so the SwiftUI screen (iPhone, iPad) and the AppKit screen (Mac) share them.
 After Done is a sheet on iPhone and iPad and a floating panel on the Mac.

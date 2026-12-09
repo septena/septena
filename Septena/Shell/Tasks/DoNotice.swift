@@ -27,6 +27,7 @@ struct DoNotice: View {
   var body: some View {
     if doing.isStale {
       // The stale question: asked once, answered in place.
+      // surface-part: doing.noticeStale
       TaskListNotice(kind: .info, symbol: symbol,
                      title: Text(RegistryDoing.stale(title: doing.title))) {
         FlowLayout(spacing: 8) {
@@ -42,14 +43,19 @@ struct DoNotice: View {
       }
     } else {
       Menu {
+        // surface-part: doing.noticeDone
         Button(action: onDone) { DoActionLabel(.doDone) }
+        // surface-part: doing.noticeStop
         Button(action: onStop) { DoActionLabel(.doStop) }
+        // surface-part: doing.noticeLater
         Button(action: onLater) { DoActionLabel(.doLater) }
+        // surface-part: doing.noticeDoHere
         Button {
           Haptics.press()
           DoStore.shared.showHere()
         } label: { DoActionLabel(.doHere) }
       } label: {
+        // surface-part: doing.notice
         // Whole minutes, on the minute of the Do.
         TimelineView(.periodic(from: doing.startedAt, by: 60)) { timeline in
           TaskListNotice(kind: .info, symbol: symbol, title: line(at: timeline.date))
