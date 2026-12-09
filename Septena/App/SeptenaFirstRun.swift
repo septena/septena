@@ -10,8 +10,8 @@ import UIKit
 // Create account and Sign in, each opening its account step with every
 // sign-in method in place. ADR 0077 (2026-12-04) reverses the 11-29 rule
 // "Septena needs an account; the welcome has no skip": the welcome gets a
-// third way in, "Start without an account" (`startLocal`). It ships on web
-// first; this platform adds it after mz approves the web version (#1227). After sign-in a new account sees the beta screen (every new account is in
+// third way in, "Start without an account" (`startLocal`, #1227): local mode,
+// the shape tour, then Today with the starter project. After sign-in a new account sees the beta screen (every new account is in
 // the beta, ADR 0078), then the agent step, then Your other devices (ADR 0076), then Today. An account that
 // already exists sees "Welcome back", and an account the server does not
 // enroll goes to the agent step or Today.
@@ -793,7 +793,9 @@ struct SeptenaFirstRunView: View {
       if checkingAccount, step.kind == "intro" {
         ProgressView().controlSize(.small)
       }
-      ForEach(step.links, id: \.title) { link in
+      // A device that held an account keeps that account's tasks after sign-out:
+      // it does not start local mode on them (ADR 0077 §2).
+      ForEach(step.links.filter { $0.action != .startLocal || !sync.hadAccount }, id: \.title) { link in
         Button(link.title) { perform(link.action) }
           .buttonStyle(.borderless)
           .disabled(checkingAccount)
@@ -849,10 +851,22 @@ struct SeptenaFirstRunView: View {
       // Only a choice row carries the text to copy (`run(_:)`).
       break
     case .startLocal:
-      // Local mode (ADR 0077) ships on web first. The generator leaves the
-      // link out of the Apple registry until this platform runs it (#1227).
-      break
+      startLocal()
     }
+  }
+
+  /// "Start without an account" (ADR 0077): local mode. Nothing signs in.
+  /// Every change stays on this device and waits in the outbox, which drains
+  /// after a later sign-in (§2). The local path shows the shape tour once per
+  /// device; `finish` then seeds the starter project and opens Today.
+  private func startLocal() {
+    if sync.signedIn {
+      Task { await continueSignedIn() }
+      return
+    }
+    returning = false
+    startWelcome(SeptenaWelcome.screens(.local, facts: SeptenaWelcomeFacts(
+      signedIn: false, betaMember: false, welcomeSeen: SeptenaWelcome.seen, agentConnected: false)))
   }
 
   /// Opens the Create account or Sign in step. Already signed in (Show
@@ -1007,9 +1021,17 @@ struct SeptenaFirstRunView: View {
     // The device flag: this device has seen the welcome (ADR 0087).
     SeptenaWelcome.stampSeen()
     if seedsStarter {
+      let local = !sync.signedIn
       Task {
-        let hasAgent = await agentConnected()
-        await StarterProject.seed(includeAgentTask: !hasAgent)
+        if local {
+          // Local mode (ADR 0077): no agent step, as on web. The mark lets the
+          // first sign-in drop the project untouched from an account that
+          // already had its welcome (#943).
+          await StarterProject.seed(includeAgentTask: false)?.write()
+        } else {
+          let hasAgent = await agentConnected()
+          await StarterProject.seed(includeAgentTask: !hasAgent)
+        }
       }
     }
     // A new user gets one line after the first task saved on Today.

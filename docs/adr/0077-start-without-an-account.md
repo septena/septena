@@ -88,9 +88,10 @@ not change.
   keeps a device mark with the seeded ids and the seed time. The first sync
   after sign-in pulls before it pushes, reads the pulled `onboardedAt`,
   and removes the untouched rows and their queued changes before the
-  outbox drains. Then it removes the mark. Apple and Android seed the
-  starter project only when signed in until they get local mode (#1227,
-  #1228); those ports carry the same rule.
+  outbox drains. Then it removes the mark. Apple carries the same rule
+  (`SeptenaCore/TaskBackend/StarterOnSignIn.swift`, #1227). Android seeds
+  the starter project only when signed in until it gets local mode (#1228),
+  and carries the same rule then.
 - After a sign-out the device does not return to local mode with the
   account's tasks: sign-out still wipes the device (#575). The welcome shows
   again.

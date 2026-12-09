@@ -45,6 +45,8 @@ final class TaskSyncEngine {
 
   /// Notes a pull replaced on this device, per row, since launch.
   @ObservationIgnored private var replacedNotes: [String: [String]] = [:]
+  /// A pull since the last reset carried a set `onboardedAt` (#943).
+  @ObservationIgnored var pulledOnboardedAt = false
   /// The base of a notes write that is saved but not captured yet.
   @ObservationIgnored private var editedNotes: [String: String] = [:]
   /// Last pushed privacy-safe companion day blocks, keyed by YYYY-MM-DD so unchanged
@@ -1091,6 +1093,7 @@ final class TaskSyncEngine {
     repeat {
       syncAgain = false
       do {
+        try await settleStarterOnSignIn(store: store)
         try await pushPending(store: store)
         // After the first task push, before the pull replaces the table.
         try await seedStatsIfNeeded()
@@ -1132,6 +1135,47 @@ final class TaskSyncEngine {
     // A finished run means the network is back: send an avatar edit that waited (#857).
     AvatarStore.shared.flushIfPending()
     await pushCompanionDayBlocksIfNeeded()
+  }
+
+  /// The first sync after a sign-in from local mode (#943, ADR 0077 §2).
+  /// Local mode seeded the starter project before the device knew an
+  /// account. Pull the account before the outbox drains: when its first run
+  /// already finished (a pulled `onboardedAt`), drop an untouched starter
+  /// project so it never reaches the account. A touched one goes up with
+  /// every other local row. The mark is settled once: dropped or kept, it
+  /// is removed. Web reference: `settleStarterOnSignIn` in `web/src/lib/sync/engine.ts`.
+  private func settleStarterOnSignIn(store: TaskSyncStore) async throws {
+    guard let mark = StarterMark.read() else { return }
+    guard since == 0 else {
+      // An earlier pull of this account ran, so this pull cannot see the
+      // whole account. Keep the starter project (the old behavior).
+      StarterMark.clear()
+      return
+    }
+    pulledOnboardedAt = false
+    try await pull(store: store)
+    let context = main
+    if StarterOnSignIn.shouldDrop(mark, accountOnboarded: pulledOnboardedAt, context: context) {
+      let taskIDs = Set(mark.tasks.keys)
+      for op in store.allOps() {
+        let drop: Bool
+        switch BackendEntity(rawValue: op.opEntity) {
+        case .project?: drop = op.rowID == mark.projectID
+        case .task?, .convo?, .turn?: drop = taskIDs.contains(op.rowID)
+        default: drop = false
+        }
+        if drop { store.remove(op) }
+      }
+      store.saveNow()
+      for id in taskIDs { if let t = fetchTask(id) { context.delete(t) } }
+      if let p = fetchProject(mark.projectID) { context.delete(p) }
+      _ = StoreHealth.save(context, op: "taskSync.starterDrop")
+      refreshPendingCount()
+      NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
+      NotificationCenter.default.post(name: .septenaStructureChanged, object: nil)
+      SeptenaLog.info("[TaskSync] dropped the untouched starter project: the account already had its welcome")
+    }
+    StarterMark.clear()
   }
 
   /// Pushes today's EventKit minute spans + colors (zero titles) for companion displays

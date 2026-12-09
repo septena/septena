@@ -53,7 +53,7 @@ mz runs the checklist in §6 by hand. A journey ships when every row passes.
 
 | # | Screen | What the person sees and does | Done when |
 |---|---|---|---|
-| A1 | Welcome | "Welcome to Septena", Create account (primary), Sign in. Web also offers Start without an account (ADR 0077). | One tap moves on. |
+| A1 | Welcome | "Welcome to Septena", Create account (primary), Sign in, and the quiet Start without an account link (ADR 0077; not yet on Android and the desktop app). | One tap moves on. |
 | A2 | Create account | Sign in with Apple, Google (#137), or email. Email sends a code. | The code mail is in the inbox (#1253). |
 | A3 | Email code | One field with the one-time-code type, so the system offers the code from Mail. Send a new code, Use a different email and Cancel each on their own line at any text size. | Code fills or pastes in one tap (#1254). |
 | A4 | Your name | New, skippable. Prefilled from Apple or Google when they give one, with their photo as the avatar when they give one. | The Account page never says "Your name" empty after sign-up (#1256). |
@@ -215,8 +215,8 @@ Today with tasks 3 and 4.
   mode); `key: "agent"` is still dropped when an agent is connected.
 
 Every seeder reads `inbox`: web, Apple (`TaskNotices.swift`) and Android
-(`StarterProject.kt`). Only the web reads `requires`: Apple and Android have
-no local mode yet, so every seed there has an account. The desktop app has
+(`StarterProject.kt`). Web and Apple read `requires`: Android has no local
+mode yet, so every seed there has an account. The desktop app has
 no seeder yet (#1419). Local mode's sign-in
 drop (#943) treats the Inbox task as part of the starter set.
 

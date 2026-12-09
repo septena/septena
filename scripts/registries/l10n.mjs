@@ -54,7 +54,7 @@ const FIELDS = {
     "serverRetry", "failed", "ownedApple", "ownedWeb", "ownedGoogle", "ownedGrant", "ownedGrantPro", "ownedOtherAccount", "done",
     "syncThisDevice", "syncThisDeviceFailed", "filesSyncing",
     "seePro", "choosePlan", "youGet", "yourPlanIncludes", "compareAll", "upgradeNote", "upgradeFromPassNote", "upgradeElsewhere", "buyElsewhere",
-    "rateDetail", "action",
+    "rateDetail", "action", "missing", "moveNote", "signIn",
   ]),
 };
 /** Fields skipped even when their name matches (machine data). */

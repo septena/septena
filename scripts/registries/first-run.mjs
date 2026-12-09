@@ -372,6 +372,8 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push("  /// The question of the seeded Discuss turn, with its tap-to-answer options.");
   lines.push("  let question: String?");
   lines.push("  let options: [String]");
+  lines.push("  /// `signedIn`: left out where there is no account (local mode, ADR 0077).");
+  lines.push("  var requires: String? = nil");
   lines.push("}");
   lines.push("");
   lines.push("enum RegistryFirstRun {");
@@ -397,7 +399,7 @@ export function swiftFirstRun(lines, bundle, ctx) {
     lines.push("  static let starterTasks: [RegistryStarterTask] = [");
     for (const t of sp.tasks) {
       const opts = (t.discuss?.options ?? []).map((o) => L(o.label, o, "label")).join(", ");
-      lines.push(`    RegistryStarterTask(key: ${swiftStr(t.key)}, title: ${L(t.title, t, "title")}, notes: ${LOpt(t.detail, t, "detail")}, today: ${t.today === true}, inbox: ${t.inbox === true}, question: ${LOpt(t.discuss?.body, t.discuss ?? {}, "body")}, options: [${opts}]),`);
+      lines.push(`    RegistryStarterTask(key: ${swiftStr(t.key)}, title: ${L(t.title, t, "title")}, notes: ${LOpt(t.detail, t, "detail")}, today: ${t.today === true}, inbox: ${t.inbox === true}, question: ${LOpt(t.discuss?.body, t.discuss ?? {}, "body")}, options: [${opts}]${t.requires ? `, requires: ${swiftStr(t.requires)}` : ""}),`);
     }
     lines.push("  ]");
   }

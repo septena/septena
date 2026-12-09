@@ -104,7 +104,13 @@ struct SeptenaAgentsPane: View {
 
   var body: some View {
     Form {
-      SeptenaAgentsSections()
+      if SeptenaLocalMode.isOn {
+        // Local mode (ADR 0077): agents reach the list through the server,
+        // so this page offers a free account in place of its server content.
+        Section { SeptenaLocalModeCard(momentID: "local_agent") }
+      } else {
+        SeptenaAgentsSections()
+      }
       Section {
         NavigationLink {
           TasksSkillPane()
@@ -121,7 +127,7 @@ struct SeptenaAgentsPane: View {
     .navigationBarTitleDisplayMode(.inline)
     #endif
     .toolbar {
-      if let section = Self.connectSection, section.presentation == "sheet" {
+      if let section = Self.connectSection, section.presentation == "sheet", !SeptenaLocalMode.isOn {
         ToolbarItem(placement: .primaryAction) {
           Button { adding = true } label: {
             Label(section.addLabel ?? "", systemImage: section.addSFSymbol ?? "plus")

@@ -300,6 +300,16 @@ export function swiftPlans(lines, bundle, ctx) {
     for (const n of P[list]) lines.push(`    RegistryPlanNote(id: ${swiftStr(n.id)}, title: ${L(n.title, n, "title")}, detail: ${L(n.detail, n, "detail")}${n.plan ? `, plan: ${swiftStr(n.plan)}` : ""}),`);
     lines.push("  ] }");
   }
+  // ADR 0077: local mode. Its moments offer a free account, never a plan.
+  const NA = P.noAccount;
+  lines.push("  /// Local mode (ADR 0077): no account on this device. Every moment opens the account step, not the paywall.");
+  lines.push("  enum NoAccount {");
+  for (const f of ["title", "detail", "missing", "moveNote", "action", "signIn"]) lines.push(`    static var ${f}: String { ${L(NA[f], NA, f)} }`);
+  lines.push("    static var upsells: [RegistryPlanNote] { [");
+  for (const n of NA.upsells) lines.push(`      RegistryPlanNote(id: ${swiftStr(n.id)}, title: ${L(n.title, n, "title")}, detail: ${L(n.detail, n, "detail")}),`);
+  lines.push("    ] }");
+  lines.push("    static func upsell(_ id: String) -> RegistryPlanNote? { upsells.first { $0.id == id } }");
+  lines.push("  }");
   lines.push("  static func card(_ id: String) -> RegistryPlanCard? { cards.first { $0.id == id } }");
   lines.push("  static func upsell(_ id: String) -> RegistryPlanNote? { upsells.first { $0.id == id } }");
   lines.push("  /// The paywall's Terms of Use and Privacy Policy links (App Review 3.1.2).");

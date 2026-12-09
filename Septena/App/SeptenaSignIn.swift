@@ -501,6 +501,7 @@ struct SeptenaSignInTermsLine: View {
 /// run and Settings ▸ Account. It closes itself once signed in.
 struct SeptenaSignInScreen: View {
   var start: SeptenaSignInStep = .methods
+  var purpose: SeptenaSignInPurpose = .signIn
   let onClose: () -> Void
   @State private var step: SeptenaSignInStep?
   private var sync: TaskSyncEngine { .shared }
@@ -514,7 +515,7 @@ struct SeptenaSignInScreen: View {
           Text(RegistrySignIn.Copy.subheading)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
-          SeptenaSignInMethodList { step = $0 }
+          SeptenaSignInMethodList(purpose: purpose) { step = $0 }
           HStack {
             Spacer()
             Button("Cancel", role: .cancel, action: onClose)
@@ -846,6 +847,10 @@ struct SeptenaSyncAccountSection: View {
         } label: {
           Label(RegistryActions.title(.accountSignOut), systemImage: "rectangle.portrait.and.arrow.right")
         }
+      } else if SeptenaLocalMode.isOn {
+        // Local mode (ADR 0077): what this device has, what an account adds,
+        // and that sign-in moves the tasks here into the account.
+        SeptenaLocalModeCard()
       } else {
         Text(signedOutLine).foregroundStyle(.secondary)
         SeptenaSignInButton()
