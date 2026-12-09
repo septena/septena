@@ -91,7 +91,7 @@ export function PlanBenefitRow({ benefit, lang }: { benefit: { icon: string; tit
   );
 }
 
-/** The plan's price: the highlighted one strong, the other after it, and Pay once for Plus under Plus (ADR 0088). */
+/** The plan's price: the highlighted one strong, the other after it, and the 7-Year Pass under Plus (ADR 0061). */
 export function PlanPriceLine({ tier, lang }: { tier: PlanTier; lang: string }) {
   const prices = tierPrices(tier);
   const main = prices.find((p) => p.highlighted) ?? prices[0];
