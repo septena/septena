@@ -189,7 +189,13 @@ final class TaskSyncEngine {
   /// nil the sign-in keeps the tasks and signs out: it fails closed.
   static var confirmAccountSwitch: (@MainActor (AccountSwitchSummary) async -> AccountSwitchChoice)?
 
-  private init() {}
+  private init() {
+    // The server ended this device's session (#1593). The client posts this
+    // from its refresh; the engine owns the wipe.
+    NotificationCenter.default.addObserver(forName: .septenaSessionEnded, object: nil, queue: .main) { _ in
+      Task { @MainActor in await TaskSyncEngine.shared.sessionEndedByServer() }
+    }
+  }
 
   var main: ModelContext { LocalStore.shared.container.mainContext }
 
@@ -1972,6 +1978,8 @@ final class TaskSyncEngine {
   /// attachment row (with the attachment files). The engine stops first so
   /// that no push in flight writes rows back after the server emptied the
   /// store. On failure nothing local changes and the engine starts again.
+  /// After the wipe the device is a fresh install (#1593): no plan, and the
+  /// welcome shows again (`septenaAccountEnded`).
   func deleteAccount() async throws {
     _ = await pauseSync()
     do {
@@ -1980,19 +1988,44 @@ final class TaskSyncEngine {
       start()
       throw error
     }
+    await endAccountOnDevice(reason: "account deleted")
+    start()
+  }
+
+  /// The server refused this device's refresh token (`invalid_grant`): the
+  /// account was deleted on another device, or the session was revoked. The
+  /// device signs out and drops the account's data, the same as a deletion
+  /// here (#1593). Edits not sent yet go with it: the account they belong to
+  /// no longer takes them.
+  func sessionEndedByServer() async {
+    // A sign-in that landed in between keeps its session and its data.
+    guard !TaskBackendClient.hasSession, lastUserID != nil else { return }
+    let wasRunning = await pauseSync()
+    await endAccountOnDevice(reason: "session ended by the server")
+    if wasRunning { start() }
+  }
+
+  /// Wipes the ended account's data and account state on this device, then
+  /// posts `septenaAccountEnded` so the app shows the welcome again.
+  private func endAccountOnDevice(reason: String) async {
     let outcome = wipeLocalTaskData()
     signedIn = TaskBackendClient.hasSession
     AvatarStore.shared.clear()
+    // The system search index holds the old account's titles and notes.
+    SeptenaSpotlightIndexer.shared.removeAll()
+    await WidgetSession.signOut()
+    await PlanStatus.shared.refresh()
     guard outcome == .wiped else {
       // The account is gone on the server, so this does not throw. The
-      // deleted account's id stays as the last user: the next sign-in sees
+      // ended account's id stays as the last user: the next sign-in sees
       // another account, asks, and retries the wipe (#825).
       lastError = AccountSwitchFailed().errorDescription
-      SeptenaLog.error("[TaskSync] account deleted; the local wipe did not save (\(outcome))")
+      SeptenaLog.error("[TaskSync] \(reason); the local wipe did not save (\(outcome))")
       return
     }
     lastUserID = nil
-    SeptenaLog.info("[TaskSync] account deleted; local task data wiped")
+    SeptenaLog.info("[TaskSync] \(reason); local task data wiped")
+    NotificationCenter.default.post(name: .septenaAccountEnded, object: nil)
   }
 
   /// Object-by-object deletes through the context, never `delete(model:)`:

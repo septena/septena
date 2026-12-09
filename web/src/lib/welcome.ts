@@ -89,7 +89,7 @@ const FLAG_KEY = SETTINGS_REGISTRY.keys[FIRST_RUN.deviceCompletionSetting as "we
 
 type FlagStorage = Pick<Storage, "getItem" | "setItem">;
 
-function defaultStorage(): FlagStorage | null {
+function defaultStorage(): Storage | null {
   try {
     return typeof localStorage === "undefined" ? null : localStorage;
   } catch {
@@ -112,5 +112,14 @@ export function writeWelcomeSeen(storage: FlagStorage | null = defaultStorage())
     if (storage && !storage.getItem(FLAG_KEY)) storage.setItem(FLAG_KEY, new Date().toISOString());
   } catch {
     // Storage blocked: the welcome may show again on this device.
+  }
+}
+
+/** The account ended on this device (deleted, or its session revoked, #1593): the welcome shows again. */
+export function clearWelcomeSeen(storage: Pick<Storage, "removeItem"> | null = defaultStorage()): void {
+  try {
+    storage?.removeItem(FLAG_KEY);
+  } catch {
+    // Storage blocked: nothing was stored either.
   }
 }

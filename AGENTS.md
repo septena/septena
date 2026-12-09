@@ -343,6 +343,12 @@ commit on the branch first (or let the cron do it).
   - `.github/workflows/parity.yml` gates every PR on `scripts/verify --only lint`
     (`gen-registries.mjs --check`, `features.mjs --check`, `lint-design.sh`)
     and `vendor/factory/features.mjs --pr`.
+    Its job "Registry parity & design lint" runs on every PR, so its status is
+    stable. `backend.yml` also runs on every PR: its job "Contract checks"
+    passes when the path-filtered backend check passed or did not need to run
+    (OpenAPI route inventory, generated files), and fails when it failed. A
+    ruleset requires these two contexts (mz decided on 2026-12-08, #829); the
+    full build stays optional.
   - The generator is one module per registry in `scripts/registries/` (layout in
     `registry/README.md`); `scripts/gen-registries.mjs` is a shim. Change a
     registry in its module, and run `node --test scripts/registries/*.test.mjs`.
@@ -350,7 +356,8 @@ commit on the branch first (or let the cron do it).
   On iPhone and iPad the task rows live in the system `List` and carry SwiftUI
   `.swipeActions`; on Android they sit in Material 3 `SwipeToDismissBox`; the
   watch keeps `List` `.swipeActions`. The slots come from
-  `registry/actions.json` `swipeActions` (leading = Select, trailing = Delete).
+  `registry/actions.json` `swipeActions` (leading = Select, trailing = Delete;
+  the watch's own quick verbs in `swipeActions.watch`).
   Never build a swipe from a pan or drag gesture: the hand-built swipes of
   2026-11 (`f3861931`) fought scroll, drag-reorder and back-swipe because the
   container had no system swipe. The row context menu stays the full action
@@ -717,11 +724,17 @@ The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
   requires an address carries `septena-lint:allow contact-email` with the
   reason. Enforced by `scripts/lint-contact-email.sh` (run from
   `lint-design.sh`, so CI fails on a new address).
-- **No new English literal in web or Windows components (#1225, #947).**
-  Text people read in `web/src/components` and `desktop/src` comes from
-  `registryText(...)` or `localized(...)`. `scripts/lint-english-copy.py`
-  fails on a new capitalized literal in JSX text, `aria-label`,
-  `placeholder`, `title`, toast and confirm calls, and Kotlin `Text(...)`.
+- **No new English literal or SF Symbol name in a component (#1225, #947).**
+  Text people read in `web/src/components`, `desktop/src` and the Apple
+  targets (app, watch, widgets, share extension, App Intents, notifications)
+  comes from the registry: `registryText(...)`, `localized(...)` or a
+  generated `Registry*` constant. `scripts/lint-english-copy.py` fails on a
+  new capitalized literal in JSX text, `aria-label`, `placeholder`, `title`,
+  toast and confirm calls, Kotlin `Text(...)`, and SwiftUI `Text`, `Label`,
+  `Button`, `navigationTitle`, `String(localized:)` and `title:`-style
+  arguments. Icons come from `registry/icons.json`:
+  `scripts/lint-raw-symbols.py` fails on a new `systemName:` /
+  `systemImage:` literal (baseline `scripts/raw-symbols-baseline.json`).
   Existing hits sit in `scripts/english-copy-baseline.json` and leave when
   moved to the registry (`--write-baseline` after a fix). A false hit goes in
   `scripts/english-copy-allowlist.json` with a reason. CI runs it in

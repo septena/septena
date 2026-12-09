@@ -184,7 +184,7 @@ import { DayClearedBurst } from "./DayClearedBurst";
 import { InboxZeroIcon, type InboxZeroIconPhase } from "./InboxZeroIcon";
 import { FadeSweepModal } from "./FadeSweepModal";
 import { FirstRunModal } from "./FirstRunModal";
-import { readWelcomeSeen, skipTarget, welcomeScreens, writeWelcomeSeen, type WelcomeCase, type WelcomeScreen } from "@/lib/welcome";
+import { clearWelcomeSeen, readWelcomeSeen, skipTarget, welcomeScreens, writeWelcomeSeen, type WelcomeCase, type WelcomeScreen } from "@/lib/welcome";
 import { seedStarterProject, starterMarkFor } from "@/lib/starterProject";
 import { writeStarterMark } from "@/lib/sync/starterOnSignIn";
 import { phaseWithoutSession, readLocalMode, writeLocalMode } from "@/lib/localMode";
@@ -990,6 +990,15 @@ export function SeptenaApp() {
       }
 
       if (cancelled) return;
+      if (reached && api.sessionEnded && disk.userId) {
+        // The stored account was deleted elsewhere or its session revoked
+        // (#1593): this device drops its copy and starts fresh.
+        await engine.signOutAndWipe();
+        clearWelcomeSeen();
+        if (cancelled) return;
+        setBootPhase("signed_out");
+        return;
+      }
       const phase = phaseWithoutSession({
         diskUserId: disk.userId,
         online: reached && navigator.onLine,
@@ -1236,6 +1245,8 @@ export function SeptenaApp() {
   const handleDeleteAccount = useCallback(async () => {
     undoStack.clear();
     await engine.deleteAccountAndWipe();
+    // A fresh install: the welcome shows again (#1593).
+    clearWelcomeSeen();
     accountAvatar.store.clear();
     clearBeta();
     setExpandedTaskId(null);
@@ -1252,6 +1263,18 @@ export function SeptenaApp() {
     }
     setBootPhase("signed_out");
   }, [accountAvatar.store, clearBeta, engine, undoStack]);
+
+  // The server ended this device's session mid-use: the account was deleted
+  // on another device, or this session was revoked (#1593). Sign out, wipe
+  // and show the welcome, the same as a deletion here.
+  useEffect(() => {
+    engine.onSessionEnded = () => {
+      void handleSignOut().then(() => clearWelcomeSeen());
+    };
+    return () => {
+      engine.onSessionEnded = null;
+    };
+  }, [engine, handleSignOut]);
 
   const nowIso = new Date().toISOString();
   const utcOffsetSeconds = localUtcOffsetSeconds();

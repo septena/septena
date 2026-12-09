@@ -305,6 +305,10 @@
       "reason": "Android opens Task Detail on row tap rather than via a separate menu action.",
       "issue": "#367"
     },
+    "RegistryActionIds.TASK_TOMORROW": {
+      "reason": "Watch-only quick verb (actions.json swipeActions.watch); Android sets Tomorrow through the date board.",
+      "issue": "#180"
+    },
     "RegistryActionIds.TASK_TOGGLE_INFO": {
       "reason": "Desktop inspector toggle action (macOS/iPadOS/Web).",
       "issue": "#180"

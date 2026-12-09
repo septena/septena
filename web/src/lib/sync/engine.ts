@@ -306,6 +306,9 @@ export class WebSyncEngine {
     }
   }
 
+  /** Set by the app: the server ended this device's session (#1593). */
+  onSessionEnded: (() => void) | null = null;
+
   async signOutAndWipe(): Promise<void> {
     this.stop();
     await this.api.signOut();
@@ -2206,6 +2209,11 @@ export class WebSyncEngine {
             // No body: fall back to the device moment, the one sync answers with.
           }
           this.emit({ lastError: null, upsell: upsell ?? "second_device" });
+        } else if (err instanceof ApiError && err.status === 401 && err.code === "session_ended") {
+          // The account was deleted elsewhere or this session was revoked:
+          // the app signs out and wipes this device (#1593).
+          this.emit({ lastError: null });
+          this.onSessionEnded?.();
         } else if (err instanceof ApiError && err.status === 401) {
           this.emit({ lastError: "Session expired — please sign in again." });
         } else if (err instanceof TypeError || (typeof navigator !== "undefined" && !navigator.onLine)) {

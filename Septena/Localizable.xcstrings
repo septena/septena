@@ -6862,6 +6862,18 @@
         }
       }
     },
+    "After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are." : {
+      "comment" : "Generated from registry plans.trial.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Após 14 dias você escolhe Plus ou Pro, ou a conta passa a ser gratuita. Suas tarefas continuam onde estão."
+          }
+        }
+      }
+    },
     "after completion" : {
       "localizations" : {
         "pt-BR" : {
@@ -22634,6 +22646,10 @@
       "extractionState" : "manual"
     },
     "Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.create.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Free on two devices. Every new account starts with 14 days of Pro." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.create.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },

@@ -850,6 +850,9 @@ enum RegistrySettings {
   /// The public version history (changelog/updates/, rendered by septena.app).
   static let changelogURL = URL(string: "https://septena.app/changelog")!
   static let syncedKeys: [String] = ["welcomeName", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "agentCommentNotifications", "agentCommentNotificationsByAgent", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "companionShowInbox", "companionDayRing", "showReflectionStats", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
+  /// Storage keys the phone hands to its watch (keys whose `platforms` list
+  /// `watchos`). The watch draws with the phone's value, or the default.
+  static let watchStorageKeys: [String] = ["septena.today.groupByList", "septena.tasks.titleLines"]
 
   enum StorageKey {
     static let welcomeName = "septena.homepage.welcomeName"
@@ -1554,6 +1557,7 @@ enum RegistryActionID: String, CaseIterable, Hashable, Sendable {
   case doAddAndDo = "do.addAndDo"
   case taskToggleComplete = "task.toggleComplete"
   case taskCancel = "task.cancel"
+  case taskTomorrow = "task.tomorrow"
   case taskToggleToday = "task.toggleToday"
   case taskToggleStar = "task.toggleStar"
   case taskTags = "task.tags"
@@ -1739,6 +1743,7 @@ enum RegistryActions {
     .doAddAndDo: RegistryL10n.t("Add and Do"),
     .taskToggleComplete: RegistryL10n.t("Mark as Complete"),
     .taskCancel: RegistryL10n.t("Cancel Task"),
+    .taskTomorrow: RegistryL10n.t("Tomorrow"),
     .taskToggleToday: RegistryL10n.t("Toggle Today"),
     .taskToggleStar: RegistryL10n.t("Toggle Star"),
     .taskTags: RegistryL10n.t("Tags…"),
@@ -1846,6 +1851,7 @@ enum RegistryActions {
     .doAddAndDo: "play.circle",
     .taskToggleComplete: "checkmark.circle",
     .taskCancel: "xmark.circle",
+    .taskTomorrow: "sunrise",
     .taskToggleToday: "sun.max.fill",
     .taskToggleStar: "star",
     .taskTags: "tag",
@@ -2050,6 +2056,7 @@ enum RegistryActions {
     .doAddAndDo: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "task.do"),
     .taskToggleComplete: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "lists.today"),
     .taskCancel: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "lists.today"),
+    .taskTomorrow: RegistryActionAvailability(selection: "single", platforms: ["watchos"], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "task.when-deadline"),
     .taskToggleToday: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "lists.today"),
     .taskToggleStar: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "lists.starred"),
     .taskTags: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "task.tags"),
@@ -2139,6 +2146,12 @@ enum RegistryActions {
   /// each edge is the full swipe from that edge.
   static let swipeLeading: [RegistryActionID] = [.taskSelect]
   static let swipeTrailing: [RegistryActionID] = [.taskDelete]
+  /// The watch's swipe slots (`swipeActions.watch`): rows on Today, and rows
+  /// on every other list.
+  static let watchSwipeTodayLeading: [RegistryActionID] = [.taskToggleComplete]
+  static let watchSwipeTodayTrailing: [RegistryActionID] = [.taskTomorrow, .taskToggleToday]
+  static let watchSwipeListLeading: [RegistryActionID] = [.taskToggleComplete]
+  static let watchSwipeListTrailing: [RegistryActionID] = [.taskToggleToday]
 
   static let contextMenus: [RegistryContextMenuID: [RegistryMenuItem]] = [
     .taskRow: [
@@ -3363,7 +3376,7 @@ enum RegistryFirstRun {
   ]
   static let steps: [RegistryFirstRunStep] = [
     RegistryFirstRunStep(id: .welcome, kind: "intro", icon: "onboarding.welcome", title: RegistryL10n.t("Welcome to Septena"), body: RegistryL10n.t("Tasks for you and your agents."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Create account"), action: .createAccount), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Sign in"), action: .showSignIn), afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Start without an account"), action: .startLocal)], hints: [], qrDetail: nil, letters: nil),
-    RegistryFirstRunStep(id: .create, kind: "createAccount", icon: "onboarding.account", title: RegistryL10n.t("Create your account"), body: RegistryL10n.t("Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn)], hints: [], qrDetail: nil, letters: nil),
+    RegistryFirstRunStep(id: .create, kind: "createAccount", icon: "onboarding.account", title: RegistryL10n.t("Create your account"), body: RegistryL10n.t("Free on two devices. Every new account starts with 14 days of Pro."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn)], hints: [], qrDetail: nil, letters: nil),
     RegistryFirstRunStep(id: .account, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to Septena"), body: RegistryL10n.t("Use the same method as before."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("New to Septena? Create an account"), action: .createAccount)], hints: [], qrDetail: nil, letters: nil),
     RegistryFirstRunStep(id: .tour, kind: "tour", icon: "onboarding.welcome", title: RegistryL10n.t("The shape of Septena"), body: "", footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "welcomeSeen", requires: nil, completesGetStartedStep: nil, platforms: ["web", "ios", "ipados", "macos"], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [], hints: [], qrDetail: nil, letters: nil),
     RegistryFirstRunStep(id: .beta, kind: "beta", icon: "onboarding.beta", title: RegistryL10n.t("You’re in the beta"), body: RegistryL10n.t("Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "betaMember", completesGetStartedStep: nil, platforms: [], featureId: nil, points: [RegistryFirstRunPoint(icon: "action.checklist", title: RegistryL10n.t("Things to try"), detail: RegistryL10n.t("A short checklist of parts to try, on a card at the top of Today.")), RegistryFirstRunPoint(icon: "settings.feedback", title: RegistryL10n.t("Tell me what you think"), detail: RegistryL10n.t("The feedback button on every screen sends me your note with a screenshot.")), RegistryFirstRunPoint(icon: "settings.privacy", title: RegistryL10n.t("What I can see"), detail: RegistryL10n.t("I see which parts of the app you used and when, never what you wrote."))], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Continue"), action: .next), secondary: nil, afterDone: nil, links: [], hints: [], qrDetail: nil, letters: nil),
@@ -3511,7 +3524,7 @@ enum RegistryPlans {
   static var checkoutNotice: String { RegistryL10n.t("Checkout opens with the App Store release.") }
   static let trialDays = 14
   static var trialTitle: String { RegistryL10n.t("Every new account starts with 14 days of Pro") }
-  static var trialDetail: String { RegistryL10n.t("You do not need a card. After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.") }
+  static var trialDetail: String { RegistryL10n.t("After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.") }
   static var priceFootnote: String { RegistryL10n.t("Prices include VAT where it applies. In the US, prices are the same numbers in USD plus applicable local sales tax. Elsewhere, the App Store and Google Play charge their matching local price.") }
   static var prices: [RegistryPlanPrice] { [
     RegistryPlanPrice(id: "annual", productId: "com.septena.tasks.sync.annual", amountMinor: 3500, currency: "EUR", interval: "year", highlighted: true, label: RegistryL10n.t("€35 a year"), detail: RegistryL10n.t("Seven months free. You save €49 against paying monthly.")),

@@ -131,6 +131,11 @@ struct SeptenaRootView: View {
       .onChange(of: nav.showSettings) { _, open in
         if !open, welcomeForce, !showingFirstRun { showingFirstRun = true }
       }
+      // The account ended (#1593): close Settings, and the forced welcome
+      // above opens over Today.
+      .onReceive(NotificationCenter.default.publisher(for: .septenaAccountEnded)) { _ in
+        nav.showSettings = false
+      }
       #else
       .onChange(of: nav.showSettings) { _, open in
         guard open else { return }

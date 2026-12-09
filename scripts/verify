@@ -94,6 +94,7 @@ staged_files() { git diff --cached --name-only --diff-filter=ACMR; }
 area_lint() {
   step "lint-design" "./scripts/lint-design.sh" "./scripts/lint-design.sh"
   step "english-copy" "python3 scripts/lint-english-copy.py --strict" "python3 scripts/lint-english-copy.py --strict"
+  step "raw-symbols" "python3 scripts/lint-raw-symbols.py --strict" "python3 scripts/lint-raw-symbols.py --strict"
   step "registry-tests" "node --test scripts/registries/*.test.mjs" "node --test scripts/registries/*.test.mjs"
   step "changelog-format" "node vendor/factory/changelog.mjs --check" "node vendor/factory/changelog.mjs --check"
   step "feature-map" "node vendor/factory/features.mjs --check" "node vendor/factory/features.mjs --check"
@@ -235,8 +236,11 @@ run_staged() {
   if printf '%s\n' "$files" | grep -qE '\.(swift|kt)$|^registry/|^scripts/|^android/|^web/src/|^desktop/|^vendor/'; then
     step "lint-design" "./scripts/lint-design.sh" "./scripts/lint-design.sh"
   fi
-  if printf '%s\n' "$files" | grep -qE '^(web|desktop)/|^registry/|^scripts/english-copy'; then
+  if printf '%s\n' "$files" | grep -qE '^(web|desktop)/|\.swift$|^registry/|^scripts/english-copy'; then
     step "english-copy" "python3 scripts/lint-english-copy.py --strict" "python3 scripts/lint-english-copy.py --strict"
+  fi
+  if printf '%s\n' "$files" | grep -qE '\.swift$|^scripts/(lint-raw-symbols|raw-symbols)'; then
+    step "raw-symbols" "python3 scripts/lint-raw-symbols.py --strict" "python3 scripts/lint-raw-symbols.py --strict"
   fi
   # A merge commit stages the whole incoming diff; the docs it touches were
   # not changed by the author, so the docs check skips it (#1319).

@@ -122,7 +122,9 @@ in the beta".
     value that does not parse ends enrolment at once (fail closed). mz picks
     the date. **Set 2026-12-09:** mz decided the open beta stops enrolling at
     the launch on 4 January 2027, `BETA_OPEN_UNTIL = "2027-01-04T00:00:00Z"`
-    in `backend/wrangler.toml`.
+    in `backend/wrangler.toml`. **Unset 2026-12-09:** mz said the launch
+    date is not fixed and is probably a month later. The var stays unset
+    until mz fixes the launch day.
 11. **App Review demo accounts are never members.** `GET /v1/beta` answers
     `{ member: false }` for the store reviewer account (ADR 0055) and for
     `REVIEWER_ACCOUNT_ID`, whatever the date.

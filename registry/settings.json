@@ -584,7 +584,8 @@
         "web",
         "android",
         "windows",
-        "linux"
+        "linux",
+        "watchos"
       ],
       "featureId": "lists.today"
     },
@@ -678,7 +679,8 @@
       "platforms": [
         "ios",
         "ipados",
-        "android"
+        "android",
+        "watchos"
       ],
       "featureId": "settings.display"
     },

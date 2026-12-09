@@ -45,13 +45,24 @@ api.septena.app  ◀────────────────────
 
 ## UX / IA
 
-- **Today (root).** Inbox section, then the rest of Today, in the phone's
-  order. When the phone groups Today by list (`todayGroupByList`, sent in the
-  application context), the watch does too: the Inbox takes the loose rows,
+- **Today (opens first).** Lists is the root of the navigation stack and
+  Today opens on top of it, so the top-left control is always the system
+  back chevron (to Lists); there is no custom Lists button. Inbox section, then the rest of Today, in the phone's
+  order. When the phone groups Today by list (`todayGroupByList`), the watch
+  does too: the Inbox takes the loose rows,
   then one section per area and project in sidebar order
   (`SeptenaWatch/TodayGroups.swift`). The circle completes (with haptic and an Undo toast); the row opens
   the detail. Swipe right = Complete; swipe left = Tomorrow / Remove from
   Today. Footer: last sync, offline, waiting changes.
+- **From the registry.** The watch hand-codes no list name, icon, empty
+  text, action title or swipe slot. Lists, their order and empty states come
+  from `destinations.json`; action titles and icons from `actions.json`; the
+  swipe slots from `swipeActions.watch` (`today` and `list`). The phone sends
+  every setting whose `platforms` in `settings.json` lists `watchos`
+  (`RegistrySettings.watchStorageKeys`) in the application context
+  (`WatchLink.contextSettingsKey`), and republishes when one changes. To make
+  a phone setting reach the watch, add `watchos` to its platforms and read it
+  in `WatchStore`. Binding code: `SeptenaWatch/WatchRegistry.swift`.
 - **Row.** Drawn from the registry `taskRow` (ADR 0068): the box (solid,
   dashed for an agent proposal with the wire's `proposal`, the Today sun on
   other lists with `onToday`), then the title and a mono meta line with the
