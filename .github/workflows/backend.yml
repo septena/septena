@@ -17,15 +17,10 @@ on:
       - "docs/agent-spec/**"
       - "scripts/lib/mcp-tools.mjs"
       - ".github/workflows/backend.yml"
+  # No path filter on pull_request (#829): the workflow runs on every PR so
+  # the "Contract checks" job below always reports one status. The `changes`
+  # job decides whether the heavy job runs.
   pull_request:
-    paths:
-      - "backend/**"
-      - "registry/**"
-      - "scripts/gen-registries.mjs"
-      - "scripts/registries/**"
-      - "docs/agent-spec/**"
-      - "scripts/lib/mcp-tools.mjs"
-      - ".github/workflows/backend.yml"
   workflow_dispatch:
 
 concurrency:
@@ -36,8 +31,42 @@ permissions:
   contents: read
 
 jobs:
+  # Path filter for pull requests. Keep the pattern in step with the `push`
+  # paths above. Push and manual runs always count as changed.
+  changes:
+    name: Backend paths changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Filter
+        id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          pattern='^(backend/|registry/|scripts/gen-registries\.mjs$|scripts/registries/|docs/agent-spec/|scripts/lib/mcp-tools\.mjs$|\.github/workflows/backend\.yml$)'
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" | grep -Eq "$pattern"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No backend or registry path changed. The backend check is skipped."
+          fi
+
   check:
     name: Backend type check and tests
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -67,6 +96,32 @@ jobs:
       - name: Type check, tests and generated files
         working-directory: .
         run: scripts/verify --only backend
+
+  # The one stable status for a ruleset (#829). It always runs. It passes when
+  # the backend check passed or did not need to run, and fails when the check
+  # failed, was cancelled, or the path filter failed.
+  contract:
+    name: Contract checks
+    needs: [changes, check]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Result
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CHECK: ${{ needs.check.result }}
+        run: |
+          echo "changes=$CHANGES check=$CHECK"
+          if [ "$CHANGES" != "success" ]; then
+            echo "::error::The path filter did not finish."
+            exit 1
+          fi
+          if [ "$CHECK" = "success" ] || [ "$CHECK" = "skipped" ]; then
+            exit 0
+          fi
+          echo "::error::The backend contract check result is $CHECK."
+          exit 1
 
   # F2 (#343): a backend change on main goes live from CI, then /health
   # must answer. Without the CLOUDFLARE_API_TOKEN secret the job skips
