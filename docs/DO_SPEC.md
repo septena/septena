@@ -122,7 +122,8 @@ later. Stale is a read rule. Nothing runs when the limit passes.
   *(default)*.
 - **Stop for now** changes nothing on the task and counts no defer.
 - **Later** opens the one When picker. Only a saved date ends the Do. The normal
-  defer rule applies.
+  defer rule applies. Clear (Anytime) is offered too: it empties When and keeps
+  the Do. A task already on Today gets no Today choice.
 - Start and Stop for now are not on the undo stack. Done and Later use the
   existing actions, which are.
 
@@ -148,7 +149,9 @@ broken, missed, streak, focus.
 
 On the device where the user starts it, and on a device where they choose
 **Do here**. The choice is local state. It ends with the Do, and it is not
-synced.
+synced. Web and Windows and Linux keep it across a restart (web `localStorage`,
+desktop Java preferences): the screen opens again when that Do is still open and
+not stale.
 
 The first design, kept for Android until it takes the new one:
 
@@ -234,7 +237,7 @@ Every signed-in device that does not show the Do screen.
 | Mac | The same line at the top of every list, and a menu bar item while a Do is open. The menu bar item also shows on the Mac with the Do screen |
 | Watch | One row at the top of Today and the complication. No takeover |
 | Web | One line at the top of every list: "Doing *title*" and the time (D8). A stale Do asks "Still on *title*?" in the same line |
-| Windows, Linux | One line at the top of every list: "Doing *title*", the time, Done and Stop for Now. A click on the title is Do Here. A stale Do asks "Still on *title*?" in the same line |
+| Windows, Linux | One line at the top of every list: "Doing *title*", the time, Done, Stop for Now and Later. A click on the title is Do Here. A stale Do asks "Still on *title*?" in the same line, without Later (as the web menu) |
 | Locked iPhone (D5) | Live Activity |
 
 A tap offers Done, Stop for now, Later and Do here. The notice uses the notice

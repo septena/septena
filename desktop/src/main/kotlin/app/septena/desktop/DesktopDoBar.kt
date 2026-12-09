@@ -62,6 +62,7 @@ import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.util.prefs.Preferences
 
 /** Active Do focus session projected for desktop UI rendering. */
 internal data class DesktopDoState(
@@ -143,6 +144,44 @@ internal object DesktopDoScreenRules {
         val task = snapshots[row.id]
         row.id != exceptId && task != null && task.deletedAt == null && !task.isHeading &&
             task.status == RegistryEntityEnums.TaskStatus.OPEN
+    }
+
+    /**
+     * Later's quick days (docs/DO_SPEC.md §2.3), as web `DateBoardPopover` with `startsTomorrow`: a task
+     * already in Today gets no Today, because Today is no move.
+     */
+    fun laterQuickDays(today: LocalDate, taskOnToday: Boolean): List<LocalDate> =
+        if (taskOnToday) listOf(today.plusDays(1)) else listOf(today, today.plusDays(1))
+
+    /** Only a saved date ends the Do. Clearing When keeps it (docs/DO_SPEC.md §2.3, web `onClear`). */
+    fun laterEndsDo(day: LocalDate?): Boolean = day != null
+
+    /**
+     * The Do this window shows in full after a read, as web `SeptenaApp`: the stored id stays until the
+     * rows have loaded and the open Do is another one or none. A stale Do keeps its id; the screen
+     * shows only while the Do is not stale.
+     */
+    fun keptFullSession(stored: String?, loaded: Boolean, currentSessionId: String?): String? =
+        if (stored != null && loaded && currentSessionId != stored) null else stored
+}
+
+/**
+ * The Do this device shows in full, kept across a restart in the user's Java preferences, as web keeps
+ * it in `localStorage` (`septena.do.fullSession`). Local state, never synced (docs/DO_SPEC.md §4).
+ */
+internal class DesktopDoFullSessionStore {
+    private val node = runCatching { Preferences.userRoot().node("app/septena/windows") }.getOrNull()
+
+    fun read(): String? = runCatching { node?.get(KEY, null) }.getOrNull()?.takeIf(String::isNotBlank)
+
+    fun write(sessionId: String?) {
+        runCatching {
+            if (sessionId == null) node?.remove(KEY) else node?.put(KEY, sessionId)
+        }
+    }
+
+    private companion object {
+        const val KEY = "do.fullSession"
     }
 }
 
@@ -277,7 +316,7 @@ internal class DesktopDoController(
         mode: RescheduleMode = RescheduleMode.MAKE_EXCEPTION,
     ): Boolean {
         tasks.setWhen(doing.taskId, day?.toString(), mode) ?: return false
-        if (day == null) return true
+        if (!DesktopDoScreenRules.laterEndsDo(day)) return true
         return sessions.end(doing.sessionId, RegistryEntityEnums.DoExit.LATER)
     }
 
@@ -311,6 +350,8 @@ internal fun DesktopDoBar(
     onConfirm: (DesktopDoState) -> Unit,
     onComplete: (DesktopDoState) -> Unit,
     onStop: (DesktopDoState) -> Unit,
+    /** Later: opens When for the task (docs/DO_SPEC.md §5, as the web notice menu). */
+    onLater: ((DesktopDoState) -> Unit)? = null,
     onSetLength: ((DesktopDoState, Int?) -> Unit)? = null,
     onOpenTask: ((String) -> Unit)? = null,
     /** Do Here: the title opens the Do screen on this device (docs/DO_SPEC.md §5). */
@@ -445,6 +486,11 @@ internal fun DesktopDoBar(
                     DoStopGlyph(tint = MaterialTheme.colorScheme.onSurface, size = 14.dp)
                     Spacer(Modifier.padding(start = 4.dp))
                     Text(doActionLabel(RegistryActionIds.DO_STOP, languageTag))
+                }
+                if (onLater != null) {
+                    TextButton(enabled = !busy, onClick = { onLater(doing) }) {
+                        Text(doActionLabel(RegistryActionIds.DO_LATER, languageTag))
+                    }
                 }
             }
         }

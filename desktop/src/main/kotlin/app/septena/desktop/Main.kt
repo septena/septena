@@ -732,8 +732,10 @@ internal fun DesktopTasks(
     var showFadeSweep by remember { mutableStateOf(false) }
     var doing by remember { mutableStateOf<DesktopDoState?>(null) }
     var stopNoteSessionId by remember { mutableStateOf<String?>(null) }
-    // The Do this window shows in full (docs/DO_SPEC.md §4). Local state, never synced.
-    var fullDoSession by remember { mutableStateOf<String?>(null) }
+    // The Do this window shows in full (docs/DO_SPEC.md §4). Local state, never synced; it is kept
+    // across a restart, as web keeps it in localStorage.
+    val fullDoSessionStore = remember { DesktopDoFullSessionStore() }
+    var fullDoSession by remember { mutableStateOf(fullDoSessionStore.read()) }
     var doScreenData by remember { mutableStateOf<DesktopDoScreenData?>(null) }
     /** After Done: the id of the next open task on Today, or null for the empty line. */
     var doAfterDone by remember { mutableStateOf<DesktopDoAfterDonePanel?>(null) }
@@ -1138,10 +1140,12 @@ internal fun DesktopTasks(
             // The workspace closed (sign-out, revocation): the window leaves this screen.
         }
     }
-    // A Do that ended anywhere takes the screen with it.
-    LaunchedEffect(doing?.sessionId, fullDoSession) {
-        if (fullDoSession != null && doing?.sessionId != fullDoSession) fullDoSession = null
+    // A Do that ended anywhere takes the screen with it. Before the first read the id waits, so a
+    // restart reopens the screen of a Do that is still open.
+    LaunchedEffect(loaded, doing?.sessionId, fullDoSession) {
+        fullDoSession = DesktopDoScreenRules.keptFullSession(fullDoSession, loaded, doing?.sessionId)
     }
+    LaunchedEffect(fullDoSession) { fullDoSessionStore.write(fullDoSession) }
     // The Do screen's checklist, Do rows and length, read again after every write and pull.
     LaunchedEffect(doFullHere, doing?.taskId, lists) {
         val taskId = doing?.taskId
@@ -1506,6 +1510,7 @@ internal fun DesktopTasks(
                             if (stopped) stopNoteSessionId = active.sessionId
                         }
                     },
+                    onLater = { active -> doLaterFor = active },
                     onSetLength = { active, minutes ->
                         work({ workspace.setDoLength(active.sessionId, minutes) }) { doing = it }
                     },
@@ -1962,14 +1967,15 @@ internal fun DesktopTasks(
         DesktopDoLaterDialog(
             title = actionTitle(RegistryActionIds.DO_LATER, languageTag),
             today = workspace.today(),
+            taskOnToday = lists.rows(today).any { it.id == active.taskId },
             languageTag = languageTag,
             enabled = !busy,
             onBack = { doLaterFor = null },
             onPick = { day ->
                 leaveStore.noteLocal(listOf(active.taskId))
-                work({ workspace.laterDo(active, day) }) { ended ->
+                work({ workspace.laterDo(active, day) }) { saved ->
                     doLaterFor = null
-                    if (ended) fullDoSession = null
+                    if (saved && DesktopDoScreenRules.laterEndsDo(day)) fullDoSession = null
                     status = savedStatus
                 }
             },
