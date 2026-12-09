@@ -189,6 +189,8 @@ internal fun DesktopShareProjectDialog(
     taskStore: TaskStore,
     shareClient: SeptenaShareClient?,
     languageTag: String,
+    /** Moves after every sync and local write: the row is read again, so a join shows while the sheet is open. */
+    dataVersion: Long = 0L,
     onBeforeCreate: (suspend () -> Unit)? = null,
     onAfterMutation: () -> Unit = {},
     onOpenPlanUpsell: ((upsellId: String) -> Unit)? = null,
@@ -209,11 +211,12 @@ internal fun DesktopShareProjectDialog(
 
     fun copy(id: String): String = sharingCopyText(id, languageTag)
 
-    LaunchedEffect(projectId) {
+    LaunchedEffect(projectId, dataVersion) {
         val (storedShare, initialName) = withContext(Dispatchers.IO) {
             DesktopProjectSharing.projectShare(taskStore, projectId) to DesktopProjectSharing.profileName(taskStore)
         }
-        share = storedShare
+        // A row that says "private" does not undo a share just made (as on Android).
+        if (storedShare != null || !loaded) share = storedShare
         if (name.isBlank()) name = initialName
         loaded = true
     }
@@ -226,7 +229,10 @@ internal fun DesktopShareProjectDialog(
     }
 
     val shareId = share?.id
-    LaunchedEffect(shareId, shareClient) {
+    // The synced row changes when someone joins or leaves: read the details again, so the members and the
+    // unused invites update while the sheet is open (#1586).
+    val membersKey = share?.members?.joinToString(",") { it.id }
+    LaunchedEffect(shareId, shareClient, membersKey) {
         if (shareId == null || shareClient == null) return@LaunchedEffect
         try {
             refreshDetails(shareId)
