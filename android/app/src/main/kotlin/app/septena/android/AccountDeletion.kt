@@ -79,6 +79,23 @@ suspend fun AndroidAppGraph.deleteAccount() {
         sync.resume()
         throw error
     }
+    forgetEndedAccount()
+}
+
+/**
+ * The server refused this device's refresh token: the account was deleted on another device, or this session
+ * was revoked (#1593). The device drops the account's data and starts over at the first run, the same as a
+ * deletion here. Edits not sent yet go with it: the account they belong to no longer takes them.
+ */
+suspend fun AndroidAppGraph.sessionEndedByServer() {
+    // A sign-in that landed in between keeps its session and its data.
+    if (credentials.signedIn.value || credentials.lastUserId() == null) return
+    sync.pause()
+    forgetEndedAccount()
+}
+
+/** Wipes the ended account from this device ([AccountWipe]), forgets it, and shows the first run again. */
+private suspend fun AndroidAppGraph.forgetEndedAccount() {
     accountWipe.markPending()
     credentials.forgetLastAccount()
     // The task screens still collect the data version, so they drop the old rows before they leave.

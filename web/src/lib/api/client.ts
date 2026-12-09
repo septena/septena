@@ -148,6 +148,12 @@ export class SeptenaApiClient {
   private userId: string | null = null;
   private accessExpiresAt = 0;
   private refreshInFlight: Promise<SessionResponse | null> | null = null;
+  /**
+   * The last refresh got 401: the server ended the session (the account was
+   * deleted, or this session was revoked). A 5xx or a network error is not
+   * an end. The app wipes this device's copy of the account (#1593).
+   */
+  sessionEnded = false;
 
   constructor(apiBase = process.env.NEXT_PUBLIC_API_URL ?? DEFAULT_API_BASE) {
     this.apiBase = apiBase.replace(/\/$/, "");
@@ -162,6 +168,7 @@ export class SeptenaApiClient {
   }
 
   private setSession(session: SessionResponse): void {
+    this.sessionEnded = false;
     this.accessToken = session.accessToken;
     this.userId = session.userId;
     this.accessExpiresAt = Date.now() + Math.max(30, session.expiresIn - 120) * 1000;
@@ -194,6 +201,7 @@ export class SeptenaApiClient {
         if (res.status === 401 || res.status === 403) {
           this.clearInMemorySession();
         }
+        if (res.status === 401) this.sessionEnded = true;
         return null;
       }
       const parsed = zSessionResponse.parse(await res.json());
@@ -506,7 +514,7 @@ export class SeptenaApiClient {
     let res = await doReq(token);
     if (res.status === 401) {
       const refreshed = await this.refreshWithCookie();
-      if (!refreshed) throw new ApiError(401, "unauthorized");
+      if (!refreshed) throw new ApiError(401, this.sessionEnded ? "session_ended" : "unauthorized");
       res = await doReq(refreshed.accessToken);
     }
     noteRequestOutcome(res);

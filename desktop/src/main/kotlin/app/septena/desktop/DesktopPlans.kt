@@ -204,9 +204,11 @@ internal object DesktopPlanRegistry {
         }
     }
 
+    /** The plan promises. "Cancel at any time" waits for checkout: before it opens there is nothing to cancel (#1592). */
     fun promises(languageTag: String): List<DesktopPlanPromise> =
         plansDoc().objects("promises").mapNotNull { obj ->
             val id = obj.fields["id"].stringValue() ?: return@mapNotNull null
+            if (id == "cancel" && !checkoutOpen()) return@mapNotNull null
             DesktopPlanPromise(
                 id = id,
                 title = loc(obj.fields["title"].stringValue(), languageTag),

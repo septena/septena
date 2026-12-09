@@ -727,7 +727,7 @@
         "kind": "createAccount",
         "icon": "onboarding.account",
         "title": "Create your account",
-        "body": "Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card.",
+        "body": "Free on two devices. Every new account starts with 14 days of Pro.",
         "skipWhen": "signedIn",
         "links": [
           {

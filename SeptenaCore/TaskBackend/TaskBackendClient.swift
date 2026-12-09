@@ -335,6 +335,9 @@ actor TaskBackendClient {
         throw TaskBackendError.network("the session changed")
       }
       KeychainStore.delete(account: Self.refreshAccount)
+      // The account was deleted (here or on another device) or this session
+      // was revoked: the engine wipes this device's copy of it (#1593).
+      Task { @MainActor in NotificationCenter.default.post(name: .septenaSessionEnded, object: nil) }
       throw TaskBackendError.notSignedIn
     }
     guard status == 200 else { throw Self.httpError(status, data) }

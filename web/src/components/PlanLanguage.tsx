@@ -243,7 +243,8 @@ export function PlanSheet({
         ...(tier === "plus" ? [{ id: PLAN_UI.pass.id, label: PLAN_UI.pass.action, detail: PLAN_UI.pass.label, highlighted: false }] : []),
       ]
     : [];
-  const cancel = PLAN_UI.promises.find((p) => p.id === "cancel");
+  // Nothing to cancel while checkout is closed (#1592).
+  const cancel = sells ? PLAN_UI.promises.find((p) => p.id === "cancel") : undefined;
   const hostage = PLAN_UI.promises.find((p) => p.id === "no_hostage");
 
   return (
@@ -379,21 +380,27 @@ export function PlanSheet({
             <a href={PLAN_UI.compareURL} target="_blank" rel="noreferrer" className="inline-block pt-1 text-[var(--accent)] hover:underline">
               {registryText(PLAN_UI.paywall.compareAll, lang)}
             </a>
-            {sells ? (
-              <p className="flex justify-center gap-3 pt-1">
-                <a href={SIGN_IN.legal.terms} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">
-                  {registryText(SIGN_IN.copy.termsLabel, lang)}
-                </a>
-                <a href={SIGN_IN.legal.privacy} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">
-                  {registryText(SIGN_IN.copy.privacyLabel, lang)}
-                </a>
-              </p>
-            ) : null}
+            {/* Every plan screen links the terms and privacy policy, also while checkout is closed (#1592). */}
+            <PlanPolicyLinks lang={lang} />
           </div>
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/** The Terms of Use and Privacy Policy links that every plan screen shows (App Review 3.1.2, #1592). */
+export function PlanPolicyLinks({ lang }: { lang: string }) {
+  return (
+    <p className="flex justify-center gap-3 pt-1">
+      <a href={SIGN_IN.legal.terms} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">
+        {registryText(SIGN_IN.copy.termsLabel, lang)}
+      </a>
+      <a href={SIGN_IN.legal.privacy} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">
+        {registryText(SIGN_IN.copy.privacyLabel, lang)}
+      </a>
+    </p>
   );
 }
 

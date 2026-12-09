@@ -333,4 +333,10 @@ extension Notification.Name {
   /// A pull changed Septena's synced settings. `SettingsStore` reloads and
   /// copies the values into the device-local mirrors.
   static let septenaSettingsPulled = Notification.Name("septena.settingsPulled")
+  /// The server refused this device's refresh token (`invalid_grant`).
+  /// `TaskSyncEngine` wipes the account's data on this device (#1593).
+  static let septenaSessionEnded = Notification.Name("septena.sessionEnded")
+  /// The account ended on this device (deleted, or its session revoked) and
+  /// its data is gone. The app resets the first run and shows the welcome.
+  static let septenaAccountEnded = Notification.Name("septena.accountEnded")
 }

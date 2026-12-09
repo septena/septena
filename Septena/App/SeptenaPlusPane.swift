@@ -100,9 +100,12 @@ struct SeptenaPlusPane: View {
         Link(RegistryPlans.Paywall.compareAll, destination: RegistryPlans.compareURL)
       } footer: {
         VStack(alignment: .leading, spacing: 6) {
-          ForEach(RegistryPlans.promises) { promise in
+          // "Cancel at any time" waits for checkout: before it opens there
+          // is nothing to cancel (#1592).
+          ForEach(RegistryPlans.promises.filter { RegistryPlans.checkoutOpen || $0.id != "cancel" }) { promise in
             Label(promise.title, systemImage: "checkmark")
           }
+          PlanPolicyLinks().padding(.top, 4)
         }
         .padding(.top, 8)
       }
