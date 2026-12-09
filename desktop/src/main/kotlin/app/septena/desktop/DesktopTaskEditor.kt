@@ -634,17 +634,20 @@ private fun EditorAttribute(label: String, value: String, enabled: Boolean, onCl
 }
 
 /**
- * The day picker behind Later on the Do screen (docs/DO_SPEC.md §4). A picked day moves the task and
- * ends the Do; closing the picker keeps the Do. It reuses the editor's When picker.
+ * The When picker behind Later on the Do screen and the Do bar (docs/DO_SPEC.md §2.3). It offers what
+ * web's When board offers there: the quick days ([DesktopDoScreenRules.laterQuickDays]), another date,
+ * and Clear (Anytime). A picked day moves the task and ends the Do; Clear empties When and keeps the Do;
+ * closing the picker keeps the Do. It reuses the editor's When picker.
  */
 @Composable
 internal fun DesktopDoLaterDialog(
     title: String,
     today: LocalDate,
+    taskOnToday: Boolean,
     languageTag: String,
     enabled: Boolean,
     onBack: () -> Unit,
-    onPick: (LocalDate) -> Unit,
+    onPick: (LocalDate?) -> Unit,
 ) {
     val copy = remember(languageTag) { TaskEditorCopy(languageTag) }
     DateEditor(
@@ -655,7 +658,9 @@ internal fun DesktopDoLaterDialog(
         enabled = enabled,
         error = null,
         onBack = onBack,
-        onPick = { day -> day?.let(onPick) },
+        onPick = onPick,
+        quickDays = DesktopDoScreenRules.laterQuickDays(today, taskOnToday),
+        clearLabel = copy.clearWhenLabel,
     )
 }
 
@@ -670,6 +675,9 @@ private fun DateEditor(
     error: String?,
     onBack: () -> Unit,
     onPick: (LocalDate?) -> Unit,
+    quickDays: List<LocalDate> = listOf(today, today.plusDays(1)),
+    /** When set, the clear button shows this label and works with no day set (Later on a Do). */
+    clearLabel: String? = null,
 ) {
     val displayed = initialDay ?: today
     val state = rememberDatePickerState(
@@ -699,10 +707,13 @@ private fun DateEditor(
             Text(title, modifier = Modifier.padding(start = 24.dp, top = 12.dp), style = MaterialTheme.typography.titleMedium)
             DatePicker(state = state, title = null)
             Row(Modifier.padding(horizontal = 12.dp)) {
-                TextButton(enabled = enabled, onClick = { onPick(today) }) { Text(copy.todayTitle) }
-                TextButton(enabled = enabled, onClick = { onPick(today.plusDays(1)) }) { Text(copy.tomorrowTitle) }
-                TextButton(enabled = enabled && initialDay != null, onClick = { onPick(null) }) {
-                    Text(copy.control(RegistryTaskDetail.Controls.NO_DATE))
+                quickDays.forEach { day ->
+                    TextButton(enabled = enabled, onClick = { onPick(day) }) {
+                        Text(if (day == today) copy.todayTitle else copy.tomorrowTitle)
+                    }
+                }
+                TextButton(enabled = enabled && (initialDay != null || clearLabel != null), onClick = { onPick(null) }) {
+                    Text(clearLabel ?: copy.control(RegistryTaskDetail.Controls.NO_DATE))
                 }
             }
             EditorError(error)
@@ -815,6 +826,12 @@ private class TaskEditorCopy(private val languageTag: String) {
         RegistryPlatformIds.WINDOWS,
         languageTag,
     ).firstOrNull { it.kind == DateBoardRowKinds.TIME }?.label.orEmpty()
+    /** The When board's clear row, "Clear (Anytime)" (`taskDateBoard.rows` `dateBoard.clear`), as on web. */
+    val clearWhenLabel = RegistryCatalog.dateBoardRows(
+        RegistryTaskAttributeIds.WHEN,
+        RegistryPlatformIds.WINDOWS,
+        languageTag,
+    ).firstOrNull { it.kind == DateBoardRowKinds.CLEAR }?.label.orEmpty()
     val units = (surface?.get("repeatUnits") as? JsonValue.ArrayValue)?.values.orEmpty()
         .mapNotNull { it as? JsonValue.ObjectValue }
         .associate { it["value"].stringValue().orEmpty() to label(it["title"].stringValue().orEmpty()) }
