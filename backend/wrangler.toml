@@ -107,10 +107,11 @@ LIFECYCLE_MAILS = "true"
 # ASC_ISSUER_ID (scripts/setup-beta-secrets.sh).
 ASC_APP_ID = "6836809027"
 ASC_BETA_GROUP_ID = "d2c1fcf6-eee2-40e8-934c-a1d5b2b873b5"
-# The open beta stops enrolling at the App Store launch (ADR 0078 amendment 2,
-# mz decided 2026-12-09). An account made at or after this time is not in the
-# open beta; members enrolled before it stay members (src/api/beta.ts).
-BETA_OPEN_UNTIL = "2027-01-04T00:00:00Z"
+# The open beta stops enrolling at the App Store launch (ADR 0078 amendment 2).
+# The launch date is not fixed (mz, 2026-12-09), so BETA_OPEN_UNTIL is unset
+# and the open beta has no end. Set it to the launch time, as an ISO date, when
+# mz fixes the day. An account made at or after it is not in the open beta;
+# members enrolled before it stay members (src/api/beta.ts).
 
 # Every 10 minutes: account summaries for the admin page (src/admin/accounts.ts).
 # Hourly: metrics, support and beta sweeps and, from 03:00 UTC, the daily
