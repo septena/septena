@@ -947,16 +947,18 @@ export class AccountStore extends DurableObject<Env> {
   }
 
   /// True when the account may join the open beta: it was made on or after
-  /// `since`, it is no code tester's and it holds no open-beta row yet. The
-  /// caller also checks that the account's first run has not finished.
-  betaOpenEligible(userId: string, since: number): boolean {
+  /// `since` and before `until` (null: no end, `BETA_OPEN_UNTIL`), it is no
+  /// code tester's and it holds no open-beta row yet. The caller also checks
+  /// that the account's first run has not finished.
+  betaOpenEligible(userId: string, since: number, until: number | null = null): boolean {
     const r = this.sql.exec<{ createdAt: number }>("SELECT createdAt FROM account_index WHERE userId = ?", userId).toArray()[0];
     if (!r || r.createdAt < since) return false;
+    if (until !== null && r.createdAt >= until) return false;
     return !this.beta.testerForUser(userId) && !this.beta.openForUser(userId);
   }
 
-  betaOpenTake(userId: string, since: number, now = Date.now()): BetaOpen | null {
-    return this.ctx.storage.transactionSync(() => (this.betaOpenEligible(userId, since) ? this.beta.takeOpen(userId, now) : null));
+  betaOpenTake(userId: string, since: number, now = Date.now(), until: number | null = null): BetaOpen | null {
+    return this.ctx.storage.transactionSync(() => (this.betaOpenEligible(userId, since, until) ? this.beta.takeOpen(userId, now) : null));
   }
 
   betaOpenFinishSeed(userId: string, projectId: string, taskIds: Record<string, string>): void {

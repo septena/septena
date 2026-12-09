@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Env } from "../env.js";
 import { storeFor } from "../api/session.js";
 import { passForProduct, planForProduct } from "./apple.js";
-import { addCalendarYears, isRowActive, type EntitlementRow, type EntitlementStatus, type PaidPlanId } from "./entitlement.js";
+import { addCalendarYears, capSandboxExpiry, isRowActive, isSandboxRow, type EntitlementRow, type EntitlementStatus, type PaidPlanId } from "./entitlement.js";
 
 // RevenueCat webhooks and subscriber sync -> entitlement rows (ADR 0060, ADR 0061, #726).
 //
@@ -226,6 +226,10 @@ export function revenueCatRow(
       return null;
   }
 
+  // A sandbox purchase never gives more than SANDBOX_MAX_MS from its purchase.
+  expiresAt = capSandboxExpiry(expiresAt, event.purchased_at_ms ?? signedAt, opts.environment);
+  if (status === "active" && expiresAt !== null && expiresAt <= now) status = "expired";
+
   return {
     id: revenueCatRowId(opts.source, event),
     source: opts.source,
@@ -307,7 +311,7 @@ export function passOptionsFromRows(
   const same = existing.find((r) => r.id === rowId);
   if (same && same.expiresAt !== null) return { existingExpiresAt: same.expiresAt };
   const activePlusEnd = existing
-    .filter((r) => r.id !== rowId && r.plan !== "pro" && r.source !== "trial" && r.expiresAt !== null && isRowActive(r, now))
+    .filter((r) => r.id !== rowId && r.plan !== "pro" && r.source !== "trial" && !isSandboxRow(r) && r.expiresAt !== null && isRowActive(r, now))
     .reduce((max, r) => Math.max(max, r.expiresAt ?? 0), 0);
   return activePlusEnd > 0 ? { stackFrom: activePlusEnd } : {};
 }
@@ -399,6 +403,9 @@ export async function syncRevenueCatSubscriber(
     } else {
       status = expiresMs === null || expiresMs > now ? "active" : "expired";
     }
+    // A sandbox purchase never gives more than SANDBOX_MAX_MS from its purchase.
+    expiresAt = capSandboxExpiry(expiresAt, purchaseMs, environment);
+    if (status === "active" && expiresAt !== null && expiresAt <= now) status = "expired";
 
     if (
       !canonical &&

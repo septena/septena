@@ -38,7 +38,9 @@ export interface EntitlementRow {
   /// name (ADR 0045); an App Store row gives Pro when its product is a Pro
   /// product (ADR 0059).
   plan?: PaidPlanId | null;
-  /// Apple environment (Production / Sandbox); null for grants.
+  /// Store environment (Production / Sandbox); null for grants. A row with
+  /// any other value than Production is a sandbox row: its expiresAt is
+  /// capped to SANDBOX_MAX_MS after the purchase (`capSandboxExpiry`).
   environment: string | null;
   note: string | null;
   /// Apple's signedDate of the payload this row came from (ms). An older
@@ -56,7 +58,36 @@ export const RENEWAL_LEEWAY_MS = 24 * HOUR_MS;
 /// that notification never arrives.
 export const BILLING_RETRY_MAX_MS = 60 * 24 * HOUR_MS;
 
+/// A store purchase made in a test environment (Apple Sandbox from TestFlight
+/// or App Review, RevenueCat SANDBOX) gives the plan for this long after the
+/// purchase at most. Sandbox stays allowed for App Review, but a sandbox
+/// one-time purchase must never become a real permanent plan.
+export const SANDBOX_MAX_MS = 7 * 24 * HOUR_MS;
+
+const STORE_SOURCES: ReadonlySet<EntitlementSource> = new Set(["apple", "google", "stripe"]);
+
+/// True for a store row that came from a sandbox transaction. The row's
+/// `environment` column is the mark ("Sandbox"); Production rows and grants
+/// are never sandbox rows.
+export function isSandboxRow(row: Pick<EntitlementRow, "source" | "environment">): boolean {
+  return STORE_SOURCES.has(row.source) && row.environment !== null && row.environment !== "Production";
+}
+
+/// The expiry a store row gets: unchanged for Production, capped to
+/// `purchasedAt + SANDBOX_MAX_MS` for any other environment.
+export function capSandboxExpiry(expiresAt: number | null, purchasedAt: number, environment: string | null): number | null {
+  if (environment === null || environment === "Production") return expiresAt;
+  const cap = purchasedAt + SANDBOX_MAX_MS;
+  return expiresAt === null ? cap : Math.min(expiresAt, cap);
+}
+
 export function isRowActive(row: EntitlementRow, now = Date.now()): boolean {
+  if (isSandboxRow(row)) {
+    // Rows written before the cap can have expiresAt null: they end
+    // SANDBOX_MAX_MS after the payload's signedAt. No renewal leeway.
+    const end = row.expiresAt ?? row.signedAt + SANDBOX_MAX_MS;
+    if (now >= end) return false;
+  }
   switch (row.status) {
     case "active":
       if (row.expiresAt === null) return true;
