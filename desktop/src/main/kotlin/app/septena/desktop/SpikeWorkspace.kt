@@ -311,8 +311,8 @@ internal open class DesktopTaskWorkspace(
     suspend fun doScreenData(taskId: String): DesktopDoScreenData =
         doController.screenData(taskId)
 
-    /** Later on the Do screen: the task moves to [day] and the Do ends as `later`. */
-    suspend fun laterDo(doing: DesktopDoState, day: LocalDate): Boolean =
+    /** Later on a Do: the task moves to [day] and the Do ends as `later`; null clears When and keeps the Do. */
+    suspend fun laterDo(doing: DesktopDoState, day: LocalDate?): Boolean =
         doController.later(doing, day)
 
     suspend fun setListSort(location: DesktopLocation, sort: String): ListSortPreferences =

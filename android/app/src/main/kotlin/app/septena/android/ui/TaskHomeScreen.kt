@@ -1806,6 +1806,7 @@ private fun TaskHomeScaffold(
                 modifier = Modifier.padding(bottom = 10.dp),
             )
         } else if (needsYou > 0) {
+            // surface-part: doing.needsYou
             FadeSweepBannerCard(
                 message = remember(languageTag, needsYou) { DoCopy(languageTag).needsYou(needsYou) },
                 reviewLabel = RegistryCatalog.destinationTitle(RegistryDestinationIds.REVIEW, languageTag).orEmpty(),

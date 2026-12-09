@@ -47,6 +47,7 @@ function DoLayer({ children }: { children: ReactNode }) {
   );
 }
 
+// surface-part: doing.showList (the button; Escape is useEscapeToClose in each panel)
 function ShowListButton({ lang, onShowList }: { lang: string; onShowList: () => void }) {
   return (
     <div className="flex">
@@ -143,6 +144,7 @@ export function DoScreen(props: DoScreenProps) {
       <ShowListButton lang={lang} onShowList={props.onShowList} />
 
       <div className="mt-6 flex flex-1 flex-col gap-6">
+        {/* surface-part: doing.lastTime */}
         {note ? (
           <div className="text-sm text-[var(--text-secondary)]">
             <div className="text-xs font-medium uppercase tracking-wide">{registryText(DOING.screen.lastTime.title, lang)}</div>
@@ -154,8 +156,10 @@ export function DoScreen(props: DoScreenProps) {
           </p>
         ) : null}
 
+        {/* surface-part: doing.title */}
         <h1 className="text-2xl font-semibold leading-tight text-[var(--text-primary)] md:text-3xl">{doing.title}</h1>
 
+        {/* surface-part: doing.firstStep */}
         {step ? (
           <button
             type="button"
@@ -185,6 +189,7 @@ export function DoScreen(props: DoScreenProps) {
         ) : null}
 
         <div className="flex flex-col items-center gap-4 py-2">
+          {/* surface-part: doing.time */}
           <TimeRing
             fill={doRingFill(doing, now)}
             onClick={() => setLengthsOpen((open) => !open)}
@@ -192,6 +197,7 @@ export function DoScreen(props: DoScreenProps) {
           >
             <span className="text-3xl font-light tabular-nums text-[var(--text-primary)]">{formatDoLength(minutes, lang)}</span>
           </TimeRing>
+          {/* surface-part: doing.lengths */}
           <div
             className="grid w-full transition-[grid-template-rows,opacity] duration-200 ease-out"
             style={{ gridTemplateRows: lengthsOpen ? "1fr" : "0fr", opacity: lengthsOpen ? 1 : 0 }}
@@ -227,6 +233,7 @@ export function DoScreen(props: DoScreenProps) {
         </div>
 
         <div className="mt-auto flex flex-col gap-3">
+          {/* surface-part: doing.capture */}
           <input
             value={capture}
             onChange={(e) => setCapture(e.target.value)}
@@ -240,6 +247,7 @@ export function DoScreen(props: DoScreenProps) {
             placeholder={registryText(DOING.screen.capture.placeholder, lang)}
             className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent)]"
           />
+          {/* surface-part: doing.done */}
           <button
             type="button"
             onClick={props.onDone}
@@ -249,6 +257,7 @@ export function DoScreen(props: DoScreenProps) {
             {actionTitle("do.done", lang)}
           </button>
           <div className="grid grid-cols-2 gap-3">
+            {/* surface-part: doing.stop */}
             <button
               type="button"
               onClick={props.onStop}
@@ -256,6 +265,7 @@ export function DoScreen(props: DoScreenProps) {
             >
               {actionTitle("do.stop", lang)}
             </button>
+            {/* surface-part: doing.later */}
             <button
               type="button"
               onClick={(e: MouseEvent<HTMLButtonElement>) => props.onLater(anchorOf(e.currentTarget))}
@@ -270,6 +280,7 @@ export function DoScreen(props: DoScreenProps) {
   );
 }
 
+// surface-part: doing.afterDone
 /** After Done: one line, then one next task from Today, not started (issue #522 item 7). */
 export function DoAfterDone({
   next,
@@ -308,6 +319,7 @@ export function DoAfterDone({
   );
 }
 
+// surface-part: doing.stopNote
 /** After Stop for Now: one optional field, "Where did you stop?". Closing it is fine (§4). */
 export function DoStopNote({ lang, onAnswer }: { lang: string; onAnswer: (note: string | null) => void }) {
   const [note, setNote] = useState("");
@@ -364,6 +376,7 @@ export function DoNotice({
   onOpenMenu: (e: MouseEvent<HTMLButtonElement>) => void;
 }) {
   const now = useNow(5000);
+  // surface-part: doing.notice doing.noticeStale (the menu with the exits is in SeptenaApp.tsx)
   const line = doing.isStale
     ? registryText(DOING.stale.format, lang, { title: doing.title })
     : registryText(DOING.notice.format, lang, { title: doing.title });

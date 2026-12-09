@@ -6736,6 +6736,7 @@ export function SeptenaApp() {
                       icon: ACTIONS_CATALOG.actions[id].icon,
                       onSelect,
                     });
+                    // surface-part: doing.noticeDone doing.noticeStop
                     const done = item("do.done", () => void doDone(state, false));
                     const stop = item("do.stop", () => void doStop(state.sessionId));
                     setContextMenu({
@@ -6746,10 +6747,12 @@ export function SeptenaApp() {
                         : [
                             done,
                             stop,
+                            // surface-part: doing.noticeLater
                             item("do.later", () =>
                               setDatePicker({ attribute: "when", taskIds: [state.taskId], anchor: laterAnchor, doSessionId: state.sessionId }),
                             ),
                             { kind: "divider" },
+                            // surface-part: doing.noticeDoHere
                             item("do.here", () => setFullDoSession(state.sessionId)),
                           ],
                     });

@@ -216,8 +216,10 @@ internal fun DesktopDoScreen(
 
     DoLayer(onShowList) {
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            // surface-part: doing.showList (Escape is DoLayer)
             ShowListButton(languageTag, onShowList)
 
+            // surface-part: doing.lastTime
             if (note != null) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
@@ -235,12 +237,14 @@ internal fun DesktopDoScreen(
                 )
             }
 
+            // surface-part: doing.title
             Text(
                 text = doing.title,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.SemiBold,
             )
 
+            // surface-part: doing.firstStep
             if (step != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -294,6 +298,7 @@ internal fun DesktopDoScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             ) {
+                // surface-part: doing.time
                 TimeRing(
                     fill = doing.ringFill(now),
                     label = copy.lengthTitle,
@@ -305,6 +310,7 @@ internal fun DesktopDoScreen(
                         fontWeight = FontWeight.Light,
                     )
                 }
+                // surface-part: doing.lengths
                 AnimatedVisibility(
                     visible = lengthsOpen,
                     enter = expandVertically() + fadeIn(),
@@ -339,6 +345,7 @@ internal fun DesktopDoScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(top = 24.dp),
         ) {
+            // surface-part: doing.capture
             OutlinedTextField(
                 value = capture,
                 onValueChange = { capture = it },
@@ -353,17 +360,20 @@ internal fun DesktopDoScreen(
                         capture = ""
                     },
             )
+            // surface-part: doing.done
             Button(enabled = !busy, onClick = onDone, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 CheckmarkGlyph(tint = MaterialTheme.colorScheme.onPrimary, size = 16.dp)
                 Spacer(Modifier.width(6.dp))
                 Text(doActionLabel(RegistryActionIds.DO_DONE, languageTag), fontWeight = FontWeight.SemiBold)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                // surface-part: doing.stop
                 FilledTonalButton(enabled = !busy, onClick = onStop, modifier = Modifier.weight(1f)) {
                     DoStopGlyph(tint = MaterialTheme.colorScheme.onSecondaryContainer, size = 14.dp)
                     Spacer(Modifier.width(4.dp))
                     Text(doActionLabel(RegistryActionIds.DO_STOP, languageTag))
                 }
+                // surface-part: doing.later
                 FilledTonalButton(enabled = !busy, onClick = onLater, modifier = Modifier.weight(1f)) {
                     Text(doActionLabel(RegistryActionIds.DO_LATER, languageTag))
                 }
@@ -375,6 +385,7 @@ internal fun DesktopDoScreen(
 /** The After Done panel: the next open task on Today picked at Done, or null for the empty line. */
 internal data class DesktopDoAfterDonePanel(val nextTaskId: String?)
 
+// surface-part: doing.afterDone
 /** After Done: one line, then one next task from Today, not started (issue #604 item 7). */
 @Composable
 internal fun DesktopDoAfterDone(
