@@ -497,7 +497,7 @@ function websitePage(v: AdminView): string {
 }
 
 const FUNNEL_COLUMNS: Record<FunnelStep, string> = {
-  created: "Accounts", agent: "First agent", secondDevice: "Second device", trialEnded: "Trial ended", activeDay7: "Active on day 7",
+  created: "Accounts", agent: "First agent", secondDevice: "Second device", trialEnded: "Trial ended", activeDay7: "Active on day 7", paid: "Upgraded",
 };
 
 export function signupsBySourceSection(rows: FunnelCount[]): string {

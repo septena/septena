@@ -16,14 +16,17 @@ const T0 = Date.UTC(2026, 11, 1, 10);
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 type Summary = Parameters<typeof funnelUpdate>[1];
-function summary(o: { agents?: number[]; devices?: number[]; trialEnds?: number; lastSeen?: number } = {}): Summary {
+function summary(o: { agents?: number[]; devices?: number[]; trialEnds?: number; lastSeen?: number; paid?: { source?: string; environment?: string | null; signedAt: number }[] } = {}): Summary {
   return {
     firstSeen: T0, lastChangeAt: null, signedIn: true, openTasks: 0, closedTasks: 0, projects: 0, areas: 0, sharedProjects: 0,
     files: 0, fileBytes: 0,
     devices: (o.devices ?? []).map((t) => ({ client: "septask-ios", version: null, firstSeen: t, lastSeen: o.lastSeen ?? t })),
     agents: (o.agents ?? []).map((t) => ({ client: "claude", since: t, lastUsed: o.lastSeen ?? t })),
     agentChangesWeek: 0, webhooks: 0, failingWebhooks: 0,
-    entitlements: o.trialEnds === undefined ? [] : [{ id: "trial", source: "trial", productId: null, expiresAt: o.trialEnds, status: "active", plan: "pro", environment: null, signedAt: T0 }],
+    entitlements: [
+      ...(o.trialEnds === undefined ? [] : [{ id: "trial", source: "trial", productId: null, expiresAt: o.trialEnds, status: "active", plan: "pro", environment: null, signedAt: T0 }]),
+      ...(o.paid ?? []).map((p, i) => ({ id: `paid${i}`, source: p.source ?? "apple", productId: "plus", expiresAt: T0 + 400 * DAY, status: "active", plan: "plus", environment: p.environment === undefined ? "Production" : p.environment, signedAt: p.signedAt })),
+    ],
   } as never;
 }
 
@@ -69,6 +72,26 @@ describe("funnel steps", () => {
     assert.ok(gone.bits & 16, "day 7 is decided, not counted again later");
   });
 
+  it("counts an upgrade once, on the day of the first production purchase", () => {
+    const buy = T0 + 2 * DAY;
+    const s = summary({ devices: [T0], paid: [{ signedAt: buy + DAY }, { signedAt: buy }] });
+    const a = funnelUpdate({ createdAt: T0, bits: 1 }, s, T0 + 3 * DAY, true);
+    assert.deepEqual(a.counts, [{ day: day(buy), step: "paid" }]);
+    assert.ok(a.bits & 32);
+    assert.deepEqual(funnelUpdate({ createdAt: T0, bits: a.bits }, s, T0 + 4 * DAY, true).counts, [], "the bit stops a second count");
+  });
+
+  it("does not count sandbox purchases, admin grants or trials as an upgrade", () => {
+    const sandbox = summary({ devices: [T0], paid: [{ environment: "Sandbox", signedAt: T0 + DAY }] });
+    const grant = summary({ devices: [T0], paid: [{ source: "grant", environment: null, signedAt: T0 + DAY }] });
+    const trial = summary({ devices: [T0], trialEnds: T0 + 14 * DAY });
+    for (const s of [sandbox, grant, trial]) {
+      const r = funnelUpdate({ createdAt: T0, bits: 1 }, s, T0 + 3 * DAY, true);
+      assert.deepEqual(r.counts, []);
+      assert.equal(r.bits & 32, 0);
+    }
+  });
+
   it("gives old rows and excluded accounts their bits without a count", () => {
     const s = summary({ devices: [T0, T0 + 1], agents: [T0] });
     const old = funnelUpdate({ createdAt: T0, bits: null }, s, T0 + DAY, true);
@@ -76,7 +99,7 @@ describe("funnel steps", () => {
     assert.equal(old.bits, 1 | 2 | 4);
     const late = funnelUpdate({ createdAt: T0, bits: 0 }, s, T0 + 30 * DAY, true);
     assert.deepEqual(late.counts, []);
-    assert.equal(late.bits, FUNNEL_ALL & ~8, "no trial row, so no trial bit");
+    assert.equal(late.bits, FUNNEL_ALL & ~8 & ~32, "no trial row and no purchase, so neither bit");
     assert.deepEqual(funnelUpdate({ createdAt: T0, bits: 0 }, s, T0 + 1, false).counts, []);
   });
 

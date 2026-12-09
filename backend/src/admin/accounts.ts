@@ -5,7 +5,7 @@ import { storeFor } from "../api/session.js";
 import { USER_ID_RE, accountStoreFor, type AccountIndexRow } from "../store/AccountStore.js";
 import type { AccountSummary } from "../store/TaskStore.js";
 import { PLAN_LIMITS } from "../generated/registries.js";
-import { lastSeen } from "../store/funnel.js";
+import { PAID_SOURCES, isCustomerRow, lastSeen } from "../store/funnel.js";
 import { STORE_REVIEWER_ACCOUNT_ID } from "../api/storeReviewer.js";
 
 // The account index behind the admin page (ADR 0043). Each account is its own
@@ -116,12 +116,6 @@ export const ADMIN_GRANT_ID = "grant:admin";
 
 export type PlanWord = "paid" | "granted" | "trial" | "lapsed" | "trial over" | "free";
 
-const PAID = new Set(["apple", "stripe", "google"]);
-
-/// A purchase that counts as a customer: sandbox purchases are tests.
-const isCustomerRow = (e: AccountSummary["entitlements"][number]) =>
-  PAID.has(e.source) && (e.environment === null || e.environment === "Production");
-
 export interface PlanView {
   word: PlanWord;
   /// The plan the account is on now; null on the free account.
@@ -139,7 +133,7 @@ export function planView(summary: AccountSummary | null, now = Date.now()): Plan
   const rows = summary?.entitlements ?? [];
   const active = rows.filter((r) => isRowActive({ ...r, originalTransactionId: null, note: null, updatedAt: r.signedAt }, now));
   const pick = (test: (r: (typeof rows)[number]) => boolean) => active.filter(test);
-  const paid = pick((r) => PAID.has(r.source));
+  const paid = pick((r) => PAID_SOURCES.has(r.source));
   const granted = pick((r) => r.source === "grant");
   const trial = pick((r) => r.source === "trial");
   const pro = pick((r) => r.plan === "pro");
