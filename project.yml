@@ -751,7 +751,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.septena.cloud.coretests
 
-  # Septena marketing-screenshot capture (App Store viz pipeline, septena/studio appstore/,
+  # Septena marketing-screenshot capture (App Store viz pipeline, michellzappa/studio appstore/,
   # SEPTENA_APP=septask). Task-only sidebar navigation; see the test file.
   SeptenaUITests:
     type: bundle.ui-testing
