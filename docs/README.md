@@ -147,8 +147,8 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [ORDERING_AND_HEADINGS_PLAN.md](ORDERING_AND_HEADINGS_PLAN.md), [DRAG_AND_DROP.md](DRAG_AND_DROP.md) | shipped — historical |
 | [RECENTLY_DELETED_SPEC.md](RECENTLY_DELETED_SPEC.md), [TASK_LIST_OBSERVATION_PLAN.md](TASK_LIST_OBSERVATION_PLAN.md) | proposal |
 | [APPKIT_PARITY.md](APPKIT_PARITY.md), [SEPTENA_APPKIT_SURFACES.md](SEPTENA_APPKIT_SURFACES.md), [APPKIT_LOCALIZATION_HANDOFF.md](APPKIT_LOCALIZATION_HANDOFF.md) | AppKit shell notes |
-| [RELEASING-MAC.md](RELEASING-MAC.md), [RELEASING-ANDROID.md](RELEASING-ANDROID.md); store copy and panels are in the private `septena/studio` repo | current |
-| Marketing image skills (photo, composite, 3D, bento) | moved to `septena/studio` on 2026-11-27 |
+| [RELEASING-MAC.md](RELEASING-MAC.md), [RELEASING-ANDROID.md](RELEASING-ANDROID.md); store copy and panels are in the private `michellzappa/studio` repo | current |
+| Marketing image skills (photo, composite, 3D, bento) | moved to `michellzappa/studio` on 2026-11-27 |
 | [NATIVE_SCENES_SPEC.md](NATIVE_SCENES_SPEC.md) | superseded (ADR 0022 rejected): website scenes draw from the registries |
 | [PLATFORM_CHROME.md](PLATFORM_CHROME.md) | draft spec: what each OS draws on a marketing screen (iOS 27, iPadOS 27, macOS 27, Android 17, Windows 11) |
 

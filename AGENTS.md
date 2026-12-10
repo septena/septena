@@ -651,7 +651,7 @@ The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
   (`docs/WATCH.md`). `SeptenaWidgets/`, `ShareExtension/` — extensions.
 - `android/` — the Android app. `core/` — the shared Rust core. `backend/` — the
   task backend and MCP server. `registry/` — copy, actions and settings.
-- **Marketing lives in `septena/studio` (private, `~/Dev/septena/studio`,
+- **Marketing lives in `michellzappa/studio` (private, `~/Dev/septena/studio`,
   moved out 2026-11-27):** the App Store and Play Store panels, capture,
   metadata and upload (`appstore/`, `fastlane/`), the store copy docs
   (`docs/APPSTORE-SEPTENA.md`, `docs/APPSTORE.md`, `docs/PLAYSTORE.md`), the

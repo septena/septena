@@ -107,7 +107,7 @@ Each phase goes to closure: PR, green CI, merge, deploy, report.
 
 - The language switcher follows an explicit pick only. On a first visit
   whose browser language is available, a one-line banner suggests it.
-- The App Store and Play Store listings (in `septena/studio`) join the
+- The App Store and Play Store listings (in `michellzappa/studio`) join the
   same gate in Phase 3, as a separate issue there.
 
 ## 7. Phase 0 audit (2026-11-29)
