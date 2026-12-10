@@ -3555,7 +3555,7 @@ enum RegistryPlans {
   static let cardRowIDs: [String] = ["devices", "memory", "people", "files"]
   static var cards: [RegistryPlanCard] { [
     RegistryPlanCard(id: "free", title: RegistryL10n.t("Free"), icon: "plans.free", detail: RegistryL10n.t("The full task app on two devices, with backup and every agent. You and your agents see the last 30 days of finished work."), footnote: nil, highlighted: false),
-    RegistryPlanCard(id: "plus", title: RegistryL10n.t("Septena Plus"), icon: "settings.plus", detail: RegistryL10n.t("Your list on every device, updated live."), footnote: RegistryL10n.t("Everything in Free is included."), highlighted: true),
+    RegistryPlanCard(id: "plus", title: RegistryL10n.t("Septena Plus"), icon: "plans.plus", detail: RegistryL10n.t("Your list on every device, updated live."), footnote: RegistryL10n.t("Everything in Free is included."), highlighted: true),
     RegistryPlanCard(id: "pro", title: RegistryL10n.t("Septena Pro"), icon: "plans.pro", detail: RegistryL10n.t("For teams, with memory that keeps everything."), footnote: RegistryL10n.t("Everything in Plus is included."), highlighted: false),
   ] }
   /// The Pro card, for an account that has Pro. The paywalls offer it in #719 (ADR 0059).
