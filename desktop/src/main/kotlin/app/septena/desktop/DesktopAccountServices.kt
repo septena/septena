@@ -708,7 +708,9 @@ internal fun DesktopContactSupportDialog(
     }
 
     val needsEmail = !signedIn
+    // A picture still being encoded is not sent without it: Send waits for the bytes.
     val canSend = sendState != DesktopSupportSendState.Sending &&
+        (screenshot == null || encoded != null) &&
         text.isNotBlank() &&
         (!needsEmail || email.isNotBlank())
 
@@ -1051,13 +1053,9 @@ private fun desktopRegistryPrompt(id: String, languageTag: String, name: String 
 internal enum class DesktopSupportCopyId {
     helpHint, helpLink, messageLabel, messagePlaceholder, emailFieldLabel, emailDetail, diagnosticsLabel,
     diagnosticsDetail, send, sending, sent, sendFailed, sendAgain, noMessages, fromYou, fromSeptena,
-<<<<<<< HEAD
     emailRequired, tooManyMessages, unreadReply, closeTitle, getHelp,
-=======
-    emailRequired, tooManyMessages, unreadReply, closeTitle,
     screenshotAdd, screenshotChoose, screenshotRemove, screenshotDetail, screenshotTooLarge,
     betaTitle, betaPlaceholder, betaDiagnosticsDetail, betaButtonLabel, betaButtonHide, betaButtonHidden,
->>>>>>> fb4de33ab (Windows and Linux: screenshot in Contact Support and the beta feedback button)
 }
 
 private fun desktopSupportTitle(languageTag: String): String {

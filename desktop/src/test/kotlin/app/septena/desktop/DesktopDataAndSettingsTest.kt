@@ -192,6 +192,17 @@ class DesktopDataAndSettingsTest {
     }
 
     @Test
+    @Test
+    fun betaFeedbackButtonPreferenceDefaultsOnAndRoundTrips() {
+        val store = DesktopPreferencesStore(tempDir.resolve("beta-prefs.properties"))
+        assertTrue(store.load().betaFeedbackButton)
+        store.save(DesktopPreferences(betaFeedbackButton = false))
+        assertFalse(store.load().betaFeedbackButton)
+        store.save(DesktopPreferences(betaFeedbackButton = true))
+        assertTrue(store.load().betaFeedbackButton)
+    }
+
+    @Test
     fun keyboardShortcutsCatalogueReadsRegistryWithCtrlChords() {
         val groups = DesktopShortcutsCatalogue.groups(languageTag = "en")
         assertTrue(groups.any { it.id == "general" })
