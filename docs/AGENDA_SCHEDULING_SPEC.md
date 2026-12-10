@@ -97,21 +97,13 @@ fixture in `registry/conformance/`, when Today's grouping moves there.
 - Drag uses each platform's own drag and drop (the Today reorder drop on
   Apple, the Android reorder drag). No new gesture.
 
-## 6. Step 3: write blocks to the calendar (not now)
+## 6. Step 3: write blocks to the calendar
 
-Reasons, in order:
-
-1. It reverses "Septena does not change your calendar" (help copy, privacy
-   story) and needs mz's decision in #1625.
-2. Each timed task would show twice in a calendar app: once from the feed and
-   once as the written event. Fixing that means turning one of them off.
-3. A block moved in the calendar app does not flow back unless Septena reads
-   its own events back and settles conflicts: two-way sync with the user's
-   calendar.
-4. Android needs `WRITE_CALENDAR`. The web has no calendar to write to.
-
-The open-standards route (ADR 0081, CalDAV) is the better way to give a
-calendar app write access to tasks, if mz ever wants it.
+Decided in [ADR 0090](adr/0090-time-blocks-write-to-the-calendar.md)
+(2026-12-10): opt-in with one switch and a calendar picker, Septena owns only
+the events it wrote, a block moved in the calendar app moves the task, and a
+written task leaves the `.ics` feed so no calendar shows it twice. Builds
+after step 2 (#1628).
 
 ## 7. Step 4: auto-scheduling (out of scope)
 
