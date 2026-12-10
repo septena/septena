@@ -138,6 +138,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.window.ApplicationScope
+import app.septena.store.SqlDelightTaskStore
 import app.septena.transport.SeptenaAccessClient
 import app.septena.transport.SeptenaAuthClient
 import app.septena.transport.SeptenaBetaClient
@@ -900,7 +901,7 @@ private fun DesktopTasksContent(
         openTaskId = editingTask?.task?.id,
         isDark = isDarkTheme,
         windowSize = windowInfo.containerSize.let { "${it.width}x${it.height}px" },
-        pendingWrites = runCatching { workspace.taskStore.outboxCount().toLong() }.getOrNull(),
+        pendingWrites = runCatching { (workspace.taskStore as? SqlDelightTaskStore)?.outboxCount()?.toLong() }.getOrNull(),
         online = online,
     )
 
