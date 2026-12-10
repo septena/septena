@@ -36,6 +36,7 @@ import {
   X,
 } from "lucide-react";
 import { attributeLabel, dayValueLabel } from "@/lib/dateBoard";
+import { timeSlotLabel } from "@/lib/timeSlot";
 import { PROPOSAL_ACCEPT, isProposalBox, observeProposalBox } from "@/lib/proposalAccept";
 import { ACTIONS_CATALOG, DESIGN_TOKENS, PLAN_UI, registryText } from "@/lib/generated/registries";
 import { ApiError } from "@/lib/api/client";
@@ -1185,7 +1186,7 @@ export function TaskDetailEditor({
                   <span className="text-[var(--text-primary)]">{dayValueLabel(whenValue, props.todayYMD, lang)}</span>
                 </>
               )}
-              {task.startTime && <span className="font-mono-tabular text-[var(--text-primary)]">{task.startTime}</span>}
+              {task.startTime && <span className="font-mono-tabular text-[var(--text-primary)]">{timeSlotLabel(task.startTime, task.durationMinutes) ?? task.startTime}</span>}
               {task.deadline && (
                 <>
                   <Flag className={`h-3.5 w-3.5 ${whenValue ? "ml-1" : ""}`} />
@@ -2368,7 +2369,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
         {!isInactive && task.startTime && (
           <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-secondary)]">
             <RegistryIcon token="date.time" className="h-[11px] w-[11px]" />
-            {task.startTime}
+            {timeSlotLabel(task.startTime, task.durationMinutes) ?? task.startTime}
           </span>
         )}
       </>
