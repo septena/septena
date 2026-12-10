@@ -2032,7 +2032,7 @@
       ]
     },
     "support.contact": {
-      "title": "Contact Support: a native form, with replies in the app",
+      "title": "Contact Support: a native form with a screenshot, beta feedback and replies in the app",
       "owner": "backend/src/support/routes.ts, registry/surfaces.json",
       "agent": "none",
       "docs": [

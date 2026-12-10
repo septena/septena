@@ -207,6 +207,8 @@ class DesktopDataAndSettingsTest {
         prefs = model.set(RegistrySettingKeys.TASKS_SHOW_FADED, JsonValue.BooleanValue(false), prefs)
         prefs = model.set(RegistrySettingKeys.SIDEBAR_COUNTS, JsonValue.BooleanValue(false), prefs)
         prefs = model.set(RegistrySettingKeys.TASKS_TITLE_LINES, JsonValue.IntegerValue(3), prefs)
+        assertEquals(JsonValue.BooleanValue(true), model.value(RegistrySettingKeys.BETA_FEEDBACK_BUTTON, prefs))
+        prefs = model.set(RegistrySettingKeys.BETA_FEEDBACK_BUTTON, JsonValue.BooleanValue(false), prefs)
 
         val reloaded = model.load(prefsStore.load())
         assertFalse(reloaded.tasksShowAging)
@@ -216,6 +218,18 @@ class DesktopDataAndSettingsTest {
         assertEquals(3, reloaded.tasksTitleLines)
         assertEquals(JsonValue.BooleanValue(false), model.value(RegistrySettingKeys.TASKS_SHOW_AGING, prefs))
         assertEquals(JsonValue.IntegerValue(3), model.value(RegistrySettingKeys.TASKS_TITLE_LINES, prefs))
+        assertEquals(JsonValue.BooleanValue(false), model.value(RegistrySettingKeys.BETA_FEEDBACK_BUTTON, prefs))
+        assertFalse(prefsStore.load().betaFeedbackButton)
+    }
+
+    @Test
+    fun betaFeedbackButtonPreferenceDefaultsOnAndRoundTrips() {
+        val store = DesktopPreferencesStore(tempDir.resolve("beta-prefs.properties"))
+        assertTrue(store.load().betaFeedbackButton)
+        store.save(DesktopPreferences(betaFeedbackButton = false))
+        assertFalse(store.load().betaFeedbackButton)
+        store.save(DesktopPreferences(betaFeedbackButton = true))
+        assertTrue(store.load().betaFeedbackButton)
     }
 
     @Test

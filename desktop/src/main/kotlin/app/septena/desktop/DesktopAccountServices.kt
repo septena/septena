@@ -662,7 +662,9 @@ internal fun DesktopContactSupportDialog(
     }
 
     val needsEmail = !signedIn
+    // A picture still being encoded is not sent without it: Send waits for the bytes.
     val canSend = sendState != DesktopSupportSendState.Sending &&
+        (screenshot == null || encoded != null) &&
         text.isNotBlank() &&
         (!needsEmail || email.isNotBlank())
 

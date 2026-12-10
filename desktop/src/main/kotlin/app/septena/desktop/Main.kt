@@ -45,6 +45,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalWindowInfo
+import app.septena.transport.SupportDiagnostics
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -324,6 +327,7 @@ private fun ApplicationScope.DesktopWindow(
     val (initialWidth, initialHeight) = remember { defaultWindowSize() }
     val windowState = rememberWindowState(width = initialWidth.dp, height = initialHeight.dp)
     val windowIcon = remember { loadDesktopWindowIcon() }
+    val menuState = remember { DesktopMenuState() }
     Window(
         onCloseRequest = onExit,
         state = windowState,
@@ -341,6 +345,7 @@ private fun ApplicationScope.DesktopWindow(
         },
     ) {
         LaunchedEffect(Unit) { window.minimumSize = Dimension(640, 480) }
+        DesktopHelpMenuBar(menuState)
         if (onWindowActivated != null) {
             DisposableEffect(window, onWindowActivated) {
                 var hadInitialFocus = false
@@ -401,6 +406,7 @@ private fun ApplicationScope.DesktopWindow(
                 LocalCompletionMotion provides completionMotion,
                 LocalSymbolMotion provides symbolMotion,
                 LocalDesktopPlanBrand provides planBrand,
+                LocalDesktopMenuState provides menuState,
             ) {
                 Surface(Modifier.fillMaxSize()) {
                     content(shortcutSignal, isDark, { busy = it }, { modalOpen = it })
@@ -818,6 +824,7 @@ private fun DesktopTasksContent(
     var betaFormOpen by remember { mutableStateOf(false) }
     val supportKey = remember(live?.supportClient) { generateDesktopSupportKey() }
     LaunchedEffect(betaModel) { betaModel?.refresh() }
+    val windowInfo = LocalWindowInfo.current
     // The live account's sync (Android `SyncController`): its state for the sync line and notices, and a
     // version that moves after every sync and local write, so pulled changes show without a click.
     val liveSync = live?.account?.syncState?.collectAsState()
@@ -876,6 +883,35 @@ private fun DesktopTasksContent(
         planSheetRequest,
     ) {
         onModalChange(anyModalOpen)
+    }
+
+    // What Contact Support sends with diagnostics (spec §11.3). The desktop keeps no app log, so `appLog` stays empty.
+    fun supportDiagnostics(): SupportDiagnostics = desktopSupportDiagnostics(
+        platformId = live?.platformId ?: RegistryPlatformIds.WINDOWS,
+        appVersion = desktopClientVersion(),
+        signedIn = live != null,
+        syncState = liveSync?.value,
+        screen = when (val place = destination) {
+            is DesktopLocation.Smart -> place.id
+            is DesktopLocation.Area -> "area"
+            is DesktopLocation.Project -> "project"
+            is DesktopLocation.Section -> "section"
+        },
+        openTaskId = editingTask?.task?.id,
+        isDark = isDarkTheme,
+        windowSize = windowInfo.containerSize.let { "${it.width}x${it.height}px" },
+        pendingWrites = runCatching { workspace.taskStore.outboxCount().toLong() }.getOrNull(),
+        online = online,
+    )
+
+    // Help ▸ Send Beta Feedback… (registry action app.betaFeedback): the window's menu bar shows it to a tester.
+    val menuState = LocalDesktopMenuState.current
+    val canOpenBeta by rememberUpdatedState(loaded && !busy && !anyModalOpen)
+    DisposableEffect(menuState, betaMember) {
+        menuState?.betaFeedback = if (betaMember) {
+            { if (canOpenBeta) betaOpenRequest++ }
+        } else null
+        onDispose { menuState?.betaFeedback = null }
     }
 
     suspend fun loadEditorState(id: String): OpenTaskEditorState {
@@ -2032,17 +2068,7 @@ private fun DesktopTasksContent(
         stepAside = anyModalOpen,
         openRequest = betaOpenRequest,
         onFormOpenChange = { betaFormOpen = it },
-        diagnostics = {
-            desktopSupportDiagnostics(
-                platformId = live?.platformId ?: RegistryPlatformIds.WINDOWS,
-                appVersion = desktopClientVersion(),
-                signedIn = live != null,
-                syncState = liveSync?.value,
-                screen = (destination as? DesktopLocation.Smart)?.id,
-                isDark = isDarkTheme,
-                windowSize = null,
-            )
-        },
+        diagnostics = ::supportDiagnostics,
         onHide = { onPreferencesChange(preferences.copy(betaFeedbackButton = false)) },
         onOpenUrl = { url ->
             openExternalUrl(url)
@@ -2319,19 +2345,7 @@ private fun DesktopTasksContent(
             accessClient = live?.accessClient,
             supportClient = live?.supportClient,
             supportKey = supportKey,
-            supportDiagnostics = if (betaMember) {
-                {
-                    desktopSupportDiagnostics(
-                        platformId = live?.platformId ?: RegistryPlatformIds.WINDOWS,
-                        appVersion = desktopClientVersion(),
-                        signedIn = live != null,
-                        syncState = liveSync?.value,
-                        screen = (destination as? DesktopLocation.Smart)?.id,
-                        isDark = isDarkTheme,
-                        windowSize = null,
-                    )
-                }
-            } else null,
+            supportDiagnostics = ::supportDiagnostics,
             betaMember = betaMember,
             onSendBetaFeedback = {
                 showSettings = false

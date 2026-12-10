@@ -182,7 +182,7 @@ internal fun BetaFeedbackButton(
         // (testing session, 2026-12-04). The press shows no highlight: a ripple drew a lit
         // square around the circle.
         val dark = LocalSeptenaDarkTheme.current
-        val fruit = FruitAccents.resolve("jabuticaba")
+        val fruit = FruitAccents.betaFeedback
         Surface(
             shape = CircleShape,
             color = fruit.color(dark),

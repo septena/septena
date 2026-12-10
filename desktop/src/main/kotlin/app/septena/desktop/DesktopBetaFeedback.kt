@@ -47,6 +47,12 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.FrameWindowScope
+import androidx.compose.ui.window.MenuBar
+import app.septena.core.JsonValue
+import app.septena.core.RegistryCatalog
+import app.septena.core.generated.RegistryActionIds
+import app.septena.core.stringValue
 import app.septena.android.sync.SyncState
 import app.septena.transport.BetaStatus
 import app.septena.transport.SeptenaBetaClient
@@ -167,8 +173,11 @@ internal fun desktopSupportDiagnostics(
     signedIn: Boolean,
     syncState: SyncState?,
     screen: String?,
+    openTaskId: String?,
     isDark: Boolean,
     windowSize: String?,
+    pendingWrites: Long?,
+    online: Boolean,
 ): SupportDiagnostics = SupportDiagnostics(
     platform = platformId,
     osVersion = "${System.getProperty("os.name").orEmpty()} ${System.getProperty("os.version").orEmpty()}".trim(),
@@ -181,9 +190,12 @@ internal fun desktopSupportDiagnostics(
     locale = Locale.getDefault().toLanguageTag(),
     timeZone = TimeZone.getDefault().id,
     screen = screen,
+    openTaskId = openTaskId,
     freeDiskMB = runCatching { java.io.File(System.getProperty("user.home").orEmpty()).usableSpace / (1024L * 1024L) }.getOrNull(),
     appearance = if (isDark) "dark" else "light",
     windowSize = windowSize,
+    pendingWrites = pendingWrites,
+    extra = mapOf("online" to online),
 )
 
 /** Material Symbols "send", the registry icon `settings.feedback` (material "send"). */
@@ -278,7 +290,7 @@ internal fun DesktopBetaFeedbackLayer(
             Box {
                 // A filled Jabuticaba disc, as on web, Apple and Android: the grey disc was too easy to miss
                 // (testing session, 2026-12-04). It has its own colour from tokens.json, not the user's accent.
-                val fruit = FruitAccents.resolve(BETA_BUTTON_FRUIT)
+                val fruit = FruitAccents.betaFeedback
                 Surface(
                     shape = CircleShape,
                     color = fruit.color(isDarkTheme),
@@ -330,6 +342,35 @@ internal fun DesktopBetaFeedbackLayer(
     }
 }
 
-/** The fruit in `registry/tokens.json` the button wears: Jabuticaba stays ink and does not compete with Magic Plus. */
-private const val BETA_BUTTON_FRUIT = "jabuticaba"
 private const val HIDDEN_NOTE_MS = 6_000L
+
+/** The window's menu bar state: a tester's Help ▸ Send Beta Feedback… action, or null when there is none. */
+internal class DesktopMenuState {
+    var betaFeedback: (() -> Unit)? by mutableStateOf(null)
+}
+
+internal val LocalDesktopMenuState = staticCompositionLocalOf<DesktopMenuState?> { null }
+
+/** The Help menu title from `registry/actions.json` `menuBar`. */
+private fun helpMenuTitle(): String? =
+    (RegistryCatalog.document("actions").fields["menuBar"] as? JsonValue.ArrayValue)?.values.orEmpty()
+        .mapNotNull { it as? JsonValue.ObjectValue }
+        .firstOrNull { it.fields["id"].stringValue() == "help" }
+        ?.fields?.get("title").stringValue()
+
+/**
+ * The menu bar of the window. It exists only for a tester: Help holds Send Beta Feedback… (registry action
+ * `app.betaFeedback`). The shortcut Ctrl+Alt+F is handled by the window, so the item shows none.
+ */
+@Composable
+internal fun FrameWindowScope.DesktopHelpMenuBar(state: DesktopMenuState) {
+    val open = state.betaFeedback ?: return
+    val languageTag = remember { Locale.getDefault().toLanguageTag() }
+    val title = RegistryCatalog.actionTitle(RegistryActionIds.APP_BETA_FEEDBACK, languageTag = languageTag) ?: return
+    val menuTitle = helpMenuTitle()?.let { localized(it, languageTag) } ?: return
+    MenuBar {
+        Menu(menuTitle) {
+            Item(title, onClick = open)
+        }
+    }
+}
