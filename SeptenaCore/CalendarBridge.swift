@@ -275,6 +275,14 @@ enum AgendaOrder {
     return h * 60 + m
   }
 
+  /// An Upcoming task's minute of the day when it joins that day's Agenda:
+  /// it is scheduled for `day` and has a start time.
+  static func minute(of task: SeptenaTask, onDay day: String) -> Int? {
+    guard task.scheduled == day,
+          let (h, m) = TaskTimeSlot.parse(task.startTime) else { return nil }
+    return h * 60 + m
+  }
+
   /// All-day events first, then events and timed tasks by start minute. At
   /// the same minute an event goes first. Ties keep their input order.
   static func merge<Task>(events: [CalendarAgendaItem],
@@ -301,6 +309,15 @@ extension AgendaEntry where Task: Identifiable, Task.ID == String {
     switch self {
     case .event(let event): return "evt:" + event.id
     case .task(let task): return task.id
+    }
+  }
+
+  /// The identity in a list of several days: a multi-day event repeats on
+  /// each day it covers, so its id carries the day.
+  func agendaID(day: String) -> String {
+    switch self {
+    case .event: return day + ":" + agendaID
+    case .task: return agendaID
     }
   }
 }

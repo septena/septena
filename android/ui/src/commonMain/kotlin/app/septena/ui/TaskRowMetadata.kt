@@ -244,6 +244,12 @@ fun buildTaskListItem(
         } else {
             null
         },
+        startMinute = if (isOpen && !isDeleted) {
+            TaskTimeSlot.parse(snapshot.startTime)?.let { (h, m) -> h * 60 + m }
+        } else {
+            null
+        },
+        scheduledDay = snapshot.scheduled,
         checklistDone = checklistDone,
         checklistTotal = checklistTotal,
         tagNames = tagNames,
