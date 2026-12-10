@@ -28,7 +28,7 @@ internal enum class DesktopShortcutAction {
     OpenTags,
     /** task.reminder (Ctrl+Alt+R): the selected task's editor with the Reminder dialog open (#1508). */
     OpenReminder,
-    /** app.betaFeedback (Ctrl+Alt+F): beta feedback for a tester. The desktop window has no Help menu. */
+    /** app.betaFeedback (Ctrl+Alt+F): beta feedback for a tester. */
     BetaFeedback,
 }
 

@@ -77,8 +77,8 @@ import javax.imageio.ImageIO
 
 // Beta feedback on Windows and Linux (docs/SUPPORT_SPEC.md §11.1 and §11.2): a picture of the app's own
 // window as Contact Support opens, a floating button for a tester, the Settings ▸ Beta rows and the
-// shortcut `app.betaFeedback` (Ctrl+Alt+F). The desktop window has no menu bar, so the shortcut and the
-// Settings row stand in for Help ▸ Send Beta Feedback on the Mac.
+// shortcut `app.betaFeedback` (Ctrl+Alt+F), and Help ▸ Send Beta Feedback in the menu bar
+// (`DesktopHelpMenuBar`), shown to testers only.
 
 /** The window as a picture, with no system permission: the window content records itself into [layer]. */
 internal class DesktopWindowCapture(private val layer: GraphicsLayer) {

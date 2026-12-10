@@ -234,8 +234,9 @@ For an account in the beta: a code tester's ([ADR 0064](adr/0064-beta-by-invite-
 - **A top row in Settings**, Send Beta Feedback, that opens the same form.
 - **On Mac:** Help ▸ Send Beta Feedback…, from the registry action
   `app.betaFeedback`.
-- **On Windows and Linux:** the window has no menu bar, so Ctrl+Alt+F (the
-  shortcut of `app.betaFeedback`) and the Settings ▸ Beta row open the form.
+- **On Windows and Linux:** Help ▸ Send Beta Feedback… in the window's menu
+  bar (testers only), Ctrl+Alt+F (the shortcut of `app.betaFeedback`) and the
+  Settings ▸ Beta row open the form.
   The button sits at the bottom trailing corner and wears the same Jabuticaba
   disc as the other clients.
 - **Diagnostics are always on and the toggle is hidden** for a tester. The
