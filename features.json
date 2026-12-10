@@ -1353,10 +1353,11 @@
         "android": "ships",
         "windows": "planned",
         "linux": "planned",
-        "watch": "ships"
+        "watch": "partial"
       },
       "refs": [
-        "septena#1117"
+        "septena#1117",
+        "septena#518"
       ]
     },
     {

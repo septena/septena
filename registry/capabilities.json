@@ -1783,17 +1783,21 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "ships",
+      "watchos": "partial",
       "gaps": {
         "windows": [
           "septena#1117"
         ],
         "linux": [
           "septena#1117"
+        ],
+        "watchos": [
+          "septena#518"
         ]
       },
       "refs": [
-        "septena#1117"
+        "septena#1117",
+        "septena#518"
       ]
     },
     "widgets.quickAdd": {
