@@ -93,6 +93,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0087](0087-onboarding-shape-tour-on-every-device.md) | Onboarding: a shape tour on every device (amends 0076, 0078, 0079) | accepted, web and Apple |
 | [0088](0088-plus-pay-once-99.md) | Replace the €105 7-Year Pass with €99 Pay once for Plus (supersedes 0061, amends 0060, 0086) | accepted |
 | [0089](0089-human-accepts-from-outside-the-app.md) | Accept agent work with one-tap confirmation outside the app (amends 0044, 0050) | accepted |
+| [0090](0090-time-blocks-write-to-the-calendar.md) | Timed tasks can write a block to the person's calendar, opt-in (amends AGENDA_SCHEDULING_SPEC §6) | accepted |
 
 ## Template
 
