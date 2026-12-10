@@ -7,6 +7,7 @@ struct TasksTodayComplicationBundle: WidgetBundle {
     TasksTodayProgressComplication()
     TasksTodayRelevanceComplication()
     SeptenaSymbolComplication()
+    SeptenaQuickAddComplication()
     SeptenaWatchQuickAddControl()
     SeptenaWatchTodayControl()
   }

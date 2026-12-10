@@ -707,6 +707,7 @@
 		A62193C1F3744E56605E1660 /* TaskSyncRepair.swift in Sources */ = {isa = PBXBuildFile; fileRef = E16589B8C8FC5D1B91FD7BE9 /* TaskSyncRepair.swift */; };
 		A6260B1C7745E7BDAECA1E14 /* TaskBackendClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A9817D170EC2D624AFF8E73 /* TaskBackendClient.swift */; };
 		A6E361C47BE7A6468E4406E0 /* PlusAccountOwnershipTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D2096824630260AC05FAA8E /* PlusAccountOwnershipTests.swift */; };
+		A71707F42513FD5905A3DCC4 /* SeptenaQuickAddComplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = 879DEE57F1A152B0EE3B74FC /* SeptenaQuickAddComplication.swift */; };
 		A757D40E8748094654B360B6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D9F145255A91461EE406B0CB /* PrivacyInfo.xcprivacy */; };
 		A7A6AE68798EC8BB9FBC9D5C /* CommitMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C43D0178302244C35C205DC9 /* CommitMotion.swift */; };
 		A82CCF57FAAF95C380AE5692 /* WidgetBackendClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD1FDDA2C914C5FFF44A0F95 /* WidgetBackendClient.swift */; };
@@ -1428,6 +1429,7 @@
 		85B89FC8B5D38D25E6F48CC4 /* TaskWaiting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskWaiting.swift; sourceTree = "<group>"; };
 		86E453108B9F824EF3A3F999 /* EmojiPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPicker.swift; sourceTree = "<group>"; };
 		879607A17601DF8C739DAC7E /* WatchAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchAPI.swift; sourceTree = "<group>"; };
+		879DEE57F1A152B0EE3B74FC /* SeptenaQuickAddComplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeptenaQuickAddComplication.swift; sourceTree = "<group>"; };
 		87C02A1C24A789B6B30BC546 /* SeptenaKitHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeptenaKitHaptics.swift; sourceTree = "<group>"; };
 		885D6BD88D7ECDFCC3C6B948 /* TaskChangeContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskChangeContractTests.swift; sourceTree = "<group>"; };
 		888ABAFEFC82F50DCAC891D5 /* RemindersInboxSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersInboxSection.swift; sourceTree = "<group>"; };
@@ -1674,6 +1676,7 @@
 			children = (
 				4D23858A1A44DB2F156B311E /* Info.plist */,
 				F0BEBB91083B3194167B548E /* PrivacyInfo.xcprivacy */,
+				879DEE57F1A152B0EE3B74FC /* SeptenaQuickAddComplication.swift */,
 				3DE5A8E8F53EC8A39988E546 /* SeptenaWatchComplicationPush.swift */,
 				E11F9A664D1321CA765D7F34 /* SeptenaWatchControls.swift */,
 				B88F8497E69766E76B43019B /* TasksTodayComplication.swift */,
@@ -3692,6 +3695,7 @@
 				46B1380D0DAD5AE93B938111 /* KeychainStore.swift in Sources */,
 				DB6EEDAC2DA03AEFDD3715A4 /* RegistryConstants.swift in Sources */,
 				95E18D3C40F6ADE79D6254A9 /* SeptenaAppGroup.swift in Sources */,
+				A71707F42513FD5905A3DCC4 /* SeptenaQuickAddComplication.swift in Sources */,
 				73AA839A05F87D381FF6211A /* SeptenaWatchComplicationPush.swift in Sources */,
 				47C60FE5BB4912EB385529F1 /* SeptenaWatchControls.swift in Sources */,
 				D460D4E22744D33AB2B8CBAA /* TasksTodayComplication.swift in Sources */,

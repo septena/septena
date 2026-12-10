@@ -1373,12 +1373,11 @@
         "android": "ships",
         "windows": "planned",
         "linux": "planned",
-        "watch": "planned"
+        "watch": "ships"
       },
       "refs": [
         "septena#1551",
-        "septena#1552",
-        "septena#1634"
+        "septena#1552"
       ]
     },
     {
