@@ -2,7 +2,7 @@
 id: 2026-12-10-android-tracked-pills
 date: 2026-12-10
 kind: improved
-platforms: [android]
+platforms: [android, windows, linux]
 refs: [septena#1631]
 feature: lists.review
 ---
