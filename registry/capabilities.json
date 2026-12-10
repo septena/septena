@@ -2031,6 +2031,22 @@
       "linux": "ships",
       "watchos": "not_applicable"
     },
+    "support.community": {
+      "title": "Community: a link to GitHub Discussions in Settings ▸ About",
+      "owner": "registry/settings.json, registry/surfaces.json",
+      "agent": "none",
+      "docs": [
+        "questions"
+      ],
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "ships",
+      "android": "ships",
+      "windows": "ships",
+      "linux": "ships",
+      "watchos": "not_applicable"
+    },
     "appearance.accents": {
       "title": "Accent colors (Colorful and the fruit accents)",
       "owner": "registry/tokens.json, registry/settings.json",

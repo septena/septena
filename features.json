@@ -1542,6 +1542,22 @@
       }
     },
     {
+      "id": "support-community",
+      "name": "Community: a link to GitHub Discussions in Settings ▸ About",
+      "area": "Support",
+      "owner": "registry/settings.json, registry/surfaces.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
+        "watch": "no"
+      }
+    },
+    {
       "id": "appearance-accents",
       "name": "Accent colors (Colorful and the fruit accents)",
       "area": "Appearance",
