@@ -2247,6 +2247,7 @@ private fun TaskHomeScaffold(
                                 } else null,
                                 inboxTasks = if (listReady) state.inboxTasks else emptyList(),
                                 tasks = if (listReady) displayedTasks else emptyList(),
+                                agendaTasks = if (listReady && !showingDeletedTab) state.agendaTasks else emptyList(),
                                 calendarEvents = calendarEvents,
                                 calendarNowMillis = calendarNowMillis,
                                 onCalendarEventClick = { AndroidCalendarReader.openEvent(context, it) },

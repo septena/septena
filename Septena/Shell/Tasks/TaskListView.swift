@@ -4028,8 +4028,12 @@ struct TaskListView: View {
   /// The exact visible task rows in Today's Inbox. Keep this separate from the
   /// classified-list pool so pointer rendering and keyboard traversal cannot
   /// drift when a completed row settles or the Inbox is folded.
+  /// Today's open rows outside the Agenda: a timed task sits there instead.
   private var todayOpenTaskPool: [SeptenaTask] {
-    chipFiltered(items).filter { $0.status == .open || model.settle.isSettling($0.id) }
+    let inAgenda = todayAgendaTaskIDs
+    return chipFiltered(items).filter {
+      ($0.status == .open || model.settle.isSettling($0.id)) && !inAgenda.contains($0.id)
+    }
   }
 
   private var todayLooseInboxRows: [SeptenaTask] {
@@ -4077,7 +4081,13 @@ struct TaskListView: View {
           : orderedFromGroupedOpen(pool: classified)
       }
       // The Get started steps sit above everything, under their notice.
-      return todayNoticeSteps.map(\.selectionID) + todayInboxKeyboardIDs + classifiedIds
+      // The Agenda's timed tasks sit above the Inbox, in time order.
+      let agendaIds = AgendaOrder.merge(events: [], tasks: todayAgendaTasks, dayStart: Date())
+        .compactMap { entry -> String? in
+          if case .task(let task) = entry { return task.id }
+          return nil
+        }
+      return todayNoticeSteps.map(\.selectionID) + agendaIds + todayInboxKeyboardIDs + classifiedIds
     case .unscheduled, .starred:
       return orderedFromGroupedOpen(pool: items) + quickAddOrderedIds
     case .review:
@@ -5717,8 +5727,7 @@ struct TaskListView: View {
   /// card — Inbox stays above; each row shows its list as a subtitle.
   @ViewBuilder
   private var ungroupedOpenItems: some View {
-    let base = chipFiltered(items)
-    let pool = base.filter { $0.status == .open || model.settle.isSettling($0.id) }
+    let pool = todayOpenTaskPool
     // Sidebar order, not due-first: flat drops the headers, not the sequence
     // (`TaskListOrder.byList`, shared with `groupedOpenItems`' emission order
     // and Septena's AppKit list).
@@ -5780,7 +5789,11 @@ struct TaskListView: View {
     // Drop finished rows (completed or cancelled) except those still settling
     // (just checked / just cancelled), so a finished task lingers for the beat
     // then fades — instead of sitting struck through until the next reload.
-    let pool = base.filter { $0.status == .open || model.settle.isSettling($0.id) }
+    // On Today a timed task sits in the Agenda instead (`todayAgendaTaskIDs`).
+    let inAgenda = todayAgendaTaskIDs
+    let pool = base.filter {
+      ($0.status == .open || model.settle.isSettling($0.id)) && !inAgenda.contains($0.id)
+    }
     let byProject = Dictionary(grouping: pool.filter { $0.project != nil },
                                by: { $0.project! })
     let byArea = Dictionary(grouping: pool.filter { $0.project == nil && $0.area != nil },
@@ -6132,7 +6145,7 @@ struct TaskListView: View {
     }
   }
 
-  /// The day's events as a *single* list row (a VStack), not one list row per
+  /// Upcoming: a day's events as a *single* list row (a VStack), not one list row per
   /// event, so the spacing is ours rather than the `List` row minimum. Each
   /// `CalendarEventRow` takes a task row's height and font, and is its own
   /// `.plain` button (several buttons in one `List` row stay separate only
@@ -6187,22 +6200,73 @@ struct TaskListView: View {
     launchAgenda ?? model.calendarEvents.map(CalendarAgendaItem.init)
   }
 
-  /// Today's calendar agenda — an "Agenda" group header over one solo card,
-  /// the same anatomy as every other Today group, each Upcoming day's events,
-  /// and the Mac Today list (`SeptenaKitTaskList.agenda()`). It used to sit as
-  /// bare text on the gray canvas, which read as floating between the cards.
+  /// Today's Agenda — an "Agenda" group header over one card, the same
+  /// anatomy as every other Today group and the Mac Today list
+  /// (`SeptenaKitTaskList.agenda(_:)`). It holds the day's calendar events and
+  /// the Today tasks with a start time today, in one time order
+  /// (docs/AGENDA_SCHEDULING_SPEC.md §4, `AgendaOrder`). Each line is its own
+  /// card slice, so a task keeps its selection, menu and swipes. Timed tasks
+  /// do not drag-reorder here: their time is their order.
   @ViewBuilder
   private var todayCalendarRow: some View {
-    let agenda = todayAgenda
-    if filter == .today, showCalendarEvents, !agenda.isEmpty {
+    let events = showCalendarEvents ? todayAgenda : []
+    let timed = todayAgendaTasks
+    if filter == .today, !events.isEmpty || !timed.isEmpty {
+      let entries = AgendaOrder.merge(events: sortedEvents(events), tasks: timed,
+                                      dayStart: Calendar.current.startOfDay(for: clock.now))
       groupHeader(icon: "calendar",
                   title: String(localized: "Agenda", comment: "SeptenaKit: Today calendar group"))
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
-      calendarEventsBlock(agenda)
-        .taskCardChrome(.solo)
-        .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
+      ForEach(Array(entries.enumerated()), id: \.element.agendaID) { index, entry in
+        let position = TaskCardPosition(index: index, count: entries.count)
+        switch entry {
+        case .event(let event):
+          AnyView(CalendarEventRow(event: event)
+            .asListRow()
+            .taskCardChrome(position)
+            .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit))
+        case .task(let task):
+          AnyView(agendaTaskRow(task, position: position))
+        }
+      }
     }
   }
+
+  /// A timed task in the Agenda: the `cardedRows` row without the reorder
+  /// and move drops (the Agenda orders by time, not by hand).
+  private func agendaTaskRow(_ task: SeptenaTask, position: TaskCardPosition) -> some View {
+    let isExpanded = expandedEditId == task.id
+    return taskRow(task)
+      .taskCardChrome(position,
+                      isSelected: isExpanded ? false : selection.contains(task.id),
+                      isEditing: isExpanded)
+      .taskLeaveExitInPlace(model.leave.entry(for: task.id),
+                            trailingSign: layoutDirection == .rightToLeft ? -1 : 1)
+      .taskCardContextMenu(position) { taskContextMenu(for: task) }
+      .zIndex(isExpanded ? 1 : 0)
+      .inlineEditDimmed(isInlineEditing && !isExpanded, onDismiss: collapseEdit)
+      .taskRowSwipeActions(
+        enabled: !isExpanded && !showingRecentlyDeleted,
+        isSelected: touchSelectionActive && selection.contains(task.id)
+      ) { action in performSwipe(action, on: task) }
+      .transition(rowTransition(task, position))
+  }
+
+  /// Today's open tasks with a start time today. They sit in the Agenda, and
+  /// every other Today group skips them (`todayAgendaTaskIDs`). Inbox-band
+  /// rows stay in the band, as on the Mac (`withoutTriage`).
+  private var todayAgendaTasks: [(task: SeptenaTask, minute: Int)] {
+    guard filter == .today else { return [] }
+    let today = clock.today
+    return chipFiltered(items).compactMap { task in
+      guard task.status == .open || model.settle.isSettling(task.id),
+            !task.isHeading, !task.isInTriageBand,
+            let minute = AgendaOrder.minute(of: task, today: today) else { return nil }
+      return (task, minute)
+    }
+  }
+
+  private var todayAgendaTaskIDs: Set<String> { Set(todayAgendaTasks.map(\.task.id)) }
 
   // MARK: - Upcoming grouping (by date)
 

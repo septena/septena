@@ -42,6 +42,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** Read-only device calendar event rendered above Today / Upcoming (mirrors iOS `CalendarEventRow`). */
 data class CalendarAgendaRow(
@@ -113,6 +115,11 @@ data class TaskListItem(
     val completedDateText: String? = null,
     /** Scheduled start time / range (e.g. `"14:00"` or `"14:00–15:00"`, feature `task.times`). */
     val timeSlotText: String? = null,
+    /**
+     * Minute of the day when an open task has a start time today (or no date): it then sits
+     * in Today's Agenda, ordered with the events (docs/AGENDA_SCHEDULING_SPEC.md §4).
+     */
+    val agendaMinute: Int? = null,
     /** Checklist progress summary (`done/total`). Zero chrome when [checklistTotal] == 0. */
     val checklistDone: Int = 0,
     val checklistTotal: Int = 0,
@@ -343,6 +350,8 @@ fun TaskHomeContent(
     inboxTasks: List<TaskListItem>,
     tasks: List<TaskListItem>,
     calendarEvents: List<CalendarAgendaRow> = emptyList(),
+    /** Today's timed tasks, merged with [calendarEvents] in the Agenda (`AgendaOrder`). */
+    agendaTasks: List<TaskListItem> = emptyList(),
     /** Wall clock for the ended-event strike; the caller ticks it each minute. */
     calendarNowMillis: Long = 0L,
     /** A tap on an agenda row opens the event in the calendar app. */
@@ -432,35 +441,56 @@ fun TaskHomeContent(
                 }
             }
 
-            if (!isUpcoming && calendarEvents.isNotEmpty()) {
-                itemsIndexed(calendarEvents, key = { _, event -> "cal:${event.id}" }) { index, event ->
-                    val prevDay = calendarEvents.getOrNull(index - 1)?.dayLabel
-                    val showDayHeader = event.dayLabel != null && event.dayLabel != prevDay
-                    val slicePos = calendarSlicePosition(calendarEvents, index)
-                    // An agenda that changes after the first frame fades and slides like the rows.
-                    Column(modifier = taskListMotion()) {
-                        if (showDayHeader && event.dayLabel != null) {
-                            Text(
-                                text = event.dayLabel,
-                                fontSize = 12.5.sp,
-                                lineHeight = 16.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(
-                                    start = TaskCardMetrics.HeaderLeading,
-                                    end = TaskCardMetrics.Margin,
-                                    top = if (index == 0) 4.dp else 10.dp,
-                                    bottom = 4.dp,
-                                ),
-                            )
-                        }
-                        CalendarAgendaCardRow(
-                            event = event,
+            if (!isUpcoming && (calendarEvents.isNotEmpty() || agendaTasks.isNotEmpty())) {
+                // Today's Agenda: the day's events and the timed tasks in one time order
+                // (docs/AGENDA_SCHEDULING_SPEC.md §4, `AgendaOrder`). A timed task keeps its full
+                // row; it does not drag-reorder here, its time is its order.
+                val dayStartMillis = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                val entries = AgendaOrder.merge(calendarEvents, agendaTasks, dayStartMillis)
+                itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
+                    val slicePos = cardPosition(index, entries.size)
+                    when (entry) {
+                        is AgendaEntry.Event -> CalendarAgendaCardRow(
+                            event = entry.event,
                             position = slicePos,
                             isDark = isDarkTheme,
                             hasActiveTexture = hasActiveTexture,
                             nowMillis = calendarNowMillis,
-                            onClick = { onCalendarEventClick(event) },
+                            onClick = { onCalendarEventClick(entry.event) },
+                            // An agenda that changes after the first frame fades and slides like the rows.
+                            modifier = taskListMotion(),
                         )
+                        is AgendaEntry.Task -> {
+                            val task = entry.task
+                            if (expandedTaskId == task.id && expandedTaskContent != null) {
+                                expandedTaskContent(task, slicePos, taskListMotion(dimsForInlineEdit = false))
+                            } else {
+                                TaskCardRow(
+                                    task = task,
+                                    position = slicePos,
+                                    completeTitle = completeTitle,
+                                    canComplete = canComplete,
+                                    todayTitle = todayTitle,
+                                    todayTint = todayTint,
+                                    fadedTitle = fadedTitle,
+                                    showTodayIndicator = false,
+                                    showFadedIndicator = showFadedIndicator,
+                                    isDark = isDarkTheme,
+                                    hasActiveTexture = hasActiveTexture,
+                                    onComplete = onComplete,
+                                    onOpenTask = onOpenTask,
+                                    onOpenSubtitle = onOpenGroupTarget,
+                                    rowMenuGroups = rowMenuGroups,
+                                    rowMenuAccessibilityLabel = rowMenuAccessibilityLabel,
+                                    selection = selection,
+                                    onTaskAction = onTaskAction,
+                                    canReorder = false,
+                                    orderedDragIds = orderedSelectionIds,
+                                    onApplyFilingSuggestion = onApplyFilingSuggestion,
+                                    dropModifier = taskListMotion(),
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -526,7 +556,7 @@ fun TaskHomeContent(
             }
 
             val hasUpcomingAgenda = isUpcoming && calendarEvents.isNotEmpty()
-            if (hasLoaded && tasks.isEmpty() && inboxTasks.isEmpty() && collapsibleGroups.isEmpty() &&
+            if (hasLoaded && tasks.isEmpty() && inboxTasks.isEmpty() && agendaTasks.isEmpty() && collapsibleGroups.isEmpty() &&
                 !hasUpcomingAgenda && emptyTitle.isNotBlank()
             ) {
                 item(key = "empty-state") {
@@ -977,16 +1007,6 @@ private fun CalendarAgendaCardRow(
             )
         }
     }
-}
-
-/** Card position for a calendar agenda row, grouping rows that share the same day header. */
-private fun calendarSlicePosition(events: List<CalendarAgendaRow>, index: Int): TaskCardPosition {
-    val day = events[index].dayLabel
-    var start = index
-    while (start > 0 && events[start - 1].dayLabel == day) start -= 1
-    var end = index
-    while (end + 1 < events.size && events[end + 1].dayLabel == day) end += 1
-    return cardPosition(index - start, end - start + 1)
 }
 
 /** Splits [tasks] into contiguous runs sharing the same group key and computes each row's card slice position. */
