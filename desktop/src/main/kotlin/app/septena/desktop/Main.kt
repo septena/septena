@@ -1471,13 +1471,15 @@ internal fun DesktopTasks(
     val selectionSummary = remember(selectedIds, visibleRows, smart?.id) {
         selectionController.summary(visibleRows, smart?.id)
     }
-    val taskSelection = remember(selectedIds, visibleRows, smart?.id, languageTag) {
+    // The one row a mouse click selected: a double-click or Return opens it (#1414).
+    var focusedTaskId by remember { mutableStateOf<String?>(null) }
+    val taskSelection = remember(selectedIds, visibleRows, smart?.id, languageTag, focusedTaskId) {
         selectionController.toTaskSelection(
             visibleTasks = visibleRows,
             destinationId = smart?.id,
             languageTag = languageTag,
             onSelectionAction = ::handleBatchAction,
-        )
+        ).copy(focusedId = focusedTaskId, onFocus = { id -> focusedTaskId = id })
     }
     val currentSort = remember(destination, lists.sortPreferences) {
         lists.sortPreferences.sortFor(DesktopListSort.sortKey(destination))

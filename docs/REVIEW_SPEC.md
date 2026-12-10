@@ -58,7 +58,7 @@ Today), overdue tasks, and the Today rollover (§6 of the fade spec).
   `registry/actions.json`): Bring Back (sets `endState = open`, the user
   only), Complete, Delete.
 - The weekly prompt on Today opens the same sheet.
-- Opening a row in any group but Faded (tap, click, double-click, Return)
+- Opening a row in any group but Faded (a tap, a double-click, Return)
   opens the task page, where the conversation is. It never expands the row
   inline. Faded rows expand inline like any other list.
 - Agent work that is done has no group: it is in the Logbook.
@@ -103,7 +103,8 @@ and the issue link stands under the meta line. The copy is
 - **No filters.** Review draws no Starred toggle, no tag chips and no
   assignee chips (`showsFilterBar: false`). The groups are the filter.
 - Every row has the same padding and the groups the same card spacing.
-- A tap, click or Return opens the task page. The row menu is the task's
+- A tap, a double-click or Return opens the task page. With a mouse, one click
+  only selects the row (docs/TASK_PAGE_SPEC.md §2). The row menu is the task's
   usual menu (Accept and Send back on Finished work).
 
 **Today once on every row.** On any list, a task whose deadline is today

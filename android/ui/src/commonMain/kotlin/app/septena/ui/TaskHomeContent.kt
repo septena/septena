@@ -27,6 +27,20 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -219,8 +233,19 @@ data class TaskSelection(
     val selectedTasks: List<TaskListItem> = emptyList(),
     /** Runs a row-menu action on the selection ids it receives. */
     val onSelectionAction: (Set<String>, String) -> Unit = { _, _ -> },
+    /**
+     * The one row a mouse click selected (the desktop app, #1414). Null on touch hosts: a tap opens.
+     * A mouse click selects the row ([onFocus]); a second click on it or Return opens it.
+     */
+    val focusedId: String? = null,
+    /** Non-null where a mouse click selects instead of opening: the host stores the row as [focusedId]. */
+    val onFocus: ((String) -> Unit)? = null,
 ) {
     val isActive: Boolean get() = selectedIds.isNotEmpty()
+
+    /** The selection wash shows on a row of the multi-selection, or on the one row a click selected. */
+    fun isHighlighted(taskId: String): Boolean =
+        taskId in selectedIds || (!isActive && taskId == focusedId)
 
     /** In select mode a long-press opens the row menu instead of toggling the row. */
     val longPressOpensMenu: Boolean get() = selectionMenuGroups != null
@@ -234,23 +259,89 @@ data class TaskSelection(
 }
 
 /**
- * Tap opens the task (or toggles selection while multi-select is active).
+ * A row tap, by input device (#1414). Touch: a tap opens the task. Mouse or trackpad, where the host
+ * gives [TaskSelection.onFocus]: one click selects, a second click on the same row (a double-click)
+ * opens it. While multi-select is active every tap adds or removes the row.
+ */
+fun TaskSelection.rowTapped(taskId: String, isMouse: Boolean, onOpen: (String) -> Unit) {
+    val focus = onFocus
+    when {
+        isActive -> onToggle(taskId)
+        !isMouse || focus == null -> onOpen(taskId)
+        RowClickClock.isSecondClick(taskId) -> onOpen(taskId)
+        else -> focus(taskId)
+    }
+}
+
+/** Time of the last mouse click on a row, to tell a double-click from two single clicks. */
+internal object RowClickClock {
+    val window = 400.milliseconds
+    private var lastId: String? = null
+    private var lastAt: TimeMark? = null
+
+    fun isSecondClick(taskId: String): Boolean {
+        val previous = lastAt
+        val second = taskId == lastId && previous != null && previous.elapsedNow() <= window
+        lastId = if (second) null else taskId
+        lastAt = TimeSource.Monotonic.markNow()
+        return second
+    }
+}
+
+/** The input device of the last pointer event on a row. Compose reads it before the click lands. */
+class RowPointer {
+    var isMouse: Boolean = false
+}
+
+/** Records the pointer type without consuming events, so [rowTapped] knows touch from mouse. */
+fun Modifier.trackRowPointer(pointer: RowPointer): Modifier = pointerInput(pointer) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            event.changes.firstOrNull()?.let { pointer.isMouse = it.type == PointerType.Mouse }
+        }
+    }
+}
+
+/**
+ * Tap opens the task on touch; a mouse click selects it and a double-click or Return opens it
+ * (where the host sets [TaskSelection.onFocus]). While multi-select is active a tap toggles the row.
  * Long-press opens the task's context menu, matching iOS (`Select` inside the
  * menu enters multi-select mode). In select mode a long-press opens the menu
  * too when the host gives a selection menu ([TaskSelection.longPressOpensMenu]).
  */
 @OptIn(ExperimentalFoundationApi::class)
+@Composable
 fun Modifier.selectableTaskRow(
     taskId: String,
     selection: TaskSelection,
     onOpen: (String) -> Unit,
     onMenu: () -> Unit,
-): Modifier = combinedClickable(
-    onClick = { if (selection.isActive) selection.onToggle(taskId) else onOpen(taskId) },
-    onLongClick = {
-        if (selection.isActive && !selection.longPressOpensMenu) selection.onToggle(taskId) else onMenu()
-    },
-)
+): Modifier {
+    val pointer = remember { RowPointer() }
+    val keyFocus = remember { FocusRequester() }
+    return this
+        .trackRowPointer(pointer)
+        .focusRequester(keyFocus)
+        .onPreviewKeyEvent { event ->
+            if (event.type == KeyEventType.KeyDown && event.key == Key.Enter && !selection.isActive) {
+                onOpen(taskId)
+                true
+            } else {
+                false
+            }
+        }
+        .combinedClickable(
+            onClick = {
+                // A click does not move key focus by itself; Return needs it on this row (#1414).
+                if (pointer.isMouse) runCatching { keyFocus.requestFocus() }
+                selection.rowTapped(taskId, pointer.isMouse, onOpen)
+            },
+            onLongClick = {
+                if (selection.isActive && !selection.longPressOpensMenu) selection.onToggle(taskId) else onMenu()
+            },
+        )
+}
 
 /**
  * The selection wash on a selected row: the accent at `registry/tokens.json`
