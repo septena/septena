@@ -576,6 +576,7 @@ final class WatchStore {
       day: todayDay,
       connected: connection == .connected || sampleMode,
       updatedAt: .now,
+      appWrittenAt: .now,
       accentId: today?.accent?.id,
       nextTimedTitle: next?.title,
       nextTimedStart: next?.start
@@ -620,18 +621,4 @@ enum WatchDay {
 
   static func string(from date: Date) -> String { formatter.string(from: date) }
   static func date(from ymd: String) -> Date? { formatter.date(from: ymd) }
-}
-
-extension Color {
-  /// Parses `#RRGGBB` from the iPhone's synced `AppearancePreferences`.
-  init?(watchHex: String) {
-    let s = watchHex.trimmingCharacters(in: .whitespacesAndNewlines)
-      .trimmingCharacters(in: CharacterSet(charactersIn: "#"))
-    guard s.count == 6, let value = UInt64(s, radix: 16) else { return nil }
-    self.init(
-      red: Double((value >> 16) & 0xFF) / 255,
-      green: Double((value >> 8) & 0xFF) / 255,
-      blue: Double(value & 0xFF) / 255
-    )
-  }
 }

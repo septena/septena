@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// What the watch complications draw. The watch app writes it after every
 /// fetch and change; the widget extension only reads. Shared through the app
@@ -12,7 +13,12 @@ struct TasksTodayComplicationData: Codable, Sendable {
   /// The day the count is for (YYYY-MM-DD). A count from yesterday is stale.
   var day: String?
   var connected: Bool = true
+  /// When the data was last written, by the watch app or the complication's
+  /// own fetch.
   var updatedAt: Date
+  /// When the watch app last wrote the data. Only the app sets it; the
+  /// complication's fetch keeps it. Nil in data written before WV7.
+  var appWrittenAt: Date?
   /// The user's fruit (`RegistryTokens.fruitAccents` id). Nil is Colorful.
   var accentId: String?
   /// The next timed task on Today whose window has not ended: the Smart Stack
@@ -78,5 +84,20 @@ struct TasksTodayComplicationData: Codable, Sendable {
       let data = try? JSONEncoder().encode(self)
     else { return }
     defaults.set(data, forKey: Self.userDefaultsKey)
+  }
+}
+
+extension Color {
+  /// Parses a `#RRGGBB` token (`registry/tokens.json`, the iPhone's synced
+  /// `AppearancePreferences`). The watch app and the complications share it.
+  init?(watchHex: String) {
+    let s = watchHex.trimmingCharacters(in: .whitespacesAndNewlines)
+      .trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+    guard s.count == 6, let value = UInt64(s, radix: 16) else { return nil }
+    self.init(
+      red: Double((value >> 16) & 0xFF) / 255,
+      green: Double((value >> 8) & 0xFF) / 255,
+      blue: Double(value & 0xFF) / 255
+    )
   }
 }

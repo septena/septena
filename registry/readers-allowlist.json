@@ -73,10 +73,6 @@
       "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
       "issue": "#56"
     },
-    "RegistryWidgets.pushStaleAfterMinutes": {
-      "reason": "Widgets v2 WV5: the widget timeline reads the stale limit.",
-      "issue": "#1111"
-    },
     "RegistryInterop.jscalendarPrefix": {
       "reason": "The open task model is read by the shared core (septena-core interop.rs); no app reads it yet. The CalDAV server and the importers (#1343 parts of ADR 0081) read it next.",
       "issue": "#1343"

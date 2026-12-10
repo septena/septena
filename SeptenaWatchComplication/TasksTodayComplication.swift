@@ -23,7 +23,7 @@ struct TasksTodayProvider: TimelineProvider {
     Task {
       // A push, the fallback reload or midnight: fetch Today from the server
       // first (SeptenaWatchComplicationPush.swift).
-      let data = await TasksTodayComplicationRefresh.current()
+      let data = await TasksTodayComplicationRefresh.current(.reload)
       let now = Date()
       let entry = TasksTodayEntry(date: now, data: data)
       // The midnight entry stops showing yesterday's count until the next fetch.
@@ -47,7 +47,8 @@ struct TasksTodayProvider: TimelineProvider {
 /// from `RegistryTokens.fruitAccents`, its dark face (the watch is dark), and
 /// the Today glyph by the `multicolorGlyphs` rule: gold under Colorful, the
 /// fruit under any other. Under the `accented` rendering mode the face tints
-/// the accentable parts, so the views pass no color there.
+/// the accentable parts, so the views pass no color there. The token hex
+/// becomes a color through the watch's one parser, `Color(watchHex:)`.
 enum WatchComplicationPalette {
   /// The user's fruit. A nil or unknown id is the Colorful default.
   static func fruit(_ accentId: String?) -> RegistryFruitAccent {
@@ -59,27 +60,16 @@ enum WatchComplicationPalette {
   /// The Today glyph's color: the ring, the north glyph, the gauge.
   static func todayGlyph(accentId: String?) -> Color {
     let fruit = fruit(accentId)
-    if fruit.multicolor, let hex = RegistryTokens.multicolorGlyphHex[RegistryDestinations.byId[.today]?.iconId ?? ""] {
-      return color(hex: hex)
-    }
-    return color(hex: fruit.darkHex)
+    let hex = fruit.multicolor
+      ? RegistryTokens.multicolorGlyphHex[RegistryDestinations.byId[.today]?.iconId ?? ""] ?? fruit.darkHex
+      : fruit.darkHex
+    return Color(watchHex: hex) ?? .accentColor
   }
 
   /// The tint for a render: the Today glyph in full color, none (the face's
   /// tint) when the face is accented.
   static func tint(accentId: String?, mode: WidgetRenderingMode) -> Color? {
     mode == .fullColor ? todayGlyph(accentId: accentId) : nil
-  }
-
-  static func color(hex: String) -> Color {
-    let cleaned = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
-    guard cleaned.count == 6, let n = UInt32(cleaned, radix: 16) else { return .primary }
-    return Color(
-      .sRGB,
-      red: Double((n >> 16) & 0xFF) / 255,
-      green: Double((n >> 8) & 0xFF) / 255,
-      blue: Double(n & 0xFF) / 255,
-      opacity: 1)
   }
 }
 
@@ -158,6 +148,9 @@ private struct TasksTodayProgressView: View {
 
 /// The configuration the relevant widget takes. It has no options: the entry
 /// shows the timed task inside its window and Today Progress otherwise.
+/// AppIntents reads the title at build time, so it is a literal that equals
+/// `RegistryWidgets.control(.today).title`. Not discoverable: the widget shows
+/// the registry's Today Progress name.
 struct TasksTodayRelevanceIntent: WidgetConfigurationIntent {
   static var title: LocalizedStringResource = "Today"
   static var isDiscoverable: Bool = false
@@ -183,7 +176,7 @@ struct TasksTodayRelevanceEntry: RelevanceEntry {
 /// task from its lead before the start (`timedTaskSoon`).
 struct TasksTodayRelevanceProvider: RelevanceEntriesProvider {
   func relevance() async -> WidgetRelevance<TasksTodayRelevanceIntent> {
-    let data = await TasksTodayComplicationRefresh.current()
+    let data = await TasksTodayComplicationRefresh.current(.read)
     let now = Date()
     var attributes: [WidgetRelevanceAttribute<TasksTodayRelevanceIntent>] = []
     let evening = TasksWidgetRelevanceRules.windows(
@@ -302,8 +295,8 @@ struct SeptenaSymbolComplication: Widget {
     StaticConfiguration(kind: kind, provider: SeptenaSymbolProvider()) { entry in
       SeptenaSymbolComplicationView(accentId: entry.accentId)
     }
-    .configurationDisplayName("Septena")
-    .description("Just the Septena symbol. Tap to open Today.")
+    .configurationDisplayName(RegistryWidgets.symbolTitle)
+    .description(RegistryWidgets.symbolDetail)
     .supportedFamilies([.accessoryCircular, .accessoryCorner])
   }
 }
@@ -325,7 +318,7 @@ private struct SeptenaSymbolComplicationView: View {
       if family == .accessoryCorner {
         SeptenaCompassMark(pointer: pointer)
           .padding(3)
-          .widgetLabel { Text("Septena") }
+          .widgetLabel { Text(RegistryWidgets.symbolTitle) }
       } else {
         ZStack {
           AccessoryWidgetBackground()

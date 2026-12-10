@@ -230,6 +230,8 @@ enum RegistryWidgets {
   static var nothingInDo: String { RegistryL10n.t("Nothing in Do") }
   static var unlockToSee: String { RegistryL10n.t("Unlock Septena to see your tasks") }
   static var signedOut: String { RegistryL10n.t("Open Septena to sign in") }
+  static var symbolTitle: String { RegistryL10n.t("Septena") }
+  static var symbolDetail: String { RegistryL10n.t("Just the Septena symbol. Tap to open Today.") }
   static func more(count: Int) -> String { RegistryL10n.plural("+%lld more", count: count, one: "+1 more", other: "+%lld more", args: [count]) }
   static func redactedToday(count: Int) -> String { RegistryL10n.plural("%lld tasks today", count: count, one: "1 task today", other: "%lld tasks today", args: [count]) }
 }

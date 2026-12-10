@@ -3299,6 +3299,12 @@
       "settings.copy.ai_explainer.captureDetail.label"
     ]
   },
+  "Just the Septena symbol. Tap to open Today.": {
+    "text": "Just the Septena symbol. Tap to open Today.",
+    "paths": [
+      "widgets.copy.symbolDetail"
+    ]
+  },
   "Keep": {
     "text": "Keep",
     "paths": [
@@ -5670,7 +5676,8 @@
     "text": "Septena",
     "paths": [
       "actions.menuBar.app.title",
-      "surfaces.support.copy.fromSeptena.label"
+      "surfaces.support.copy.fromSeptena.label",
+      "widgets.copy.symbolTitle"
     ]
   },
   "Septena Help": {

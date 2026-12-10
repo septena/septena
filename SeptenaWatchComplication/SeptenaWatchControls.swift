@@ -10,9 +10,13 @@ import WidgetKit
 
 // MARK: - Intents
 
+// AppIntents reads an intent's title at build time, so it is a literal. Each
+// equals its control's title (`RegistryWidgets.control(_:).title`). The
+// intents are not discoverable: people see the control's name and
+// description, which come from the registry below.
+
 struct OpenWatchQuickAddIntent: AppIntent {
   static var title: LocalizedStringResource = "Quick Add"
-  static var description = IntentDescription("Opens a new task in Septena.")
   static var isDiscoverable: Bool = false
 
   init() {}
@@ -24,7 +28,6 @@ struct OpenWatchQuickAddIntent: AppIntent {
 
 struct OpenWatchTodayIntent: AppIntent {
   static var title: LocalizedStringResource = "Today"
-  static var description = IntentDescription("Opens Today in Septena.")
   static var isDiscoverable: Bool = false
 
   init() {}

@@ -106,6 +106,10 @@ api.septena.app  ◀────────────────────
   queue). Reloads come from a widget push (about 30 s after any change),
   every `push.fallbackRefreshMinutes`, and at midnight. The extension's push
   cannot tell a push reload from another one, so every reload fetches.
+  The data keeps the app's write time (`appWrittenAt`) apart from the fetch
+  time (`updatedAt`), so the complication's own fetch never skips the next
+  one. The Smart Stack's relevance read fetches only when the data is older
+  than `push.staleAfterMinutes`.
 - **Smart Stack.** A `RelevanceConfiguration` widget (rectangular) shows
   Today Progress in the `evening` window and the next timed task from
   `timedTaskSoon`'s lead before its start to the lead after it

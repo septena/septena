@@ -71,7 +71,18 @@ enum WatchWidgetPush {
 enum TasksTodayComplicationRefresh {
   /// Data the watch app wrote this recently is the newest there is, with its
   /// waiting changes counted: the reload its own write asked for keeps it.
+  /// The complication's own fetch does not count as an app write.
   static let appWriteGrace: TimeInterval = 60
+
+  /// Why the extension asks for data.
+  enum Trigger {
+    /// A timeline reload: a push, the fallback reload, midnight or an app
+    /// write. WidgetKit does not say which, so every reload fetches.
+    case reload
+    /// Any other read (the Smart Stack's relevance): fetch only when the data
+    /// is older than `RegistryWidgets.pushStaleAfterMinutes`.
+    case read
+  }
 
   private static let decoder: JSONDecoder = {
     let d = JSONDecoder()
@@ -79,12 +90,22 @@ enum TasksTodayComplicationRefresh {
     return d
   }()
 
+  /// Whether to fetch from the server first (docs/WIDGETS_V2_SPEC.md §5.5).
+  static func shouldFetch(_ data: TasksTodayComplicationData, trigger: Trigger, now: Date = Date()) -> Bool {
+    if let written = data.appWrittenAt, now.timeIntervalSince(written) < appWriteGrace { return false }
+    switch trigger {
+    case .reload:
+      return true
+    case .read:
+      return now.timeIntervalSince(data.updatedAt) > TimeInterval(RegistryWidgets.pushStaleAfterMinutes * 60)
+    }
+  }
+
   /// The data to draw now. Fetches Today from the server first when there is
-  /// a session and the app did not just write: after a push, at the fallback
-  /// reload and at midnight. A failed fetch draws the stored data.
-  static func current() async -> TasksTodayComplicationData {
+  /// a session and `shouldFetch` says so. A failed fetch draws the stored data.
+  static func current(_ trigger: Trigger) async -> TasksTodayComplicationData {
     var data = TasksTodayComplicationData.load()
-    guard Date().timeIntervalSince(data.updatedAt) > appWriteGrace,
+    guard shouldFetch(data, trigger: trigger),
           WidgetSession.hasSession, let client = WidgetSession.makeClient() else { return data }
     await WatchWidgetPush.registerIfNeeded()
     do {
@@ -116,6 +137,7 @@ extension TasksTodayComplicationData {
     secondTitle = open.dropFirst().first?.title
     day = snapshot.day
     connected = true
+    // `appWrittenAt` stays: a fetch is not an app write.
     updatedAt = Date()
     accentId = snapshot.accentId
     let next = Self.nextTimed(open.map { ($0.title, $0.startTime) }, day: snapshot.day)
