@@ -2861,7 +2861,8 @@
               "surface": "open_community",
               "label": "Community",
               "detail": "Talk with other people who use Septena",
-              "icon": "settings.community"
+              "icon": "settings.community",
+              "featureId": "support.community"
             },
             {
               "kind": "customSurface",

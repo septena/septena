@@ -2033,7 +2033,7 @@
     },
     "support.community": {
       "title": "Community: a link to GitHub Discussions in Settings ▸ About",
-      "owner": "registry/settings.json, registry/surfaces.json",
+      "owner": "registry/settings.json",
       "agent": "none",
       "docs": [
         "questions"
