@@ -340,6 +340,10 @@ export function generateKotlinCore(bundle) {
   lines.push(`    const val HELP: String = ${JSON.stringify(settings.helpURL)}`);
   lines.push("    /** The public version history (`settings.json` `changelogURL`). */");
   lines.push(`    const val CHANGELOG: String = ${JSON.stringify(settings.changelogURL)}`);
+  lines.push("    /** The community forum, GitHub Discussions (`settings.json` `communityURL`). */");
+  lines.push(`    const val COMMUNITY: String = ${JSON.stringify(settings.communityURL)}`);
+  lines.push("    /** The public source repository (`settings.json` `sourceURL`). */");
+  lines.push(`    const val SOURCE: String = ${JSON.stringify(settings.sourceURL)}`);
   lines.push("}");
   lines.push("");
   emitIdObject("RegistryDestinationIds", dests.destinations.map((destination) => destination.id));

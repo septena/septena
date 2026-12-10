@@ -33,6 +33,7 @@ import {
   Keyboard,
   Link2,
   LogOut,
+  MessagesSquare,
   MonitorSmartphone,
   Palette,
   Pencil,
@@ -53,6 +54,7 @@ import {
 import {
   DESIGN_TOKENS,
   FIRST_RUN,
+  COMMUNITY_URL,
   HELP_URL,
   ICONS,
   agentMarkFor,
@@ -60,6 +62,7 @@ import {
   PLAN_UI,
   REGISTRY_LANGUAGES,
   SETTINGS_REGISTRY,
+  SOURCE_URL,
   SURFACES_CATALOG,
   registryText,
 } from "@/lib/generated/registries";
@@ -2783,10 +2786,29 @@ export function SettingsModal({
           </div>
         );
 
+      case "open_community":
+        return (
+          <a
+            href={COMMUNITY_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
+          >
+            <MessagesSquare className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+            <span className="min-w-0">
+              <span className="block">{registryText(item.label ?? "Community", lang)}</span>
+              {item.detail && (
+                <span className="block text-[11px] text-[var(--text-secondary)]">{registryText(item.detail, lang)}</span>
+              )}
+            </span>
+            <ExternalLink className="ml-auto h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
+          </a>
+        );
+
       case "open_source":
         return (
           <a
-            href="https://github.com/septena/septena"
+            href={SOURCE_URL}
             target="_blank"
             rel="noreferrer"
             className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"

@@ -374,6 +374,8 @@ enum RegistryIcons {
     "settings.changelog": "clock.arrow.circlepath",
     "settings.beta": "flask",
     "settings.feedback": "paperplane",
+    "settings.community": "bubble.left.and.bubble.right",
+    "settings.external_link": "arrow.up.right",
     "settings.open_source": "chevron.left.forwardslash.chevron.right",
     "settings.paste": "doc.on.clipboard",
     "settings.plus": "plus.circle.fill",
@@ -849,6 +851,10 @@ enum RegistrySettings {
   static let helpURL = URL(string: "https://septena.app/help")!
   /// The public version history (changelog/updates/, rendered by septena.app).
   static let changelogURL = URL(string: "https://septena.app/changelog")!
+  /// The community forum (GitHub Discussions). The About page links to it.
+  static let communityURL = URL(string: "https://github.com/septena/septena/discussions")!
+  /// The public source repository. The About page links to it.
+  static let sourceURL = URL(string: "https://github.com/septena/septena")!
   static let syncedKeys: [String] = ["welcomeName", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "agentCommentNotifications", "agentCommentNotificationsByAgent", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "companionShowInbox", "companionDayRing", "showReflectionStats", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
   /// Storage keys the phone hands to its watch (keys whose `platforms` list
   /// `watchos`). The watch draws with the phone's value, or the default.
@@ -1175,6 +1181,7 @@ enum RegistrySettings {
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "open_help", label: RegistryL10n.t("Help"), detail: nil, iconId: "settings.help", sfSymbol: "questionmark.circle", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "open_changelog", label: RegistryL10n.t("Version history"), detail: nil, iconId: "settings.changelog", sfSymbol: "clock.arrow.circlepath", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "contact_support", label: RegistryL10n.t("Contact Support"), detail: nil, iconId: "settings.feedback", sfSymbol: "paperplane", statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
+        RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "open_community", label: RegistryL10n.t("Community"), detail: RegistryL10n.t("Talk with other people who use Septena"), iconId: "settings.community", sfSymbol: "bubble.left.and.bubble.right", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "keyboard_shortcuts", label: RegistryL10n.t("Keyboard Shortcuts"), detail: nil, iconId: "settings.shortcuts", sfSymbol: "keyboard", statusKey: nil, visibility: "always", platforms: ["web"], featureId: "mac.keyboard"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "check_updates", label: RegistryL10n.t("Check for Updates…"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["macos", "windows", "linux"], featureId: "mac.updates"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "reset_first_run", label: RegistryL10n.t("Show Welcome Again"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "onboarding.first-run"),

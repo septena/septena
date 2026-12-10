@@ -6,6 +6,8 @@ export function validateSettings(settings, entities, icons, caps) {
   assert(settings.version === 2, "settings.json: version must be 2");
   assert(/^https:\/\/[^\s]+[^/\s]$/.test(settings.helpURL ?? ""), "settings.json: helpURL must be an https URL with no trailing slash");
   assert(/^https:\/\/[^\s]+[^/\s]$/.test(settings.changelogURL ?? ""), "settings.json: changelogURL must be an https URL with no trailing slash");
+  assert(/^https:\/\/[^\s]+[^/\s]$/.test(settings.communityURL ?? ""), "settings.json: communityURL must be an https URL with no trailing slash");
+  assert(/^https:\/\/[^\s]+[^/\s]$/.test(settings.sourceURL ?? ""), "settings.json: sourceURL must be an https URL with no trailing slash");
   const validTypes = new Set(["bool", "int", "enum", "string", "string[]", "record"]);
   const validScopes = new Set(["synced", "device"]);
   const validPlatforms = new Set(caps.platforms);
@@ -318,6 +320,10 @@ export function swiftSettings(lines, bundle, ctx) {
   lines.push(`  static let helpURL = URL(string: ${swiftStr(settings.helpURL)})!`);
   lines.push("  /// The public version history (changelog/updates/, rendered by septena.app).");
   lines.push(`  static let changelogURL = URL(string: ${swiftStr(settings.changelogURL)})!`);
+  lines.push("  /// The community forum (GitHub Discussions). The About page links to it.");
+  lines.push(`  static let communityURL = URL(string: ${swiftStr(settings.communityURL)})!`);
+  lines.push("  /// The public source repository. The About page links to it.");
+  lines.push(`  static let sourceURL = URL(string: ${swiftStr(settings.sourceURL)})!`);
   lines.push(`  static let syncedKeys: [String] = [${syncedKeys.map(swiftStr).join(", ")}]`);
   lines.push("  /// Storage keys the phone hands to its watch (keys whose `platforms` list");
   lines.push("  /// `watchos`). The watch draws with the phone's value, or the default.");
