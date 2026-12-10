@@ -66,6 +66,9 @@ struct WatchTaskList: Codable, Equatable, Sendable {
   /// Tasks completed on `today` (the server's Today view only; the phone's
   /// snapshot leaves it out). Feeds the progress-ring complication.
   var doneToday: Int?
+  /// The user's fruit accent (`accent` on every `GET /v1/tasks` answer; the
+  /// phone's snapshot leaves it out). The complications draw with it.
+  var accent: WatchAccent? = nil
 
   static let rowCap = 150
   static let notesPrefix = 280
@@ -88,6 +91,12 @@ struct WatchTaskList: Codable, Equatable, Sendable {
 }
 
 /// One Area or Project row for the Watch's Lists screen (`GET /v1/tasks/lists`).
+/// The accent the server sends: a `RegistryTokens.fruitAccents` id. The
+/// clients resolve its colors from the registry, so the hexes are not decoded.
+struct WatchAccent: Codable, Equatable, Sendable {
+  var id: String
+}
+
 struct WatchArea: Codable, Identifiable, Equatable, Hashable, Sendable {
   let id: String
   var title: String

@@ -28,6 +28,8 @@ struct TodayView: View {
   /// control is always the system back chevron, never a custom button.
   @State private var path: [WatchRoute] = [.today]
   @State private var captured: String?
+  /// The Quick Add control opened the app (`TasksWidgetDeepLink.quickAdd`).
+  @State private var quickAdd = false
   @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
@@ -61,6 +63,21 @@ struct TodayView: View {
       WhenPicker(title: item.title) { when in
         store.create(title: item.title, when: when)
         captured = nil
+      }
+    }
+    .sheet(isPresented: $quickAdd) {
+      QuickAddSheet { quickAdd = false }
+    }
+    // The watch controls (docs/WIDGETS_V2_SPEC.md §8.3): Quick Add and Today.
+    .onOpenURL { url in
+      switch TasksWidgetDeepLink.parse(url) {
+      case .quickAdd:
+        path = [.today]
+        quickAdd = true
+      case .list:
+        path = [.today]
+      default:
+        break
       }
     }
     .task { await store.refreshNow(.today) }

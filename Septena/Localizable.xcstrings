@@ -27032,6 +27032,10 @@
       "comment" : "Generated from registry settings.copy.export_formats.exportJscalendarName.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Just the Septena symbol. Tap to open Today." : {
+      "comment" : "Generated from registry widgets.copy.symbolDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Keep" : {
       "comment" : "Generated from registry actions.actions.task.keepFaded.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",

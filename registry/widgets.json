@@ -38,6 +38,8 @@
     "unlockToSee": "Unlock Septena to see your tasks",
     "more": { "one": "+1 more", "other": "+{count} more" },
     "redactedToday": { "one": "1 task today", "other": "{count} tasks today" },
-    "signedOut": "Open Septena to sign in"
+    "signedOut": "Open Septena to sign in",
+    "symbolTitle": "Septena",
+    "symbolDetail": "Just the Septena symbol. Tap to open Today."
   }
 }

@@ -10,7 +10,7 @@ owns:
 
 # Widgets v2: live, configurable, in the design language — spec
 
-**Status:** accepted (2026-12-01); close-out done 2026-12-06 for the phases on `main`. Open: WV5 (#1111), WV7 (#1113), WV9 (#1114), WV10 (#1115); mark `shipped — historical` when they land. Supersedes `docs/TASK_WIDGETS_SPEC.md`.
+**Status:** accepted (2026-12-01); close-out done 2026-12-06 for the phases on `main`. Open: WV5 (#1111), WV9 (#1114), WV10 (#1115); mark `shipped — historical` when they land. Supersedes `docs/TASK_WIDGETS_SPEC.md`.
 **Decisions:** [ADR 0073](adr/0073-widgets-write-and-refresh-on-their-own.md) (own session, write through, server view, widget push),
 [ADR 0034](adr/0034-companion-devices-get-a-limited-session.md), [ADR 0040](adr/0040-sessions-survive-lost-replies-and-end-on-reuse.md),
 [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md), [ADR 0028](adr/0028-registry-owns-vocabulary-platforms-own-interaction.md),

@@ -54,10 +54,13 @@ public protocol WidgetTokenStore: Sendable {
 public actor WidgetBackendClient {
   public static let baseURL = URL(string: "https://api.septena.app")!
   /// Sent as `X-Septena-Client`. Devices & Access lists the session by it.
+  /// The watch complication's client name. The watch app passes it when it
+  /// mints the session (`WatchAPI`), so mint, renew and sign-out agree.
+  public static let watchClientName = "septena-watch-widgets"
   #if os(macOS)
   public static let defaultClientName = "septena-mac-widgets"
   #elseif os(watchOS)
-  public static let defaultClientName = "septena-watch-widgets"
+  public static let defaultClientName = watchClientName
   #else
   public static let defaultClientName = "septena-ios-widgets"
   #endif
@@ -127,10 +130,27 @@ public actor WidgetBackendClient {
     struct Payload: Encodable {
       let token: String
       let platform: String
+      /// The server refuses a widget platform without `kind: "widget"`.
+      let kind = "widget"
       let sandbox: Bool
     }
     let body = try JSONEncoder().encode(Payload(token: hexToken.lowercased(), platform: platform, sandbox: sandbox))
     try await write(path: "/v1/devices/push-token", body: body, key: nil)
+  }
+
+  /// `GET /v1/tasks/widget` (spec §5.1): the server's snapshot, wire v2, as
+  /// raw JSON. The caller decodes it with its wire type (`TasksWidgetSnapshot`,
+  /// ISO 8601 dates), so this client stays free of the wire.
+  /// `lists` holds 1 to 8 widget list ids (`smart:today`, `project:<id>`...).
+  public func fetchWidget(lists: [String], tag: String? = nil, done: Bool = false) async throws -> Data {
+    var components = URLComponents()
+    components.path = "/v1/tasks/widget"
+    var query = [URLQueryItem(name: "lists", value: lists.joined(separator: ","))]
+    if let tag { query.append(URLQueryItem(name: "tag", value: tag)) }
+    if done { query.append(URLQueryItem(name: "done", value: "1")) }
+    components.queryItems = query
+    guard let path = components.string else { throw WidgetBackendError.badResponse }
+    return try await authed(path: path, method: "GET", body: nil, key: nil)
   }
 
   /// Ends a widget session on the server (`POST /v1/auth/signout`). Best
@@ -169,10 +189,16 @@ public actor WidgetBackendClient {
   // MARK: - Send
 
   private func write(path: String, body: Data, key: String?) async throws {
+    _ = try await authed(path: path, method: "POST", body: body, key: key)
+  }
+
+  /// One call with the widget session: renews once on a 401, then checks the
+  /// status. Returns the body of a 2xx answer.
+  private func authed(path: String, method: String, body: Data?, key: String?) async throws -> Data {
     var forceRenew = false
     while true {
       let bearer = try await validAccessToken(forceRenew: forceRenew)
-      guard let request = makeRequest(path: path, body: body, key: key, bearer: bearer) else {
+      guard let request = makeRequest(path: path, body: body, key: key, bearer: bearer, method: method) else {
         throw WidgetBackendError.badResponse
       }
       let (data, status) = try await send(request)
@@ -182,7 +208,7 @@ public actor WidgetBackendClient {
         continue
       }
       try Self.check(status, data)
-      return
+      return data
     }
   }
 

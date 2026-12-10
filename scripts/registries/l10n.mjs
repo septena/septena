@@ -45,7 +45,7 @@ const FIELDS = {
     "headline", "kicker", "task", "speaker", "you", "question", "options", "reply", "again", "getApps",
   ]),
   tokens: new Set(["name", "tag", "label"]),
-  widgets: new Set(["title", "detail", "description", "allDone", "nothingInDo", "unlockToSee", "more", "redactedToday", "signedOut"]),
+  widgets: new Set(["title", "detail", "description", "allDone", "nothingInDo", "unlockToSee", "more", "redactedToday", "signedOut", "symbolTitle", "symbolDetail"]),
   plans: new Set([
     "name", "shortName", "proName", "headline", "subhead", "notice", "title", "detail", "label", "priceLabel",
     "footnote", "priceFootnote", "device", "account", "plus", "pro", "free", "trial", "trialEnds",

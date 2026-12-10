@@ -280,6 +280,11 @@ final class WatchStore {
       lastError = nil
       if view == .today {
         Task { await self.refreshStructure() }
+        // The complication's own session (widget push, spec §5.2). A no-op
+        // once it exists.
+        Task {
+          if await WatchAPI.shared.mintWidgetSessionIfNeeded() { WidgetCenter.shared.reloadAllTimelines() }
+        }
       }
     } catch let error as WatchAPIError {
       handle(error)
@@ -302,6 +307,8 @@ final class WatchStore {
       if list.doneToday == nil, let previous = today, previous.today == list.today {
         list.doneToday = previous.doneToday
       }
+      // Nor an accent: keep the last one the server sent.
+      if list.accent == nil { list.accent = today?.accent }
       today = list
       lastSyncedAt = list.fetchedAt
       // A placeholder whose create already landed is now a real row.
@@ -560,6 +567,7 @@ final class WatchStore {
       if case .complete(let id) = action { return todayIDs.contains(id) }
       return false
     }.count
+    let next = TasksTodayComplicationData.nextTimed(rows.map { ($0.title, $0.startTime) }, day: todayDay)
     TasksTodayComplicationData(
       remaining: rows.count,
       done: (today?.doneToday ?? 0) + pendingDone,
@@ -567,9 +575,14 @@ final class WatchStore {
       secondTitle: rows.dropFirst().first?.title,
       day: todayDay,
       connected: connection == .connected || sampleMode,
-      updatedAt: .now
+      updatedAt: .now,
+      appWrittenAt: .now,
+      accentId: today?.accent?.id,
+      nextTimedTitle: next?.title,
+      nextTimedStart: next?.start
     ).save()
-    WidgetCenter.shared.reloadTimelines(ofKind: TasksTodayComplicationData.progressWidgetKind)
+    // Every complication: the symbol wears the accent too.
+    WidgetCenter.shared.reloadAllTimelines()
   }
 
   // MARK: - Disk
@@ -608,18 +621,4 @@ enum WatchDay {
 
   static func string(from date: Date) -> String { formatter.string(from: date) }
   static func date(from ymd: String) -> Date? { formatter.date(from: ymd) }
-}
-
-extension Color {
-  /// Parses `#RRGGBB` from the iPhone's synced `AppearancePreferences`.
-  init?(watchHex: String) {
-    let s = watchHex.trimmingCharacters(in: .whitespacesAndNewlines)
-      .trimmingCharacters(in: CharacterSet(charactersIn: "#"))
-    guard s.count == 6, let value = UInt64(s, radix: 16) else { return nil }
-    self.init(
-      red: Double((value >> 16) & 0xFF) / 255,
-      green: Double((value >> 8) & 0xFF) / 255,
-      blue: Double(value & 0xFF) / 255
-    )
-  }
 }

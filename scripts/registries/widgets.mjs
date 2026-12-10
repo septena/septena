@@ -74,7 +74,7 @@ export function validateWidgets(w, { icons, caps, dests, tokens, surfaces }) {
     if (r.leadMinutes !== undefined) assert(Number.isInteger(r.leadMinutes) && r.leadMinutes > 0, `widgets.json: relevance ${r.id} leadMinutes must be a positive integer`);
   }
   const plural = (v) => v && typeof v === "object" && typeof v.one === "string" && typeof v.other === "string";
-  for (const k of ["allDone", "nothingInDo", "unlockToSee", "signedOut"]) assert(typeof w.copy?.[k] === "string" && w.copy[k].length > 0, `widgets.json: copy.${k} missing`);
+  for (const k of ["allDone", "nothingInDo", "unlockToSee", "signedOut", "symbolTitle", "symbolDetail"]) assert(typeof w.copy?.[k] === "string" && w.copy[k].length > 0, `widgets.json: copy.${k} missing`);
   for (const k of ["more", "redactedToday"]) assert(plural(w.copy?.[k]), `widgets.json: copy.${k} must be a plural object with one and other`);
   for (const [p, v] of stringsOf(w, "widgets")) assert(!/[–—]/.test(v), `widgets.json: ${p} contains an em or en dash`);
 }
@@ -161,6 +161,9 @@ export function swiftWidgets(lines, bundle, ctx) {
     lines.push(`  static var nothingInDo: String { ${L(W.copy.nothingInDo)} }`);
     lines.push(`  static var unlockToSee: String { ${L(W.copy.unlockToSee)} }`);
     lines.push(`  static var signedOut: String { ${L(W.copy.signedOut)} }`);
+    // The watch's symbol complication (Swift only: Android has no watch).
+    lines.push(`  static var symbolTitle: String { ${L(W.copy.symbolTitle)} }`);
+    lines.push(`  static var symbolDetail: String { ${L(W.copy.symbolDetail)} }`);
     for (const f of ["more", "redactedToday"]) {
       const t = L10N.swiftTemplate(BY_KEY, W.copy[f].other);
       lines.push(`  static func ${f}(${t.params}) -> String { ${t.body} }`);
