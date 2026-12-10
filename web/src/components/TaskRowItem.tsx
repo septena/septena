@@ -5,12 +5,10 @@ import type { MissedRepeatBehavior } from "../lib/types";
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  AlignLeft,
   Bell,
   Calendar,
   Check,
   CheckSquare,
-  Clock,
   CopyPlus,
   ExternalLink,
   Flag,
@@ -1624,7 +1622,7 @@ export function TaskDetailEditor({
                     <button
                       type="button"
                       onClick={props.onResumeAgent}
-                      className="rounded-md bg-emerald-500/15 px-2 py-1 font-medium text-emerald-600 dark:text-emerald-400"
+                      className="rounded-md bg-[var(--accent)] px-2 py-1 font-medium text-[var(--accent-check)]"
                     >
                       {registryText("Resume", lang)}
                     </button>
@@ -1632,7 +1630,7 @@ export function TaskDetailEditor({
                     <button
                       type="button"
                       onClick={props.onStopAgent}
-                      className="rounded-md bg-amber-500/15 px-2 py-1 font-medium text-amber-600 dark:text-amber-400"
+                      className="rounded-md bg-[var(--bg-hover)] px-2 py-1 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     >
                       {registryText("Stop", lang)}
                     </button>
@@ -1658,8 +1656,8 @@ export function TaskDetailEditor({
             )}
 
             {convoState?.needsHumanReview && (
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5">
-                <p className="text-[10px] font-semibold tracking-wide text-amber-700 uppercase dark:text-amber-300">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-hover)] p-2.5">
+                <p className="text-[10px] font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
                   {taskPageBlockText("conversation", "reviewKicker", lang)}
                 </p>
                 <p className="mt-0.5 whitespace-pre-wrap text-[var(--text-primary)] select-text">
@@ -1669,7 +1667,7 @@ export function TaskDetailEditor({
                   <button
                     type="button"
                     onClick={props.onAcceptReview}
-                    className="rounded-md bg-emerald-600 px-2.5 py-1 font-medium text-white hover:opacity-90"
+                    className="rounded-md bg-[var(--accent)] px-2.5 py-1 font-medium text-[var(--accent-check)] hover:opacity-90"
                   >
                     {registryText("Accept", lang)}
                   </button>
@@ -2339,7 +2337,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
           <span
             className={`font-mono-tabular inline-flex items-center gap-0.5 text-[11px] ${
               deadlineIsToday || membership.deadlineRed
-                ? "font-semibold text-[var(--overdue-red)]"
+                ? "text-[var(--overdue-red)]"
                 : "text-[var(--text-secondary)]"
             }`}
           >
@@ -2367,7 +2365,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
       <>
         {!isInactive && task.startTime && (
           <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-secondary)]">
-            <Clock className="h-[11px] w-[11px]" />
+            <RegistryIcon token="date.time" className="h-[11px] w-[11px]" />
             {task.startTime}
           </span>
         )}
@@ -2413,12 +2411,15 @@ export function TaskRowItem(props: TaskRowItemProps) {
     "taskRow.reminder": (
       <>
         {hasActiveReminder && (
-          <Bell
-            className={`h-[12px] w-[12px] shrink-0 ${
+          <span
+            className={`font-mono-tabular inline-flex items-center gap-0.5 text-[11px] ${
               reminderPastDue ? "text-[var(--overdue-red)]" : "text-[var(--text-secondary)]"
             }`}
             aria-label={registryText("Reminder set", props.lang)}
-          />
+          >
+            <Bell className="h-[11px] w-[11px] shrink-0" />
+            {reminderBadgeText(task.reminderSnoozedUntil || task.reminderAt!)}
+          </span>
         )}
       </>
     ),
@@ -2521,7 +2522,8 @@ export function TaskRowItem(props: TaskRowItemProps) {
             {task.title}
             {/* Title-end glyphs (surfaces.json taskRow.titleEnd): inline after the text, not at the right edge. */}
           {hasNotes && (
-            <AlignLeft
+            <RegistryIcon
+              token="action.notes"
               className="ml-1.5 inline-block h-[12px] w-[12px] align-[-1px] text-[var(--text-secondary)]"
               aria-label={registryText("Has notes", props.lang)}
             />
@@ -2578,4 +2580,17 @@ export function TaskRowItem(props: TaskRowItemProps) {
       </div>
     </div>
   );
+}
+
+/** Row label for an active reminder (Apple `badgeText`): the time today, weekday and time within a week, else month, day and time. 24-hour. */
+function reminderBadgeText(iso: string): string {
+  const fire = new Date(iso);
+  if (!Number.isFinite(fire.getTime())) return "";
+  const time = fire.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false });
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(fire) - startOf(new Date())) / 86_400_000);
+  if (days === 0) return time;
+  if (days > 0 && days < 7) return `${fire.toLocaleDateString(undefined, { weekday: "short" })} ${time}`;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${fire.getFullYear()}-${pad(fire.getMonth() + 1)}-${pad(fire.getDate())}, ${time}`;
 }

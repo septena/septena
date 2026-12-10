@@ -246,7 +246,6 @@ struct TaskCheckboxSlot: View {
       isToday: isToday,
       isFadedMark: isFadedMark,
       tenureFill: tenureFill,
-      promotePulseTrigger: promoteFlashTrigger,
       dotPopTrigger: dotPopTrigger,
       onToggle: onToggle
     )
@@ -615,17 +614,16 @@ extension TaskCheckboxModel {
 }
 
 extension TaskCheckbox {
-  /// Build the row checkbox from the shared model. Selection and promote-pulse
-  /// stay per-call — they're surface chrome (list highlight, pin flash),
-  /// not task identity, so they don't belong in the shared model.
-  init(model: TaskCheckboxModel, promotePulseTrigger: Int = 0,
+  /// Build the row checkbox from the shared model. Selection stays per-call:
+  /// it is surface chrome (list highlight), not task identity, so it does not
+  /// belong in the shared model.
+  init(model: TaskCheckboxModel,
        onToggle: @escaping () -> Void) {
     self.init(tint: model.tint, isDone: model.isDone, dashed: model.dashed,
               acceptCloseStart: model.acceptCloseStart,
               cornerDot: model.cornerDot,
               isToday: model.isToday, isFadedMark: model.isFadedMark,
               tenureFill: model.tenureFill,
-              promotePulseTrigger: promotePulseTrigger,
               onToggle: onToggle)
   }
 }
@@ -784,9 +782,8 @@ struct TaskRow: View {
   /// Optional 1-level checklist progress summary (`done/total`). Zero extra
   /// chrome when nil or `total == 0` (docs/CHECKLISTS_SPEC.md §4).
   var checklistSummary: (done: Int, total: Int)? = nil
-  /// The kind of the item this task was created from (its `from` reference).
-  /// Nil draws nothing.
-  var fromKind: RegistryTaskReferenceKind? = nil
+  /// Attachments on this task (`taskRow.attachments`): the clip, and the count past one.
+  var attachmentCount: Int = 0
   /// Resolved live tags on this task (empty when untagged -> zero chrome).
   var tagChips: [TaskTag] = []
   /// Hero-animation anchors forwarded to `CheckableRow` so the closed row's
@@ -896,9 +893,8 @@ struct TaskRow: View {
   }
 
   // The trailing cluster draws `RegistryTaskRow.trailing` in registry order,
-  // one renderer per item id (ADR 0068). Two Apple-only pieces sit outside the
-  // registry loop until the registry names them: the Inbox "file here"
-  // capsule (`accessory`, inboard) and the created-from glyph (outboard).
+  // one renderer per item id (ADR 0068). The Inbox "file here" capsule
+  // (`taskRow.filingSuggestion`, passed in as `accessory`) draws inboard of the loop.
   @ViewBuilder private var trailing: some View {
     // The cluster keeps its place in layout (invisible) while the chip shows,
     // so the title column keeps its width and never rewraps (spec §4.1). The
@@ -928,15 +924,10 @@ struct TaskRow: View {
   @ViewBuilder private var cluster: some View {
     let task = trailingTask
     let activeDateItem = dateItemID(task)
+    // row-mark: taskRow.filingSuggestion
     if let accessory { accessory }
     ForEach(RegistryTaskRow.trailing) { item in
       trailingItem(item, task: task, activeDateItem: activeDateItem)
-    }
-    if let fromKind {
-      Image(systemName: fromKind.sfSymbol)
-        .scaledFont(size: 11)
-        .foregroundStyle(Theme.inkSecondary)
-        .accessibilityLabel(RegistryTaskReferences.createdFrom(name: fromKind.label))
     }
     agentSignal
   }
@@ -972,6 +963,19 @@ struct TaskRow: View {
       return AnyView(metaItem(item, text: "\(summary.done)/\(summary.total)", color: muted)
         .accessibilityLabel(String(localized: "\(summary.done) of \(summary.total) checklist items complete",
                                    comment: "Task row checklist progress a11y")))
+    case .taskRowAttachments:
+      // row-mark: taskRow.attachments
+      guard attachmentCount > 0 else { return AnyView(EmptyView()) }
+      return AnyView(HStack(spacing: 3) {
+        if let symbol = item.sfSymbol {
+          Image(systemName: symbol).scaledFont(size: 11)
+        }
+        if attachmentCount > 1 {
+          Text("\(attachmentCount)").font(Theme.taskRowFont(item.face))
+        }
+      }
+      .foregroundStyle(muted)
+      .accessibilityLabel(RegistrySurfaces.taskAttributeCount(.attachments, count: attachmentCount) ?? ""))
     case .taskRowTags:
       guard !tagChips.isEmpty else { return AnyView(EmptyView()) }
       return AnyView(tagCluster(font: font))
@@ -985,6 +989,7 @@ struct TaskRow: View {
       return AnyView(Image(systemName: item.sfSymbol ?? "arrow.clockwise")
         .scaledFont(size: 12)
         .foregroundStyle(muted)
+        .opacity(task.recurrencePaused ? 0.4 : 1)
         .accessibilityLabel(TaskA11y.recurring))
     case .taskRowStarred:
       guard task.starred else { return AnyView(EmptyView()) }
@@ -994,8 +999,8 @@ struct TaskRow: View {
         .foregroundStyle(muted)
         .accessibilityLabel(TaskFilter.starred.title))
     default:
-      // taskRow.restore, fadedActions, accept, tracked, trackedLink and
-      // attachments have no Apple row equivalent yet.
+      // taskRow.restore, fadedActions, accept, tracked and trackedLink have
+      // no Apple row equivalent yet.
       return AnyView(EmptyView())
     }
   }

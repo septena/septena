@@ -47,8 +47,6 @@ struct TodaySnapshot: Codable {
   var tags: [TaskTag]
   /// `LocalCache.checklistSummaryByTask`, cut to the rows.
   var checklist: [String: ChecklistCount]
-  /// `LocalCache.fromRefKinds`, cut to the rows.
-  var fromKinds: [String: String]
   /// Today's remaining calendar events, when the agenda is on and access is
   /// granted. The reader drops events that ended since the write.
   var agenda: [CalendarAgendaItem]
@@ -133,7 +131,6 @@ enum TodaySnapshotStore {
     let projects: [Project]
     let tagsByID: [String: TaskTag]
     let checklistCounts: [String: (done: Int, total: Int)]
-    let fromKinds: [String: String]
     let agenda: [CalendarAgendaItem]
   }
 
@@ -171,7 +168,6 @@ enum TodaySnapshotStore {
                 projects: snap.projects.map(\.materialized),
                 tagsByID: Dictionary(snap.tags.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }),
                 checklistCounts: snap.checklist.mapValues { (done: $0.done, total: $0.total) },
-                fromKinds: snap.fromKinds,
                 agenda: snap.agenda.filter { $0.endDate > now })
   }
 
@@ -270,7 +266,6 @@ final class TodaySnapshotWriter {
       checklist: LocalCache.checklistSummaryByTask(in: context)
         .filter { rowIDs.contains($0.key) }
         .mapValues { TodaySnapshot.ChecklistCount(done: $0.done, total: $0.total) },
-      fromKinds: LocalCache.fromRefKinds(in: context).filter { rowIDs.contains($0.key) },
       agenda: agenda)
     guard let data = try? JSONEncoder.taskConvo.encode(snapshot) else { return }
     Self.io.async { Self.write(data, to: url) }

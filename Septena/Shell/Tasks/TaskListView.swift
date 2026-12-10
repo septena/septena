@@ -298,7 +298,6 @@ struct TaskListView: View {
           let rows = TodaySnapshotStore.launchRows(day: SeptenaDate.today) else { return }
     _tagsByID = State(initialValue: rows.tagsByID)
     _checklistCounts = State(initialValue: rows.checklistCounts)
-    _fromRefKinds = State(initialValue: rows.fromKinds)
     _launchAgenda = State(initialValue: rows.agenda)
   }
 
@@ -644,7 +643,8 @@ struct TaskListView: View {
   @State private var selectedAssigneeFilter: TaskAssigneeFilter? = nil
   @State private var tagsByID: [String: TaskTag] = [:]
   @State private var checklistCounts: [String: (done: Int, total: Int)] = [:]
-  @State private var fromRefKinds: [String: String] = [:]
+  /// Attachments per task, for the row's attachment mark (`taskRow.attachments`).
+  @State private var attachmentCounts: [String: Int] = [:]
   /// Today's agenda from the launch snapshot, held until the first live
   /// calendar read (`refreshCalendarEvents`). nil everywhere else.
   @State private var launchAgenda: [CalendarAgendaItem]?
@@ -1531,12 +1531,12 @@ struct TaskListView: View {
     guard LaunchPhase.shared.firstFrameDrawn, tagsByID.isEmpty, checklistCounts.isEmpty else { return }
     tagsByID = LocalCache.tagsByID(in: modelContext)
     checklistCounts = LocalCache.checklistSummaryByTask(in: modelContext)
+    attachmentCounts = SeptenaServices.shared.taskAttachmentStore.attachmentCountsByTask()
     refreshReferenceDecorations()
   }
 
-  /// The `from` reference icon and the Review rows' issue: one read each.
+  /// The Review rows' tracked links: one read.
   private func refreshReferenceDecorations() {
-    fromRefKinds = LocalCache.fromRefKinds(in: modelContext)
     trackedLinks = filter == .review ? LocalCache.trackedLinkRefs(in: modelContext) : [:]
   }
 
@@ -5149,7 +5149,7 @@ struct TaskListView: View {
       }(),
       accessory: accessory,
       checklistSummary: checklistCounts[task.id],
-      fromKind: fromRefKinds[task.id].map(RegistryTaskReferences.kind),
+      attachmentCount: attachmentCounts[task.id] ?? 0,
       tagChips: LocalCache.resolvedTags(for: task, tagsByID: tagsByID),
       titleMatchID: "edit-title-\(task.id)",
       checkboxMatchID: "edit-checkbox-\(task.id)",
@@ -6759,6 +6759,7 @@ struct TaskListView: View {
     // we have literally nothing to render (first ever launch, cache miss).
     if items.isEmpty { isLoading = true }
     checklistCounts = LocalCache.checklistSummaryByTask(in: modelContext)
+    attachmentCounts = SeptenaServices.shared.taskAttachmentStore.attachmentCountsByTask()
     tagsByID = LocalCache.tagsByID(in: modelContext)
     refreshReferenceDecorations()
     // Prune any selected tag filter whose tag was deleted or left this list.

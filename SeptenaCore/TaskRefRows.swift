@@ -300,16 +300,6 @@ extension LocalCache {
     return !StoreHealth.fetch(context, descriptor).isEmpty
   }
 
-  /// The kind of every task's `from` reference, for the row icon. One read per
-  /// list load, never one per row.
-  @MainActor
-  static func fromRefKinds(in context: ModelContext) -> [String: String] {
-    let from = TaskRefRole.from.rawValue
-    let rows = StoreHealth.fetch(context, FetchDescriptor<TaskRefEntity>(
-      predicate: #Predicate { $0.role == from }, sortBy: [SortDescriptor(\.createdAt), SortDescriptor(\.id)]))
-    return Dictionary(rows.map { ($0.taskID, $0.kind) }, uniquingKeysWith: { first, _ in first })
-  }
-
   /// The task's newest `issue` reference: the last one added (§6.6).
   @MainActor
   static func newestIssueRef(forTaskID taskID: String, in context: ModelContext) -> TaskRefRow? {

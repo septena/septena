@@ -10,6 +10,10 @@
     "widgets": ["SeptenaWidgets/SeptenaTasksWidgetViews.swift", "SeptenaWidgets/WidgetStyle.swift"]
   },
   "gaps": [
+    { "platform": "ios", "ids": ["taskRow.restore", "taskRow.fadedActions", "taskRow.accept", "taskRow.tracked", "taskRow.trackedLink"], "issue": "https://github.com/septena/septena/issues/1630" },
+    { "platform": "mac", "ids": ["taskRow.restore", "taskRow.fadedActions", "taskRow.accept", "taskRow.tracked", "taskRow.trackedLink"], "issue": "https://github.com/septena/septena/issues/1630" },
+    { "platform": "android", "ids": ["taskRow.tracked", "taskRow.trackedLink"], "issue": "https://github.com/septena/septena/issues/1631" },
+    { "platform": "web", "ids": ["taskRow.time"], "issue": "https://github.com/septena/septena/issues/1632" },
     { "platform": "watch", "ids": ["taskRow.box.unread"], "notApplicable": "The watch wire carries no read state, so a row has no unread-context dot." },
     { "platform": "watch", "ids": ["taskRow.box.faded"], "notApplicable": "The watch has no Faded list, so a row is never faded." },
     { "platform": "widgets", "ids": ["taskRow.box.unread"], "notApplicable": "The widget snapshot carries no read state, so a row has no unread-context dot." }
@@ -18,7 +22,8 @@
     { "pattern": "\\bagentCue\\b", "reason": "The fresh-agent cue ring around the Mac checkbox (removed 2026-12-01). A proposal is the dashed box; nothing else marks an agent task in the box." },
     { "pattern": "\\bhasPendingOp\\b", "reason": "The amber unsynced dot after the web title (removed 2026-12-01). No platform marks unsynced rows." },
     { "pattern": "isCancelled && <X\\b", "reason": "The web cancelled box with an X (removed 2026-12-01). A cancelled task keeps the open box." },
-    { "pattern": "taskRow\\.addedByAgent", "reason": "The added-by-agent glyph on the task row (removed 2026-12-05). Provenance stays inside the task page; the notes glyph now shows on agent-created tasks too." }
+    { "pattern": "taskRow\\.addedByAgent", "reason": "The added-by-agent glyph on the task row (removed 2026-12-05). Provenance stays inside the task page; the notes glyph now shows on agent-created tasks too." },
+    { "pattern": "playTodayPromotePulse|promotePulseTrigger", "reason": "The amber ring around the checkbox when a task is pinned to Today (removed 2026-12-10, #1092). The box draws only what taskRow lists." }
   ],
   "rawColor": {
     ".swift": "Color\\(red:|NSColor\\(red|NSColor\\(srgbRed|NSColor\\.system(Orange|Yellow|Red|Green|Blue|Purple|Pink|Teal|Mint)\\b|(?<![A-Za-z])\\.(orange|yellow|red|green|blue|purple|pink|teal|mint)\\b",
@@ -26,8 +31,6 @@
     ".tsx": "#[0-9a-fA-F]{6}\\b|\\b(bg|text|border|ring|fill|stroke|from|to)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3}"
   },
   "rawColorAllow": [
-    { "file": "web/src/components/TaskRowItem.tsx", "contains": "emerald-", "issue": "https://github.com/septena/septena/issues/1092", "note": "The detail editor's review controls, not the row." },
-    { "file": "web/src/components/TaskRowItem.tsx", "contains": "amber-", "issue": "https://github.com/septena/septena/issues/1092", "note": "The detail editor's review controls, not the row." },
     { "file": "android/ui/src/commonMain/kotlin/app/septena/ui/TaskRowChrome.kt", "contains": "Color(0xF7FFFFFF)", "issue": "https://github.com/septena/septena/issues/1092", "note": "A white surface, not a mark color." }
   ]
 }
