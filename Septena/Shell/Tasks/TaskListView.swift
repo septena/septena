@@ -1535,7 +1535,7 @@ struct TaskListView: View {
     refreshReferenceDecorations()
   }
 
-  /// The `from` reference icon and the Review rows' issue: one read each.
+  /// The Review rows' tracked links: one read.
   private func refreshReferenceDecorations() {
     trackedLinks = filter == .review ? LocalCache.trackedLinkRefs(in: modelContext) : [:]
   }

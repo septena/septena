@@ -5,12 +5,10 @@ import type { MissedRepeatBehavior } from "../lib/types";
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  AlignLeft,
   Bell,
   Calendar,
   Check,
   CheckSquare,
-  Clock,
   CopyPlus,
   ExternalLink,
   Flag,
@@ -2367,7 +2365,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
       <>
         {!isInactive && task.startTime && (
           <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-secondary)]">
-            <Clock className="h-[11px] w-[11px]" />
+            <RegistryIcon token="date.time" className="h-[11px] w-[11px]" />
             {task.startTime}
           </span>
         )}
@@ -2524,7 +2522,8 @@ export function TaskRowItem(props: TaskRowItemProps) {
             {task.title}
             {/* Title-end glyphs (surfaces.json taskRow.titleEnd): inline after the text, not at the right edge. */}
           {hasNotes && (
-            <AlignLeft
+            <RegistryIcon
+              token="action.notes"
               className="ml-1.5 inline-block h-[12px] w-[12px] align-[-1px] text-[var(--text-secondary)]"
               aria-label={registryText("Has notes", props.lang)}
             />

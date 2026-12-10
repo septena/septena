@@ -7614,7 +7614,6 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// "Waiting on Anna · 5 days" (docs/REVIEW_SPEC.md §6).
   private let waitingChip = KitChipView()
   private let suggestionChip = KitSuggestionChipView()
-  /// The item the task was created from (its `from` reference).
   private let scheduleGlyph = NSImageView()
   private let detail = NSTextField(labelWithString: "")
   /// `taskRow.time`: the start time, its own item after the date.

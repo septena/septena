@@ -974,7 +974,7 @@ struct TaskRow: View {
         }
       }
       .foregroundStyle(muted)
-      .accessibilityLabel(String(localized: "\(attachmentCount) attachments", comment: "Task row attachments a11y")))
+      .accessibilityLabel(RegistrySurfaces.taskAttributeCount(.attachments, count: attachmentCount) ?? ""))
     case .taskRowTags:
       guard !tagChips.isEmpty else { return AnyView(EmptyView()) }
       return AnyView(tagCluster(font: font))
