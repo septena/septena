@@ -56,6 +56,7 @@ struct ReviewTaskRow: View {
             .lineLimit(2)
             .alignmentGuide(.rowTitleCenter) { d in d[VerticalAlignment.center] }
           if let context = content.context {
+            // row-mark: taskRow.tracked (on Tracked the context line is the end-state note)
             Text(context)
               .font(.septenaMeta)
               .foregroundStyle(Theme.inkSecondary)
@@ -74,12 +75,15 @@ struct ReviewTaskRow: View {
       .onTapGesture(perform: onOpen)
 
       if let link {
+        // row-mark: taskRow.trackedLink (title, then the registry `list.tracked` arrow)
         Button {
           TaskRefActions.open(link, navigation: nil)
         } label: {
-          Label(link.title, systemImage: link.sfSymbol)
-            .font(.septenaMeta)
-            .lineLimit(1)
+          HStack(spacing: 4) {
+            Text(link.title).lineLimit(1)
+            Image(systemName: RegistryIcons.sfSymbol(for: "list.tracked")).scaledFont(size: 11)
+          }
+          .font(.septenaMeta)
         }
         .buttonStyle(.borderless)
         .help(link.link?.absoluteString ?? link.title)
@@ -87,6 +91,7 @@ struct ReviewTaskRow: View {
       }
 
       if let onAccept, let onSendBack {
+        // row-mark: taskRow.accept
         // Same order as the task page's agent prompt: Accept, then Send back.
         HStack(spacing: 8) {
           Button(RegistryActions.title(.taskAcceptReview), action: onAccept)

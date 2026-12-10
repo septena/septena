@@ -4979,13 +4979,18 @@ struct TaskListView: View {
   /// One-tap "Restore" capsule shown on each row in Recently Deleted
   /// (Logbook ▸ Deleted, issue #202), matching Faded's one-tap "Keep" capsule.
   private func restoreDeletedCapsule(for task: SeptenaTask) -> AnyView? {
+    // row-mark: taskRow.restore
     AnyView(
       Button {
         restoreTasks([task.id])
       } label: {
-        Text(RegistryActions.title(.taskRestore))
-          .scaledFont(size: 12, weight: .medium)
-          .lineLimit(1)
+        HStack(spacing: 4) {
+          Image(systemName: RegistryIcons.sfSymbol(for: "action.restore"))
+            .scaledFont(size: 9, weight: .semibold)
+          Text(RegistryActions.title(.taskRestore))
+            .scaledFont(size: 12, weight: .medium)
+            .lineLimit(1)
+        }
           .padding(.horizontal, 10)
           .padding(.vertical, 3)
           .background(Capsule().fill(Theme.mutedSurface))
@@ -5055,23 +5060,42 @@ struct TaskListView: View {
   /// (`docs/TASK_FADE_SPEC.md` §4). Brings the task back to its list in one
   /// undoable gesture.
   private func keepFadedCapsule(for task: SeptenaTask) -> AnyView? {
+    // row-mark: taskRow.fadedActions
     AnyView(
-      Button {
-        keepFadedTasks([task.id])
-      } label: {
-        Text(RegistryActions.title(.taskKeepFaded))
-          .scaledFont(size: 12, weight: .medium)
-          .lineLimit(1)
-          .padding(.horizontal, 10)
-          .padding(.vertical, 3)
-          .background(Capsule().fill(Theme.mutedSurface))
-          .foregroundStyle(Theme.inkPrimary)
-          .contentShape(Capsule())
+      HStack(spacing: 6) {
+        Button {
+          keepFadedTasks([task.id])
+        } label: {
+          Text(RegistryActions.title(.taskKeepFaded))
+            .scaledFont(size: 12, weight: .medium)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Theme.mutedSurface))
+            .foregroundStyle(Theme.inkPrimary)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .inlineHover(capsule: true)
+        .fixedSize()
+        .accessibilityLabel(String(localized: "Keep \(task.title)", comment: "Faded pile keep button accessibility"))
+        Button {
+          dropFadedTasks([task.id])
+        } label: {
+          Text(RegistryActions.title(.taskLetGoFaded))
+            .scaledFont(size: 12, weight: .medium)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
+            .background(Capsule().fill(Theme.mutedSurface))
+            .foregroundStyle(Theme.inkSecondary)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .inlineHover(capsule: true)
+        .fixedSize()
+        .accessibilityLabel("\(RegistryActions.title(.taskLetGoFaded)) \(task.title)")
       }
-      .buttonStyle(.plain)
-      .inlineHover(capsule: true)
-      .fixedSize()
-      .accessibilityLabel(String(localized: "Keep \(task.title)", comment: "Faded pile keep button accessibility"))
     )
   }
 
