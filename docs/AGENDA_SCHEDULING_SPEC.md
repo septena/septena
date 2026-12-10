@@ -56,7 +56,8 @@ the day. They do not make Septena a calendar.
 - The Agenda header shows when the day has events or timed tasks. Its count
   counts both.
 - Upcoming does the same per day: a day's timed tasks join that day's
-  events. Today ships first; Upcoming stays open on #1627.
+  events. A day's timed task is one scheduled for that day; the
+  day's agenda card comes first, then its other tasks.
 - The setting "Show calendar events" turned off: timed tasks still show in
   the Agenda. The Agenda is the day's timed plan, with or without a calendar.
 

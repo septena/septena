@@ -30,6 +30,10 @@ object AgendaOrder {
         return h * 60 + m
     }
 
+    /** An Upcoming task's minute on [dayIso]: it is scheduled for that day and has a start time. */
+    fun minuteOnDay(task: TaskListItem, dayIso: String): Int? =
+        task.startMinute?.takeIf { task.scheduledDay == dayIso }
+
     /** Today's tasks that sit in the Agenda: timed, and not an Inbox proposal. */
     fun timedTasks(tasks: List<TaskListItem>): List<TaskListItem> =
         tasks.filter { it.agendaMinute != null && !it.isProposal }
@@ -50,7 +54,7 @@ object AgendaOrder {
             keyed += Keyed(if (event.isAllDay) 0 else 1, minute, 0, i, AgendaEntry.Event(event))
         }
         tasks.forEachIndexed { i, task ->
-            keyed += Keyed(1, task.agendaMinute ?: 0, 1, i, AgendaEntry.Task(task))
+            keyed += Keyed(1, task.agendaMinute ?: task.startMinute ?: 0, 1, i, AgendaEntry.Task(task))
         }
         return keyed
             .sortedWith(compareBy<Keyed>({ it.allDay }, { it.minute }, { it.kind }, { it.index }))

@@ -1877,13 +1877,30 @@ final class SeptenaKitTaskListController: NSViewController {
       let dayEvents = eventsByDay[key] ?? []
       rows.append(.header(id: "day-\(key)", title: label, icon: .symbol("calendar"),
                          count: dayTasks.count))
-      rows.append(contentsOf: dayEvents.map { event in
-        .event(Event(id: event.eventIdentifier ?? UUID().uuidString,
-                    title: event.title ?? "",
-                    time: KitDayFormat.eventTime(event, on: filter),
-                    item: CalendarAgendaItem(event)))
-      })
-      rows.append(contentsOf: dayTasks.map(taskRow))
+      // The day's agenda first: its events and the tasks with a start time
+      // that day, in time order (docs/AGENDA_SCHEDULING_SPEC.md §4), as on
+      // Today. Then the day's other tasks.
+      let timed = dayTasks.compactMap { task -> (task: SeptenaTask, minute: Int)? in
+        AgendaOrder.minute(of: task, onDay: key).map { (task, $0) }
+      }
+      let timedIDs = Set(timed.map(\.task.id))
+      let ekByID = Dictionary(dayEvents.map { (CalendarAgendaItem($0).id, $0) },
+                              uniquingKeysWith: { first, _ in first })
+      let dayStart = SeptenaDate.startOfDay(for: key) ?? Date()
+      for entry in AgendaOrder.merge(events: dayEvents.map(CalendarAgendaItem.init),
+                                     tasks: timed, dayStart: dayStart) {
+        switch entry {
+        case .event(let item):
+          guard let event = ekByID[item.id] else { continue }
+          rows.append(.event(Event(id: "\(key):\(item.id)",
+                                   title: event.title ?? "",
+                                   time: KitDayFormat.eventTime(event, on: filter),
+                                   item: item)))
+        case .task(let task):
+          rows.append(taskRow(task))
+        }
+      }
+      rows.append(contentsOf: dayTasks.filter { !timedIDs.contains($0.id) }.map(taskRow))
     }
     return rows
   }

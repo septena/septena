@@ -4098,7 +4098,7 @@ struct TaskListView: View {
       }
     case .upcoming:
       // Upcoming has no inline trigger (`allowsInlineCreate` false) → sentinel empty.
-      return upcomingBuckets().flatMap { $0.tasks.map(\.id) }
+      return upcomingBuckets().flatMap(\.taskIDs)
     case .project, .area:
       // The rows in the order they render. A project page draws the
       // un-headed block first (its card carries the foot quick-add), then
@@ -6145,27 +6145,6 @@ struct TaskListView: View {
     }
   }
 
-  /// Upcoming: a day's events as a *single* list row (a VStack), not one list row per
-  /// event, so the spacing is ours rather than the `List` row minimum. Each
-  /// `CalendarEventRow` takes a task row's height and font, and is its own
-  /// `.plain` button (several buttons in one `List` row stay separate only
-  /// with a plain or borderless style).
-  @ViewBuilder
-  private func calendarEventsBlock(_ events: [CalendarAgendaItem]) -> some View {
-    let sorted = sortedEvents(events)
-    VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(sorted.enumerated()), id: \.element.id) { index, event in
-        CalendarEventRow(event: event)
-        // The hairline between rows that `TaskCardChrome` draws under each
-        // task slice: the events share one slice, so it draws them here.
-        if index < sorted.count - 1 {
-          Rectangle().fill(Theme.border).frame(height: 0.5)
-        }
-      }
-    }
-    .asListRow()
-  }
-
   /// The YYYY-MM-DD day keys an event occupies within the Upcoming window —
   /// every day from its start through its end, clamped to [today, today+30].
   /// A single-day or timed event yields one key; a multi-day all-day event
@@ -6217,17 +6196,23 @@ struct TaskListView: View {
       groupHeader(icon: "calendar",
                   title: String(localized: "Agenda", comment: "SeptenaKit: Today calendar group"))
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
-      ForEach(Array(entries.enumerated()), id: \.element.agendaID) { index, entry in
-        let position = TaskCardPosition(index: index, count: entries.count)
-        switch entry {
-        case .event(let event):
-          AnyView(CalendarEventRow(event: event)
-            .asListRow()
-            .taskCardChrome(position)
-            .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit))
-        case .task(let task):
-          AnyView(agendaTaskRow(task, position: position))
-        }
+      agendaCard(entries, day: clock.today)
+    }
+  }
+
+  /// One Agenda card: each event or timed task is its own card slice, in the
+  /// order `AgendaOrder.merge` gives. Today and every Upcoming day draw it.
+  private func agendaCard(_ entries: [AgendaEntry<SeptenaTask>], day: String) -> some View {
+    ForEach(Array(entries.enumerated()), id: \.element.agendaID(day: day)) { index, entry in
+      let position = TaskCardPosition(index: index, count: entries.count)
+      switch entry {
+      case .event(let event):
+        AnyView(CalendarEventRow(event: event)
+          .asListRow()
+          .taskCardChrome(position)
+          .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit))
+      case .task(let task):
+        AnyView(agendaTaskRow(task, position: position))
       }
     }
   }
@@ -6281,12 +6266,11 @@ struct TaskListView: View {
       }
       groupHeader(icon: "calendar", title: bucket.label,
                   onDropIDs: dropOnDay, magicDropId: "mp-upcoming-\(bucket.key)")
-      // The day's calendar events frame it first (the agenda), then the tasks
-      // scheduled for that day — matching Today, where the agenda sits on top.
-      if !bucket.events.isEmpty {
-        calendarEventsBlock(bucket.events.map(CalendarAgendaItem.init))
-          .taskCardChrome(.solo)
-          .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
+      // The day's agenda comes first, the same card as Today's: its events
+      // and the tasks with a start time that day, in time order
+      // (docs/AGENDA_SCHEDULING_SPEC.md §4). Then the day's other tasks.
+      if !bucket.agenda.isEmpty {
+        agendaCard(bucket.agenda, day: bucket.key)
       }
       cardedRows(bucket.tasks, onDropIDs: dropOnDay, magicContext: bucket.label)
     }
@@ -6295,8 +6279,18 @@ struct TaskListView: View {
   private struct DateBucket {
     let key: String        // YYYY-MM-DD
     let label: String
+    /// The day's tasks without a start time on that day.
     let tasks: [SeptenaTask]
-    let events: [EKEvent]
+    /// The day's events and timed tasks, merged by `AgendaOrder`.
+    let agenda: [AgendaEntry<SeptenaTask>]
+
+    /// Keyboard order: the agenda's tasks, then the rest.
+    var taskIDs: [String] {
+      agenda.compactMap { entry -> String? in
+        if case .task(let task) = entry { return task.id }
+        return nil
+      } + tasks.map(\.id)
+    }
   }
 
   /// Buckets the upcoming list by day, merging the **union** of task-days and
@@ -6339,10 +6333,18 @@ struct TaskListView: View {
 
     let days = Set(tasksByDay.keys).union(eventsByDay.keys).sorted()
     return days.map { key in
-      DateBucket(key: key,
-                 label: dateHeaderLabel(key),
-                 tasks: tasksByDay[key] ?? [],
-                 events: eventsByDay[key] ?? [])
+      let dayTasks = tasksByDay[key] ?? []
+      let timed = dayTasks.compactMap { task -> (task: SeptenaTask, minute: Int)? in
+        guard !task.isHeading, let minute = AgendaOrder.minute(of: task, onDay: key) else { return nil }
+        return (task, minute)
+      }
+      let timedIDs = Set(timed.map(\.task.id))
+      let dayStart = SeptenaDate.startOfDay(for: key) ?? Calendar.current.startOfDay(for: clock.now)
+      let events = sortedEvents((eventsByDay[key] ?? []).map(CalendarAgendaItem.init))
+      return DateBucket(key: key,
+                        label: dateHeaderLabel(key),
+                        tasks: dayTasks.filter { !timedIDs.contains($0.id) },
+                        agenda: AgendaOrder.merge(events: events, tasks: timed, dayStart: dayStart))
     }
   }
 

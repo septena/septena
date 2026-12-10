@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -120,6 +121,10 @@ data class TaskListItem(
      * in Today's Agenda, ordered with the events (docs/AGENDA_SCHEDULING_SPEC.md §4).
      */
     val agendaMinute: Int? = null,
+    /** Minute of the day of an open task's start time, on [scheduledDay]: Upcoming's day agenda. */
+    val startMinute: Int? = null,
+    /** The task's scheduled day (YYYY-MM-DD), when it has one. */
+    val scheduledDay: String? = null,
     /** Checklist progress summary (`done/total`). Zero chrome when [checklistTotal] == 0. */
     val checklistDone: Int = 0,
     val checklistTotal: Int = 0,
@@ -423,6 +428,53 @@ fun TaskHomeContent(
         // A new list starts with fresh row positions: rows never slide from one list into another.
         val listState = key(listKey) { rememberLazyListState() }
         TodaySettleInClock(settleIn)
+        // One Agenda line: an event or a timed task, drawn the same on Today and every Upcoming day.
+        val agendaRow: @Composable LazyItemScope.(AgendaEntry, TaskCardPosition) -> Unit = { entry, position ->
+            when (entry) {
+                is AgendaEntry.Event -> CalendarAgendaCardRow(
+                    event = entry.event,
+                    position = position,
+                    isDark = isDarkTheme,
+                    hasActiveTexture = hasActiveTexture,
+                    nowMillis = calendarNowMillis,
+                    onClick = { onCalendarEventClick(entry.event) },
+                    // An agenda that changes after the first frame fades and slides like the rows.
+                    modifier = taskListMotion(),
+                )
+                is AgendaEntry.Task -> {
+                    val task = entry.task
+                    if (expandedTaskId == task.id && expandedTaskContent != null) {
+                        expandedTaskContent(task, position, taskListMotion(dimsForInlineEdit = false))
+                    } else {
+                        TaskCardRow(
+                            task = task,
+                            position = position,
+                            completeTitle = completeTitle,
+                            canComplete = canComplete,
+                            todayTitle = todayTitle,
+                            todayTint = todayTint,
+                            fadedTitle = fadedTitle,
+                            showTodayIndicator = false,
+                            showFadedIndicator = showFadedIndicator,
+                            isDark = isDarkTheme,
+                            hasActiveTexture = hasActiveTexture,
+                            onComplete = onComplete,
+                            onOpenTask = onOpenTask,
+                            onOpenSubtitle = onOpenGroupTarget,
+                            rowMenuGroups = rowMenuGroups,
+                            rowMenuAccessibilityLabel = rowMenuAccessibilityLabel,
+                            selection = selection,
+                            onTaskAction = onTaskAction,
+                            canReorder = false,
+                            orderedDragIds = orderedSelectionIds,
+                            onApplyFilingSuggestion = onApplyFilingSuggestion,
+                            dropModifier = taskListMotion(),
+                        )
+                    }
+                }
+            }
+        }
+
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -448,50 +500,7 @@ fun TaskHomeContent(
                 val dayStartMillis = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
                 val entries = AgendaOrder.merge(calendarEvents, agendaTasks, dayStartMillis)
                 itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
-                    val slicePos = cardPosition(index, entries.size)
-                    when (entry) {
-                        is AgendaEntry.Event -> CalendarAgendaCardRow(
-                            event = entry.event,
-                            position = slicePos,
-                            isDark = isDarkTheme,
-                            hasActiveTexture = hasActiveTexture,
-                            nowMillis = calendarNowMillis,
-                            onClick = { onCalendarEventClick(entry.event) },
-                            // An agenda that changes after the first frame fades and slides like the rows.
-                            modifier = taskListMotion(),
-                        )
-                        is AgendaEntry.Task -> {
-                            val task = entry.task
-                            if (expandedTaskId == task.id && expandedTaskContent != null) {
-                                expandedTaskContent(task, slicePos, taskListMotion(dimsForInlineEdit = false))
-                            } else {
-                                TaskCardRow(
-                                    task = task,
-                                    position = slicePos,
-                                    completeTitle = completeTitle,
-                                    canComplete = canComplete,
-                                    todayTitle = todayTitle,
-                                    todayTint = todayTint,
-                                    fadedTitle = fadedTitle,
-                                    showTodayIndicator = false,
-                                    showFadedIndicator = showFadedIndicator,
-                                    isDark = isDarkTheme,
-                                    hasActiveTexture = hasActiveTexture,
-                                    onComplete = onComplete,
-                                    onOpenTask = onOpenTask,
-                                    onOpenSubtitle = onOpenGroupTarget,
-                                    rowMenuGroups = rowMenuGroups,
-                                    rowMenuAccessibilityLabel = rowMenuAccessibilityLabel,
-                                    selection = selection,
-                                    onTaskAction = onTaskAction,
-                                    canReorder = false,
-                                    orderedDragIds = orderedSelectionIds,
-                                    onApplyFilingSuggestion = onApplyFilingSuggestion,
-                                    dropModifier = taskListMotion(),
-                                )
-                            }
-                        }
-                    }
+                    agendaRow(this, entry, cardPosition(index, entries.size))
                 }
             }
 
@@ -643,22 +652,21 @@ fun TaskHomeContent(
                             onClick = null,
                         )
                     }
-                    if (dayEvents.isNotEmpty()) {
-                        itemsIndexed(dayEvents, key = { _, event -> "cal:$dayIso:${event.id}" }) { idx, event ->
-                            CalendarAgendaCardRow(
-                                event = event,
-                                position = cardPosition(idx, dayEvents.size),
-                                isDark = isDarkTheme,
-                                hasActiveTexture = hasActiveTexture,
-                                nowMillis = calendarNowMillis,
-                                onClick = { onCalendarEventClick(event) },
-                                modifier = taskListMotion(),
-                            )
+                    // The day's agenda first: its events and the tasks with a start time that day,
+                    // in time order (docs/AGENDA_SCHEDULING_SPEC.md §4), as on Today. Then the rest.
+                    val dayTimed = dayTasks.map { it.second }.filter { AgendaOrder.minuteOnDay(it, dayIso) != null }
+                    if (dayEvents.isNotEmpty() || dayTimed.isNotEmpty()) {
+                        val dayStartMillis = LocalDate.parse(dayIso).atStartOfDay(ZoneId.systemDefault())
+                            .toInstant().toEpochMilli()
+                        val entries = AgendaOrder.merge(dayEvents, dayTimed, dayStartMillis)
+                        itemsIndexed(entries, key = { _, entry -> "$dayIso:${entry.key}" }) { index, entry ->
+                            agendaRow(this, entry, cardPosition(index, entries.size))
                         }
                     }
-                    if (dayTasks.isNotEmpty()) {
-                        val slicePositions = List(dayTasks.size) { i -> cardPosition(i, dayTasks.size) }
-                        itemsIndexed(dayTasks, key = { _, (_, task) -> "task:${task.id}" }) { localIdx, (globalIdx, task) ->
+                    val dayRest = dayTasks.filter { AgendaOrder.minuteOnDay(it.second, dayIso) == null }
+                    if (dayRest.isNotEmpty()) {
+                        val slicePositions = List(dayRest.size) { i -> cardPosition(i, dayRest.size) }
+                        itemsIndexed(dayRest, key = { _, (_, task) -> "task:${task.id}" }) { localIdx, (globalIdx, task) ->
                             if (expandedTaskId == task.id && expandedTaskContent != null) {
                                 expandedTaskContent(task, slicePositions[localIdx], taskListMotion(dimsForInlineEdit = false))
                             } else {
