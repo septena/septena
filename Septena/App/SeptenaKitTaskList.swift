@@ -1379,8 +1379,9 @@ final class SeptenaKitTaskListController: NSViewController {
     loggedClearIDs = []
     switch filter {
     case .today where todayGroupsByList:
-      newRows = titleRows + noticeRows(pool) + agenda() + triageBand(rawTriage)
-        + groupedByList(withoutTriage(pool))
+      let agendaPart = agenda(withoutTriage(pool))
+      newRows = titleRows + noticeRows(pool) + agendaPart.rows + triageBand(rawTriage)
+        + groupedByList(withoutTriage(pool).filter { !agendaPart.taken.contains($0.id) })
         + todayLoggedRows()
     case .today:
       // Flat Today: due-first ordering, per the setting's documented contract
@@ -1390,7 +1391,9 @@ final class SeptenaKitTaskListController: NSViewController {
       // scattered Inbox through the list.
       // SwiftUI's `ungroupedOpenItems` makes the same split — it renders only
       // tasks carrying a project or area, because Inbox is drawn above it.
-      let rest = withoutTriage(pool)
+      // A timed task sits in the Agenda instead of its group (`agenda(_:)`).
+      let agendaPart = agenda(withoutTriage(pool))
+      let rest = withoutTriage(pool).filter { !agendaPart.taken.contains($0.id) }
       let loose = rest.filter(\.isUnfiled)
       // Flat still follows the SIDEBAR's order — area by area, each area's
       // projects after its direct work — so removing the headers changes what
@@ -1412,7 +1415,7 @@ final class SeptenaKitTaskListController: NSViewController {
                               comment: "SeptenaKit: flat Today divider above tasks filed in an area or project"),
                 icon: .symbol("list.bullet"), count: classified.count)
       ]
-      newRows = titleRows + noticeRows(pool) + agenda() + triageBand(rawTriage)
+      newRows = titleRows + noticeRows(pool) + agendaPart.rows + triageBand(rawTriage)
         + loose.map(taskRow)
         + listsHeader
         + classified.map(taskRow)
@@ -1794,26 +1797,47 @@ final class SeptenaKitTaskListController: NSViewController {
     return enabled && CalendarBridge.shared.access == .granted
   }
 
-  /// TODAY's calendar agenda, woven above the tasks the way the SwiftUI list
-  /// weaves it (`TaskListModel.refreshCalendarEvents`) — what's still ahead
-  /// today. Upcoming uses `upcomingBuckets()` instead, which weaves events
-  /// per-day rather than as one block at the top.
-  private func agenda() -> [Row] {
-    guard showsCalendarEvents else { return [] }
-    // The whole day: ended events stay, struck through (mz, 2026-12-10).
-    let events = CalendarBridge.shared.todayEvents()
-    guard !events.isEmpty else { return [] }
-
-    let rows = events.map { event in
-      Row.event(Event(id: event.eventIdentifier ?? UUID().uuidString,
-                      title: event.title ?? "",
-                      time: KitDayFormat.eventTime(event, on: filter),
-                      item: CalendarAgendaItem(event)))
+  /// TODAY's Agenda, woven above the tasks the way the SwiftUI list weaves
+  /// it: the day's calendar events (ended ones struck through) and the Today
+  /// tasks with a start time today, in one time order
+  /// (docs/AGENDA_SCHEDULING_SPEC.md §4, `AgendaOrder`). A timed task leaves
+  /// its group for the Agenda; `taken` names them so the groups skip them.
+  /// Upcoming uses `upcomingBuckets()` instead.
+  private func agenda(_ candidates: [SeptenaTask]) -> (rows: [Row], taken: Set<String>) {
+    let today = DayClock.appToday
+    let timed: [(task: SeptenaTask, minute: Int)] = candidates.compactMap { task in
+      guard !task.isHeading, let minute = AgendaOrder.minute(of: task, today: today) else { return nil }
+      return (task, minute)
     }
-    return [.header(id: "agenda",
-                    title: String(localized: "Agenda", comment: "SeptenaKit: Today calendar group"),
-                    icon: .symbol("calendar"),
-                    count: events.count)] + rows
+    // The whole day: ended events stay, struck through (mz, 2026-12-10).
+    let events = showsCalendarEvents ? CalendarBridge.shared.todayEvents() : []
+    guard !events.isEmpty || !timed.isEmpty else { return ([], []) }
+
+    var eventsByID: [String: EKEvent] = [:]
+    let items = events.map { event -> CalendarAgendaItem in
+      let item = CalendarAgendaItem(event)
+      eventsByID[item.id] = event
+      return item
+    }
+    let merged = AgendaOrder.merge(events: items, tasks: timed,
+                                   dayStart: Calendar.current.startOfDay(for: Date()))
+    let rows: [Row] = merged.compactMap { entry in
+      switch entry {
+      case .event(let item):
+        guard let event = eventsByID[item.id] else { return nil }
+        return Row.event(Event(id: event.eventIdentifier ?? UUID().uuidString,
+                               title: event.title ?? "",
+                               time: KitDayFormat.eventTime(event, on: filter),
+                               item: item))
+      case .task(let task):
+        return taskRow(task)
+      }
+    }
+    return ([.header(id: "agenda",
+                     title: String(localized: "Agenda", comment: "SeptenaKit: Today calendar group"),
+                     icon: .symbol("calendar"),
+                     count: rows.count)] + rows,
+            Set(timed.map(\.task.id)))
   }
 
   /// Upcoming grouped by day — matches `TaskListView.upcomingBuckets()`

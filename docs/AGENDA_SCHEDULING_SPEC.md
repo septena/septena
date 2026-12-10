@@ -55,29 +55,33 @@ the day. They do not make Septena a calendar.
   the When picker sends the task back to its group.
 - The Agenda header shows when the day has events or timed tasks. Its count
   counts both.
-- Upcoming does the same per day: a day's timed tasks join that day's events.
+- Upcoming does the same per day: a day's timed tasks join that day's
+  events. Today ships first; Upcoming stays open on #1627.
 - The setting "Show calendar events" turned off: timed tasks still show in
   the Agenda. The Agenda is the day's timed plan, with or without a calendar.
 
 ### 4.2 Where the rule lives
 
 The rule "a timed task for this day belongs to the Agenda, ordered by start
-time with the events" is list shaping. Each shell shapes Today today
+time with the events" is list shaping. Each shell shapes Today itself
 (`TaskListOrder.byList` on Apple, `groupByAreaAndProject` on Android), so the
-first cut puts the merge next to those. A golden fixture in
-`registry/conformance/` pins the order on every shell, and the rule moves to
-`core/crates/septena-core` with the rest of Today's shaping when that lands.
+rule sits next to those, once per stack: `AgendaOrder` in
+`SeptenaCore/CalendarBridge.swift` (iOS, iPadOS, Mac) and `AgendaOrder.kt` in
+`android/ui` (Android). It moves to `core/crates/septena-core`, with a golden
+fixture in `registry/conformance/`, when Today's grouping moves there.
 
 ### 4.3 Surfaces
 
-- iOS and iPadOS: `TaskListView.todayCalendarRow` draws the events as one
-  `List` row (`calendarEventsBlock`). Step 1 splits it into one row per item,
-  so a task row keeps its own selection and swipe. Card positions run across
-  events and tasks.
-- Mac: `SeptenaKitTaskListController.agenda()` merges `.event` and task rows
-  by time.
-- Android: `TaskHomeContent` merges `calendarEvents` and today's timed tasks
-  into one card list.
+- iOS and iPadOS: `TaskListView.todayCalendarRow` draws one `List` row per
+  Agenda line, so a task row keeps its own selection and swipe. Card
+  positions run across events and tasks. The other Today groups and the
+  keyboard order skip the Agenda's tasks (`todayAgendaTaskIDs`).
+- Mac: `SeptenaKitTaskListController.agenda(_:)` merges `.event` and task rows
+  by time and returns the ids it took. The table still accepts a drop in the
+  Agenda; the task goes back to its group on the next reload.
+- Android: `TaskHomeViewModel` moves the timed tasks into
+  `TaskHomeUiState.agendaTasks`; `TaskHomeContent` merges them with
+  `calendarEvents` into one card.
 - Web and Windows: ship with their Agenda (#1538, #1537).
 
 ## 5. Step 2: drop a task on a time

@@ -54,6 +54,7 @@ import app.septena.ui.SeptenaIconKind
 import app.septena.ui.projectIconKind
 import app.septena.ui.PlaceGlyph
 import app.septena.ui.TaskGroupHeader
+import app.septena.ui.AgendaOrder
 import app.septena.ui.TaskListItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -118,6 +119,8 @@ data class TaskHomeUiState(
     val projects: List<TaskHomeNavigationItem> = emptyList(),
     val inboxTasks: List<TaskListItem> = emptyList(),
     val tasks: List<TaskListItem> = emptyList(),
+    /** Today's timed tasks: they sit in the Agenda, not in [inboxTasks] or [tasks] (docs/AGENDA_SCHEDULING_SPEC.md §4). */
+    val agendaTasks: List<TaskListItem> = emptyList(),
     /** Soft-deleted tasks shown in Logbook's Deleted tab (#460 / #202). */
     val deletedTasks: List<TaskListItem> = emptyList(),
     /** Review's Tracked group (ADR 0066): its header, null when nothing is tracked, and its rows. */
@@ -201,6 +204,7 @@ private data class LoadedTaskHome(
     val projects: List<TaskHomeNavigationItem>,
     val inboxTasks: List<TaskListItem>,
     val tasks: List<TaskListItem>,
+    val agendaTasks: List<TaskListItem> = emptyList(),
     val deletedTasks: List<TaskListItem> = emptyList(),
     val trackedGroup: TaskGroupHeader? = null,
     val trackedTasks: List<TaskListItem> = emptyList(),
@@ -334,6 +338,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             projects = home.projects,
             inboxTasks = if (applyStar) home.inboxTasks.filter(TaskListItem::isStarred) else home.inboxTasks,
             tasks = if (applyStar) home.tasks.filter(TaskListItem::isStarred) else home.tasks,
+            agendaTasks = if (applyStar) home.agendaTasks.filter(TaskListItem::isStarred) else home.agendaTasks,
             unbandedTasks = home.unbandedTasks?.let { if (applyStar) it.filter(TaskListItem::isStarred) else it },
             deletedTasks = home.deletedTasks,
             trackedGroup = home.trackedGroup?.takeIf { trackedTasks.isNotEmpty() }?.copy(count = trackedTasks.size),
@@ -2348,6 +2353,13 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             ghostChecks = graph.taskLeave.state.value.ghostChecksSince(leavesBefore),
         )
         moments.haptic?.let(_liveHapticCues::tryEmit)
+        // Today's timed tasks leave their group for the Agenda (docs/AGENDA_SCHEDULING_SPEC.md §4).
+        val agendaTasks = if ((resolvedLocation as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.TODAY) {
+            AgendaOrder.timedTasks(shownInbox + shownTasks)
+        } else {
+            emptyList()
+        }
+        val agendaIds = agendaTasks.mapTo(HashSet()) { it.id }
         return LoadedTaskHome(
             hasLoaded = true,
             location = resolvedLocation,
@@ -2355,8 +2367,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             bottomSmartLists = bottomSmartListItems,
             areas = countedAreas,
             projects = countedProjects,
-            inboxTasks = shownInbox,
-            tasks = shownTasks,
+            inboxTasks = shownInbox.filterNot { it.id in agendaIds },
+            tasks = shownTasks.filterNot { it.id in agendaIds },
+            agendaTasks = agendaTasks,
             deletedTasks = shownDeleted,
             logbookHiddenOlder = logbookHiddenOlder,
             trackedGroup = trackedGroup,

@@ -254,3 +254,53 @@ struct CalendarAgendaItem: Codable, Hashable, Identifiable, Sendable {
     !isAllDay && endDate <= now
   }
 }
+
+// MARK: - Agenda order (docs/AGENDA_SCHEDULING_SPEC.md §4)
+
+/// One Agenda line: a calendar event or a timed task.
+enum AgendaEntry<Task> {
+  case event(CalendarAgendaItem)
+  case task(Task)
+}
+
+/// The one Agenda order rule on Apple platforms, shared by the SwiftUI list
+/// and the AppKit table. Android holds the same rule in `AgendaOrder.kt`.
+enum AgendaOrder {
+  /// A Today task's minute of the day when it joins the Agenda: it has a
+  /// start time, and no date or the date `today`. A task carried over from
+  /// an earlier day keeps its group: its time was for that day.
+  static func minute(of task: SeptenaTask, today: String) -> Int? {
+    guard task.scheduled == nil || task.scheduled == today,
+          let (h, m) = TaskTimeSlot.parse(task.startTime) else { return nil }
+    return h * 60 + m
+  }
+
+  /// All-day events first, then events and timed tasks by start minute. At
+  /// the same minute an event goes first. Ties keep their input order.
+  static func merge<Task>(events: [CalendarAgendaItem],
+                          tasks: [(task: Task, minute: Int)],
+                          dayStart: Date) -> [AgendaEntry<Task>] {
+    // Key: (all-day rank, minute, kind rank, input index).
+    var keyed: [((Int, Int, Int, Int), AgendaEntry<Task>)] = []
+    for (i, event) in events.enumerated() {
+      let minute = event.isAllDay
+        ? 0
+        : max(0, Int(event.startDate.timeIntervalSince(dayStart) / 60))
+      keyed.append(((event.isAllDay ? 0 : 1, minute, 0, i), .event(event)))
+    }
+    for (i, entry) in tasks.enumerated() {
+      keyed.append(((1, entry.minute, 1, i), .task(entry.task)))
+    }
+    return keyed.sorted { $0.0 < $1.0 }.map(\.1)
+  }
+}
+
+extension AgendaEntry where Task: Identifiable, Task.ID == String {
+  /// A stable list identity across events and tasks.
+  var agendaID: String {
+    switch self {
+    case .event(let event): return "evt:" + event.id
+    case .task(let task): return task.id
+    }
+  }
+}

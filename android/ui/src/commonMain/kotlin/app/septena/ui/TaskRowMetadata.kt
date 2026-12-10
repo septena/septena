@@ -239,6 +239,11 @@ fun buildTaskListItem(
         scheduledText = scheduledText,
         completedDateText = completedDateText,
         timeSlotText = timeSlotText,
+        agendaMinute = if (isOpen && !isDeleted) {
+            AgendaOrder.minute(snapshot.startTime, snapshot.scheduled, today.toString())
+        } else {
+            null
+        },
         checklistDone = checklistDone,
         checklistTotal = checklistTotal,
         tagNames = tagNames,
