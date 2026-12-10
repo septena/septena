@@ -1,7 +1,9 @@
 package app.septena.android.calendar
 
 import android.Manifest
+import android.content.ContentUris
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
@@ -28,11 +30,14 @@ data class CalendarAgendaEvent(
     val startMillis: Long,
     val isAllDay: Boolean,
     val calendarName: String,
+    val eventId: Long? = null,
+    val endMillis: Long? = null,
 )
 
 /**
  * Read-only Android Calendar provider bridge (feature `calendar.events`).
- * Mirrors Apple `CalendarBridge` + `CalendarEventRow`: never writes events,
+ * Mirrors Apple `CalendarBridge` + `CalendarEventRow`: never writes events
+ * (a tap hands the event to the calendar app, [openEvent]),
  * respects `READ_CALENDAR` permission and synced `calendarHiddenTitles`.
  */
 object AndroidCalendarReader {
@@ -138,6 +143,8 @@ object AndroidCalendarReader {
                                 startMillis = begin,
                                 isAllDay = true,
                                 calendarName = calName,
+                                eventId = eventId,
+                                endMillis = end,
                             )
                             day = day.plusDays(1)
                         }
@@ -151,6 +158,8 @@ object AndroidCalendarReader {
                                 startMillis = begin,
                                 isAllDay = false,
                                 calendarName = calName,
+                                eventId = eventId,
+                                endMillis = end,
                             )
                         }
                     }
@@ -201,7 +210,24 @@ object AndroidCalendarReader {
                     isAllDay = event.isAllDay,
                     dayLabel = if (includeDayLabel) dayFmt.format(event.day) else null,
                     dayIso = event.day.toString(),
+                    eventId = event.eventId,
+                    beginMillis = event.startMillis,
+                    endMillis = event.endMillis,
                 )
             }
+    }
+
+    /**
+     * Opens one agenda event in the device calendar app (Apple: `CalendarEventOpener`).
+     * The begin/end extras pick the occurrence of a repeating event.
+     */
+    fun openEvent(context: Context, row: CalendarAgendaRow) {
+        val eventId = row.eventId ?: return
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setData(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        row.beginMillis?.let { intent.putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, it) }
+        row.endMillis?.let { intent.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, it) }
+        runCatching { context.startActivity(intent) }
     }
 }

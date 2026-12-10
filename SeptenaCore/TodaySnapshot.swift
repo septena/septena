@@ -245,7 +245,7 @@ final class TodaySnapshotWriter {
     let agendaOn = UserDefaults.standard.object(forKey: SettingsKey.tasksShowCalendarEvents) as? Bool
       ?? RegistrySettings.Defaults.tasksShowCalendarEvents
     let agenda = agendaOn && CalendarBridge.shared.access == .granted
-      ? CalendarBridge.shared.remainingTodayEvents().map(CalendarAgendaItem.init)
+      ? CalendarBridge.shared.todayEvents().map(CalendarAgendaItem.init)
       : []
     // An empty Today has nothing to draw early: the live read is just as fast.
     guard !(today.isEmpty && inbox.isEmpty && agenda.isEmpty) else {

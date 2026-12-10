@@ -107,7 +107,7 @@ A cold launch draws its first Today frame without a SwiftData fetch
   rows (full row DTOs, notes cut to 80 characters), the areas and projects
   in sidebar order, and the row and header decorations that `load()` reads
   after the rows: the rows' tags, checklist counts and `from` kinds, and
-  the day's remaining calendar agenda (`CalendarAgendaItem`, only when the
+  the day's calendar agenda, ended events included (`CalendarAgendaItem`, only when the
   agenda is on and access is granted). At most 150 rows, a size guard only.
   Without the decorations the first frame had its rows but not its final
   layout: the Agenda card and the chips arrived a beat later and the list

@@ -252,7 +252,7 @@ final class TaskListModel {
       return
     }
     calendarEvents = filter == .today
-      ? CalendarBridge.shared.remainingTodayEvents()
+      ? CalendarBridge.shared.todayEvents()
       : CalendarBridge.shared.upcomingEvents(days: RegistryRules.upcomingCalendarDays)
   }
 

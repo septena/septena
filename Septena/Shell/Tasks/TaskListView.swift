@@ -6132,10 +6132,11 @@ struct TaskListView: View {
     }
   }
 
-  /// The day's events as a *single* condensed list row (a tight VStack), not one
-  /// list row per event — iOS `List` enforces a ~44pt minimum height per row, so
-  /// per-event rows balloon into a very airy block. As one row the internal
-  /// spacing is ours, giving the calm, dense Things-style strip.
+  /// The day's events as a *single* list row (a VStack), not one list row per
+  /// event, so the spacing is ours rather than the `List` row minimum. Each
+  /// `CalendarEventRow` takes a task row's height and font, and is its own
+  /// `.plain` button (several buttons in one `List` row stay separate only
+  /// with a plain or borderless style).
   @ViewBuilder
   private func calendarEventsBlock(_ events: [CalendarAgendaItem]) -> some View {
     VStack(alignment: .leading, spacing: 0) {
