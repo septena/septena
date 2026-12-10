@@ -27038,6 +27038,10 @@
       "comment" : "Generated from registry settings.copy.export_formats.exportJscalendarName.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Just the Septena symbol. Tap to open Today." : {
+      "comment" : "Generated from registry widgets.copy.symbolDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Keep" : {
       "comment" : "Generated from registry actions.actions.task.keepFaded.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -49054,6 +49058,10 @@
           }
         }
       }
+    },
+    "Tap this task to open it. With a mouse, click it to select it, then double-click or press Return to open it. Septena asks you one question inside. Pick an answer, and it shows under the question." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Target" : {
       "localizations" : {

@@ -1023,7 +1023,7 @@
           "key": "discuss",
           "practises": "tourAgent",
           "title": "Open this task and answer its question",
-          "detail": "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer, and it shows under the question.",
+          "detail": "Tap this task to open it. With a mouse, click it to select it, then double-click or press Return to open it. Septena asks you one question inside. Pick an answer, and it shows under the question.",
           "today": true,
           "discuss": {
             "body": "Want to see how Septena asks before it acts?",

@@ -230,9 +230,10 @@ drop (#943) treats the Inbox task as part of the starter set.
 - Let this task fade: "Leave it alone. In two weeks it turns lighter and
   moves to Faded in Review, and on Sunday Septena asks if you want to keep
   it. Don't want to wait? Check it off now."
-- Open this task and answer its question: "Click or tap this task to open
-  it. If one click only selects it, double-click. Septena asks you one
-  question inside. Pick an answer, and it shows under the question."
+- Open this task and answer its question: "Tap this task to open it. With a
+  mouse, click it to select it, then double-click or press Return to open
+  it. Septena asks you one question inside. Pick an answer, and it shows
+  under the question."
 - Write one line in this project's notes: "Go to Welcome to Septena and
   click or tap its notes at the top. Write what you want from Septena. The line stays
   above the tasks, and your agent reads it before it works on a task here."

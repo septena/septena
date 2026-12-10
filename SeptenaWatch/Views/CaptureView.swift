@@ -23,6 +23,25 @@ struct CaptureButton: View {
   }
 }
 
+/// Quick Add from the watch control: the + first, then where the task goes.
+/// The system text input opens only on a tap, so the sheet shows the + alone.
+struct QuickAddSheet: View {
+  let onDone: () -> Void
+  @State private var title: String?
+
+  var body: some View {
+    if let title {
+      WhenPicker(title: title) { when in
+        WatchStore.shared.create(title: title, when: when)
+        onDone()
+      }
+    } else {
+      CaptureButton { title = $0 }
+        .controlSize(.large)
+    }
+  }
+}
+
 struct WhenPicker: View {
   let title: String
   let onPick: (WatchOp.When) -> Void

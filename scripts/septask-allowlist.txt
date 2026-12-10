@@ -15,6 +15,7 @@ AGENTS.md # documents this check
 
 # The septask:// URL scheme (old installs and links still use it)
 Septena/App/Info.plist # CFBundleURLSchemes
+SeptenaWatch/Info.plist # CFBundleURLSchemes (the watch controls open the app on it)
 Septena/App/Info-Mac.plist # CFBundleURLSchemes
 Septena/App/Info-MacStore.plist # CFBundleURLSchemes
 project.yml # CFBundleURLSchemes, external studio product names

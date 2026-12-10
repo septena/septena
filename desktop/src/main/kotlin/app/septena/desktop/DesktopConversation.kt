@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -77,7 +78,105 @@ private fun SyncTurn.displayText(turns: List<SyncTurn>): String? = when (fields[
 }
 
 /** A single-select answer held for the undo window (docs/AGENT_QUESTIONS_SPEC.md §4). */
-private data class HeldDesktopAnswer(val answers: List<QuestionCardAnswer>, val sending: Boolean = false)
+internal data class HeldDesktopAnswer(val answers: List<QuestionCardAnswer>, val sending: Boolean = false)
+
+/**
+ * The answer flow of one open question: the held answer, the write, and the flush on leave. The
+ * conversation dialog and the open task share it, so the question card behaves the same in both.
+ */
+internal class HeldAnswerFlow(
+    private val question: SyncTurn?,
+    private val onEdit: (ConversationEdit, () -> Unit) -> Unit,
+) {
+    var held by mutableStateOf<HeldDesktopAnswer?>(null)
+
+    /** Writes the answers as the user turn; [then] runs after the write. */
+    fun send(answers: List<QuestionCardAnswer>, then: () -> Unit = {}) {
+        val asked = question ?: return
+        onEdit(ConversationEdit.Answers(asked.sequence, answers.map { AgentAnswer(it.chosen, it.otherText) })) {
+            held = null
+            then()
+        }
+    }
+
+    /** Writes a held answer at once, then runs [then]: the held answer is never lost. */
+    fun leave(then: () -> Unit) {
+        val pending = held
+        if (pending != null && !pending.sending) {
+            held = pending.copy(sending = true)
+            send(pending.answers, then)
+        } else {
+            then()
+        }
+    }
+}
+
+@Composable
+internal fun rememberHeldAnswerFlow(
+    question: SyncTurn?,
+    onEdit: (ConversationEdit, () -> Unit) -> Unit,
+): HeldAnswerFlow {
+    val latestEdit by rememberUpdatedState(onEdit)
+    val flow = remember(question?.sequence) { HeldAnswerFlow(question) { edit, done -> latestEdit(edit, done) } }
+    // The undo window: Undo drops the held answer; otherwise it is written.
+    LaunchedEffect(flow.held) {
+        val pending = flow.held ?: return@LaunchedEffect
+        if (pending.sending) return@LaunchedEffect
+        delay(RegistryRules.ANSWER_UNDO_SECONDS * 1_000L)
+        flow.held = pending.copy(sending = true)
+        flow.send(pending.answers)
+    }
+    return flow
+}
+
+/** The question card and its undo line (docs/AGENT_QUESTIONS_SPEC.md §3), shared with Android. */
+@Composable
+internal fun DesktopQuestionCard(
+    question: SyncTurn,
+    flow: HeldAnswerFlow,
+    languageTag: String,
+    enabled: Boolean,
+    canEdit: Boolean,
+) {
+    fun localized(text: String) = RegistryCatalog.localizedString(text, languageTag) ?: text
+    fun copy(id: String, field: String) = localized(RegistryCatalog.surface(id)?.get(field).stringValue().orEmpty())
+    fun action(id: String, field: String = "title") = RegistryCatalog.actionTitle(id, field, languageTag).orEmpty()
+    val block = RegistryTaskPageBlockIds.TASK_PAGE_CONVERSATION
+    val otherPrompt = RegistryPromptIds.CONVERSATION_OTHER
+    AgentQuestionCard(
+        key = question.sequence,
+        questions = AgentQuestions.questions(question.fields).map { asked ->
+            QuestionCardQuestion(
+                header = asked.header,
+                text = asked.question,
+                multiSelect = asked.multiSelect,
+                options = asked.options.map { QuestionCardOption(it.label, it.description, it.recommended) },
+            )
+        },
+        copy = QuestionCardCopy(
+            kicker = copy(block, "askKicker"),
+            recommended = copy(block, "recommendedLabel"),
+            submit = copy(block, "submitTitle"),
+            cancel = localized("Cancel"),
+            other = action(RegistryActionIds.TASK_CONVERSATION_OTHER),
+            otherPlaceholder = copy(otherPrompt, "placeholder"),
+            otherConfirm = copy(otherPrompt, "confirmTitle"),
+        ),
+        enabled = canEdit,
+        heldAnswer = flow.held?.answers?.firstOrNull(),
+        onAnswer = { answers, hold ->
+            if (hold) flow.held = HeldDesktopAnswer(answers) else flow.send(answers)
+        },
+    )
+    flow.held?.takeIf { !it.sending }?.let {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(copy(block, "answeredToast"), style = MaterialTheme.typography.bodyMedium)
+            TextButton(enabled = enabled, onClick = { flow.held = null }) {
+                Text(action(RegistryActionIds.APP_UNDO))
+            }
+        }
+    }
+}
 
 @Composable
 internal fun DesktopConversationDialog(
@@ -96,40 +195,11 @@ internal fun DesktopConversationDialog(
     val question = conversation.question()
     val canEdit = enabled && canWrite
     var reply by remember(question?.sequence) { mutableStateOf("") }
-    var held by remember(question?.sequence) { mutableStateOf<HeldDesktopAnswer?>(null) }
+    val flow = rememberHeldAnswerFlow(question, onEdit)
     val block = RegistryTaskPageBlockIds.TASK_PAGE_CONVERSATION
 
-    /** Writes the answers as the user turn; [then] runs after the write. */
-    fun send(answers: List<QuestionCardAnswer>, then: () -> Unit = {}) {
-        val asked = question ?: return
-        onEdit(ConversationEdit.Answers(asked.sequence, answers.map { AgentAnswer(it.chosen, it.otherText) })) {
-            held = null
-            then()
-        }
-    }
-
-    /** Writes a held answer at once, then leaves: the held answer is never lost. */
-    fun leave() {
-        val pending = held
-        if (pending != null && !pending.sending) {
-            held = pending.copy(sending = true)
-            send(pending.answers, onBack)
-        } else {
-            onBack()
-        }
-    }
-
-    // The undo window: Undo drops the held answer; otherwise it is written.
-    LaunchedEffect(held) {
-        val pending = held ?: return@LaunchedEffect
-        if (pending.sending) return@LaunchedEffect
-        delay(RegistryRules.ANSWER_UNDO_SECONDS * 1_000L)
-        held = pending.copy(sending = true)
-        send(pending.answers)
-    }
-
     AlertDialog(
-        onDismissRequest = { if (enabled) leave() },
+        onDismissRequest = { if (enabled) flow.leave(onBack) },
         title = { Text(copy(block, "label")) },
         text = {
             Column(
@@ -146,41 +216,7 @@ internal fun DesktopConversationDialog(
                     }
                 }
                 if (question != null) {
-                    // The question card (docs/AGENT_QUESTIONS_SPEC.md §3), shared with Android.
-                    val otherPrompt = RegistryPromptIds.CONVERSATION_OTHER
-                    AgentQuestionCard(
-                        key = question.sequence,
-                        questions = AgentQuestions.questions(question.fields).map { asked ->
-                            QuestionCardQuestion(
-                                header = asked.header,
-                                text = asked.question,
-                                multiSelect = asked.multiSelect,
-                                options = asked.options.map { QuestionCardOption(it.label, it.description, it.recommended) },
-                            )
-                        },
-                        copy = QuestionCardCopy(
-                            kicker = copy(block, "askKicker"),
-                            recommended = copy(block, "recommendedLabel"),
-                            submit = copy(block, "submitTitle"),
-                            cancel = localized("Cancel"),
-                            other = action(RegistryActionIds.TASK_CONVERSATION_OTHER),
-                            otherPlaceholder = copy(otherPrompt, "placeholder"),
-                            otherConfirm = copy(otherPrompt, "confirmTitle"),
-                        ),
-                        enabled = canEdit,
-                        heldAnswer = held?.answers?.firstOrNull(),
-                        onAnswer = { answers, hold ->
-                            if (hold) held = HeldDesktopAnswer(answers) else send(answers)
-                        },
-                    )
-                    held?.takeIf { !it.sending }?.let {
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Text(copy(block, "answeredToast"), style = MaterialTheme.typography.bodyMedium)
-                            TextButton(enabled = enabled, onClick = { held = null }) {
-                                Text(action(RegistryActionIds.APP_UNDO))
-                            }
-                        }
-                    }
+                    DesktopQuestionCard(question, flow, languageTag, enabled, canEdit)
                 }
                 if (canWrite && question == null) {
                     val prompt = RegistryPromptIds.CONVERSATION_REPLY
@@ -208,6 +244,6 @@ internal fun DesktopConversationDialog(
                 }
             }
         } else null,
-        confirmButton = { TextButton(enabled = enabled, onClick = ::leave) { Text(localized("Back")) } },
+        confirmButton = { TextButton(enabled = enabled, onClick = { flow.leave(onBack) }) { Text(localized("Back")) } },
     )
 }

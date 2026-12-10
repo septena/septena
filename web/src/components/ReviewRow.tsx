@@ -33,6 +33,8 @@ export interface ReviewRowProps {
   selectLabel: string;
   onToggleSelect: () => void;
   onRowClick: (e: React.MouseEvent) => void;
+  /** A double-click opens the task; a single mouse click only selects it (#1414). */
+  onRowDoubleClick?: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   isFadingOut?: boolean;
   /** The row is leaving Review (docs/TASK_LEAVE_MOTION_SPEC.md §4). */
@@ -63,6 +65,7 @@ export function ReviewRow(props: ReviewRowProps) {
         <div
           data-task-id={props.taskId}
           onClick={props.onRowClick}
+          onDoubleClick={props.onRowDoubleClick}
           onContextMenu={props.onContextMenu}
           role="button"
           tabIndex={0}

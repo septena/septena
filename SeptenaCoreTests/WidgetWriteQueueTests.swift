@@ -206,4 +206,20 @@ final class WidgetBackendClientTests: XCTestCase {
     XCTAssertEqual(paths, ["/v1/auth/refresh", "/v1/tasks/do/s1/stop", "/v1/devices/push-token"])
     XCTAssertEqual(StubProtocol.seen[1].value(forHTTPHeaderField: "Idempotency-Key"), "k1")
   }
+
+  func testFetchWidgetIsAGetWithTheListsAndReturnsTheBody() async throws {
+    let tokens = MemoryTokens(refresh: "ref1")
+    StubProtocol.handler = { request in
+      request.url?.path == "/v1/auth/refresh" ? (200, self.renewal()) : (200, Data(#"{"version":2}"#.utf8))
+    }
+    let body = try await makeClient(tokens).fetchWidget(lists: ["smart:today", "area:a1"], done: true)
+    XCTAssertEqual(String(data: body, encoding: .utf8), #"{"version":2}"#)
+    let fetch = try XCTUnwrap(StubProtocol.seen.last)
+    XCTAssertEqual(fetch.httpMethod, "GET")
+    XCTAssertEqual(fetch.url?.path, "/v1/tasks/widget")
+    let query = URLComponents(url: try XCTUnwrap(fetch.url), resolvingAgainstBaseURL: false)?.queryItems ?? []
+    XCTAssertEqual(query.first { $0.name == "lists" }?.value, "smart:today,area:a1")
+    XCTAssertEqual(query.first { $0.name == "done" }?.value, "1")
+    XCTAssertEqual(fetch.value(forHTTPHeaderField: "Authorization"), "Bearer acc")
+  }
 }

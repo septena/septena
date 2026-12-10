@@ -1,3 +1,5 @@
+import AppIntents
+import RelevanceKit
 import WidgetKit
 import SwiftUI
 
@@ -18,17 +20,56 @@ struct TasksTodayProvider: TimelineProvider {
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<TasksTodayEntry>) -> Void) {
-    let entry = TasksTodayEntry(date: Date(), data: TasksTodayComplicationData.load())
-    // The app reloads after every change; the midnight entry stops showing
-    // yesterday's count until the app refreshes.
-    let midnight = Calendar.current.startOfDay(for: Date().addingTimeInterval(86_400))
-    var tomorrow = entry.data
-    tomorrow.firstTitle = nil
-    tomorrow.secondTitle = nil
-    tomorrow.day = nil
-    tomorrow.done = 0
-    let timeline = Timeline(entries: [entry, TasksTodayEntry(date: midnight, data: tomorrow)], policy: .never)
-    completion(timeline)
+    Task {
+      // A push, the fallback reload or midnight: fetch Today from the server
+      // first (SeptenaWatchComplicationPush.swift).
+      let data = await TasksTodayComplicationRefresh.current(.reload)
+      let now = Date()
+      let entry = TasksTodayEntry(date: now, data: data)
+      // The midnight entry stops showing yesterday's count until the next fetch.
+      let midnight = Calendar.current.startOfDay(for: now.addingTimeInterval(86_400))
+      var tomorrow = data
+      tomorrow.firstTitle = nil
+      tomorrow.secondTitle = nil
+      tomorrow.day = nil
+      tomorrow.done = 0
+      tomorrow.nextTimedTitle = nil
+      tomorrow.nextTimedStart = nil
+      let reload = TasksTodayComplicationRefresh.nextReload(after: now, midnight: midnight)
+      completion(Timeline(entries: [entry, TasksTodayEntry(date: midnight, data: tomorrow)], policy: .after(reload)))
+    }
+  }
+}
+
+// MARK: - Colors
+
+/// The complications' colors (docs/WIDGETS_V2_SPEC.md §6.1): the user's fruit
+/// from `RegistryTokens.fruitAccents`, its dark face (the watch is dark), and
+/// the Today glyph by the `multicolorGlyphs` rule: gold under Colorful, the
+/// fruit under any other. Under the `accented` rendering mode the face tints
+/// the accentable parts, so the views pass no color there. The token hex
+/// becomes a color through the watch's one parser, `Color(watchHex:)`.
+enum WatchComplicationPalette {
+  /// The user's fruit. A nil or unknown id is the Colorful default.
+  static func fruit(_ accentId: String?) -> RegistryFruitAccent {
+    RegistryTokens.fruitAccents.first { $0.id == accentId }
+      ?? RegistryTokens.fruitAccents.first { $0.multicolor }
+      ?? RegistryTokens.fruitAccents[0]
+  }
+
+  /// The Today glyph's color: the ring, the north glyph, the gauge.
+  static func todayGlyph(accentId: String?) -> Color {
+    let fruit = fruit(accentId)
+    let hex = fruit.multicolor
+      ? RegistryTokens.multicolorGlyphHex[RegistryDestinations.byId[.today]?.iconId ?? ""] ?? fruit.darkHex
+      : fruit.darkHex
+    return Color(watchHex: hex) ?? .accentColor
+  }
+
+  /// The tint for a render: the Today glyph in full color, none (the face's
+  /// tint) when the face is accented.
+  static func tint(accentId: String?, mode: WidgetRenderingMode) -> Color? {
+    mode == .fullColor ? todayGlyph(accentId: accentId) : nil
   }
 }
 
@@ -45,9 +86,10 @@ struct TasksTodayProgressComplication: Widget {
     StaticConfiguration(kind: kind, provider: TasksTodayProvider()) { entry in
       TasksTodayProgressView(data: entry.data)
     }
-    .configurationDisplayName("Today Progress")
-    .description("A ring that fills as you finish today's tasks.")
+    .configurationDisplayName(RegistryWidgets.kind(.todayProgress).title)
+    .description(RegistryWidgets.kind(.todayProgress).detail)
     .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
+    .pushHandler(SeptenaWatchWidgetPushHandler.self)
   }
 }
 
@@ -55,11 +97,13 @@ private struct TasksTodayProgressView: View {
   let data: TasksTodayComplicationData
 
   @Environment(\.widgetFamily) private var family
+  @Environment(\.widgetRenderingMode) private var renderingMode
 
   private var done: Int { data.done ?? 0 }
 
   var body: some View {
     content
+      .tint(WatchComplicationPalette.tint(accentId: data.accentId, mode: renderingMode))
       .containerBackground(for: .widget) {
         if family == .accessoryCircular {
           AccessoryWidgetBackground()
@@ -100,10 +144,131 @@ private struct TasksTodayProgressView: View {
   }
 }
 
+// MARK: - Smart Stack (relevance)
+
+/// The configuration the relevant widget takes. It has no options: the entry
+/// shows the timed task inside its window and Today Progress otherwise.
+/// AppIntents reads the title at build time, so it is a literal that equals
+/// `RegistryWidgets.control(.today).title`. Not discoverable: the widget shows
+/// the registry's Today Progress name.
+struct TasksTodayRelevanceIntent: WidgetConfigurationIntent {
+  static var title: LocalizedStringResource = "Today"
+  static var isDiscoverable: Bool = false
+
+  init() {}
+}
+
+struct TasksTodayRelevanceEntry: RelevanceEntry {
+  let data: TasksTodayComplicationData
+  let now: Date
+
+  /// The timed task when `now` is inside its `timedTaskSoon` window.
+  var timedTask: (title: String, start: Date)? {
+    guard let title = data.nextTimedTitle, let start = data.nextTimedStart else { return nil }
+    let lead = TasksTodayComplicationData.timedLead
+    guard now >= start.addingTimeInterval(-lead), now < start.addingTimeInterval(lead) else { return nil }
+    return (title, start)
+  }
+}
+
+/// The Smart Stack windows of `RegistryWidgets.relevance` on the watch
+/// (spec §7.4): Today Progress in the `evening` window, and the next timed
+/// task from its lead before the start (`timedTaskSoon`).
+struct TasksTodayRelevanceProvider: RelevanceEntriesProvider {
+  func relevance() async -> WidgetRelevance<TasksTodayRelevanceIntent> {
+    let data = await TasksTodayComplicationRefresh.current(.read)
+    let now = Date()
+    var attributes: [WidgetRelevanceAttribute<TasksTodayRelevanceIntent>] = []
+    let evening = TasksWidgetRelevanceRules.windows(
+      kind: .todayProgress, listID: nil, snapshot: TasksWidgetSnapshot(day: "", lists: []), now: now)
+    for window in evening {
+      attributes.append(WidgetRelevanceAttribute(
+        configuration: TasksTodayRelevanceIntent(),
+        context: .date(interval: DateInterval(start: window.start, end: window.end), kind: .default)))
+    }
+    if let start = data.nextTimedStart {
+      let lead = TasksTodayComplicationData.timedLead
+      let end = start.addingTimeInterval(lead)
+      if end > now {
+        attributes.append(WidgetRelevanceAttribute(
+          configuration: TasksTodayRelevanceIntent(),
+          context: .date(interval: DateInterval(start: start.addingTimeInterval(-lead), end: end), kind: .scheduled)))
+      }
+    }
+    return WidgetRelevance(attributes)
+  }
+
+  func entry(configuration: TasksTodayRelevanceIntent, context: Context) async throws -> TasksTodayRelevanceEntry {
+    TasksTodayRelevanceEntry(data: TasksTodayComplicationData.load(), now: Date())
+  }
+
+  func placeholder(context: Context) -> TasksTodayRelevanceEntry {
+    TasksTodayRelevanceEntry(data: .placeholder, now: Date())
+  }
+}
+
+struct TasksTodayRelevanceComplication: Widget {
+  let kind = TasksTodayComplicationData.relevanceWidgetKind
+
+  var body: some WidgetConfiguration {
+    RelevanceConfiguration(kind: kind, provider: TasksTodayRelevanceProvider()) { entry in
+      TasksTodayRelevanceView(entry: entry)
+    }
+    .configurationDisplayName(RegistryWidgets.kind(.todayProgress).title)
+    .description(RegistryWidgets.kind(.todayProgress).detail)
+    .supportedFamilies([.accessoryRectangular])
+    .pushHandler(SeptenaWatchWidgetPushHandler.self)
+  }
+}
+
+private struct TasksTodayRelevanceView: View {
+  let entry: TasksTodayRelevanceEntry
+
+  @Environment(\.widgetRenderingMode) private var renderingMode
+
+  private static let time: DateFormatter = {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "HH:mm"
+    return f
+  }()
+
+  var body: some View {
+    content
+      .tint(WatchComplicationPalette.tint(accentId: entry.data.accentId, mode: renderingMode))
+      .containerBackground(for: .widget) { Color.clear }
+  }
+
+  @ViewBuilder
+  private var content: some View {
+    if let task = entry.timedTask {
+      VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: 4) {
+          if let symbol = RegistryTaskRow.item(.taskRowTime).sfSymbol {
+            Image(systemName: symbol)
+          }
+          Text(Self.time.string(from: task.start))
+        }
+        .font(.headline.monospacedDigit())
+        .foregroundStyle(.tint)
+        .widgetAccentable()
+        Text(task.title)
+          .font(.body)
+          .lineLimit(2)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    } else {
+      TodayProgressRectangular(
+        done: entry.data.done ?? 0, left: entry.data.remaining, hasData: entry.data.connected)
+    }
+  }
+}
+
 // MARK: - Septena Symbol Complication
 
 struct SeptenaSymbolEntry: TimelineEntry {
   let date: Date
+  var accentId: String? = nil
 }
 
 struct SeptenaSymbolProvider: TimelineProvider {
@@ -112,11 +277,14 @@ struct SeptenaSymbolProvider: TimelineProvider {
   }
 
   func getSnapshot(in context: Context, completion: @escaping (SeptenaSymbolEntry) -> Void) {
-    completion(SeptenaSymbolEntry(date: Date()))
+    completion(SeptenaSymbolEntry(date: Date(), accentId: TasksTodayComplicationData.load().accentId))
   }
 
+  /// The watch app reloads every complication when it writes (the accent may
+  /// have changed).
   func getTimeline(in context: Context, completion: @escaping (Timeline<SeptenaSymbolEntry>) -> Void) {
-    completion(Timeline(entries: [SeptenaSymbolEntry(date: Date())], policy: .never))
+    let entry = SeptenaSymbolEntry(date: Date(), accentId: TasksTodayComplicationData.load().accentId)
+    completion(Timeline(entries: [entry], policy: .never))
   }
 }
 
@@ -124,28 +292,37 @@ struct SeptenaSymbolComplication: Widget {
   let kind = "SeptenaSymbol"
 
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: SeptenaSymbolProvider()) { _ in
-      SeptenaSymbolComplicationView()
+    StaticConfiguration(kind: kind, provider: SeptenaSymbolProvider()) { entry in
+      SeptenaSymbolComplicationView(accentId: entry.accentId)
     }
-    .configurationDisplayName("Septena")
-    .description("Just the Septena symbol — tap to open Today.")
+    .configurationDisplayName(RegistryWidgets.symbolTitle)
+    .description(RegistryWidgets.symbolDetail)
     .supportedFamilies([.accessoryCircular, .accessoryCorner])
   }
 }
 
 private struct SeptenaSymbolComplicationView: View {
+  let accentId: String?
+
   @Environment(\.widgetFamily) private var family
+  @Environment(\.widgetRenderingMode) private var renderingMode
+
+  /// The north pointer: the Today glyph's color in full color, the face's
+  /// accent when the face is accented.
+  private var pointer: Color {
+    WatchComplicationPalette.tint(accentId: accentId, mode: renderingMode) ?? .accentColor
+  }
 
   var body: some View {
     Group {
       if family == .accessoryCorner {
-        SeptenaCompassMark()
+        SeptenaCompassMark(pointer: pointer)
           .padding(3)
-          .widgetLabel { Text("Septena") }
+          .widgetLabel { Text(RegistryWidgets.symbolTitle) }
       } else {
         ZStack {
           AccessoryWidgetBackground()
-          SeptenaCompassMark()
+          SeptenaCompassMark(pointer: pointer)
             .padding(4)
         }
       }
@@ -164,6 +341,8 @@ private struct SeptenaSymbolComplicationView: View {
 /// 6 machined ticks + upright North pointer (-90°) + sculpted checkmark.
 /// Scaled from its 720-unit inner dial so it fills a circular complication crisply.
 private struct SeptenaCompassMark: View {
+  let pointer: Color
+
   var body: some View {
     ZStack {
       // 6 radial ticks (neutral)
@@ -207,7 +386,7 @@ private struct SeptenaCompassMark: View {
         north.addLine(to: CGPoint(x: cx + cos(a0) * 260 * sc, y: cy + sin(a0) * 260 * sc))
         north.addLine(to: CGPoint(x: cx + cos(aL) * 238 * sc, y: cy + sin(aL) * 238 * sc))
         north.closeSubpath()
-        ctx.fill(north, with: .color(.accentColor))
+        ctx.fill(north, with: .color(pointer))
       }
       .widgetAccentable()
     }

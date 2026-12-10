@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -711,6 +712,7 @@ fun TaskCardRow(
     var menuExpanded by remember(task.id) { mutableStateOf(false) }
     val selecting = selection.isActive
     val selected = task.id in selection.selectedIds
+    val highlighted = selection.isHighlighted(task.id)
     val reorderDrag = LocalTaskReorderDrag.current
     val isBeingDragged = reorderDrag != null && reorderDrag.isDragging && task.id in reorderDrag.draggedIds
     val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.80f)
@@ -739,14 +741,14 @@ fun TaskCardRow(
     TaskRowSwipeBox(
         position = position,
         enabled = task.leave == null && !isBeingDragged && selection.enabled,
-        isSelected = selected,
+        isSelected = highlighted,
         isDark = isDark,
         onAction = { actionId -> onTaskAction(task.id, actionId) },
         modifier = dropModifier,
     ) {
         TaskCardSlice(
             position = position,
-            isSelected = selected,
+            isSelected = highlighted,
             isDark = isDark,
             hasActiveTexture = hasActiveTexture,
             modifier = Modifier.alpha(if (task.isFadingOut) rowAlpha else 1f).taskLeaveExit(task.leave),
@@ -1036,7 +1038,7 @@ private fun Modifier.draggableTaskRow(
                 }
                 when (beforeLongPress) {
                     "tap" -> {
-                        if (selection.isActive) selection.onToggle(taskId) else onOpen(taskId)
+                        selection.rowTapped(taskId, down.type == PointerType.Mouse, onOpen)
                         return@awaitEachGesture
                     }
                     "scroll", "cancel" -> return@awaitEachGesture
@@ -2381,19 +2383,20 @@ fun ReviewTaskCardRow(
     var menuExpanded by remember(task.id) { mutableStateOf(false) }
     val selecting = selection.isActive
     val isSelected = task.id in selection.selectedIds
+    val highlighted = selection.isHighlighted(task.id)
     val secondaryInk = MaterialTheme.colorScheme.onSurfaceVariant
 
     TaskRowSwipeBox(
         position = position,
         enabled = task.leave == null && selection.enabled,
-        isSelected = isSelected,
+        isSelected = highlighted,
         isDark = isDark,
         onAction = { actionId -> onTaskAction(task.id, actionId) },
         modifier = modifier,
     ) {
         TaskCardSlice(
             position = position,
-            isSelected = isSelected,
+            isSelected = highlighted,
             isDark = isDark,
             hasActiveTexture = hasActiveTexture,
             modifier = Modifier.alpha(if (task.isFadingOut) 0f else 1f).taskLeaveExit(task.leave),

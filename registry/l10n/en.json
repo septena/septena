@@ -1396,12 +1396,6 @@
       "surfaces.webMessages.magicPlusHint.label"
     ]
   },
-  "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer, and it shows under the question.": {
-    "text": "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer, and it shows under the question.",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.2.detail"
-    ]
-  },
   "Close": {
     "text": "Close",
     "paths": [
@@ -3309,6 +3303,12 @@
     "text": "Jot down the task. A few words are enough.",
     "paths": [
       "settings.copy.ai_explainer.captureDetail.label"
+    ]
+  },
+  "Just the Septena symbol. Tap to open Today.": {
+    "text": "Just the Septena symbol. Tap to open Today.",
+    "paths": [
+      "widgets.copy.symbolDetail"
     ]
   },
   "Keep": {
@@ -5682,7 +5682,8 @@
     "text": "Septena",
     "paths": [
       "actions.menuBar.app.title",
-      "surfaces.support.copy.fromSeptena.label"
+      "surfaces.support.copy.fromSeptena.label",
+      "widgets.copy.symbolTitle"
     ]
   },
   "Septena Help": {
@@ -6546,6 +6547,12 @@
     "text": "Tap + to add a task.",
     "paths": [
       "destinations.genericEmptyState.touchDetail"
+    ]
+  },
+  "Tap this task to open it. With a mouse, click it to select it, then double-click or press Return to open it. Septena asks you one question inside. Pick an answer, and it shows under the question.": {
+    "text": "Tap this task to open it. With a mouse, click it to select it, then double-click or press Return to open it. Septena asks you one question inside. Pick an answer, and it shows under the question.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.2.detail"
     ]
   },
   "Task": {
