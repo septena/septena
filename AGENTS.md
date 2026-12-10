@@ -684,6 +684,13 @@ The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
   fights the framework (and that we then chase across sessions). When the
   idiomatic API genuinely can't do it, say so plainly and pick the closest
   standard behavior — don't invent.
+- **A power feature appears on the act that needs it.** Septena is a plain
+  list for a beginner and a full planner for a power user, on the same
+  screen. A new capability shows when the person does the thing that needs
+  it (gives a task a time, drops it on the Agenda), and at most one switch
+  turns on the rest. No new screen, tab, mode or onboarding step for it. A
+  person who never does the act never sees the feature (ADR 0090, mz,
+  2026-12-10).
 - **Never write a list of instances into copy.** Importers, agents, platforms,
   lists and languages each have one canonical list (`registry/import-sources.json`,
   `capabilities.json`, `destinations.json`). Copy either says the general thing
