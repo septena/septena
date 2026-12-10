@@ -1614,6 +1614,18 @@
         "label": "Plain text, one task per line"
       },
       {
+        "id": "exportJscalendarName",
+        "label": "JSCalendar"
+      },
+      {
+        "id": "exportIcsName",
+        "label": "iCalendar (.ics)"
+      },
+      {
+        "id": "exportTodotxtName",
+        "label": "todo.txt"
+      },
+      {
         "id": "exportedJson",
         "label": "Exported JSON backup."
       },
@@ -1638,7 +1650,12 @@
         "label": "No project"
       },
       {
-        "id": "openExportSkipped",
+        "id": "openExportSkippedOne",
+        "label": "1 task could not be exported."
+      },
+      {
+        "id": "openExportSkippedOther",
+        "swiftFunction": true,
         "label": "{count} tasks could not be exported."
       },
       {

@@ -804,9 +804,9 @@ enum TaskJSONTransfer {
       case .json: return String(localized: "JSON Backup", comment: "Export format")
       case .markdown: return String(localized: "Markdown", comment: "Export format")
       case .csv: return String(localized: "CSV", comment: "Export format")
-      case .jscalendar: return String(localized: "JSCalendar", comment: "Export format")
-      case .ics: return String(localized: "iCalendar (.ics)", comment: "Export format")
-      case .todotxt: return String(localized: "todo.txt", comment: "Export format")
+      case .jscalendar: return RegistrySettings.copy("export_formats", "exportJscalendarName")
+      case .ics: return RegistrySettings.copy("export_formats", "exportIcsName")
+      case .todotxt: return RegistrySettings.copy("export_formats", "exportTodotxtName")
       }
     }
 
@@ -1449,7 +1449,9 @@ struct SeptenaExportPane: View {
         }
         exportResult = result
         if result.skipped > 0 {
-          exportError = String(localized: "\(result.skipped) tasks could not be exported.")
+          exportError = result.skipped == 1
+            ? RegistrySettings.copy("export_formats", "openExportSkippedOne")
+            : RegistrySettings.exportFormatsOpenExportSkippedOther(count: result.skipped)
         }
         exportDocument = TaskExportDocument(url: result.url)
         showingFileExporter = true

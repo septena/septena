@@ -1377,12 +1377,16 @@ enum RegistrySettings {
     "export_formats.exportIcsDetail": RegistryL10n.t("Open calendar file, one list per project"),
     "export_formats.exportTodotxtTitle": RegistryL10n.t("Export todo.txt"),
     "export_formats.exportTodotxtDetail": RegistryL10n.t("Plain text, one task per line"),
+    "export_formats.exportJscalendarName": RegistryL10n.t("JSCalendar"),
+    "export_formats.exportIcsName": RegistryL10n.t("iCalendar (.ics)"),
+    "export_formats.exportTodotxtName": RegistryL10n.t("todo.txt"),
     "export_formats.exportedJson": RegistryL10n.t("Exported JSON backup."),
     "export_formats.exportedMarkdown": RegistryL10n.t("Exported Markdown."),
     "export_formats.exportedCsv": RegistryL10n.t("Exported CSV."),
     "export_formats.exportFailed": RegistryL10n.t("Export failed."),
     "export_formats.openFormatsNote": RegistryL10n.t("Open formats work in other apps. No account needed."),
     "export_formats.openExportNoList": RegistryL10n.t("No project"),
+    "export_formats.openExportSkippedOne": RegistryL10n.t("1 task could not be exported."),
     "export_formats.openExportUnavailable": RegistryL10n.t("This export needs an update. Reload and try again."),
     "backup_import.importJsonTitle": RegistryL10n.t("Import JSON backup…"),
     "backup_import.importJsonDetail": RegistryL10n.t("Preview and import a Septena JSON export"),
@@ -1417,6 +1421,8 @@ enum RegistrySettings {
     "reminders_inbox.menuIgnore": RegistryL10n.t("Ignore"),
     "reminders_inbox.menuDelete": RegistryL10n.t("Delete from Reminders"),
   ]
+  /// Copy entries with placeholders, as functions (a copy entry with `swiftFunction`: `export_formats.openExportSkippedOther` is `exportFormatsOpenExportSkippedOther(count:)`).
+  static func exportFormatsOpenExportSkippedOther(count: Int) -> String { RegistryL10n.format("%lld tasks could not be exported.", english: "%lld tasks could not be exported.", args: [count]) }
 }
 
 /// Canonical smart-list IDs (`registry/destinations.json`).

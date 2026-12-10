@@ -32,11 +32,7 @@ enum OpenExport {
     let skipped: Int
   }
 
-  private struct Group {
-    let key: String
-    let title: String
-    var tasks: [TaskEntity]
-  }
+  private typealias Group = OpenExportGroup<TaskEntity>
 
   private static let uidSuffix = "@septena.app"
   private static let prodID = "-//Septena//Tasks//EN"
@@ -47,10 +43,14 @@ enum OpenExport {
                     context: ModelContext,
                     into work: URL,
                     now: Date = .now) throws -> Result {
-    let areas = try context.fetch(FetchDescriptor<AreaEntity>(sortBy: [SortDescriptor(\.position), SortDescriptor(\.id)]))
-    let projects = try context.fetch(FetchDescriptor<ProjectEntity>(sortBy: [SortDescriptor(\.position), SortDescriptor(\.id)]))
-      .filter { $0.deletedAt == nil }
-    let all = try context.fetch(FetchDescriptor<TaskEntity>(sortBy: [SortDescriptor(\.position), SortDescriptor(\.id)]))
+    // Areas and projects in the shared list order (position 0 sinks), tasks in manual order.
+    let areas = TaskStructureOrder.orderedAreas(LocalCache.areas(in: context))
+    let liveProjectIDs = Set(try context.fetch(FetchDescriptor<ProjectEntity>())
+      .filter { $0.deletedAt == nil }.map(\.id))
+    let projects = TaskStructureOrder.orderedProjects(LocalCache.projects(in: context))
+      .filter { liveProjectIDs.contains($0.id) }
+    let all = try context.fetch(FetchDescriptor<TaskEntity>(
+      sortBy: [SortDescriptor(\.position), SortDescriptor(\.createdAt), SortDescriptor(\.id)]))
       .filter { $0.deletedAt == nil && !$0.pendingDeletion }
     let titleOf = Dictionary(all.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
     let tasks = all.filter { !$0.isHeading && (includeCompleted || $0.status == .open) }
@@ -59,7 +59,13 @@ enum OpenExport {
     for item in items { checklists[item.taskID, default: []].append(item) }
 
     let noListTitle = RegistrySettings.copy("export_formats", "openExportNoList")
-    let groups = groupByList(tasks: tasks, projects: projects, areas: areas, noListTitle: noListTitle)
+    let groups = OpenExportLayout.group(
+      items: tasks,
+      projects: projects.map { ($0.id, $0.title) },
+      areas: areas.map { ($0.id, $0.title) },
+      noListTitle: noListTitle,
+      project: { $0.project },
+      area: { $0.area })
     let projectTitle = Dictionary(projects.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
     let areaTitle = Dictionary(areas.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
     let nowStamp = TaskBackendMapping.stamp(now)
@@ -117,7 +123,7 @@ enum OpenExport {
     case .jscalendar:
       var out: [[String: Any]] = []
       for group in groups {
-        let entries = group.tasks.compactMap { convert($0)?["jscalendar"] }
+        let entries = group.items.compactMap { convert($0)?["jscalendar"] }
         out.append(["@type": "Group", "uid": group.key + uidSuffix, "title": group.title, "entries": entries])
       }
       var data = try JSONSerialization.data(withJSONObject: out, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
@@ -127,13 +133,13 @@ enum OpenExport {
       return try finish(url, .json)
 
     case .ics:
-      let lists = groups.isEmpty ? [Group(key: "none", title: noListTitle, tasks: [])] : groups
+      let lists = groups.isEmpty ? [Group(key: "none", title: noListTitle, items: [])] : groups
       var calendars: [(title: String, text: String)] = []
       for group in lists {
         var text = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:\(prodID)\r\n"
-        text += foldLine("X-WR-CALNAME:\(escapeText(group.title))")
-        for task in group.tasks {
-          if let out = convert(task), let vcalendar = out["vtodo"] as? String, let block = vtodoBlock(vcalendar) {
+        text += OpenExportLayout.foldLine("X-WR-CALNAME:\(OpenExportLayout.escapeText(group.title))")
+        for task in group.items {
+          if let out = convert(task), let vcalendar = out["vtodo"] as? String, let block = OpenExportLayout.vtodoBlock(vcalendar) {
             text += block
           }
         }
@@ -141,14 +147,14 @@ enum OpenExport {
       }
       let icsType = UTType(filenameExtension: "ics") ?? .calendarEvent
       if calendars.count == 1 {
-        let url = work.appendingPathComponent("septena-\(slug(calendars[0].title))-\(stamp).ics")
+        let url = work.appendingPathComponent("septena-\(OpenExportLayout.slug(calendars[0].title))-\(stamp).ics")
         try Data(calendars[0].text.utf8).write(to: url, options: .atomic)
         return try finish(url, icsType)
       }
       let bundleName = "septena-ics-\(stamp)"
       let stage = work.appendingPathComponent(bundleName, isDirectory: true)
       try FileManager.default.createDirectory(at: stage, withIntermediateDirectories: true)
-      let names = uniqueNames(calendars.map(\.title), ext: "ics")
+      let names = OpenExportLayout.uniqueNames(calendars.map(\.title), ext: "ics")
       for (index, calendar) in calendars.enumerated() {
         try Data(calendar.text.utf8).write(to: stage.appendingPathComponent(names[index]), options: .atomic)
       }
@@ -162,7 +168,7 @@ enum OpenExport {
       var open: [String] = []
       var closed: [String] = []
       for group in groups {
-        for task in group.tasks {
+        for task in group.items {
           guard let line = convert(task)?["todotxt"] as? String else { continue }
           if task.status == .open { open.append(line) } else { closed.append(line) }
         }
@@ -172,44 +178,6 @@ enum OpenExport {
       let url = work.appendingPathComponent("septena-\(stamp).todo.txt")
       try Data(text.utf8).write(to: url, options: .atomic)
       return try finish(url, .plainText)
-    }
-  }
-
-  // MARK: - Grouping
-
-  /// One group per list: a task goes in its project, else in its area's list, else in the list
-  /// for tasks with neither. Empty lists are left out.
-  private static func groupByList(tasks: [TaskEntity], projects: [ProjectEntity], areas: [AreaEntity],
-                                  noListTitle: String) -> [Group] {
-    let projectByID = Dictionary(projects.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-    let areaByID = Dictionary(areas.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-    var groups: [String: Group] = [:]
-    func put(_ key: String, _ title: String, _ task: TaskEntity) {
-      var group = groups[key] ?? Group(key: key, title: title, tasks: [])
-      group.tasks.append(task)
-      groups[key] = group
-    }
-    for task in tasks {
-      if let project = task.project.flatMap({ projectByID[$0] }) {
-        put("project-\(project.id)", project.title, task)
-      } else if let area = task.area.flatMap({ areaByID[$0] }) {
-        put("area-\(area.id)", area.title, task)
-      } else {
-        put("none", noListTitle, task)
-      }
-    }
-    var order: [Group] = []
-    for project in projects.sorted(by: { ($0.position, $0.title) < ($1.position, $1.title) }) {
-      if let group = groups["project-\(project.id)"] { order.append(group) }
-    }
-    for area in areas.sorted(by: { ($0.position, $0.title) < ($1.position, $1.title) }) {
-      if let group = groups["area-\(area.id)"] { order.append(group) }
-    }
-    if let group = groups["none"] { order.append(group) }
-    return order.map { group in
-      var sorted = group
-      sorted.tasks.sort { ($0.position, $0.title) < ($1.position, $1.title) }
-      return sorted
     }
   }
 
@@ -223,65 +191,6 @@ enum OpenExport {
       case .string(let s): return !s.isEmpty
       default: return true
       }
-    }
-  }
-
-  private static func escapeText(_ s: String) -> String {
-    s.replacingOccurrences(of: "\\", with: "\\\\")
-      .replacingOccurrences(of: ";", with: "\\;")
-      .replacingOccurrences(of: ",", with: "\\,")
-      .replacingOccurrences(of: "\r\n", with: "\\n")
-      .replacingOccurrences(of: "\n", with: "\\n")
-  }
-
-  /// Folds one content line at 75 octets, on a character boundary (RFC 5545 §3.1).
-  static func foldLine(_ line: String) -> String {
-    var out = ""
-    var used = 0
-    var limit = 75
-    for ch in line {
-      let size = String(ch).utf8.count
-      if used + size > limit {
-        out += "\r\n "
-        used = 0
-        limit = 74
-      }
-      out.append(ch)
-      used += size
-    }
-    return out + "\r\n"
-  }
-
-  private static func vtodoBlock(_ vcalendar: String) -> String? {
-    guard let start = vcalendar.range(of: "BEGIN:VTODO"),
-          let end = vcalendar.range(of: "END:VTODO"),
-          start.lowerBound < end.upperBound else { return nil }
-    return String(vcalendar[start.lowerBound..<end.upperBound]) + "\r\n"
-  }
-
-  private static func slug(_ title: String) -> String {
-    var out = ""
-    var pendingDash = false
-    for ch in title.lowercased() {
-      if ch.isLetter || ch.isNumber {
-        if pendingDash && !out.isEmpty { out.append("-") }
-        pendingDash = false
-        out.append(ch)
-      } else {
-        pendingDash = true
-      }
-    }
-    let trimmed = String(out.prefix(60))
-    return trimmed.isEmpty ? "list" : trimmed
-  }
-
-  private static func uniqueNames(_ titles: [String], ext: String) -> [String] {
-    var seen: [String: Int] = [:]
-    return titles.map { title in
-      let base = slug(title)
-      let n = (seen[base] ?? 0) + 1
-      seen[base] = n
-      return "\(n == 1 ? base : "\(base)-\(n)").\(ext)"
     }
   }
 }

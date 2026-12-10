@@ -41,6 +41,12 @@
       "plans.outcomes.agents.rows.people.cells.plus"
     ]
   },
+  "1 task could not be exported.": {
+    "text": "1 task could not be exported.",
+    "paths": [
+      "settings.copy.export_formats.openExportSkippedOne.label"
+    ]
+  },
   "1 task is on this device.": {
     "text": "1 task is on this device.",
     "paths": [
@@ -3249,6 +3255,12 @@
     "text": "Its tasks stay in the project.",
     "paths": [
       "surfaces.prompts.items.deleteSection.message"
+    ]
+  },
+  "JSCalendar": {
+    "text": "JSCalendar",
+    "paths": [
+      "settings.copy.export_formats.exportJscalendarName.label"
     ]
   },
   "Jabuticaba": {
@@ -8063,6 +8075,12 @@
       "surfaces.reviewRow.age.finished.format"
     ]
   },
+  "iCalendar (.ics)": {
+    "text": "iCalendar (.ics)",
+    "paths": [
+      "settings.copy.export_formats.exportIcsName.label"
+    ]
+  },
   "iPhone or iPad": {
     "text": "iPhone or iPad",
     "paths": [
@@ -8089,6 +8107,12 @@
     ],
     "paths": [
       "surfaces.reviewRow.age.waiting.format"
+    ]
+  },
+  "todo.txt": {
+    "text": "todo.txt",
+    "paths": [
+      "settings.copy.export_formats.exportTodotxtName.label"
     ]
   },
   "tracked {ago}": {
@@ -8336,7 +8360,7 @@
       "count"
     ],
     "paths": [
-      "settings.copy.export_formats.openExportSkipped.label"
+      "settings.copy.export_formats.openExportSkippedOther.label"
     ]
   },
   "{count} tasks deleted": {

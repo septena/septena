@@ -740,6 +740,7 @@ targets:
       - path: SeptenaCore/Import/Adapters/TodoistRepeatParser.swift
       - path: SeptenaCore/Import/ImportFill.swift
       - path: SeptenaCore/RemindersSyncPlan.swift
+      - path: SeptenaCore/OpenExportLayout.swift
       - path: SeptenaCore/Import/Adapters/MicrosoftToDoTime.swift
     dependencies:
       - package: SeptenaSharedCore
