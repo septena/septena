@@ -384,13 +384,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "partial",
-        "linux": "partial",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#896"
-      ]
+      }
     },
     {
       "id": "task-when-deadline",

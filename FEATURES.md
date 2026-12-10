@@ -49,7 +49,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Areas | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Projects | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Sections (headings) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Checklist projects: use a project as a checklist, with checked items in one Checked group | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#896 |
+| Checklist projects: use a project as a checklist, with checked items in one Checked group | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 
 ## Tasks
 

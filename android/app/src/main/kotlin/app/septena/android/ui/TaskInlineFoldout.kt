@@ -94,12 +94,15 @@ import app.septena.ui.AttachmentSmallGlyph
 import app.septena.ui.BellSmallGlyph
 import app.septena.ui.CalendarSmallGlyph
 import app.septena.ui.ChecklistSmallGlyph
+import app.septena.ui.ChecklistSuggestion
 import app.septena.ui.ChevronUpGlyph
 import app.septena.ui.DeadlineFlagGlyph
 import app.septena.ui.OpenTaskPageGlyph
 import app.septena.ui.PlusSmallGlyph
 import app.septena.ui.ChevronLeftGlyph
 import app.septena.ui.ChevronRightGlyph
+import app.septena.ui.checklistCopy
+import app.septena.ui.checklistAddTyped
 import app.septena.ui.MoreDotsGlyph
 import app.septena.ui.RegistryIconGlyph
 import app.septena.ui.RepeatSmallGlyph

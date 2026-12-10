@@ -68,6 +68,7 @@ import app.septena.core.generated.RegistrySurfaceIds
 import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.stringValue
 import app.septena.ui.ChevronRightGlyph
+import app.septena.ui.checklistCopy
 import app.septena.ui.MoreDotsGlyph
 import app.septena.ui.PlusGlyph
 import app.septena.ui.ProjectGlyph
@@ -1358,11 +1359,6 @@ private fun AreasProjectsDestination.renameAction(): String = when (this) {
 private fun AreasProjectsDestination.renamePrompt(): String = when (this) {
     is AreasProjectsDestination.Area -> RegistryPromptIds.RENAME_AREA
     is AreasProjectsDestination.Project -> RegistryPromptIds.RENAME_PROJECT
-}
-
-internal fun checklistCopy(key: String, languageTag: String): String {
-    val raw = RegistryCatalog.surface(RegistrySurfaceIds.CHECKLIST_PROJECTS)?.fields?.get(key).stringValue().orEmpty()
-    return RegistryCatalog.localizedString(raw, languageTag) ?: raw
 }
 
 /**

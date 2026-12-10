@@ -1,5 +1,7 @@
 package app.septena.desktop
 
+import app.septena.ui.ChecklistSuggestion
+import app.septena.ui.checklistSuggestions as sharedChecklistSuggestions
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import app.septena.core.DayClock
 import app.septena.core.ConversationMutator
@@ -637,6 +639,27 @@ internal open class DesktopTaskWorkspace(
             RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED
         return editTaskOrNull(id) { if (checked) mutator.reopen(id) else mutator.complete(id) }
     }
+    /**
+     * The Checklist add-field suggestions for [query] in the project behind [location] (#896):
+     * the core's matches, shared with Android. Null when [location] is not in a Checklist.
+     */
+    suspend fun checklistSuggestions(location: DesktopLocation, query: String, languageTag: String): List<ChecklistSuggestion>? {
+        val projectId = when (location) {
+            is DesktopLocation.Project -> location.id
+            is DesktopLocation.Section -> location.projectId
+            else -> return null
+        }
+        return sharedChecklistSuggestions(
+            project = store.record(RegistryEntityNames.PROJECT, projectId),
+            allRows = store.records(RegistryEntityNames.TASK),
+            query = query,
+            languageTag = languageTag,
+        )
+    }
+
+    /** Reopens a checked Checklist row from a suggestion, with the core patch as one undo step. */
+    suspend fun reopenChecklistRow(id: String): TaskRecord? = editTaskOrNull(id) { mutator.reopen(id) }
+
     /** Reopens a row checked during its settle (a second tap on the box). */
     suspend fun reopen(id: String): TaskRecord? = mutator.reopen(id)
 

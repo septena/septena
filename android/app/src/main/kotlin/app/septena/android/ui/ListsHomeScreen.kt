@@ -85,6 +85,7 @@ import app.septena.core.stringValue
 import app.septena.ui.AreaDotGlyph
 import app.septena.ui.CheckmarkGlyph
 import app.septena.ui.ChevronRightGlyph
+import app.septena.ui.checklistCopy
 import app.septena.ui.LocalMagicPlusDrag
 import app.septena.ui.MagicPlusDragState
 import app.septena.ui.MagicPlusInsertEdge
