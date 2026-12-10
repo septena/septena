@@ -825,6 +825,7 @@
 		BAEDB67617C18FADA9948252 /* SyncIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50416E7F1C401C7BE3A931AA /* SyncIndicator.swift */; };
 		BAFFA1CABD4BA522862F0C0C /* TaskNotesEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22E7EC53C6E16393AEF482EA /* TaskNotesEditor.swift */; };
 		BBD52628A3D1A4FDB1A486AD /* WidgetBackendClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD1FDDA2C914C5FFF44A0F95 /* WidgetBackendClient.swift */; };
+		BBD5B3EDEBF2A39B2653C26C /* SupportRequestId.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B579F8B97280AC45B106D4 /* SupportRequestId.swift */; };
 		BBFBC0E8E0F686A380E05506 /* AIModelTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CE066849A08E248408104E3 /* AIModelTag.swift */; };
 		BC3B337AC5B6873AE83B4FCB /* SeptenaApproveSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9F140CA643E602B50DD1B37 /* SeptenaApproveSignIn.swift */; };
 		BC47EBBB90251EE9253A0F3A /* ThingsImportParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 807BF5EB0443AFEB40FD0D94 /* ThingsImportParser.swift */; };
@@ -3354,6 +3355,7 @@
 				FCCAE84A5BA79E0594251390 /* SharedCoreBridge.swift in Sources */,
 				95AAA52C38A4ECFA64A3E589 /* StoredKeyMigration.swift in Sources */,
 				B2729965D1D1D0BF632265E4 /* StoredKeyMigrationTests.swift in Sources */,
+				BBD5B3EDEBF2A39B2653C26C /* SupportRequestId.swift in Sources */,
 				F1C4E69DC7C8B7FADABF43CC /* SupportRequestIdTests.swift in Sources */,
 				D3CC1699325C5D88167AE8C7 /* SyncedSettingsTests.swift in Sources */,
 				65BA75BE3FB6DE71EC876D55 /* TaskBackendLimits.swift in Sources */,

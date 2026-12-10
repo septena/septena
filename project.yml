@@ -725,6 +725,7 @@ targets:
           - "**/.DS_Store"
       - path: SeptenaCore/DateParser.swift
       - path: SeptenaCore/IntentTaskText.swift
+      - path: SeptenaCore/Support/SupportRequestId.swift
       - path: SeptenaCore/Logging.swift
       - path: SeptenaCore/ThingsImport/ThingsImportModels.swift
       - path: SeptenaCore/ThingsImport/ThingsDateDecoder.swift
