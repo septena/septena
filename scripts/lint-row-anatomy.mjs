@@ -34,6 +34,8 @@ const surfaces = JSON.parse(readFileSync(resolve(arg("--registry", resolve(here,
 const box = surfaces.taskRow.box;
 const partIds = [...box.forms, box.dot, ...box.marks].map((p) => p.id);
 const known = new Set(partIds);
+// A gap may also name a trailing or title-end item the platform does not draw yet.
+const gapKnown = new Set([...partIds, ...(surfaces.taskRow.trailing ?? []).map((i) => i.id), ...(surfaces.taskRow.titleEnd ?? []).map((i) => i.id)]);
 const failures = [];
 const fail = (msg) => failures.push(msg);
 
@@ -91,7 +93,7 @@ for (const [platform, files] of Object.entries(config.renderers)) {
 for (const key of gapFor.keys()) {
   const [platform, id] = key.split(" ");
   if (!(platform in config.renderers)) fail(`gap names unknown platform "${platform}"`);
-  if (!known.has(id)) fail(`gap names "${id}", which taskRow.box does not list`);
+  if (!gapKnown.has(id)) fail(`gap names "${id}", which taskRow does not list`);
 }
 
 if (failures.length) {

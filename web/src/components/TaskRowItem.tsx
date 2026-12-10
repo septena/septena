@@ -2591,5 +2591,6 @@ function reminderBadgeText(iso: string): string {
   const days = Math.round((startOf(fire) - startOf(new Date())) / 86_400_000);
   if (days === 0) return time;
   if (days > 0 && days < 7) return `${fire.toLocaleDateString(undefined, { weekday: "short" })} ${time}`;
-  return `${fire.toLocaleDateString(undefined, { month: "short", day: "numeric" })}, ${time}`;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${fire.getFullYear()}-${pad(fire.getMonth() + 1)}-${pad(fire.getDate())}, ${time}`;
 }

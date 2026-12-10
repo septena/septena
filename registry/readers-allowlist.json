@@ -1,6 +1,10 @@
 {
   "description": "Generated registry members with no reader yet (scripts/registries/readers.mjs, run by gen-registries --check). Each entry names why and the issue that removes it. An entry that gains a reader fails the check, so this list only shrinks. Wildcard entries (`Object.*`) are frozen to dynamic-lookup catalogs (icons, capabilities, task-page blocks, platform IDs, and settings.json-driven option enums) — never add a new wildcard for settings, prompts, notices, actions, surfaces, or entity fields. The `ships` lane, keyed `<platform>:<featureId>`, excuses a capabilities.json ships or partial claim on Apple, Android, or Web whose registry entries no source on that platform reads (#285).",
   "swift": {
+    "RegistryTaskReferences.createdFrom": {
+      "reason": "Apple rows no longer draw or speak the created-from kind (removed in #1092); Android still reads the string.",
+      "issue": "#1092"
+    },
     "RegistryEntityEnums.taskStatus": {
       "reason": "Swift model enums (TaskStatus, ...) are hand-written; nothing compares them with the registry yet.",
       "issue": "#259"

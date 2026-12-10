@@ -382,8 +382,6 @@ final class SeptenaKitTaskListController: NSViewController {
   private var foldingComposerIDs: Set<String> = []
   private var checklistCounts: [String: (done: Int, total: Int)] = [:]
   private var attachmentCounts: [String: Int] = [:]
-  /// The kind of a task's `from` reference, for the row icon.
-  private var fromRefKinds: [String: String] = [:]
   /// Review ▸ Tracked: each tracked task's link (`LocalCache.trackedLinkRefs`).
   private var trackedLinks: [String: TaskRefRow] = [:]
   private var tagsByID: [String: TaskTag] = [:]
@@ -1259,7 +1257,6 @@ final class SeptenaKitTaskListController: NSViewController {
     heldReload = false
     checklistCounts = LocalCache.checklistSummaryByTask(in: context)
     attachmentCounts = SeptenaServices.shared.taskAttachmentStore.attachmentCountsByTask()
-    fromRefKinds = LocalCache.fromRefKinds(in: context)
     trackedLinks = filter == .review ? LocalCache.trackedLinkRefs(in: context) : [:]
     tagsByID = LocalCache.tagsByID(in: context)
 
@@ -7474,7 +7471,6 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
                      contextText: listContext?.title,
                      checklistSummary: checklistCounts[task.id],
                      attachmentCount: attachmentCounts[task.id] ?? 0,
-                     fromKind: fromRefKinds[task.id].map(RegistryTaskReferences.kind),
                      tags: LocalCache.resolvedTags(for: task, tagsByID: tagsByID))
       cell.configureSuggestion(suggestion,
                                glyph: suggestion.flatMap { filingSuggestionGlyphs[$0.id] }) { [weak self] in
@@ -7835,6 +7831,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
         registryViews.append(view)
       }
     }
+    // row-mark: taskRow.filingSuggestion
     let cluster = LeaveInertStackView(views: [trailingShove, suggestionChip] + registryViews)
     trailingCluster = cluster
     cluster.orientation = .horizontal
@@ -8174,7 +8171,6 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
                  contextText: String?,
                  checklistSummary: (done: Int, total: Int)? = nil,
                  attachmentCount: Int = 0,
-                 fromKind: RegistryTaskReferenceKind? = nil,
                  tags: [TaskTag] = []) {
     taskId = task.id
     plainTitle = task.title
@@ -8352,8 +8348,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     setAccessibilityLabel(TaskA11y.rowLabel(title: task.title,
                                             hasNotes: hasNotes,
                                             isHeading: false,
-                                            addedBy: task.isAgentAuthored ? task.addedByPhrase : nil,
-                                            createdFrom: fromKind?.label))
+                                            addedBy: task.isAgentAuthored ? task.addedByPhrase : nil))
     setAccessibilityRoleDescription(nil)
   }
 

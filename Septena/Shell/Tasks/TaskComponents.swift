@@ -893,9 +893,8 @@ struct TaskRow: View {
   }
 
   // The trailing cluster draws `RegistryTaskRow.trailing` in registry order,
-  // one renderer per item id (ADR 0068). Two Apple-only pieces sit outside the
-  // registry loop until the registry names them: the Inbox "file here"
-  // capsule (`accessory`, inboard) and the created-from glyph (outboard).
+  // one renderer per item id (ADR 0068). The Inbox "file here" capsule
+  // (`taskRow.filingSuggestion`, passed in as `accessory`) draws inboard of the loop.
   @ViewBuilder private var trailing: some View {
     // The cluster keeps its place in layout (invisible) while the chip shows,
     // so the title column keeps its width and never rewraps (spec §4.1). The
@@ -925,6 +924,7 @@ struct TaskRow: View {
   @ViewBuilder private var cluster: some View {
     let task = trailingTask
     let activeDateItem = dateItemID(task)
+    // row-mark: taskRow.filingSuggestion
     if let accessory { accessory }
     ForEach(RegistryTaskRow.trailing) { item in
       trailingItem(item, task: task, activeDateItem: activeDateItem)
@@ -964,6 +964,7 @@ struct TaskRow: View {
         .accessibilityLabel(String(localized: "\(summary.done) of \(summary.total) checklist items complete",
                                    comment: "Task row checklist progress a11y")))
     case .taskRowAttachments:
+      // row-mark: taskRow.attachments
       guard attachmentCount > 0 else { return AnyView(EmptyView()) }
       return AnyView(HStack(spacing: 3) {
         if let symbol = item.sfSymbol {
