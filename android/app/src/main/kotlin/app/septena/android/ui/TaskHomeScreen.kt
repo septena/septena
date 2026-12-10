@@ -52,6 +52,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -1475,6 +1476,14 @@ private fun TaskHomeScaffold(
     val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
     val deviceSettingsVersion by graph.deviceSettings.changes.collectAsStateWithLifecycle()
     var calendarRefreshTick by remember { mutableIntStateOf(0) }
+    // Wall clock for the agenda's ended-event strike, ticked each minute.
+    var calendarNowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L - System.currentTimeMillis() % 60_000L)
+            calendarNowMillis = System.currentTimeMillis()
+        }
+    }
     var calendarEvents by remember { mutableStateOf<List<CalendarAgendaRow>>(emptyList()) }
     // The first rows wait for the first calendar read, so the agenda arrives with them and
     // never pushes the list down a beat later (docs/LAUNCH_PERF.md, "Android"). The wait has
@@ -2239,6 +2248,8 @@ private fun TaskHomeScaffold(
                                 inboxTasks = if (listReady) state.inboxTasks else emptyList(),
                                 tasks = if (listReady) displayedTasks else emptyList(),
                                 calendarEvents = calendarEvents,
+                                calendarNowMillis = calendarNowMillis,
+                                onCalendarEventClick = { AndroidCalendarReader.openEvent(context, it) },
                                 canQuickAdd = state.canQuickAdd,
                                 canComplete = state.canComplete,
                                 errorMessage = state.errorMessage,

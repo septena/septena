@@ -93,6 +93,9 @@ final class SeptenaKitTaskListController: NSViewController {
     let id: String
     let title: String
     let time: String
+    /// The event as the agenda row reads it: start/end for the ended strike,
+    /// the calendar-item id for opening it in Calendar.
+    let item: CalendarAgendaItem
   }
 
   /// Sub-view inside Logbook (issue #202): Completed tasks vs. Recently Deleted.
@@ -1797,13 +1800,15 @@ final class SeptenaKitTaskListController: NSViewController {
   /// per-day rather than as one block at the top.
   private func agenda() -> [Row] {
     guard showsCalendarEvents else { return [] }
-    let events = CalendarBridge.shared.remainingTodayEvents()
+    // The whole day: ended events stay, struck through (mz, 2026-12-10).
+    let events = CalendarBridge.shared.todayEvents()
     guard !events.isEmpty else { return [] }
 
     let rows = events.map { event in
       Row.event(Event(id: event.eventIdentifier ?? UUID().uuidString,
                       title: event.title ?? "",
-                      time: KitDayFormat.eventTime(event, on: filter)))
+                      time: KitDayFormat.eventTime(event, on: filter),
+                      item: CalendarAgendaItem(event)))
     }
     return [.header(id: "agenda",
                     title: String(localized: "Agenda", comment: "SeptenaKit: Today calendar group"),
@@ -1851,7 +1856,8 @@ final class SeptenaKitTaskListController: NSViewController {
       rows.append(contentsOf: dayEvents.map { event in
         .event(Event(id: event.eventIdentifier ?? UUID().uuidString,
                     title: event.title ?? "",
-                    time: KitDayFormat.eventTime(event, on: filter)))
+                    time: KitDayFormat.eventTime(event, on: filter),
+                    item: CalendarAgendaItem(event)))
       })
       rows.append(contentsOf: dayTasks.map(taskRow))
     }
@@ -8737,11 +8743,20 @@ final class KitProjectTargetCell: NSTableCellView {
 
 /// A calendar event woven into the agenda: a tinted dot where the checkbox
 /// would be (nothing here is completable), the event's title, and its time.
+/// A click opens the event in Calendar (`CalendarEventOpener`, shared with
+/// the SwiftUI `CalendarEventRow`); an ended event draws struck through, like
+/// a done task.
 @MainActor
 final class KitEventCell: NSTableCellView {
   private let dot = NSImageView()
   private let title = NSTextField(labelWithString: "")
   private let time = NSTextField(labelWithString: "")
+  /// A transparent `NSButton` over the cell: an `NSControl` is what an
+  /// `NSTableView` cell takes clicks through (see `KitScreenTitleCell.button`).
+  private let hit = NSButton()
+  private var event: SeptenaKitTaskListController.Event?
+  /// Re-checks the ended strike each minute while the row is on screen.
+  private var minuteTimer: Timer?
   private var leadingConstraint: NSLayoutConstraint!
   private var trailingConstraint: NSLayoutConstraint!
 
@@ -8766,9 +8781,18 @@ final class KitEventCell: NSTableCellView {
     time.setContentHuggingPriority(.required, for: .horizontal)
     time.setContentCompressionResistancePriority(.required, for: .horizontal)
 
+    hit.translatesAutoresizingMaskIntoConstraints = false
+    hit.isBordered = false
+    hit.isTransparent = true
+    hit.title = ""
+    hit.refusesFirstResponder = true
+    hit.target = self
+    hit.action = #selector(openEvent)
+
     addSubview(dot)
     addSubview(title)
     addSubview(time)
+    addSubview(hit)
     textField = title
     leadingConstraint = dot.leadingAnchor.constraint(
       equalTo: leadingAnchor, constant: KitCardRowView.horizontalInset + SeptenaKitLayout.rowLeadingPad)
@@ -8785,10 +8809,35 @@ final class KitEventCell: NSTableCellView {
       time.leadingAnchor.constraint(greaterThanOrEqualTo: title.trailingAnchor, constant: 8),
       trailingConstraint,
       time.centerYAnchor.constraint(equalTo: centerYAnchor),
+      hit.leadingAnchor.constraint(equalTo: dot.leadingAnchor),
+      hit.trailingAnchor.constraint(equalTo: time.trailingAnchor),
+      hit.topAnchor.constraint(equalTo: topAnchor),
+      hit.bottomAnchor.constraint(equalTo: bottomAnchor),
     ])
   }
 
   required init?(coder: NSCoder) { fatalError("KitEventCell is code-only") }
+
+  @objc private func openEvent() {
+    guard let event else { return }
+    CalendarEventOpener.open(event.item)
+  }
+
+  override func resetCursorRects() {
+    addCursorRect(hit.frame, cursor: .pointingHand)
+  }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    minuteTimer?.invalidate()
+    minuteTimer = nil
+    guard window != nil else { return }
+    let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated { self?.applyTitle() }
+    }
+    RunLoop.main.add(timer, forMode: .common)
+    minuteTimer = timer
+  }
 
   /// Same centered-column margin as `SeptenaKitTaskCell` — see its `layout()`.
   override func layout() {
@@ -8799,8 +8848,24 @@ final class KitEventCell: NSTableCellView {
   }
 
   func configure(with event: SeptenaKitTaskListController.Event) {
-    title.stringValue = event.title
+    self.event = event
     time.stringValue = event.time
+    applyTitle()
+  }
+
+  /// Same title treatment as a task cell: the task-title font, and a done
+  /// task's secondary ink and strike once the event has ended.
+  private func applyTitle() {
+    guard let event else { return }
+    let ended = event.item.hasEnded(at: Date())
+    var attributes: [NSAttributedString.Key: Any] = [
+      .font: SeptenaKitTheme.taskTitle,
+      .foregroundColor: ended || event.item.isAllDay ? SeptenaKitTheme.inkSecondary : SeptenaKitTheme.inkPrimary,
+    ]
+    if ended {
+      attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
+    }
+    title.attributedStringValue = NSAttributedString(string: event.title, attributes: attributes)
   }
 }
 

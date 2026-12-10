@@ -2,6 +2,7 @@ package app.septena.ui
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,15 +12,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -32,11 +31,17 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** Read-only device calendar event rendered above Today / Upcoming (mirrors iOS `CalendarEventRow`). */
 data class CalendarAgendaRow(
@@ -47,7 +52,14 @@ data class CalendarAgendaRow(
     val dayLabel: String? = null,
     /** ISO day (`YYYY-MM-DD`) used to weave Upcoming events into chronological date buckets. */
     val dayIso: String? = null,
-)
+    /** Calendar provider event id, for opening the event in the calendar app. */
+    val eventId: Long? = null,
+    val beginMillis: Long? = null,
+    /** Instant end; the row strikes through once now passes it (never for all-day events). */
+    val endMillis: Long? = null,
+) {
+    fun hasEnded(nowMillis: Long): Boolean = !isAllDay && endMillis != null && nowMillis > 0 && endMillis <= nowMillis
+}
 
 /**
  * Portable view model for a task row (iOS `TaskRow` parity).
@@ -331,6 +343,10 @@ fun TaskHomeContent(
     inboxTasks: List<TaskListItem>,
     tasks: List<TaskListItem>,
     calendarEvents: List<CalendarAgendaRow> = emptyList(),
+    /** Wall clock for the ended-event strike; the caller ticks it each minute. */
+    calendarNowMillis: Long = 0L,
+    /** A tap on an agenda row opens the event in the calendar app. */
+    onCalendarEventClick: (CalendarAgendaRow) -> Unit = {},
     canQuickAdd: Boolean,
     canComplete: Boolean,
     errorMessage: String?,
@@ -442,6 +458,8 @@ fun TaskHomeContent(
                             position = slicePos,
                             isDark = isDarkTheme,
                             hasActiveTexture = hasActiveTexture,
+                            nowMillis = calendarNowMillis,
+                            onClick = { onCalendarEventClick(event) },
                         )
                     }
                 }
@@ -602,6 +620,8 @@ fun TaskHomeContent(
                                 position = cardPosition(idx, dayEvents.size),
                                 isDark = isDarkTheme,
                                 hasActiveTexture = hasActiveTexture,
+                                nowMillis = calendarNowMillis,
+                                onClick = { onCalendarEventClick(event) },
                                 modifier = taskListMotion(),
                             )
                         }
@@ -889,15 +909,23 @@ private fun LazyListScope.taskCardRows(
     }
 }
 
-/** Single read-only calendar agenda row framed inside a glass card slice (Today & Upcoming). */
+/**
+ * Single read-only calendar agenda row framed inside a glass card slice (Today & Upcoming).
+ * Same height and title type as a task row (`TaskRowChrome`: 10.dp padding, the 30.dp
+ * checkbox band, 16/21 sp title), mz 2026-12-10. A tap opens the event in the calendar
+ * app; an ended event strikes through like a done task.
+ */
 @Composable
 private fun CalendarAgendaCardRow(
     event: CalendarAgendaRow,
     position: TaskCardPosition,
     isDark: Boolean,
     hasActiveTexture: Boolean,
+    nowMillis: Long,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val ended = event.hasEnded(nowMillis)
     TaskCardSlice(
         position = position,
         isSelected = false,
@@ -909,7 +937,9 @@ private fun CalendarAgendaCardRow(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 6.dp),
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 10.dp)
+                .heightIn(min = 30.dp),
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -919,7 +949,7 @@ private fun CalendarAgendaCardRow(
                     Text(
                         text = event.timeLabel,
                         style = TextStyle(
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             lineHeight = 14.sp,
                             fontFeatureSettings = "tnum",
                         ),
@@ -931,16 +961,19 @@ private fun CalendarAgendaCardRow(
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = event.title,
-                fontSize = 13.5.sp,
-                lineHeight = 18.sp,
-                color = if (event.isAllDay) {
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 16.sp,
+                    lineHeight = 21.sp,
+                    textDecoration = if (ended) TextDecoration.LineThrough else TextDecoration.None,
+                ),
+                color = if (event.isAllDay || ended) {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).alpha(if (ended) 0.5f else 1f),
             )
         }
     }
