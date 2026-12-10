@@ -1622,7 +1622,13 @@ internal fun DesktopTasks(
                         if (live == null || syncState == null) {
                             Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
-                            LiveSyncNotice(syncState, languageTag, onSignIn = live.signOut, onSyncThisDevice = live.account::syncThisDevice)
+                            val getHelpKey = remember { generateDesktopSupportKey() }
+                            LiveSyncNotice(
+                                syncState, languageTag, onSignIn = live.signOut, onSyncThisDevice = live.account::syncThisDevice,
+                                getHelp = {
+                                    DesktopGetHelpButton(live.supportClient, getHelpKey, languageTag, onOpenUrl = { url -> openExternalUrl(url); true })
+                                },
+                            )
                         }
                         if (loaded && lists.agentsPaused) {
                             TextButton(enabled = !busy, onClick = { work({ workspace.setAgentsPaused(false) }) }) {

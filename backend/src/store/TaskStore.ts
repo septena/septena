@@ -3772,6 +3772,14 @@ export class TaskStore extends DurableObject<Env> {
     return rows.length;
   }
 
+  /// "Support replied" to this account's devices (docs/SUPPORT_SPEC.md §5).
+  /// Called by the support reply route for a signed-in sender. Never throws.
+  async pushSupportReply(): Promise<void> {
+    const tokens = this.listPushTokens();
+    if (tokens.length === 0) return;
+    await this.dispatchAgentPushes([{ kind: "support_reply", taskId: null }], tokens);
+  }
+
   private async dispatchAgentPushes(
     questions: AgentPush[],
     initialTokens: PushTokenRow[],

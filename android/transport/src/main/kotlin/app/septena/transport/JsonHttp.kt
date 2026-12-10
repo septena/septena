@@ -164,7 +164,12 @@ internal object JsonHttp {
             connection.setRequestProperty("X-Septena-Version", clientVersion)
             if (bearer != null) connection.setRequestProperty("Authorization", "Bearer $bearer")
             for ((name, value) in headers) connection.setRequestProperty(name, value)
-            return exchange(connection)
+            val response = exchange(connection)
+            // Get help sends the id of the last failed request (spec §12). A failed support call is not the failure the sender asks about.
+            if (!path.startsWith("/v1/support/")) {
+                SupportRequestId.note(response.statusCode, connection.getHeaderField(SupportRequestId.HEADER))
+            }
+            return response
         } finally {
             connection.disconnect()
         }

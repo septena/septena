@@ -4674,10 +4674,14 @@ final class SeptenaKitTaskListController: NSViewController {
     alert.messageText = StoreHealthState.alertTitle
     alert.informativeText = StoreHealthState.alertMessage
     alert.addButton(withTitle: RegistryPrompts.errorConfirmTitle)
-    alert.beginSheetModal(for: window) { [weak self] _ in
+    // Get help (docs/SUPPORT_SPEC.md §12): opens Contact Support with
+    // diagnostics on.
+    alert.addButton(withTitle: RegistrySupport.getHelp)
+    alert.beginSheetModal(for: window) { [weak self] response in
       MainActor.assumeIsolated {
         self?.storeHealthSheetUp = false
         StoreHealthState.shared.acknowledge()
+        if response == .alertSecondButtonReturn { SeptenaSupport.open(.contact, fromError: true) }
       }
     }
   }

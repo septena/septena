@@ -842,6 +842,10 @@ struct SeptenaSyncAccountSection: View {
         }
         if let error = sync.lastError {
           Text(error).font(.caption).foregroundStyle(OverdueRed.color)
+          // Get help (docs/SUPPORT_SPEC.md §12): the message carries the
+          // request id of the failed answer.
+          Button(RegistrySupport.getHelp) { SeptenaSupport.open(.contact, fromError: true) }
+            .font(.caption)
         }
         Button(role: .destructive) {
           Task { await sync.signOut() }

@@ -85,9 +85,9 @@
       "reason": "The open task model is read by the shared core (septena-core interop.rs); no app reads it yet. The CalDAV server and the importers (#1343 parts of ADR 0081) read it next.",
       "issue": "#1343"
     },
-    "RegistrySupport.getHelp": {
-      "reason": "Get help on Apple error notices needs the request id read from the network layer first; the web client reads it today.",
-      "issue": "#1190"
+    "RegistrySupport.replyPush": {
+      "reason": "The backend reads it: it is the title of the Support replied push (backend/src/api/apns.ts). The Apple app shows the push the system draws and reads no copy for it.",
+      "issue": "#677"
     }
   },
   "ts": {

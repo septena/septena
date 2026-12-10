@@ -8,6 +8,7 @@ installWorkerTestHooks();
 // Contact Support (ADR 0054, docs/SUPPORT_SPEC.md §5).
 
 const { support, sweepSupport, MAX_PER_MINUTE, replyMail } = await import("../src/support/routes.ts");
+const { buildSupportReplyPayload } = await import("../src/api/apns.ts");
 const { intakeBody } = await import("../src/support/starlings.ts");
 const { appIntakeKey, appIntakeSign: sign, appIntakeVerify: verify } = await import("../src/vendor/factory/app-intake.ts");
 const { Hono } = await import("hono");
@@ -22,6 +23,7 @@ async function harness(opts: { starlings?: (req: Request) => Promise<Response> }
   const mails: { to: string; subject: string; text: string }[] = [];
   const sent: { headers: Headers; body: string }[] = [];
   const r2 = new Map<string, { bytes: Uint8Array; type?: string }>();
+  const pushes: string[] = [];
   const env = {
     APP_INTAKE_KEY: KEY_HEX,
     API_PUBLIC_URL: "https://api.septena.app",
@@ -35,6 +37,7 @@ async function harness(opts: { starlings?: (req: Request) => Promise<Response> }
       async put(k: string, v: string) { kv.set(k, v); },
     },
     SUPPORT_STORE: { idFromName: (n: string) => n, get: () => store },
+    TASK_STORE: { idFromName: (n: string) => n, get: (id: string) => ({ async pushSupportReply() { pushes.push(id); } }) },
     EMAIL: { async send(m: { to: string; subject: string; text: string }) { mails.push(m); } },
   };
   const realFetch = globalThis.fetch;
@@ -52,7 +55,7 @@ async function harness(opts: { starlings?: (req: Request) => Promise<Response> }
     await Promise.all(waits.splice(0));
     return res;
   };
-  return { env, store, r2, call, mails, sent, restore: () => { globalThis.fetch = realFetch; } };
+  return { env, store, r2, call, mails, sent, pushes, restore: () => { globalThis.fetch = realFetch; } };
 }
 
 function post(body: unknown, key = supportKey(0)) {
@@ -165,6 +168,15 @@ describe("POST /v1/support/messages", () => {
   });
 });
 
+describe("support reply push payload", () => {
+  it("has the registry title and no reply text", () => {
+    const payload = buildSupportReplyPayload();
+    assert.equal(payload.aps.alert.title, "Support replied");
+    assert.deepEqual(Object.keys(payload.aps.alert), ["title"]);
+    assert.equal(payload.septena, "support");
+  });
+});
+
 describe("POST /v1/support/replies", () => {
   it("stores a signed reply once, mails the sender, and shows it unread until read", async () => {
     const h = await harness();
@@ -184,6 +196,25 @@ describe("POST /v1/support/replies", () => {
       assert.equal(body.unread, 1);
       assert.equal((await h.call("/v1/support/read", { method: "POST", headers: { "X-Septena-Support-Key": supportKey(0) } })).status, 204);
       assert.equal((await h.store.conversation(ref)).unread, 0);
+    } finally { h.restore(); }
+  });
+
+  it("pushes once for a signed-in sender and not for a signed-out one", async () => {
+    const h = await harness();
+    try {
+      // Signed out: the reply is mailed, never pushed.
+      await h.call("/v1/support/messages", post({ message_id: crypto.randomUUID(), text: "Help", email: "a@b.co" }));
+      const outRef = JSON.parse(h.sent[0]!.body).reporter.ref as string;
+      assert.equal((await h.call("/v1/support/replies", await signedReply({ message_id: "msg_a", reporter_ref: outRef, text: "Hi", author: { name: "mz" } }))).status, 204);
+      assert.deepEqual(h.pushes, []);
+      assert.equal(h.mails.length, 1);
+
+      // Signed in: one push to that account, and a repeat of the same reply sends none.
+      await h.store.addInbound({ id: crypto.randomUUID(), reporterRef: "user:u_1", text: "Help", email: null, name: null, diagnostics: null, source: "app", screenshot: null, requestId: null, now: Date.now() });
+      const reply = { message_id: "msg_b", reporter_ref: "user:u_1", text: "Try again.", author: { name: "mz" } };
+      assert.equal((await h.call("/v1/support/replies", await signedReply(reply))).status, 204);
+      assert.equal((await h.call("/v1/support/replies", await signedReply(reply))).status, 204);
+      assert.deepEqual(h.pushes, ["u_1"]);
     } finally { h.restore(); }
   });
 

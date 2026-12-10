@@ -6413,6 +6413,12 @@
       "surfaces.taskDetail.calendarWeekdays.0.title"
     ]
   },
+  "Support replied": {
+    "text": "Support replied",
+    "paths": [
+      "surfaces.support.copy.replyPush.label"
+    ]
+  },
   "Sweeps": {
     "text": "Sweeps",
     "paths": [

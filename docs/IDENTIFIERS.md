@@ -203,7 +203,7 @@ the title to the user.
 - **Message id:** a client-made UUID, the idempotency key on
   `POST /v1/support/messages` and the `message_id` sent to Starlings. An id
   that another sender used answers 409.
-- **Body:** `{ message_id, text (1..4000), email?, name?, diagnostics? }`,
+- **Body:** `{ message_id, text (1..4000), email?, name?, diagnostics?, request_id? }`,
   strict. `diagnostics.platform` is `ios`, `ipados`, `macos`, `android` or
   `web`.
 - **Read:** `GET /v1/support/messages` → `{ messages: [{ id, direction
