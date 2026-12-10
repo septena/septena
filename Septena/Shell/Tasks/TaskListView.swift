@@ -6200,11 +6200,21 @@ struct TaskListView: View {
     }
   }
 
+  private struct AgendaSlot: Identifiable {
+    let id: String
+    let index: Int
+    let entry: AgendaEntry<SeptenaTask>
+  }
+
   /// One Agenda card: each event or timed task is its own card slice, in the
   /// order `AgendaOrder.merge` gives. Today and every Upcoming day draw it.
   private func agendaCard(_ entries: [AgendaEntry<SeptenaTask>], day: String) -> some View {
-    ForEach(Array(entries.enumerated()), id: \.element.agendaID(day: day)) { index, entry in
-      let position = TaskCardPosition(index: index, count: entries.count)
+    let keyed = entries.enumerated().map {
+      AgendaSlot(id: $0.element.agendaID(day: day), index: $0.offset, entry: $0.element)
+    }
+    return ForEach(keyed) { item in
+      let entry = item.entry
+      let position = TaskCardPosition(index: item.index, count: entries.count)
       switch entry {
       case .event(let event):
         AnyView(CalendarEventRow(event: event)
