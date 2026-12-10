@@ -97,6 +97,10 @@
         }
       }
     },
+    "1 task could not be exported." : {
+      "comment" : "Generated from registry settings.copy.export_formats.openExportSkippedOne.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "%lld times on this" : {
       "comment" : "Generated from registry surfaces.doing.screen.count.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -270,7 +274,7 @@
       "extractionState" : "manual"
     },
     "%lld tasks could not be exported." : {
-      "comment" : "Generated from registry settings.copy.export_formats.openExportSkipped.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.copy.export_formats.openExportSkippedOther.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "%@ days without activity" : {
@@ -24793,6 +24797,10 @@
       "comment" : "Generated from registry signIn.methods.device.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "iCalendar (.ics)" : {
+      "comment" : "Generated from registry settings.copy.export_formats.exportIcsName.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "iCloud" : {
       "localizations" : {
         "pt-BR" : {
@@ -27019,6 +27027,10 @@
           }
         }
       }
+    },
+    "JSCalendar" : {
+      "comment" : "Generated from registry settings.copy.export_formats.exportJscalendarName.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Keep" : {
       "comment" : "Generated from registry actions.actions.task.keepFaded.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -52338,6 +52350,10 @@
     },
     "Today with the Inbox at the top. A new task drops into the Inbox next to one your agent suggested. Below them are the tasks picked for today." : {
       "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourInbox.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "todo.txt" : {
+      "comment" : "Generated from registry settings.copy.export_formats.exportTodotxtName.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Toggle Checklist Item" : {

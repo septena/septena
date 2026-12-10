@@ -520,7 +520,9 @@ export function SettingsModal({
       downloadOpenExport(result.file);
       if (result.skipped > 0) {
         setOpenExportMessage(
-          settingsCopy("export_formats", "openExportSkipped", lang, { count: String(result.skipped) }),
+          result.skipped === 1
+            ? settingsCopy("export_formats", "openExportSkippedOne", lang)
+            : settingsCopy("export_formats", "openExportSkippedOther", lang, { count: String(result.skipped) }),
         );
       }
     } catch {

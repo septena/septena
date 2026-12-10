@@ -191,6 +191,7 @@ export function validateSettings(settings, entities, icons, caps) {
       assert(typeof e.id === "string" && /^[a-zA-Z][a-zA-Z0-9]*$/.test(e.id), `settings.json: copy "${owner}" has an invalid id "${e.id}"`);
       assert(!ids.has(e.id), `settings.json: copy "${owner}" duplicate id "${e.id}"`);
       ids.add(e.id);
+      assert(e.swiftFunction === undefined || (e.swiftFunction === true && L10N.placeholdersOf(e.label).length > 0), `settings.json: copy ${owner}.${e.id} swiftFunction needs a label with placeholders`);
       assert(typeof e.label === "string" && e.label.trim().length > 0, `settings.json: copy ${owner}.${e.id} needs a label`);
       assert(!/[–—]/.test(e.label), `settings.json: copy ${owner}.${e.id} contains an em or en dash`);
     }
@@ -418,13 +419,25 @@ export function swiftSettings(lines, bundle, ctx) {
   lines.push("  /// Plain copy of a settings surface (`copy` in settings.json); the copy id when the registry has none.");
   lines.push("  static func copy(_ surface: String, _ id: String) -> String { copyTable[surface + \".\" + id] ?? id }");
   lines.push("  private static let copyTable: [String: String] = [");
+  // A copy entry with `{count}` or another placeholder becomes a function
+  // (`<owner><Id>(count:)`), the same way a templated item label does.
+  const copyTemplates = [];
   for (const [owner, entries] of Object.entries(settings.copy ?? {})) {
     for (const e of entries) {
-      if (L10N.placeholdersOf(e.label).length > 0) continue;
+      if (L10N.placeholdersOf(e.label).length > 0) {
+        // Only an entry with `"swiftFunction": true` is generated; the rest are read by the runtime-JSON clients.
+        if (e.swiftFunction !== true) continue;
+        const name = camel(owner) + e.id[0].toUpperCase() + e.id.slice(1);
+        const t = L10N.swiftTemplate(BY_KEY, e.l10nKeys?.label ?? e.label);
+        copyTemplates.push(`  static func ${name}(${t.params}) -> String { ${t.body} }`);
+        continue;
+      }
       lines.push(`    ${swiftStr(`${owner}.${e.id}`)}: ${L(e.label, e, "label")},`);
     }
   }
   lines.push("  ]");
+  lines.push("  /// Copy entries with placeholders, as functions (a copy entry with `swiftFunction`: `export_formats.openExportSkippedOther` is `exportFormatsOpenExportSkippedOther(count:)`).");
+  for (const fn of copyTemplates) lines.push(fn);
   lines.push("}");
   lines.push("");
 }

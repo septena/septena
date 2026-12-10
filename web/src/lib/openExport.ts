@@ -4,6 +4,7 @@
 // the core's output into files. No rule about a task lives here.
 
 import { buildZip } from "./zip.ts";
+import { orderByPosition } from "./listOrder.ts";
 import type { AreaRow, ChecklistItemRow, ProjectRow, StoreSnapshot, TaskRow } from "./types";
 
 export type OpenFormat = "jscalendar" | "ics" | "todotxt";
@@ -85,8 +86,8 @@ export function groupTasksByList(snapshot: StoreSnapshot, noListTitle: string): 
     const group = groups.get(key);
     if (group) order.push(group);
   };
-  [...projects].sort(byPosition).forEach((p: ProjectRow) => take(`project-${p.id}`));
-  [...areas].sort(byPosition).forEach((a: AreaRow) => take(`area-${a.id}`));
+  orderByPosition(projects).forEach((p: ProjectRow) => take(`project-${p.id}`));
+  orderByPosition(areas).forEach((a: AreaRow) => take(`area-${a.id}`));
   take("none");
   for (const group of order) group.tasks.sort(byPosition);
   return order;
@@ -109,7 +110,7 @@ function checklistFor(task: TaskRow, items: Map<string, ChecklistItemRow[]>): Re
 }
 
 function escapeText(s: string): string {
-  return s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 }
 
 /** Folds one content line at 75 octets, on a character boundary (RFC 5545 section 3.1). */
