@@ -4,6 +4,7 @@ import PROPOSE_FROM_EMAIL from "../../../skills/propose-from-email/SKILL.md";
 import PROPOSE_FROM_MEETINGS from "../../../skills/propose-from-meetings/SKILL.md";
 import PROPOSE_FROM_CHAT from "../../../skills/propose-from-chat/SKILL.md";
 import PROPOSE_FROM_ISSUES from "../../../skills/propose-from-issues/SKILL.md";
+import PLAN_MY_DAY from "../../../skills/plan-my-day/SKILL.md";
 import type { Prompt } from "../rpc.js";
 
 // MCP prompts served by the api.septena.app connector (#124,
@@ -27,6 +28,14 @@ export const ONBOARD_PROMPT_NAME = "onboard_septena";
 const ONBOARD_DESCRIPTION =
   "Populate your Septena account with real areas (with context and emoji), projects (with briefs), and tasks, " +
   "starting from what your agent already knows about you, or a short conversation if starting fresh.";
+
+/// The person's agent plans the day: start times and durations on Today
+/// tasks, written after the person agrees (docs/AGENDA_SCHEDULING_SPEC.md §7).
+export const PLAN_DAY_PROMPT_NAME = "plan_my_day";
+
+const PLAN_DAY_DESCRIPTION =
+  "Fit today's tasks into the free time between your events, show the plan, and write the start times " +
+  "after you agree. The plan shows in the Agenda in Septena.";
 
 /// The source skills (registry/source-prompts.json, #501). The skill file is
 /// the prompt, so the prompt and septena.app/skills/<id>/SKILL.md never
@@ -54,6 +63,18 @@ export const PROMPTS: Prompt[] = [
       {
         name: "focus",
         description: "Optional starting context, areas to focus on, or a pasted list of tasks.",
+        required: false,
+      },
+    ],
+  },
+  {
+    name: PLAN_DAY_PROMPT_NAME,
+    title: "Plan my day",
+    description: PLAN_DAY_DESCRIPTION,
+    arguments: [
+      {
+        name: "focus",
+        description: "Optional: the day or the window to plan (\"this afternoon\", \"tomorrow\"), or what matters most.",
         required: false,
       },
     ],
@@ -86,6 +107,10 @@ export function getPrompt(name: string, args?: Record<string, unknown>): PromptR
     body = stripFrontmatter(ONBOARD_MARKDOWN);
     description = ONBOARD_DESCRIPTION;
     heading = "Starting context from the user";
+  } else if (name === PLAN_DAY_PROMPT_NAME) {
+    body = stripFrontmatter(PLAN_MY_DAY);
+    description = PLAN_DAY_DESCRIPTION;
+    heading = "What the person asked for";
   } else {
     const skill = SOURCE_SKILLS.find((k) => k.prompt === name);
     if (!skill) return null;

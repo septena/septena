@@ -1,6 +1,6 @@
 # Scheduling in the Agenda — spec
 
-**Status:** proposal (2026-12-10). Step 3 waits on a decision by mz. Defaults chosen by the author are marked *(default)*.
+**Status:** step 1 shipped (#1629, #1637); step 4 (your agent plans the day) shipping; steps 2 and 3 to build. Defaults chosen by the author are marked *(default)*.
 **Builds on:** [TASK_TIMES_AND_ICAL_SPEC.md](TASK_TIMES_AND_ICAL_SPEC.md) (#128: `startTime`, `durationMinutes`, the `.ics` feed), `SeptenaCore/CalendarBridge.swift`, `Septena/Shell/Tasks/CalendarEventRow.swift`, `Septena/App/SeptenaKitTaskList.swift` (`agenda()`), `android/ui/src/commonMain/kotlin/app/septena/ui/TaskHomeContent.kt`.
 **Issues:** [#1625](https://github.com/septena/septena/issues/1625) (create events, invitations), [#1627](https://github.com/septena/septena/issues/1627) (step 1), [#1628](https://github.com/septena/septena/issues/1628) (step 2).
 **Owner of decisions:** mz.
@@ -32,8 +32,8 @@ Each step is useful on its own. Each step costs more than the step before.
 |---|---|---|---|
 | 1. Timed tasks in the Agenda | Sees today's timed tasks between the events, in time order | Nothing new | Do it |
 | 2. Drop a task on a time | Drags a task between two events to give it a start time | Septena only (`setTimeSlot`) | Do it after step 1 |
-| 3. Write blocks to the calendar | A timed task becomes a real calendar event | The device calendar | Not now (§6) |
-| 4. Auto-scheduling | Septena fills free time by itself | The device calendar | Out of scope (§7) |
+| 3. Write blocks to the calendar | A timed task becomes a real calendar event | The calendar, one writer | After launch (§6, ADR 0090) |
+| 4. Your agent plans the day | Asks their agent to plan the day; agrees to the plan in chat | Septena only (start times, through MCP) | Do it (§7) |
 
 Septena stays a task app (ADR 0007). Steps 1 and 2 make the Agenda a view of
 the day. They do not make Septena a calendar.
@@ -101,20 +101,36 @@ fixture in `registry/conformance/`, when Today's grouping moves there.
 ## 6. Step 3: write blocks to the calendar
 
 Decided in [ADR 0090](adr/0090-time-blocks-write-to-the-calendar.md)
-(2026-12-10): opt-in with one switch and a calendar picker, Septena owns only
-the events it wrote, a block moved in the calendar app moves the task, and a
-written task leaves the `.ics` feed so no calendar shows it twice. Builds
-after step 2 (#1628).
+(2026-12-10), amended the same day: one writer per block, so devices never
+write the same block twice; the choice shows the first time a task is dropped
+on a time, not as a setting first; built after launch. A block moved in the
+calendar app moves the task, and a written task leaves the `.ics` feed.
 
-## 7. Step 4: auto-scheduling (out of scope)
+## 7. Step 4: your agent plans the day
 
-Filling free time by itself is a different product (planning engines). It
-needs durations on most tasks, working hours, priorities and rescheduling
-rules. Nothing in Septena asks for it.
+mz on 2026-12-10, after the review of this ladder: Septena does not build a
+planning engine. The person's own agent plans the day, the same way agents
+propose tasks from mail and meetings (ADR 0082).
+
+- **Septena gives the agent what it needs, and nothing new is stored.** The
+  MCP tools already read Today (`tasks_list`) and write `start_time` and
+  `duration_minutes` (`tasks_update`). The Agenda (step 1) shows the result on
+  every device at once.
+- **The procedure** is the skill `skills/plan-my-day/SKILL.md`, served at
+  septena.app/skills/plan-my-day/SKILL.md and as the MCP prompt
+  `plan_my_day`. The agent reads the calendar with its own access (Septena
+  never sends the person's calendar to its server), fits the tasks into about
+  two thirds of the free time, shows the plan in chat and writes it only
+  after a yes.
+- **Why this beats a built-in scheduler.** The agent knows what the person
+  told it today, reads mail and meetings, and changes the plan in a sentence.
+  A rules engine knows none of that. It also fits the house rule in
+  `AGENTS.md`: the feature appears when the person asks for it, with no
+  screen or setting.
+- **Later, when people use it:** undo a whole plan in one step, and a
+  `plannedBy` mark on the Agenda rows an agent timed. Both wait for real use.
 
 ## 8. Open questions for mz
 
-1. Step 1 moves a timed task out of its group into the Agenda *(default)*.
-   The other choice is to leave it in its group and show nothing extra in
-   the Agenda.
-2. Step 3 (calendar write) stays parked until #1625 is decided.
+1. Step 1 moves a timed task out of its group into the Agenda *(default,
+   shipped)*. The other choice is to leave it in its group.

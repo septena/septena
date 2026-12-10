@@ -39,7 +39,7 @@ describe("onboard prompt & MCP prompts plumbing", () => {
     const registry = JSON.parse(fs.readFileSync(new URL("../../registry/source-prompts.json", import.meta.url), "utf8")) as {
       skills: Array<{ id: string; prompt: string; title: string }>;
     };
-    assert.equal(PROMPTS.length, 1 + registry.skills.length);
+    assert.equal(PROMPTS.length, 2 + registry.skills.length);
     for (const skill of registry.skills) {
       const listed = PROMPTS.find((p) => p.name === skill.prompt);
       assert.ok(listed, skill.prompt);
@@ -52,6 +52,18 @@ describe("onboard prompt & MCP prompts plumbing", () => {
       assert.match(text, /agent_suggestion/);
       assert.match(text, /## Look at this first\n\nOnly the Monday meetings\./);
     }
+  });
+
+  it("serves plan_my_day, the plan-my-day skill without frontmatter", async () => {
+    const { PROMPTS, PLAN_DAY_PROMPT_NAME, getPrompt } = await import("../src/shadow/prompts.ts");
+    assert.ok(PROMPTS.find((p) => p.name === PLAN_DAY_PROMPT_NAME));
+    const got = getPrompt(PLAN_DAY_PROMPT_NAME, { focus: "This afternoon." });
+    assert.ok(got);
+    const text = got.messages[0].content.text;
+    assert.ok(!text.startsWith("---"), "prompt message should strip YAML frontmatter");
+    assert.match(text, /start_time/);
+    assert.match(text, /Write this plan\?/);
+    assert.match(text, /## What the person asked for\n\nThis afternoon\./);
   });
 
   it("advertises prompts capability in initialize and server/discover when enabled", async () => {

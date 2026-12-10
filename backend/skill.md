@@ -15,6 +15,7 @@ Each skill is one procedure from this brief, as a file an agent can load:
 - [add-a-task-once](https://septena.app/skills/add-a-task-once/SKILL.md): search, link the source item with role `from`, respect `existing` and `dismissed`, retry with the same `idempotency_key`.
 - [work-a-task](https://septena.app/skills/work-a-task/SKILL.md): claim, read the notes, write each step as a turn, hand over to Review.
 - [ask-the-person](https://septena.app/skills/ask-the-person/SKILL.md): when to ask, a provider turn with structured `questions`, then wait for the `user_turn` event and read its `answers`. Two worked examples.
+- [plan-my-day](https://septena.app/skills/plan-my-day/SKILL.md): fit Today's tasks between the person's events with start times, show the plan, write it after a yes. Also the MCP prompt `plan_my_day`.
 
 Source skills: the person's agent reads a source and proposes tasks in the Inbox (ADR 0038). Each is also an MCP prompt on the connector. The list is `registry/source-prompts.json`.
 

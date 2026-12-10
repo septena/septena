@@ -4,6 +4,7 @@
 - Date: 2026-12-10
 - Deciders: mz
 - Amends: docs/AGENDA_SCHEDULING_SPEC.md §6 (step 3 was "not now")
+- Amended: 2026-12-10, after review (see "Amendment")
 
 ## Context
 
@@ -19,9 +20,8 @@ manage, a settings page to learn.
 
 ## Decision
 
-1. **Opt-in, one switch.** Settings ▸ Connections ▸ Calendar gets "Add timed
-   tasks to a calendar" and a calendar picker. Off by default. Nothing about
-   writing shows until the person turns it on.
+1. **Opt-in, one switch.** Off by default. Nothing about writing shows until
+   the person turns it on (where the switch first shows: see Amendment).
 2. **Septena owns only what it wrote.** It writes one event per timed task, to
    the chosen calendar only, and stores the event id on the task. It never
    edits, moves or deletes an event it did not create.
@@ -48,6 +48,24 @@ manage, a settings page to learn.
 - Overwhelm rule for this and later power features: the feature appears when
   the person does the act that needs it (gives a task a time, drops it on the
   Agenda), and one switch turns the rest on. No new screen, no new tab.
+
+## Amendment (2026-12-10)
+
+A review the same day found two flaws, and mz agreed to the fixes:
+
+1. **One writer per block.** Device calendars give each device its own event
+   ids, so iPhone, iPad and Mac writing through their own calendar access
+   would each make a copy. A block has exactly one writer: the device that
+   first wrote it, stored on the task, or the server when it has a calendar
+   connection. Other devices read the block and never write it.
+2. **The choice shows on the act, not in Settings first.** The first time
+   the person drops a task on a time (step 2, #1628), one line asks to block
+   it in their calendar too, with the calendar picker. That answer is the
+   switch; Settings keeps it for later changes. This follows the house rule
+   in `AGENTS.md`: a power feature appears on the act that needs it.
+
+Order: this step builds after launch. Before it, the person's agent plans the
+day with start times in Septena only (docs/AGENDA_SCHEDULING_SPEC.md §7).
 
 ## Links
 - docs/AGENDA_SCHEDULING_SPEC.md, #1625 (decision), #1627, #1628
