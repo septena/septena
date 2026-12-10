@@ -1810,18 +1810,22 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "ships",
+      "watchos": "planned",
       "gaps": {
         "windows": [
           "septena#1552"
         ],
         "linux": [
           "septena#1551"
+        ],
+        "watchos": [
+          "septena#1634"
         ]
       },
       "refs": [
         "septena#1551",
-        "septena#1552"
+        "septena#1552",
+        "septena#1634"
       ]
     },
     "widgets.do": {

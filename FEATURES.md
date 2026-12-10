@@ -181,7 +181,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Widgets for any list | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | – | septena#1551, septena#1552 |
 | Controls for Quick Add, Today and Do | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | ✓ | septena#1117 |
-| Quick Add widget | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | ✓ | septena#1551, septena#1552 |
+| Quick Add widget | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | ○ | septena#1551, septena#1552, septena#1634 |
 | Do widget | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | – | septena#1551, septena#1552 |
 | Watch complications in the accent color that update on their own, with Smart Stack relevance | – | – | – | – | – | – | – | ✓ |  |
 
