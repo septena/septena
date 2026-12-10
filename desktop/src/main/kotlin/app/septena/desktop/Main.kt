@@ -80,6 +80,7 @@ import app.septena.core.TaskLeaveTracker
 import app.septena.core.generated.RegistryCheckbox
 import app.septena.core.generated.RegistryCompletionMotion
 import app.septena.core.generated.RegistryLeaveMotion
+import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistryRemoteMomentMotion
 import app.septena.core.generated.RegistrySymbolMotion
 import app.septena.core.QuickFindSearch
@@ -136,6 +137,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.window.ApplicationScope
 import app.septena.transport.SeptenaAccessClient
 import app.septena.transport.SeptenaAuthClient
+import app.septena.transport.SeptenaBetaClient
 import app.septena.transport.SeptenaShareClient
 import app.septena.transport.SeptenaSupportClient
 import app.septena.transport.SeptenaTaskBackendClient
@@ -516,6 +518,7 @@ private fun LiveDesktop(
                     taskBackendClient = taskBackendClient,
                     shareClient = shareClient,
                     openExternalUrl = host.system::openExternalUrl,
+                    platformId = host.identity.platformId,
                 ),
                 shortcutSignal,
                 isDarkTheme,
@@ -554,6 +557,8 @@ internal sealed interface DesktopSyncMode {
         val taskBackendClient: SeptenaTaskBackendClient,
         val shareClient: SeptenaShareClient = SeptenaShareClient(accessClient),
         val openExternalUrl: (String) -> Unit = DesktopAwtActions::openExternalUrl,
+        /** The platform id the beta read names (`windows` or `linux`). */
+        val platformId: String = RegistryPlatformIds.WINDOWS,
     ) : DesktopSyncMode
 }
 
@@ -725,6 +730,29 @@ internal fun DesktopTasks(
     onModalChange: (Boolean) -> Unit,
     windowActivated: Flow<Unit>? = null,
 ) {
+    // One picture of the window for Contact Support and beta feedback (docs/SUPPORT_SPEC.md §11.1).
+    val capture = rememberDesktopWindowCapture()
+    CompositionLocalProvider(LocalDesktopWindowCapture provides capture) {
+        DesktopTasksContent(
+            workspace, mode, shortcutSignal, isDarkTheme, preferences, onPreferencesChange,
+            deviceName, onBusyChange, onModalChange, windowActivated,
+        )
+    }
+}
+
+@Composable
+private fun DesktopTasksContent(
+    workspace: DesktopTaskWorkspace,
+    mode: DesktopSyncMode,
+    shortcutSignal: Pair<Int, DesktopShortcut>?,
+    isDarkTheme: Boolean,
+    preferences: DesktopPreferences,
+    onPreferencesChange: (DesktopPreferences) -> Unit,
+    deviceName: String,
+    onBusyChange: (Boolean) -> Unit,
+    onModalChange: (Boolean) -> Unit,
+    windowActivated: Flow<Unit>? = null,
+) {
     val scope = rememberCoroutineScope()
     val languageTag = remember { Locale.getDefault().toLanguageTag() }
     val today = DesktopLocation.Smart(RegistryDestinationIds.TODAY)
@@ -780,6 +808,16 @@ internal fun DesktopTasks(
     val live = mode as? DesktopSyncMode.Live
     val openExternalUrl = live?.openExternalUrl ?: (mode as DesktopSyncMode.Fixture).openExternalUrl
     val planModel = remember(live?.accessClient) { live?.accessClient?.let(::DesktopPlanModel) }
+    // Beta feedback (spec §11.2): a tester has the floating button, the Settings ▸ Beta rows and Ctrl+Alt+F.
+    val betaModel = remember(live?.accessClient) {
+        live?.let { DesktopBetaModel(SeptenaBetaClient(it.accessClient), it.platformId) }
+    }
+    val betaStatus = betaModel?.state?.collectAsState()
+    val betaMember = betaStatus?.value != null
+    var betaOpenRequest by remember { mutableStateOf(0) }
+    var betaFormOpen by remember { mutableStateOf(false) }
+    val supportKey = remember(live?.supportClient) { generateDesktopSupportKey() }
+    LaunchedEffect(betaModel) { betaModel?.refresh() }
     // The live account's sync (Android `SyncController`): its state for the sync line and notices, and a
     // version that moves after every sync and local write, so pulled changes show without a click.
     val liveSync = live?.account?.syncState?.collectAsState()
@@ -792,8 +830,31 @@ internal fun DesktopTasks(
     var shown by remember { mutableStateOf<Pair<DesktopLocation, List<List<TaskListItem>>>?>(null) }
 
     val doFullHere = doing?.let { !it.isStale && it.sessionId == fullDoSession } == true
+    // Any dialog or the Do screen is open: shortcuts pause and the beta button steps aside.
+    val anyModalOpen = doFullHere ||
+        betaFormOpen ||
+        doAfterDone != null ||
+        doLaterFor != null ||
+        editor != null ||
+        editingTask != null ||
+        movingTask != null ||
+        batchMoving != null ||
+        quickFind != null ||
+        showSettings ||
+        showShortcuts ||
+        showFadeSweep ||
+        stopNoteSessionId != null ||
+        showNewProjectDialog ||
+        editingPlaceNotes != null ||
+        movingProjectId != null ||
+        deletingPlace != null ||
+        sharingProjectId != null ||
+        showJoinShareDialog ||
+        assigningTaskId != null ||
+        planSheetRequest != null
     LaunchedEffect(
         doFullHere,
+        betaFormOpen,
         doAfterDone,
         doLaterFor,
         editor,
@@ -814,28 +875,7 @@ internal fun DesktopTasks(
         assigningTaskId,
         planSheetRequest,
     ) {
-        onModalChange(
-            doFullHere ||
-                doAfterDone != null ||
-                doLaterFor != null ||
-                editor != null ||
-                editingTask != null ||
-                movingTask != null ||
-                batchMoving != null ||
-                quickFind != null ||
-                showSettings ||
-                showShortcuts ||
-                showFadeSweep ||
-                stopNoteSessionId != null ||
-                showNewProjectDialog ||
-                editingPlaceNotes != null ||
-                movingProjectId != null ||
-                deletingPlace != null ||
-                sharingProjectId != null ||
-                showJoinShareDialog ||
-                assigningTaskId != null ||
-                planSheetRequest != null,
-        )
+        onModalChange(anyModalOpen)
     }
 
     suspend fun loadEditorState(id: String): OpenTaskEditorState {
@@ -1448,6 +1488,7 @@ internal fun DesktopTasks(
                         }
                     }
                 }
+                DesktopShortcutAction.BetaFeedback -> if (loaded && !busy && betaMember) betaOpenRequest++
                 DesktopShortcutAction.StartDo -> if (loaded && !busy) {
                     val targetId = selectedIds.firstOrNull()
                         ?: lists.inbox.firstOrNull()?.id
@@ -1504,7 +1545,7 @@ internal fun DesktopTasks(
     }
 
     // The Do screen and the After Done panel lie over the list, which keeps its state below.
-    Box(Modifier.fillMaxSize()) {
+    Box(LocalDesktopWindowCapture.current?.record(Modifier.fillMaxSize()) ?: Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.width(228.dp).padding(8.dp)) {
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1981,6 +2022,34 @@ internal fun DesktopTasks(
         }
     }
 
+    DesktopBetaFeedbackLayer(
+        model = betaModel,
+        supportClient = live?.supportClient,
+        supportKey = supportKey,
+        languageTag = languageTag,
+        isDarkTheme = isDarkTheme,
+        buttonShown = preferences.betaFeedbackButton,
+        stepAside = anyModalOpen,
+        openRequest = betaOpenRequest,
+        onFormOpenChange = { betaFormOpen = it },
+        diagnostics = {
+            desktopSupportDiagnostics(
+                platformId = live?.platformId ?: RegistryPlatformIds.WINDOWS,
+                appVersion = desktopClientVersion(),
+                signedIn = live != null,
+                syncState = liveSync?.value,
+                screen = (destination as? DesktopLocation.Smart)?.id,
+                isDark = isDarkTheme,
+                windowSize = null,
+            )
+        },
+        onHide = { onPreferencesChange(preferences.copy(betaFeedbackButton = false)) },
+        onOpenUrl = { url ->
+            openExternalUrl(url)
+            true
+        },
+    )
+
     quickFind?.let { search ->
         DesktopQuickFind(search, languageTag, onClose = { quickFind = null }) { target ->
             quickFind = null
@@ -2249,6 +2318,25 @@ internal fun DesktopTasks(
             },
             accessClient = live?.accessClient,
             supportClient = live?.supportClient,
+            supportKey = supportKey,
+            supportDiagnostics = if (betaMember) {
+                {
+                    desktopSupportDiagnostics(
+                        platformId = live?.platformId ?: RegistryPlatformIds.WINDOWS,
+                        appVersion = desktopClientVersion(),
+                        signedIn = live != null,
+                        syncState = liveSync?.value,
+                        screen = (destination as? DesktopLocation.Smart)?.id,
+                        isDark = isDarkTheme,
+                        windowSize = null,
+                    )
+                }
+            } else null,
+            betaMember = betaMember,
+            onSendBetaFeedback = {
+                showSettings = false
+                betaOpenRequest++
+            },
             onCopyToClipboard = DesktopAwtActions::copyToClipboard,
             onOpenUrl = { url ->
                 openExternalUrl(url)

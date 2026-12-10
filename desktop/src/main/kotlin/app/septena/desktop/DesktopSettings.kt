@@ -95,6 +95,8 @@ internal data class DesktopPreferences(
     val tasksShowFaded: Boolean = true,
     val sidebarCounts: Boolean = true,
     val tasksTitleLines: Int = DEFAULT_TITLE_LINES,
+    /** `betaFeedbackButton` (device setting, default on): the floating beta feedback button. */
+    val betaFeedbackButton: Boolean = true,
 ) {
     /** Clamps [textSizeStep] into `-2..4`. */
     fun clampedTextSizeStep(): Int = textSizeStep.coerceIn(MIN_TEXT_SIZE_STEP, MAX_TEXT_SIZE_STEP)
@@ -148,6 +150,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
         val titleLines = properties.getProperty(KEY_TASKS_TITLE_LINES)?.trim()?.toIntOrNull()
             ?.coerceIn(DesktopPreferences.MIN_TITLE_LINES, DesktopPreferences.MAX_TITLE_LINES)
             ?: DesktopPreferences.DEFAULT_TITLE_LINES
+        val betaFeedbackButton = properties.getProperty(KEY_BETA_FEEDBACK_BUTTON)?.trim()?.toBooleanStrictOrNull() ?: true
         return DesktopPreferences(
             appearanceMode = mode,
             accentId = accentId,
@@ -156,6 +159,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
             tasksShowFaded = showFaded,
             sidebarCounts = sidebarCounts,
             tasksTitleLines = titleLines,
+            betaFeedbackButton = betaFeedbackButton,
         )
     }
 
@@ -169,6 +173,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
             setProperty(KEY_TASKS_SHOW_FADED, preferences.tasksShowFaded.toString())
             setProperty(KEY_SIDEBAR_COUNTS, preferences.sidebarCounts.toString())
             setProperty(KEY_TASKS_TITLE_LINES, preferences.clampedTitleLines().toString())
+            setProperty(KEY_BETA_FEEDBACK_BUTTON, preferences.betaFeedbackButton.toString())
         }
         val absolute = path.toAbsolutePath()
         val parent = absolute.parent
@@ -198,6 +203,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
         const val KEY_TASKS_SHOW_FADED = "tasksShowFaded"
         const val KEY_SIDEBAR_COUNTS = "sidebarCounts"
         const val KEY_TASKS_TITLE_LINES = "tasksTitleLines"
+        const val KEY_BETA_FEEDBACK_BUTTON = "betaFeedbackButton"
     }
 }
 
@@ -259,6 +265,8 @@ internal class DesktopSyncedDisplaySettings(
                 JsonValue.BooleanValue(preferences.sidebarCounts)
             RegistrySettingKeys.TASKS_TITLE_LINES ->
                 JsonValue.IntegerValue(preferences.clampedTitleLines().toLong())
+            RegistrySettingKeys.BETA_FEEDBACK_BUTTON ->
+                JsonValue.BooleanValue(preferences.betaFeedbackButton)
             else -> throw IllegalArgumentException("Unsupported desktop display setting '$key'")
         }
 
@@ -288,6 +296,11 @@ internal class DesktopSyncedDisplaySettings(
                 val flag = (value as? JsonValue.BooleanValue)?.value
                     ?: throw IllegalArgumentException("Expected boolean for '$key'")
                 currentPreferences.copy(sidebarCounts = flag)
+            }
+            RegistrySettingKeys.BETA_FEEDBACK_BUTTON -> {
+                val flag = (value as? JsonValue.BooleanValue)?.value
+                    ?: throw IllegalArgumentException("Expected boolean for '$key'")
+                currentPreferences.copy(betaFeedbackButton = flag)
             }
             RegistrySettingKeys.TASKS_TITLE_LINES -> {
                 val lines = (value as? JsonValue.IntegerValue)?.value?.toInt()
@@ -346,6 +359,9 @@ internal fun DesktopSettingsDialog(
     onOpenKeyboardShortcuts: (() -> Unit)? = null,
     planModel: DesktopPlanModel? = null,
     onOpenPlanSheet: ((upsellId: String?, initialTier: DesktopPlanTier?) -> Unit)? = null,
+    /** True for an account in the beta (`GET /v1/beta`): shows the Beta section and always sends diagnostics. */
+    betaMember: Boolean = false,
+    onSendBetaFeedback: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val dialogTitle = remember(languageTag) {
@@ -713,6 +729,30 @@ internal fun DesktopSettingsDialog(
                     }
                 }
 
+                if (betaMember && onSendBetaFeedback != null) {
+                    HorizontalDivider()
+                    SettingsSection(desktopSettingsPageTitle("beta", "Beta", languageTag)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            OutlinedButton(onClick = onSendBetaFeedback) {
+                                Text(settingItemLabel("beta", "beta_feedback", languageTag))
+                            }
+                            settingItemDetail("beta", "beta_feedback", languageTag)?.let { detail ->
+                                Text(
+                                    detail,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        DisplayToggleRow(
+                            label = settingItemLabel("beta", RegistrySettingKeys.BETA_FEEDBACK_BUTTON, languageTag),
+                            detail = settingItemDetail("beta", RegistrySettingKeys.BETA_FEEDBACK_BUTTON, languageTag),
+                            checked = preferences.betaFeedbackButton,
+                            onCheckedChange = { checked -> onPreferencesChange(preferences.copy(betaFeedbackButton = checked)) },
+                        )
+                    }
+                }
+
                 HorizontalDivider()
 
                 SettingsSection(desktopSettingsPageTitle("about", "About", languageTag)) {
@@ -749,6 +789,7 @@ internal fun DesktopSettingsDialog(
                         languageTag = languageTag,
                         signedIn = syncState != null,
                         diagnosticsProvider = supportDiagnostics,
+                        tester = betaMember,
                         onOpenUrl = onOpenUrl,
                     )
                 }
@@ -953,7 +994,7 @@ private fun settingItemObject(pageId: String, key: String): JsonValue.ObjectValu
     for (section in sections) {
         val items = (section.fields["items"] as? JsonValue.ArrayValue)
             ?.values.orEmpty().mapNotNull { it as? JsonValue.ObjectValue }
-        val match = items.firstOrNull { it.fields["key"].stringValue() == key }
+        val match = items.firstOrNull { it.fields["key"].stringValue() == key || it.fields["surface"].stringValue() == key }
         if (match != null) return match
     }
     return null
