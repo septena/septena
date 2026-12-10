@@ -87,6 +87,8 @@ internal data class DesktopPreferences(
      * device. Unset means this device still owes the welcome (#1533). Sign-out keeps it.
      */
     val welcomeSeenAt: String? = null,
+    /** `betaFeedbackButton` (device setting, default on): the floating beta feedback button. */
+    val betaFeedbackButton: Boolean = true,
 ) {
     /** Clamps [textSizeStep] into `-2..4`. */
     fun clampedTextSizeStep(): Int = textSizeStep.coerceIn(MIN_TEXT_SIZE_STEP, MAX_TEXT_SIZE_STEP)
@@ -128,11 +130,13 @@ internal class DesktopPreferencesStore(private val path: Path) {
         val step = properties.getProperty(KEY_TEXT_SIZE_STEP)?.trim()?.toIntOrNull()
             ?.coerceIn(DesktopPreferences.MIN_TEXT_SIZE_STEP, DesktopPreferences.MAX_TEXT_SIZE_STEP)
             ?: 0
+        val betaFeedbackButton = properties.getProperty(KEY_BETA_FEEDBACK_BUTTON)?.trim()?.toBooleanStrictOrNull() ?: true
         return DesktopPreferences(
             appearanceMode = mode,
             accentId = accentId,
             textSizeStep = step,
             welcomeSeenAt = properties.getProperty(KEY_WELCOME_SEEN_AT)?.trim()?.takeIf { it.isNotEmpty() },
+            betaFeedbackButton = betaFeedbackButton,
         )
     }
 
@@ -143,6 +147,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
             setProperty(KEY_ACCENT_ID, FruitAccents.resolve(preferences.accentId).id)
             setProperty(KEY_TEXT_SIZE_STEP, preferences.clampedTextSizeStep().toString())
             preferences.welcomeSeenAt?.let { setProperty(KEY_WELCOME_SEEN_AT, it) }
+            setProperty(KEY_BETA_FEEDBACK_BUTTON, preferences.betaFeedbackButton.toString())
         }
         val absolute = path.toAbsolutePath()
         val parent = absolute.parent
@@ -169,6 +174,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
         const val KEY_ACCENT_ID = "accentId"
         const val KEY_TEXT_SIZE_STEP = "textSizeStep"
         const val KEY_WELCOME_SEEN_AT = "welcomeSeenAt"
+        const val KEY_BETA_FEEDBACK_BUTTON = "betaFeedbackButton"
     }
 }
 
@@ -215,6 +221,9 @@ internal fun DesktopSettingsDialog(
     onDeleteAccount: (suspend () -> Unit)? = null,
     /** The live areas in sidebar order, for an agent's Lists (ADR 0096). */
     agentAreas: List<DesktopAgentArea> = emptyList(),
+    /** True for an account in the beta (`GET /v1/beta`): shows the Beta section and always sends diagnostics. */
+    betaMember: Boolean = false,
+    onSendBetaFeedback: (() -> Unit)? = null,
 ) {
     val scrollState = rememberScrollState()
     var agentsSectionTop by remember { mutableStateOf<Int?>(null) }
@@ -499,6 +508,30 @@ internal fun DesktopSettingsDialog(
                     }
                 }
 
+                if (betaMember && onSendBetaFeedback != null) {
+                    HorizontalDivider()
+                    SettingsSection(desktopSettingsPageTitle("beta", "Beta", languageTag)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            OutlinedButton(onClick = onSendBetaFeedback) {
+                                Text(settingItemLabel("beta", "beta_feedback", languageTag))
+                            }
+                            settingItemDetail("beta", "beta_feedback", languageTag)?.let { detail ->
+                                Text(
+                                    detail,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        DisplayToggleRow(
+                            label = settingItemLabel("beta", RegistrySettingKeys.BETA_FEEDBACK_BUTTON, languageTag),
+                            detail = settingItemDetail("beta", RegistrySettingKeys.BETA_FEEDBACK_BUTTON, languageTag),
+                            checked = preferences.betaFeedbackButton,
+                            onCheckedChange = { checked -> onPreferencesChange(preferences.copy(betaFeedbackButton = checked)) },
+                        )
+                    }
+                }
+
                 HorizontalDivider()
 
                 SettingsSection(desktopSettingsPageTitle("about", "About", languageTag)) {
@@ -535,6 +568,7 @@ internal fun DesktopSettingsDialog(
                         languageTag = languageTag,
                         signedIn = syncState != null,
                         diagnosticsProvider = supportDiagnostics,
+                        tester = betaMember,
                         onOpenUrl = onOpenUrl,
                     )
                     DesktopExternalLinkRow(
@@ -697,7 +731,7 @@ private fun settingItemObject(pageId: String, key: String): JsonValue.ObjectValu
     for (section in sections) {
         val items = (section.fields["items"] as? JsonValue.ArrayValue)
             ?.values.orEmpty().mapNotNull { it as? JsonValue.ObjectValue }
-        val match = items.firstOrNull { it.fields["key"].stringValue() == key }
+        val match = items.firstOrNull { it.fields["key"].stringValue() == key || it.fields["surface"].stringValue() == key }
         if (match != null) return match
     }
     return null
