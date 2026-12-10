@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -718,7 +719,7 @@ fun TaskCardRow(
     val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.80f)
     val overdueRed = app.septena.ui.overdueRed(isDark)
     val ink = TaskRowInk(muted = mutedInk, todayAccent = todayTint, overdueRed = overdueRed)
-    val showSubtitleLine = task.subtitle != null || task.assigneeName != null || task.waitingText != null || task.tagNames.isNotEmpty() || task.filingSuggestion != null
+    val showSubtitleLine = task.subtitle != null || task.assigneeName != null || task.waitingText != null || task.trackedNote != null || task.trackedLinkUrl != null || task.tagNames.isNotEmpty() || task.filingSuggestion != null
     val hasLeadingSlot = selecting || canComplete || task.isCompleted
 
     val motion = LocalCompletionMotion.current
@@ -927,9 +928,14 @@ fun TaskCardRow(
                                     modifier = Modifier.align(Alignment.CenterVertically).then(openSubtitle),
                                 )
                             }
-                            // Waiting, assignee, tags and the filing pill: registry order, on this meta line.
+                            // Tracked, its link, waiting, assignee, tags and the filing pill: registry order, on this meta line.
                             anatomy.trailing.forEach { part ->
                                 when (part.kind) {
+                                    TaskRowPartKind.Tracked, TaskRowPartKind.TrackedLink -> {
+                                        Box(modifier = Modifier.align(Alignment.CenterVertically)) {
+                                            TaskRowTrackedItem(part, task, ink, isDark, selecting)
+                                        }
+                                    }
                                     TaskRowPartKind.Waiting, TaskRowPartKind.Assignee -> {
                                         val text = if (part.kind == TaskRowPartKind.Waiting) task.waitingText else task.assigneeName
                                         if (text != null) {
@@ -1964,6 +1970,33 @@ fun ArrowRightGlyph(tint: Color, size: Dp = 12.dp, modifier: Modifier = Modifier
     }
 }
 
+/** The tracked mark (registry icon `list.tracked`, Material `open_in_new`): a square with an arrow leaving its corner. */
+@Composable
+fun OpenInNewGlyph(tint: Color, size: Dp = 12.dp, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = (w * 0.12f).coerceAtLeast(1.2.dp.toPx())
+        val style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val box = Path().apply {
+            moveTo(w * 0.44f, h * 0.20f)
+            lineTo(w * 0.20f, h * 0.20f)
+            lineTo(w * 0.20f, h * 0.80f)
+            lineTo(w * 0.80f, h * 0.80f)
+            lineTo(w * 0.80f, h * 0.56f)
+        }
+        val arrow = Path().apply {
+            moveTo(w * 0.58f, h * 0.20f)
+            lineTo(w * 0.80f, h * 0.20f)
+            lineTo(w * 0.80f, h * 0.42f)
+            moveTo(w * 0.80f, h * 0.20f)
+            lineTo(w * 0.46f, h * 0.54f)
+        }
+        drawPath(box, tint, style = style)
+        drawPath(arrow, tint, style = style)
+    }
+}
+
 /** Plain `+` for add rows (the area page's New Project line), matching iOS SF Symbol `plus`. */
 @Composable
 fun PlusGlyph(tint: Color, size: Dp = 14.dp, modifier: Modifier = Modifier) {
@@ -2359,6 +2392,7 @@ fun SeptenaGlyph(
  * Material size on their own line; Send back opens the task page with its field focused, the row
  * never embeds a text field. No trailing chips.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReviewTaskCardRow(
     task: TaskListItem,
@@ -2385,6 +2419,7 @@ fun ReviewTaskCardRow(
     val isSelected = task.id in selection.selectedIds
     val highlighted = selection.isHighlighted(task.id)
     val secondaryInk = MaterialTheme.colorScheme.onSurfaceVariant
+    val ink = TaskRowInk(muted = secondaryInk, todayAccent = secondaryInk, overdueRed = app.septena.ui.overdueRed(isDark))
 
     TaskRowSwipeBox(
         position = position,
@@ -2486,24 +2521,18 @@ fun ReviewTaskCardRow(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            // Review ▸ Tracked (ADR 0066): the issue link opens in the browser. A tap
-                            // while selecting picks the row instead.
-                            review.linkUrl?.let { url ->
-                                val uriHandler = LocalUriHandler.current
-                                Text(
-                                    text = review.linkTitle?.takeIf(String::isNotBlank) ?: url,
-                                    fontSize = 13.sp,
-                                    lineHeight = 18.sp,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    textDecoration = TextDecoration.Underline,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = if (selecting) {
-                                        Modifier
-                                    } else {
-                                        Modifier.clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
-                                    },
-                                )
+                            // Review ▸ Tracked (ADR 0066): the note and its link are registry pills, in registry order.
+                            if (task.trackedNote != null || task.trackedLinkUrl != null) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    LocalTaskRowAnatomy.current.trailing.forEach { part ->
+                                        if (part.kind == TaskRowPartKind.Tracked || part.kind == TaskRowPartKind.TrackedLink) {
+                                            TaskRowTrackedItem(part, task, ink, isDark, selecting)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -2545,3 +2574,30 @@ fun ReviewTaskCardRow(
 
 /** Registry `titleTone` value for the secondary text color. */
 private const val TITLE_TONE_SECONDARY = "secondary"
+
+/**
+ * The Tracked pills of a row (`taskRow.tracked`, `taskRow.trackedLink`): the end-state note, and the
+ * issue link, which opens in the browser (a tap while selecting picks the row instead).
+ */
+@Composable
+private fun TaskRowTrackedItem(part: TaskRowPart, task: TaskListItem, ink: TaskRowInk, isDark: Boolean, selecting: Boolean) {
+    // Draws taskRow.tracked and taskRow.trackedLink.
+    val pillWidth = Modifier.widthIn(max = 260.dp)
+    when (part.kind) {
+        TaskRowPartKind.Tracked -> task.trackedNote?.takeIf(String::isNotBlank)?.let { note ->
+            Box(modifier = pillWidth) { TaskRowPillItem(part, note, iconTint = ink.token(part.color), isDark = isDark) }
+        }
+        TaskRowPartKind.TrackedLink -> task.trackedLinkUrl?.let { url ->
+            val uriHandler = LocalUriHandler.current
+            val open = if (selecting) {
+                Modifier
+            } else {
+                Modifier.clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
+            }
+            Box(modifier = pillWidth.then(open)) {
+                TaskRowPillItem(part, task.trackedLinkTitle?.takeIf(String::isNotBlank) ?: url, iconTint = ink.token(part.color), isDark = isDark)
+            }
+        }
+        else -> Unit
+    }
+}

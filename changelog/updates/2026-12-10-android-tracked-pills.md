@@ -1,0 +1,10 @@
+---
+id: 2026-12-10-android-tracked-pills
+date: 2026-12-10
+kind: improved
+platforms: [android]
+refs: [septena#1631]
+feature: lists.review
+---
+
+**A tracked task now shows its note and its link as pills.** In Review, the Tracked group's note and issue link sit on the row's meta line, like the Waiting pill, instead of as lines under the title. The link pill opens the issue.
