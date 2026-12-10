@@ -83,7 +83,7 @@ import Testing
   }
 
   @Test func escapeTextFollowsRFC5545() {
-    #expect(OpenExportLayout.escapeText("a,b;c\\d\ne\r\nf") == "a\\,b\;c\\\\d\\ne\\nf")
+    #expect(OpenExportLayout.escapeText("a,b;c\\d\ne\r\nf") == "a\\,b\\;c\\\\d\\ne\\nf")
   }
 
   // MARK: - VTODO extraction

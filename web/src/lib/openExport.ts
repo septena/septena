@@ -4,7 +4,7 @@
 // the core's output into files. No rule about a task lives here.
 
 import { buildZip } from "./zip.ts";
-import { orderByPosition } from "./listOrder";
+import { orderByPosition } from "./listOrder.ts";
 import type { AreaRow, ChecklistItemRow, ProjectRow, StoreSnapshot, TaskRow } from "./types";
 
 export type OpenFormat = "jscalendar" | "ics" | "todotxt";
