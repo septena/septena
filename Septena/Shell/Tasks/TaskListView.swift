@@ -6139,9 +6139,15 @@ struct TaskListView: View {
   /// with a plain or borderless style).
   @ViewBuilder
   private func calendarEventsBlock(_ events: [CalendarAgendaItem]) -> some View {
+    let sorted = sortedEvents(events)
     VStack(alignment: .leading, spacing: 0) {
-      ForEach(sortedEvents(events), id: \.id) { event in
+      ForEach(Array(sorted.enumerated()), id: \.element.id) { index, event in
         CalendarEventRow(event: event)
+        // The hairline between rows that `TaskCardChrome` draws under each
+        // task slice: the events share one slice, so it draws them here.
+        if index < sorted.count - 1 {
+          Rectangle().fill(Theme.border).frame(height: 0.5)
+        }
       }
     }
     .asListRow()
