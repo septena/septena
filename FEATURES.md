@@ -180,9 +180,10 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Widgets for any list | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | – | septena#1551, septena#1552 |
-| Controls for Quick Add, Today and Do | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | ○ | septena#1117, septena#1113 |
-| Quick Add widget | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | ○ | septena#1113, septena#1551, septena#1552 |
+| Controls for Quick Add, Today and Do | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | ✓ | septena#1117 |
+| Quick Add widget | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | ✓ | septena#1551, septena#1552 |
 | Do widget | ✓ | ✓ | ✓ | – | ✓ | ○ | ○ | – | septena#1551, septena#1552 |
+| Watch complications in the accent color that update on their own, with Smart Stack relevance | – | – | – | – | – | – | – | ✓ |  |
 
 ## System
 

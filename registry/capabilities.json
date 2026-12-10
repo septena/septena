@@ -1783,21 +1783,17 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "planned",
+      "watchos": "ships",
       "gaps": {
         "windows": [
           "septena#1117"
         ],
         "linux": [
           "septena#1117"
-        ],
-        "watchos": [
-          "septena#1113"
         ]
       },
       "refs": [
-        "septena#1117",
-        "septena#1113"
+        "septena#1117"
       ]
     },
     "widgets.quickAdd": {
@@ -1814,20 +1810,16 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "planned",
+      "watchos": "ships",
       "gaps": {
         "windows": [
           "septena#1552"
         ],
         "linux": [
           "septena#1551"
-        ],
-        "watchos": [
-          "septena#1113"
         ]
       },
       "refs": [
-        "septena#1113",
         "septena#1551",
         "septena#1552"
       ]
@@ -1859,6 +1851,22 @@
         "septena#1551",
         "septena#1552"
       ]
+    },
+    "widgets.watchComplications": {
+      "title": "Watch complications in the accent color that update on their own, with Smart Stack relevance",
+      "owner": "SeptenaWatchComplication/, registry/widgets.json",
+      "agent": "none",
+      "docs": [
+        "widgets-and-watch"
+      ],
+      "ios": "not_applicable",
+      "ipados": "not_applicable",
+      "macos": "not_applicable",
+      "web": "not_applicable",
+      "android": "not_applicable",
+      "windows": "not_applicable",
+      "linux": "not_applicable",
+      "watchos": "ships"
     },
     "system.shortcuts": {
       "title": "Siri and Shortcuts actions",

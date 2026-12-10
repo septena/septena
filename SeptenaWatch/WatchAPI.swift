@@ -71,7 +71,7 @@ actor WatchAPI {
   /// the server first.
   func signOut() async {
     if case .found(let token) = WidgetSession.keychainTokens.readRefreshToken() {
-      await WidgetBackendClient.signOutSession(refreshToken: token)
+      await WidgetBackendClient.signOutSession(refreshToken: token, clientName: WidgetBackendClient.watchClientName)
     }
     if let token = WatchKeychain.load() { await revoke(token) }
     clear()
@@ -94,7 +94,8 @@ actor WatchAPI {
     mintingWidgetSession = true
     defer { mintingWidgetSession = false }
     // A failure waits for the next Today fetch.
-    guard let answer = try? await authed(path: "/v1/auth/device", method: "POST", body: body),
+    guard let answer = try? await authed(path: "/v1/auth/device", method: "POST", body: body,
+                                         clientName: WidgetBackendClient.watchClientName),
           answer.1 == 200,
           let minted = try? JSONDecoder().decode(Session.self, from: answer.0) else { return false }
     guard WidgetSession.keychainTokens.storeRefreshToken(minted.refreshToken) else { return false }
@@ -246,21 +247,23 @@ actor WatchAPI {
 
   // MARK: - HTTP
 
-  private func authed(path: String, method: String, body: Data?) async throws -> (Data, Int) {
+  private func authed(path: String, method: String, body: Data?,
+                      clientName: String = WatchAPI.clientName) async throws -> (Data, Int) {
     var forceRefresh = false
     while true {
       let token = try await validAccessToken(forceRefresh: forceRefresh)
-      let (data, status) = try await perform(path: path, method: method, body: body, auth: token)
+      let (data, status) = try await perform(path: path, method: method, body: body, auth: token, clientName: clientName)
       if status == 401, !forceRefresh { forceRefresh = true; continue }
       return (data, status)
     }
   }
 
-  private func perform(path: String, method: String, body: Data?, auth: String?) async throws -> (Data, Int) {
+  private func perform(path: String, method: String, body: Data?, auth: String?,
+                       clientName: String = WatchAPI.clientName) async throws -> (Data, Int) {
     guard let url = URL(string: path, relativeTo: Self.baseURL) else { throw WatchAPIError.badResponse }
     var request = URLRequest(url: url)
     request.httpMethod = method
-    request.setValue(Self.clientName, forHTTPHeaderField: "X-Septena-Client")
+    request.setValue(clientName, forHTTPHeaderField: "X-Septena-Client")
     request.setValue(Self.clientVersion, forHTTPHeaderField: "X-Septena-Version")
     request.setValue(TimeZone.current.identifier, forHTTPHeaderField: "X-Septena-TimeZone")
     request.setValue("application/json", forHTTPHeaderField: "Accept")

@@ -97,7 +97,8 @@ api.septena.app  ◀────────────────────
 - **Complications update on their own** (docs/WIDGETS_V2_SPEC.md §5, WV7).
   After a Today fetch, the watch app mints a separate session for its
   complication (`POST /v1/auth/device`, `{"kind":"widgets"}`, with its own
-  session) and stores it in the app-group Keychain item `WidgetSession`
+  session, client `septena-watch-widgets`; the complication renews it and
+  the watch app signs it out under the same name) and stores it in the app-group Keychain item `WidgetSession`
   reads. It lists under the watch in Devices & Access and ends with it. The
   complication registers its WidgetKit push token (`watchos-widgets`,
   `kind: widget`) with that session, and on every reload it fetches

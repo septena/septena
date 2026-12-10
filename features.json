@@ -1353,11 +1353,10 @@
         "android": "ships",
         "windows": "planned",
         "linux": "planned",
-        "watch": "planned"
+        "watch": "ships"
       },
       "refs": [
-        "septena#1117",
-        "septena#1113"
+        "septena#1117"
       ]
     },
     {
@@ -1373,10 +1372,9 @@
         "android": "ships",
         "windows": "planned",
         "linux": "planned",
-        "watch": "planned"
+        "watch": "ships"
       },
       "refs": [
-        "septena#1113",
         "septena#1551",
         "septena#1552"
       ]
@@ -1400,6 +1398,22 @@
         "septena#1551",
         "septena#1552"
       ]
+    },
+    {
+      "id": "widgets-watch-complications",
+      "name": "Watch complications in the accent color that update on their own, with Smart Stack relevance",
+      "area": "Widgets",
+      "owner": "SeptenaWatchComplication/, registry/widgets.json",
+      "surfaces": {
+        "ios": "no",
+        "ipad": "no",
+        "mac": "no",
+        "web": "no",
+        "android": "no",
+        "windows": "no",
+        "linux": "no",
+        "watch": "ships"
+      }
     },
     {
       "id": "system-shortcuts",
