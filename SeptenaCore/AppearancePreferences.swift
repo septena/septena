@@ -402,7 +402,30 @@ final class AppearancePreferences {
     )
   }
 
+  /// Pointer-hover wash: the accent at `Selection.pointerHoverAlpha*`, always
+  /// weaker than a selection. Never a neutral gray: on a white card a gray wash
+  /// matches the canvas, so a hovered row looked like a hole in the card.
+  var pointerHoverSwiftUIColor: Color {
+    let f = currentFruit
+    return Self.dynamicColor(
+      light: RGBTriple.fromHex(f.lightHex), lightAlpha: RegistryTokens.Selection.pointerHoverAlphaLight,
+      dark: RGBTriple.fromHex(f.darkHex), darkAlpha: RegistryTokens.Selection.pointerHoverAlphaDark
+    )
+  }
+
   #if os(macOS)
+  var pointerHoverNSColor: NSColor {
+    let f = currentFruit
+    let light = RGBTriple.fromHex(f.lightHex)
+    let dark = RGBTriple.fromHex(f.darkHex)
+    return NSColor(name: nil) { appearance in
+      let isDark = appearance.bestMatch(from: [.darkAqua, .vibrantDark]) != nil
+      let c = isDark ? dark : light
+      let alpha = isDark ? RegistryTokens.Selection.pointerHoverAlphaDark : RegistryTokens.Selection.pointerHoverAlphaLight
+      return NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: CGFloat(alpha))
+    }
+  }
+
   var accentNSColor: NSColor {
     let f = currentFruit
     let light = RGBTriple.fromHex(f.lightHex)

@@ -78,7 +78,7 @@
 /* Every clickable element shows the pointer (#851). Tailwind v4's preflight
    sets buttons to `cursor: default`; this puts the pointer back. Plain text
    stays the default cursor. The hover wash itself is `--bg-hover`, set from
-   registry/tokens.json `selection.pointerHoverOpacity` at runtime (the values
+   registry/tokens.json `selection.pointerHoverAlpha*` (an accent wash) at runtime (the values
    above are the pre-hydration fallback). */
 @layer base {
   button:not(:disabled),
