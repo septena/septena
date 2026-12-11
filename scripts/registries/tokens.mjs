@@ -53,8 +53,13 @@ export function validateTokens(tokens, icons) {
     for (const mode of ["light", "dark"]) assert(/^#[0-9A-F]{8}$/.test(t[mode] ?? ""), `tokens.json: surface.${tone}.${mode} must be #RRGGBBAA (uppercase)`);
   }
   assert(Object.keys(tokens.surface).filter((k) => k !== "description").length === Object.keys(SURFACE_APPLE).length, `tokens.json: surface has exactly ${Object.keys(SURFACE_APPLE).join(", ")}`);
-  const hover = tokens.selection?.pointerHoverOpacity;
-  assert(typeof hover === "number" && hover > 0 && hover < 0.2, "tokens.json: selection.pointerHoverOpacity must be a number in (0, 0.2)");
+  // Hover is a wash of the accent, weaker than every selection state, so a
+  // hovered row never reads as a selected one (and never as the gray canvas).
+  for (const mode of ["Light", "Dark"]) {
+    const hover = tokens.selection?.[`pointerHoverAlpha${mode}`];
+    const weakestSelection = tokens.selection?.[`unemphasizedAlpha${mode}`];
+    assert(typeof hover === "number" && hover > 0 && hover < weakestSelection, `tokens.json: selection.pointerHoverAlpha${mode} must be a number in (0, unemphasizedAlpha${mode})`);
+  }
   assert(Array.isArray(tokens.textScale?.steps) && tokens.textScale.steps.length === 5, "tokens.json: textScale must have 5 steps");
   const cm = tokens.motion?.completion;
   assert(cm && typeof cm === "object", "tokens.json: missing motion.completion");
@@ -216,7 +221,8 @@ export function swiftTokens(lines, bundle, ctx) {
   lines.push(`    static let unemphasizedAlphaLight: Double = ${tokens.selection.unemphasizedAlphaLight}`);
   lines.push(`    static let unemphasizedAlphaDark: Double = ${tokens.selection.unemphasizedAlphaDark}`);
   lines.push(`    static let chipSelectedFillOpacity: Double = ${tokens.selection.chipSelectedFillOpacity}`);
-  lines.push(`    static let pointerHoverOpacity: Double = ${tokens.selection.pointerHoverOpacity}`);
+  lines.push(`    static let pointerHoverAlphaLight: Double = ${tokens.selection.pointerHoverAlphaLight}`);
+  lines.push(`    static let pointerHoverAlphaDark: Double = ${tokens.selection.pointerHoverAlphaDark}`);
   lines.push("  }");
   lines.push("  /// The dashed outline of a proposal box (`tokens.json` `checkbox`).");
   lines.push("  enum Checkbox {");

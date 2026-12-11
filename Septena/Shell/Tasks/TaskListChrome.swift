@@ -203,7 +203,7 @@ private struct TaskCardChrome: ViewModifier {
           // Pointer hover on Mac and on iPad (trackpad, mouse, Pencil
           // hover). `onHover` never fires for touch, so iPhone is unaffected.
           if hovered && !isSelected && !isEditing {
-            shape.fill(Color.primary.opacity(Theme.pointerHoverOpacity))
+            shape.fill(Theme.pointerHoverFill)
           }
           if (position == .top || position == .middle) && !isSelected && !isEditing {
             Rectangle().fill(Theme.border).frame(height: 0.5)
