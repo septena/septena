@@ -178,7 +178,12 @@ private val SeptenaRippleAlphaLight = RippleAlpha(
     hoveredAlpha = RegistryPointerHover.ALPHA_LIGHT,
     pressedAlpha = 0.10f,
 )
-private val SeptenaRippleAlphaDark = SeptenaRippleAlphaLight.copy(hoveredAlpha = RegistryPointerHover.ALPHA_DARK)
+private val SeptenaRippleAlphaDark = RippleAlpha(
+    draggedAlpha = 0.16f,
+    focusedAlpha = 0.10f,
+    hoveredAlpha = RegistryPointerHover.ALPHA_DARK,
+    pressedAlpha = 0.10f,
+)
 
 /** Text size factor for a step, from tokens.json `textScale`. */
 internal fun textScaleFactor(step: Int): Float {
