@@ -1025,13 +1025,14 @@ struct MovePickerSheet: View {
     }
   }
 
-  /// The tap area past the drawn row on a touch screen, so the area is at
-  /// least `touchTarget` tall while the rows sit with no gap (`movePicker` token).
-  private var hitInset: CGFloat {
+  /// A row's height: the compact `rowHeight` where a pointer clicks, `touchTarget` on a
+  /// touch screen. The hit area is the row itself, so it never reaches into the next row
+  /// (`movePicker` token, #1665).
+  private var rowHeight: CGFloat {
     #if os(iOS)
-    max(0, CGFloat(RegistryTokens.MovePicker.touchTarget - RegistryTokens.MovePicker.rowHeight) / 2)
+    CGFloat(RegistryTokens.MovePicker.touchTarget)
     #else
-    0
+    CGFloat(RegistryTokens.MovePicker.rowHeight)
     #endif
   }
 
@@ -1056,15 +1057,15 @@ struct MovePickerSheet: View {
       }
       .padding(.leading, indent ? Theme.hPadding + 24 : Theme.hPadding)
       .padding(.trailing, Theme.hPadding)
-      .frame(minHeight: CGFloat(RegistryTokens.MovePicker.rowHeight))
+      .frame(minHeight: rowHeight)
       .background {
         if isSelected {
           RoundedRectangle(cornerRadius: 14, style: .continuous)
             .fill(Theme.mutedSurface)
         }
       }
-      // The whole row, indent and padding included, then the touch margin.
-      .contentShape(Rectangle().inset(by: -hitInset))
+      // The whole row, indent and padding included.
+      .contentShape(Rectangle())
     }
     .buttonStyle(MovePickerRowButtonStyle())
   }

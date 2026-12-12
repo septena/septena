@@ -227,6 +227,7 @@ export function generateKotlinCore(bundle) {
   lines.push("/** The Move picker's rows, in dp and ms (`registry/tokens.json` `movePicker`, #1665). */");
   lines.push("object RegistryMovePicker {");
   lines.push(`    const val ROW_HEIGHT: Float = ${Number(tokens.movePicker.rowHeight)}f`);
+  lines.push(`    const val TOUCH_TARGET: Float = ${Number(tokens.movePicker.touchTarget)}f`);
   lines.push(`    const val SELECTED_HOLD_MS: Long = ${tokens.movePicker.selectedHoldMs}L`);
   lines.push("}");
   lines.push("");

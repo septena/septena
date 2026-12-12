@@ -377,8 +377,8 @@ private fun ListGroupTitle(title: String) {
 @Composable
 private fun ListChoice(title: String, glyph: PlaceGlyph?, selected: Boolean, onClick: () -> Unit) {
     Row(
-        // Rows sit with no gap, `movePicker.rowHeight` tall (registry tokens.json, #1665).
-        modifier = Modifier.fillMaxWidth().heightIn(min = RegistryMovePicker.ROW_HEIGHT.dp).clickable(onClick = onClick),
+        // Rows sit with no gap, `movePicker.touchTarget` tall: a finger taps here (registry tokens.json, #1665).
+        modifier = Modifier.fillMaxWidth().heightIn(min = RegistryMovePicker.TOUCH_TARGET.dp).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null)
