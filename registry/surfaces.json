@@ -1356,6 +1356,10 @@
         "label": "Get help"
       },
       {
+        "id": "replyPush",
+        "label": "Support replied"
+      },
+      {
         "id": "messageLabel",
         "label": "Message"
       },

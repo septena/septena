@@ -206,8 +206,8 @@ export class SupportStore extends DurableObject<Env> {
    * to notify (the sender's latest email), or null when there is none or the
    * reply was a repeat.
    */
-  addReply(input: { id: string; reporterRef: string; text: string; authorName: string; now: number }): { created: boolean; email: string | null } {
-    if (this.row(input.id)) return { created: false, email: null };
+  addReply(input: { id: string; reporterRef: string; text: string; authorName: string; now: number }): { created: boolean; email: string | null; ref: string } {
+    if (this.row(input.id)) return { created: false, email: null, ref: this.resolve(input.reporterRef) };
     // Starlings keys its thread by the ref it was first sent: a reply to a
     // conversation that moved to an account lands on the account.
     const ref = this.resolve(input.reporterRef);
@@ -220,7 +220,7 @@ export class SupportStore extends DurableObject<Env> {
       "SELECT email FROM support_messages WHERE reporter_ref = ? AND direction = 'in' AND email IS NOT NULL ORDER BY created_at DESC LIMIT 1",
       ref,
     ).toArray()[0];
-    return { created: true, email: latest?.email ?? null };
+    return { created: true, email: latest?.email ?? null, ref };
   }
 
   /** Messages Starlings has not taken yet, oldest first. */

@@ -23,6 +23,12 @@ import UIKit
 //   user turn via `TaskMutator.appendConvoTurn` with matching `inReplyTo` and
 //   `chosen`, and flushes `TaskSyncEngine.shared.scheduleSync(after: 0)`.
 
+/// Support replied (docs/SUPPORT_SPEC.md §5). The push has no reply text and no
+/// actions: a tap opens Contact Support.
+enum SupportReplyNotification {
+  static let categoryID = "SUPPORT_REPLY"
+}
+
 enum AgentQuestionNotification {
   static let categoryID = "AGENT_QUESTION"
   /// An agent handed work over to Review. No actions: a tap opens the task.
@@ -210,6 +216,12 @@ final class SeptenaPushNotifications {
   nonisolated static func handleNotificationResponse(_ response: UNNotificationResponse) async -> Bool {
     let content = response.notification.request.content
     let actionID = response.actionIdentifier
+    if content.categoryIdentifier == SupportReplyNotification.categoryID {
+      if actionID == UNNotificationDefaultActionIdentifier {
+        await MainActor.run { SeptenaSupport.open(.contact) }
+      }
+      return true
+    }
     let isAgentCategory = [AgentQuestionNotification.categoryID, AgentQuestionNotification.reviewCategoryID]
       .contains(content.categoryIdentifier)
     let optionIndex = AgentQuestionNotification.optionActionIDs.firstIndex(of: actionID)

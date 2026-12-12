@@ -574,6 +574,37 @@ internal fun DesktopContactSupportRow(
     }
 }
 
+/**
+ * Get help on an error notice (docs/SUPPORT_SPEC.md §12): opens Contact Support with diagnostics on.
+ * The message carries the request id of the last failed request (`SupportRequestId`, in the client).
+ */
+@Composable
+internal fun DesktopGetHelpButton(
+    client: SeptenaSupportClient,
+    supportKey: String,
+    languageTag: String,
+    signedIn: Boolean = true,
+    diagnosticsProvider: (() -> SupportDiagnostics?)? = null,
+    onOpenUrl: (String) -> Boolean = DesktopAwtActions::openExternalUrl,
+) {
+    var open by remember { mutableStateOf(false) }
+    TextButton(onClick = { open = true }) {
+        Text(desktopSupportCopy(DesktopSupportCopyId.getHelp, languageTag))
+    }
+    if (open) {
+        DesktopContactSupportDialog(
+            client = client,
+            supportKey = supportKey,
+            languageTag = languageTag,
+            signedIn = signedIn,
+            diagnosticsProvider = diagnosticsProvider,
+            onOpenUrl = onOpenUrl,
+            diagnosticsOnOpen = true,
+            onDismiss = { open = false },
+        )
+    }
+}
+
 private sealed interface DesktopSupportSendState {
     data object Idle : DesktopSupportSendState
     data object Sending : DesktopSupportSendState
@@ -592,13 +623,15 @@ internal fun DesktopContactSupportDialog(
     signedIn: Boolean = true,
     diagnosticsProvider: (() -> SupportDiagnostics?)? = null,
     onOpenUrl: (String) -> Boolean = DesktopAwtActions::openExternalUrl,
+    /** Get help on an error notice opens the form with diagnostics on. */
+    diagnosticsOnOpen: Boolean = false,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var messages by remember { mutableStateOf<List<SupportMessage>>(emptyList()) }
     var text by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
-    var includeDiagnostics by remember { mutableStateOf(false) }
+    var includeDiagnostics by remember { mutableStateOf(diagnosticsOnOpen) }
     var sendState by remember { mutableStateOf<DesktopSupportSendState>(DesktopSupportSendState.Idle) }
     var loadingHistory by remember { mutableStateOf(true) }
 
@@ -871,7 +904,7 @@ private fun desktopRegistryPrompt(id: String, languageTag: String, name: String 
 private enum class DesktopSupportCopyId {
     helpHint, helpLink, messageLabel, messagePlaceholder, emailFieldLabel, emailDetail, diagnosticsLabel,
     diagnosticsDetail, send, sending, sent, sendFailed, sendAgain, noMessages, fromYou, fromSeptena,
-    emailRequired, tooManyMessages, unreadReply, closeTitle,
+    emailRequired, tooManyMessages, unreadReply, closeTitle, getHelp,
 }
 
 private fun desktopSupportTitle(languageTag: String): String {

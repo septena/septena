@@ -953,6 +953,13 @@ actor TaskBackendClient {
         (data, response) = try await session.data(for: request)
       }
       guard let http = response as? HTTPURLResponse else { throw TaskBackendError.badResponse("not HTTP") }
+      // Get help sends the id of the last failed request (spec §12). A failed
+      // support call is not the failure the sender asks about.
+      if !path.hasPrefix("/v1/support/") {
+        SupportRequestIdMemory.shared.note(
+          status: http.statusCode,
+          requestId: http.value(forHTTPHeaderField: SupportRequestIdMemory.header))
+      }
       return (data, http.statusCode)
     } catch let error as TaskBackendError {
       throw error

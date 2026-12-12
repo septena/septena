@@ -116,6 +116,7 @@ internal fun SupportFormDialog(
     beta: Boolean,
     screenshot: Bitmap?,
     onClose: () -> Unit,
+    diagnosticsOnOpen: Boolean = false,
 ) {
     val languageTag = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].toLanguageTag()
     val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
@@ -129,6 +130,7 @@ internal fun SupportFormDialog(
             onClose = onClose,
             beta = beta,
             initialScreenshot = screenshot,
+            diagnosticsOnOpen = diagnosticsOnOpen,
         )
     }
 }

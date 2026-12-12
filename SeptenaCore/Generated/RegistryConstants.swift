@@ -3207,6 +3207,7 @@ enum RegistrySupport {
   static let helpHint: String = RegistryL10n.t("Most answers are in Help.")
   static let helpLink: String = RegistryL10n.t("Open Help")
   static let getHelp: String = RegistryL10n.t("Get help")
+  static let replyPush: String = RegistryL10n.t("Support replied")
   static let messageLabel: String = RegistryL10n.t("Message")
   static let messagePlaceholder: String = RegistryL10n.t("What happened, and what did you expect?")
   static let emailFieldLabel: String = RegistryL10n.t("Email")

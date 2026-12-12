@@ -96,7 +96,7 @@ private val supportSurface: JsonValue.ObjectValue?
 internal enum class SupportCopy {
     helpHint, helpLink, messageLabel, messagePlaceholder, emailFieldLabel, emailDetail, diagnosticsLabel,
     diagnosticsDetail, send, sending, sent, sendFailed, sendAgain, noMessages, fromYou, fromSeptena,
-    emailRequired, tooManyMessages, unreadReply, closeTitle,
+    emailRequired, tooManyMessages, unreadReply, closeTitle, getHelp,
     screenshotAdd, screenshotChoose, screenshotRemove, screenshotDetail, screenshotTooLarge,
     betaTitle, betaPlaceholder, betaDiagnosticsDetail, betaButtonLabel, betaButtonHide, betaButtonHidden,
 }
@@ -170,6 +170,24 @@ private fun diagnostics(
     )
 }
 
+/**
+ * Get help on an error notice (docs/SUPPORT_SPEC.md §12): opens Contact Support over the screen with
+ * diagnostics on. The message carries the request id of the last failed request (`SupportRequestId`).
+ */
+@Composable
+internal fun GetHelpButton(graph: AndroidAppGraph, languageTag: String, modifier: Modifier = Modifier) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    var shot by remember { mutableStateOf<Bitmap?>(null) }
+    val openForm = rememberSupportOpener { captured ->
+        shot = captured
+        open = true
+    }
+    TextButton(onClick = openForm, modifier = modifier) { Text(supportCopy(SupportCopy.getHelp, languageTag)) }
+    if (open) {
+        SupportFormDialog(graph, beta = false, screenshot = shot, diagnosticsOnOpen = true, onClose = { open = false; shot = null })
+    }
+}
+
 /** Settings ▸ About ▸ Contact Support: the row, with a dot while a reply is unread. */
 @Composable
 internal fun ContactSupportRow(label: String?, env: SettingsSurfaceEnv, languageTag: String) {
@@ -238,13 +256,15 @@ internal fun ContactSupportScreen(
     onClose: () -> Unit,
     beta: Boolean = false,
     initialScreenshot: Bitmap? = null,
+    /** Get help on an error notice opens the form with diagnostics on (spec §12). */
+    diagnosticsOnOpen: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var messages by remember { mutableStateOf<List<SupportMessage>>(emptyList()) }
     var text by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
-    var includeDiagnostics by rememberSaveable { mutableStateOf(false) }
+    var includeDiagnostics by rememberSaveable { mutableStateOf(diagnosticsOnOpen) }
     var sendState by remember { mutableStateOf<SendState>(SendState.Idle) }
     val tester by graph.beta.state.collectAsStateWithLifecycle()
     val alwaysDiagnostics = beta || tester != null

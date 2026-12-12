@@ -78,6 +78,7 @@ class SeptenaSupportClient(
         )
         if (email != null) fields["email"] = JsonValue.StringValue(email)
         if (diagnostics != null) fields["diagnostics"] = diagnosticsJson(diagnostics)
+        SupportRequestId.current()?.let { fields["request_id"] = JsonValue.StringValue(it) }
         if (screenshot != null) {
             fields["screenshot"] = JsonValue.ObjectValue(
                 linkedMapOf(

@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-06
+verified: 2026-12-10
 owns:
   - Septena/App/SeptenaSettingsView.swift
   - web/src/components/SettingsModal.tsx
@@ -67,8 +67,8 @@ One entry point per client: `Support.open()`. It is called from:
   `send_feedback` becomes `contact_support`).
 - The Mac Help menu: **Contact Support…**, a registry action
   (`registry/actions.json`, `support.open`), after Help.
-- *(SUP5, web done 2026-12-06, see §12)* Get Help on error alerts (`StoreHealthNotice`, sync
-  failures).
+- Get help on error alerts (`StoreHealthNotice`, sync failures) on every client (SUP5, §12). It
+  opens the form with **Include diagnostics** on.
 
 The screen has two parts:
 
@@ -145,7 +145,11 @@ lands on the account.
 - **Reply notice:** when the sender has an email, the backend mails it
   through the `EMAIL` binding: the reply text, and "Open Septena, Settings,
   About, Contact Support to answer." *(default: the mail carries the reply
-  text)*. It is sent from `noreply@septena.app`. A push notification is later (SUP5).
+  text)*. It is sent from `noreply@septena.app`. A signed-in sender also gets a push on their iPhone, iPad and Mac (SUP5): the title is
+  registry `support.copy.replyPush`, it holds no reply text, and a tap opens Contact Support. A
+  signed-out sender gets the mail only. *(Default: Android, web and desktop get no reply push, because
+  Android has no FCM client and web and desktop have no push channel. They keep the mail and the
+  unread dot.)*
 - **Retention:** 365 days, then the cron deletes the rows.
 - Never log a message body, an email or a support key.
 
@@ -183,7 +187,7 @@ Work in `envisioning/starlings`:
 | SUP2 | septena | #676 Native Contact Support on every client | SUP1 |
 | SUP3 | septena-site | septena-site#41 `/support` form, no address on any page | ST1 |
 | SUP4 | septena + septena-site | septena-site#42 App Store text | SUP2, SUP3 |
-| SUP5 | septena | #677 Get Help on error alerts, push on reply | SUP2 |
+| SUP5 | septena | #677 Get Help on error alerts, push on reply (shipped 2026-12-10) | SUP2 |
 | SUP6 | septena + site | §11: screenshots, beta feedback, TestFlight, one queue | SUP2 |
 
 ## 9. What mz does by hand
@@ -289,9 +293,12 @@ Factory feedback standard §2 and §7 (#1190). Status: accepted.
   button (registry `support.copy` `getHelp`). It calls the support door.
   `POST /v1/support/messages` takes `request_id`, always, with no switch. The
   backend stores it and the forward adds a `Request id:` line.
-  Done: the web client (the sync error line). Open: Apple clients
-  (`StoreHealthNotice`, sync failures), Android and desktop. Each needs the
-  request id read from the answer of its network layer first.
+  Done on every client: web (the sync error line), Apple (`StoreHealthNotice` in SwiftUI and the Mac
+  `NSAlert`, the sync error line), Android (the failed sync line in Settings) and desktop (the failed
+  sync line). Each reads the id from the answer of its network layer: Apple in `TaskBackendClient`,
+  Android and desktop in the shared transport. A failed support call does not replace the id.
+  *(Default: the help match before Send, from the first design, is dropped, because septena.app
+  `/support` matches nothing; the form keeps its "Most answers are in Help" link.)*
 - **Issue link.** A message has `issue` (`owner/repo#N`). The factory run or
   a person sets it in `/admin/feedback`.
 - **Fix notice draft.** The hourly sweep reads each linked open message's
