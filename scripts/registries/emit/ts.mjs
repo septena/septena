@@ -43,6 +43,8 @@ export function generateTS(bundle) {
   lines.push(`export const SYNCED_SETTING_KEYS = ${JSON.stringify(syncedKeys)} as const;`);
   lines.push(`export const HELP_URL = ${JSON.stringify(settings.helpURL)};`);
   lines.push(`export const CHANGELOG_URL = ${JSON.stringify(settings.changelogURL)};`);
+  lines.push(`export const COMMUNITY_URL = ${JSON.stringify(settings.communityURL)};`);
+  lines.push(`export const SOURCE_URL = ${JSON.stringify(settings.sourceURL)};`);
   lines.push(`export const SETTINGS_REGISTRY = ${JSON.stringify({ version: settings.version, keys: settings.keys, copy: settings.copy, desktopTabs: settings.desktopTabs, rootGroups: settings.rootGroups, pages: settings.pages })} as const;`);
   lines.push(`export const VIEW_ALIASES = ${JSON.stringify(dests.viewAliases)} as const;`);
   lines.push(`export const DESTINATIONS = ${JSON.stringify(dests.destinations)} as const;`);

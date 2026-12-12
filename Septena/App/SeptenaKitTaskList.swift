@@ -5920,7 +5920,15 @@ final class SeptenaKitTaskListController: NSViewController {
   }
 
   @objc private func menuKeepFaded() {
-    let selected = actionableSelection.filter(\.isFaded)
+    keepFaded(ids: actionableSelection.filter(\.isFaded).map(\.id))
+  }
+
+  @objc private func menuDropFaded() {
+    dropFaded(ids: actionableSelection.filter(\.isFaded).map(\.id))
+  }
+
+  private func keepFaded(ids: [String]) {
+    let selected = ids.compactMap { LocalCache.task(id: $0, in: context) }.filter(\.isFaded)
     guard !selected.isEmpty else { return }
     let snapshots = selected.map(TaskUndo.FadedSnapshot.init)
     // Keep leaves the Faded pile as `moved` (spec §5.8).
@@ -5930,8 +5938,8 @@ final class SeptenaKitTaskListController: NSViewController {
     reload()
   }
 
-  @objc private func menuDropFaded() {
-    let selected = actionableSelection.filter(\.isFaded)
+  private func dropFaded(ids: [String]) {
+    let selected = ids.compactMap { LocalCache.task(id: $0, in: context) }.filter(\.isFaded)
     guard !selected.isEmpty else { return }
     let snapshots = selected.map(TaskUndo.FadedSnapshot.init)
     // Let go dissolves where it sits (spec §5.8).
@@ -7521,6 +7529,13 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
                                glyph: suggestion.flatMap { filingSuggestionGlyphs[$0.id] }) { [weak self] in
         self?.applyFilingSuggestion(taskID: task.id)
       }
+      if showingRecentlyDeleted {
+        cell.configureActions(restore: { [weak self] in self?.restoreTasks([task.id]) }, keep: nil, letGo: nil)
+      } else if filter == .review && task.isFaded {
+        cell.configureActions(restore: nil,
+                              keep: { [weak self] in self?.keepFaded(ids: [task.id]) },
+                              letGo: { [weak self] in self?.dropFaded(ids: [task.id]) })
+      }
       cell.onToggle = { [weak self] id in self?.toggle(id: id) }
       cell.onSelectionToggle = { [weak self] id in self?.toggleSelectionMembership(id: id) }
       cell.setSelectionMark(selectionMark(forRow: row))
@@ -7655,6 +7670,11 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// "Waiting on Anna · 5 days" (docs/REVIEW_SPEC.md §6).
   private let waitingChip = KitChipView()
   private let suggestionChip = KitSuggestionChipView()
+  /// `taskRow.restore`: Recently Deleted puts the task back.
+  private let restoreButton = KitRowActionButton()
+  /// `taskRow.fadedActions`: Keep and Let go, on a row of Review's Faded group.
+  private let keepButton = KitRowActionButton()
+  private let letGoButton = KitRowActionButton()
   private let scheduleGlyph = NSImageView()
   private let detail = NSTextField(labelWithString: "")
   /// `taskRow.time`: the start time, its own item after the date.
@@ -7947,6 +7967,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     subtitle.isHidden = true
     assigneeChip.kitA11yIgnore()
     waitingChip.kitA11yIgnore()
+    for button in [restoreButton, keepButton, letGoButton] { button.isHidden = true }
 
     contextHit.isBordered = false
     contextHit.isTransparent = true
@@ -8017,6 +8038,8 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// label: a row shows at most one of them (`configureDetail`).
   private func trailingViews(for id: RegistryTaskRowItemID) -> [NSView] {
     switch id {
+    case .taskRowRestore: return [restoreButton]
+    case .taskRowFadedActions: return [keepButton, letGoButton]
     case .taskRowWaiting: return [waitingChip]
     case .taskRowAssignee: return [assigneeChip]
     case .taskRowCompleted, .taskRowCancelled, .taskRowDeadline, .taskRowScheduled:
@@ -8028,8 +8051,8 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     case .taskRowReminder: return [reminderGlyph, reminderLabel]
     case .taskRowRepeat: return [repeatGlyph]
     case .taskRowStarred: return [starGlyph]
-    // taskRow.restore, fadedActions, accept, tracked, trackedLink: no AppKit
-    // row equivalent yet.
+    // `taskRow.accept`, `taskRow.tracked` and `taskRow.trackedLink` draw on the
+    // Review row (`KitReviewTaskCell`), not on this cell.
     default: return []
     }
   }
@@ -8212,6 +8235,31 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     suggestionChip.onApply = onApply
   }
 
+  /// The one-tap buttons at the row's end: Restore in Recently Deleted
+  /// (`taskRow.restore`), Keep and Let go in Review's Faded group
+  /// (`taskRow.fadedActions`). Separate from `configure`, like the suggestion.
+  func configureActions(restore: (() -> Void)?, keep: (() -> Void)?, letGo: (() -> Void)?) {
+    // row-mark: taskRow.restore
+    if let restore {
+      restoreButton.configure(title: RegistryActions.title(.taskRestore),
+                              symbol: RegistryIcons.sfSymbol(for: "action.restore"),
+                              accessibilityTitle: "\(RegistryActions.title(.taskRestore)) \(plainTitle)")
+      restoreButton.onPress = restore
+      restoreButton.isHidden = false
+    }
+    // row-mark: taskRow.fadedActions
+    if let keep, let letGo {
+      keepButton.configure(title: RegistryActions.title(.taskKeepFaded),
+                           accessibilityTitle: "\(RegistryActions.title(.taskKeepFaded)) \(plainTitle)")
+      keepButton.onPress = keep
+      keepButton.isHidden = false
+      letGoButton.configure(title: RegistryActions.title(.taskLetGoFaded),
+                            accessibilityTitle: "\(RegistryActions.title(.taskLetGoFaded)) \(plainTitle)")
+      letGoButton.onPress = letGo
+      letGoButton.isHidden = false
+    }
+  }
+
   func configure(with task: SeptenaTask, filter: TaskFilter,
                  contextText: String?,
                  checklistSummary: (done: Int, total: Int)? = nil,
@@ -8225,6 +8273,10 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     clearLeaveChip()
     title.isEditable = false
     onOpenContext = nil
+    for button in [restoreButton, keepButton, letGoButton] {
+      button.isHidden = true
+      button.onPress = nil
+    }
     let hasSubtitle = !task.isHeading && !(contextText ?? "").isEmpty
     subtitle.isHidden = !hasSubtitle
     subtitle.stringValue = hasSubtitle ? (contextText ?? "") : ""
@@ -8295,6 +8347,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     // The whole row fades, checkbox included: same curve as `CheckableRow`.
     let fade = CGFloat(TaskFade.rowOpacity(checkbox.tenureFill))
     for view in [checkbox, title, subtitle, waitingChip, assigneeChip, suggestionChip,
+                 restoreButton, keepButton, letGoButton,
                  tagStack, attachmentGlyph, attachmentLabel, checklistGlyph, checklistLabel,
                  reminderGlyph, reminderLabel, scheduleGlyph, detail, timeGlyph, timeLabel,
                  repeatGlyph, starGlyph] as [NSView] {

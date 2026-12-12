@@ -208,6 +208,9 @@ internal fun desktopTaskLists(
                                 key = groupId,
                                 title = reviewGroupTitle(groupId, languageTag),
                             ),
+                            // Review ▸ Tracked: the end-state note is the `taskRow.tracked` pill.
+                            trackedNote = conversations[task.id]?.endStateNote?.trim()?.takeIf(String::isNotEmpty)
+                                .takeIf { groupId == ReviewGroupIds.TRACKED },
                         )
                     }
                 }

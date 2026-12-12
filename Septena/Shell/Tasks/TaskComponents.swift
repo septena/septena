@@ -999,8 +999,9 @@ struct TaskRow: View {
         .foregroundStyle(muted)
         .accessibilityLabel(TaskFilter.starred.title))
     default:
-      // taskRow.restore, fadedActions, accept, tracked and trackedLink have
-      // no Apple row equivalent yet.
+      // `taskRow.restore` and `taskRow.fadedActions` arrive as the row's
+      // `accessory` (`TaskListView.row`); `taskRow.accept`, `taskRow.tracked`
+      // and `taskRow.trackedLink` draw on the Review row (`ReviewTaskRow`).
       return AnyView(EmptyView())
     }
   }

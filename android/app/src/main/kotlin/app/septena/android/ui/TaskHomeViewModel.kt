@@ -2118,9 +2118,18 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                                 if (groupId == null || groupId == ReviewGroupIds.FADED) {
                                     item.copy(group = groupHeader, position = rowPosition)
                                 } else {
+                                    val trackedLink = if (groupId == ReviewGroupIds.TRACKED) {
+                                        TaskRefResolver.trackedLink(refsByTask[snapshot.id].orEmpty())
+                                    } else {
+                                        null
+                                    }
                                     item.copy(
                                         group = groupHeader,
                                         position = rowPosition,
+                                        trackedNote = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty)
+                                            .takeIf { groupId == ReviewGroupIds.TRACKED },
+                                        trackedLinkUrl = trackedLink?.second,
+                                        trackedLinkTitle = trackedLink?.let { (ref, url) -> ref.displayTitle(url) },
                                         reviewRow = reviewRowContent(
                                             groupId = groupId,
                                             snapshot = snapshot,
@@ -2141,7 +2150,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                                             reviewFallback = reviewFallback,
                                             today = today,
                                             now = now,
-                                            refs = refsByTask[snapshot.id].orEmpty(),
                                         ),
                                     )
                                 }
@@ -2471,7 +2479,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         reviewFallback: String,
         today: java.time.LocalDate,
         now: java.time.Instant,
-        refs: List<TaskRefRecord>,
     ): ReviewRowContent {
         val languageTag = Locale.getDefault().toLanguageTag()
         val provider = ReviewRowCopy.newestProviderTurn(turns)
@@ -2485,7 +2492,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     ?.let { ReviewRowCopy.relative(it, now) }
             }
             ReviewGroupIds.TRACKED -> {
-                context = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty)
+                // The note and the link are the `taskRow.tracked` and `taskRow.trackedLink` pills, not lines.
+                context = null
                 agoText = conversation?.endStateAt
                     ?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
                     ?.let { ReviewRowCopy.relative(it, now) }
@@ -2500,14 +2508,11 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             }
         }
         val age = agoText?.let { ReviewRowCopy.age(groupId, it, languageTag) }
-        val link = if (groupId == ReviewGroupIds.TRACKED) TaskRefResolver.trackedLink(refs) else null
         return ReviewRowContent(
             context = context,
             meta = listOfNotNull(listLabel.takeIf(String::isNotBlank), age).joinToString(" · "),
             contextMaxLines = ReviewRowCopy.contextMaxLines(),
             showsActions = groupId == ReviewGroupIds.FINISHED,
-            linkUrl = link?.second,
-            linkTitle = link?.let { (ref, url) -> ref.displayTitle(url) },
         )
     }
 

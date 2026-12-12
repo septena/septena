@@ -560,6 +560,97 @@ final class KitChipView: NSView {
   }
 }
 
+/// A one-tap action capsule at the end of a task row: Restore, Keep, Let go
+/// (`taskRow.restore`, `taskRow.fadedActions`). A flat `chipFill` capsule in
+/// the chip face, with the registry icon before the title when the item has
+/// one. It never takes keyboard focus: Space on a selected row must not press it.
+@MainActor
+final class KitRowActionButton: NSButton {
+  var onPress: (() -> Void)?
+  private let iconView = NSImageView()
+  private let label = NSTextField(labelWithString: "")
+  private var iconWidth: CGFloat { iconView.image?.size.width ?? 0 }
+
+  init(emphasis: Bool = false) {
+    super.init(frame: .zero)
+    wantsLayer = true
+    layer?.cornerRadius = 9
+    isBordered = false
+    setButtonType(.momentaryChange)
+    refusesFirstResponder = true
+    title = ""
+    target = self
+    action = #selector(fire)
+    setContentHuggingPriority(.required, for: .horizontal)
+    setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+    iconView.translatesAutoresizingMaskIntoConstraints = false
+    iconView.imageScaling = .scaleNone
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.font = SeptenaKitTheme.chip
+    label.textColor = emphasis ? .labelColor : SeptenaKitTheme.inkSecondary
+    label.lineBreakMode = .byTruncatingTail
+    addSubview(iconView)
+    addSubview(label)
+    NSLayoutConstraint.activate([
+      iconView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+      iconView.centerYAnchor.constraint(equalTo: centerYAnchor),
+      label.centerYAnchor.constraint(equalTo: centerYAnchor),
+      label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+      heightAnchor.constraint(equalToConstant: 20),
+    ])
+    labelLeading = label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8)
+    labelLeading.isActive = true
+    syncFill()
+  }
+
+  private var labelLeading: NSLayoutConstraint!
+
+  required init?(coder: NSCoder) { fatalError("KitRowActionButton is code-only") }
+
+  func configure(title: String, symbol: String? = nil, accessibilityTitle: String? = nil) {
+    label.stringValue = title
+    if let symbol {
+      iconView.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+        .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
+          .applying(.init(paletteColors: [SeptenaKitTheme.inkSecondary])))
+    } else {
+      iconView.image = nil
+    }
+    labelLeading.constant = iconWidth > 0 ? 8 + iconWidth + 4 : 8
+    setAccessibilityLabel(accessibilityTitle ?? title)
+    invalidateIntrinsicContentSize()
+    syncFill()
+  }
+
+  override var intrinsicContentSize: NSSize {
+    let icon = iconWidth > 0 ? iconWidth + 4 : 0
+    return NSSize(width: 8 + icon + ceil(label.intrinsicContentSize.width) + 8, height: 20)
+  }
+
+  override var wantsUpdateLayer: Bool { true }
+  override func updateLayer() { syncFill() }
+
+  private func syncFill() {
+    effectiveAppearance.performAsCurrentDrawingAppearance {
+      layer?.backgroundColor = SeptenaKitTheme.chipFill.cgColor
+    }
+  }
+
+  override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+
+  /// The icon and label never take the click: the whole capsule is the button.
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    !isHidden && frame.contains(point) ? self : nil
+  }
+
+  override func accessibilityPerformPress() -> Bool {
+    onPress?()
+    return true
+  }
+
+  @objc private func fire() { onPress?() }
+}
+
 /// The "move here" capsule — one tap moves the row where the classifier
 /// thinks it belongs (`TaskFilingSuggestions`). A flat `chipFill` capsule:
 /// arrow, the list's glyph, its name, 1:1 with the SwiftUI capsule
@@ -1198,21 +1289,39 @@ extension NSTableView {
 final class KitHoverTracker: NSResponder {
   private(set) var isHovered = false
   private let onChange: (Bool) -> Void
+  private weak var view: NSView?
+  /// Where the pointer counts as "over" the view, in the view's own
+  /// coordinates. nil = anywhere inside the view. A row whose visible pill is
+  /// inset from its full-width bounds passes the pill's shape, so the pointer
+  /// in the margin beside the pill does not light the row.
+  private let contains: ((NSPoint) -> Bool)?
 
-  init(installedOn view: NSView, onChange: @escaping (Bool) -> Void) {
+  init(installedOn view: NSView,
+       contains: ((NSPoint) -> Bool)? = nil,
+       onChange: @escaping (Bool) -> Void) {
     self.onChange = onChange
+    self.contains = contains
+    self.view = view
     super.init()
+    var options: NSTrackingArea.Options = [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect]
+    if contains != nil { options.insert(.mouseMoved) }
     view.addTrackingArea(NSTrackingArea(
       rect: .zero,
-      options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+      options: options,
       owner: self,
       userInfo: nil))
   }
 
   required init?(coder: NSCoder) { fatalError("KitHoverTracker is code-only") }
 
-  override func mouseEntered(with event: NSEvent) { set(true) }
+  override func mouseEntered(with event: NSEvent) { set(isOver(event)) }
+  override func mouseMoved(with event: NSEvent) { set(isOver(event)) }
   override func mouseExited(with event: NSEvent) { set(false) }
+
+  private func isOver(_ event: NSEvent) -> Bool {
+    guard let contains, let view else { return true }
+    return contains(view.convert(event.locationInWindow, from: nil))
+  }
 
   /// A recycled row view must not keep the hover of the row it showed before.
   func reset() { set(false) }
@@ -1273,7 +1382,14 @@ final class KitCardRowView: NSTableRowView {
   func resetHover() { hoverTracker?.reset() }
   private func installHoverTracker() {
     guard hoverTracker == nil else { return }
-    hoverTracker = KitHoverTracker(installedOn: self) { [weak self] _ in
+    hoverTracker = KitHoverTracker(
+      installedOn: self,
+      contains: { [weak self] point in
+        guard let self else { return false }
+        return self.slicePath(roundTop: self.isFirstInGroup, roundBottom: self.isLastInGroup)
+          .contains(point)
+      }
+    ) { [weak self] _ in
       guard let self else { return }
       self.syncGlassBackdrop()
       self.needsDisplay = true
@@ -1722,7 +1838,10 @@ final class KitSidebarRowView: NSTableRowView {
     super.viewDidMoveToWindow()
     septenaObserveKeyWindow()
     if hoverTracker == nil {
-      hoverTracker = KitHoverTracker(installedOn: self) { [weak self] _ in
+      hoverTracker = KitHoverTracker(
+        installedOn: self,
+        contains: { [weak self] point in self?.pillRect.contains(point) ?? false }
+      ) { [weak self] _ in
         self?.refreshPill()
       }
     }

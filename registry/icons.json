@@ -139,6 +139,8 @@
     "settings.changelog": { "sfSymbol": "clock.arrow.circlepath", "material": "history", "lucide": "history" },
     "settings.beta": { "sfSymbol": "flask", "material": "science", "lucide": "flask-conical" },
     "settings.feedback": { "sfSymbol": "paperplane", "material": "send", "lucide": "send" },
+    "settings.community": { "sfSymbol": "bubble.left.and.bubble.right", "material": "forum", "lucide": "messages-square" },
+    "settings.external_link": { "sfSymbol": "arrow.up.right", "material": "open_in_new", "lucide": "external-link" },
     "settings.open_source": { "sfSymbol": "chevron.left.forwardslash.chevron.right", "material": "code", "lucide": "code" },
     "settings.paste": { "sfSymbol": "doc.on.clipboard", "material": "content_paste", "lucide": "clipboard-paste" },
     "settings.plus": { "sfSymbol": "plus.circle.fill", "material": "add_circle", "lucide": "circle-plus" },

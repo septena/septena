@@ -1072,12 +1072,14 @@ export function SeptenaApp() {
     document.documentElement.style.setProperty("--accent", accentHex);
     document.documentElement.style.setProperty("--accent-check", accentCheckHex);
     document.documentElement.style.setProperty("--bg-selected", hexWithAlpha(accentHex, selAlpha));
-    // Pointer hover wash: primary ink at the shared token, the same value
-    // iPad, Mac and Android use (#851).
-    const hoverInk = isDark ? "255, 255, 255" : "0, 0, 0";
+    // Pointer hover wash: the accent at the shared token, weaker than a
+    // selection and never a neutral gray (#851).
     document.documentElement.style.setProperty(
       "--bg-hover",
-      `rgba(${hoverInk}, ${DESIGN_TOKENS.selection.pointerHoverOpacity})`,
+      hexWithAlpha(
+        accentHex,
+        isDark ? DESIGN_TOKENS.selection.pointerHoverAlphaDark : DESIGN_TOKENS.selection.pointerHoverAlphaLight,
+      ),
     );
     // The premium language's brand and benefit colors (docs/PREMIUM_LANGUAGE.md).
     for (const [name, value] of Object.entries(planColors(activeFruit, isDark))) {

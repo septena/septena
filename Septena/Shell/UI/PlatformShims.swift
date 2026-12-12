@@ -157,7 +157,7 @@ private struct PointerListRowBackground: View {
         .fill(isSelected ? Theme.listSelectionFill : Theme.cardSurface)
       if hovered && !isSelected {
         Rectangle()
-          .fill(Color.primary.opacity(Theme.pointerHoverOpacity))
+          .fill(Theme.pointerHoverFill)
       }
     }
   }
@@ -548,17 +548,16 @@ extension View {
   }
 }
 
-/// Subtle pointer-hover background wash — no scale/lift, just a faint primary
+/// Subtle pointer-hover background wash — no scale/lift, just a faint accent
 /// tint. Works on macOS trackpad and iPadOS pointer / Apple Pencil hover.
 private struct PointerHoverWash<S: Shape>: ViewModifier {
   let shape: S
-  var opacity: Double = Theme.pointerHoverOpacity
   @State private var hovered = false
 
   func body(content: Content) -> some View {
     content
       .background {
-        shape.fill(Color.primary.opacity(hovered ? opacity : 0))
+        shape.fill(hovered ? Theme.pointerHoverFill : Color.clear)
       }
       .onHover { hovered = $0 }
   }

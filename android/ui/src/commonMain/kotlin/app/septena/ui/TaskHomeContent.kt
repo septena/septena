@@ -151,6 +151,12 @@ data class TaskListItem(
     val hasNotes: Boolean = false,
     /** How many files are attached (`taskRow.attachments`); 0 draws nothing. */
     val attachmentCount: Int = 0,
+    /** Review ▸ Tracked (ADR 0066): the end-state note, drawn as the `taskRow.tracked` pill. Null draws nothing. */
+    val trackedNote: String? = null,
+    /** Review ▸ Tracked: the issue link, drawn as the `taskRow.trackedLink` pill; it opens in the browser. */
+    val trackedLinkUrl: String? = null,
+    /** The title of [trackedLinkUrl]; the URL itself when null. */
+    val trackedLinkTitle: String? = null,
     /** On-device filing suggestion: the list a one-tap "Move to" pill names on Inbox rows (#368). */
     val filingSuggestion: FilingSuggestionPill? = null,
     /**
@@ -204,10 +210,6 @@ data class ReviewRowContent(
     val meta: String,
     val contextMaxLines: Int = 2,
     val showsActions: Boolean = false,
-    /** Review ▸ Tracked (ADR 0066): the issue link under the meta line; it opens in the browser. */
-    val linkUrl: String? = null,
-    /** The title of [linkUrl]; the URL itself when null. */
-    val linkTitle: String? = null,
 )
 
 /**

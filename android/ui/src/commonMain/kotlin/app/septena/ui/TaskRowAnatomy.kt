@@ -75,7 +75,7 @@ val LocalTaskRowAnatomy = staticCompositionLocalOf { TaskRowAnatomy() }
  * The task row parts (surfaces.json `taskRow`, ADR 0068), one renderer each.
  * The shell maps each registry id (`RegistryTaskRowIds`) to a kind; an id it
  * does not know is [Unknown] and draws nothing. Kinds with no row renderer
- * here (Restore, FadedActions, Accept, Tracked, TrackedLink) also draw
+ * here (Restore, FadedActions, Accept) also draw
  * nothing: those actions live in the row menu and the Review row.
  */
 enum class TaskRowPartKind {
@@ -111,7 +111,7 @@ enum class TaskRowPartKind {
          * area or project name, in registry order. Placement is geometry, which
          * the registry leaves to the shell (ADR 0068).
          */
-        val secondLine: Set<TaskRowPartKind> = setOf(Waiting, Assignee, Tags, FilingSuggestion)
+        val secondLine: Set<TaskRowPartKind> = setOf(Tracked, TrackedLink, Waiting, Assignee, Tags, FilingSuggestion)
     }
 }
 
@@ -186,6 +186,7 @@ fun RegistryIconGlyph(material: String?, tint: Color, size: Dp, modifier: Modifi
         "repeat" -> RepeatSmallGlyph(tint = tint, size = size, modifier = modifier)
         "star" -> StarGlyph(filled = true, tint = tint, size = size, modifier = modifier)
         "notes" -> NotesSmallGlyph(tint = tint, size = size, modifier = modifier)
+        "open_in_new" -> OpenInNewGlyph(tint = tint, size = size, modifier = modifier)
         "arrow_forward" -> ArrowRightGlyph(tint = tint, size = size, modifier = modifier)
         // The added-by-agent mark (task.added_by_agent): the dialogue bubble with sparkles.
         "chat" -> AgentSparkleBubbleGlyph(tint = tint, size = size, modifier = modifier)

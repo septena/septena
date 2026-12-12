@@ -224,9 +224,10 @@ export function generateKotlinCore(bundle) {
   ["X1", "Y1", "X2", "Y2"].forEach((n, i) => lines.push(`    const val ACCEPT_CLOSE_CURVE_${n}: Float = ${Number(tokens.checkbox.acceptCloseCurve[i])}f`));
   lines.push("}");
   lines.push("");
-  lines.push("/** Pointer hover wash: primary ink at this opacity (`registry/tokens.json` `selection.pointerHoverOpacity`, #851). */");
+  lines.push("/** Pointer hover wash: the accent at this opacity (`registry/tokens.json` `selection.pointerHoverAlpha*`, #851). */");
   lines.push("object RegistryPointerHover {");
-  lines.push(`    const val OPACITY: Float = ${Number(tokens.selection.pointerHoverOpacity)}f`);
+  lines.push(`    const val ALPHA_LIGHT: Float = ${Number(tokens.selection.pointerHoverAlphaLight)}f`);
+  lines.push(`    const val ALPHA_DARK: Float = ${Number(tokens.selection.pointerHoverAlphaDark)}f`);
   lines.push("}");
   lines.push("");
   lines.push("/** Standard task-completion settle and checkbox motion (`registry/tokens.json` `motion.completion`). */");
@@ -340,6 +341,10 @@ export function generateKotlinCore(bundle) {
   lines.push(`    const val HELP: String = ${JSON.stringify(settings.helpURL)}`);
   lines.push("    /** The public version history (`settings.json` `changelogURL`). */");
   lines.push(`    const val CHANGELOG: String = ${JSON.stringify(settings.changelogURL)}`);
+  lines.push("    /** The community forum, GitHub Discussions (`settings.json` `communityURL`). */");
+  lines.push(`    const val COMMUNITY: String = ${JSON.stringify(settings.communityURL)}`);
+  lines.push("    /** The public source repository (`settings.json` `sourceURL`). */");
+  lines.push(`    const val SOURCE: String = ${JSON.stringify(settings.sourceURL)}`);
   lines.push("}");
   lines.push("");
   emitIdObject("RegistryDestinationIds", dests.destinations.map((destination) => destination.id));

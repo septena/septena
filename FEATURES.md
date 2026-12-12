@@ -216,6 +216,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Contact Support: a native form, Get help on errors, replies in the app and a push | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
+| Community: a link to GitHub Discussions in Settings ▸ About | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 
 ## Appearance
 
