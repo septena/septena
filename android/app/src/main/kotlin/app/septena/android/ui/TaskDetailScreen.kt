@@ -263,6 +263,8 @@ fun TaskDetailScreen(
     onOpenTask: (String) -> Unit = {},
     openSendBackInitially: Boolean = false,
     doPage: DoPage? = null,
+    /** A starter task's button (#938): opens Settings on this page id. */
+    onOpenSettingsPage: ((String) -> Unit)? = null,
 ) {
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val isDark = LocalSeptenaDarkTheme.current
@@ -1208,6 +1210,19 @@ fun TaskDetailScreen(
                                                     .fillMaxWidth()
                                                     .semantics { contentDescription = notesLabel },
                                             )
+                                        }
+                                    }
+
+                                    // A starter task's button under its notes (#938), found by the saved title.
+                                    val starterAction = remember(titleBase, languageTag) {
+                                        RegistryCatalog.starterTaskAction(titleBase, languageTag)
+                                    }
+                                    if (starterAction != null && onOpenSettingsPage != null) {
+                                        TextButton(
+                                            onClick = { onOpenSettingsPage(starterAction.settingsPage) },
+                                            modifier = Modifier.padding(horizontal = TaskCardMetrics.HeaderLeading, vertical = 4.dp),
+                                        ) {
+                                            Text(starterAction.label, color = accent)
                                         }
                                     }
 

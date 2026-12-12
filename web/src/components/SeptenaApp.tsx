@@ -4667,6 +4667,14 @@ export function SeptenaApp() {
         void handleDropOnTask(task.id);
       },
       onOpenTaskPage: () => openTask(task, "page"),
+      // A starter task's button (#938): Settings opens on its page; the task page closes under it.
+      onOpenSettingsPage: (pageId: string) => {
+        const tab = SETTINGS_REGISTRY.desktopTabs.find((t) => t.id === pageId);
+        if (!tab) return;
+        setTaskPageId(null);
+        setSettingsTab(tab.id);
+        setSettingsOpen(true);
+      },
       revealAttribute: inlineReveal?.taskId === task.id ? inlineReveal.reveal : null,
       onRevealConsumed: () => setInlineReveal(null),
       onCollapse: collapseInlineTask,

@@ -122,6 +122,8 @@ internal data class DesktopTaskExtras(
     val onDownloadAttachment: (suspend (DesktopAttachmentItem, Path) -> Unit)? = null,
     val onRemoveAttachment: (suspend (DesktopAttachmentItem) -> Unit)? = null,
     val onOpenPlanUpsell: ((String) -> Unit)? = null,
+    /** A starter task's button under its notes (#938): opens Settings on this page id. */
+    val onOpenSettingsPage: ((String) -> Unit)? = null,
 )
 
 /** The block kinds the desktop editor has a renderer for. The registry decides their order (#952). */
@@ -311,7 +313,16 @@ internal fun DesktopTaskEditor(
                             languageTag = languageTag,
                             enabled = !busy && task.deletedAt == null,
                             notesEnabled = !busy,
-                            extras = extras,
+                            // The starter button saves the text, closes the editor, then opens Settings.
+                            extras = extras.copy(
+                                onOpenSettingsPage = extras.onOpenSettingsPage?.let { open ->
+                                    { page: String ->
+                                        val changed = title.trim() != task.title || notes != currentNotes
+                                        val then = { onDismiss(); open(page) }
+                                        if (changed && title.isNotBlank()) onEdit(DesktopTaskEdit.Text(title, notes), then) else then()
+                                    }
+                                },
+                            ),
                         )
                         TaskPageBlockKinds.ATTRIBUTES -> for (attribute in attributes) {
                             when (attribute.id) {
@@ -562,15 +573,25 @@ internal fun DesktopTaskPageBlockView(
 ) {
     val notesLabel = remember(languageTag) { TaskEditorCopy(languageTag).field(RegistryTaskDetail.Fields.NOTES) }
     when (block.kind) {
-        TaskPageBlockKinds.NOTES -> OutlinedTextField(
-            value = notes,
-            onValueChange = onNotesChange,
-            minLines = 3,
-            maxLines = 6,
-            enabled = notesEnabled,
-            label = { Text(notesLabel) },
-            modifier = notesModifier.fillMaxWidth(),
-        )
+        TaskPageBlockKinds.NOTES -> Column {
+            OutlinedTextField(
+                value = notes,
+                onValueChange = onNotesChange,
+                minLines = 3,
+                maxLines = 6,
+                enabled = notesEnabled,
+                label = { Text(notesLabel) },
+                modifier = notesModifier.fillMaxWidth(),
+            )
+            // A starter task's button under its notes (#938), found by the task's saved title.
+            val starterAction = remember(task.title, languageTag) { RegistryCatalog.starterTaskAction(task.title, languageTag) }
+            val openSettingsPage = extras.onOpenSettingsPage
+            if (starterAction != null && openSettingsPage != null) {
+                OutlinedButton(enabled = enabled, onClick = { openSettingsPage(starterAction.settingsPage) }) {
+                    Text(starterAction.label)
+                }
+            }
+        }
         TaskPageBlockKinds.CHECKLIST -> DesktopChecklistSection(
             taskId = task.id,
             heading = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),

@@ -208,6 +208,7 @@ function validateWelcome(fr, caps, settings, { castById, rules } = {}) {
 
   // The starter project practises the tour: one task per card, in card order, then at most two extras.
   const tasks = fr.starterProject.tasks;
+  const settingsPageIds = new Set((settings.pages ?? []).map((pg) => pg.id));
   const practising = tasks.filter((t) => t.practises !== undefined);
   for (const t of practising) assert(cardIds.has(t.practises), `surfaces.json: firstRun.starterProject.${t.key} practises unknown card "${t.practises}"`);
   assert(practising.map((t) => t.practises).join() === tour.cards.map((c) => c.id).join(), "surfaces.json: firstRun.starterProject needs one task per tour card, in card order");
@@ -218,9 +219,39 @@ function validateWelcome(fr, caps, settings, { castById, rules } = {}) {
     assert(!/[\u2014\u2013]/.test(t.title + t.detail), `surfaces.json: firstRun.starterProject.${t.key}: no em or en dashes`);
     if (t.inbox !== undefined) assert(t.inbox === true, `surfaces.json: firstRun.starterProject.${t.key}.inbox is true or absent`);
     if (t.requires !== undefined) assert(t.requires === "signedIn", `surfaces.json: firstRun.starterProject.${t.key}.requires is signedIn or absent`);
+    // One button under the task's detail (#938): `opens` names a Settings page as `settings.<page id>`.
+    if (t.action !== undefined) {
+      const page = starterActionSettingsPage(t.action);
+      assert(page !== null && settingsPageIds.has(page), `surfaces.json: firstRun.starterProject.${t.key}.action.opens must be settings.<a settings.json page id>`);
+      assert(typeof t.action.label === "string" && t.action.label.length > 0, `surfaces.json: firstRun.starterProject.${t.key}.action needs a label`);
+      assert(!/[\u2014\u2013]/.test(t.action.label), `surfaces.json: firstRun.starterProject.${t.key}.action.label: no em or en dashes`);
+    }
   }
   const inboxCard = tasks.find((t) => tour.cards.find((c) => c.id === t.practises)?.mini === "inboxBand");
   assert(!inboxCard || inboxCard.inbox === true, "surfaces.json: the starter task that practises the inbox card starts in the Inbox (inbox: true)");
+}
+
+/** The Settings page id a starter task's action opens (`settings.<page id>`), or null. */
+export function starterActionSettingsPage(action) {
+  const m = /^settings\.([a-z_]+)$/.exec(action?.opens ?? "");
+  return m ? m[1] : null;
+}
+
+/**
+ * The title of every starter task that has an action, in English and in every translation, to its key
+ * (#938). The seeded task row carries no starter key, so a shell finds the action by the task's title.
+ */
+export function starterActionTitles(fr, translations) {
+  const out = new Map();
+  for (const t of fr.starterProject.tasks.filter((x) => x.action !== undefined)) {
+    for (const table of Object.values(translations ?? {})) {
+      const entry = table[t.title];
+      const text = typeof entry === "string" ? entry : entry?.text;
+      if (typeof text === "string" && text.trim().length > 0 && !out.has(text.trim())) out.set(text.trim(), t.key);
+    }
+    if (!out.has(t.title)) out.set(t.title, t.key);
+  }
+  return out;
 }
 
 /**
@@ -374,6 +405,15 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push("  let options: [String]");
   lines.push("  /// `signedIn`: left out where there is no account (local mode, ADR 0077).");
   lines.push("  var requires: String? = nil");
+  lines.push("  /// The button under the task's detail (#938), or nil.");
+  lines.push("  var action: RegistryStarterAction? = nil");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// The button a starter task shows under its detail (`firstRun.starterProject.tasks[].action`, #938).");
+  lines.push("struct RegistryStarterAction: Sendable, Hashable {");
+  lines.push("  /// The Settings page it opens (`RegistrySettings.PageID`).");
+  lines.push("  let settingsPage: String");
+  lines.push("  let label: String");
   lines.push("}");
   lines.push("");
   lines.push("enum RegistryFirstRun {");
@@ -399,9 +439,19 @@ export function swiftFirstRun(lines, bundle, ctx) {
     lines.push("  static let starterTasks: [RegistryStarterTask] = [");
     for (const t of sp.tasks) {
       const opts = (t.discuss?.options ?? []).map((o) => L(o.label, o, "label")).join(", ");
-      lines.push(`    RegistryStarterTask(key: ${swiftStr(t.key)}, title: ${L(t.title, t, "title")}, notes: ${LOpt(t.detail, t, "detail")}, today: ${t.today === true}, inbox: ${t.inbox === true}, question: ${LOpt(t.discuss?.body, t.discuss ?? {}, "body")}, options: [${opts}]${t.requires ? `, requires: ${swiftStr(t.requires)}` : ""}),`);
+      const action = t.action ? `, action: RegistryStarterAction(settingsPage: ${swiftStr(starterActionSettingsPage(t.action))}, label: ${L(t.action.label, t.action, "label")})` : "";
+      lines.push(`    RegistryStarterTask(key: ${swiftStr(t.key)}, title: ${L(t.title, t, "title")}, notes: ${LOpt(t.detail, t, "detail")}, today: ${t.today === true}, inbox: ${t.inbox === true}, question: ${LOpt(t.discuss?.body, t.discuss ?? {}, "body")}, options: [${opts}]${t.requires ? `, requires: ${swiftStr(t.requires)}` : ""}${action}),`);
     }
     lines.push("  ]");
+    lines.push("  /// The title of each starter task with an action, in every registry language, to its key (#938). The");
+    lines.push("  /// seeded row carries no starter key, so the task page finds the action by the task's title.");
+    const titles = [...starterActionTitles(fr, bundle.translations)];
+    lines.push(`  static let starterActionTitles: [String: String] = [${titles.length ? titles.map(([title, key]) => `${swiftStr(title)}: ${swiftStr(key)}`).join(", ") : ":"}]`);
+    lines.push("  /// The button for a task with this title, or nil when it is not a starter task with one.");
+    lines.push("  static func starterAction(forTitle title: String) -> RegistryStarterAction? {");
+    lines.push("    guard let key = starterActionTitles[title.trimmingCharacters(in: .whitespacesAndNewlines)] else { return nil }");
+    lines.push("    return starterTasks.first { $0.key == key }?.action");
+    lines.push("  }");
   }
   lines.push("  static let steps: [RegistryFirstRunStep] = [");
   for (const st of fr.steps) {

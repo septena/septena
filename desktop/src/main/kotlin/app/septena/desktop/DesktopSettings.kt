@@ -35,6 +35,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -309,6 +311,9 @@ internal class DesktopSyncedDisplaySettings(
     }
 }
 
+/** The Settings ▸ Agents page id (`registry/settings.json` `pages`). */
+private const val AGENTS_PAGE_ID = "agents"
+
 /**
  * Desktop settings dialog covering account sync, display settings, appearance & text size,
  * connected agents & devices, calendar feed, data transfer, shortcuts, and support.
@@ -347,8 +352,16 @@ internal fun DesktopSettingsDialog(
     onOpenKeyboardShortcuts: (() -> Unit)? = null,
     planModel: DesktopPlanModel? = null,
     onOpenPlanSheet: ((upsellId: String?, initialTier: DesktopPlanTier?) -> Unit)? = null,
+    /** Scrolls to this page's section on open (a starter task's button, #938). Only Agents has one today. */
+    initialPage: String? = null,
 ) {
     val scope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
+    var agentsSectionTop by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(initialPage, agentsSectionTop) {
+        val top = agentsSectionTop
+        if (initialPage == AGENTS_PAGE_ID && top != null) scrollState.animateScrollTo(top)
+    }
     val dialogTitle = remember(languageTag) {
         RegistryCatalog.actionTitle(RegistryActionIds.APP_SETTINGS, languageTag = languageTag)
             .orEmpty()
@@ -435,7 +448,7 @@ internal fun DesktopSettingsDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 540.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(scrollState),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 SettingsSection(desktopSettingsPageTitle("account", "Account", languageTag)) {
@@ -687,7 +700,10 @@ internal fun DesktopSettingsDialog(
 
                 if (onToggleAgentsPaused != null || accessClient != null) {
                     HorizontalDivider()
-                    SettingsSection(desktopSettingsPageTitle("agents", "Agents", languageTag)) {
+                    SettingsSection(
+                        desktopSettingsPageTitle(AGENTS_PAGE_ID, "Agents", languageTag),
+                        modifier = Modifier.onGloballyPositioned { agentsSectionTop = it.positionInParent().y.toInt() },
+                    ) {
                         if (onToggleAgentsPaused != null) {
                             val pauseLabel = RegistryCatalog.actionTitle(
                                 RegistryActionIds.APP_PAUSE_AGENTS,
@@ -830,11 +846,12 @@ private fun DisplayToggleRow(
 @Composable
 private fun SettingsSection(
     title: String,
+    modifier: Modifier = Modifier,
     leading: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(

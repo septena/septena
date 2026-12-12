@@ -1042,7 +1042,7 @@
     },
     {
       "id": "onboarding-first-run",
-      "name": "First run: a welcome with Create account and Sign in, for a new account the beta screen, connect your agent and your other devices with the checklist project, Welcome back for an existing one, then Today",
+      "name": "First run: a welcome with Create account and Sign in, for a new account the beta screen, connect your agent and your other devices with the starter project (its agent task has a button to Settings ▸ Agents), Welcome back for an existing one, then Today",
       "area": "Onboarding",
       "owner": "registry/surfaces.json, registry/destinations.json",
       "surfaces": {

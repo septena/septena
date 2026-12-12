@@ -106,7 +106,12 @@ private data class RegistrySettingsPage(
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
+internal fun SettingsScreen(
+    graph: AndroidAppGraph,
+    onBack: () -> Unit,
+    /** Opens straight on this page (a starter task's button, #938); Back returns to the root list. */
+    initialPage: String? = null,
+) {
     val context = LocalContext.current
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
@@ -116,7 +121,9 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
     val rootGroups = remember(languageTag) { registryRootGroups(languageTag) }
     val pages = remember(languageTag) { registrySettingsPages(languageTag).associateBy(RegistrySettingsPage::id) }
     val deviceSettings = remember(context) { AndroidDeviceSettings(context) }
-    val pageStack = rememberSaveable { mutableStateListOf<String>() }
+    val pageStack = rememberSaveable {
+        mutableStateListOf<String>().apply { initialPage?.takeIf { it in pages }?.let { add(it) } }
+    }
     val values = remember { mutableStateMapOf<String, JsonValue>() }
     var loading by remember { mutableStateOf(true) }
     var saveFailed by remember { mutableStateOf(false) }

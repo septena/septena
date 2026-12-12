@@ -135,6 +135,11 @@ struct TaskComposerCard: View {
   // same insets). The drawer keeps its own airier padding.
   @Environment(\.rowHInset) private var rowHInset
   @Environment(\.rowVInset) private var rowVInset
+  #if os(iOS)
+  /// Opens Settings for a starter task's button (#938). Optional: a host
+  /// without the navigation state shows no Settings sheet to open.
+  @Environment(NavigationState.self) private var nav: NavigationState?
+  #endif
   @State private var draft = TaskDraft()
   /// Which `Mode.identity` the current `draft` was seeded from — the guard that
   /// replaces a plain `seeded` bool. Nil until the first seed; re-seeding is
@@ -562,6 +567,7 @@ struct TaskComposerCard: View {
     case .notes:
       return AnyView(VStack(alignment: .leading, spacing: presentation == .inline ? 10 : 14) {
         notesField
+        starterActionButton
         quickEntryChips
         checklistSuggestionList
         pastedImagesStrip
@@ -865,6 +871,36 @@ struct TaskComposerCard: View {
       // A little extra right margin so wrapped prose doesn't run to the card edge.
       editor.padding(.trailing, 12)
     }
+  }
+
+  /// The button under a starter task's detail (#938, registry
+  /// `firstRun.starterProject.tasks[].action`): "Connect your agent" opens
+  /// Settings ▸ Agents. The seeded row has no starter key, so the registry
+  /// finds the task by its title. Every other task shows nothing.
+  @ViewBuilder
+  private var starterActionButton: some View {
+    if let task = editingTask, let action = RegistryFirstRun.starterAction(forTitle: task.title) {
+      Button(action.label) { openStarterAction(action) }
+        .glassButtonStyleCompat()
+        .tint(accent)
+    }
+  }
+
+  /// Saves the draft, then opens the Settings page the action names. A
+  /// drawer closes first on iPhone: its sheet would block the Settings sheet.
+  private func openStarterAction(_ action: RegistryStarterAction) {
+    persistOnce()
+    SeptenaSettingsLink.request(action.settingsPage)
+    #if os(macOS)
+    SeptenaKitSettingsWindow.show()
+    #else
+    if presentation == .drawer && !useInspector {
+      close()
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { nav?.showSettings = true }
+    } else {
+      nav?.showSettings = true
+    }
+    #endif
   }
 
   /// The shared keyboard focus ring drawn on whatever holds the cursor — a

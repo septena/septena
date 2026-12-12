@@ -122,6 +122,9 @@ data class TaskRowSpec(
     val trailing: List<TaskRowItem>,
 )
 
+/** The button a starter task shows under its detail (#938): the Settings page it opens and its label. */
+data class StarterTaskAction(val settingsPage: String, val label: String)
+
 /** One contiguous action group from a generated context menu. */
 data class RegistryMenuActionGroup(val actionIds: List<String>)
 
@@ -556,6 +559,39 @@ object RegistryCatalog {
         surface("checklistProjects")?.objectAt("groups")?.stringAt(key)
             ?.let { localizedString(it, languageTag) ?: it }
 
+    /**
+     * The button of a starter task (`firstRun.starterProject.tasks[].action`, #938), found by the task's
+     * title in English or any registry language: the seeded row carries no starter key. Null for every
+     * other task. Same rule as Apple `RegistryFirstRun.starterAction(forTitle:)` and web `starterActionForTitle`.
+     */
+    fun starterTaskAction(taskTitle: String, languageTag: String = "en"): StarterTaskAction? {
+        val wanted = taskTitle.trim()
+        if (wanted.isEmpty()) return null
+        val firstRun = document("surfaces").objectAt("firstRun") ?: return null
+        val tasks = firstRun.objectAt("starterProject")?.arrayAt("tasks").orEmpty()
+        val translations = document("localizations")
+        for (raw in tasks) {
+            val task = raw as? JsonValue.ObjectValue ?: continue
+            val action = task.objectAt("action") ?: continue
+            val english = task.stringAt("title") ?: continue
+            val titles = buildSet {
+                add(english)
+                for (table in translations.fields.values) {
+                    when (val entry = (table as? JsonValue.ObjectValue)?.fields?.get(english)) {
+                        is JsonValue.StringValue -> add(entry.value.trim())
+                        is JsonValue.ObjectValue -> entry.stringAt("text")?.let { add(it.trim()) }
+                        else -> Unit
+                    }
+                }
+            }
+            if (wanted !in titles) continue
+            val page = action.stringAt("opens")?.let { STARTER_SETTINGS_OPENS.matchEntire(it)?.groupValues?.get(1) } ?: return null
+            val label = action.stringAt("label") ?: return null
+            return StarterTaskAction(page, localizedString(label, languageTag) ?: label)
+        }
+        return null
+    }
+
     fun localizedString(key: String, languageTag: String = "en"): String? {
         val translations = document("localizations")
         val locale = translations.fields.keys.firstOrNull { it.equals(languageTag, ignoreCase = true) }
@@ -590,6 +626,8 @@ object RegistryCatalog {
         else -> null
     }
 
+    /** A starter action's `opens`: `settings.<settings.json page id>`. */
+    private val STARTER_SETTINGS_OPENS = Regex("""^settings\.([a-z_]+)$""")
     private const val TASK_ATTRIBUTES_KEY = "taskAttributes"
     private const val TASK_PAGE_KEY = "taskPage"
     private const val TASK_DATE_BOARD_KEY = "taskDateBoard"

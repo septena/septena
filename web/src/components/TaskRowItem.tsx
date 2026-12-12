@@ -90,6 +90,7 @@ import { DateBoardButton, DateBoardPopover, anchorOf, type DateBoardAnchor, type
 import { ContextMenu, type ContextMenuEntry, type ContextMenuState } from "./ContextMenu";
 import { resolveRegistryMenu, type RegistryMenuHandlers } from "./registryMenu";
 import { RegistryIcon } from "./RegistryIcon";
+import { starterActionForTitle } from "@/lib/starterAction";
 import { LeaveChip, leaveRowAttrs, type RowLeave } from "./LeaveChip";
 import { SymbolMotion } from "@/components/SymbolMotion";
 
@@ -166,6 +167,8 @@ export interface TaskRowItemProps {
   onDragLeave?: () => void;
   onDrop?: (e: React.DragEvent) => void;
   onOpenTaskPage?: () => void;
+  /** A starter task's button (#938): opens this Settings page (`settings.json` page id). */
+  onOpenSettingsPage?: (pageId: string) => void;
   onCollapse?: () => void;
   onToggleDone: () => void;
   onToggleToday: () => void;
@@ -795,6 +798,8 @@ export function TaskDetailEditor({
 
   // The registry decides the blocks, their order and the attribute row (#952).
   const lang = props.lang;
+  // A starter task's button under its notes (#938): found by the task's title.
+  const starterAction = starterActionForTitle(task.title, lang);
   const depth = taskPageDepth(isPageMode, Boolean(convoState?.needsHumanReview), Boolean(openQuestionTurn), editRequested);
   // The Answer page (ADR 0071): the review depth for an open question. No edit
   // chrome; answering is the only commit; Edit Task is in the ••• menu.
@@ -1367,6 +1372,7 @@ export function TaskDetailEditor({
           ) : null;
         }
         return (
+          <>
           <textarea
             value={notesDraft}
             onChange={(e) => setNotesDraft(e.target.value)}
@@ -1386,6 +1392,19 @@ export function TaskDetailEditor({
             placeholder={taskAttributeLabel("notes", lang)}
             className="w-full resize-y bg-transparent text-sm leading-relaxed text-[var(--text-secondary)] outline-none placeholder:text-[var(--text-secondary)]"
           />
+          {starterAction && props.onOpenSettingsPage && (
+            <button
+              type="button"
+              onClick={() => {
+                commitNotes();
+                props.onOpenSettingsPage?.(starterAction.settingsPage);
+              }}
+              className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+            >
+              {starterAction.label}
+            </button>
+          )}
+          </>
         );
       case "attributes":
         if (isInline) return renderInlineBar();

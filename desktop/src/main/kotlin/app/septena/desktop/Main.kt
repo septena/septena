@@ -739,6 +739,9 @@ internal fun DesktopTasks(
     var batchMoving by remember { mutableStateOf<Set<String>?>(null) }
     var quickFind by remember { mutableStateOf<QuickFindSearch?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    // The Settings page a starter task's button opened (#938), or null.
+    var settingsPage by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(showSettings) { if (!showSettings) settingsPage = null }
     var showShortcuts by remember { mutableStateOf(false) }
     var showFadeSweep by remember { mutableStateOf(false) }
     var doing by remember { mutableStateOf<DesktopDoState?>(null) }
@@ -1175,6 +1178,10 @@ internal fun DesktopTasks(
             },
             onOpenPlanUpsell = { upsellId ->
                 planSheetRequest = upsellId to DesktopPlanRegistry.recommendedTier(upsellId, planModel?.plan)
+            },
+            onOpenSettingsPage = { page ->
+                settingsPage = page
+                showSettings = true
             },
         )
     }
@@ -2237,7 +2244,8 @@ internal fun DesktopTasks(
             },
             appVersion = desktopClientVersion(),
             deviceName = deviceName,
-            onDismiss = { showSettings = false },
+            onDismiss = { showSettings = false; settingsPage = null },
+            initialPage = settingsPage,
             onSyncThisDevice = live?.account?.let { it::syncThisDevice },
             taskStore = workspace.taskStore,
             onTasksShowAgingChange = { enabled ->

@@ -143,6 +143,8 @@ internal fun TaskInlineFoldout(
     hasActiveTexture: Boolean,
     onOpenFullPage: (String) -> Unit,
     onCollapse: () -> Unit,
+    /** A starter task's button (#938): opens Settings on this page id. The open row folds first. */
+    onOpenSettingsPage: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
     /**
      * An inline-create draft (InlineDraft.kt): the title field takes focus,
@@ -1042,6 +1044,15 @@ internal fun TaskInlineFoldout(
                                 .fillMaxWidth()
                                 .semantics { contentDescription = notesLabel },
                         )
+                    }
+                    // A starter task's button under its notes (#938), found by the saved title.
+                    val starterAction = remember(titleBase, languageTag) {
+                        RegistryCatalog.starterTaskAction(titleBase, languageTag)
+                    }
+                    if (starterAction != null && onOpenSettingsPage != null && !isDraft) {
+                        TextButton(onClick = { onOpenSettingsPage(starterAction.settingsPage) }) {
+                            Text(starterAction.label, color = accent)
+                        }
                     }
                 }
 
