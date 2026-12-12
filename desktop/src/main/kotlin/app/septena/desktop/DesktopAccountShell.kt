@@ -3,7 +3,6 @@ package app.septena.desktop
 import app.septena.desktop.account.AccountSession
 import app.septena.desktop.account.AccountState
 import app.septena.desktop.account.AdoptedAccount
-import app.septena.desktop.account.SignOutReason
 import app.septena.desktop.workspace.AccountSummary
 import app.septena.desktop.workspace.AccountWorkspace
 import app.septena.desktop.workspace.BackupFormat
@@ -92,10 +91,10 @@ class DesktopAccountShell(
                     is AccountState.SignedOut -> lock.withLock {
                         val shown = _state.value
                         if (shown == ShellState.Starting || shown is ShellState.Open) {
-                            // The open workspace is the signed-in account's, so it is the account that ended.
-                            val ended = (shown as? ShellState.Open)?.workspace?.accountId ?: workspaces.current.value?.accountId
                             workspaces.close()
-                            if (account.reason == SignOutReason.Revoked && ended != null) discardRevoked(ended)
+                            // The session names the revoked account, so its data goes also when the
+                            // revocation arrives at start, before any workspace opened.
+                            account.revokedUserId?.let { discardRevoked(it) }
                             _state.value = ShellState.SignIn()
                         }
                     }

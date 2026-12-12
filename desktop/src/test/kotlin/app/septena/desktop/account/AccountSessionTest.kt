@@ -119,7 +119,7 @@ class AccountSessionTest {
         h.server.on("/v1/auth/refresh") { AuthResponse(401, """{"error":"invalid_grant"}""") }
         assertNull(session.accessToken())
         // The account was deleted or its session revoked: no last account stays, so its local data goes (#1596).
-        assertEquals(AccountState.SignedOut(null, SignOutReason.Revoked), session.state.value)
+        assertEquals(AccountState.SignedOut(null, SignOutReason.Revoked, revokedUserId = "user-a"), session.state.value)
         assertNull(h.store().load("user-a"))
         assertEquals(AccountPointer(null, null), h.store().pointer())
         // Signed out stays signed out: no further refresh is sent.

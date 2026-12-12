@@ -37,9 +37,14 @@ sealed interface AccountState {
 
     /**
      * [lastUserId] is the account whose local data stays on this device until someone signs in. It is null
-     * after [SignOutReason.Revoked]: that account's local data goes too.
+     * after [SignOutReason.Revoked]: that account's local data goes too. [revokedUserId] names the revoked
+     * account, so the shell removes its data even when no workspace is open yet (#1596).
      */
-    data class SignedOut(val lastUserId: String?, val reason: SignOutReason) : AccountState
+    data class SignedOut(
+        val lastUserId: String?,
+        val reason: SignOutReason,
+        val revokedUserId: String? = null,
+    ) : AccountState
 }
 
 /** The result of storing a new session. [previousUserId] differs from [userId] when another account signed in. */
@@ -179,7 +184,9 @@ class AccountSession internal constructor(
                 pointer
             }
         }
-        if (signedOut) _state.value = AccountState.SignedOut(lastUserId, reason)
+        if (signedOut) {
+            _state.value = AccountState.SignedOut(lastUserId, reason, revokedUserId = userId.takeIf { reason == SignOutReason.Revoked })
+        }
     }
 
     /** The previous account after another one signed in: its session goes, its local data stays. */

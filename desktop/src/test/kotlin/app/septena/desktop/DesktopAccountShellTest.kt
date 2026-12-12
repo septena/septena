@@ -133,9 +133,31 @@ class DesktopAccountShellTest {
         waitUntil { shell.state.value is ShellState.SignIn }
         assertEquals(ShellState.SignIn(), shell.state.value)
         assertTrue(open.isClosed)
-        assertEquals(AccountState.SignedOut(null, SignOutReason.Revoked), session.state.value)
+        assertEquals(AccountState.SignedOut(null, SignOutReason.Revoked, revokedUserId = "user-a"), session.state.value)
         assertFalse(Files.exists(workspaces.databasePath("user-a")))
         assertEquals(0, workspaces.summary("user-a").tasks)
+    }
+
+    @Test fun revocationAtStartRemovesTheAccountDataBeforeAnyWorkspaceOpens() = runBlocking<Unit> {
+        val first = harness.session()
+        first.adopt(tokens("user-a"))
+        val (before, workspaces) = shell(first)
+        before.start()
+        before.awaitOpen().addTask("Gone after revocation at start")
+        before.close()
+        assertTrue(Files.exists(workspaces.databasePath("user-a")))
+
+        // The account was deleted while the app was closed: the first refresh at launch gets invalid_grant,
+        // before the shell has opened a workspace (#1596).
+        val relaunched = harness.session()
+        harness.server.on("/v1/auth/refresh") { AuthResponse(401, """{"error":"invalid_grant"}""") }
+        assertNull(relaunched.accessToken())
+        val (shell, _) = shell(relaunched)
+        assertEquals(ShellState.Starting, shell.state.value)
+        shell.start()
+        waitUntil { shell.state.value is ShellState.SignIn }
+        assertEquals(ShellState.SignIn(), shell.state.value)
+        assertFalse(Files.exists(workspaces.databasePath("user-a")))
     }
 
     @Test fun anotherAccountWithLocalTasksAsksAndReplaceRemovesThePreviousData() = runBlocking<Unit> {
