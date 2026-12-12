@@ -7,7 +7,7 @@ installWorkerTestHooks();
 // The lifecycle mails of a new account (ADR 0076 decision 6, #1232).
 
 const { resolveProviderLogin } = await import("../src/api/authLink.ts");
-const { sendWelcomeMail, providerMailAddress, sweepLifecycleMails, moveTrialForTest, trialMailDue, lifecycleMail, unsubscribeUrl, unsubscribePage, unsubscribeSave } = await import("../src/api/lifecycleMails.ts");
+const { sendWelcomeMail, providerMailAddress, sweepLifecycleMails, moveTrialForTest, trialMailDue, lifecycleMail, unsubscribeUrl, unsubscribePage, unsubscribeSave, sendRetentionWarning } = await import("../src/api/lifecycleMails.ts");
 const { trialRow, grantRow } = await import("../src/entitlement/entitlement.ts");
 const { LIFECYCLE_MAILS, PLAN_LIMITS, PLAN_UI } = await import("../src/generated/registries.ts");
 const { lifecycleMailsSection } = await import("../src/admin/page.ts");
@@ -317,6 +317,45 @@ describe("the one-line unsubscribe", () => {
 
     const bad = await app.fetch(new Request(`${ORIGIN}/mail/unsubscribe/lm1.forged.sig`), h.env);
     assert.equal(bad.status, 404);
+  });
+});
+
+describe("the warnings before a deletion (#734)", () => {
+  const deleteOn = Date.UTC(2027, 0, 5, 12);
+
+  it("renders both mails with the date in ISO 8601 and no unsubscribe line", () => {
+    for (const kind of ["lapseWarning", "inactiveWarning"] as const) {
+      const m = lifecycleMail(kind, { deleteOn });
+      assert.match(m.subject, /2027-01-05/, kind);
+      assert.match(m.text, /2027-01-05/, kind);
+      assert.doesNotMatch(m.text + m.subject, /[–—]|\{\w+\}|@|unsubscribe/, kind);
+      assert.throws(() => lifecycleMail(kind), /needs a date/);
+    }
+    assert.equal(lifecycleMail("lapseWarning", { deleteOn }).text.includes(PLAN_UI.checkout.notice), !PLAN_UI.checkout.open);
+  });
+
+  it("sends each kind to the account's address, also after an unsubscribe", async () => {
+    const h = await harness();
+    const id = await h.account("quiet@x.io", Date.now() - 400 * DAY);
+    (await h.taskStore(id)).optOutOfLifecycleMails(Date.now());
+    assert.equal(await sendRetentionWarning(h.env, id, "lapseWarning", deleteOn), "sent");
+    assert.equal(await sendRetentionWarning(h.env, id, "inactiveWarning", deleteOn), "sent");
+    assert.deepEqual(h.mails.map((m) => m.to), ["quiet@x.io", "quiet@x.io"]);
+    assert.equal(h.mails[0].headers, undefined);
+  });
+
+  it("says no address, or failed, and never throws", async () => {
+    const h = await harness();
+    const apple = (await h.accounts.resolveOrCreateIdentity("apple", "a-none", "u_" + "c".repeat(43))).userId;
+    assert.equal(await sendRetentionWarning(h.env, apple, "inactiveWarning", deleteOn), "no_address");
+
+    const id = await h.account("fail@x.io", Date.now());
+    const broken = { ...(h.env as object), EMAIL: { async send() { throw new Error("down"); } } } as never;
+    assert.equal(await sendRetentionWarning(broken, id, "lapseWarning", deleteOn), "failed");
+    assert.equal(await sendRetentionWarning(h.env, id, "lapseWarning", Number.NaN), "failed");
+    const off = await harness({ on: "false" });
+    assert.equal(await sendRetentionWarning(off.env, id, "lapseWarning", deleteOn), "failed");
+    assert.equal(h.mails.length, 0);
   });
 });
 

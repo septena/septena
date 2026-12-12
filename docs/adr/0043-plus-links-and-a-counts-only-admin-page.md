@@ -75,4 +75,6 @@ moved to Free): Apple, Google and Microsoft sign-in stored only hashes.
   mail. The welcome goes once on account creation through any provider, with
   the same sent-once guard as email sign-in.
 - **Deleted with the account.** Account deletion empties the `TaskStore`.
+- **The warnings before a deletion use it too** (#734): the service mails
+  `lapseWarning` and `inactiveWarning`.
 - The privacy page says so (septena/site).
