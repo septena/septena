@@ -3,6 +3,7 @@ package app.septena.desktop
 import app.septena.desktop.account.AccountSession
 import app.septena.desktop.account.AccountState
 import app.septena.desktop.account.AdoptedAccount
+import app.septena.desktop.account.SignOutReason
 import app.septena.desktop.workspace.AccountSummary
 import app.septena.desktop.workspace.AccountWorkspace
 import app.septena.desktop.workspace.BackupFormat
@@ -59,9 +60,12 @@ enum class ShellFailure {
  *   ([DesktopWorkspaces.discard]), Cancel signs the new account out and keeps it, and Export a Backup
  *   First does the same and then offers the previous account's backup files on the sign-in screen
  *   ([exportBackup]).
- * - **Sign Out and revocation.** The workspace closes first (sync stopped and joined, driver closed), then
- *   the session ends. The account's database and unsent changes stay on disk and sync again at its next
- *   sign-in. A revoked session (`invalid_grant`) comes back to the sign-in screen the same way.
+ * - **Sign Out.** The workspace closes first (sync stopped and joined, driver closed), then the session
+ *   ends. The account's database and unsent changes stay on disk and sync again at its next sign-in.
+ * - **Revocation.** A refresh that gets `invalid_grant` (the account was deleted on another device, or its
+ *   session was revoked) closes the workspace, removes the account's database and unsent changes
+ *   ([DesktopWorkspaces.discard]) and shows the sign-in screen, as Apple, web and Android do (#1596). A
+ *   failed removal is logged and the sign-in screen still shows.
  *
  * Every change runs under one lock, so a sign-out never races an open or a switch.
  */
@@ -88,7 +92,10 @@ class DesktopAccountShell(
                     is AccountState.SignedOut -> lock.withLock {
                         val shown = _state.value
                         if (shown == ShellState.Starting || shown is ShellState.Open) {
+                            // The open workspace is the signed-in account's, so it is the account that ended.
+                            val ended = (shown as? ShellState.Open)?.workspace?.accountId ?: workspaces.current.value?.accountId
                             workspaces.close()
+                            if (account.reason == SignOutReason.Revoked && ended != null) discardRevoked(ended)
                             _state.value = ShellState.SignIn()
                         }
                     }
@@ -182,6 +189,17 @@ class DesktopAccountShell(
             throw cancelled
         } catch (_: Exception) {
             ShellState.SignIn(ShellFailure.OpenFailed)
+        }
+    }
+
+    /** Removes a revoked account's local data. A failure is logged (no token, no account id) and never blocks sign-in. */
+    private suspend fun discardRevoked(accountId: String) {
+        try {
+            workspaces.discard(accountId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            System.err.println("Septena could not remove the local data of a signed-out account: ${error::class.java.simpleName}")
         }
     }
 

@@ -124,8 +124,8 @@ class DesktopWorkspaces(
     }
 
     /**
-     * Removes [accountId]'s database, its outbox included (the switch question's Replace). Refuses the
-     * open workspace: close or switch first.
+     * Removes [accountId]'s database, its outbox included (the switch question's Replace, and a revoked
+     * session, #1596). Refuses the open workspace: close or switch first.
      */
     suspend fun discard(accountId: String) = lock.withLock {
         check(_current.value?.accountId != accountId) { "Close this account's workspace before removing its data" }

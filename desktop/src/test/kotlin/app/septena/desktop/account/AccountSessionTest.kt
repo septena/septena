@@ -112,20 +112,21 @@ class AccountSessionTest {
         }
     }
 
-    @Test fun revocationSignsOutAndKeepsTheLastAccount() = runBlocking<Unit> {
+    @Test fun revocationSignsOutAndClearsTheLastAccount() = runBlocking<Unit> {
         val h = Harness()
         h.session().adopt(tokens("user-a", 1))
         val session = h.session()
         h.server.on("/v1/auth/refresh") { AuthResponse(401, """{"error":"invalid_grant"}""") }
         assertNull(session.accessToken())
-        assertEquals(AccountState.SignedOut("user-a", SignOutReason.Revoked), session.state.value)
+        // The account was deleted or its session revoked: no last account stays, so its local data goes (#1596).
+        assertEquals(AccountState.SignedOut(null, SignOutReason.Revoked), session.state.value)
         assertNull(h.store().load("user-a"))
-        assertEquals(AccountPointer(null, "user-a"), h.store().pointer())
+        assertEquals(AccountPointer(null, null), h.store().pointer())
         // Signed out stays signed out: no further refresh is sent.
         assertNull(session.accessToken())
         assertEquals(1, h.server.count("/v1/auth/refresh"))
-        // Signing in again with the same account reports it as the previous one (its local data is kept).
-        assertEquals(AdoptedAccount("user-a", "user-a"), session.adopt(tokens("user-a", 5)))
+        // Signing in again starts fresh: no previous account is reported.
+        assertEquals(AdoptedAccount("user-a", null), session.adopt(tokens("user-a", 5)))
     }
 
     @Test fun unauthorizedFromAProxyIsNotASignOut() = runBlocking<Unit> {
@@ -222,6 +223,8 @@ class AccountSessionTest {
         session.adopt(tokens("user-a", 1))
         session.signOut()
         assertEquals(AccountState.SignedOut("user-a", SignOutReason.SignedOut), session.state.value)
+        // Sign Out keeps the last account, unlike revocation: its local data stays for the next sign-in.
+        assertEquals(AccountPointer(null, "user-a"), h.store().pointer())
         assertNull(h.store().load("user-a"))
         assertNull(session.accessToken())
         assertEquals(1, h.server.count("/v1/auth/signout"))
