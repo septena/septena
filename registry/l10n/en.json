@@ -4456,6 +4456,12 @@
       "surfaces.webMessages.openOrEdit.label"
     ]
   },
+  "Open Agents settings": {
+    "text": "Open Agents settings",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.4.action.label"
+    ]
+  },
   "Open Help": {
     "text": "Open Help",
     "paths": [

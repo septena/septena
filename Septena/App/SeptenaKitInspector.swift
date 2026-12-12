@@ -52,6 +52,10 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   private let listButton = KitInspectorAttributeButton()
   private let notesLabel = NSTextField(labelWithString: "")
   private let notesScroll = NSScrollView()
+  /// The button under a starter task's notes (#938, registry
+  /// `firstRun.starterProject.tasks[].action`). Hidden on every other task.
+  private let starterActionButton = NSButton()
+  private var starterAction: RegistryStarterAction?
   private let addChecklistButton = NSButton()
   private let checklistLabel = NSTextField(labelWithString: "")
   private let checklistView = KitChecklistView()
@@ -558,7 +562,29 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     form.addArrangedSubview(notesScroll)
     fillWidth(notesScroll)
     blockConstraints.append(notesScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 120))
-    return notesScroll
+    starterActionButton.bezelStyle = .rounded
+    starterActionButton.target = self
+    starterActionButton.action = #selector(openStarterAction)
+    starterActionButton.isHidden = true
+    form.addArrangedSubview(starterActionButton)
+    return starterActionButton
+  }
+
+  /// Shows the starter button when the task is a starter task with an
+  /// action. The registry finds it by the task's title: the seeded row has
+  /// no starter key.
+  private func refreshStarterAction(_ task: SeptenaTask) {
+    starterAction = RegistryFirstRun.starterAction(forTitle: task.title)
+    starterActionButton.title = starterAction?.label ?? ""
+    starterActionButton.isHidden = starterAction == nil
+  }
+
+  /// Saves the pane, then opens the Settings page the action names.
+  @objc private func openStarterAction() {
+    guard let starterAction else { return }
+    flushPendingEdits()
+    SeptenaSettingsLink.request(starterAction.settingsPage)
+    SeptenaKitSettingsWindow.show()
   }
 
   /// The attribute rows in `RegistrySurfaces.taskAttributes` order, limited
@@ -831,6 +857,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     textUndo.removeAllActions()
     loadTitle(next.title)
     loadNotes(next.notes ?? "")
+    refreshStarterAction(next)
     checklistView.configure(taskID: next.id)
     updateChecklistVisibility()
     attachmentsView.configure(taskID: next.id)
@@ -955,6 +982,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   private func reloadTextIfIdle(_ fresh: SeptenaTask) {
     if !isEditingTitle, fresh.title != loadedTitle {
       loadTitle(fresh.title)
+      refreshStarterAction(fresh)
     }
     if !isEditingNotes, Self.savedNotes(fresh.notes ?? "") != loadedNotes {
       loadNotes(fresh.notes ?? "")

@@ -197,6 +197,13 @@ fun TaskHomeScreen(
     var shareProjectId by rememberSaveable { mutableStateOf<String?>(null) }
     var quickFindOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    // The Settings page a starter task's button opened (#938), or null for the root list.
+    var settingsPage by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(settingsOpen) { if (!settingsOpen) settingsPage = null }
+    val openSettingsPage: (String) -> Unit = { page ->
+        settingsPage = page
+        settingsOpen = true
+    }
     // On mobile, opens on Today with the Lists Homepage one Back away (Things / iOS `SeptenaRootView`).
     var showingListsHome by rememberSaveable { mutableStateOf(false) }
     var logbookShowingDeleted by rememberSaveable { mutableStateOf(false) }
@@ -926,7 +933,7 @@ fun TaskHomeScreen(
                 }
             ) {
                 if (settingsOpen) {
-                    SettingsScreen(graph, onBack = { settingsOpen = false })
+                    SettingsScreen(graph, onBack = { settingsOpen = false; settingsPage = null }, initialPage = settingsPage)
                 } else if (quickFindOpen) {
                     QuickFindScreen(graph, onBack = { quickFindOpen = false }, onSelect = openQuickFindTarget, placeGlyph = quickFindGlyph)
                 } else if (openedTaskId != null) {
@@ -937,6 +944,7 @@ fun TaskHomeScreen(
                         initialAttribute = openedTaskAttribute,
                         onOpenTask = { openTaskWithAttribute(it, null) },
                         openSendBackInitially = openedTaskSendBack,
+                        onOpenSettingsPage = openSettingsPage,
                     )
                 } else {
                     TaskHomeScaffold(
@@ -975,6 +983,7 @@ fun TaskHomeScreen(
                         onToggleStarFilter = homeViewModel::toggleStarFilter,
                         onQuickFind = { expandedTaskId = null; quickFindOpen = true },
                         onOpenSettings = { expandedTaskId = null; settingsOpen = true },
+                        onOpenSettingsPage = { expandedTaskId = null; openSettingsPage(it) },
                         onSelectHomeLocation = selectHomeLocation,
                         logbookShowingDeleted = logbookShowingDeleted,
                         onLogbookShowingDeletedChange = { expandedTaskId = null; logbookShowingDeleted = it },
@@ -997,7 +1006,7 @@ fun TaskHomeScreen(
                 showingListsHome = true
             }
             if (settingsOpen) {
-                SettingsScreen(graph, onBack = { settingsOpen = false })
+                SettingsScreen(graph, onBack = { settingsOpen = false; settingsPage = null }, initialPage = settingsPage)
             } else if (quickFindOpen) {
                 QuickFindScreen(graph, onBack = { quickFindOpen = false }, onSelect = openQuickFindTarget, placeGlyph = quickFindGlyph)
             } else if (openedTaskId != null) {
@@ -1008,6 +1017,7 @@ fun TaskHomeScreen(
                     initialAttribute = openedTaskAttribute,
                     onOpenTask = { openTaskWithAttribute(it, null) },
                     openSendBackInitially = openedTaskSendBack,
+                    onOpenSettingsPage = openSettingsPage,
                 )
             } else if (showingListsHome) {
                 ListsHomePage(
@@ -1084,6 +1094,7 @@ fun TaskHomeScreen(
                     onToggleStarFilter = homeViewModel::toggleStarFilter,
                     onQuickFind = { expandedTaskId = null; quickFindOpen = true },
                     onOpenSettings = { expandedTaskId = null; settingsOpen = true },
+                    onOpenSettingsPage = { expandedTaskId = null; openSettingsPage(it) },
                     onSelectHomeLocation = selectHomeLocation,
                     logbookShowingDeleted = logbookShowingDeleted,
                     onLogbookShowingDeletedChange = { expandedTaskId = null; logbookShowingDeleted = it },
@@ -1450,6 +1461,8 @@ private fun TaskHomeScaffold(
     onQuickFind: () -> Unit,
     onOpenSettings: () -> Unit,
     onSelectHomeLocation: (TaskHomeLocation) -> Unit,
+    /** A starter task's button in the open row (#938): opens Settings on this page id. */
+    onOpenSettingsPage: (String) -> Unit = {},
     logbookShowingDeleted: Boolean = false,
     onLogbookShowingDeletedChange: (Boolean) -> Unit = {},
     onRequestEmptyTrash: () -> Unit = {},
@@ -2132,6 +2145,7 @@ private fun TaskHomeScaffold(
                                 onOpenFullPage(id)
                             },
                             onCollapse = onCollapseExpandedTask,
+                            onOpenSettingsPage = onOpenSettingsPage,
                             modifier = rowModifier,
                             isDraft = task.id in inlineDraftIds,
                             isStillOpen = { currentExpandedTaskId == task.id },

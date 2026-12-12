@@ -1048,7 +1048,11 @@
           "key": "agent",
           "requires": "signedIn",
           "title": "Connect your agent",
-          "detail": "Open Settings ▸ Agents and connect the agent you already use. When it worked, its name shows there. No agent yet? Check this off. Septena works without one."
+          "detail": "Open Settings ▸ Agents and connect the agent you already use. When it worked, its name shows there. No agent yet? Check this off. Septena works without one.",
+          "action": {
+            "opens": "settings.agents",
+            "label": "Open Agents settings"
+          }
         },
         {
           "key": "devices",

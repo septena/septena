@@ -3363,6 +3363,15 @@ struct RegistryStarterTask: Sendable, Hashable {
   let options: [String]
   /// `signedIn`: left out where there is no account (local mode, ADR 0077).
   var requires: String? = nil
+  /// The button under the task's detail (#938), or nil.
+  var action: RegistryStarterAction? = nil
+}
+
+/// The button a starter task shows under its detail (`firstRun.starterProject.tasks[].action`, #938).
+struct RegistryStarterAction: Sendable, Hashable {
+  /// The Settings page it opens (`RegistrySettings.PageID`).
+  let settingsPage: String
+  let label: String
 }
 
 enum RegistryFirstRun {
@@ -3387,9 +3396,17 @@ enum RegistryFirstRun {
     RegistryStarterTask(key: "fade", title: RegistryL10n.t("Let this task fade"), notes: RegistryL10n.t("Leave it alone. In two weeks it turns lighter and moves to Faded in Review, and on Sunday Septena asks if you want to keep it. Don’t want to wait? Check it off now."), today: false, inbox: false, question: nil, options: []),
     RegistryStarterTask(key: "discuss", title: RegistryL10n.t("Open this task and answer its question"), notes: RegistryL10n.t("Tap this task to open it. With a mouse, click it to select it, then double-click or press Return to open it. Septena asks you one question inside. Pick an answer, and it shows under the question."), today: true, inbox: false, question: RegistryL10n.t("Want to see how Septena asks before it acts?"), options: [RegistryL10n.t("Show me"), RegistryL10n.t("Not now")]),
     RegistryStarterTask(key: "notes", title: RegistryL10n.t("Write one line in this project’s notes"), notes: RegistryL10n.t("Go to Welcome to Septena and click or tap its notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here."), today: true, inbox: false, question: nil, options: []),
-    RegistryStarterTask(key: "agent", title: RegistryL10n.t("Connect your agent"), notes: RegistryL10n.t("Open Settings ▸ Agents and connect the agent you already use. When it worked, its name shows there. No agent yet? Check this off. Septena works without one."), today: false, inbox: false, question: nil, options: [], requires: "signedIn"),
+    RegistryStarterTask(key: "agent", title: RegistryL10n.t("Connect your agent"), notes: RegistryL10n.t("Open Settings ▸ Agents and connect the agent you already use. When it worked, its name shows there. No agent yet? Check this off. Septena works without one."), today: false, inbox: false, question: nil, options: [], requires: "signedIn", action: RegistryStarterAction(settingsPage: "agents", label: RegistryL10n.t("Open Agents settings"))),
     RegistryStarterTask(key: "devices", title: RegistryL10n.t("Open Septena on a second device"), notes: RegistryL10n.t("Open septena.app/get on your phone or computer and sign in with this account. These tasks show up there too. No second device? Open it in another browser."), today: false, inbox: false, question: nil, options: [], requires: "signedIn"),
   ]
+  /// The title of each starter task with an action, in every registry language, to its key (#938). The
+  /// seeded row carries no starter key, so the task page finds the action by the task's title.
+  static let starterActionTitles: [String: String] = ["Connect your agent": "agent", "Agent verbinden": "agent", "Conecta tu agente": "agent", "Connecter votre agent": "agent", "Connetti il tuo agente": "agent", "Verbind je agent": "agent", "Conecte seu agente": "agent"]
+  /// The button for a task with this title, or nil when it is not a starter task with one.
+  static func starterAction(forTitle title: String) -> RegistryStarterAction? {
+    guard let key = starterActionTitles[title.trimmingCharacters(in: .whitespacesAndNewlines)] else { return nil }
+    return starterTasks.first { $0.key == key }?.action
+  }
   static let steps: [RegistryFirstRunStep] = [
     RegistryFirstRunStep(id: .welcome, kind: "intro", icon: "onboarding.welcome", title: RegistryL10n.t("Welcome to Septena"), body: RegistryL10n.t("Tasks for you and your agents."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Create account"), action: .createAccount), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Sign in"), action: .showSignIn), afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Start without an account"), action: .startLocal)], hints: [], qrDetail: nil, letters: nil),
     RegistryFirstRunStep(id: .create, kind: "createAccount", icon: "onboarding.account", title: RegistryL10n.t("Create your account"), body: RegistryL10n.t("Free on two devices. Every new account starts with 14 days of Pro."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn)], hints: [], qrDetail: nil, letters: nil),
