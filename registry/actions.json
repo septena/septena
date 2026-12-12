@@ -1498,6 +1498,13 @@
         "icon": "action.move",
         "items": [
           {
+            "kind": "action",
+            "id": "task.move"
+          },
+          {
+            "kind": "divider"
+          },
+          {
             "kind": "slot",
             "slot": "sectionDestinations"
           },
@@ -1507,13 +1514,6 @@
           {
             "kind": "slot",
             "slot": "moveDestinations"
-          },
-          {
-            "kind": "divider"
-          },
-          {
-            "kind": "action",
-            "id": "task.move"
           }
         ]
       },

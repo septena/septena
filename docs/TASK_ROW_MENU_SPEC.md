@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-06
+verified: 2026-12-12
 owns:
   - registry/actions.json
   - Septena/Shell/Tasks/TaskListContextMenu.swift
@@ -64,10 +64,16 @@ Then, for every open task:
 | Close | Complete (two or more tasks only) |
 | Destructive | Delete |
 
-Move ▸ lists, in order: the sections of the current project (project pages
+Move ▸ lists, in order: Move… for the full picker (first, so it stays one tap
+away however long the list is; #1665), then the sections of the current project (project pages
 only), the filing suggestion ("Suggested: <list>", only when the top group does not already show
-it; an Inbox task or an area's own task, as on every platform), Inbox, areas and top-level projects, then Move… for the full picker.
-It replaces the two old submenus, Move and Move to Section.
+it; an Inbox task or an area's own task, as on every platform), Inbox, areas and top-level projects.
+On iOS the submenu keeps this order when it opens upward (`menuOrder(.fixed)`).
+The Move… picker draws rows `movePicker.rowHeight` tall with no gap
+(`registry/tokens.json`), keeps a touch target of `movePicker.touchTarget` on touch
+screens, shows the tapped row selected for `movePicker.selectedHoldMs`, then closes.
+The "Moved to <list>" toast with Undo follows (`toasts.templates.movedBulk`: "Moved N tasks to
+<list>" for several). It replaces the two old submenus, Move and Move to Section.
 
 Assign To ▸ is the one exception to rule 1 *(default)*: it shows only for tasks
 in a shared project, and lists its members (docs/PROJECT_SHARING_SPEC.md §8).

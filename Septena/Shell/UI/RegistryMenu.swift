@@ -297,6 +297,9 @@ struct RegistryMenuContent: View {
         } label: {
           if let sfSymbol { Label(title, systemImage: sfSymbol) } else { Text(title) }
         }
+        // Fixed order: iOS reverses a submenu that opens upward, which would put
+        // Move… (first in the registry) last again (#1665).
+        .menuOrder(.fixed)
       case .divider:
         Divider()
       }

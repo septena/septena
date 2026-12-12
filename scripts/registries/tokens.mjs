@@ -82,6 +82,9 @@ export function validateTokens(tokens, icons) {
   assert(cl.minDistance < cl.maxDistance && cl.minSparkSize <= cl.maxSparkSize, "tokens.json: motion.cleared min values must not exceed max values");
   for (const k of ["proposalDash", "proposalGap"]) assert(typeof tokens.checkbox?.[k] === "number" && tokens.checkbox[k] > 0, `tokens.json: checkbox.${k} must be a positive number`);
   assert(Number.isInteger(tokens.checkbox.acceptCloseMs) && tokens.checkbox.acceptCloseMs > 0, "tokens.json: checkbox.acceptCloseMs must be a positive integer");
+  for (const k of ["rowHeight", "touchTarget", "selectedHoldMs"]) assert(Number.isInteger(tokens.movePicker?.[k]) && tokens.movePicker[k] > 0, `tokens.json: movePicker.${k} must be a positive integer`);
+  assert(Number.isInteger(tokens.movePicker.rowGap) && tokens.movePicker.rowGap >= 0, "tokens.json: movePicker.rowGap must be a non-negative integer");
+  assert(tokens.movePicker.rowHeight <= tokens.movePicker.touchTarget, "tokens.json: movePicker.rowHeight must not exceed touchTarget");
   const curve = tokens.checkbox.acceptCloseCurve;
   assert(Array.isArray(curve) && curve.length === 4 && curve.every((n) => typeof n === "number") && curve[0] >= 0 && curve[0] <= 1 && curve[2] >= 0 && curve[2] <= 1, "tokens.json: checkbox.acceptCloseCurve must be a cubic Bezier [x1, y1, x2, y2] with x1 and x2 in [0, 1]");
   assert(Number.isInteger(tokens.motion?.inboxZero?.holdMs) && tokens.motion.inboxZero.holdMs > 0, "tokens.json: motion.inboxZero.holdMs must be a positive integer");
@@ -232,6 +235,11 @@ export function swiftTokens(lines, bundle, ctx) {
   lines.push(`    static let acceptCloseMs: Int = ${tokens.checkbox.acceptCloseMs}`);
   lines.push("    /// The accept motion's cubic Bezier: x1, y1, x2, y2.");
   lines.push(`    static let acceptCloseCurve: [Double] = [${tokens.checkbox.acceptCloseCurve.map(Number).join(", ")}]`);
+  lines.push("  }");
+  lines.push("  /// The Move picker's rows (`tokens.json` `movePicker`, #1665): points, ms.");
+  lines.push("  enum MovePicker {");
+  for (const k of ["rowHeight", "touchTarget", "rowGap"]) lines.push(`    static let ${k}: Double = ${tokens.movePicker[k]}`);
+  lines.push(`    static let selectedHoldMs: Int = ${tokens.movePicker.selectedHoldMs}`);
   lines.push("  }");
   lines.push("  enum Radii {");
   lines.push(`    static let card: Double = ${tokens.radii.card}`);

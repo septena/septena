@@ -587,6 +587,13 @@ enum RegistryTokens {
     /// The accept motion's cubic Bezier: x1, y1, x2, y2.
     static let acceptCloseCurve: [Double] = [0.2, 0, 0, 1]
   }
+  /// The Move picker's rows (`tokens.json` `movePicker`, #1665): points, ms.
+  enum MovePicker {
+    static let rowHeight: Double = 32
+    static let touchTarget: Double = 44
+    static let rowGap: Double = 0
+    static let selectedHoldMs: Int = 180
+  }
   enum Radii {
     static let card: Double = 22
     static let small: Double = 6
@@ -2178,7 +2185,7 @@ enum RegistryActions {
       RegistryMenuItem(kind: "divider", id: "divider.4", actionId: nil, title: nil, sfSymbol: nil, items: []),
       RegistryMenuItem(kind: "action", id: "task.do", actionId: .taskDo, title: RegistryL10n.t("Do"), sfSymbol: "play.circle", items: []),
       RegistryMenuItem(kind: "action", id: "task.when", actionId: .taskWhen, title: RegistryL10n.t("When…"), sfSymbol: "calendar", items: []),
-      RegistryMenuItem(kind: "submenu", id: "move", actionId: nil, title: RegistryL10n.t("Move"), sfSymbol: "folder", items: [RegistryMenuItem(kind: "slot", id: "sectionDestinations", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "divider", id: "divider.1", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "slot", id: "moveDestinations", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "divider", id: "divider.3", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "action", id: "task.move", actionId: .taskMove, title: RegistryL10n.t("Move…"), sfSymbol: "folder", items: [])]),
+      RegistryMenuItem(kind: "submenu", id: "move", actionId: nil, title: RegistryL10n.t("Move"), sfSymbol: "folder", items: [RegistryMenuItem(kind: "action", id: "task.move", actionId: .taskMove, title: RegistryL10n.t("Move…"), sfSymbol: "folder", items: []), RegistryMenuItem(kind: "divider", id: "divider.1", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "slot", id: "sectionDestinations", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "divider", id: "divider.3", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "slot", id: "moveDestinations", actionId: nil, title: nil, sfSymbol: nil, items: [])]),
       RegistryMenuItem(kind: "submenu", id: "assign", actionId: nil, title: RegistryL10n.t("Assign To"), sfSymbol: "person", items: [RegistryMenuItem(kind: "slot", id: "assignees", actionId: nil, title: nil, sfSymbol: nil, items: [])]),
       RegistryMenuItem(kind: "submenu", id: "set", actionId: nil, title: RegistryL10n.t("Set"), sfSymbol: "info.circle", items: [RegistryMenuItem(kind: "action", id: "task.deadline", actionId: .taskDeadline, title: RegistryL10n.t("Deadline…"), sfSymbol: "flag", items: []), RegistryMenuItem(kind: "action", id: "task.reminder", actionId: .taskReminder, title: RegistryL10n.t("Reminder…"), sfSymbol: "bell", items: []), RegistryMenuItem(kind: "action", id: "task.repeat", actionId: .taskRepeat, title: RegistryL10n.t("Repeat…"), sfSymbol: "arrow.clockwise", items: []), RegistryMenuItem(kind: "action", id: "task.tags", actionId: .taskTags, title: RegistryL10n.t("Tags…"), sfSymbol: "tag", items: []), RegistryMenuItem(kind: "action", id: "task.toggleStar", actionId: .taskToggleStar, title: RegistryL10n.t("Toggle Star"), sfSymbol: "star", items: [])]),
       RegistryMenuItem(kind: "divider", id: "divider.10", actionId: nil, title: nil, sfSymbol: nil, items: []),

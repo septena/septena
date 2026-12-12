@@ -112,6 +112,7 @@ import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
+import app.septena.core.generated.RegistryMovePicker
 import app.septena.core.generated.RegistryNoticeIds
 import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistryPromptIds
@@ -410,6 +411,10 @@ fun TaskHomeScreen(
         languageTag = languageTag,
     ).orEmpty()
 
+    // The line the next undo toast shows in place of the generic one: "Moved to <list>" after a
+    // move (#1665). Stamped, so a move that wrote nothing cannot lend its line to a later edit.
+    var pendingUndoMessage by remember { mutableStateOf<Pair<String, Long>?>(null) }
+
     // The first task a new user saves on Today: say once where it went (#814, Apple `FirstSaveCue`). A new
     // task is an inline draft; it is saved when its foldout closes with a title.
     var lastExpandedId by remember { mutableStateOf<String?>(null) }
@@ -437,8 +442,11 @@ fun TaskHomeScreen(
         graph.taskUndoHistory.state.collect { undoState ->
             if (undoState.latestEditId == lastEditId) return@collect
             lastEditId = undoState.latestEditId
+            val pending = pendingUndoMessage
+            pendingUndoMessage = null
+            val toastText = pending?.takeIf { System.currentTimeMillis() - it.second < PENDING_UNDO_MESSAGE_MS }?.first
             val result = undoSnackbarHostState.showToast(
-                message = undoMessage,
+                message = toastText ?: undoMessage,
                 actionLabel = undoTitle,
                 withDismissAction = true,
             )
@@ -837,7 +845,7 @@ fun TaskHomeScreen(
         }
     }
     // The row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md): Inbox, areas, then top-level projects.
-    val taskMoveMenu = remember(state.areas, state.projects, state.inboxTasks, state.tasks, state.location, inboxTitle) {
+    val taskMoveMenu = remember(state.areas, state.projects, state.inboxTasks, state.tasks, state.location, inboxTitle, languageTag) {
         val areaIds = state.areas.mapNotNull { (it.location as? TaskHomeLocation.Area)?.id }.toSet()
         val onInbox = (state.location as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.INBOX
         val inboxIds = (state.inboxTasks + if (onInbox) state.tasks else emptyList()).map(TaskListItem::id).toSet()
@@ -852,6 +860,7 @@ fun TaskHomeScreen(
             },
             isInInbox = { it in inboxIds },
             onMove = { taskId, target ->
+                pendingUndoMessage = movedToastMessage(1, target.title, languageTag) to System.currentTimeMillis()
                 when (target.kind) {
                     TaskMoveTarget.Kind.Inbox -> homeViewModel.moveTask(taskId, null, null)
                     TaskMoveTarget.Kind.Area -> homeViewModel.moveTask(taskId, target.id, null)
@@ -1736,9 +1745,18 @@ private fun TaskHomeScaffold(
             areas = state.areas,
             projects = state.projects,
             labels = formLabels,
+            // Shows the picked row, closes after the hold; the toast with Undo follows (#1665).
+            holdMs = RegistryMovePicker.SELECTED_HOLD_MS,
             onDismiss = { selectionPicker = null },
             onPick = { areaId, projectId ->
-                selectionPicker = null
+                val destination = when {
+                    projectId != null -> state.projects.firstOrNull { (it.location as? TaskHomeLocation.Project)?.id == projectId }?.title
+                    areaId != null -> state.areas.firstOrNull { (it.location as? TaskHomeLocation.Area)?.id == areaId }?.title
+                    else -> inboxTitle
+                }
+                if (destination != null) {
+                    pendingUndoMessage = movedToastMessage(state.selectedIds.size, destination, languageTag) to System.currentTimeMillis()
+                }
                 homeViewModel.moveSelection(areaId, projectId)
             },
         )
@@ -2879,6 +2897,23 @@ private fun purgePromptCopy(promptId: String, count: Int, languageTag: String): 
     val rawCancel = promptsRoot?.fields?.get("cancelTitle").stringValue().orEmpty()
     val cancelTitle = RegistryCatalog.localizedString(rawCancel, languageTag) ?: rawCancel
     return PurgePromptCopy(title = title, message = message, confirmTitle = confirmTitle, cancelTitle = cancelTitle)
+}
+
+/** How long a pending toast line stays valid after the move that set it. */
+private const val PENDING_UNDO_MESSAGE_MS = 5_000L
+
+/**
+ * The toast after a move (registry `toasts.templates.movedBulk`): "Moved to <list>" for one
+ * task, "Moved N tasks to <list>" for several. Apple and the web use the same template.
+ */
+internal fun movedToastMessage(count: Int, destination: String, languageTag: String): String {
+    val format = ((RegistryCatalog.document("surfaces").fields["toasts"] as? JsonValue.ObjectValue)
+        ?.fields?.get("templates") as? JsonValue.ObjectValue)
+        ?.fields?.get("movedBulk").let { it as? JsonValue.ObjectValue }
+        ?.fields?.get("format") as? JsonValue.ObjectValue
+    val one = format?.fields?.get("one").stringValue() ?: "Moved to {destination}"
+    val other = format?.fields?.get("other").stringValue() ?: "Moved {count} tasks to {destination}"
+    return localizedPlural(other, one, other, count, languageTag).replace("{destination}", destination)
 }
 
 internal fun localizedPlural(

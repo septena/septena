@@ -1351,6 +1351,18 @@ fun SeptenaContextMenu(
             menuRow(moveAction.moveSubmenuTitle.orEmpty(), ink, onClick = { showingMove = false }) {
                 ChevronLeftGlyph(tint = iconTint, size = 16.dp)
             }
+            // Move… is first (the registry order, #1665): the full picker stays one tap away
+            // however many areas and projects follow.
+            menuRow(
+                moveAction.title,
+                ink,
+                onClick = {
+                    onDismissRequest()
+                    onAction(moveAction.id)
+                },
+            ) {
+                TaskMenuActionGlyph(icon = moveAction.icon, tint = iconTint, isStarFilled = isStarred, size = 17.dp)
+            }
             val suggested = task.moveSuggestion?.takeIf { task.filingSuggestion == null }?.moveTarget
             val placeGroups = listOf(
                 listOfNotNull(suggested),
@@ -1373,17 +1385,6 @@ fun SeptenaContextMenu(
                         },
                     )
                 }
-            }
-            band()
-            menuRow(
-                moveAction.title,
-                ink,
-                onClick = {
-                    onDismissRequest()
-                    onAction(moveAction.id)
-                },
-            ) {
-                TaskMenuActionGlyph(icon = moveAction.icon, tint = iconTint, isStarFilled = isStarred, size = 17.dp)
             }
             return@DropdownMenu
         }

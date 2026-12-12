@@ -8,6 +8,7 @@ import app.septena.ui.PlaceGlyph
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -49,11 +50,13 @@ import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryDestinationIds
+import app.septena.core.generated.RegistryMovePicker
 import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.stringValue
 import app.septena.ui.DoGlyph
 import java.time.LocalDate
+import kotlinx.coroutines.delay
 
 /**
  * The Quick Add sheet: title, notes, then the registry's draft attributes
@@ -301,6 +304,10 @@ fun TaskWhenSheet(
 /**
  * Picks where tasks live: the Inbox (no area, no project), an area or a
  * project. [onPick] gets (areaId, projectId); at most one is set.
+ *
+ * [holdMs] above 0 (the Move picker, #1665): a pick runs [onPick] at once, shows the
+ * row as selected for [holdMs], then calls [onDismiss]; the caller's [onPick] must not
+ * close the dialog. With 0, the caller closes it in [onPick].
  */
 @Composable
 fun TaskListPickerDialog(
@@ -313,25 +320,41 @@ fun TaskListPickerDialog(
     labels: TaskFormLabels,
     onDismiss: () -> Unit,
     onPick: (String?, String?) -> Unit,
+    holdMs: Long = 0,
 ) {
+    // The row just picked while the dialog holds; null until a pick.
+    var picked by remember { mutableStateOf<Pair<String?, String?>?>(null) }
+    LaunchedEffect(picked) {
+        if (picked != null) {
+            delay(holdMs)
+            onDismiss()
+        }
+    }
+    fun isSelected(rowArea: String?, rowProject: String?, current: Boolean) =
+        picked?.let { it.first == rowArea && it.second == rowProject } ?: current
+    fun choose(pickedArea: String?, pickedProject: String?) {
+        if (picked != null) return
+        if (holdMs > 0) picked = pickedArea to pickedProject
+        onPick(pickedArea, pickedProject)
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                ListChoice(labels.inbox, PlaceGlyph.Inbox, selected = showsCurrent && areaId == null && projectId == null) { onPick(null, null) }
+                ListChoice(labels.inbox, PlaceGlyph.Inbox, selected = isSelected(null, null, showsCurrent && areaId == null && projectId == null)) { choose(null, null) }
                 if (areas.isNotEmpty()) {
                     ListGroupTitle(labels.area)
                     areas.forEach { item ->
                         val id = (item.location as? TaskHomeLocation.Area)?.id ?: return@forEach
-                        ListChoice(item.title.orEmpty(), item.placeGlyph, selected = projectId == null && areaId == id) { onPick(id, null) }
+                        ListChoice(item.title.orEmpty(), item.placeGlyph, selected = isSelected(id, null, projectId == null && areaId == id)) { choose(id, null) }
                     }
                 }
                 if (projects.isNotEmpty()) {
                     ListGroupTitle(labels.project)
                     projects.forEach { item ->
                         val id = (item.location as? TaskHomeLocation.Project)?.id ?: return@forEach
-                        ListChoice(item.title.orEmpty(), item.placeGlyph, selected = projectId == id) { onPick(null, id) }
+                        ListChoice(item.title.orEmpty(), item.placeGlyph, selected = isSelected(null, id, projectId == id)) { choose(null, id) }
                     }
                 }
             }
@@ -354,7 +377,8 @@ private fun ListGroupTitle(title: String) {
 @Composable
 private fun ListChoice(title: String, glyph: PlaceGlyph?, selected: Boolean, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp),
+        // Rows sit with no gap, `movePicker.rowHeight` tall (registry tokens.json, #1665).
+        modifier = Modifier.fillMaxWidth().heightIn(min = RegistryMovePicker.ROW_HEIGHT.dp).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null)

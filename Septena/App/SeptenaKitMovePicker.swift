@@ -45,6 +45,11 @@ final class SeptenaKitMovePicker {
     surface.rowView = { [weak self] row in self?.cell(for: row) }
     surface.onQueryChanged = { [weak self] in self?.reloadRows() }
     surface.onChoose = { [weak self] row in self?.choose(row) }
+    // Rows as the SwiftUI picker draws them (`tokens.json` `movePicker`): no gap,
+    // so a click never lands between two rows, and a short hold on the chosen row.
+    surface.tableView.rowHeight = CGFloat(RegistryTokens.MovePicker.rowHeight)
+    surface.tableView.intercellSpacing = NSSize(width: 0, height: CGFloat(RegistryTokens.MovePicker.rowGap))
+    surface.holdBeforeCloseMs = RegistryTokens.MovePicker.selectedHoldMs
     return surface
   }()
 
@@ -171,6 +176,9 @@ final class SeptenaKitMovePicker {
 
   private func choose(_ row: Int) {
     guard rows.indices.contains(row) else { return }
+    // The chosen row shows its check mark while the surface holds.
+    currentDestination = rows[row].destination
+    surface.tableView.reloadData(forRowIndexes: IndexSet(integer: row), columnIndexes: IndexSet(integer: 0))
     onChoose(rows[row].destination)
   }
 

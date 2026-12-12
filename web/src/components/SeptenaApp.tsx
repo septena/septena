@@ -3180,7 +3180,13 @@ export function SeptenaApp() {
       for (const t of live) await engine.moveTask(t, target);
       undoStack.record(
         {
-          label: registryText(SURFACES_CATALOG.toasts.templates.moved.format, prefs.language, { destination: label }),
+          label: registryText(
+            live.length === 1
+              ? SURFACES_CATALOG.toasts.templates.movedBulk.format.one
+              : SURFACES_CATALOG.toasts.templates.movedBulk.format.other,
+            prefs.language,
+            { destination: label, count: live.length },
+          ),
           undo: async () => {
             for (const b of before) {
               const [cur] = findTasks([b.id]);
@@ -4206,7 +4212,7 @@ export function SeptenaApp() {
    * The row menu's Move submenu (registry `task.row` › `move`), in the iOS order
    * (TaskListContextMenu.swift, docs/TASK_ROW_MENU_SPEC.md): the sections of
    * this project, the filing pick when the top of the menu does not show it, the
-   * Inbox, the areas and top-level projects, then Move… for the full picker.
+   * Inbox, the areas and top-level projects, with Move… for the full picker first.
    */
   const moveSubmenuFor = (
     item: EvaluatedTask,
@@ -4216,7 +4222,18 @@ export function SeptenaApp() {
     const tree = ACTIONS_CATALOG.contextMenus["task.row"].find((i) => "id" in i && i.id === "move");
     const menuTasks = findTasks(menuTaskIds);
     if (menuTasks.length === 0) return null;
-    const groups: ContextMenuEntry[][] = [];
+    // Move… (the full picker) is first, as in the registry tree (#1665).
+    const groups: ContextMenuEntry[][] = [
+      [
+        {
+          kind: "item",
+          label: registryText(ACTIONS_CATALOG.actions["task.move"].title, lang),
+          icon: actionIcon("task.move"),
+          shortcut: "⇧⌘M",
+          onSelect: () => setMovingTaskIds(menuTaskIds),
+        },
+      ],
+    ];
 
     if (destination.kind === "project") {
       const projectId = destination.id;
@@ -4291,15 +4308,6 @@ export function SeptenaApp() {
         })),
     ];
     if (places.length) groups.push(places);
-    groups.push([
-      {
-        kind: "item",
-        label: registryText(ACTIONS_CATALOG.actions["task.move"].title, lang),
-        icon: actionIcon("task.move"),
-        shortcut: "⇧⌘M",
-        onSelect: () => setMovingTaskIds(menuTaskIds),
-      },
-    ]);
 
     return {
       kind: "submenu",
