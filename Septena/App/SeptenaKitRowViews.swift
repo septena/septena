@@ -1289,21 +1289,39 @@ extension NSTableView {
 final class KitHoverTracker: NSResponder {
   private(set) var isHovered = false
   private let onChange: (Bool) -> Void
+  private weak var view: NSView?
+  /// Where the pointer counts as "over" the view, in the view's own
+  /// coordinates. nil = anywhere inside the view. A row whose visible pill is
+  /// inset from its full-width bounds passes the pill's shape, so the pointer
+  /// in the margin beside the pill does not light the row.
+  private let contains: ((NSPoint) -> Bool)?
 
-  init(installedOn view: NSView, onChange: @escaping (Bool) -> Void) {
+  init(installedOn view: NSView,
+       contains: ((NSPoint) -> Bool)? = nil,
+       onChange: @escaping (Bool) -> Void) {
     self.onChange = onChange
+    self.contains = contains
+    self.view = view
     super.init()
+    var options: NSTrackingArea.Options = [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect]
+    if contains != nil { options.insert(.mouseMoved) }
     view.addTrackingArea(NSTrackingArea(
       rect: .zero,
-      options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+      options: options,
       owner: self,
       userInfo: nil))
   }
 
   required init?(coder: NSCoder) { fatalError("KitHoverTracker is code-only") }
 
-  override func mouseEntered(with event: NSEvent) { set(true) }
+  override func mouseEntered(with event: NSEvent) { set(isOver(event)) }
+  override func mouseMoved(with event: NSEvent) { set(isOver(event)) }
   override func mouseExited(with event: NSEvent) { set(false) }
+
+  private func isOver(_ event: NSEvent) -> Bool {
+    guard let contains, let view else { return true }
+    return contains(view.convert(event.locationInWindow, from: nil))
+  }
 
   /// A recycled row view must not keep the hover of the row it showed before.
   func reset() { set(false) }
@@ -1364,7 +1382,14 @@ final class KitCardRowView: NSTableRowView {
   func resetHover() { hoverTracker?.reset() }
   private func installHoverTracker() {
     guard hoverTracker == nil else { return }
-    hoverTracker = KitHoverTracker(installedOn: self) { [weak self] _ in
+    hoverTracker = KitHoverTracker(
+      installedOn: self,
+      contains: { [weak self] point in
+        guard let self else { return false }
+        return self.slicePath(roundTop: self.isFirstInGroup, roundBottom: self.isLastInGroup)
+          .contains(point)
+      }
+    ) { [weak self] _ in
       guard let self else { return }
       self.syncGlassBackdrop()
       self.needsDisplay = true
@@ -1813,7 +1838,10 @@ final class KitSidebarRowView: NSTableRowView {
     super.viewDidMoveToWindow()
     septenaObserveKeyWindow()
     if hoverTracker == nil {
-      hoverTracker = KitHoverTracker(installedOn: self) { [weak self] _ in
+      hoverTracker = KitHoverTracker(
+        installedOn: self,
+        contains: { [weak self] point in self?.pillRect.contains(point) ?? false }
+      ) { [weak self] _ in
         self?.refreshPill()
       }
     }

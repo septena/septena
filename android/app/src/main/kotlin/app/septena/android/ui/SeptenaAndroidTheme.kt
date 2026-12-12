@@ -157,18 +157,31 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
             // matches iPad, Mac and web (#851). Press, focus and drag keep
             // the Material 3 defaults.
             CompositionLocalProvider(
-                LocalRippleConfiguration provides RippleConfiguration(rippleAlpha = SeptenaRippleAlpha),
+                LocalRippleConfiguration provides RippleConfiguration(
+                    color = themeColors.accent,
+                    rippleAlpha = if (darkTheme) SeptenaRippleAlphaDark else SeptenaRippleAlphaLight,
+                ),
                 content = content,
             )
         }
     }
 }
 
-/** Material 3 default state-layer alphas, with hover from `registry/tokens.json`. */
-private val SeptenaRippleAlpha = RippleAlpha(
+/**
+ * Material 3 default state-layer alphas, with hover from `registry/tokens.json`.
+ * The ripple takes the accent as its color, so hover is an accent wash like the
+ * other platforms, not a neutral gray.
+ */
+private val SeptenaRippleAlphaLight = RippleAlpha(
     draggedAlpha = 0.16f,
     focusedAlpha = 0.10f,
-    hoveredAlpha = RegistryPointerHover.OPACITY,
+    hoveredAlpha = RegistryPointerHover.ALPHA_LIGHT,
+    pressedAlpha = 0.10f,
+)
+private val SeptenaRippleAlphaDark = RippleAlpha(
+    draggedAlpha = 0.16f,
+    focusedAlpha = 0.10f,
+    hoveredAlpha = RegistryPointerHover.ALPHA_DARK,
     pressedAlpha = 0.10f,
 )
 

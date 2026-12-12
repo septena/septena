@@ -223,9 +223,12 @@ enum Theme {
     return AppearancePreferences.shared.selectionFillSwiftUIColor
   }
 
-  /// Opacity of the primary-color wash painted under a pointer / Apple Pencil
-  /// hover. Shared by task-card rows, grouped-list cells, and macOS tiles.
-  static let pointerHoverOpacity = RegistryTokens.Selection.pointerHoverOpacity
+  /// Wash painted under a pointer / Apple Pencil hover: the accent at the
+  /// shared `selection.pointerHoverAlpha*` token, weaker than a selection.
+  /// Shared by task-card rows, grouped-list cells, and macOS tiles.
+  @MainActor static var pointerHoverFill: Color {
+    AppearancePreferences.shared.pointerHoverSwiftUIColor
+  }
 
   /// Title ink on the gray list-selection capsule. Must NOT be `Color.primary`
   /// — UITableView's selected-cell traits flip primary to white.
