@@ -1,5 +1,5 @@
 ---
-verified: 2026-11-27
+verified: 2026-12-12
 owns:
   - scripts/testflight-distribute.mjs
   - scripts/release-macos.sh
@@ -12,7 +12,10 @@ involved: GitHub builds and signs, TestFlight delivers.
 
 1. Push the work to `device/<name>`:
    `git push -f origin HEAD:device/<name>`
-2. mz approves the run (GitHub app or the run page). Nothing is signed before.
+2. A commit already on `main` builds at once: it is reviewed code, so it
+   signs through `apple-release` with no approval. Any other commit waits for
+   mz to approve the run (GitHub app or the run page). Nothing is signed
+   before.
 3. The build arrives in TestFlight for the internal group **Device builds**.
    "What to Test" names the branch.
 4. Delete the branch when done: `git push origin --delete device/<name>`.
@@ -27,7 +30,10 @@ A manual run works too: Actions, Septena iOS TestFlight, `branch`.
 - The workflow that signs is always the copy on `main` (`workflow_run`). A
   branch cannot change it.
 - It runs the branch's own build scripts next to the signing key. That is why
-  the environment `apple-device` asks mz first. Read the diff before approving.
+  the environment `apple-device` asks mz first for a commit that is not on
+  `main`. Read the diff before approving. The job "Is the commit on main?"
+  resolves the commit, checks it with the compare API, and the build checks
+  out exactly that commit, so a later push to the branch cannot slip past.
 - Device builds use the version `<major>.999.<n>`, so they never collide with a
   build from `main`. TestFlight shows them as newer. To go back, pick the
   normal version under Previous Builds.
