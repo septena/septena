@@ -159,6 +159,10 @@ private struct TaskCardChrome: ViewModifier {
       // the top edge instead of drifting with the middle (`geometryGroup`).
       .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
       .clipShape(shape)
+      // Hover tracks the visible card only. The side margin and the gap
+      // below are added further down, so a pointer beside a pill lights nothing.
+      .contentShape(shape)
+      .onHover { hovered = $0 }
       .environment(\.rowHInset, TaskCardMetrics.contentInset)
       .background(alignment: .bottom) {
         ZStack(alignment: .bottom) {
@@ -199,7 +203,7 @@ private struct TaskCardChrome: ViewModifier {
           // Pointer hover on Mac and on iPad (trackpad, mouse, Pencil
           // hover). `onHover` never fires for touch, so iPhone is unaffected.
           if hovered && !isSelected && !isEditing {
-            shape.fill(Color.primary.opacity(Theme.pointerHoverOpacity))
+            shape.fill(Theme.pointerHoverFill)
           }
           if (position == .top || position == .middle) && !isSelected && !isEditing {
             Rectangle().fill(Theme.border).frame(height: 0.5)
@@ -228,7 +232,6 @@ private struct TaskCardChrome: ViewModifier {
       // shifts. Without it every leaf animates its own position, and the
       // titles drift away from their rows.
       .geometryGroup()
-      .onHover { hovered = $0 }
   }
 }
 

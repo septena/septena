@@ -93,8 +93,16 @@ not change.
   the starter project only when signed in until it gets local mode (#1228),
   and carries the same rule then.
 - After a sign-out the device does not return to local mode with the
-  account's tasks: sign-out still wipes the device (#575). The welcome shows
-  again.
+  account's tasks. The welcome shows again. iPhone, iPad, Mac, Android and
+  the desktop app keep the account's tasks and unsent changes on the device:
+  the same account picks them up at its next sign-in, and another account
+  removes them after the account-switch prompt (#575). Code: Apple
+  `TaskSyncEngine.signOut()`, Android `AppCredentials.signOut()` (only the
+  credentials) and `AccountSwitch.kt`, desktop `DesktopAccountShell` ("the
+  account's database and unsent changes stay on disk"). The web app clears
+  the browser (`engine.signOutAndWipe()` in `SeptenaApp.tsx`) on
+  sign-out, because a browser is often shared. Decided by mz on 2026-12-09
+  (septena/site#258): a sign-out never reads as deleting your work.
 
 ### 3. Free account: 2 devices
 

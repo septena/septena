@@ -575,7 +575,8 @@ enum RegistryTokens {
     static let unemphasizedAlphaLight: Double = 0.1
     static let unemphasizedAlphaDark: Double = 0.14
     static let chipSelectedFillOpacity: Double = 0.22
-    static let pointerHoverOpacity: Double = 0.05
+    static let pointerHoverAlphaLight: Double = 0.07
+    static let pointerHoverAlphaDark: Double = 0.12
   }
   /// The dashed outline of a proposal box (`tokens.json` `checkbox`).
   enum Checkbox {

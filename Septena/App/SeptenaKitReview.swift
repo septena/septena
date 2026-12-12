@@ -71,7 +71,7 @@ final class KitReviewTaskCell: NSTableCellView {
     linkButton.bezelStyle = .inline
     linkButton.font = SeptenaKitTheme.chip
     linkButton.contentTintColor = .linkColor
-    linkButton.imagePosition = .imageLeading
+    linkButton.imagePosition = .imageTrailing
     linkButton.lineBreakMode = .byTruncatingTail
     linkButton.target = self
     linkButton.action = #selector(linkTapped)
@@ -172,6 +172,7 @@ final class KitReviewTaskCell: NSTableCellView {
     checkbox.isDone = TaskRowMarks.boxIsDone(task)
     checkbox.isDashed = !done && task.isProposalBox
     titleLabel.stringValue = task.title
+    // row-mark: taskRow.tracked (on Tracked the context line is the end-state note)
     contextLabel.stringValue = content.context ?? ""
     contextLabel.isHidden = content.context == nil
     let meta = ReviewRowContent.meta(list: contextText, age: content.age)
@@ -179,12 +180,14 @@ final class KitReviewTaskCell: NSTableCellView {
     metaLabel.isHidden = meta == nil
     if let link {
       linkButton.title = link.title
-      linkButton.image = NSImage(systemSymbolName: link.sfSymbol, accessibilityDescription: nil)
+      // row-mark: taskRow.trackedLink (title, then the registry `list.tracked` arrow)
+      linkButton.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "list.tracked"), accessibilityDescription: nil)
       linkButton.toolTip = link.link?.absoluteString
       linkButton.isHidden = false
     } else {
       linkButton.isHidden = true
     }
+    // row-mark: taskRow.accept
     buttons.isHidden = group != .finished
 
     setAccessibilityElement(true)

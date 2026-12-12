@@ -10,8 +10,6 @@
     "widgets": ["SeptenaWidgets/SeptenaTasksWidgetViews.swift", "SeptenaWidgets/WidgetStyle.swift"]
   },
   "gaps": [
-    { "platform": "ios", "ids": ["taskRow.restore", "taskRow.fadedActions", "taskRow.accept", "taskRow.tracked", "taskRow.trackedLink"], "issue": "https://github.com/septena/septena/issues/1630" },
-    { "platform": "mac", "ids": ["taskRow.restore", "taskRow.fadedActions", "taskRow.accept", "taskRow.tracked", "taskRow.trackedLink"], "issue": "https://github.com/septena/septena/issues/1630" },
     { "platform": "android", "ids": ["taskRow.tracked", "taskRow.trackedLink"], "issue": "https://github.com/septena/septena/issues/1631" },
     { "platform": "watch", "ids": ["taskRow.box.unread"], "notApplicable": "The watch wire carries no read state, so a row has no unread-context dot." },
     { "platform": "watch", "ids": ["taskRow.box.faded"], "notApplicable": "The watch has no Faded list, so a row is never faded." },
