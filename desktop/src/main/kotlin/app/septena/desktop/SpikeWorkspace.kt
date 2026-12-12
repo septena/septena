@@ -115,6 +115,7 @@ internal open class DesktopTaskWorkspace(
             .mapNotNull { record ->
                 runCatching { TaskConversation.from(record, store.turns(record.id)) }.getOrNull()?.let { record.id to it }
             }.toMap()
+        val taskRefs = store.records(RegistryEntityNames.TASK_REF).mapNotNull(TaskRefRecord::from).groupBy(TaskRefRecord::taskId)
         val showAging = settings.value(RegistrySettingKeys.TASKS_SHOW_AGING).booleanValue() ?: true
         val sortPreferences = DesktopListSort.loadPreferences(settings)
         val lastFadeSweepAt = DesktopFadeSweepMutator.lastSweepAt(settings)
@@ -127,6 +128,7 @@ internal open class DesktopTaskWorkspace(
             checkedRecords = checked,
             catalog = catalog,
             conversations = conversations,
+            taskRefs = taskRefs,
             showAging = showAging,
             archivedRecords = archived,
             sortPreferences = sortPreferences,

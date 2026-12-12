@@ -5,6 +5,9 @@ import app.septena.core.JsonValue
 import app.septena.core.RecurrenceRule
 import app.septena.core.ReviewGroupIds
 import app.septena.core.SyncOperation
+import app.septena.core.SyncRecord
+import app.septena.core.TaskConversation
+import app.septena.core.TaskRefRecord
 import app.septena.core.TaskStatus
 import app.septena.core.asTaskRecord
 import app.septena.core.booleanValue
@@ -240,6 +243,74 @@ class DesktopTaskListsTest {
             assertEquals(0, cleared.reviewBadgeCount)
             assertEquals(0, cleared.counts[DesktopLocation.Smart(RegistryDestinationIds.REVIEW)])
         }
+    }
+
+    @Test
+    fun trackedReviewRowsCarryTheNewestIssueLink() {
+        val clock = MutableClock()
+        fun task(id: String) = SyncRecord(
+            entity = RegistryEntityNames.TASK,
+            id = id,
+            fields = mapOf(
+                RegistryEntityFields.Task.TITLE to JsonValue.StringValue("Task $id"),
+                RegistryEntityFields.Task.STATUS to JsonValue.StringValue(RegistryEntityEnums.TaskStatus.OPEN),
+                RegistryEntityFields.Task.CREATED to JsonValue.StringValue("2026-11-26"),
+                RegistryEntityFields.Task.CREATED_AT to JsonValue.StringValue("2026-11-26T10:00:00Z"),
+            ),
+        )
+        fun issueRef(id: String, taskId: String, number: Int, title: String, createdAt: String) = TaskRefRecord(
+            id = id,
+            taskId = taskId,
+            key = "issue:septena/septena#$number",
+            kind = "issue",
+            role = RegistryEntityEnums.TaskRefRole.ABOUT,
+            title = title,
+            subtitle = null,
+            date = null,
+            url = null,
+            rawId = null,
+            account = null,
+            position = 0.0,
+            createdAt = createdAt,
+        )
+        val trackedId = "revtracked01"
+        val finishedId = "revfinished2"
+        val records = listOf(task(trackedId), task(finishedId))
+        val refs = mapOf(
+            trackedId to listOf(
+                issueRef("ref_old", trackedId, 11, "Older issue", "2026-11-20T10:00:00Z"),
+                issueRef("ref_new", trackedId, 12, "Newest issue", "2026-11-25T10:00:00Z"),
+            ),
+            finishedId to listOf(issueRef("ref_fin", finishedId, 13, "Finished issue", "2026-11-25T10:00:00Z")),
+        )
+        val conversations = mapOf(
+            trackedId to TaskConversation(endState = RegistryEntityEnums.ConvoEndState.DECOMPOSED),
+            finishedId to TaskConversation(
+                assignee = RegistryEntityEnums.ConvoAssignee.CLAUDE,
+                endState = RegistryEntityEnums.ConvoEndState.NEEDS_VERIFY,
+                endStateAt = "2026-11-26T10:00:00Z",
+            ),
+        )
+
+        val lists = desktopTaskLists(
+            records = records,
+            places = desktopPlaces(emptyList(), emptyList(), records),
+            clock = clock,
+            languageTag = "en",
+            conversations = conversations,
+            taskRefs = refs,
+        )
+
+        val reviewRows = lists.rows(RegistryDestinationIds.REVIEW)
+        val tracked = reviewRows.single { it.id == trackedId }
+        assertEquals(ReviewGroupIds.TRACKED, tracked.group?.key)
+        assertEquals("https://github.com/septena/septena/issues/12", tracked.trackedLinkUrl)
+        assertEquals("Newest issue", tracked.trackedLinkTitle)
+
+        val finished = reviewRows.single { it.id == finishedId }
+        assertEquals(ReviewGroupIds.FINISHED, finished.group?.key)
+        assertNull(finished.trackedLinkUrl)
+        assertNull(finished.trackedLinkTitle)
     }
 
     @Test

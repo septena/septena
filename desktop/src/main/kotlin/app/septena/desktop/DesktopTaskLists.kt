@@ -12,6 +12,8 @@ import app.septena.core.ReviewGroupIds
 import app.septena.core.SyncRecord
 import app.septena.core.TaskConversation
 import app.septena.core.TaskProvenance
+import app.septena.core.TaskRefRecord
+import app.septena.core.TaskRefResolver
 import app.septena.core.TaskSnapshot
 import app.septena.core.TaskViewRules
 import app.septena.core.formatUpcomingDayHeader
@@ -82,6 +84,7 @@ internal fun desktopTaskLists(
     checkedRecords: List<SyncRecord> = emptyList(),
     catalog: TaskRowMetadataCatalog = TaskRowMetadataCatalog(),
     conversations: Map<String, TaskConversation> = emptyMap(),
+    taskRefs: Map<String, List<TaskRefRecord>> = emptyMap(),
     showAging: Boolean = true,
     archivedRecords: List<SyncRecord> = emptyList(),
     sortPreferences: ListSortPreferences = ListSortPreferences(),
@@ -203,14 +206,22 @@ internal fun desktopTaskLists(
                 RegistryDestinationIds.REVIEW -> {
                     val groupId = TaskViewRules.reviewGroup(task, convoState?.reviewGroup, convoState?.agentStage)
                     if (groupId != null) {
+                        val trackedLink = if (groupId == ReviewGroupIds.TRACKED) {
+                            TaskRefResolver.trackedLink(taskRefs[task.id].orEmpty())
+                        } else {
+                            null
+                        }
                         rows += row.copy(
                             group = TaskGroupHeader(
                                 key = groupId,
                                 title = reviewGroupTitle(groupId, languageTag),
                             ),
-                            // Review ▸ Tracked: the end-state note is the `taskRow.tracked` pill.
+                            // Review ▸ Tracked: the end-state note and the issue link are the
+                            // `taskRow.tracked` and `taskRow.trackedLink` pills.
                             trackedNote = conversations[task.id]?.endStateNote?.trim()?.takeIf(String::isNotEmpty)
                                 .takeIf { groupId == ReviewGroupIds.TRACKED },
+                            trackedLinkUrl = trackedLink?.second,
+                            trackedLinkTitle = trackedLink?.let { (ref, url) -> ref.displayTitle(url) },
                         )
                     }
                 }
