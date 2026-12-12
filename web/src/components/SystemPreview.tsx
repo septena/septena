@@ -139,10 +139,14 @@ export function SystemPreview({
     document.documentElement.style.setProperty("--accent", accentHex);
     document.documentElement.style.setProperty("--accent-check", accentCheckHex);
     document.documentElement.style.setProperty("--bg-selected", hexWithAlpha(accentHex, selAlpha));
-    const hoverInk = isDark ? "255, 255, 255" : "0, 0, 0";
+    // Pointer hover wash: the accent at the shared token, weaker than a
+    // selection and never a neutral gray (#851).
     document.documentElement.style.setProperty(
       "--bg-hover",
-      `rgba(${hoverInk}, ${DESIGN_TOKENS.selection.pointerHoverOpacity})`,
+      hexWithAlpha(
+        accentHex,
+        isDark ? DESIGN_TOKENS.selection.pointerHoverAlphaDark : DESIGN_TOKENS.selection.pointerHoverAlphaLight,
+      ),
     );
     for (const [name, value] of Object.entries(planColors(activeFruit, isDark))) {
       document.documentElement.style.setProperty(name, value);

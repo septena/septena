@@ -6,7 +6,8 @@
 // other platform drew it and no registry entry named it. This check makes
 // that class of drift loud:
 //   1. coverage  every renderer tags each box part it draws (`row-mark: <id>`),
-//                or lists the part in `gaps` with its issue.
+//                or lists the part in `gaps` with its issue. Trailing and
+//                title-end items may carry a tag; no coverage check applies.
 //   2. unknown   a `row-mark:` tag names a part the registry does not list.
 //   3. stale     a gap entry whose tag now appears.
 //   4. retired   a removed mark comes back (`retired` patterns).
@@ -61,7 +62,7 @@ for (const [platform, files] of Object.entries(config.renderers)) {
 
     for (const m of text.matchAll(TAG)) {
       for (const id of m[1].match(ID) ?? []) {
-        if (!known.has(id)) fail(`${rel}: row-mark tag names "${id}", which taskRow.box does not list`);
+        if (!gapKnown.has(id)) fail(`${rel}: row-mark tag names "${id}", which taskRow does not list`);
         tagged.add(id);
       }
     }
@@ -86,7 +87,11 @@ for (const [platform, files] of Object.entries(config.renderers)) {
   for (const id of partIds) {
     const gap = gapFor.get(`${platform} ${id}`);
     if (!tagged.has(id) && !gap) fail(`${platform}: no draw site tagged "row-mark: ${id}". Draw it as the registry says, or add a gap with an issue.`);
-    if (tagged.has(id) && gap) fail(`${platform}: "${id}" is tagged now; remove its gap (${gap}) from scripts/row-anatomy.json`);
+    }
+  // Trailing and title-end items may carry a tag too. A tagged item has no gap.
+  for (const id of tagged) {
+    const gap = gapFor.get(`${platform} ${id}`);
+    if (gap) fail(`${platform}: "${id}" is tagged now; remove its gap (${gap}) from scripts/row-anatomy.json`);
   }
 }
 

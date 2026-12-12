@@ -2581,7 +2581,7 @@ private const val TITLE_TONE_SECONDARY = "secondary"
  */
 @Composable
 private fun TaskRowTrackedItem(part: TaskRowPart, task: TaskListItem, ink: TaskRowInk, isDark: Boolean, selecting: Boolean) {
-    // Draws taskRow.tracked and taskRow.trackedLink.
+    // row-mark: taskRow.tracked, taskRow.trackedLink
     val pillWidth = Modifier.widthIn(max = 260.dp)
     when (part.kind) {
         TaskRowPartKind.Tracked -> task.trackedNote?.takeIf(String::isNotBlank)?.let { note ->
