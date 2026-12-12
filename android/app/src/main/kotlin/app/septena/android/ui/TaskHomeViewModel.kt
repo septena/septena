@@ -1066,6 +1066,12 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         runGesture(ids) { graph.captureTaskEdits(it) { id -> graph.taskMutator.setDeadline(id, day) } }
     }
 
+    /**
+     * The line the next undo toast shows in place of the generic one: "Moved to <list>" after a
+     * move (#1665). Stamped, so a move that wrote nothing cannot lend its line to a later edit.
+     */
+    var pendingUndoMessage: Pair<String, Long>? = null
+
     /** Move the whole selection to an area, a project, or (both null) the Inbox. */
     /** Files one task from the row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md). Both null = Inbox. */
     fun moveTask(id: String, areaId: String?, projectId: String?) {

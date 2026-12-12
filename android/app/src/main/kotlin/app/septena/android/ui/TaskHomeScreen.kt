@@ -411,10 +411,6 @@ fun TaskHomeScreen(
         languageTag = languageTag,
     ).orEmpty()
 
-    // The line the next undo toast shows in place of the generic one: "Moved to <list>" after a
-    // move (#1665). Stamped, so a move that wrote nothing cannot lend its line to a later edit.
-    var pendingUndoMessage by remember { mutableStateOf<Pair<String, Long>?>(null) }
-
     // The first task a new user saves on Today: say once where it went (#814, Apple `FirstSaveCue`). A new
     // task is an inline draft; it is saved when its foldout closes with a title.
     var lastExpandedId by remember { mutableStateOf<String?>(null) }
@@ -442,8 +438,8 @@ fun TaskHomeScreen(
         graph.taskUndoHistory.state.collect { undoState ->
             if (undoState.latestEditId == lastEditId) return@collect
             lastEditId = undoState.latestEditId
-            val pending = pendingUndoMessage
-            pendingUndoMessage = null
+            val pending = homeViewModel.pendingUndoMessage
+            homeViewModel.pendingUndoMessage = null
             val toastText = pending?.takeIf { System.currentTimeMillis() - it.second < PENDING_UNDO_MESSAGE_MS }?.first
             val result = undoSnackbarHostState.showToast(
                 message = toastText ?: undoMessage,
@@ -860,7 +856,7 @@ fun TaskHomeScreen(
             },
             isInInbox = { it in inboxIds },
             onMove = { taskId, target ->
-                pendingUndoMessage = movedToastMessage(1, target.title, languageTag) to System.currentTimeMillis()
+                homeViewModel.pendingUndoMessage = movedToastMessage(1, target.title, languageTag) to System.currentTimeMillis()
                 when (target.kind) {
                     TaskMoveTarget.Kind.Inbox -> homeViewModel.moveTask(taskId, null, null)
                     TaskMoveTarget.Kind.Area -> homeViewModel.moveTask(taskId, target.id, null)
@@ -1755,7 +1751,7 @@ private fun TaskHomeScaffold(
                     else -> inboxTitle
                 }
                 if (destination != null) {
-                    pendingUndoMessage = movedToastMessage(state.selectedIds.size, destination, languageTag) to System.currentTimeMillis()
+                    homeViewModel.pendingUndoMessage = movedToastMessage(state.selectedIds.size, destination, languageTag) to System.currentTimeMillis()
                 }
                 homeViewModel.moveSelection(areaId, projectId)
             },
