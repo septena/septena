@@ -895,6 +895,15 @@ struct MovePickerSheet: View {
   // Real done/(done+open) ratio per project id, so the pie glyph matches the
   // sidebar instead of a placeholder. Loaded once on appear.
   @State private var progressByProject: [String: Double] = [:]
+  /// The row just tapped (#1665). It shows selected while the sheet holds for
+  /// `RegistryTokens.MovePicker.selectedHoldMs`, then closes. Non-nil also
+  /// ignores a second tap.
+  @State private var pickedKey: String?
+  /// `hidesInboxTarget` as it was at the tap: the move changes the tasks, and the
+  /// Inbox row must not appear or vanish under the finger while the sheet holds.
+  @State private var frozenHidesInbox: Bool?
+
+  private var inboxHidden: Bool { frozenHidesInbox ?? hidesInboxTarget }
 
   private func close() {
     if let embedding { embedding.close() } else { dismiss() }
@@ -930,34 +939,34 @@ struct MovePickerSheet: View {
   }
 
   private var rows: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: CGFloat(RegistryTokens.MovePicker.rowGap)) {
           // Inbox first — drop both area and project.
-          if !hidesInboxTarget && matches(noneTitle ?? TaskFilter.triage.title) {
-            row(.inbox, title: noneTitle ?? TaskFilter.triage.title,
+          if !inboxHidden && matches(noneTitle ?? TaskFilter.triage.title) {
+            row(.inbox, key: "inbox", title: noneTitle ?? TaskFilter.triage.title,
                 selected: showCurrentSelection && currentAreaId == nil && currentProjectId == nil) {
-              onPick(nil, nil); close()
+              onPick(nil, nil)
             }
           }
 
           // Top-level projects (no area)
           ForEach(filteredTopProjects) { p in
-            row(.project, title: p.title, projectId: p.id,
+            row(.project, key: "project:\(p.id)", title: p.title, projectId: p.id,
                 selected: showCurrentSelection && p.id == currentProjectId) {
-              onPick(nil, p.id); close()
+              onPick(nil, p.id)
             }
           }
 
           // Areas with their projects nested directly underneath, mirroring
           // the sidebar's hierarchy.
           ForEach(filteredAreas) { area in
-            row(.area, title: area.title, emoji: area.emoji,
+            row(.area, key: "area:\(area.id)", title: area.title, emoji: area.emoji,
                 selected: showCurrentSelection && currentProjectId == nil && area.id == currentAreaId) {
-              onPick(area.id, nil); close()
+              onPick(area.id, nil)
             }
             ForEach(projectsIn(area.id)) { p in
-              row(.project, title: p.title, projectId: p.id,
+              row(.project, key: "project:\(p.id)", title: p.title, projectId: p.id,
                   selected: showCurrentSelection && p.id == currentProjectId, indent: true) {
-                onPick(area.id, p.id); close()
+                onPick(area.id, p.id)
               }
             }
           }
@@ -1001,11 +1010,38 @@ struct MovePickerSheet: View {
 
   private enum RowKind { case inbox, area, project }
 
+  /// One tap: the move runs at once (a dismiss in flight can never drop it), the
+  /// row shows selected for the hold, then the sheet closes. The "Moved to"
+  /// toast with Undo comes from the list's move path (#1665).
+  private func pick(_ key: String, _ action: () -> Void) {
+    guard pickedKey == nil else { return }
+    frozenHidesInbox = hidesInboxTarget
+    pickedKey = key
+    Haptics.selection()
+    action()
+    Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(RegistryTokens.MovePicker.selectedHoldMs))
+      close()
+    }
+  }
+
+  /// A row's height: the compact `rowHeight` where a pointer clicks, `touchTarget` on a
+  /// touch screen. The hit area is the row itself, so it never reaches into the next row
+  /// (`movePicker` token, #1665).
+  private var rowHeight: CGFloat {
+    #if os(iOS)
+    CGFloat(RegistryTokens.MovePicker.touchTarget)
+    #else
+    CGFloat(RegistryTokens.MovePicker.rowHeight)
+    #endif
+  }
+
   @ViewBuilder
-  private func row(_ kind: RowKind, title: String, projectId: String? = nil,
+  private func row(_ kind: RowKind, key: String, title: String, projectId: String? = nil,
                    emoji: String? = nil, selected: Bool,
                    indent: Bool = false, action: @escaping () -> Void) -> some View {
-    Button(action: { Haptics.selection(); action() }) {
+    let isSelected = pickedKey.map { $0 == key } ?? selected
+    Button(action: { pick(key, action) }) {
       HStack(spacing: 12) {
         icon(for: kind, projectId: projectId, emoji: emoji)
           .frame(width: 24, alignment: .center)
@@ -1013,7 +1049,7 @@ struct MovePickerSheet: View {
           .scaledFont(size: 16, weight: kind == .area ? .semibold : .regular)
           .foregroundStyle(Theme.inkPrimary)
         Spacer()
-        if selected {
+        if isSelected {
           Image(systemName: "checkmark")
             .scaledFont(size: 14, weight: .semibold)
             .foregroundStyle(Theme.inkSecondary)
@@ -1021,17 +1057,17 @@ struct MovePickerSheet: View {
       }
       .padding(.leading, indent ? Theme.hPadding + 24 : Theme.hPadding)
       .padding(.trailing, Theme.hPadding)
-      .padding(.vertical, 2)
-      .frame(minHeight: 40)
-      .contentShape(Rectangle())
+      .frame(minHeight: rowHeight)
       .background {
-        if selected {
+        if isSelected {
           RoundedRectangle(cornerRadius: 14, style: .continuous)
             .fill(Theme.mutedSurface)
         }
       }
+      // The whole row, indent and padding included.
+      .contentShape(Rectangle())
     }
-    .buttonStyle(PlainHoverRowButtonStyle())
+    .buttonStyle(MovePickerRowButtonStyle())
   }
 
   @ViewBuilder
@@ -1051,6 +1087,21 @@ struct MovePickerSheet: View {
                        } ?? .progress(0),
                        tint: Theme.inkSecondary, diameter: 14)
     }
+  }
+}
+
+/// The Move picker row's button: pointer hover as `PlainHoverRowButtonStyle`, and a
+/// pressed wash, so a touch shows at once that the row took it (#1665).
+private struct MovePickerRowButtonStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .background {
+        if configuration.isPressed {
+          RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(Theme.mutedSurface)
+        }
+      }
+      .rowHover(cornerRadius: Theme.cornerRadiusSmall)
   }
 }
 

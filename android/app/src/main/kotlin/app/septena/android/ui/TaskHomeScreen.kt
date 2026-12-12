@@ -112,6 +112,7 @@ import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
+import app.septena.core.generated.RegistryMovePicker
 import app.septena.core.generated.RegistryNoticeIds
 import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistryPromptIds
@@ -437,8 +438,9 @@ fun TaskHomeScreen(
         graph.taskUndoHistory.state.collect { undoState ->
             if (undoState.latestEditId == lastEditId) return@collect
             lastEditId = undoState.latestEditId
+            val toastText = homeViewModel.pendingUndoLine.take(System.currentTimeMillis())
             val result = undoSnackbarHostState.showToast(
-                message = undoMessage,
+                message = toastText ?: undoMessage,
                 actionLabel = undoTitle,
                 withDismissAction = true,
             )
@@ -837,7 +839,7 @@ fun TaskHomeScreen(
         }
     }
     // The row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md): Inbox, areas, then top-level projects.
-    val taskMoveMenu = remember(state.areas, state.projects, state.inboxTasks, state.tasks, state.location, inboxTitle) {
+    val taskMoveMenu = remember(state.areas, state.projects, state.inboxTasks, state.tasks, state.location, inboxTitle, languageTag) {
         val areaIds = state.areas.mapNotNull { (it.location as? TaskHomeLocation.Area)?.id }.toSet()
         val onInbox = (state.location as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.INBOX
         val inboxIds = (state.inboxTasks + if (onInbox) state.tasks else emptyList()).map(TaskListItem::id).toSet()
@@ -852,6 +854,7 @@ fun TaskHomeScreen(
             },
             isInInbox = { it in inboxIds },
             onMove = { taskId, target ->
+                homeViewModel.armMovedLine(movedToastMessage(1, target.title, languageTag))
                 when (target.kind) {
                     TaskMoveTarget.Kind.Inbox -> homeViewModel.moveTask(taskId, null, null)
                     TaskMoveTarget.Kind.Area -> homeViewModel.moveTask(taskId, target.id, null)
@@ -1736,9 +1739,18 @@ private fun TaskHomeScaffold(
             areas = state.areas,
             projects = state.projects,
             labels = formLabels,
+            // Shows the picked row, closes after the hold; the toast with Undo follows (#1665).
+            holdMs = RegistryMovePicker.SELECTED_HOLD_MS,
             onDismiss = { selectionPicker = null },
             onPick = { areaId, projectId ->
-                selectionPicker = null
+                val destination = when {
+                    projectId != null -> state.projects.firstOrNull { (it.location as? TaskHomeLocation.Project)?.id == projectId }?.title
+                    areaId != null -> state.areas.firstOrNull { (it.location as? TaskHomeLocation.Area)?.id == areaId }?.title
+                    else -> inboxTitle
+                }
+                if (destination != null) {
+                    homeViewModel.armMovedLine(movedToastMessage(state.selectedIds.size, destination, languageTag))
+                }
                 homeViewModel.moveSelection(areaId, projectId)
             },
         )
@@ -2879,6 +2891,20 @@ private fun purgePromptCopy(promptId: String, count: Int, languageTag: String): 
     val rawCancel = promptsRoot?.fields?.get("cancelTitle").stringValue().orEmpty()
     val cancelTitle = RegistryCatalog.localizedString(rawCancel, languageTag) ?: rawCancel
     return PurgePromptCopy(title = title, message = message, confirmTitle = confirmTitle, cancelTitle = cancelTitle)
+}
+
+/**
+ * The toast after a move (registry `toasts.templates.movedBulk`): "Moved to <list>" for one
+ * task, "Moved N tasks to <list>" for several. Apple and the web use the same template.
+ */
+internal fun movedToastMessage(count: Int, destination: String, languageTag: String): String {
+    val format = ((RegistryCatalog.document("surfaces").fields["toasts"] as? JsonValue.ObjectValue)
+        ?.fields?.get("templates") as? JsonValue.ObjectValue)
+        ?.fields?.get("movedBulk").let { it as? JsonValue.ObjectValue }
+        ?.fields?.get("format") as? JsonValue.ObjectValue
+    val one = format?.fields?.get("one").stringValue() ?: "Moved to {destination}"
+    val other = format?.fields?.get("other").stringValue() ?: "Moved {count} tasks to {destination}"
+    return localizedPlural(other, one, other, count, languageTag).replace("{destination}", destination)
 }
 
 internal fun localizedPlural(

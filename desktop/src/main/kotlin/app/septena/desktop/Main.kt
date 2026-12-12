@@ -90,6 +90,7 @@ import app.septena.core.TaskRecord
 import app.septena.core.TaskRefRecord
 import app.septena.core.asTaskRecord
 import app.septena.core.generated.RegistryActionIds
+import app.septena.core.generated.RegistryMovePicker
 import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
@@ -156,6 +157,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.awt.Dimension
@@ -2065,21 +2067,28 @@ internal fun DesktopTasks(
         }
     }
     movingTask?.let { id ->
-        MoveTaskDialog(outline, busy, error, languageTag, onDismiss = { movingTask = null }) { target ->
+        MoveTaskDialog(outline, busy, error, languageTag, onDismiss = { movingTask = null }) { place ->
             leaveStore.noteLocal(listOf(id))
-            work({ workspace.move(id, target) }) {
-                movingTask = null
-                status = savedStatus
+            work({ workspace.move(id, place.location) }) {
+                // The toolbar's Undo reverses the move; the dialog holds a moment on the picked row.
+                status = movedStatus(1, place.title, languageTag)
+                scope.launch {
+                    delay(RegistryMovePicker.SELECTED_HOLD_MS)
+                    movingTask = null
+                }
             }
         }
     }
     batchMoving?.let { ids ->
-        MoveTaskDialog(outline, busy, error, languageTag, onDismiss = { batchMoving = null }) { target ->
+        MoveTaskDialog(outline, busy, error, languageTag, onDismiss = { batchMoving = null }) { place ->
             leaveStore.noteLocal(ids)
-            work({ workspace.batchMove(ids, target) }) {
-                batchMoving = null
+            work({ workspace.batchMove(ids, place.location) }) {
                 selectionController.clear()
-                status = savedStatus
+                status = movedStatus(ids.size, place.title, languageTag)
+                scope.launch {
+                    delay(RegistryMovePicker.SELECTED_HOLD_MS)
+                    batchMoving = null
+                }
             }
         }
     }
@@ -2565,8 +2574,11 @@ private fun MoveTaskDialog(
     error: String?,
     languageTag: String,
     onDismiss: () -> Unit,
-    onMove: (DesktopLocation) -> Unit,
+    onMove: (DesktopPlace) -> Unit,
 ) {
+    // The row just picked: shown selected while the move runs and the dialog holds (#1665).
+    var picked by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(error) { if (error != null) picked = null }
     val inbox = DesktopPlace(
         DesktopLocation.Smart(RegistryDestinationIds.INBOX),
         RegistryCatalog.destinationTitle(RegistryDestinationIds.INBOX, languageTag).orEmpty(),
@@ -2579,12 +2591,22 @@ private fun MoveTaskDialog(
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
                     items(listOf(inbox) + places, key = { it.location.key() }) { destination ->
-                        ListItem(
-                            headlineContent = { Text(destination.title) },
+                        val key = destination.location.key()
+                        // Rows sit with no gap, `movePicker.rowHeight` tall (registry tokens.json).
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .clickable(enabled = !busy) { onMove(destination.location) }
-                                .padding(start = placeIndent(destination).dp),
-                        )
+                                .fillMaxWidth()
+                                .heightIn(min = RegistryMovePicker.ROW_HEIGHT.dp)
+                                .clickable(enabled = !busy && picked == null) {
+                                    picked = key
+                                    onMove(destination)
+                                }
+                                .padding(start = placeIndent(destination).dp, end = 8.dp),
+                        ) {
+                            Text(destination.title, modifier = Modifier.weight(1f))
+                            if (picked == key) Text("\u2713")
+                        }
                     }
                 }
             }
@@ -2636,6 +2658,12 @@ private fun failureText(failure: Exception, languageTag: String): String = when 
     is IOException -> localized("Can't reach Septena. Check your connection and try again.", languageTag)
     else -> localized("Could not save changes.", languageTag)
 }
+
+/** The status line after a move (surfaces.json `toasts.templates.movedBulk`): the toolbar's Undo reverses it. */
+private fun movedStatus(count: Int, destination: String, languageTag: String): String = when (count) {
+    1 -> localized("Moved to {destination}", languageTag)
+    else -> localized("Moved {count} tasks to {destination}", languageTag).replace("{count}", count.toString())
+}.replace("{destination}", destination)
 
 /** The sync line after a manual sync (surfaces.json `desktopSync.sentOne` and `sentOther`). */
 private fun sentStatus(count: Int, languageTag: String): String = when (count) {

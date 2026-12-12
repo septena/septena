@@ -520,6 +520,10 @@
     "RegistryEntityEnums.ListSort.TOUCHED": {
       "reason": "Android and Windows pass the stored Sort By value to the core as a string and pass touchedAt in each snapshot; no Kotlin code needs to name the Last touched value.",
       "issue": "#908"
+    },
+    "RegistryMovePicker.ROW_HEIGHT": {
+      "reason": "The Windows picker (desktop/src/main, a pointer screen) reads it; the reader scan covers android/ only. Android's touch picker reads TOUCH_TARGET.",
+      "issue": "#1665"
     }
   },
   "ships": {

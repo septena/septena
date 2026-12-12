@@ -3567,7 +3567,7 @@ final class SeptenaKitTaskListController: NSViewController {
     case .area(let areaId): structure.areas.first { $0.id == areaId }?.title ?? TaskFilter.triage.title
     case .project(let projectId): structure.projects.first { $0.id == projectId }?.title ?? TaskFilter.triage.title
     }
-    toastStore.show(RegistryToasts.moved(destination: destinationName)) { [weak self, mutator] in
+    toastStore.show(RegistryToasts.movedBulk(count: selection.count, destination: destinationName)) { [weak self, mutator] in
       ticket.undo { TaskUndo.restore(previous, using: mutator) }
       self?.reload()
     }

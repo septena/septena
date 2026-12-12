@@ -224,6 +224,13 @@ export function generateKotlinCore(bundle) {
   ["X1", "Y1", "X2", "Y2"].forEach((n, i) => lines.push(`    const val ACCEPT_CLOSE_CURVE_${n}: Float = ${Number(tokens.checkbox.acceptCloseCurve[i])}f`));
   lines.push("}");
   lines.push("");
+  lines.push("/** The Move picker's rows, in dp and ms (`registry/tokens.json` `movePicker`, #1665). */");
+  lines.push("object RegistryMovePicker {");
+  lines.push(`    const val ROW_HEIGHT: Float = ${Number(tokens.movePicker.rowHeight)}f`);
+  lines.push(`    const val TOUCH_TARGET: Float = ${Number(tokens.movePicker.touchTarget)}f`);
+  lines.push(`    const val SELECTED_HOLD_MS: Long = ${tokens.movePicker.selectedHoldMs}L`);
+  lines.push("}");
+  lines.push("");
   lines.push("/** Pointer hover wash: the accent at this opacity (`registry/tokens.json` `selection.pointerHoverAlpha*`, #851). */");
   lines.push("object RegistryPointerHover {");
   lines.push(`    const val ALPHA_LIGHT: Float = ${Number(tokens.selection.pointerHoverAlphaLight)}f`);
