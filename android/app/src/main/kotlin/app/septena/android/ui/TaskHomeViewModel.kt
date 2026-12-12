@@ -1066,11 +1066,20 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         runGesture(ids) { graph.captureTaskEdits(it) { id -> graph.taskMutator.setDeadline(id, day) } }
     }
 
+    /** The line the next undo toast shows in place of the generic one (#1665). */
+    val pendingUndoLine = PendingUndoLine()
+
     /**
-     * The line the next undo toast shows in place of the generic one: "Moved to <list>" after a
-     * move (#1665). Stamped, so a move that wrote nothing cannot lend its line to a later edit.
+     * Arms the "Moved to <list>" line for the move that starts now. It stays only if the move
+     * records an undo entry: a move that writes nothing is settled away after the write window.
      */
-    var pendingUndoMessage: Pair<String, Long>? = null
+    fun armMovedLine(text: String) {
+        pendingUndoLine.arm(text, System.currentTimeMillis(), graph.taskUndoHistory.state.value.latestEditId)
+        viewModelScope.launch {
+            delay(MOVED_LINE_SETTLE_MS)
+            pendingUndoLine.settle(graph.taskUndoHistory.state.value.latestEditId)
+        }
+    }
 
     /** Move the whole selection to an area, a project, or (both null) the Inbox. */
     /** Files one task from the row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md). Both null = Inbox. */
@@ -2703,3 +2712,6 @@ internal fun completedBefore(completedAt: String?, edge: java.time.Instant): Boo
         ?: return false
     return instant.isBefore(edge)
 }
+
+/** How long a move gets to write and record its undo entry before its toast line is dropped. */
+private const val MOVED_LINE_SETTLE_MS = 2_000L

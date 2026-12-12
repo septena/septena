@@ -438,9 +438,7 @@ fun TaskHomeScreen(
         graph.taskUndoHistory.state.collect { undoState ->
             if (undoState.latestEditId == lastEditId) return@collect
             lastEditId = undoState.latestEditId
-            val pending = homeViewModel.pendingUndoMessage
-            homeViewModel.pendingUndoMessage = null
-            val toastText = pending?.takeIf { System.currentTimeMillis() - it.second < PENDING_UNDO_MESSAGE_MS }?.first
+            val toastText = homeViewModel.pendingUndoLine.take(System.currentTimeMillis())
             val result = undoSnackbarHostState.showToast(
                 message = toastText ?: undoMessage,
                 actionLabel = undoTitle,
@@ -856,7 +854,7 @@ fun TaskHomeScreen(
             },
             isInInbox = { it in inboxIds },
             onMove = { taskId, target ->
-                homeViewModel.pendingUndoMessage = movedToastMessage(1, target.title, languageTag) to System.currentTimeMillis()
+                homeViewModel.armMovedLine(movedToastMessage(1, target.title, languageTag))
                 when (target.kind) {
                     TaskMoveTarget.Kind.Inbox -> homeViewModel.moveTask(taskId, null, null)
                     TaskMoveTarget.Kind.Area -> homeViewModel.moveTask(taskId, target.id, null)
@@ -1751,7 +1749,7 @@ private fun TaskHomeScaffold(
                     else -> inboxTitle
                 }
                 if (destination != null) {
-                    homeViewModel.pendingUndoMessage = movedToastMessage(state.selectedIds.size, destination, languageTag) to System.currentTimeMillis()
+                    homeViewModel.armMovedLine(movedToastMessage(state.selectedIds.size, destination, languageTag))
                 }
                 homeViewModel.moveSelection(areaId, projectId)
             },
@@ -2894,9 +2892,6 @@ private fun purgePromptCopy(promptId: String, count: Int, languageTag: String): 
     val cancelTitle = RegistryCatalog.localizedString(rawCancel, languageTag) ?: rawCancel
     return PurgePromptCopy(title = title, message = message, confirmTitle = confirmTitle, cancelTitle = cancelTitle)
 }
-
-/** How long a pending toast line stays valid after the move that set it. */
-private const val PENDING_UNDO_MESSAGE_MS = 5_000L
 
 /**
  * The toast after a move (registry `toasts.templates.movedBulk`): "Moved to <list>" for one
