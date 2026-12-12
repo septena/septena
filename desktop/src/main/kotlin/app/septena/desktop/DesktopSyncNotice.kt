@@ -40,6 +40,8 @@ internal fun LiveSyncNotice(
     languageTag: String,
     onSignIn: () -> Unit,
     onSyncThisDevice: suspend () -> Unit,
+    /** The Get help button (docs/SUPPORT_SPEC.md §12), shown under a failed sync. */
+    getHelp: (@Composable () -> Unit)? = null,
 ) {
     when (state) {
         SyncState.NeedsSignIn -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -53,6 +55,10 @@ internal fun LiveSyncNotice(
                     SyncThisDevice(languageTag, onSyncThisDevice)
                 }
             }
+        }
+        is SyncState.Failed -> Column {
+            Text(liveSyncLine(state, languageTag), style = MaterialTheme.typography.bodySmall)
+            getHelp?.invoke()
         }
         else -> Text(liveSyncLine(state, languageTag), style = MaterialTheme.typography.bodySmall)
     }

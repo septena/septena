@@ -1,5 +1,6 @@
 import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
+import { SURFACES_CATALOG } from "../generated/registries.js";
 import { es256Jwt } from "../vendor/factory/service-jwt.js";
 
 // APNs HTTP/2 push sender for agent question notifications (F1b #213,
@@ -60,12 +61,19 @@ export interface AgentDigestPush {
   summary: string;
 }
 
-/// A question carries `turnSeq`; note and digest carry `kind`; otherwise it is a Review hand-off.
-export type AgentPush = AgentQuestionPush | AgentReviewPush | AgentNotePush | AgentDigestPush;
+/// Support replied to a signed-in sender (docs/SUPPORT_SPEC.md §5). It names no task and carries no reply text.
+export interface SupportReplyPush {
+  kind: "support_reply";
+  taskId: null;
+}
+
+/// A question carries `turnSeq`; note, digest and support reply carry `kind`; otherwise it is a Review hand-off.
+export type AgentPush = AgentQuestionPush | AgentReviewPush | AgentNotePush | AgentDigestPush | SupportReplyPush;
 
 const isQuestion = (push: AgentPush): push is AgentQuestionPush => "turnSeq" in push;
 const isNote = (push: AgentPush): push is AgentNotePush => "kind" in push && push.kind === "note";
 const isDigest = (push: AgentPush): push is AgentDigestPush => "kind" in push && push.kind === "digest";
+const isSupportReply = (push: AgentPush): push is SupportReplyPush => "kind" in push && push.kind === "support_reply";
 
 export interface ApnsConfig {
   keyPem: string;
@@ -96,6 +104,10 @@ export const AGENT_QUESTION_CATEGORY = "AGENT_QUESTION";
 export const AGENT_REVIEW_CATEGORY = "AGENT_REVIEW";
 export const AGENT_COMMENT_CATEGORY = "AGENT_COMMENT";
 export const AGENT_DIGEST_CATEGORY = "AGENT_DIGEST";
+export const SUPPORT_REPLY_CATEGORY = "SUPPORT_REPLY";
+/// `surfaces.json` `support.copy.replyPush`.
+export const SUPPORT_REPLY_TITLE: string =
+  SURFACES_CATALOG.support.copy.find((c) => c.id === "replyPush")?.label ?? "Support replied";
 export const MAX_NOTIFICATION_OPTIONS = 3;
 
 /// APNs requires provider JWTs to be rotated before 60 minutes (and not more
@@ -292,6 +304,30 @@ export function buildAgentDigestPayload(d: AgentDigestPush): AgentDigestApnsPayl
   };
 }
 
+export interface SupportReplyApnsPayload {
+  aps: {
+    alert: { title: string };
+    sound: "default";
+    category: typeof SUPPORT_REPLY_CATEGORY;
+    "thread-id": "support-reply";
+  };
+  septena: "support";
+}
+
+/// "Support replied" (registry `support.copy.replyPush`). No reply text: the
+/// person reads it in Contact Support, which a tap opens.
+export function buildSupportReplyPayload(): SupportReplyApnsPayload {
+  return {
+    aps: {
+      alert: { title: SUPPORT_REPLY_TITLE },
+      sound: "default",
+      category: SUPPORT_REPLY_CATEGORY,
+      "thread-id": "support-reply",
+    },
+    septena: "support",
+  };
+}
+
 export function topicForPlatform(bundleId: string, platform: PushPlatform | WidgetPlatform): string {
   return platform === "watchos" ? `${bundleId}.watchkitapp` : bundleId;
 }
@@ -350,11 +386,15 @@ export async function sendAgentPushes(
         ? buildAgentNotePayload(push)
         : isDigest(push)
           ? buildAgentDigestPayload(push)
-          : buildAgentReviewPayload(push),
+          : isSupportReply(push)
+            ? buildSupportReplyPayload()
+            : buildAgentReviewPayload(push),
   );
   const collapseId = isDigest(push)
     ? "agent-digest"
-    : `agent-${isQuestion(push) ? "q" : isNote(push) ? "n" : "r"}-${push.taskId}`.slice(0, 64);
+    : isSupportReply(push)
+      ? "support-reply"
+      : `agent-${isQuestion(push) ? "q" : isNote(push) ? "n" : "r"}-${push.taskId}`.slice(0, 64);
   const doFetch = opts.fetchFn ?? testFetchOverride ?? fetch;
   const pruned: string[] = [];
   let delivered = 0;

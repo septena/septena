@@ -531,6 +531,14 @@ private fun SettingsRegistryRow(
                             },
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        // A failed sync: Get help opens Contact Support with the request id (spec §12).
+                        if (surfaceEnv.syncState is SyncState.Failed) {
+                            ListItem(
+                                headlineContent = { Text(syncStatusLine(true, surfaceEnv.syncState, languageTag)) },
+                                trailingContent = { GetHelpButton(surfaceEnv.graph, languageTag) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                         if (blocked) {
                             planUpsell(SECOND_DEVICE_UPSELL_ID, languageTag)?.let { (title, detail) ->
                                 ListItem(

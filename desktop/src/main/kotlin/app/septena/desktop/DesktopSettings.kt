@@ -458,6 +458,18 @@ internal fun DesktopSettingsDialog(
                             languageTag = languageTag,
                             onSignIn = onSignOut ?: {},
                             onSyncThisDevice = onSyncThisDevice ?: {},
+                            getHelp = supportClient?.let { client ->
+                                {
+                                    DesktopGetHelpButton(
+                                        client = client,
+                                        supportKey = resolvedSupportKey,
+                                        languageTag = languageTag,
+                                        signedIn = true,
+                                        diagnosticsProvider = supportDiagnostics,
+                                        onOpenUrl = onOpenUrl,
+                                    )
+                                }
+                            },
                         )
                     } else if (!fixtureStatus.isNullOrBlank()) {
                         Text(

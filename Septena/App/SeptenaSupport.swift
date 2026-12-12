@@ -10,8 +10,11 @@ import AppKit
 /// `SupportView` as a page instead.
 @MainActor
 enum SeptenaSupport {
-  static func open(_ mode: SupportCenter.FormMode) {
+  /// `fromError`: Get help on an error notice. The form opens with
+  /// diagnostics on; the message carries the request id of the failure.
+  static func open(_ mode: SupportCenter.FormMode, fromError: Bool = false) {
     let center = SupportCenter.shared
+    center.diagnosticsOnOpen = fromError
     center.captureBeforeOpening()
     center.presentedMode = mode
     #if os(macOS)

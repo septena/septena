@@ -140,6 +140,7 @@ struct SupportView: View {
     #endif
     .task {
       captureWindowOnce()
+      if center.takeDiagnosticsOnOpen() { includeDiagnostics = true }
       if let prefill, text.isEmpty { text = prefill + "\n\n" }
       await center.refresh()
       await center.markRead()

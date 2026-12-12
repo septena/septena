@@ -69,6 +69,8 @@ enum SupportWire {
     let text: String
     let email: String?
     let diagnostics: Diagnostics?
+    /// The id of the last failed request in the past 10 minutes (spec §12). Sent with no switch.
+    let request_id: String?
     let screenshot: Screenshot?
   }
 
@@ -126,6 +128,16 @@ final class SupportCenter {
 
   /// The mode the sheet (iOS) or window (Mac) opens in.
   var presentedMode: FormMode = .contact
+
+  /// Set by Get help on an error notice: the form opens with "Include
+  /// diagnostics" on. The form takes it once.
+  var diagnosticsOnOpen = false
+
+  /// True once after Get help asked for diagnostics.
+  func takeDiagnosticsOnOpen() -> Bool {
+    defer { diagnosticsOnOpen = false }
+    return diagnosticsOnOpen
+  }
 
   /// The window, drawn just before the form opened over it. The form takes
   /// it once; without one it draws the window itself.
@@ -203,6 +215,7 @@ final class SupportCenter {
       text: trimmed,
       email: needsEmail ? address : nil,
       diagnostics: diagnostics,
+      request_id: SupportRequestIdMemory.shared.current(),
       screenshot: screenshot?.wire
     )
     do {

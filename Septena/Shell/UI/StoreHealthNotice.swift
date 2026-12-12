@@ -42,6 +42,12 @@ struct StoreHealthAlertModifier: ViewModifier {
         set: { if !$0 { state.acknowledge() } }
       )
     ) {
+      // Get help (docs/SUPPORT_SPEC.md §12): opens Contact Support with
+      // diagnostics on.
+      Button(RegistrySupport.getHelp) {
+        state.acknowledge()
+        SeptenaSupport.open(.contact, fromError: true)
+      }
       Button(String(localized: "OK", comment: "Store health alert — dismiss")) {
         state.acknowledge()
       }

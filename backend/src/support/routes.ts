@@ -236,7 +236,10 @@ support.post("/replies", async (c) => {
     id: reply.message_id, reporterRef: reply.reporter_ref, text: reply.text, authorName: reply.author.name, now: Date.now(),
   });
   if (saved.created && saved.email) background(c, mailReply(c.env, saved.email, reply.text));
-  logEvent("support_reply", { ok: true, created: saved.created, mailed: saved.created && !!saved.email });
+  // A signed-in sender also gets a push on their Apple devices. A signed-out one gets the mail only.
+  const userId = saved.ref.startsWith("user:") ? saved.ref.slice(5) : null;
+  if (saved.created && userId) background(c, pushReply(c.env, userId));
+  logEvent("support_reply", { ok: true, created: saved.created, mailed: saved.created && !!saved.email, pushed: saved.created && !!userId });
   return c.body(null, 204);
 });
 
@@ -255,6 +258,15 @@ async function mailReply(env: Env, to: string, text: string): Promise<void> {
     logEvent("support_reply_mail", { ok: true });
   } catch (e) {
     logEvent("support_reply_mail", { ok: false, error: String((e as Error)?.message ?? e).slice(0, 200) });
+  }
+}
+
+/** "Support replied" push to the account's devices. The text stays in the app. */
+async function pushReply(env: Env, userId: string): Promise<void> {
+  try {
+    await env.TASK_STORE.get(env.TASK_STORE.idFromName(userId)).pushSupportReply();
+  } catch (e) {
+    logEvent("support_reply_push", { ok: false, error: String((e as Error)?.message ?? e).slice(0, 200) });
   }
 }
 
