@@ -28,6 +28,8 @@ internal enum class DesktopShortcutAction {
     OpenTags,
     /** task.reminder (Ctrl+Alt+R): the selected task's editor with the Reminder dialog open (#1508). */
     OpenReminder,
+    /** app.betaFeedback (Ctrl+Alt+F): beta feedback for a tester. */
+    BetaFeedback,
 }
 
 /** Resolved desktop keyboard shortcut: an app action or a smart-list index (0..8). */
@@ -78,8 +80,12 @@ internal fun desktopShortcutFor(
     isShiftPressed: Boolean = false,
     isQuickFind: Boolean = false,
 ): DesktopShortcut? {
-    if (type == KeyEventType.KeyDown && isCtrlPressed && isAltPressed && !isMetaPressed && !isShiftPressed && key == Key.R) {
-        return DesktopShortcut.Action(DesktopShortcutAction.OpenReminder)
+    if (type == KeyEventType.KeyDown && isCtrlPressed && isAltPressed && !isMetaPressed && !isShiftPressed) {
+        when (key) {
+            Key.R -> return DesktopShortcut.Action(DesktopShortcutAction.OpenReminder)
+            Key.F -> return DesktopShortcut.Action(DesktopShortcutAction.BetaFeedback)
+            else -> Unit
+        }
     }
     if (type != KeyEventType.KeyDown || !isCtrlPressed || isAltPressed || isMetaPressed) return null
     if (isQuickFind) return DesktopShortcut.Action(DesktopShortcutAction.QuickFind)
