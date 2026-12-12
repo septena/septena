@@ -85,6 +85,15 @@ from `notify@septena.app`; the text is `registry/mails.json`.
 - Kill switch: `LIFECYCLE_MAILS` in `wrangler.toml`. Any value but `"true"`
   sends none.
 
+Two more mails warn before a deletion (#734): `lapseWarning` and
+`inactiveWarning`, sent by `sendRetentionWarning(env, userId, kind, deleteOn)`.
+The deletion job (#263) calls it; nothing calls it yet. They are service
+mails: an unsubscribe and beta membership do not stop them. The result is
+`sent`, `no_address` or `failed` (also with the kill switch off); it stamps
+nothing, so the caller records that it warned. Apple relay addresses accept
+mail only from a sender registered under Sign in with Apple for Email
+Communication (`septena.app`, `notify@septena.app`).
+
 ## Sign-ups by source
 
 ADR 0076 decision 7 and #1234. The site appends `ref=<page>:<placement>` to

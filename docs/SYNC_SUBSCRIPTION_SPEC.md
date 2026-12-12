@@ -482,6 +482,10 @@ account's backup.
 deletes only what the free plan does not hold: attachment bytes in R2 and
 change-log rows past the free window, after a warning mail. An account with
 no sign-in for 24 months is deleted after a warning mail, on every plan.
+*Sender (built, #734):* `sendRetentionWarning` in
+`backend/src/api/lifecycleMails.ts` sends both warnings (`lapseWarning`,
+`inactiveWarning` in `registry/mails.json`) from `notify@septena.app`. An
+unsubscribe does not stop them. The deletion itself is not built (#263).
 
 **4. The trial can repeat.** The user id comes from the Apple `sub`, so
 deleting the account and signing in again gives the same user id with an
