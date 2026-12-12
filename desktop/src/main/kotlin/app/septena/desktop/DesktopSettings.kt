@@ -51,6 +51,7 @@ import app.septena.core.TaskStore
 import app.septena.core.UuidTaskIdGenerator
 import app.septena.core.booleanValue
 import app.septena.core.generated.RegistryActionIds
+import app.septena.core.generated.RegistryLinks
 import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
@@ -751,6 +752,11 @@ internal fun DesktopSettingsDialog(
                         diagnosticsProvider = supportDiagnostics,
                         onOpenUrl = onOpenUrl,
                     )
+                    DesktopExternalLinkRow(
+                        title = desktopSettingsSurfaceText("open_community", "label", "Community", languageTag),
+                        detail = desktopSettingsSurfaceText("open_community", "detail", "Talk with other people who use Septena", languageTag),
+                        onClick = { onOpenUrl(RegistryLinks.COMMUNITY) },
+                    )
                 }
             }
         },
@@ -975,6 +981,47 @@ internal fun desktopSettingsPageTitle(pageId: String, fallback: String, language
         ?.fields?.get("title")?.stringValue()
         ?: fallback
     return localized(title, languageTag)
+}
+
+/** The [field] (`label` or `detail`) of About-page item [surface] in `settings.json`, localized. */
+internal fun desktopSettingsSurfaceText(surface: String, field: String, fallback: String, languageTag: String): String {
+    val text = (RegistryCatalog.document("settings").fields["pages"] as? JsonValue.ArrayValue)
+        ?.values.orEmpty()
+        .asSequence()
+        .mapNotNull { it as? JsonValue.ObjectValue }
+        .flatMap { (it.fields["sections"] as? JsonValue.ArrayValue)?.values.orEmpty().asSequence() }
+        .mapNotNull { it as? JsonValue.ObjectValue }
+        .flatMap { (it.fields["items"] as? JsonValue.ArrayValue)?.values.orEmpty().asSequence() }
+        .mapNotNull { it as? JsonValue.ObjectValue }
+        .firstOrNull { it.fields["surface"].stringValue() == surface }
+        ?.fields?.get(field)?.stringValue()
+        ?: fallback
+    return localized(text, languageTag)
+}
+
+/** A row that opens a web page in the browser, as Android's About links do. */
+@Composable
+private fun DesktopExternalLinkRow(title: String, detail: String?, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium)
+            if (!detail.isNullOrBlank()) {
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Text("↗", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 internal fun localized(label: String, languageTag: String): String =

@@ -11853,7 +11853,7 @@
       }
     },
     "Check for Updates…" : {
-      "comment" : "Generated from registry settings.pages.about.sections.actions.items.4.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.pages.about.sections.actions.items.5.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -13582,16 +13582,16 @@
     },
     "Community" : {
       "localizations" : {
-        "nl" : {
+        "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Community"
           }
         },
-        "de" : {
+        "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Community"
+            "value" : "Comunidad"
           }
         },
         "fr" : {
@@ -13600,16 +13600,22 @@
             "value" : "Communauté"
           }
         },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Community"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Community"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comunidade"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comunidad"
           }
         }
       }
@@ -27171,7 +27177,7 @@
       }
     },
     "Keyboard Shortcuts" : {
-      "comment" : "Generated from registry settings.pages.about.sections.actions.items.3.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.pages.about.sections.actions.items.4.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -45868,7 +45874,7 @@
       "extractionState" : "manual"
     },
     "Show Welcome Again" : {
-      "comment" : "Generated from registry settings.pages.about.sections.actions.items.5.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.pages.about.sections.actions.items.6.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -48881,6 +48887,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tags…"
+          }
+        }
+      }
+    },
+    "Talk with other people who use Septena" : {
+      "comment" : "Generated from registry settings.pages.about.sections.actions.items.3.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprich mit anderen Menschen, die Septena nutzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Habla con otras personas que usan Septena"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discutez avec d’autres personnes qui utilisent Septena"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parla con altre persone che usano Septena"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Praat met andere mensen die Septena gebruiken"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Converse com outras pessoas que usam o Septena"
           }
         }
       }

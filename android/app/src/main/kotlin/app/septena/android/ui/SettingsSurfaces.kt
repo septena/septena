@@ -49,7 +49,7 @@ internal class SettingsSurfaceEnv(
 
 /** The custom surfaces this file renders; the others stay in SettingsScreen or their own files. */
 internal val SETTINGS_SURFACES = setOf(
-    "about_header", "open_source", "open_help", "open_changelog", CONTACT_SUPPORT, BETA_FEEDBACK, "beta_checklist", "privacy_explainer", "ai_explainer",
+    "about_header", "open_source", "open_community", "open_help", "open_changelog", CONTACT_SUPPORT, BETA_FEEDBACK, "beta_checklist", "privacy_explainer", "ai_explainer",
     "mcp_skills", "sync_diagnostics", "smart_lists_editor", "plus_offer", "calendar_detail",
     "reset_first_run", DELETE_ACCOUNT, CLEAR_REFLECTION_STATS,
     "sign_in_approval", "sign_in_methods", "claude_connector", "export_formats", "backup_import", "device_storage",
@@ -68,7 +68,8 @@ internal fun SettingsCustomSurface(
     val context = LocalContext.current
     when (surface) {
         "about_header" -> AboutHeader(label, detail, context)
-        "open_source" -> OpenSourceRow(label, detail) { openUrl(context, REPO_URL) }
+        "open_source" -> ExternalLinkRow(label, detail) { openUrl(context, RegistryLinks.SOURCE) }
+        "open_community" -> ExternalLinkRow(label, detail) { openUrl(context, RegistryLinks.COMMUNITY) }
         "open_help" -> ActionRow(label) { openUrl(context, RegistryLinks.HELP) }
         "open_changelog" -> ExpandableRow(label) { Changelog(env.graph, languageTag) }
         CONTACT_SUPPORT -> ContactSupportRow(label, env, languageTag)
@@ -132,7 +133,7 @@ private fun AboutHeader(tagline: String?, detail: String?, context: Context) {
 }
 
 @Composable
-private fun OpenSourceRow(label: String?, detail: String?, onClick: () -> Unit) {
+private fun ExternalLinkRow(label: String?, detail: String?, onClick: () -> Unit) {
     val title = label ?: return
     ListItem(
         headlineContent = { Text(title) },
@@ -326,4 +327,3 @@ private const val AI_EXPLAINER = "ai_explainer"
 private const val MCP_SKILLS = "mcp_skills"
 private const val SYNC_DIAGNOSTICS = "sync_diagnostics"
 private const val MAX_ISSUES = 20
-private const val REPO_URL = "https://github.com/septena/septena"

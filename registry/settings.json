@@ -2,6 +2,8 @@
   "version": 2,
   "helpURL": "https://septena.app/help",
   "changelogURL": "https://septena.app/changelog",
+  "communityURL": "https://github.com/septena/septena/discussions",
+  "sourceURL": "https://github.com/septena/septena",
   "description": "Canonical Septena task-app settings: synced keys (backend SETTING_VALUES + Swift SeptenaSyncedSettings), device-local keys/defaults, and new-user-first progressive-disclosure taxonomy (docs/SETTINGS_UX_SPEC.md).",
   "keys": {
     "welcomeName": {
@@ -2853,6 +2855,14 @@
               "label": "Contact Support",
               "icon": "settings.feedback",
               "featureId": "support.contact"
+            },
+            {
+              "kind": "customSurface",
+              "surface": "open_community",
+              "label": "Community",
+              "detail": "Talk with other people who use Septena",
+              "icon": "settings.community",
+              "featureId": "support.community"
             },
             {
               "kind": "customSurface",

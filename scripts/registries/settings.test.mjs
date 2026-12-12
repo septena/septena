@@ -14,3 +14,15 @@ test("settings: a broken document fails", () => {
 test("settings: the Swift section starts with its type", () => {
   assert.ok(sectionLines(swiftSettings).includes("struct RegistrySettingsTab: Sendable, Hashable, Identifiable {"));
 });
+
+for (const key of ["communityURL", "sourceURL"]) {
+  test(`settings: a missing ${key} fails`, () => {
+    const { [key]: _, ...rest } = docs.settings;
+    assert.throws(() => validateSettings(rest, docs.entities, docs.icons, docs.caps), new RegExp(key));
+  });
+
+  test(`settings: a ${key} with a trailing slash fails`, () => {
+    const settings = { ...docs.settings, [key]: `${docs.settings[key]}/` };
+    assert.throws(() => validateSettings(settings, docs.entities, docs.icons, docs.caps), new RegExp(key));
+  });
+}

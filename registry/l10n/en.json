@@ -1175,7 +1175,7 @@
   "Check for Updates…": {
     "text": "Check for Updates…",
     "paths": [
-      "settings.pages.about.sections.actions.items.4.label"
+      "settings.pages.about.sections.actions.items.5.label"
     ]
   },
   "Check off tasks from any list.": {
@@ -1430,6 +1430,12 @@
     "text": "Command Bar…",
     "paths": [
       "actions.actions.app.quickFind.desktopTitle"
+    ]
+  },
+  "Community": {
+    "text": "Community",
+    "paths": [
+      "settings.pages.about.sections.actions.items.3.label"
     ]
   },
   "Compact": {
@@ -3341,7 +3347,7 @@
   "Keyboard Shortcuts": {
     "text": "Keyboard Shortcuts",
     "paths": [
-      "settings.pages.about.sections.actions.items.3.label",
+      "settings.pages.about.sections.actions.items.4.label",
       "actions.actions.app.keyboardShortcuts.title"
     ]
   },
@@ -5934,7 +5940,7 @@
   "Show Welcome Again": {
     "text": "Show Welcome Again",
     "paths": [
-      "settings.pages.about.sections.actions.items.5.label"
+      "settings.pages.about.sections.actions.items.6.label"
     ]
   },
   "Show calendar events": {
@@ -6523,6 +6529,12 @@
     "text": "Tags…",
     "paths": [
       "actions.actions.task.tags.title"
+    ]
+  },
+  "Talk with other people who use Septena": {
+    "text": "Talk with other people who use Septena",
+    "paths": [
+      "settings.pages.about.sections.actions.items.3.detail"
     ]
   },
   "Tamarillo": {

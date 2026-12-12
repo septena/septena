@@ -25,6 +25,19 @@ test("kotlin: the rules object", () => {
   assert.ok(linesOf(generateKotlinCore(bundle)).includes("object RegistryRules {"));
 });
 
+test("community and source URLs: Swift, TypeScript and Kotlin carry both constants", () => {
+  const { communityURL, sourceURL } = bundle.settings;
+  const swift = linesOf(generateSwift(bundle));
+  assert.ok(swift.includes(`  static let communityURL = URL(string: ${JSON.stringify(communityURL)})!`));
+  assert.ok(swift.includes(`  static let sourceURL = URL(string: ${JSON.stringify(sourceURL)})!`));
+  const ts = linesOf(generateTS(bundle));
+  assert.ok(ts.includes(`export const COMMUNITY_URL = ${JSON.stringify(communityURL)};`));
+  assert.ok(ts.includes(`export const SOURCE_URL = ${JSON.stringify(sourceURL)};`));
+  const kotlin = linesOf(generateKotlinCore(bundle));
+  assert.ok(kotlin.includes(`    const val COMMUNITY: String = ${JSON.stringify(communityURL)}`));
+  assert.ok(kotlin.includes(`    const val SOURCE: String = ${JSON.stringify(sourceURL)}`));
+});
+
 test("rust: the rules module", () => {
   assert.ok(linesOf(generateRustCore(bundle)).includes("pub mod rules {"));
 });

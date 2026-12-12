@@ -1008,8 +1008,31 @@ private struct SeptenaAboutPane: View {
       .frame(maxWidth: .infinity)
       .padding(.vertical, 12)
       .listRowBackground(Color.clear)
+    case "open_community":
+      // GitHub Discussions; the detail is a sentence, so it sits under the title.
+      Link(destination: RegistrySettings.communityURL) {
+        LabeledContent {
+          Image(systemName: RegistryIcons.sfSymbol(for: "settings.external_link"))
+            .imageScale(.small)
+            .foregroundStyle(.tertiary)
+        } label: {
+          Label {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(item.label ?? "")
+              if let detail = item.detail {
+                Text(detail)
+                  .font(.caption)
+                  .foregroundStyle(.secondary)
+              }
+            }
+          } icon: {
+            if let symbol = item.sfSymbol { Image(systemName: symbol) }
+          }
+          .foregroundStyle(.primary)
+        }
+      }
     case "open_source":
-      Link(destination: URL(string: "https://github.com/septena/septena")!) {
+      Link(destination: RegistrySettings.sourceURL) {
         LabeledContent {
           HStack(spacing: 4) {
             if let detail = item.detail {
