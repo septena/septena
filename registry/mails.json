@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "The lifecycle mails every new account gets (ADR 0076 decision 6, #1232): the welcome on day 0, the trial end in three days on day 11, the move to Free on day 14. English. The backend renders them (backend/src/api/lifecycleMails.ts). A block is { p } (a paragraph), { ul } (a list) or { button, href }. A block with plan (trial, free or paid) shows only to an account on that plan when the mail is sent: the welcome says what the account has, so a re-made account that gets no trial is never promised one (#1585). `[label](url)` is a link. Placeholders: {trialDays} and {endDate} from the trial; {devices} and {memory} from plans.json limits.account, written out by the backend; {checkoutNotice} is plans.json checkout.notice while checkout.open is false, else the block is left out. Beta-code members get none of these (they have their own mails). Text went through the humanizer: no dashes, no platform names, no address, no price.",
+  "description": "The lifecycle mails every new account gets (ADR 0076 decision 6, #1232): the welcome on day 0, the trial end in three days on day 11, the move to Free on day 14. Also the two warnings before the server deletes data (#734, spec SYNC_SUBSCRIPTION_SPEC.md §6.4 finding 3): lapseWarning (file bytes and old change history) and inactiveWarning (the account). Both are service mails: transactional, no unsubscribe line, sent to unsubscribed accounts and beta-code members too. English. The backend renders them (backend/src/api/lifecycleMails.ts). A block is { p } (a paragraph), { ul } (a list) or { button, href }. A block with plan (trial, free or paid) shows only to an account on that plan when the mail is sent: the welcome says what the account has, so a re-made account that gets no trial is never promised one (#1585). `[label](url)` is a link. Placeholders: {trialDays} and {endDate} from the trial; {devices} and {memory} from plans.json limits.account, written out by the backend; {checkoutNotice} is plans.json checkout.notice while checkout.open is false, else the block is left out; {date} is the day the data goes, as YYYY-MM-DD. A subject can hold placeholders too. Beta-code members get none of the welcome or trial mails (they have their own mails). Text went through the humanizer: no dashes, no platform names, no address, no price.",
   "fromName": "Michell from Septena",
   "mails": {
     "welcome": {
@@ -43,6 +43,29 @@
         { "p": "Free covers {devices}. You and your agents now see the last {memory} of finished work. Older work is hidden, never deleted, and an upgrade brings it back. Your agents connect the same as before." },
         { "button": "Compare the plans", "href": "https://septena.app/pricing" },
         { "p": "{checkoutNotice}" },
+        { "p": "Michell" }
+      ]
+    },
+    "lapseWarning": {
+      "transactional": true,
+      "subject": "Your attached files will be deleted on {date}",
+      "blocks": [
+        { "p": "Your paid plan ended a while ago, so your account is on Free. Free does not keep attached files on our server, or change history older than {memory}. We will delete both on {date}." },
+        { "p": "Your tasks stay where they are." },
+        { "p": "To keep the files and the history, subscribe to Plus or Pro again before {date}. If you only want the files, you can download them before then." },
+        { "button": "Compare the plans", "href": "https://septena.app/pricing" },
+        { "p": "{checkoutNotice}" },
+        { "p": "Questions? [Send me a note](https://septena.app/support)." },
+        { "p": "Michell" }
+      ]
+    },
+    "inactiveWarning": {
+      "transactional": true,
+      "subject": "Your Septena account will be deleted on {date}",
+      "blocks": [
+        { "p": "Nobody has signed in to your Septena account for a long time. On {date} we will delete the account and its tasks from our server." },
+        { "p": "To keep it, open Septena and sign in with this account before then. If you no longer have the app, you can [get Septena here](https://septena.app/get)." },
+        { "p": "If you don't want the account anymore, you don't need to do anything." },
         { "p": "Michell" }
       ]
     }
