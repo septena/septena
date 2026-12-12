@@ -6,7 +6,7 @@ package app.septena.android.ui
  * [settle] drops it when no new undo entry exists after the move ran, so a move that wrote
  * nothing (same destination, failed write) never lends its line to a later edit.
  */
-internal class PendingUndoLine(private val windowMs: Long = 5_000L) {
+class PendingUndoLine(private val windowMs: Long = 5_000L) {
     private var line: String? = null
     private var armedAtMs = 0L
     private var editIdAtArm = 0L
