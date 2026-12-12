@@ -215,7 +215,17 @@ impl Ctx<'_> {
                 }
             }
             DateAction::ClearWhenDate => {
+                // A clear that leaves the task on Today is a failed action
+                // (Q9): an arrived deadline that holds the task there goes
+                // too, as in A3 (Q2).
+                let facts = date_facts(self.task, self.today);
+                let held_by_deadline = facts.is_on_today
+                    && !self.task.assigned_to_other
+                    && facts.holding_deadline.is_some_and(|d| d <= self.today);
                 self.f.scheduled = None;
+                if held_by_deadline {
+                    self.f.deadline = None;
+                }
                 self.unpin();
                 self.clear_slot();
             }
