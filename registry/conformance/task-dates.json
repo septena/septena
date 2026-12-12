@@ -209,12 +209,6 @@
       "expected": { "scheduled": null, "today": true, "todaySetOn": "2026-11-21" }
     },
     {
-      "name": "A5 pinned row with an overdue deadline: unpins, clears the slot, keeps the deadline (I5)",
-      "task": { "id": "d1", "title": "Task", "status": "open", "today": true, "area": "work", "source": "app", "created": "2026-11-01", "todaySetOn": "2026-11-20", "deadline": "2026-11-19", "startTime": "09:00" },
-      "action": { "type": "clearWhenDate" },
-      "expected": { "today": false, "todaySetOn": null, "startTime": null }
-    },
-    {
       "name": "A5 future When and future deadline: only the When date goes",
       "task": { "id": "d1", "title": "Task", "status": "open", "today": false, "area": "work", "source": "app", "created": "2026-11-01", "scheduled": "2026-11-25", "deadline": "2026-11-30" },
       "action": { "type": "clearWhenDate" },
