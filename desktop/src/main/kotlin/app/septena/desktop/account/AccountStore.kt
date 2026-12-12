@@ -17,7 +17,7 @@ internal data class StoredSession(val userId: String, val refreshToken: String) 
     override fun toString(): String = "StoredSession(userId=$userId)"
 }
 
-/** Which account is signed in, and the last account that was. Sign-out and revocation keep [lastUserId]. */
+/** Which account is signed in, and the last account that was. Sign-out keeps [lastUserId]; revocation clears it. */
 data class AccountPointer(val activeUserId: String?, val lastUserId: String?)
 
 /**

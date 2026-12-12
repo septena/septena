@@ -8,6 +8,7 @@ import app.septena.transport.SessionTokens
 import app.septena.desktop.account.AccountSession
 import app.septena.desktop.account.AccountState
 import app.septena.desktop.account.Harness
+import app.septena.desktop.account.SignOutReason
 import app.septena.desktop.workspace.AccountWorkspace
 import app.septena.desktop.workspace.BackupFormat
 import app.septena.desktop.workspace.DesktopWorkspaces
@@ -116,6 +117,47 @@ class DesktopAccountShellTest {
         session.signOut()
         waitUntil { shell.state.value is ShellState.SignIn }
         assertTrue(open.isClosed)
+    }
+
+    @Test fun revocationRemovesTheAccountDataAndShowsSignIn() = runBlocking<Unit> {
+        val session = harness.session()
+        session.adopt(tokens("user-a"))
+        val (shell, workspaces) = shell(session)
+        shell.start()
+        val open = shell.awaitOpen()
+        open.addTask("Gone after revocation")
+        assertTrue(Files.exists(workspaces.databasePath("user-a")))
+        // The account was deleted on another device: the next refresh gets invalid_grant (#1596).
+        harness.server.on("/v1/auth/refresh") { AuthResponse(401, """{"error":"invalid_grant"}""") }
+        assertNull(session.refreshAfterUnauthorized())
+        waitUntil { shell.state.value is ShellState.SignIn }
+        assertEquals(ShellState.SignIn(), shell.state.value)
+        assertTrue(open.isClosed)
+        assertEquals(AccountState.SignedOut(null, SignOutReason.Revoked, revokedUserId = "user-a"), session.state.value)
+        assertFalse(Files.exists(workspaces.databasePath("user-a")))
+        assertEquals(0, workspaces.summary("user-a").tasks)
+    }
+
+    @Test fun revocationAtStartRemovesTheAccountDataBeforeAnyWorkspaceOpens() = runBlocking<Unit> {
+        val first = harness.session()
+        first.adopt(tokens("user-a"))
+        val (before, workspaces) = shell(first)
+        before.start()
+        before.awaitOpen().addTask("Gone after revocation at start")
+        before.close()
+        assertTrue(Files.exists(workspaces.databasePath("user-a")))
+
+        // The account was deleted while the app was closed: the first refresh at launch gets invalid_grant,
+        // before the shell has opened a workspace (#1596).
+        val relaunched = harness.session()
+        harness.server.on("/v1/auth/refresh") { AuthResponse(401, """{"error":"invalid_grant"}""") }
+        assertNull(relaunched.accessToken())
+        val (shell, _) = shell(relaunched)
+        assertEquals(ShellState.Starting, shell.state.value)
+        shell.start()
+        waitUntil { shell.state.value is ShellState.SignIn }
+        assertEquals(ShellState.SignIn(), shell.state.value)
+        assertFalse(Files.exists(workspaces.databasePath("user-a")))
     }
 
     @Test fun anotherAccountWithLocalTasksAsksAndReplaceRemovesThePreviousData() = runBlocking<Unit> {

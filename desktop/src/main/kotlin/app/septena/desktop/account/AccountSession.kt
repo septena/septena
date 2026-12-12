@@ -22,7 +22,10 @@ enum class SignOutReason {
     /** The person chose Sign Out. */
     SignedOut,
 
-    /** The server ended the session (`invalid_grant` on refresh). */
+    /**
+     * The server ended the session (`invalid_grant` on refresh): the account was deleted on another device,
+     * or its session was revoked. The last account id is cleared and the shell removes the account's local data.
+     */
     Revoked,
 
     /** The stored session could not be read and was discarded. */
@@ -32,8 +35,16 @@ enum class SignOutReason {
 sealed interface AccountState {
     data class SignedIn(val userId: String) : AccountState
 
-    /** [lastUserId] is the account whose local data stays on this device until someone signs in. */
-    data class SignedOut(val lastUserId: String?, val reason: SignOutReason) : AccountState
+    /**
+     * [lastUserId] is the account whose local data stays on this device until someone signs in. It is null
+     * after [SignOutReason.Revoked]: that account's local data goes too. [revokedUserId] names the revoked
+     * account, so the shell removes its data even when no workspace is open yet (#1596).
+     */
+    data class SignedOut(
+        val lastUserId: String?,
+        val reason: SignOutReason,
+        val revokedUserId: String? = null,
+    ) : AccountState
 }
 
 /** The result of storing a new session. [previousUserId] differs from [userId] when another account signed in. */
@@ -49,8 +60,9 @@ data class AdoptedAccount(val userId: String, val previousUserId: String?) {
  *   previous holder fetched, so concurrent callers share one refresh (the server rotates refresh tokens, ADR 0040).
  * - A refresh writes with the generation it read. A write that finds a newer session fails with
  *   [StaleSessionWriteException]; the refresh then starts over from the newer session, once.
- * - Revocation (`invalid_grant`) deletes the session and signs out. The account's local data and the last
- *   account id stay, so the next sign-in can tell the same account from another one.
+ * - Revocation (`invalid_grant`: the account was deleted on another device, or its session was revoked)
+ *   deletes the session, clears the last account id and signs out with [SignOutReason.Revoked]. The shell
+ *   then removes the account's local data, as Apple, web and Android do (#1596).
  * - One account is signed in at a time, as on every other platform. Adopting another account deletes the
  *   previous account's session.
  *
@@ -155,20 +167,26 @@ class AccountSession internal constructor(
         return valid.accessToken
     }
 
-    /** Called with the account's lock held. Signs out only when [userId] is still the signed-in account. */
+    /**
+     * Called with the account's lock held. Signs out only when [userId] is still the signed-in account.
+     * A revoked account keeps no last account id: its local data is removed, so nothing stays to compare.
+     */
     private fun endSession(userId: String, reason: SignOutReason) {
         store.delete(userId)
         if (cached?.userId == userId) cached = null
+        val lastUserId = userId.takeUnless { reason == SignOutReason.Revoked }
         var signedOut = false
         store.updatePointer { pointer ->
             if (pointer.activeUserId == userId) {
                 signedOut = true
-                pointer.copy(activeUserId = null, lastUserId = userId)
+                pointer.copy(activeUserId = null, lastUserId = lastUserId)
             } else {
                 pointer
             }
         }
-        if (signedOut) _state.value = AccountState.SignedOut(userId, reason)
+        if (signedOut) {
+            _state.value = AccountState.SignedOut(lastUserId, reason, revokedUserId = userId.takeIf { reason == SignOutReason.Revoked })
+        }
     }
 
     /** The previous account after another one signed in: its session goes, its local data stays. */
