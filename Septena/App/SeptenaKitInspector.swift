@@ -839,6 +839,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
 
     guard let next, !next.isHeading else {
       form.isHidden = true
+      moreButton.isHidden = true
       placeholder.isHidden = false
       return
     }
