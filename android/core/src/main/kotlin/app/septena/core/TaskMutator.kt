@@ -160,9 +160,11 @@ class TaskMutator(
      * Applies a registry validated task patch for actions whose semantics are owned by the caller.
      * [notesBase]: the notes an editor started from, when the stored ones may have moved on since.
      */
-    suspend fun updateFields(id: String, requested: Map<String, JsonValue>, notesBase: NotesBase? = null): TaskRecord? {
-        require(requested.isNotEmpty()) { "A task update must contain at least one field" }
-        val changes = EntityTextLimits.clampFields(RegistryEntityNames.TASK, requested)
+    suspend fun updateFields(id: String, changes: Map<String, JsonValue>, notesBase: NotesBase? = null): TaskRecord? =
+        updateClamped(id, EntityTextLimits.clampFields(RegistryEntityNames.TASK, changes), notesBase)
+
+    private suspend fun updateClamped(id: String, changes: Map<String, JsonValue>, notesBase: NotesBase?): TaskRecord? {
+        require(changes.isNotEmpty()) { "A task update must contain at least one field" }
         RegistryValidator.requireValidUpsert(RegistryEntityNames.TASK, id, changes, insert = false)
         val existing = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return null
         if (existing.deletedAt != null) return null

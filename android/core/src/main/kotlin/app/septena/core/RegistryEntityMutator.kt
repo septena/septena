@@ -33,10 +33,16 @@ class RegistryEntityMutator(
     suspend fun update(
         entity: String,
         id: String,
-        requested: Map<String, JsonValue>,
+        changes: Map<String, JsonValue>,
         notesBase: NotesBase? = null,
+    ): SyncRecord? = updateClamped(entity, id, EntityTextLimits.clampFields(entity, changes), notesBase)
+
+    private suspend fun updateClamped(
+        entity: String,
+        id: String,
+        changes: Map<String, JsonValue>,
+        notesBase: NotesBase?,
     ): SyncRecord? {
-        val changes = EntityTextLimits.clampFields(entity, requested)
         require(entity in RegistryEntityNames.all) { "Unknown registry entity '$entity'" }
         require(entity != RegistryEntityNames.TASK && entity != RegistryEntityNames.SETTING && entity != RegistryEntityNames.CONVO) {
             "Use the entity-specific mutator for '$entity'"
