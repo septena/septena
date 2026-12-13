@@ -1,6 +1,6 @@
-# 0091. Septena is free for individuals; Plus sells synced files, Team sells sharing and agent control
+# 0091. Septena is free for individuals; Plus sells synced files, Pro sells teamwork: sharing and agent control
 
-- Status: accepted (2026-12-13); §1 "Files stay on the device" and §7 enforcement amended by [ADR 0092](0092-free-has-no-files-and-every-plan-has-ceilings.md) (2026-12-13): a free account adds no files, and enforcement turns on at 1.0
+- Status: accepted (2026-12-13); §3 amended 2026-12-13 (the plan keeps the name Pro; "Team" is its value proposition); §1 "Files stay on the device" and §7 enforcement amended by [ADR 0092](0092-free-has-no-files-and-every-plan-has-ceilings.md) (2026-12-13): a free account adds no files, and enforcement turns on at 1.0
 - Date: 2026-12-13
 - Deciders: mz (product), agent (mechanism and defaults)
 - Supersedes: [ADR 0075](0075-plans-sell-memory-not-agents.md) (the plan
@@ -12,7 +12,7 @@
   [ADR 0010](0010-free-server-tier-with-limits.md) (the reverse trial),
   [ADR 0045](0045-pro-is-a-real-plan-that-is-only-given.md),
   [ADR 0052](0052-the-site-shows-pro-as-a-real-plan.md) and
-  [ADR 0059](0059-pro-sells-like-plus.md) (Pro becomes Team),
+  [ADR 0059](0059-pro-sells-like-plus.md) (Pro sells sharing and agent control),
   [ADR 0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) and
   [ADR 0088](0088-plus-pay-once-99.md) (what Plus contains; the prices stay)
 - Extends: [ADR 0063](0063-user-stats-are-content-free-daily-counts.md)
@@ -42,10 +42,10 @@
 
 ## Decision
 
-**Everything one person needs is free. Plus sells synced files. Team sells
+**Everything one person needs is free. Plus sells synced files. Pro sells
 sharing beyond one person and control over agents.**
 
-| | No account | Free account | Plus | Team |
+| | No account | Free account | Plus | Pro |
 |---|---|---|---|---|
 | Where | This device, offline | All devices | All devices | All devices |
 | Sync and backup | No | Yes | Yes | Yes |
@@ -81,20 +81,21 @@ sharing beyond one person and control over agents.**
 - The upsell moment is the first attachment on a free account
   (`file_sync`): the file stays on the device and the line offers Plus once.
 
-### 3. Team: sharing and agent control
+### 3. Pro: sharing and agent control
 
-- Pro is renamed Team. The store products keep their ids
-  (`com.septena.tasks.sync.pro.monthly`, `com.septena.tasks.sync.pro.annual`);
-  only the display name and the copy change. Code ids (`pro`) stay until a
-  rename is cheap; the registry `proName` becomes "Team".
-- At launch Team is bought by one person, as Pro is today: share with up to
+- **The plan keeps its name, Pro** (mz, 2026-12-13, amending the first
+  version of this ADR, which renamed it Team). "Team" is Pro's value
+  proposition: sharing and agent control. Store products, code ids (`pro`) and
+  the registry `proName` ("Pro") do not change. Copy sells Pro as the plan
+  for working with other people and their agents.
+- At launch Pro is bought by one person, as today: share with up to
   10 people, 50 GB of files.
-- Agent control ships into Team as each part ships: an audit trail of every
+- Agent control ships into Pro as each part ships: an audit trail of every
   agent action (the change history plus agent events), approval rules on the
   Review list, admin, single sign-on. Each is its own issue.
 - **Seat billing comes with the organisation.** Per-person billing needs an
   organisation that owns seats and members. That is a later ADR, written when
-  admin ships. Until then Team is one price for one buyer.
+  admin ships. Until then Pro is one price for one buyer.
 - The upsell moment is inviting a second person (`share_people_full`).
 
 ### 4. No reverse trial
@@ -106,7 +107,7 @@ sharing beyond one person and control over agents.**
 ### 5. Agent caps stay, to protect the server
 
 - Daily caps on agent changes stay, raised for the free account: Free 5,000,
-  Plus 5,000, Team 20,000 *(working values; measure, then set)*. As in
+  Plus 5,000, Pro 20,000 *(working values; measure, then set)*. As in
   ADR 0075, the pricing page does not show them; refusals, the agent spec and
   the help guide do.
 
@@ -137,7 +138,7 @@ gets better with every free user.
 ### 7. Defaults the agent chose (mz may overrule)
 
 - Free sharing is one person, not none and not unlimited.
-- Team keeps Pro's price and 10 people.
+- Pro keeps its price and 10 people.
 - The agent index is off by default.
 - Plus keeps its name.
 - Enforcement stays log-only (`ENTITLEMENT_ENFORCE` false). Switching it on
