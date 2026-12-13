@@ -8,6 +8,7 @@ import { BetaInvites, parseUsage, type BetaAnswer, type BetaCode, type BetaOpen,
 import { defaultAvatar, type StoredAvatar } from "./avatar.js";
 import type { AgentSignupLimitRow, EmailCodeRow, LegacyEmailState } from "./IdentityStore.js";
 import { NO_REF, SIGNUP_REF_RE, funnelUpdate, type FunnelCount } from "./funnel.js";
+import { retentionCandidate } from "./retentionRules.js";
 
 // AccountStore — global Durable Object (SQLite) holding the identity table
 // (ADR 0016, issue #168). Maps `provider:subject` (e.g. `apple:<sub>`,
@@ -784,6 +785,24 @@ export class AccountStore extends DurableObject<Env> {
     return this.sql.exec<{ day: string; kind: string; n: number }>(
       "SELECT day, kind, n FROM lifecycle_sent WHERE day >= ? ORDER BY day, kind", since,
     ).toArray().map((r) => ({ ...r }));
+  }
+
+  /// The accounts that may need a retention warning or deletion (#263), from
+  /// the index summaries. The sweep decides again on fresh data. Oldest
+  /// account first.
+  retentionCandidates(now: number, limit: number): { userId: string; createdAt: number }[] {
+    const out: { userId: string; createdAt: number }[] = [];
+    for (const r of this.sql.exec<{ userId: string; createdAt: number; summary: string | null }>(
+      "SELECT userId, createdAt, summary FROM account_index WHERE summary IS NOT NULL ORDER BY createdAt, userId",
+    )) {
+      if (out.length >= limit) break;
+      if (retentionCandidate(r.createdAt, JSON.parse(r.summary!) as AccountSummary, now)) out.push({ userId: r.userId, createdAt: r.createdAt });
+    }
+    return out;
+  }
+
+  createdAtOf(userId: string): number | null {
+    return this.sql.exec<{ createdAt: number }>("SELECT createdAt FROM account_index WHERE userId = ?", userId).toArray()[0]?.createdAt ?? null;
   }
 
   hasAccount(userId: string): boolean {

@@ -84,6 +84,7 @@ import type { StatClock, StatRow, StatTask } from "../core/index.js";
 import type { BetaUsage } from "./betaInvites.js";
 import { defaultAvatar, type StoredAvatar } from "./avatar.js";
 import { AGENT_KEY_CLIENT, AGENT_KEY_CLIENT_NAME, AGENT_KEY_EXPIRES_AT, SESSION_HEADER, SessionBook, isWidgetClient, type CompanionKind, type RenewResult, type SessionGrant } from "./sessions.js";
+import { NO_RETENTION_STAMPS, RETENTION_META, type RetentionStamps } from "./retentionRules.js";
 
 /// Task fields only the app writes (docs/TASK_FADE_SPEC.md §3): the fade
 /// clock and its outcome. An agent cannot keep a task alive by touching it.
@@ -4135,6 +4136,26 @@ export class TaskStore extends DurableObject<Env> {
   /// The one-line unsubscribe: no more trial mails for this account.
   optOutOfLifecycleMails(now = Date.now()): void {
     this.sql.exec("INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)", LIFECYCLE_META.optOut, now);
+  }
+
+  // ---- retention (#263, src/store/retentionRules.ts, src/api/retention.ts) ----
+
+  /// The warning and deletion stamps of the retention sweep, in ms.
+  retentionStamps(): RetentionStamps {
+    const out = { ...NO_RETENTION_STAMPS };
+    for (const [field, key] of Object.entries(RETENTION_META) as [keyof RetentionStamps, string][]) {
+      const row = this.sql.exec<{ value: number }>("SELECT value FROM meta WHERE key = ?", key).toArray()[0];
+      out[field] = row ? row.value : null;
+    }
+    return out;
+  }
+
+  /// Writes the given stamps; null removes one.
+  setRetentionStamps(stamps: Partial<RetentionStamps>): void {
+    for (const [field, value] of Object.entries(stamps) as [keyof RetentionStamps, number | null][]) {
+      if (value === null) this.sql.exec("DELETE FROM meta WHERE key = ?", RETENTION_META[field]);
+      else this.setMeta(RETENTION_META[field], value);
+    }
   }
 
   // ---- admin summary (ADR 0043, src/admin/accounts.ts) ----

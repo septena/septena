@@ -102,6 +102,12 @@ GOOGLE_SIGNIN_APPS = "true"
 # welcome, the trial end in three days, the move to Free. The kill switch:
 # any value but "true" sends none (src/api/lifecycleMails.ts).
 LIFECYCLE_MAILS = "true"
+# Lapse retention and inactive-account deletion (#263, src/api/retention.ts):
+# warning mails, then deletion of synced file bytes 12 months after a paid
+# plan ended, and of the account after 24 months with no activity. "dry"
+# only logs what it would do: no mail, no stamp, no deletion. "on" acts.
+# Anything else does nothing. Turning it "on" is mz's call.
+RETENTION = "dry"
 # The beta by invite code (ADR 0064). The app and its external TestFlight
 # group ("Public beta"). The key is three secrets: ASC_KEY_P8, ASC_KEY_ID,
 # ASC_ISSUER_ID (scripts/setup-beta-secrets.sh).

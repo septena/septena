@@ -7,6 +7,7 @@ import { sweepTestFlight } from "./support/testflight.js";
 import { sweepBeta } from "./api/beta.js";
 import { sweepLifecycleMails } from "./api/lifecycleMails.js";
 import { backupTick } from "./backups/run.js";
+import { RETENTION_HOUR_UTC, sweepRetention } from "./api/retention.js";
 
 export const SWEEP_CRON = "*/10 * * * *";
 
@@ -25,4 +26,7 @@ export async function runScheduled(cron: string, env: Env): Promise<void> {
   await sweepSupport(env);
   await sweepBeta(env);
   await sweepLifecycleMails(env).catch((e) => logEvent("lifecycle_mail_failed", { error: String(e) }));
+  if (new Date().getUTCHours() === RETENTION_HOUR_UTC) {
+    await sweepRetention(env).catch((e) => logEvent("retention_failed", { error: String(e) }));
+  }
 }

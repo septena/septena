@@ -1963,8 +1963,8 @@ api.get("/account/avatar/photo", getOwnAvatarPhoto);
 
 // ---- account deletion (§10) ----
 
-async function emptyAttachments(env: Env, userId: string): Promise<void> {
-  const prefix = `u/${userId}/`;
+/// Deletes every object under `prefix` in R2.
+export async function emptyAttachmentPrefix(env: Env, prefix: string): Promise<void> {
   let cursor: string | undefined;
   do {
     const page = await env.ATTACHMENTS.list({ prefix, cursor });
@@ -1973,28 +1973,34 @@ async function emptyAttachments(env: Env, userId: string): Promise<void> {
   } while (cursor);
 }
 
-api.delete("/account", async (c) => {
-  const userId = c.get("userId");
-  const store = storeFor(c.env, userId);
+/// Deletes the account and everything it holds (§10). The in-app delete
+/// calls it, and the inactive-account sweep (#263, src/api/retention.ts).
+/// Every step repeats safely.
+export async function deleteAccountData(env: Env, userId: string): Promise<void> {
+  const store = storeFor(env, userId);
   // Shared projects first: each one lets this account go while it exists.
-  for (const share of await store.listShares()) await projectStoreFor(c.env, share.id).accountDeleted(userId);
+  for (const share of await store.listShares()) await projectStoreFor(env, share.id).accountDeleted(userId);
   const [ical, entitlements] = await Promise.all([store.getIcalFeed(), store.entitlements()]);
-  if (ical) await c.env.TOKENS.delete(icalKvKey(ical.tokenHash));
+  if (ical) await env.TOKENS.delete(icalKvKey(ical.tokenHash));
   // Preserve `trial-used:<userId>` in KV across account deletion so re-signing
   // up with the same Apple id never starts a second trial (spec §6.4 finding 4).
-  if (entitlements.some((r) => r.id === TRIAL_ROW_ID)) await markTrialUsed(c.env, userId);
+  if (entitlements.some((r) => r.id === TRIAL_ROW_ID)) await markTrialUsed(env, userId);
   // The store goes last: it holds the session, so a failure above it can be
-  // retried with the same token. Every step repeats safely.
-  const identities = identityDirectoryFor(c.env);
+  // retried with the same token.
+  const identities = identityDirectoryFor(env);
   if (identities) await identities.deleteIdentitiesForUser(userId);
-  await emptyAttachments(c.env, userId);
+  await emptyAttachmentPrefix(env, `u/${userId}/`);
   await store.deleteAccount();
   // An upload from another device may have landed in between.
   try {
-    await emptyAttachments(c.env, userId);
+    await emptyAttachmentPrefix(env, `u/${userId}/`);
   } catch (e) {
     logEvent("account_attachment_sweep_failed", { userId, error: String(e) });
   }
+}
+
+api.delete("/account", async (c) => {
+  await deleteAccountData(c.env, c.get("userId"));
   logEvent("api_account_deleted", {});
   // The store held every session, so no token of this account works now.
   return c.body(null, 204);

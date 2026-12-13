@@ -33,8 +33,13 @@ import { answerPage } from "./beta.js";
 // is used only for these mails, and goes with the account. Beta-code members
 // get none of these; they have their own mails.
 // `LIFECYCLE_MAILS = "true"` in wrangler.toml turns all of it on.
+//
+// The two warnings before the server deletes data (`sendRetentionWarning`,
+// #734, for #263) use the same sender, address and renderer. They are service
+// mails: an unsubscribe and beta membership do not stop them.
 
 export type LifecycleKind = "welcome" | "trialEnding" | "trialEnded";
+export type RetentionKind = "lapseWarning" | "inactiveWarning";
 /// What the admin page counts per day.
 export const LIFECYCLE_COUNT_KINDS = ["welcome", "trialEnding", "trialEnded", "unsubscribed"] as const;
 
@@ -67,17 +72,20 @@ export function mailPlanOf(rows: readonly EntitlementRow[], now: number): MailPl
   return active.length > 0 ? "trial" : "free";
 }
 
-/// One mail, ready to send. `unsubscribeUrl` is needed for the trial mails.
+/// One mail, ready to send. `unsubscribeUrl` is needed for the trial mails,
+/// `deleteOn` for the retention warnings (written as YYYY-MM-DD, UTC).
 /// `plan` picks the plan blocks; without it the mail is written for a trial.
-export function lifecycleMail(kind: LifecycleKind, opts: { trialEndsAt?: number; unsubscribeUrl?: string; plan?: MailPlan } = {}): Mail {
+export function lifecycleMail(kind: LifecycleKind | RetentionKind, opts: { trialEndsAt?: number; deleteOn?: number; unsubscribeUrl?: string; plan?: MailPlan } = {}): Mail {
   const spec = LIFECYCLE_MAILS.mails[kind];
   const free = PLAN_LIMITS.account;
+  if ((kind === "lapseWarning" || kind === "inactiveWarning") && opts.deleteOn === undefined) throw new Error(`${kind} needs a date`);
   const vars: Record<string, string> = {
     trialDays: String(PLAN_TRIAL_DAYS),
     endDate: opts.trialEndsAt ? endDate(opts.trialEndsAt) : "",
     devices: devicesWords(free.devices),
     memory: memoryWords(free.memoryDays),
     checkoutNotice: PLAN_UI.checkout.notice,
+    date: opts.deleteOn === undefined ? "" : new Date(opts.deleteOn).toISOString().slice(0, 10),
   };
   const blocks: Block[] = [];
   const plan = opts.plan ?? "trial";
@@ -97,7 +105,7 @@ export function lifecycleMail(kind: LifecycleKind, opts: { trialEndsAt?: number;
     if (!opts.unsubscribeUrl) throw new Error(`${kind} needs an unsubscribe link`);
     blocks.push({ small: fill(LIFECYCLE_MAILS.unsubscribe.line, { url: opts.unsubscribeUrl }) });
   }
-  return renderMail(spec.subject, blocks);
+  return renderMail(fill(spec.subject, vars), blocks);
 }
 
 // ---- who gets mail ----
@@ -244,6 +252,32 @@ export async function sweepLifecycleMails(env: Env, now = Date.now()): Promise<n
   }
   logEvent("lifecycle_sweep", { sent });
   return sent;
+}
+
+// ---- the warnings before a deletion (#734) ----
+
+export type RetentionWarningResult = "sent" | "no_address" | "failed";
+
+/// Warns an account that the server deletes data on `deleteOn` (ms):
+/// `lapseWarning` for file bytes and old change history, `inactiveWarning`
+/// for the whole account. It does not read the opt-out: the mail warns before
+/// a deletion. It stamps nothing, so the caller records that it warned and
+/// deletes only after "sent". "failed" covers the kill switch and the store
+/// reviewer address. Never throws.
+export async function sendRetentionWarning(env: Env, userId: string, kind: RetentionKind, deleteOn: number): Promise<RetentionWarningResult> {
+  try {
+    let result: RetentionWarningResult = "failed";
+    if (lifecycleMailsOn(env)) {
+      const to = await lifecycleAddress(env, userId);
+      if (!to) result = "no_address";
+      else if (await send(env, to, lifecycleMail(kind, { deleteOn }))) result = "sent";
+    }
+    logEvent("retention_warning", { userId, kind, result });
+    return result;
+  } catch (e) {
+    logEvent("lifecycle_mail_failed", { kind, userId, error: String((e as Error)?.message ?? e).slice(0, 200) });
+    return "failed";
+  }
 }
 
 // ---- the admin test hook (#1570) ----
