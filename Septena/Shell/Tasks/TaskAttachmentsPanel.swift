@@ -19,6 +19,9 @@ struct TaskAttachmentsPanel: View {
   @State private var limitUpsell: RegistryPlanNote?
   @State private var upsellSeen = false
   @State private var showingPlus = false
+  /// The moment the Plus sheet opens for; nil means `activeUpsell`.
+  @State private var plusUpsellID: String?
+  @State private var addFileUpsellSeen = false
   /// Opening a file found it on another device, and the plan syncs files.
   @State private var fileStillSyncing = false
 
@@ -32,10 +35,18 @@ struct TaskAttachmentsPanel: View {
     rows.contains { TaskSyncEngine.shared.isAttachmentElsewhere($0) }
   }
 
+  /// A free account adds no file (ADR 0092 §1): the file moment takes the
+  /// add button's place. Nil when the plan adds files.
+  private var addFileUpsell: RegistryPlanNote? {
+    PlanStatus.shared.blocksNewFiles ? PlanStatus.newFileUpsell : nil
+  }
+
   /// The Plus upsell only for an account whose plan has no file sync. A
   /// Plus or Pro account whose file has not arrived yet sees the syncing line.
   private var activeUpsell: RegistryPlanNote? {
     if let limitUpsell { return limitUpsell }
+    // The add-file moment already says files need a plan.
+    if addFileUpsell != nil { return nil }
     guard PlanStatus.shared.showsFileSyncUpsell else { return nil }
     if hasElsewhereRows || hasLocalOnlyRows { return RegistryPlans.upsell("file_elsewhere") }
     return nil
@@ -87,10 +98,20 @@ struct TaskAttachmentsPanel: View {
           .padding(.top, 2)
       }
 
-      Button { importing = true } label: {
-        Label(rows.isEmpty ? "Choose File…" : "Add Another File…", systemImage: "plus")
+      if let moment = addFileUpsell {
+        PlanUpsellLine(moment: moment, seen: addFileUpsellSeen) {
+          TaskNotices.markUpsellSeen(moment.id, context: modelContext)
+          addFileUpsellSeen = true
+          plusUpsellID = moment.id
+          showingPlus = true
+        }
+        .padding(.top, 2)
+      } else {
+        Button { importing = true } label: {
+          Label(rows.isEmpty ? "Choose File…" : "Add Another File…", systemImage: "plus")
+        }
+        .buttonStyle(.borderless)
       }
-      .buttonStyle(.borderless)
 
       if let errorMessage {
         Text(errorMessage).font(.caption).foregroundStyle(OverdueRed.color)
@@ -100,13 +121,20 @@ struct TaskAttachmentsPanel: View {
     .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
     .onAppear(perform: reload)
     .onReceive(NotificationCenter.default.publisher(for: .septenaTasksChanged)) { _ in reload() }
-    .sheet(isPresented: $showingPlus) { SeptenaPlusSheet(upsellID: activeUpsell?.id ?? "file_elsewhere") }
+    .sheet(isPresented: $showingPlus) {
+      SeptenaPlusSheet(upsellID: plusUpsellID ?? activeUpsell?.id ?? "file_elsewhere")
+    }
     .fileImporter(isPresented: $importing, allowedContentTypes: [.item],
                   allowsMultipleSelection: true) { result in
       do {
         for url in try result.get() { try store.add(taskID: taskID, sourceURL: url) }
         errorMessage = nil
         reload()
+      } catch is TaskAttachmentNotInPlan {
+        // The plan changed while the picker was open: the moment, not an error.
+        errorMessage = nil
+        plusUpsellID = PlanStatus.newFileUpsell?.id
+        showingPlus = plusUpsellID != nil
       } catch {
         errorMessage = error.localizedDescription
       }
@@ -124,6 +152,7 @@ struct TaskAttachmentsPanel: View {
     ) {
       TaskNotices.markUpsellSeen(moment.id, context: modelContext)
       upsellSeen = true
+      plusUpsellID = nil
       showingPlus = true
     }
     .padding(.top, 2)
@@ -132,7 +161,9 @@ struct TaskAttachmentsPanel: View {
   private func reload() {
     rows = store.attachments(taskID: taskID)
     let id = activeUpsell?.id ?? "file_elsewhere"
-    upsellSeen = SettingsMirror.upsellsSeen(context: modelContext).contains(id)
+    let seen = SettingsMirror.upsellsSeen(context: modelContext)
+    upsellSeen = seen.contains(id)
+    addFileUpsellSeen = addFileUpsell.map { seen.contains($0.id) } ?? false
   }
 
   /// `contentType` holds a UTI (`public.png`) for files added in the app and

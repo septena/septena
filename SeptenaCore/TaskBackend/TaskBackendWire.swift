@@ -202,6 +202,9 @@ struct BackendOpResult: Decodable, Sendable {
   let rev: Int?
   let seq: Int?
   let reason: String?
+  /// On a ceiling refusal (ADR 0092): the most the account or task holds.
+  /// The app puts it in the `taskLimit` prompt.
+  let limit: Int?
 }
 
 struct BackendPushResponse: Decodable, Sendable {

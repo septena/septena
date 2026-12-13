@@ -88,10 +88,6 @@
     "RegistrySupport.replyPush": {
       "reason": "The backend reads it: it is the title of the Support replied push (backend/src/api/apns.ts). The Apple app shows the push the system draws and reads no copy for it.",
       "issue": "#677"
-    },
-    "RegistryEntityLimits.titleMax": {
-      "reason": "ADR 0092 ceilings: the backend lands first; the app PR reads it.",
-      "issue": "#1692"
     }
   },
   "ts": {

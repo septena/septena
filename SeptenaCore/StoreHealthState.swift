@@ -27,6 +27,43 @@ public final class StoreHealthState {
     /// task.
     public let summary: String
     public let at: Date
+    /// The words the alert shows: `changeNotSaved`, or the ceiling the
+    /// backend named (ADR 0092).
+    var prompt: Prompt = .changeNotSaved
+  }
+
+  /// Which registry prompt a failure shows. A write past a ceiling (ADR
+  /// 0092) is no fault: its alert says which limit, not that a change was
+  /// lost.
+  enum Prompt: Equatable, Sendable {
+    case changeNotSaved
+    /// `taskLimit`, with the most tasks the account holds.
+    case taskLimit(Int)
+    case ceilingReached
+
+    /// The prompt for a backend refusal reason, or `changeNotSaved` when the
+    /// reason is no ceiling. `limit` is the number the refused op carried.
+    static func forRefusal(reason: String?, limit: Int?) -> Prompt {
+      switch reason {
+      case "task_limit_exceeded":
+        return limit.map { .taskLimit($0) } ?? .ceilingReached
+      case "project_limit_exceeded", "area_limit_exceeded", "account_tag_limit_exceeded",
+           "turn_limit_exceeded", "attachment_limit_exceeded", "checklist_limit_exceeded",
+           "ref_limit_exceeded", "tag_limit_exceeded":
+        return .ceilingReached
+      default:
+        return .changeNotSaved
+      }
+    }
+
+    var copy: RegistryPromptCopy? {
+      switch self {
+      case .changeNotSaved: return RegistryPrompts.fixed[.changeNotSaved]
+      // The number in the person's own locale ("10,000", "10.000").
+      case .taskLimit(let limit): return RegistryPrompts.taskLimit(limit: limit.formatted())
+      case .ceilingReached: return RegistryPrompts.fixed[.ceilingReached]
+      }
+    }
   }
 
   /// Monotonic count for this process, mirroring `StoreHealth.saveFailures`.
@@ -71,10 +108,14 @@ public final class StoreHealthState {
   /// them nothing and reads as a crash. This says what happened to their data
   /// and what to do, which is all they can act on. The words are the registry
   /// prompt `changeNotSaved` (`registry/surfaces.json`), which Android shows
-  /// for the same event.
+  /// for the same event. A write past a ceiling shows `taskLimit` or
+  /// `ceilingReached` instead (ADR 0092). `lastFailure` keeps the words
+  /// while the alert closes.
   public static var alertTitle: String { copy?.title ?? "" }
   public static var alertMessage: String { copy?.message ?? "" }
-  private static var copy: RegistryPromptCopy? { RegistryPrompts.fixed[.changeNotSaved] }
+  private static var copy: RegistryPromptCopy? {
+    (shared.unreportedFailure ?? shared.lastFailure)?.prompt.copy ?? Prompt.changeNotSaved.copy
+  }
 
   /// Writes the backend refused this process (#617): the sync engine took the
   /// op out of its outbox, and the next pull puts the backend's row back, so
@@ -83,9 +124,10 @@ public final class StoreHealthState {
   public private(set) var refusedWrites = 0
 
   /// Called from `TaskSyncEngine` when the backend refuses a write. The same
-  /// alert as a rolled-back save: for the user the result is the same.
-  func noteRefusedWrite(_ summary: String) {
-    let failure = Failure(summary: summary, at: Date())
+  /// alert as a rolled-back save: for the user the result is the same. A
+  /// refusal past a ceiling names the ceiling instead (`prompt`).
+  func noteRefusedWrite(_ summary: String, prompt: Prompt = .changeNotSaved) {
+    let failure = Failure(summary: summary, at: Date(), prompt: prompt)
     refusedWrites += 1
     lastFailure = failure
     unreportedFailure = failure

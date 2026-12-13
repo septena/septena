@@ -231,6 +231,10 @@ struct TaskComposerCard: View {
   @State private var pastedImages: [PastedImage] = []
   /// Shown under the pasted images when a paste could not be used.
   @State private var pasteError: String?
+  /// A free account pasted an image (ADR 0092 §1): the file moment shows in
+  /// place of the image, and its button opens the Plus sheet.
+  @State private var pasteFileUpsell: RegistryPlanNote?
+  @State private var showingFilePlus = false
   /// The add-field suggestions for the typed title; read on a title change,
   /// never in `body`.
   @State private var checklistSuggestions: [ProjectChecklist.Suggestion] = []
@@ -1152,6 +1156,11 @@ struct TaskComposerCard: View {
   /// an attachment when the task saves.
   private func applyPastedImage(_ image: PastedImage) {
     pasteOffered = false
+    if PlanStatus.shared.blocksNewFiles {
+      pasteError = nil
+      a11yAnimate(.snappy(duration: 0.2)) { pasteFileUpsell = PlanStatus.newFileUpsell }
+      return
+    }
     guard image.fitsAttachmentLimit else {
       Haptics.warning()
       pasteError = String(localized: "Attachments must be 25 MB or smaller.")
@@ -1189,8 +1198,15 @@ struct TaskComposerCard: View {
   /// chips. Empty (no view) when nothing was pasted.
   @ViewBuilder
   private var pastedImagesStrip: some View {
-    if !pastedImages.isEmpty || pasteError != nil {
+    if !pastedImages.isEmpty || pasteError != nil || pasteFileUpsell != nil {
       VStack(alignment: .leading, spacing: 6) {
+        if let moment = pasteFileUpsell {
+          PlanUpsellLine(moment: moment, seen: false) {
+            TaskNotices.markUpsellSeen(moment.id)
+            showingFilePlus = true
+          }
+          .sheet(isPresented: $showingFilePlus) { SeptenaPlusSheet(upsellID: moment.id) }
+        }
         if !pastedImages.isEmpty {
           HStack(spacing: 8) {
             ForEach(pastedImages) { image in

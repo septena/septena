@@ -81,6 +81,11 @@ enum TaskBackendMapping {
       if v.utf16.count > max { problems.append("\(name) longer than \(max)") }
       return .string(v)
     }
+    /// A task, project, area or checklist title. A row written before the
+    /// ceiling (ADR 0092) may hold more; it goes cut, so it still syncs.
+    mutating func title(_ v: String?) -> BackendJSON {
+      text("title", EntityTextLimit.title(v), max: RegistryEntityLimits.titleMax)
+    }
     mutating func id(_ name: String, _ v: String?) -> BackendJSON {
       guard let v else { return .null }
       if !TaskBackendMapping.isValidID(v) { problems.append("\(name) is not a valid id") }
@@ -133,7 +138,7 @@ enum TaskBackendMapping {
     var c = Checker()
     c.rowID(a.id)
     let fields: [String: BackendJSON] = [
-      "title": c.text("title", a.title),
+      "title": c.title(a.title),
       "context": c.text("context", a.context, max: notesMax),
       // `noteRev` is server-owned (`zod: z.never()`) and never pushed.
       "notesProposal": notesProposal(a.notesProposal, using: &c),
@@ -148,7 +153,7 @@ enum TaskBackendMapping {
     var c = Checker()
     c.rowID(p.id)
     let fields: [String: BackendJSON] = [
-      "title": c.text("title", p.title),
+      "title": c.title(p.title),
       "status": c.text("status", p.statusRaw, max: 32),
       "checklistMode": c.text("checklistMode", p.checklistModeRaw, max: 32),
       "area": c.id("area", p.area),
@@ -173,7 +178,7 @@ enum TaskBackendMapping {
     let tags = t.tagIDs
     let recurrence = t.recurrenceUnit == nil ? nil : t.recurrence
     let fields: [String: BackendJSON] = [
-      "title": c.text("title", t.title),
+      "title": c.title(t.title),
       "status": c.text("status", t.statusRaw, max: 32),
       // "" means an ordinary task locally; the backend stores that as null.
       "kind": t.kind.isEmpty ? .null : c.text("kind", t.kind, max: 32),
@@ -268,7 +273,7 @@ enum TaskBackendMapping {
     c.rowID(item.id)
     let fields: [String: BackendJSON] = [
       "taskId": c.id("taskId", item.taskID),
-      "title": c.text("title", item.title),
+      "title": c.title(item.title),
       "checked": .bool(item.checked),
       "checkedAt": item.checkedAt.map { .string(stamp($0)) } ?? .null,
       "position": c.real("position", item.position),

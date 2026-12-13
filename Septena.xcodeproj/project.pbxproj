@@ -470,6 +470,7 @@
 		6BCAD1CC6BA614D657F98015 /* IntentTaskText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5DB12BAE92DACDAD09DC8C /* IntentTaskText.swift */; };
 		6C435BFD7DB6AC4F5601E8A8 /* TaskSkeletonRows.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E4AE9CBCCAE88A87B1F4922 /* TaskSkeletonRows.swift */; };
 		6CC9F3E8EEED20D3ACEFB541 /* AccountWipePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61458D6471E31320B522C18A /* AccountWipePlan.swift */; };
+		6D3583B024173328588DE419 /* EntityTextLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41B41ACE0B5428D856A122FC /* EntityTextLimit.swift */; };
 		6D4179B0C495DD74F441C610 /* SeptenaQuickActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24160F4266980C21B45A8B70 /* SeptenaQuickActions.swift */; };
 		6D6A87E8DB07808C9C99E51B /* TasksWidgetWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC669F29CAAD92C342D2F4E1 /* TasksWidgetWire.swift */; };
 		6D74BEF6835BF3D23ACD1B47 /* TaskAttachmentsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25D2EC52EE4169B4D1298283 /* TaskAttachmentsPanel.swift */; };
@@ -545,6 +546,7 @@
 		7DB31DDDB9F135BE123E6795 /* SeptenaDoActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42A6F60CB469C5E053969138 /* SeptenaDoActivity.swift */; };
 		7DF273AE092CA84B7D05B6FA /* TaskA11y.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19948915BBC3EF38BB4CA0B7 /* TaskA11y.swift */; };
 		7F2097DC1CC079567099D66D /* SeptenaAccountSwitchPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9881E09AD37EBB7DBE7CC19 /* SeptenaAccountSwitchPrompt.swift */; };
+		7F34945B2C95CA80825EA452 /* EntityTextLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41B41ACE0B5428D856A122FC /* EntityTextLimit.swift */; };
 		7F4A9DD7CE870A8F1393E032 /* DoNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E938F2579CDD66C3107882C /* DoNotice.swift */; };
 		7F7B6A78D668B72FEE87B3F4 /* WidgetBackendClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD1FDDA2C914C5FFF44A0F95 /* WidgetBackendClient.swift */; };
 		7F8A04255424D11ADCEB8AAA /* SeptenaKitHeaderWash.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49EFB920C361AB0B67578E9 /* SeptenaKitHeaderWash.swift */; };
@@ -825,6 +827,7 @@
 		BAA83895EDC4FB41229111FA /* Logging.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE89901CA806AA91E0441236 /* Logging.swift */; };
 		BAEDB67617C18FADA9948252 /* SyncIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50416E7F1C401C7BE3A931AA /* SyncIndicator.swift */; };
 		BAFFA1CABD4BA522862F0C0C /* TaskNotesEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22E7EC53C6E16393AEF482EA /* TaskNotesEditor.swift */; };
+		BB072B4B43822E2A371F97B3 /* EntityTextLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41B41ACE0B5428D856A122FC /* EntityTextLimit.swift */; };
 		BBD52628A3D1A4FDB1A486AD /* WidgetBackendClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD1FDDA2C914C5FFF44A0F95 /* WidgetBackendClient.swift */; };
 		BBD5B3EDEBF2A39B2653C26C /* SupportRequestId.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74B579F8B97280AC45B106D4 /* SupportRequestId.swift */; };
 		BBFBC0E8E0F686A380E05506 /* AIModelTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CE066849A08E248408104E3 /* AIModelTag.swift */; };
@@ -1023,6 +1026,7 @@
 		E9A71099B535B056877C2C06 /* SeptenaKitSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F69245FD590C443A756CE62 /* SeptenaKitSidebar.swift */; };
 		E9D604A78C243E8ED46607A4 /* TaskReads.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CBF0DAD74F9392D507229CE /* TaskReads.swift */; };
 		E9F84B23FF648640512D17C1 /* TaskFade.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD71B99BB832F620DA99B6C1 /* TaskFade.swift */; };
+		EA05C976A0683F0FDDC42DB3 /* EntityTextLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41B41ACE0B5428D856A122FC /* EntityTextLimit.swift */; };
 		EA9EE36AB53A8ABBDDA2DC7B /* SeptenaChangelogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F552D71D554827B16C8F1857 /* SeptenaChangelogView.swift */; };
 		EB15106A9AFBD8A68F7CEA4D /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55D460A8EE79E30930078903 /* AppSettings.swift */; };
 		EB2E140D297B31F385B796C4 /* SeptenaAppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82BF482D659A5EF073C91300 /* SeptenaAppGroup.swift */; };
@@ -1313,6 +1317,7 @@
 		40645613AEBE35C22312EE31 /* SeptenaKitConversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeptenaKitConversation.swift; sourceTree = "<group>"; };
 		40D69E5B60F439D89D647DC6 /* TaskBackendWire.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskBackendWire.swift; sourceTree = "<group>"; };
 		40E3ED388D15D44A2ADAB124 /* AgentPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentPrompt.swift; sourceTree = "<group>"; };
+		41B41ACE0B5428D856A122FC /* EntityTextLimit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntityTextLimit.swift; sourceTree = "<group>"; };
 		41DFA673FB215B51AA60CF54 /* BetaCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BetaCenter.swift; sourceTree = "<group>"; };
 		41EF2DF083CCA3DC4F9FE5D7 /* SeptenaAppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeptenaAppIntents.swift; sourceTree = "<group>"; };
 		42633764DDF43F00D2D74256 /* TextSizeScale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextSizeScale.swift; sourceTree = "<group>"; };
@@ -2145,6 +2150,7 @@
 				7FAED84FFCB9DD75EAF9E251 /* DoActivityAttributes.swift */,
 				52206571C8CDC37228D40B54 /* DoEndAlert.swift */,
 				7121A803E610C7750995A4AE /* DoSessions.swift */,
+				41B41ACE0B5428D856A122FC /* EntityTextLimit.swift */,
 				53F4DAE3E470C1D3C5E049C6 /* Haptics.swift */,
 				6C3D30F4286EB9840D6C533D /* HeaderWashEngine.swift */,
 				3F953BF39B6F5DE399F5B433 /* InboxZeroMotion.swift */,
@@ -3062,6 +3068,7 @@
 				FA1E2B34190B98F3B37A4483 /* DoScreen.swift in Sources */,
 				AEB3BF1FEB3716CC53592D49 /* DoSessions.swift in Sources */,
 				881FD9E221338FC3A27FD2EE /* EmojiPicker.swift in Sources */,
+				6D3583B024173328588DE419 /* EntityTextLimit.swift in Sources */,
 				6E4FB65446C70D40F6818E34 /* FlowLayout.swift in Sources */,
 				32228E224AEF6EC43534BC17 /* GroupedListSection.swift in Sources */,
 				19DD3D80B81B6BA28C884174 /* Haptics.swift in Sources */,
@@ -3453,6 +3460,7 @@
 				6243E02478EC9F7E36AAFD2E /* DoScreen.swift in Sources */,
 				89FA4D23FE18554F0E44476A /* DoSessions.swift in Sources */,
 				ABD1BF5E8F8011BFFF1CC0F6 /* EmojiPicker.swift in Sources */,
+				7F34945B2C95CA80825EA452 /* EntityTextLimit.swift in Sources */,
 				513781542E52E98220C64CC1 /* FlowLayout.swift in Sources */,
 				202755FDF19761F72E067AC7 /* GroupedListSection.swift in Sources */,
 				5330AF71083A1F3514B862B8 /* Haptics.swift in Sources */,
@@ -3736,6 +3744,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				08283B21CDA3414BBB8BEADF /* CaptureView.swift in Sources */,
+				EA05C976A0683F0FDDC42DB3 /* EntityTextLimit.swift in Sources */,
 				F5BEA4AE664D9F680E608209 /* KeychainStore.swift in Sources */,
 				F4431DAC7F78FB738D6DA9C2 /* ListsView.swift in Sources */,
 				2D9B61B6EC05FCF107F03CEC /* OverdueRed.swift in Sources */,
@@ -3841,6 +3850,7 @@
 				3FB31F9B506DD7220B2AAFEF /* DoScreen.swift in Sources */,
 				3F0CA54565B047DC9328F8C4 /* DoSessions.swift in Sources */,
 				BD2AF0656D433882A7FB36FD /* EmojiPicker.swift in Sources */,
+				BB072B4B43822E2A371F97B3 /* EntityTextLimit.swift in Sources */,
 				897AE38A2CD6EA419935701C /* FlowLayout.swift in Sources */,
 				201AFBF0FE538D94C17954E8 /* GroupedListSection.swift in Sources */,
 				28777ACD729D9C78846219C4 /* Haptics.swift in Sources */,

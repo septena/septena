@@ -533,6 +533,10 @@ The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
   (`StoreHealthState.noteRefusedWrite`, from `TaskSyncEngine.noteRejected`):
   the repair pull takes the edit back, so it is a lost write too (#617). The
   copy is the registry prompt `changeNotSaved`, which Android shows as well.
+  A refusal past a ceiling (ADR 0092: `task_limit_exceeded` and the other
+  `*_limit_exceeded` reasons) shows `taskLimit` or `ceilingReached` instead
+  (`StoreHealthState.Prompt`). A rejected attachment with
+  `attachments_not_in_plan` raises nothing: the file stays local.
   Related, still open: `deferPush` means a new row is local-only until the
   first title write, so a crash in that window leaves a titleless task.
 - **A stored `@Model` property must not reuse an `NSManagedObject` method
