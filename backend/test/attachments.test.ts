@@ -15,8 +15,12 @@ let files: Map<string, Uint8Array>;
 let env: never;
 let app: InstanceType<typeof Hono>;
 
+const { grantRow } = await import("../src/entitlement/entitlement.ts");
+
 beforeEach(async () => {
   ({ store } = await createTestTaskStore());
+  // Files need a plan with file room (ADR 0092): the free account adds none.
+  store.putEntitlement(grantRow("grant:test", "plus", null, null), "admin");
   files = new Map();
   env = {
     ENTITLEMENT_ENFORCE: "false",
@@ -73,11 +77,12 @@ describe("tasks_attachment_add", () => {
     assert.equal(store.readAttachments("t1").length, 0);
   });
 
-  it("refuses a free account once limits are enforced", async () => {
-    (env as any).ENTITLEMENT_ENFORCE = "true";
-    await assert.rejects(add({ text: "x" }));
-    await assert.rejects(add({}));
+  it("refuses a free account, also before limits are enforced (ADR 0092)", async () => {
+    store.putEntitlement({ ...grantRow("grant:test", "plus", Date.now() - 1, null) }, "admin");
+    await assert.rejects(add({ text: "x" }), /Files need Plus/);
+    await assert.rejects(add({}), /Files need Plus/);
     assert.equal(files.size, 0);
+    assert.equal(store.readAttachments("t1").length, 0);
   });
 
   it("takes one upload per token", async () => {

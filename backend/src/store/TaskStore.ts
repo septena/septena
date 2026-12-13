@@ -23,8 +23,8 @@ import {
 import { CoreInputError, checklistOccurrenceId, doEndWins, findIssueRefs, occurrenceId, parseRef, resolveDoSessions, taskRefId, type CoreDoSession, type CoreRef } from "../core/index.js";
 import type { Op, OpResult, PullResult, PushResult, Turn } from "./ops.js";
 import { answersIssue, askedQuestions, legacyAnswer, legacyAsk, turnQuestionIssues, zodMessage, zTurnAnswers, zTurnQuestions } from "./turnQuestions.js";
-import type { EntitlementRow } from "../entitlement/entitlement.js";
-import { CEILINGS, ceilingRule, type CeilingReason } from "../limits/ceilings.js";
+import { PLAN_TABLE, resolvePlan, type EntitlementRow, type PlanLimits } from "../entitlement/entitlement.js";
+import { CEILINGS, ceilingRule, noFilesRule, type CeilingReason } from "../limits/ceilings.js";
 import type { IcalTask } from "../ical.js";
 import { DOMAIN_RULES, ENTITY_ENUMS, ENTITY_LIMITS, SETTINGS_REGISTRY, TURN_FIELDS } from "../generated/registries.js";
 import { MCP_REFRESH_TTL_S } from "../shadow/tokens.js";
@@ -1035,6 +1035,8 @@ export class TaskStore extends DurableObject<Env> {
   /// and kept current while it runs, so a 500-op import counts each table
   /// once. Keys: a table, or `table:taskId` for a per-task count.
   private ceilingCounts = new Map<string, number>();
+  /// The account's plan limits for this push (read from `entitlements`).
+  private pushPlanLimits: PlanLimits | null = null;
 
   private log(
     rev: number, entity: string, id: string, op: string, fields: string[] | null,
@@ -1108,6 +1110,7 @@ export class TaskStore extends DurableObject<Env> {
     const prevRev = this.meta("rev");
     this.reason = reason;
     this.ceilingCounts.clear();
+    this.pushPlanLimits = null;
     const sharing = this.shares.any();
     this.doomedShares = new Set(sharing
       ? ops.flatMap((op) => (op.op === "delete" && op.entity === "project" && this.shares.forProject(op.id) ? [op.id] : []))
@@ -2489,6 +2492,13 @@ export class TaskStore extends DurableObject<Env> {
 
   // ---- abuse ceilings (ADR 0092) ----
 
+  /// The plan limits of this account, from its own entitlement rows. Read
+  /// once per push.
+  private planLimitsNow(): PlanLimits {
+    this.pushPlanLimits ??= PLAN_TABLE[resolvePlan(this.entitlements())];
+    return this.pushPlanLimits;
+  }
+
   /// Live rows of a table, or of one task's rows in it (`taskId`).
   private ceilingCount(table: string, taskId?: string): number {
     const key = taskId === undefined ? table : `${table}:${taskId}`;
@@ -2507,20 +2517,22 @@ export class TaskStore extends DurableObject<Env> {
     return { reason, rule: ceilingRule(reason, limit), limit };
   }
 
-  /// A new row past a ceiling. These
+  /// A new row past a ceiling, or a file on a plan with no file room. These
   /// hold on every plan, always: they do not wait for ENTITLEMENT_ENFORCE.
   /// The count goes up when the row passes.
   private ceilingRefusal(
     entity: string, fields: Record<string, unknown>,
   ): { reason: string; rule: string; limit?: number } | null {
     let key: string;
-    let cap: number;
+    let cap: number | null;
     let reason: CeilingReason;
     switch (entity) {
+      case "task": key = "tasks"; cap = this.planLimitsNow().tasks; reason = "task_limit_exceeded"; break;
       case "project": key = "projects"; cap = CEILINGS.projects; reason = "project_limit_exceeded"; break;
       case "area": key = "areas"; cap = CEILINGS.areas; reason = "area_limit_exceeded"; break;
       case "tag": key = "tags"; cap = CEILINGS.tags; reason = "account_tag_limit_exceeded"; break;
       case "attachment": {
+        if (this.planLimitsNow().attachmentsGB === 0) return { reason: "attachments_not_in_plan", rule: noFilesRule() };
         const taskId = fields.taskId as string;
         const n = this.ceilingCount("attachments", taskId);
         if (n >= CEILINGS.attachmentsPerTask) return this.ceiling("attachment_limit_exceeded", CEILINGS.attachmentsPerTask);
@@ -2529,6 +2541,7 @@ export class TaskStore extends DurableObject<Env> {
       }
       default: return null;
     }
+    if (cap === null) return null;
     const n = this.ceilingCount(key);
     if (n >= cap) return this.ceiling(reason, cap);
     this.ceilingCounts.set(key, n + 1);

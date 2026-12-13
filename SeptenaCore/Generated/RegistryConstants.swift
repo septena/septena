@@ -3625,7 +3625,7 @@ enum RegistryPlans {
     RegistryPlanOutcome(id: "nothing_lost", icon: "plans.history", title: RegistryL10n.t("Memory"), detail: RegistryL10n.t("How far back you and your agents can look in your finished work. Older items are hidden from both of you, never deleted. An upgrade brings them back at once."), rows: [
       RegistryPlanRow(id: "memory", label: RegistryL10n.t("Memory"), planned: false, free: .text(RegistryL10n.t("30 days")), plus: .text(RegistryL10n.t("365 days")), pro: .text(RegistryL10n.t("Everything"))),
       RegistryPlanRow(id: "deleted", label: RegistryL10n.t("Recently Deleted"), planned: false, free: .text(RegistryL10n.t("30 days")), plus: .text(RegistryL10n.t("30 days")), pro: .text(RegistryL10n.t("30 days"))),
-      RegistryPlanRow(id: "files", label: RegistryL10n.t("Files"), planned: false, free: .text(RegistryL10n.t("On your device")), plus: .text(RegistryL10n.t("10 GB synced")), pro: .text(RegistryL10n.t("50 GB synced"))),
+      RegistryPlanRow(id: "files", label: RegistryL10n.t("Files"), planned: false, free: .notIncluded, plus: .text(RegistryL10n.t("10 GB synced")), pro: .text(RegistryL10n.t("50 GB synced"))),
       RegistryPlanRow(id: "export", label: RegistryL10n.t("Export as JSON"), planned: false, free: .included, plus: .included, pro: .included),
     ]),
     RegistryPlanOutcome(id: "agents", icon: "onboarding.agent", title: RegistryL10n.t("Agents and people"), detail: RegistryL10n.t("Connect Claude or another agent to your list. It asks before it acts, and you can stop it at any time. Share projects with the people you work with."), rows: [
@@ -3634,7 +3634,7 @@ enum RegistryPlans {
     ]),
   ] }
   static var promises: [RegistryPlanNote] { [
-    RegistryPlanNote(id: "core_free", title: RegistryL10n.t("The task app stays free"), detail: RegistryL10n.t("Tasks, lists, projects and areas have no caps on any plan.")),
+    RegistryPlanNote(id: "core_free", title: RegistryL10n.t("The task app stays free"), detail: RegistryL10n.t("Tasks, lists, projects and areas work the same on every plan. The only caps are high ones that protect the server.")),
     RegistryPlanNote(id: "no_hostage", title: RegistryL10n.t("We never hold your data back"), detail: RegistryL10n.t("Export works on every plan. Memory hides older items. It never deletes them, and an upgrade shows them again.")),
     RegistryPlanNote(id: "cancel", title: RegistryL10n.t("Cancel at any time"), detail: RegistryL10n.t("Your account becomes a free account. Every device keeps its tasks, and the server keeps your synced copy for 12 months.")),
     RegistryPlanNote(id: "own_ai", title: RegistryL10n.t("You pay your AI provider, not us"), detail: RegistryL10n.t("Septena runs the sync server and the connector. When you connect Claude or another agent, its bill stays with that provider.")),
@@ -3643,6 +3643,7 @@ enum RegistryPlans {
     RegistryPlanNote(id: "second_device", title: RegistryL10n.t("This device is not syncing"), detail: RegistryL10n.t("A free account syncs two devices. Plus syncs all of them. You can also move one of your free slots to this device."), plan: "plus"),
     RegistryPlanNote(id: "devices_full", title: RegistryL10n.t("Both free sync slots are in use"), detail: RegistryL10n.t("A free account syncs two devices. Plus syncs all of them, with a year of memory and 10 GB of files."), plan: "plus"),
     RegistryPlanNote(id: "history_edge", title: RegistryL10n.t("Older work is hidden"), detail: RegistryL10n.t("On a free account, you and your agents see the last 30 days of finished work. Older items are hidden, not deleted. Plus shows a year, Pro shows everything, and an upgrade brings it all back at once."), plan: "plus"),
+    RegistryPlanNote(id: "file_sync", title: RegistryL10n.t("Files need Plus"), detail: RegistryL10n.t("Plus adds files to your tasks and keeps them on all your devices."), plan: "plus"),
     RegistryPlanNote(id: "file_elsewhere", title: RegistryL10n.t("This file is on another device"), detail: RegistryL10n.t("Plus syncs files and images to all your devices."), plan: "plus"),
     RegistryPlanNote(id: "connector_cap", title: RegistryL10n.t("Daily agent change limit reached"), detail: RegistryL10n.t("Agents on this account reached today's change limit. They can make changes again after midnight UTC."), plan: "plus"),
     RegistryPlanNote(id: "share_create", title: RegistryL10n.t("Sharing a project needs Plus"), detail: RegistryL10n.t("Anyone can join a shared project for free. Plus lets you share with one person, and Pro with 10."), plan: "plus"),

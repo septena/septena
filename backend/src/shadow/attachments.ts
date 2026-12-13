@@ -55,7 +55,8 @@ export const ATTACHMENT_TOOLS: Tool[] = [
       "Attach a file of up to 10 MB to a task. For text you wrote (Markdown, CSV, JSON), pass it in `text`. For a tiny binary, pass " +
       "`base64`. For a file on disk, pass neither: the reply has an upload URL and a one-time token, valid for 15 " +
       "minutes, and a curl command to send the file. Nothing is attached until that upload answers. Attach only what the user asked for " +
-      "or what the task needs. For a web page or an email, use `refs` on tasks_update instead. Only the user can remove a file.",
+      "or what the task needs. For a web page or an email, use `refs` on tasks_update instead. Only the user can remove a file. " +
+      "A free account adds no file (attachments_not_in_plan): put text in the task notes instead.",
     inputSchema: {
       type: "object",
       required: ["task_id", "filename", "content_type"],
