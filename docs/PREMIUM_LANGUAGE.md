@@ -13,7 +13,7 @@ owns:
 # The premium language
 
 Status: current (2026-11-27). Owner: mz. Applies to every surface that names a
-paid plan: the plan page, the plan sheet, onboarding (the trial step), upsell
+paid plan: the plan page, the plan sheet, onboarding, upsell
 lines, the account card, and the website's plan cards.
 
 One visual and verbal language for Plus and Pro, built from platform
@@ -58,7 +58,7 @@ generated `PLAN_UI`.
 ## Inline moments
 
 Every upsell moment in `plans.json` `upsells` that shows where the limit is
-(Today's trial-end and second-device notices, the Logbook memory edge, the
+(Today's second-device notice, the Logbook memory edge, the
 task history edge, the file line, the sharing and devices limits) leads with
 a small `PlanMark` in the tier the moment names (`upsells[].plan`), never a
 stock symbol. Its button opens the plan sheet with that moment, and the sheet
@@ -114,9 +114,10 @@ untextured so contextual notices remain quiet.
 
 ## Onboarding
 
-There is no trial step. Every new account starts with 14 days of Pro, and the
-create-account step says so in one line (`surfaces.json`). A first-run step
-that names the trial uses `PlanHead(.pro)` and the Pro benefit rows.
+There is no trial step and no reverse trial (ADR 0091 §4). A new account is
+a free account. The stores run a free week on the yearly plans; the plan
+sheet shows it on the yearly option to a person the store says is eligible
+(`plans.json` `introOffer`, in the plan's own wash and ink).
 
 ## The website
 

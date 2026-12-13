@@ -25,7 +25,6 @@ import {
   redeemWsTicket,
   webCorsMiddleware,
 } from "./webAuth.js";
-import { LIFECYCLE_TEST_WINDOW_MS, moveTrialForTest } from "./lifecycleMails.js";
 import { enabledSignInMethods, startEmailSignIn, verifyEmailSignIn, zEmailStartBody, zEmailVerifyBody } from "./emailSignIn.js";
 import {
   completeCollisionLink,
@@ -70,7 +69,6 @@ import { refreshAccounts } from "../admin/accounts.js";
 import { deleteAvatar, getAccount, getOwnAvatarPhoto, patchAvatar, putAvatarPhoto } from "./avatar.js";
 import { MAX_AGENT_WEBHOOKS, validateWebhookUrl } from "./agentWake.js";
 import {
-  TRIAL_ROW_ID,
   appAccountTokenFor,
   decide,
   grantRow,
@@ -79,10 +77,8 @@ import {
   historyEdgeUpsell,
   isEnforcing,
   isRowActive,
-  markTrialUsed,
   planCheckFailed,
   planFor,
-  startTrialOnce,
   trialEndsAt,
   upsellLine,
   usageKeys,
@@ -1189,7 +1185,9 @@ api.get("/entitlement", async (c) => {
     active: state.rows.some((r) => isRowActive(r, now)),
     enforced: isEnforcing(c.env),
     entitlements: state.rows.map((r) => ({ ...r, active: isRowActive(r, now) })),
-    // The reverse trial's end (ms) while it is the only active row, else null.
+    // Kept for older app versions: a legacy reverse-trial row's end (ms) while
+    // it is the only active row, else null. No new account gets a trial
+    // (ADR 0091 §4); current apps ignore it.
     trialEndsAt: trialEndsAt(state.rows, now),
     // The plan table row the server enforces (spec §6). Apps read limits
     // here and never hardcode them.
@@ -1569,33 +1567,6 @@ api.delete("/admin/grants/:userId/:name", async (c) => {
   const removed = await storeFor(c.env, userId.data).deleteEntitlement(`grant:${name.data}`);
   logEvent("entitlement_grant_revoked", { userId: userId.data, name: name.data, removed });
   return removed ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
-});
-
-// ---- admin: lifecycle mail test hook (#1570, docs/ADMIN_CONSOLE_SPEC.md) ----
-// Same gate as the grant routes. Moves one test account's trial end
-// (`trial_ends_at`) and, with `run`, sweeps that one account now, so the
-// day-11 and day-14 mails can be tested without a 14-day wait. Refuses mz's
-// own and the reviewer accounts and any account with a store or checkout row.
-// Every call is logged (`admin_lifecycle_test`).
-
-api.post("/admin/lifecycle/:userId", async (c) => {
-  if (!c.env.ADMIN_TOKEN) return c.notFound();
-  if (!(await adminAllowed(c))) return c.json({ error: "forbidden" }, 403);
-  const userId = zUserId.safeParse(c.req.param("userId"));
-  if (!userId.success) return c.json({ error: "invalid_request" }, 400);
-  const now = Date.now();
-  const body = await parse(c, z.object({
-    trial_ends_at: z.string().datetime({ offset: true }).transform((s) => Date.parse(s))
-      .refine((t) => Math.abs(t - now) <= LIFECYCLE_TEST_WINDOW_MS, "within 30 days of now").optional(),
-    run: z.boolean().default(false),
-  }).strict().refine((b) => b.trial_ends_at !== undefined || b.run, "send trial_ends_at, run, or both"));
-  if (body instanceof Response) return body;
-  const result = await moveTrialForTest(c.env, userId.data, { trialEndsAt: body.trial_ends_at, run: body.run }, now);
-  if (!result.ok) return c.json({ error: result.error }, result.error === "not_found" ? 404 : 409);
-  return c.json({
-    trial_ends_at: new Date(result.trialEndsAt).toISOString(), stage: result.stage,
-    ran: result.ran, mails_on: result.mailsOn, sent: result.sent,
-  }, 200, { "Cache-Control": "no-store" });
 });
 
 // ---- admin: the directory reviewer demo account (ADR 0055) ----
@@ -1980,11 +1951,8 @@ export async function deleteAccountData(env: Env, userId: string): Promise<void>
   const store = storeFor(env, userId);
   // Shared projects first: each one lets this account go while it exists.
   for (const share of await store.listShares()) await projectStoreFor(env, share.id).accountDeleted(userId);
-  const [ical, entitlements] = await Promise.all([store.getIcalFeed(), store.entitlements()]);
+  const ical = await store.getIcalFeed();
   if (ical) await env.TOKENS.delete(icalKvKey(ical.tokenHash));
-  // Preserve `trial-used:<userId>` in KV across account deletion so re-signing
-  // up with the same Apple id never starts a second trial (spec §6.4 finding 4).
-  if (entitlements.some((r) => r.id === TRIAL_ROW_ID)) await markTrialUsed(env, userId);
   // The store goes last: it holds the session, so a failure above it can be
   // retried with the same token.
   const identities = identityDirectoryFor(env);

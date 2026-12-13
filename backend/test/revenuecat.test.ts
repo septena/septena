@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { createTestTaskStore, ensureSession, installWorkerTestHooks } from "./taskStoreHarness.ts";
+import { createTestTaskStore, ensureSession, installWorkerTestHooks, legacyTrialRow } from "./taskStoreHarness.ts";
 import type { JwsTransaction } from "../src/entitlement/appleJws.ts";
 
 installWorkerTestHooks();
@@ -9,7 +9,6 @@ const { api } = await import("../src/api/routes.ts");
 const { signAccessToken } = await import("../src/api/session.ts");
 const { overview, planView } = await import("../src/admin/accounts.ts");
 const { appleRow } = await import("../src/entitlement/apple.ts");
-const { trialRow } = await import("../src/entitlement/entitlement.ts");
 const {
   isRevenueCatEnvironmentAllowed,
   revenueCatEnvironment,
@@ -425,10 +424,10 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
     const t0 = Date.now();
     const future = t0 + 365 * 86_400_000;
 
-    // Seed trial rows like first sign-in so trialsConverted is tested too
+    // Seed legacy trial rows (from before ADR 0091 §4) so trialsConverted is tested too
     for (const uid of [prodUser, sandboxUser]) {
       const store = await h.ensureStore(uid);
-      store.startTrialOnce({
+      store.putEntitlement({
         id: "trial",
         source: "trial",
         productId: null,
@@ -438,7 +437,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
         environment: null,
         note: "reverse trial",
         signedAt: t0,
-      });
+      }, "admin");
     }
 
     await h.postWebhook({
@@ -648,7 +647,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
     const store = await h.ensureStore(USER_ID);
 
     // Scenario 1a: reverse trial active
-    assert.equal(store.startTrialOnce(trialRow(t0)), true);
+    store.putEntitlement(legacyTrialRow(t0), "admin");
     let ent = await h.getEntitlement();
     assert.equal(ent.userId, USER_ID);
     assert.match(ent.appAccountToken ?? "", /^[0-9a-f-]{36}$/);
@@ -805,7 +804,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
 
     // Scenario 4b: Voluntary cancel stays active until expiry, then EXPIRATION lapses cleanly (once 14d trial has ended); CUSTOMER_SUPPORT revokes immediately
     const lapsedUser = `u_${"k".repeat(43)}`;
-    (await h.ensureStore(lapsedUser)).startTrialOnce(trialRow(t0 - 15 * DAY));
+    (await h.ensureStore(lapsedUser)).putEntitlement(legacyTrialRow(t0 - 15 * DAY), "admin");
     await h.postWebhook({
       id: "evt-lapsed-init",
       type: "INITIAL_PURCHASE",

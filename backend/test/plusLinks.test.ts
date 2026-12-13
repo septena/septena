@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { createTestAccountStore, createTestPairingStore, createTestTaskStore, ensureSession, installWorkerTestHooks } from "./taskStoreHarness.ts";
+import { createTestAccountStore, createTestPairingStore, createTestTaskStore, ensureSession, installWorkerTestHooks, legacyTrialRow } from "./taskStoreHarness.ts";
 
 installWorkerTestHooks();
 
@@ -11,7 +11,7 @@ const { claimPlusLink, createPlusLink, plusContinue, plusLanding, plusStart, rev
 const { admin } = await import("../src/admin/routes.ts");
 const { overview, planView, sweepAccounts } = await import("../src/admin/accounts.ts");
 const { approvePairing, inspectPairing, pollDevicePairing } = await import("../src/shadow/oauth.ts");
-const { grantRow, planFor, resolvePlan, trialRow } = await import("../src/entitlement/entitlement.ts");
+const { grantRow, planFor, resolvePlan } = await import("../src/entitlement/entitlement.ts");
 const { base64url } = await import("../src/util.ts");
 const { Hono } = await import("hono");
 
@@ -151,8 +151,8 @@ describe("Pro", () => {
     await h.signIn(userId(1));
     const store = await h.taskStore(userId(1));
     const plan = () => planFor(h.env, userId(1));
-    store.startTrialOnce(trialRow());
-    assert.equal((await plan()).plan, "pro", "the trial gives Pro (ADR 0075)");
+    store.putEntitlement(legacyTrialRow(), "admin");
+    assert.equal((await plan()).plan, "pro", "a legacy trial row gives Pro until it lapses");
     const made = (await createPlusLink(h.env, { label: "Pro", plan: "pro", months: null, maxUses: 1 }))!;
     assert.equal((await claimPlusLink(h.env, await hashOf(made.url), userId(1)))?.plan, "pro");
     const pro = await plan();
@@ -188,7 +188,7 @@ describe("account index", () => {
     const s = await h.taskStore(old);
     ensureSession(s, "sid-old");
     s.deviceAccess("sid-old", "septask-ios", null, Date.now(), "0.9.3 (1234)");
-    s.startTrialOnce(trialRow());
+    s.putEntitlement(legacyTrialRow(), "admin");
     s.recordConnection("fam", "c1", "Claude", "tasks:read", Date.now(), "My secret agent");
     s.push([{ clientOpId: "op-1", op: "upsert", entity: "task", id: "11111111-1111-4111-8111-111111111111", fields: { title: "Secret title", status: "open" } }] as never, "app:test");
     const { userId: emailUser } = await h.accounts.resolveOrCreateIdentity("email", "a@example.com");

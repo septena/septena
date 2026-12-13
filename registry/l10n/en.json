@@ -2723,16 +2723,16 @@
       "plans.status.free"
     ]
   },
-  "Free on two devices. Every new account starts with 14 days of Pro.": {
-    "text": "Free on two devices. Every new account starts with 14 days of Pro.",
-    "paths": [
-      "surfaces.firstRun.steps.create.body"
-    ]
-  },
   "Free on two devices. Plus on all of them.": {
     "text": "Free on two devices. Plus on all of them.",
     "paths": [
       "plans.headline"
+    ]
+  },
+  "Free on two devices. You don't need a card.": {
+    "text": "Free on two devices. You don't need a card.",
+    "paths": [
+      "surfaces.firstRun.steps.create.body"
     ]
   },
   "Friday": {

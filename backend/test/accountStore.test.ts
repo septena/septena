@@ -15,7 +15,6 @@ const {
 const { userIdForAppleSub } = await import("../src/api/appleIdentity.ts");
 const { api } = await import("../src/api/routes.ts");
 const { signAccessToken } = await import("../src/api/session.ts");
-const ent = await import("../src/entitlement/entitlement.ts");
 const { base64url } = await import("../src/util.ts");
 
 const TEST_SIGNING_KEY = Buffer.alloc(32, 9).toString("base64");
@@ -368,7 +367,7 @@ describe("auth and account deletion routes with AccountStore", () => {
     });
   });
 
-  it("DELETE /v1/account deletes all identity rows for that user without touching other users or trial-used", async () => {
+  it("DELETE /v1/account deletes all identity rows for that user without touching other users", async () => {
     const h = await makeRouteHarness();
     const signer = await makeAppleSigner("apple-s1-key-delete");
     const subA = "003333.apple-user-a.0003";
@@ -377,7 +376,7 @@ describe("auth and account deletion routes with AccountStore", () => {
     const userB = await userIdForAppleSub(subB);
 
     await signer.withAppleJwks(async () => {
-      // Sign in both User A and User B via Apple (starts User A's reverse trial + writes trial-used:<userA>).
+      // Sign in both User A and User B via Apple. Neither gets a reverse trial (ADR 0091 §4).
       const resA = await api.fetch(new Request("https://api.septena.app/auth/apple", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -403,7 +402,7 @@ describe("auth and account deletion routes with AccountStore", () => {
       assert.equal((await h.accountStore.linkIdentity("email", "b@example.com", userB)).ok, true);
       assert.equal(h.accountStore.listIdentitiesForUser(userA).length, 2);
       assert.equal(h.accountStore.listIdentitiesForUser(userB).length, 2);
-      assert.equal(h.tokens.map.get(ent.trialUsedKey(userA)), "1");
+      assert.deepEqual((await h.ensureTaskStore(userA)).entitlements(), [], "no reverse trial");
 
       // Delete User A's account.
       const delRes = await api.fetch(new Request("https://api.septena.app/account", {
@@ -423,11 +422,8 @@ describe("auth and account deletion routes with AccountStore", () => {
         [`apple:${await storedSubject("apple", subB)}`, "email:b@example.com"],
       );
 
-      // #262's trial-used:<userId> KV marker survives account deletion.
-      assert.equal(h.tokens.map.get(ent.trialUsedKey(userA)), "1");
-
-      // Re-signing in as User A re-creates the apple:<sub> row with the same derived userId
-      // and does NOT grant a second trial.
+      // Re-signing in as User A re-creates the apple:<sub> row with the same
+      // derived userId, as a free account.
       const reSignRes = await api.fetch(new Request("https://api.septena.app/auth/apple", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

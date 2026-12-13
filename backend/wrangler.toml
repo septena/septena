@@ -98,8 +98,8 @@ EMAIL_SIGNIN = "true"
 # version the same day, so "true" lists Google to the apps as well (#1293).
 # "false" hides it again from every client that sends no web Origin.
 GOOGLE_SIGNIN_APPS = "true"
-# The lifecycle mails of a new account (ADR 0076 decision 6, #1232): the
-# welcome, the trial end in three days, the move to Free. The kill switch:
+# The lifecycle mails (ADR 0076 decision 6, #1232): the welcome, and the
+# warnings before a deletion. ADR 0091 §4 removed the trial mails. The kill switch:
 # any value but "true" sends none (src/api/lifecycleMails.ts).
 LIFECYCLE_MAILS = "true"
 # Lapse retention and inactive-account deletion (#263, src/api/retention.ts):

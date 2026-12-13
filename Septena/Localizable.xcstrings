@@ -22613,6 +22613,10 @@
         }
       }
     },
+    "Free on two devices. You don't need a card." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.create.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Friday" : {
       "comment" : "Generated from registry surfaces.taskDetail.weekdays.4.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",

@@ -203,10 +203,10 @@ describe("headless agent signup (ADR 0056)", () => {
     assert.equal(grant?.userId, claimed.userId);
     assert.equal(grant?.timeZone, "Europe/Berlin");
 
-    // Trial started and admin summary sees the agent-first account.
+    // No reverse trial (ADR 0091 §4); the admin summary sees the agent-first account.
     const store = await h.ensureTaskStore(claimed.userId);
     assert.equal(store.hasAppSession(), false);
-    assert.equal(store.entitlements().some((e) => e.source === "trial"), true);
+    assert.deepEqual(store.entitlements(), []);
     const summary = store.accountSummary();
     assert.ok(summary);
     assert.equal(summary.agents.length, 1);

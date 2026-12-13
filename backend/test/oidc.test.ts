@@ -237,7 +237,7 @@ describe("OIDC providers (ADR 0047, #637)", () => {
       assert.match(redeemed.headers.get("Set-Cookie") ?? "", /septena_refresh=/);
       const s = await redeemed.json() as { userId: string };
       assert.equal((await h.accountStore.resolveIdentity("google", "google-user-123"))?.userId, s.userId);
-      assert.equal((await h.ensureTaskStore(s.userId)).entitlements().some((e) => e.source === "trial"), true);
+      assert.deepEqual((await h.ensureTaskStore(s.userId)).entitlements(), [], "no reverse trial (ADR 0091 §4)");
 
       // Replaying oidc_code is refused (one-shot).
       const replay = await h.req("/v1/auth/oidc/redeem", {

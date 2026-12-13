@@ -408,3 +408,14 @@ export async function createTestProjectStore(env: Record<string, unknown>) {
   }
   return { store, db, flushWaitUntil, alarmAt: () => alarm };
 }
+
+/// A reverse-trial row as accounts made before ADR 0091 §4 still hold one
+/// (it gives Pro for 14 days). The server no longer makes these; tests use it
+/// to check that such a row still reads right until it lapses.
+export function legacyTrialRow(now = Date.now()) {
+  return {
+    id: "trial", source: "trial" as const, productId: null,
+    expiresAt: now + 14 * 86_400_000, originalTransactionId: null,
+    status: "active" as const, plan: "pro" as const, environment: null, note: "reverse trial", signedAt: now,
+  };
+}
