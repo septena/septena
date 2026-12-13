@@ -2,7 +2,7 @@
 id: 2026-12-13-1692-free-files-and-ceilings
 date: 2026-12-13
 kind: improved
-platforms: [ios, ipad, mac]
+platforms: [ios, ipad, mac, watch]
 refs: [septena#1692]
 feature: task.attachments
 ---
