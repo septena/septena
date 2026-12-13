@@ -98,6 +98,11 @@ Rules that apply on every platform:
   second channel on GitHub Releases. It sells nothing, honors a Plus bought
   anywhere, and signs in with a code (ADR 0016), because Apple grants Sign in
   with Apple to no Developer ID build.
+  **Amended by mz, 2026-12-09:** the Mac App Store build is the macOS
+  platform of the one App Store record `com.septena.tasks` (universal
+  purchase), with one subscription group for iPhone, iPad and Mac. The
+  store build is the `SeptenaMacStore` target
+  (`docs/MAC_APP_STORE_SPEC.md`).
 - The app shows "manage" text by source. A user who paid on the web and
   opens the iOS app sees where to manage it, and no Apple button.
 - A user can still pay twice by buying on two stores while signed in to two

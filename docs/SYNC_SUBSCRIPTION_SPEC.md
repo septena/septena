@@ -624,10 +624,12 @@ the memory edge, the file row, the people row), never as a new prompt.
   `appAccountToken` (§5). Every word comes from `registry/plans.json`
   (`paywall`, `upsells`, `cards`, `cardRows`), so the site and every app
   say the same words. Copy goes through the humanizer skill.
-- The Mac App Store build sells with the same sheet. The Mac download build
+- The Mac App Store build sells with the same sheet and the same products:
+  the Mac is a platform of the iOS record, one subscription group (mz,
+  2026-12-09, `docs/MAC_APP_STORE_SPEC.md`). The Mac download build
   (Developer ID, Sparkle) has no App Store receipt: it never shows the
-  store, it says to buy in the App Store version and that the plan turns
-  on at sign-in (`PlusStore.isDirectDownload`, #683).
+  store, and opens web checkout in the browser once checkout opens
+  (`PlusStore.isDirectDownload`, #683).
 - The sheet reads `PlanStatus` and the entitlement source. It never decides
   the plan itself.
 
@@ -759,7 +761,7 @@ creates a shared project. `connector_cap` is the MCP tool's neutral line at
 the abuse cap. The connected-agent count only logs on the server for now (#445).
 The App Store Connect products do
 not exist yet; `checkout.open` stays false until they do. The Mac sells
-once its release moves to the Mac App Store (ADR 0026).
+through the Mac App Store build (`SeptenaMacStore`, ADR 0026).
 
 P0 can start after roadmap M1 phase 0 (backend auth exists). P1 must ship
 before any public release that uses the backend.

@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-07
+verified: 2026-12-13
 owns:
   - scripts/cut-release.sh
   - scripts/release-macos.sh
@@ -12,7 +12,11 @@ The Mac app ships on two channels (ADR 0026):
 - **The download:** a Developer ID signed and Apple-notarized app on GitHub
   Releases. It updates itself with Sparkle. This page is about this channel.
 - **The Mac App Store and Mac TestFlight:** the `SeptenaMacStore` target
-  (`docs/MAC_APP_STORE_SPEC.md`, #266). It sells Plus through Apple. The download cannot, and honors a Plus bought anywhere else.
+  (`docs/MAC_APP_STORE_SPEC.md`, #266). It is the macOS platform of the one
+  App Store record `com.septena.tasks` and sells Plus through Apple, in the
+  same subscription group as iPhone and iPad (mz, 2026-12-09). The download
+  sells through web checkout once checkout opens, and honors a Plus bought
+  anywhere else.
 
 **Mac TestFlight** gets the Mac App Store build (`SeptenaMacStore`,
 sandboxed, no Sparkle) from `testflight-macos.yml`, in the same `Public beta`
@@ -20,6 +24,16 @@ group and public link as iOS (`docs/TESTFLIGHT_RELEASES.md`). Keep "iPhone
 and iPad Apps on Apple Silicon Macs" off in App Store Connect: nobody tests
 the iPad build on a Mac, and its sidebar does not take clicks on areas and
 projects (2026-11-29).
+
+## The Mac App Store release
+
+The cut (below) dispatches `testflight-macos.yml` for the release commit. It
+archives `SeptenaMacStore`, signs it with Apple Distribution and the Mac
+Installer Distribution identity, uploads the installer package, and adds the
+build to `Public beta`. The App Store version uses that same build: in App
+Store Connect, pick it on the macOS version of the record and submit. The
+steps and what a first submission needs are in `docs/MAC_APP_STORE_SPEC.md`
+("App Store release"). Submitting is mz's.
 
 ## Release
 
@@ -81,7 +95,7 @@ key. `~/.config/signing/README.md` lists the files:
 | App Store Connect key, for notarization | `centaur-labs/asc-centaur.env` |
 
 The Developer ID certificate expires on 2027-02-01. Only the account holder
-can make the next one. Published apps keep running after that date; a new
+can make the next one (#495). Published apps keep running after that date; a new
 release needs the new certificate and a profile that names it.
 
 ## What the download does not have
@@ -91,4 +105,6 @@ release needs the new certificate and a profile that names it.
   with a code that a signed-in Septena approves (ADR 0016). A person with no
   signed-in device cannot make an account in the download until email codes
   exist (#169).
-- **Buying Plus**, until the Mac App Store build.
+- **Buying Plus through Apple.** StoreKit cannot buy outside the Mac App
+  Store. The download opens web checkout in the browser once checkout opens
+  (#683), and honors a Plus bought anywhere.
