@@ -513,12 +513,6 @@
       "settings.pages.advanced.title"
     ]
   },
-  "After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.": {
-    "text": "After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.",
-    "paths": [
-      "plans.trial.detail"
-    ]
-  },
   "After completion": {
     "text": "After completion",
     "paths": [
@@ -1119,6 +1113,15 @@
     "paths": [
       "plans.prices.monthly.detail",
       "plans.proPrices.pro_monthly.detail"
+    ]
+  },
+  "Cancel before {date} and you pay nothing.": {
+    "text": "Cancel before {date} and you pay nothing.",
+    "placeholders": [
+      "date"
+    ],
+    "paths": [
+      "plans.introOffer.cancelBy"
     ]
   },
   "Cancelled": {
@@ -2432,12 +2435,6 @@
       "plans.fullApp.points.lists.title"
     ]
   },
-  "Every new account starts with 14 days of Pro": {
-    "text": "Every new account starts with 14 days of Pro",
-    "paths": [
-      "plans.trial.title"
-    ]
-  },
   "Every plan has the full task app": {
     "text": "Every plan has the full task app",
     "paths": [
@@ -2658,6 +2655,12 @@
     "text": "Finished work",
     "paths": [
       "destinations.destinations.review.groups.finished.title"
+    ]
+  },
+  "First week free": {
+    "text": "First week free",
+    "paths": [
+      "plans.introOffer.label"
     ]
   },
   "Fixed": {
@@ -3047,12 +3050,6 @@
     "text": "If this agent takes the place of one you connected before, pick it. That agent stops working.",
     "paths": [
       "surfaces.prompts.items.agentReplaces.message"
-    ]
-  },
-  "If you subscribe during the trial, billing starts on the day you subscribe.": {
-    "text": "If you subscribe during the trial, billing starts on the day you subscribe.",
-    "paths": [
-      "plans.paywall.trialBilling"
     ]
   },
   "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself.": {
@@ -4893,15 +4890,6 @@
       "plans.paywall.ownedGrantPro"
     ]
   },
-  "Pro is on until {date}.": {
-    "text": "Pro is on until {date}.",
-    "placeholders": [
-      "date"
-    ],
-    "paths": [
-      "plans.paywall.trialStarted"
-    ]
-  },
   "Pro starts right away. The App Store refunds the unused part of your Plus.": {
     "text": "Pro starts right away. The App Store refunds the unused part of your Plus.",
     "paths": [
@@ -4921,21 +4909,6 @@
     ],
     "paths": [
       "plans.status.proThrough"
-    ]
-  },
-  "Pro trial": {
-    "text": "Pro trial",
-    "paths": [
-      "plans.status.trial"
-    ]
-  },
-  "Pro trial until {date}": {
-    "text": "Pro trial until {date}",
-    "placeholders": [
-      "date"
-    ],
-    "paths": [
-      "plans.status.trialEnds"
     ]
   },
   "Produce": {
@@ -5559,7 +5532,6 @@
   "See Plus": {
     "text": "See Plus",
     "paths": [
-      "surfaces.notices.items.trialEnd.primaryTitle",
       "surfaces.notices.items.secondDevice.primaryTitle",
       "plans.paywall.seePlus"
     ]
@@ -6348,6 +6320,12 @@
     "text": "Start without an account",
     "paths": [
       "surfaces.firstRun.steps.welcome.links.0.title"
+    ]
+  },
+  "Start your free week": {
+    "text": "Start your free week",
+    "paths": [
+      "plans.introOffer.action"
     ]
   },
   "Starter prompt": {
@@ -7170,6 +7148,12 @@
       "surfaces.firstRun.tour.cards.tourInbox.label"
     ]
   },
+  "Today: your free week starts": {
+    "text": "Today: your free week starts",
+    "paths": [
+      "plans.introOffer.today"
+    ]
+  },
   "Toggle Checklist Item": {
     "text": "Toggle Checklist Item",
     "paths": [
@@ -7235,12 +7219,6 @@
     "text": "Tracked",
     "paths": [
       "destinations.destinations.review.groups.tracked.title"
-    ]
-  },
-  "Try Pro free for 14 days": {
-    "text": "Try Pro free for 14 days",
-    "paths": [
-      "plans.paywall.startTrial"
     ]
   },
   "Try again": {
@@ -7894,12 +7872,6 @@
       "destinations.destinations.review.groups.stopped.detail"
     ]
   },
-  "Your 14 days of Pro have ended": {
-    "text": "Your 14 days of Pro have ended",
-    "paths": [
-      "plans.upsells.trial_end.title"
-    ]
-  },
   "Your AI, never our servers": {
     "text": "Your AI, never our servers",
     "paths": [
@@ -7916,12 +7888,6 @@
     "text": "Your account becomes a free account. Every device keeps its tasks, and the server keeps your synced copy for 12 months.",
     "paths": [
       "plans.promises.cancel.detail"
-    ]
-  },
-  "Your account is now a free account. Two devices keep syncing. Your tasks on every device stay where they are.": {
-    "text": "Your account is now a free account. Two devices keep syncing. Your tasks on every device stay where they are.",
-    "paths": [
-      "plans.upsells.trial_end.detail"
     ]
   },
   "Your agent asks": {
@@ -8514,6 +8480,16 @@
     ],
     "paths": [
       "surfaces.doing.screen.count.format"
+    ]
+  },
+  "{date}: {price} for a year": {
+    "text": "{date}: {price} for a year",
+    "placeholders": [
+      "date",
+      "price"
+    ],
+    "paths": [
+      "plans.introOffer.charge"
     ]
   },
   "{days} days without activity": {

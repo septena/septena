@@ -49,10 +49,6 @@
       "reason": "Swift model enums (TaskStatus, ...) are hand-written; nothing compares them with the registry yet.",
       "issue": "#259"
     },
-    "RegistryPlans.trialDays": {
-      "reason": "The reverse trial is not built; the Plus pane shows trial copy only.",
-      "issue": "#46"
-    },
     "RegistryRules.fadeGraceDays": {
       "reason": "The fade grace period is read by the shared Rust core (ADR 0025); Swift calls the core for fadeFill.",
       "issue": "#250"
@@ -211,10 +207,6 @@
     },
     "RegistryNoticeIds.ROLLED_IN": {
       "reason": "Today rolled-in notice on Android is not rendered yet.",
-      "issue": "#682"
-    },
-    "RegistryNoticeIds.TRIAL_END": {
-      "reason": "Today trial-end notice on Android is tracked in #682.",
       "issue": "#682"
     },
     "RegistryNoticeIds.SECOND_DEVICE": {

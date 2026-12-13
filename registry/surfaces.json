@@ -87,17 +87,6 @@
         ]
       },
       {
-        "id": "trialEnd",
-        "kind": "info",
-        "priority": 1,
-        "icon": "notice.trial_end",
-        "dismissScope": "account",
-        "dismissible": true,
-        "upsell": "trial_end",
-        "primaryTitle": "See Plus",
-        "featureId": "sync.backend"
-      },
-      {
         "id": "secondDevice",
         "kind": "info",
         "priority": 1,

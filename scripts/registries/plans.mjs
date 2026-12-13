@@ -17,9 +17,14 @@ export function validatePlans(plans, icons, caps, importSources) {
   // House rule: rendered copy has no em or en dashes.
   for (const [p, v] of stringsOf(plans, "plans")) assert(!/[–—]/.test(v), `plans.json: ${p} contains an em or en dash`);
   assert(typeof plans.checkout?.open === "boolean", "plans.json: checkout.open must be a boolean");
-  assert(Number.isInteger(plans.trial?.days) && plans.trial.days > 0, "plans.json: trial.days must be a positive integer");
-  assert(plans.trial.kind === "reverse", "plans.json: trial.kind must be reverse (ADR 0010: one server-side trial, no store offer)");
-  assert(plans.trial.title.includes(String(plans.trial.days)), "plans.json: trial.title must state trial.days");
+  // ADR 0091 §4: no reverse trial. The stores run a free week on the yearly
+  // plans (an introductory offer); the paywall shows it to eligible people.
+  assert(plans.trial === undefined, "plans.json: the reverse trial is gone (ADR 0091 §4); the free week is introOffer");
+  const io = plans.introOffer;
+  assert(io && Number.isInteger(io.days) && io.days > 0, "plans.json: introOffer.days must be a positive integer");
+  for (const f of ["label", "action", "today", "charge", "cancelBy"]) assert(typeof io[f] === "string" && io[f].length > 0, `plans.json: introOffer.${f} missing`);
+  assert(io.charge.includes("{date}") && io.charge.includes("{price}"), "plans.json: introOffer.charge must hold {date} and {price}");
+  assert(io.cancelBy.includes("{date}"), "plans.json: introOffer.cancelBy must hold {date}");
 
   // App Store Connect price points above €100 end in .99 (e.g. 10499, 13999),
   // while display labels show calm whole euros (€105, €140). Accept either
@@ -105,10 +110,12 @@ export function validatePlans(plans, icons, caps, importSources) {
   // ADR 0059: Pro sells like Plus, so no card carries a status: every card is on sale.
   assert(plans.cards.every((c) => c.status === undefined), "plans.json: plan cards carry no status (ADR 0059: every plan is on sale)");
   assert(plans.cards.filter((c) => c.highlighted).length === 1, "plans.json: exactly one card must be highlighted");
-  for (const k of ["seePlus", "startTrial", "trialStarted", "trialBilling", "success", "pending", "serverRetry", "failed", "ownedApple", "ownedWeb", "ownedGoogle", "ownedGrant", "ownedGrantPro", "ownedOtherAccount", "done"]) {
+  for (const k of ["seePlus", "success", "pending", "serverRetry", "failed", "ownedApple", "ownedWeb", "ownedGoogle", "ownedGrant", "ownedGrantPro", "ownedOtherAccount", "done"]) {
     assert(typeof plans.paywall?.[k] === "string" && plans.paywall[k].length > 0, `plans.json: paywall.${k} missing`);
   }
-  assert(plans.paywall.startTrial.includes(String(plans.trial.days)), `plans.json: paywall.startTrial must state ${plans.trial.days} days`);
+  // The free week is on yearly prices only (ADR 0091 §4), never monthly or pay-once.
+  const yearly = new Set([...plans.prices, ...plans.proPrices].filter((p) => p.interval === "year").map((p) => p.id));
+  assert(Array.isArray(io.prices) && io.prices.length > 0 && io.prices.every((id) => yearly.has(id)), "plans.json: introOffer.prices must list yearly price ids only");
   for (const k of ["terms", "privacy"]) assert(/^https:\/\/[^\s]+$/.test(plans.legal?.[k] ?? ""), `plans.json: legal.${k} must be an https URL`);
   for (const c of plans.cards) assert(c.icon in icons.icons, `plans.json: card ${c.id} icon "${c.icon}" is not in icons.json`);
 
@@ -261,9 +268,6 @@ export function swiftPlans(lines, bundle, ctx) {
   for (const f of ["name", "shortName", "proName", "headline", "subhead"]) lines.push(`  static var ${f}: String { ${L(P[f], P, f)} }`);
   lines.push(`  static let checkoutOpen = ${P.checkout.open}`);
   lines.push(`  static var checkoutNotice: String { ${L(P.checkout.notice, P.checkout, "notice")} }`);
-  lines.push(`  static let trialDays = ${P.trial.days}`);
-  lines.push(`  static var trialTitle: String { ${L(P.trial.title, P.trial, "title")} }`);
-  lines.push(`  static var trialDetail: String { ${L(P.trial.detail, P.trial, "detail")} }`);
   lines.push(`  static var priceFootnote: String { ${L(P.priceFootnote, P, "priceFootnote")} }`);
   lines.push("  static var prices: [RegistryPlanPrice] { [");
   for (const pr of P.prices) lines.push(`    RegistryPlanPrice(id: ${swiftStr(pr.id)}, productId: ${swiftStr(pr.productId)}, amountMinor: ${pr.amountMinor}, currency: ${swiftStr(pr.currency)}, interval: ${swiftStr(pr.interval)}, highlighted: ${pr.highlighted}, label: ${L(pr.label, pr, "label")}, detail: ${L(pr.detail, pr, "detail")}),`);
@@ -340,6 +344,25 @@ export function swiftPlans(lines, bundle, ctx) {
     lines.push("  }");
     if (name === "Status") lines.push("");
   }
+  // ADR 0091 §4: the stores' free week on the yearly plans. The paywall shows
+  // these lines only when the store says the person is eligible.
+  const IO = P.introOffer;
+  lines.push("");
+  lines.push("  /// The free week the stores run on the yearly plans (ADR 0091 §4). Show it only when the store says the person is eligible.");
+  lines.push("  enum IntroOffer {");
+  lines.push(`    static let days = ${IO.days}`);
+  lines.push(`    /// The price ids (\`prices\` / \`proPrices\`) that carry the free week: the yearly ones.`);
+  lines.push(`    static let priceIDs: Set<String> = [${IO.prices.map(swiftStr).join(", ")}]`);
+  for (const k of ["label", "action", "today", "charge", "cancelBy"]) {
+    const v = IO[k];
+    if (/\{[a-zA-Z]/.test(v)) {
+      const t = L10N.swiftTemplate(BY_KEY, v);
+      lines.push(`    static func ${k}(${t.params}) -> String { ${t.body} }`);
+    } else {
+      lines.push(`    static var ${k}: String { ${L(v, IO, k)} }`);
+    }
+  }
+  lines.push("  }");
   lines.push("}");
   lines.push("");
 }

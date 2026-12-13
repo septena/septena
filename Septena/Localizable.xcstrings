@@ -97,6 +97,10 @@
         }
       }
     },
+    "%@: %@ for a year" : {
+      "comment" : "Generated from registry plans.introOffer.charge. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "1 task could not be exported." : {
       "comment" : "Generated from registry settings.copy.export_formats.openExportSkippedOne.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -11367,6 +11371,10 @@
         }
       }
     },
+    "Cancel before %@ and you pay nothing." : {
+      "comment" : "Generated from registry plans.introOffer.cancelBy. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Cancel Project" : {
       "comment" : "Generated from registry actions.actions.project.cancel.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -22060,6 +22068,10 @@
           }
         }
       }
+    },
+    "First week free" : {
+      "comment" : "Generated from registry plans.introOffer.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Fixed" : {
       "comment" : "Generated from registry settings.copy.open_changelog.fixed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -42528,7 +42540,7 @@
       }
     },
     "See Plus" : {
-      "comment" : "Generated from registry surfaces.notices.items.trialEnd.primaryTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.notices.items.secondDevice.primaryTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -47458,6 +47470,10 @@
     },
     "Start without an account" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.welcome.links.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Start your free week" : {
+      "comment" : "Generated from registry plans.introOffer.action. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "started waiting %@" : {
@@ -52418,6 +52434,10 @@
     },
     "Today with the Inbox at the top. A new task drops into the Inbox next to one your agent suggested. Below them are the tasks picked for today." : {
       "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourInbox.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Today: your free week starts" : {
+      "comment" : "Generated from registry plans.introOffer.today. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "todo.txt" : {
