@@ -21,6 +21,7 @@ import app.septena.core.TaskMutator
 import app.septena.core.TaskPageBlockKinds
 import app.septena.core.TaskPageDepths
 import app.septena.core.UuidTaskIdGenerator
+import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityLimits
 import app.septena.core.generated.RegistryEntityNames
@@ -348,6 +349,7 @@ class DesktopAttachmentsTest {
             mapOf(
                 RegistryEntityFields.Project.TITLE to JsonValue.StringValue(longTitle),
                 RegistryEntityFields.Project.NOTES to JsonValue.StringValue(longNotes),
+                RegistryEntityFields.Project.STATUS to JsonValue.StringValue(RegistryEntityEnums.ProjectStatus.ACTIVE),
             ),
         )
         assertEquals(titleMax, project.fields[RegistryEntityFields.Project.TITLE].stringValue()?.length)
