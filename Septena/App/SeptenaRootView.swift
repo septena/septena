@@ -8,9 +8,10 @@ import SwiftUI
 /// `ContentView` and the task views are shared and unchanged.
 ///
 /// Quick capture lives in the floating circular Magic Plus orb
-/// (`MagicPlusOrb`) at the bottom-right edge: tap opens the create quick
-/// menu, and hold-and-drag drops a new inline task onto any row gap, heading,
-/// group, or Upcoming day — or creates a Project/Area on the list root.
+/// (`MagicPlusOrb`) at the bottom-right edge: tap makes a new task, long
+/// press opens the create quick menu, and drag drops a new inline task onto
+/// any row gap, heading, group, or Upcoming day — or creates a Project/Area on
+/// the list root.
 /// Search lives in the trailing nav bar.
 ///
 /// Septena has no Next page (removed 2026-11-19: it showed life-OS content,
@@ -200,29 +201,11 @@ struct SeptenaRootView: View {
   }
 
   #if os(iOS)
-  /// Start a new task inline (never a modal sheet/drawer):
-  /// - On Today, Upcoming, Project, Area, Anytime, or Inbox: opens the inline
-  ///   composer right in the active list via `nav.requestNewTask()`.
-  /// - On the list root (no list mounted) or read-only history smart lists:
-  ///   opens Today (Inbox) and opens the inline composer there.
+  /// Start a new task inline (never a modal sheet/drawer). The list root
+  /// and the history lists send it to Today's Inbox.
   private func triggerInlineNewTask() {
     Haptics.press()
-    // Where the draft lands is the list's `newTaskTarget`
-    // (registry/destinations.json): `here` and `tomorrow` create on this
-    // list, `today` opens Today first. Project and area pages create here.
-    let canCreateInPlace: Bool = {
-      guard let last = nav.path.last else { return false }
-      switch last {
-      case .project, .area:
-        return true
-      case .filter(let filter):
-        return (filter.registryDestination?.newTaskTarget ?? "today") != "today"
-      default:
-        return false
-      }
-    }()
-    if !canCreateInPlace { nav.path = [.filter(.today)] }
-    nav.requestNewTask()
+    nav.startNewTaskHere()
   }
 
   /// The iPhone shell: `ContentView`'s compact `NavigationStack` (the
@@ -241,7 +224,6 @@ struct SeptenaRootView: View {
         drag: magicPlusDrag,
         isViewingProject: isViewingProject,
         isViewingArea: isViewingArea,
-        isViewingHome: isViewingHome,
         onNewTask: { triggerInlineNewTask() },
         onNewSection: { nav.shouldCreateHeading = true },
         onNewProject: { nav.shouldCreateProject = true },
@@ -278,14 +260,8 @@ struct SeptenaRootView: View {
     }
   }
 
-  /// The list root (Tasks index). There the orb makes only Projects and
-  /// Areas (decided 2026-11-23): the tap opens a two-row menu, and the drag
-  /// drops a new Project or Area at the line.
-  private var isViewingHome: Bool { nav.path.isEmpty }
-
-  /// The orb only makes tasks on a list. On a project it also makes a
-  /// section; on an area it also makes a project in that area; everywhere
-  /// else the tap makes a task.
+  /// What the orb's long-press menu offers: a section on a project, a project
+  /// in an area, new containers everywhere else.
   private var isViewingProject: Bool {
     if case .project = nav.path.last { return true }
     return false

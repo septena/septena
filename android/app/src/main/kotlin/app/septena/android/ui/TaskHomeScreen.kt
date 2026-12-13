@@ -901,7 +901,13 @@ fun TaskHomeScreen(
                             state = state,
                             languageTag = languageTag,
                             settingsTitle = settingsTitle,
-                            quickAddTitle = quickAddTitle,
+                            onNewTask = {
+                                settingsOpen = false
+                                quickFindOpen = false
+                                openedTaskId = null
+                                expandedTaskId = null
+                                newTaskFromHere()
+                            },
                             isDark = isDark,
                             hasActiveTexture = appearance.hasActiveTexture,
                             onSelect = selectHomeLocation,
@@ -980,6 +986,10 @@ fun TaskHomeScreen(
                         inlineDraftIds = inlineDraftIds,
                         onStartInlineDraft = startInlineDraft,
                         onNewTaskHere = newTaskFromHere,
+                        onJoinShared = {
+                            joinToken = null
+                            joinOpen = true
+                        },
                         onOpenFullPage = { openTaskWithAttribute(it, null) },
                         onSendBackReview = openTaskSendBack,
                         onTaskAction = onTaskAction,
@@ -1028,7 +1038,11 @@ fun TaskHomeScreen(
                     languageTag = languageTag,
                     quickFindTitle = quickFindTitle,
                     settingsTitle = settingsTitle,
-                    quickAddTitle = quickAddTitle,
+                    onNewTask = {
+                        // The home list has no task context: the new task goes to the Inbox on Today.
+                        pendingTodayNewTask = true
+                        selectHomeLocation(TaskHomeLocation.SmartList(RegistryDestinationIds.TODAY))
+                    },
                     onSelectLocation = selectHomeLocation,
                     onSetAreaEmoji = homeViewModel::setAreaEmoji,
                     onQuickFind = { quickFindOpen = true },
@@ -1091,6 +1105,10 @@ fun TaskHomeScreen(
                     inlineDraftIds = inlineDraftIds,
                     onStartInlineDraft = startInlineDraft,
                     onNewTaskHere = newTaskFromHere,
+                    onJoinShared = {
+                        joinToken = null
+                        joinOpen = true
+                    },
                     onOpenFullPage = { openTaskWithAttribute(it, null) },
                     onSendBackReview = openTaskSendBack,
                     onTaskAction = onTaskAction,
@@ -1476,6 +1494,8 @@ private fun TaskHomeScaffold(
     onStartInlineDraft: (QuickAddDraft) -> Unit = {},
     /** Magic Plus tap: the new task this list makes (`newTaskTarget`). */
     onNewTaskHere: () -> Unit = {},
+    /** Join a Shared Project, from the Magic Plus menu. */
+    onJoinShared: () -> Unit = {},
 ) {
     // Keyed on the place, so a count from another page never opens a prompt here.
     var newSectionTrigger by remember(state.location) { mutableIntStateOf(0) }
@@ -1669,6 +1689,42 @@ private fun TaskHomeScaffold(
     // A Magic Plus drop on no target makes the same task as a tap (Apple `fallbackDrop`).
     val newTaskHere: () -> Unit = onNewTaskHere
     magicPlusDrag.fallbackDrop = { newTaskHere() }
+    // Magic Plus long press on a project or an area: New Task, and what that place adds.
+    val placeMenu: (String, () -> Unit) -> List<MagicPlusMenuItem> = { extraId, onExtra ->
+        listOf(RegistryActionIds.APP_NEW_TASK to newTaskHere, extraId to onExtra).mapNotNull { (id, action) ->
+            RegistryCatalog.actionTitle(id, languageTag = languageTag)?.let { MagicPlusMenuItem(it, action) }
+        }
+    }
+    var newAreaDialogOpen by remember { mutableStateOf(false) }
+    var newProjectDialogOpen by remember { mutableStateOf(false) }
+    if (newAreaDialogOpen) {
+        HomeNameEntryDialog(
+            promptId = RegistryPromptIds.NEW_AREA,
+            languageTag = languageTag,
+            onDismiss = { newAreaDialogOpen = false },
+            onConfirm = { name ->
+                newAreaDialogOpen = false
+                homeViewModel.createArea(name, insertIndex = null) { onSelectHomeLocation(it) }
+            },
+        )
+    }
+    if (newProjectDialogOpen) {
+        NewProjectDialog(
+            areas = state.areas.mapNotNull { item ->
+                val area = item.location as? TaskHomeLocation.Area ?: return@mapNotNull null
+                PlaceAreaOption(id = area.id, title = item.title.orEmpty(), emoji = item.emoji)
+            },
+            initialAreaId = null,
+            languageTag = languageTag,
+            onDismiss = { newProjectDialogOpen = false },
+            onConfirm = { name, areaId, checklistMode ->
+                newProjectDialogOpen = false
+                homeViewModel.createProject(name, areaId = areaId, insertIndex = null, checklistMode = checklistMode) {
+                    onSelectHomeLocation(it)
+                }
+            },
+        )
+    }
 
     val openGroupTarget: (String) -> Unit = { targetKey ->
         when {
@@ -2490,17 +2546,19 @@ private fun TaskHomeScaffold(
             if (!selecting && expandedTaskId == null && !snackbarVisible && !imeVisible && !reorderDrag.isDragging) {
                 MagicPlusOrb(
                     drag = magicPlusDrag,
-                    isViewingProject = state.location is TaskHomeLocation.Project,
-                    // The orb makes a new task in place (app.newTask), not Quick Add.
-                    accessibilityLabel = RegistryCatalog.actionTitle(
-                        RegistryActionIds.APP_NEW_TASK,
-                        languageTag = languageTag,
-                    ).orEmpty(),
                     languageTag = languageTag,
+                    // The orb makes a new task in place (app.newTask), not Quick Add.
                     onNewTask = newTaskHere,
-                    onNewSection = { newSectionTrigger += 1 },
-                    isViewingArea = state.location is TaskHomeLocation.Area,
-                    onNewProjectInArea = { newProjectTrigger += 1 },
+                    menu = when (state.location) {
+                        is TaskHomeLocation.Project -> placeMenu(RegistryActionIds.SECTION_NEW) { newSectionTrigger += 1 }
+                        is TaskHomeLocation.Area -> placeMenu(RegistryActionIds.AREA_NEW_PROJECT) { newProjectTrigger += 1 }
+                        else -> homeCreateMenu(
+                            languageTag = languageTag,
+                            onNewProject = { newProjectDialogOpen = true },
+                            onNewArea = { newAreaDialogOpen = true },
+                            onJoinShared = onJoinShared,
+                        )
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .navigationBarsPadding()

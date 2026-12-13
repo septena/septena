@@ -84,9 +84,15 @@ iPhone's `quickEntryChips` do. While an inline editor is open, the rest of the
 list dims and a tap there folds the editor (`InlineEditDim.kt`; on the web,
 the `data-inline-open` rule in `web/src/app/globals.css`). Where a tap
 creates is `newTaskTarget` in `registry/destinations.json`: here, here on
-tomorrow (Upcoming), or Today. On an area page the orb opens New Task / New
-Project in Area. Quick Add stays a sheet (widget, home-screen action, Do
-screen).
+tomorrow (Upcoming), or Today. Quick Add stays a sheet (widget, home-screen
+action, Do screen).
+
+**A tap makes a task, a long press opens the menu** (#1654), on iPhone, iPad,
+Android and the web's sidebar button. The tap works on every list; the home
+list sends the task to the Inbox on Today. The menu holds New Task and New
+Section on a project, New Task and New Project on an area, and New Project,
+New Area and Join everywhere else. Movement past the drag slop cancels the
+long press, so a drag starts with no delay.
 The web reads the same field (`newTaskTargetOf` in `web/src/lib/destinations.ts`):
 the add field shows only where the target is here or tomorrow, and N, ⌘N and
 New Task on a Today list open Today and focus its add field.
