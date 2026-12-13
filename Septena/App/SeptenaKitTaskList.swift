@@ -2012,7 +2012,7 @@ final class SeptenaKitTaskListController: NSViewController {
     case .signIn: return { SeptenaSignInWindow.present() }
     case .weeklySweep: return { [weak self] in self?.presentWeeklySweepSheet() }
     case .beta: return { [weak self] in self?.toggleBetaChecklist() }
-    case .trialEnd, .secondDevice:
+    case .secondDevice:
       guard let upsell = id.registryID.flatMap({ RegistryNotices.byId[$0] })?.upsellId else { return nil }
       return { [weak self] in self?.presentPlusSheet(upsellID: upsell) }
     case .historyEdge:

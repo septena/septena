@@ -47,7 +47,7 @@ internal data class DesktopTaskLists(
     val places: DesktopPlaces = DesktopPlaces(),
     val byPlace: Map<DesktopLocation, List<TaskListItem>> = emptyMap(),
     val agentsPaused: Boolean = false,
-    /** Plan notices the account has seen (synced setting `upsellsSeen`): a seen `trial_end` stays away. */
+    /** Plan notices the account has seen (synced setting `upsellsSeen`): a seen one stays away. */
     val upsellsSeen: Set<String> = emptySet(),
     /** A Checklist project's checked rows (#860), shown as one Checked group after its rows. */
     val checkedByProject: Map<String, List<TaskListItem>> = emptyMap(),

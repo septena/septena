@@ -51,8 +51,6 @@ struct TaskNotice: Identifiable, Equatable {
     /// The first-run checklist (Septena): steps drawn like task rows that
     /// tick off as the user does them.
     case getStarted
-    /// Upsell (spec §3.2): the free account's trial ran out.
-    case trialEnd
     /// Upsell (spec §3.2): the free account syncs another device, not this one.
     case secondDevice
     /// The beta welcome card (docs/BETA_ONBOARDING_SPEC.md §7). Testers
@@ -72,7 +70,6 @@ struct TaskNotice: Identifiable, Equatable {
       case .weeklySweep: return .weeklySweep
       case .fadeIntro: return .fadeIntro
       case .getStarted: return .getStarted
-      case .trialEnd: return .trialEnd
       case .secondDevice: return .secondDevice
       }
     }
@@ -209,7 +206,7 @@ enum TaskNotices {
       TaskFade.dismissSweepForCurrentWeek(now: DayClock.appNow)
     case .fadeIntro:
       markSeen(id)
-    case .trialEnd, .secondDevice:
+    case .secondDevice:
       if let upsell = registry(id).upsellId { markUpsellSeen(upsell, context: context) }
     case .beta:
       BetaCenter.shared.dismissCard()
@@ -337,7 +334,6 @@ enum TaskNotices {
     let status = PlanStatus.shared
     let seen = SettingsMirror.upsellsSeen(context: context)
     var candidates: [TaskNotice.ID] = []
-    if status.trialEnded, !status.isPlus { candidates.append(.trialEnd) }
     if status.deviceNotSyncing { candidates.append(.secondDevice) }
     for id in candidates {
       let row = registry(id)

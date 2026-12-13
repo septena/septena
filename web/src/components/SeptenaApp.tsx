@@ -214,7 +214,7 @@ import {
   type PlanPreviewPreset,
 } from "@/lib/planPreview";
 import { ceilingNotice } from "@/lib/ceilings";
-import { accountPlan, addsNoFiles, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, memoryEdge, planBrandHex, planColors, trialEnded, upsellMoment } from "@/lib/plans";
+import { accountPlan, addsNoFiles, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, memoryEdge, planBrandHex, planColors, upsellMoment } from "@/lib/plans";
 import { BootSplash } from "./BootSplash";
 import { SignInScreen, oidcReturnCard } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
@@ -606,13 +606,6 @@ export function SeptenaApp() {
     [syncState.snapshot.settings.upsellsSeen],
   );
   const effectiveUpsellsSeen = planPreview ? previewDismissedUpsells : upsellsSeen;
-  const trialEndMoment = upsellMoment("trial_end");
-  const showTrialEndBanner =
-    bootPhase === "signed_in" &&
-    !effectiveSyncUpsell &&
-    Boolean(trialEndMoment) &&
-    trialEnded(effectiveEntitlement) &&
-    !effectiveUpsellsSeen.includes("trial_end");
   const markUpsellSeen = useCallback(
     (id: string) => {
       if (planPreview) {
@@ -7058,21 +7051,6 @@ export function SeptenaApp() {
                   {supportCopy("getHelp", lang)}
                 </button>
               </div>
-              </Arrival>
-            )}
-
-            {/* Today only, as on Apple (TaskNotices) and Android (TodayPlanNoticeCard). */}
-            {showTrialEndBanner && trialEndMoment && destination.kind === "smart" && destination.id === "today" && (
-              <Arrival live={arrivalsLive}>
-                <PlanUpsellBanner
-                  moment={trialEndMoment}
-                  lang={lang}
-                  onSeePlan={() => {
-                    markUpsellSeen("trial_end");
-                    setUpsellSheet("trial_end");
-                  }}
-                  onDismiss={() => markUpsellSeen("trial_end")}
-                />
               </Arrival>
             )}
 

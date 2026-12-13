@@ -150,7 +150,6 @@ private fun diagnostics(
             null -> null
             AccountPlan.Device -> "device"
             is AccountPlan.Free -> "free"
-            is AccountPlan.Trial -> "trial"
             is AccountPlan.Plus -> if (plan.isPro) "pro" else "plus"
         },
         locale = languageTag,

@@ -57,7 +57,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Date
+import java.util.Locale
 
 /** The account's plan, as the server reports it (ADR 0010, ADR 0023). Same cases as iOS `PlanStatus.Plan`. */
 internal sealed interface AccountPlan {
@@ -66,9 +70,6 @@ internal sealed interface AccountPlan {
 
     /** Signed in, no active entitlement. */
     data class Free(val lapsed: Boolean) : AccountPlan
-
-    /** The reverse trial, nothing paid; [isPro] when the server says the trial gives Pro. */
-    data class Trial(val endsAtMs: Long, val isPro: Boolean = false) : AccountPlan
 
     /**
      * An active entitlement; [paidThroughMs] is null for a grant with no expiry. Pro
@@ -87,8 +88,6 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
     var deviceNotSyncing by mutableStateOf(false)
         private set
     var enforced by mutableStateOf(false)
-        private set
-    var trialEnded by mutableStateOf(false)
         private set
     var attachmentsGb by mutableStateOf<Double?>(null)
         private set
@@ -113,6 +112,19 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
     /** True while Restore Purchases runs. */
     var restoring by mutableStateOf(false)
         private set
+    /**
+     * The store's free week per yearly product id (ADR 0091 §4), only for a person Google Play
+     * says is eligible. Empty until [loadIntroOffers] answers, and in a copy without Play Billing.
+     */
+    var introOffers by mutableStateOf<Map<String, PlayBilling.IntroOffer>>(emptyMap())
+        private set
+
+    /** Asks Google Play which yearly products offer this person the free week. */
+    suspend fun loadIntroOffers(context: Context, productIds: List<String>) {
+        if (!PlayBilling.available(context)) return
+        val userId = graph.credentials.userId.value ?: return
+        introOffers = productIds.mapNotNull { id -> PlayBilling.introOffer(context, userId, id)?.let { id to it } }.toMap()
+    }
 
     suspend fun refresh(signedIn: Boolean) {
         if (!signedIn) {
@@ -120,7 +132,6 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
             deviceLimit = null
             deviceNotSyncing = false
             enforced = false
-            trialEnded = false
             attachmentsGb = null
             memoryDays = null
             claimError = null
@@ -133,7 +144,6 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
             deviceLimit = answer.deviceLimit
             deviceNotSyncing = answer.enforced && answer.deviceSyncing == false && plan is AccountPlan.Free
             enforced = answer.enforced
-            trialEnded = computeTrialEnded(answer)
             attachmentsGb = answer.attachmentsGb
             memoryDays = answer.memoryDays.takeIf { answer.enforced }
             rows = answer.rows
@@ -164,10 +174,13 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
                 }
                 val userId = graph.credentials.userId.value ?: return
                 val replacing = if (isPass) null else subs.firstOrNull { it.source == "google" }?.productId
-                when (PlayBilling.purchase(activity, userId, productId, replacing)) {
+                val withIntroOffer = !isPass && productId in introOffers
+                when (PlayBilling.purchase(activity, userId, productId, replacing, withIntroOffer)) {
                     PlayBilling.Outcome.BOUGHT -> {
                         runCatching { withContext(Dispatchers.IO) { graph.access.syncPurchases() } }
                         refresh(signedIn = true)
+                        // A bought free week is used: the offer is gone for this person.
+                        introOffers = emptyMap()
                     }
                     PlayBilling.Outcome.CANCELLED -> Unit
                     PlayBilling.Outcome.FAILED -> buyNote = plansText(languageTag, "paywall", "failed")
@@ -235,13 +248,12 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
     val isPro: Boolean get() = (plan as? AccountPlan.Plus)?.isPro == true
 
     /**
-     * The account is on Pro, the 14-day Pro trial included: the plan mark, the plan page's
-     * title and the account card name Pro (web `currentTier`, Apple `PlanStatus.isPro`).
-     * [isPro] stays paid-only, so a trial account can still buy.
+     * The account is on Pro: the plan mark, the plan page's title and the account card name Pro
+     * (web `currentTier`, Apple `PlanStatus.isPro`).
      */
-    val isProTier: Boolean get() = isPro || (plan as? AccountPlan.Trial)?.isPro == true
+    val isProTier: Boolean get() = isPro
 
-    val isPlus: Boolean get() = plan is AccountPlan.Plus || plan is AccountPlan.Trial
+    val isPlus: Boolean get() = plan is AccountPlan.Plus
 
     /** The account's plan includes file sync (`PlanStatus.fileSyncInPlan` on Apple); null while loading. */
     val fileSyncInPlan: Boolean?
@@ -268,7 +280,6 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
     fun statusLine(languageTag: String): String? = when (val current = plan) {
         AccountPlan.Device -> plansText(languageTag, "status", "device")
         is AccountPlan.Free -> plansText(languageTag, "status", "free")
-        is AccountPlan.Trial -> plansText(languageTag, "status", "trialEnds").replace("{date}", day(current.endsAtMs))
         is AccountPlan.Plus -> current.paidThroughMs?.let {
             plansText(languageTag, "status", if (current.isPro) "proThrough" else "paidThrough").replace("{date}", day(it))
         } ?: if (current.isPro) plansText(languageTag, "proName") else plansText(languageTag, "status", "plus")
@@ -284,31 +295,20 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
         fun accountPlan(answer: AccountEntitlement): AccountPlan {
             val live = answer.rows.filter { it.active }
             if (!answer.active || live.isEmpty()) {
-                return AccountPlan.Free(lapsed = answer.rows.any { it.source != TRIAL })
+                // A row from the old reverse trial (ADR 0091 §4 removed it) is not a lapsed plan.
+                return AccountPlan.Free(lapsed = answer.rows.any { it.source != LEGACY_TRIAL })
             }
             val isPro = answer.plan == PRO
-            // The words name the plan the account is on, so its rows give the date.
-            val paid = live.filter { if (isPro) it.plan == PRO else it.source != TRIAL }
-            if (paid.isEmpty()) {
-                val end = answer.trialEndsAtMs ?: live.mapNotNull { it.expiresAtMs }.maxOrNull() ?: 0L
-                return AccountPlan.Trial(end, isPro)
-            }
+            // The words name the plan the account is on, so its rows give the date. A legacy
+            // reverse-trial row still active reads like a grant.
+            val paid = live.filter { !isPro || it.plan == PRO }
+            if (paid.isEmpty()) return AccountPlan.Free(lapsed = false)
             paid.firstOrNull { it.expiresAtMs == null }?.let { return AccountPlan.Plus(null, it.source, isPro) }
             val latest = paid.maxBy { it.expiresAtMs ?: 0L }
             return AccountPlan.Plus(latest.expiresAtMs, latest.source, isPro)
         }
 
-        fun computeTrialEnded(answer: AccountEntitlement, nowMs: Long = System.currentTimeMillis()): Boolean {
-            if (answer.active) return false
-            val hadExpiredTrial = answer.rows.any { row ->
-                val expiresAt = row.expiresAtMs
-                row.source == TRIAL && !row.active && (expiresAt == null || expiresAt <= nowMs)
-            }
-            val hadNonTrial = answer.rows.any { it.source != TRIAL }
-            return hadExpiredTrial && !hadNonTrial
-        }
-
-        private const val TRIAL = "trial"
+        private const val LEGACY_TRIAL = "trial"
         private const val PRO = "pro"
 
         private fun day(ms: Long): String = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(ms))
@@ -522,8 +522,8 @@ internal fun PlusOffer(
         HorizontalDivider()
         ListItem(
             leadingContent = { PlanMark(PlanTier.PLUS, 28.dp) },
-            headlineContent = { Text(plansText(languageTag, "trial", "title")) },
-            supportingContent = { Text(plansText(languageTag, "trial", "detail")) },
+            headlineContent = { Text(plansText(languageTag, "noAccount", "action")) },
+            supportingContent = { Text(plansText(languageTag, "accountNote")) },
         )
     }
 
@@ -595,6 +595,12 @@ private fun PlanBuyButtons(plans: PlanSettingsModel, document: JsonValue.ObjectV
     val scope = rememberCoroutineScope()
     val prices = document.objects(if (tier == PlanTier.PRO) "proPrices" else "prices")
     val pass = if (tier == PlanTier.PLUS) document.fields["pass"] as? JsonValue.ObjectValue else null
+    // The store's free week on the yearly prices (ADR 0091 §4): only what Google Play lists
+    // for this person, so a person who is not eligible sees the normal price and button.
+    val introOffer = document.fields["introOffer"] as? JsonValue.ObjectValue
+    val introPriceIds = (introOffer?.fields?.get("prices") as? JsonValue.ArrayValue)?.values?.mapNotNull { it.stringValue() }.orEmpty()
+    val introProducts = prices.filter { it.fields["id"].stringValue() in introPriceIds }.mapNotNull { it.fields["productId"].stringValue() }
+    LaunchedEffect(introProducts, plans.plan) { plans.loadIntroOffers(activity, introProducts) }
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -602,13 +608,16 @@ private fun PlanBuyButtons(plans: PlanSettingsModel, document: JsonValue.ObjectV
         prices.forEach { price ->
             val id = price.fields["id"].stringValue() ?: return@forEach
             val productId = price.fields["productId"].stringValue() ?: return@forEach
-            val label = registryText(price.fields["label"].stringValue(), languageTag)
+            val offer = plans.introOffers[productId].takeIf { id in introPriceIds }
+            val label = if (offer != null) plansText(languageTag, "introOffer", "action")
+                else registryText(price.fields["label"].stringValue(), languageTag)
             val onClick = { scope.launch { plans.buy(activity, id, productId, isPass = false, languageTag, uriHandler::openUri) } }
             if (price.fields["highlighted"].booleanValue() == true) {
                 PlanFilledButton(onClick = { onClick() }, enabled = plans.buying == null, modifier = Modifier.fillMaxWidth()) { Text(label) }
             } else {
                 PlanOutlinedButton(onClick = { onClick() }, enabled = plans.buying == null, modifier = Modifier.fillMaxWidth()) { Text(label) }
             }
+            if (offer != null) IntroOfferTimeline(offer, languageTag)
         }
         pass?.let { p ->
             val id = p.fields["id"].stringValue()
@@ -625,6 +634,40 @@ private fun PlanBuyButtons(plans: PlanSettingsModel, document: JsonValue.ObjectV
         }
         plans.buyNote?.let { note ->
             Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * The free week on a yearly price (ADR 0091 §4, plans.json `introOffer`): its label, then today,
+ * the first charge day with the store's price, and the day to cancel by. The date is today plus
+ * the free phase Google Play reports, in the platform's medium date for the app language.
+ */
+@Composable
+private fun IntroOfferTimeline(offer: PlayBilling.IntroOffer, languageTag: String) {
+    val chargeDay = remember(offer.freePeriod, languageTag) {
+        runCatching {
+            LocalDate.now().plus(java.time.Period.parse(offer.freePeriod))
+                .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(languageTag)))
+        }.getOrNull()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            plansText(languageTag, "introOffer", "label"),
+            style = MaterialTheme.typography.labelLarge,
+            color = LocalMagicPlusColors.current.fill,
+        )
+        Text(plansText(languageTag, "introOffer", "today"), style = MaterialTheme.typography.bodySmall)
+        if (chargeDay != null) {
+            Text(
+                plansText(languageTag, "introOffer", "charge").replace("{date}", chargeDay).replace("{price}", offer.priceAfter),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                plansText(languageTag, "introOffer", "cancelBy").replace("{date}", chargeDay),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -835,9 +878,8 @@ internal suspend fun markUpsellSeen(graph: AndroidAppGraph, id: String) {
 }
 
 /**
- * Quiet plan banners on Today (iOS `TaskNotices` & Web `SeptenaApp`): shows `second_device` when
- * this install lost its Free sync slot, or the one-time dismissible `trial_end` notice after the
- * 14-day reverse trial ends.
+ * Quiet plan banner on Today (iOS `TaskNotices` & Web `SeptenaApp`): shows `second_device` when
+ * this install lost its Free sync slot.
  */
 @Composable
 internal fun TodayPlanNoticeCard(
@@ -849,10 +891,7 @@ internal fun TodayPlanNoticeCard(
 ) {
     val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
     val syncState by graph.sync.state.collectAsStateWithLifecycle()
-    val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
     val plans = remember(graph) { PlanSettingsModel(graph) }
-    var seen by remember { mutableStateOf<Set<String>>(emptySet()) }
-    var loadedSeen by remember { mutableStateOf(false) }
     /** The moment whose "See Plus" opened the plan sheet; null while it is closed. */
     var showingPlus by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -860,31 +899,8 @@ internal fun TodayPlanNoticeCard(
     LaunchedEffect(graph, signedIn, syncState == SyncState.NotSyncing) {
         plans.refresh(signedIn)
     }
-    LaunchedEffect(graph, signedIn, dataVersion) {
-        if (!signedIn) {
-            seen = emptySet()
-            loadedSeen = false
-            return@LaunchedEffect
-        }
-        seen = withContext(Dispatchers.IO) { upsellsSeen(graph) }
-        loadedSeen = true
-    }
-
     val blocked = signedIn && (plans.deviceNotSyncing || syncState == SyncState.NotSyncing)
-    val showTrialEnd = signedIn && !blocked && loadedSeen && plans.trialEnded && TRIAL_END_UPSELL_ID !in seen
-
-    fun dismissTrialEnd() {
-        seen = seen + TRIAL_END_UPSELL_ID
-        scope.launch {
-            runCatching { withContext(Dispatchers.IO) { markUpsellSeen(graph, TRIAL_END_UPSELL_ID) } }
-        }
-    }
-
-    val momentId = when {
-        blocked -> SECOND_DEVICE_UPSELL_ID
-        showTrialEnd -> TRIAL_END_UPSELL_ID
-        else -> null
-    }
+    val momentId = if (blocked) SECOND_DEVICE_UPSELL_ID else null
     if (momentId != null) {
         val tier = planUpsellTier(momentId)
         planUpsell(momentId, languageTag)?.let { (title, detail) ->
@@ -922,50 +938,31 @@ internal fun TodayPlanNoticeCard(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        if (blocked) {
-                            plans.claimError?.let { msg ->
-                                Text(
-                                    text = msg,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                        plans.claimError?.let { msg ->
+                            Text(
+                                text = msg,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (blocked) {
-                                OutlinedButton(
-                                    enabled = !plans.claimingDevice,
-                                    onClick = { scope.launch { plans.claimSyncDevice(languageTag) } },
-                                    modifier = Modifier.heightIn(min = 42.dp),
-                                ) {
-                                    Text(plansText(languageTag, "actions", "syncThisDevice"))
-                                }
-                                PlanTextButton(
-                                    onClick = { showingPlus = momentId },
-                                    modifier = Modifier.heightIn(min = 42.dp),
-                                ) {
-                                    Text(planUpsellAction(momentId, languageTag))
-                                }
-                            } else {
-                                PlanFilledButton(
-                                    onClick = {
-                                        dismissTrialEnd()
-                                        showingPlus = momentId
-                                    },
-                                    modifier = Modifier.heightIn(min = 42.dp),
-                                ) {
-                                    Text(planUpsellAction(momentId, languageTag))
-                                }
-                                TextButton(
-                                    onClick = ::dismissTrialEnd,
-                                    modifier = Modifier.heightIn(min = 42.dp),
-                                ) {
-                                    Text(noticeDismissTitle(languageTag))
-                                }
+                            OutlinedButton(
+                                enabled = !plans.claimingDevice,
+                                onClick = { scope.launch { plans.claimSyncDevice(languageTag) } },
+                                modifier = Modifier.heightIn(min = 42.dp),
+                            ) {
+                                Text(plansText(languageTag, "actions", "syncThisDevice"))
                             }
+                            PlanTextButton(
+                                onClick = { showingPlus = momentId },
+                                modifier = Modifier.heightIn(min = 42.dp),
+                            ) {
+                                Text(planUpsellAction(momentId, languageTag))
+                            }
+
                         }
                     }
                 }
@@ -985,7 +982,6 @@ internal fun TodayPlanNoticeCard(
 }
 
 internal const val SECOND_DEVICE_UPSELL_ID = "second_device"
-private const val TRIAL_END_UPSELL_ID = "trial_end"
 
 /**
  * The memory edge on the Logbook (ADR 0075, Apple `TaskNotices.historyEdge`, web

@@ -1,8 +1,8 @@
 // The plan sheet: the one place in the app that sells Septena Plus and Pro
 // (docs/SYNC_SUBSCRIPTION_SPEC.md §7.1, ADR 0026, ADR 0059).
 //
-// It opens only from a tap: "See Plus" on an upsell moment (§3.2), on the
-// trial-end notice, on a full agent list, or on Settings ▸ Septena Plus.
+// It opens only from a tap: "See Plus" on an upsell moment (§3.2), on a
+// full agent list, or on Settings ▸ Septena Plus.
 // Never on launch, never on a timer. Every word comes from
 // `registry/plans.json` (`RegistryPlans`).
 //
@@ -14,7 +14,10 @@
 // - the picked plan shows its mark, wordmark and benefits in the premium
 //   language (docs/PREMIUM_LANGUAGE.md), one benefit per line;
 // - the price comes last, from StoreKit, with cancel-anytime and the
-//   no-hostage promise under it.
+//   no-hostage promise under it;
+// - the yearly plans carry the stores' free week (ADR 0091 §4): when the
+//   store says this person is eligible, a short timeline says what happens
+//   today, on the first charge day, and how to pay nothing.
 //
 // The purchase UI is StoreKit's own `SubscriptionStoreView`: it draws the
 // products, the localized prices and periods and the purchase button. The
@@ -86,8 +89,8 @@ struct SeptenaPlusSheet: View {
     #if os(macOS)
     .frame(minWidth: 440, minHeight: 600)
     #endif
-    // Again after a sign-in from inside the sheet: the server starts the
-    // trial on the first sign-in, and the sheet then shows the store.
+    // Again after a sign-in from inside the sheet: the sheet then shows the
+    // store.
     .task(id: TaskSyncEngine.shared.signedIn) { await status.refresh() }
     .onDisappear { store.clearOutcome() }
   }
@@ -110,7 +113,7 @@ struct SeptenaPlusSheet: View {
         } else {
           PlusOwnedView(source: source)
         }
-      case .free, .trial:
+      case .free:
         if !status.plusOwnedByAnotherAccount, PlusStore.checkoutAvailable, status.canPurchase {
           storeView(upgrade: false)
         } else {
@@ -135,6 +138,7 @@ struct SeptenaPlusSheet: View {
         upgrade: upgrade && status.hasAppleSubscription,
         upgradeFromPass: upgrade && !status.hasAppleSubscription && status.hasPlusPass,
         showPassStore: !upgrade && selection.wrappedValue == .plus,
+        showsIntroOffer: true,
         onSynced: close
       )
     }
@@ -170,6 +174,9 @@ private struct PlanPitch: View {
   var upgrade = false
   var upgradeFromPass = false
   var showPassStore = false
+  /// The store view: show the yearly plan's free week when the store says
+  /// the person is eligible. The info view cannot ask the store.
+  var showsIntroOffer = false
   /// Runs after this device took the sync slot; the sheet then closes.
   var onSynced: () -> Void = {}
   private var status: PlanStatus { .shared }
@@ -195,6 +202,9 @@ private struct PlanPitch: View {
       VStack(alignment: .leading, spacing: 12) {
         ForEach(selection.benefits) { PlanBenefitRow(benefit: $0) }
       }
+      if showsIntroOffer {
+        IntroOfferTimeline(tier: selection)
+      }
       if showPassStore {
         Divider()
         VStack(alignment: .leading, spacing: 8) {
@@ -210,15 +220,6 @@ private struct PlanPitch: View {
         Text(RegistryPlans.Paywall.upgradeNote).font(.footnote).foregroundStyle(.secondary)
       } else if upgradeFromPass {
         Text(RegistryPlans.Paywall.upgradeFromPassNote).font(.footnote).foregroundStyle(.secondary)
-      }
-      if case .trial(let end) = status.plan {
-        VStack(alignment: .leading, spacing: 4) {
-          Text(RegistryPlans.Paywall.trialStarted(date: end.formatted(date: .abbreviated, time: .omitted)))
-            .font(.subheadline.weight(.semibold))
-          if !status.plusOwnedByAnotherAccount {
-            Text(RegistryPlans.Paywall.trialBilling).font(.footnote).foregroundStyle(.secondary)
-          }
-        }
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -251,6 +252,64 @@ private struct PlanPitch: View {
   }
 }
 
+/// The free week on the picked plan's yearly price (ADR 0091 §4): the App
+/// Store runs it as an introductory offer for new subscribers, and only the
+/// store knows who is eligible. Eligible: the label, then today, the first
+/// charge day with the yearly price, and the last day to cancel. Not
+/// eligible, no offer, or the store did not answer: nothing, and the
+/// normal price shows. StoreKit's own button already says the trial.
+private struct IntroOfferTimeline: View {
+  let tier: PlanTier
+  @State private var offer: Offer?
+
+  private struct Offer: Equatable {
+    let chargeDay: String
+    let price: String
+  }
+
+  /// The tier's yearly product, the one that carries the free week.
+  private var yearlyProductID: String? {
+    tier.prices.first { RegistryPlans.IntroOffer.priceIDs.contains($0.id) }?.productId
+  }
+
+  var body: some View {
+    // A VStack, not a Group: `.task` must run while the timeline is empty.
+    VStack(alignment: .leading, spacing: 4) {
+      if let offer {
+        Text(RegistryPlans.IntroOffer.label).font(.subheadline.weight(.semibold))
+        Text(RegistryPlans.IntroOffer.today)
+        Text(RegistryPlans.IntroOffer.charge(date: offer.chargeDay, price: offer.price))
+        Text(RegistryPlans.IntroOffer.cancelBy(date: offer.chargeDay)).foregroundStyle(.secondary)
+      }
+    }
+    .font(.footnote)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .task(id: yearlyProductID) { offer = await Self.load(yearlyProductID) }
+  }
+
+  private static func load(_ productID: String?) async -> Offer? {
+    guard let productID,
+          let product = try? await Product.products(for: [productID]).first,
+          let subscription = product.subscription,
+          let intro = subscription.introductoryOffer,
+          intro.paymentMode == .freeTrial,
+          await subscription.isEligibleForIntroOffer
+    else { return nil }
+    let unit = intro.period.unit
+    let component: Calendar.Component
+    if unit == .day { component = .day }
+    else if unit == .week { component = .weekOfYear }
+    else if unit == .month { component = .month }
+    else { component = .year }
+    // The store charges on the real clock, so this reads `Date()`, not the
+    // debug day travel of `DayClock`.
+    guard let charge = Calendar.current.date(
+      byAdding: component, value: intro.period.value * max(intro.periodCount, 1), to: Date()
+    ) else { return nil }
+    return Offer(chargeDay: charge.formatted(date: .abbreviated, time: .omitted), price: product.displayPrice)
+  }
+}
+
 /// The reassurance under the price: cancel at any time, and nothing is held
 /// back when a plan ends (`promises`). The cancel line shows only where the
 /// sheet can sell: with checkout closed there is nothing to cancel (#1592).
@@ -280,7 +339,7 @@ struct PlanPolicyLinks: View {
   }
 }
 
-/// The sheet when it cannot sell here: signed out (the trial is the offer),
+/// The sheet when it cannot sell here: signed out (a free account comes first),
 /// this Apple ID's Plus belongs to another Septena account (spec §6.4
 /// finding 7), the Mac download build (#683), or before checkout opens.
 /// It still shows the same pitch and the picked plan's prices.
@@ -329,8 +388,8 @@ private struct PlusInfoView: View {
           if status.plusOwnedByAnotherAccount {
             Text(RegistryPlans.Paywall.ownedOtherAccount)
           } else if status.plan == .device || status.plan == nil {
-            Text(RegistryPlans.Paywall.startTrial).font(.headline)
-            Text(RegistryPlans.trialDetail).font(.subheadline).foregroundStyle(.secondary)
+            Text(RegistryPlans.NoAccount.action).font(.headline)
+            Text(RegistryPlans.NoAccount.missing).font(.subheadline).foregroundStyle(.secondary)
             SeptenaSignInButton()
           } else if sellsHere {
             WebCheckoutButtons(tier: selection)

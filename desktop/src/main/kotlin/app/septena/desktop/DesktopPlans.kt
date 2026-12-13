@@ -66,7 +66,6 @@ internal enum class DesktopPlanTier(val id: String) {
 internal sealed interface DesktopAccountPlan {
     data object Device : DesktopAccountPlan
     data class Free(val lapsed: Boolean) : DesktopAccountPlan
-    data class Trial(val endsAtMs: Long, val isPro: Boolean = true) : DesktopAccountPlan
     data class Plus(val paidThroughMs: Long?, val source: String, val isPro: Boolean = false) : DesktopAccountPlan
 }
 
@@ -262,8 +261,6 @@ internal class DesktopPlanModel(
         private set
     var enforced by mutableStateOf(false)
         private set
-    var trialEnded by mutableStateOf(false)
-        private set
     var attachmentsGb by mutableStateOf<Double?>(null)
         private set
     var buyingPriceId by mutableStateOf<String?>(null)
@@ -281,12 +278,11 @@ internal class DesktopPlanModel(
 
     val isPaidPro: Boolean get() = (plan as? DesktopAccountPlan.Plus)?.isPro == true
 
-    val isPlusOrHigher: Boolean get() = plan is DesktopAccountPlan.Plus || plan is DesktopAccountPlan.Trial
+    val isPlusOrHigher: Boolean get() = plan is DesktopAccountPlan.Plus
 
     val currentBenefitTier: DesktopPlanTier?
         get() = when (val current = plan) {
             is DesktopAccountPlan.Plus -> if (current.isPro) DesktopPlanTier.PRO else DesktopPlanTier.PLUS
-            is DesktopAccountPlan.Trial -> if (current.isPro) DesktopPlanTier.PRO else DesktopPlanTier.PLUS
             else -> null
         }
 
@@ -303,7 +299,6 @@ internal class DesktopPlanModel(
             deviceLimit = null
             deviceNotSyncing = false
             enforced = false
-            trialEnded = false
             attachmentsGb = null
             return
         }
@@ -431,8 +426,6 @@ internal class DesktopPlanModel(
     fun statusLine(languageTag: String): String? = when (val current = plan) {
         DesktopAccountPlan.Device -> plansText(languageTag, "status", "device")
         is DesktopAccountPlan.Free -> plansText(languageTag, "status", "free")
-        is DesktopAccountPlan.Trial -> plansText(languageTag, "status", "trialEnds")
-            .replace("{date}", formatDate(current.endsAtMs, languageTag))
         is DesktopAccountPlan.Plus -> current.paidThroughMs?.let { ms ->
             plansText(languageTag, "status", if (current.isPro) "proThrough" else "paidThrough")
                 .replace("{date}", formatDate(ms, languageTag))
@@ -446,12 +439,11 @@ internal class DesktopPlanModel(
         deviceLimit = answer.deviceLimit
         deviceNotSyncing = answer.enforced && answer.deviceSyncing == false && plan is DesktopAccountPlan.Free
         enforced = answer.enforced
-        trialEnded = computeTrialEnded(answer)
         attachmentsGb = answer.attachmentsGb
     }
 
     companion object {
-        private const val TRIAL = "trial"
+        private const val LEGACY_TRIAL = "trial"
         private const val PRO = "pro"
         private const val SOURCE_STRIPE = "stripe"
         private const val ERROR_OWNED_ELSEWHERE = "owned_elsewhere"
@@ -460,29 +452,18 @@ internal class DesktopPlanModel(
         fun accountPlan(answer: AccountEntitlement): DesktopAccountPlan {
             val live = answer.rows.filter { it.active }
             if (!answer.active || live.isEmpty()) {
-                return DesktopAccountPlan.Free(lapsed = answer.rows.any { it.source != TRIAL })
+                // A row from the old reverse trial (ADR 0091 §4 removed it) is not a lapsed plan.
+                return DesktopAccountPlan.Free(lapsed = answer.rows.any { it.source != LEGACY_TRIAL })
             }
             val isPro = answer.plan == PRO
-            val paid = live.filter { it.source != TRIAL && (!isPro || it.plan == PRO) }
-            if (paid.isEmpty()) {
-                val end = answer.trialEndsAtMs ?: live.mapNotNull { it.expiresAtMs }.maxOrNull() ?: 0L
-                return DesktopAccountPlan.Trial(endsAtMs = end, isPro = isPro)
-            }
+            // A legacy reverse-trial row still active reads like a grant.
+            val paid = live.filter { !isPro || it.plan == PRO }
+            if (paid.isEmpty()) return DesktopAccountPlan.Free(lapsed = false)
             paid.firstOrNull { it.expiresAtMs == null }?.let {
                 return DesktopAccountPlan.Plus(paidThroughMs = null, source = it.source, isPro = isPro)
             }
             val latest = paid.maxBy { it.expiresAtMs ?: 0L }
             return DesktopAccountPlan.Plus(paidThroughMs = latest.expiresAtMs, source = latest.source, isPro = isPro)
-        }
-
-        fun computeTrialEnded(answer: AccountEntitlement, nowMs: Long = System.currentTimeMillis()): Boolean {
-            if (answer.active) return false
-            val hadExpiredTrial = answer.rows.any { row ->
-                val expiresAt = row.expiresAtMs
-                row.source == TRIAL && !row.active && (expiresAt == null || expiresAt <= nowMs)
-            }
-            val hadNonTrial = answer.rows.any { it.source != TRIAL }
-            return hadExpiredTrial && !hadNonTrial
         }
 
         private fun formatDate(ms: Long, languageTag: String): String =

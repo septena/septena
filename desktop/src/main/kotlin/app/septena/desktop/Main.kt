@@ -1742,26 +1742,6 @@ internal fun DesktopTasks(
                         }) { Text(localized("Sync", languageTag)) }
                     }
                 }
-                // The end of the reverse trial (plans.json `trial_end`), once, on Today only, as Android
-                // `TodayPlanNoticeCard` and web `PlanUpsellBanner`. The second-device notice wins while sync is blocked.
-                val trialEnd = remember(languageTag) { DesktopPlanRegistry.upsell(TRIAL_END_UPSELL_ID, languageTag) }
-                val syncBlocked = liveSync?.value == SyncState.NotSyncing || planModel?.deviceNotSyncing == true
-                if (
-                    trialEnd != null && live != null && loaded && smart?.id == RegistryDestinationIds.TODAY &&
-                    planModel?.trialEnded == true && !syncBlocked && TRIAL_END_UPSELL_ID !in lists.upsellsSeen
-                ) {
-                    PlanNoticeCard(tier = trialEnd.tier(), title = trialEnd.title, detail = trialEnd.detail) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SeePlanButton(trialEnd.tier(), languageTag, filled = true) {
-                                work({ workspace.markUpsellSeen(TRIAL_END_UPSELL_ID) })
-                                planSheetRequest = TRIAL_END_UPSELL_ID to DesktopPlanRegistry.recommendedTier(TRIAL_END_UPSELL_ID, planModel?.plan)
-                            }
-                            TextButton(enabled = !busy, onClick = { work({ workspace.markUpsellSeen(TRIAL_END_UPSELL_ID) }) }) {
-                                Text(noticeDismissTitle(languageTag))
-                            }
-                        }
-                    }
-                }
                 DesktopDoBar(
                     doing = doing,
                     languageTag = languageTag,
@@ -2684,4 +2664,3 @@ private fun checklistChecked(languageTag: String): String {
     return RegistryCatalog.localizedString(raw, languageTag) ?: raw
 }
 
-private const val TRIAL_END_UPSELL_ID = "trial_end"

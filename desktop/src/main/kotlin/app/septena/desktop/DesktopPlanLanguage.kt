@@ -236,7 +236,7 @@ internal fun planTextButtonColors(): ButtonColors =
     ButtonDefaults.textButtonColors(contentColor = LocalDesktopPlanBrand.current.fill)
 
 /**
- * A quiet plan notice (a limit, the second device, the end of the trial, the memory edge): the plan's
+ * A quiet plan notice (a limit, the second device, the memory edge): the plan's
  * mark, the plans.json upsell title and detail, then [actions]. It wears no wash: contextual notices
  * stay untextured (docs/PREMIUM_LANGUAGE.md "Wash").
  */
