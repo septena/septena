@@ -60,6 +60,10 @@ export function validateTokens(tokens, icons) {
     const weakestSelection = tokens.selection?.[`unemphasizedAlpha${mode}`];
     assert(typeof hover === "number" && hover > 0 && hover < weakestSelection, `tokens.json: selection.pointerHoverAlpha${mode} must be a number in (0, unemphasizedAlpha${mode})`);
   }
+  for (const mode of ["Light", "Dark"]) {
+    const alpha = tokens.insertionMark?.[`alpha${mode}`];
+    assert(typeof alpha === "number" && alpha > 0 && alpha <= 1, `tokens.json: insertionMark.alpha${mode} must be a number in (0, 1]`);
+  }
   assert(Array.isArray(tokens.textScale?.steps) && tokens.textScale.steps.length === 5, "tokens.json: textScale must have 5 steps");
   const cm = tokens.motion?.completion;
   assert(cm && typeof cm === "object", "tokens.json: missing motion.completion");
@@ -226,6 +230,11 @@ export function swiftTokens(lines, bundle, ctx) {
   lines.push(`    static let chipSelectedFillOpacity: Double = ${tokens.selection.chipSelectedFillOpacity}`);
   lines.push(`    static let pointerHoverAlphaLight: Double = ${tokens.selection.pointerHoverAlphaLight}`);
   lines.push(`    static let pointerHoverAlphaDark: Double = ${tokens.selection.pointerHoverAlphaDark}`);
+  lines.push("  }");
+  lines.push("  /// The insertion mark's opacity over the Magic Plus color (`tokens.json` `insertionMark`).");
+  lines.push("  enum InsertionMark {");
+  lines.push(`    static let alphaLight: Double = ${tokens.insertionMark.alphaLight}`);
+  lines.push(`    static let alphaDark: Double = ${tokens.insertionMark.alphaDark}`);
   lines.push("  }");
   lines.push("  /// The dashed outline of a proposal box (`tokens.json` `checkbox`).");
   lines.push("  enum Checkbox {");

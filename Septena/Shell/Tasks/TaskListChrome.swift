@@ -746,7 +746,8 @@ struct MagicPlusRowDropModifier: ViewModifier {
 /// task goes here" and never as "this row is the target". The AppKit list
 /// draws the same bar (`KitCardRowView.dropLine`).
 ///
-/// It is a thin tinted glass bar drawn over the row edge, and the list does
+/// It is a thin bar in `insertionMarkSwiftUIColor` drawn over the row edge
+/// (tinted glass in dark mode on iOS, flat elsewhere), and the list does
 /// NOT part around it (decided 2026-11-23). A parting gap moved every row
 /// under the finger, and every hit-test model built on top of that motion
 /// (live frames, rest frames, display-space gaps) still felt flaky. With a
@@ -754,6 +755,10 @@ struct MagicPlusRowDropModifier: ViewModifier {
 /// The row animates in on drop.
 struct TaskInsertionMark: View {
   static let height: CGFloat = 6
+
+  #if os(iOS)
+  @Environment(\.colorScheme) private var colorScheme
+  #endif
 
   var body: some View {
     bar
@@ -763,12 +768,19 @@ struct TaskInsertionMark: View {
   }
 
   @ViewBuilder private var bar: some View {
-    let tint = AppearancePreferences.shared.magicPlusSwiftUIColor
+    let tint = AppearancePreferences.shared.insertionMarkSwiftUIColor
+    let flat = RoundedRectangle(cornerRadius: Self.height / 2, style: .continuous).fill(tint)
     #if os(iOS)
-    Color.clear.glassCard(cornerRadius: Self.height / 2, tint: tint)
+    // Glass thins its tint to a fraction, so the light-mode opacity would
+    // nearly vanish on it. Light mode draws the token flat.
+    if colorScheme == .dark {
+      Color.clear.glassCard(cornerRadius: Self.height / 2, tint: tint)
+    } else {
+      flat
+    }
     #else
     // Cards are flat on macOS (`glassCard` has no glass there).
-    RoundedRectangle(cornerRadius: Self.height / 2, style: .continuous).fill(tint)
+    flat
     #endif
   }
 }

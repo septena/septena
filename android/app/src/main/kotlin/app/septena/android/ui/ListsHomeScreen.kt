@@ -88,6 +88,7 @@ import app.septena.ui.ChevronRightGlyph
 import app.septena.ui.checklistCopy
 import app.septena.ui.LocalMagicPlusDrag
 import app.septena.ui.MagicPlusDragState
+import app.septena.ui.LocalMagicPlusColor
 import app.septena.ui.MagicPlusInsertEdge
 import app.septena.ui.ProjectGlyph
 import app.septena.ui.ProjectProgressRingGlyph
@@ -1033,6 +1034,8 @@ private fun MagicPlusInsertBar(
     val colors = LocalMagicPlusColors.current
     val fill = if (colors.fill != Color.Unspecified) colors.fill else MaterialTheme.colorScheme.primary
     val ink = if (colors.ink != Color.Unspecified) colors.ink else MaterialTheme.colorScheme.onPrimary
+    // The line is the soft insertion mark; the label pill keeps the full color.
+    val mark = LocalMagicPlusColor.current.takeIf { it != Color.Unspecified } ?: fill
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
@@ -1047,7 +1050,7 @@ private fun MagicPlusInsertBar(
                 .fillMaxWidth()
                 .height(4.dp)
                 .clip(CircleShape)
-                .background(fill),
+                .background(mark),
         )
         if (label.isNotBlank()) {
             Row(
