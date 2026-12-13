@@ -74,6 +74,13 @@ export interface BetaTester {
   /// The day-14 questions (BETA_ONBOARDING_SPEC §8): only a hash of the link token.
   storySentAt: number | null;
   storyTokenHash: string | null;
+  /// The beta unsubscribe (#1569): no more check-in, question or story mail.
+  mailOptOutAt: number | null;
+  /// The launch (#1569): the end date written on the tester's grant, and the
+  /// launch mail sent. Each is stamped per tester, so a launch that stops
+  /// partway goes on at the next sweep.
+  launchGrantAt: number | null;
+  launchMailAt: number | null;
 }
 
 /// A tester's answers to the day-14 questions, and what may be shown of
@@ -187,7 +194,7 @@ export type BetaJoinStart =
 
 const CODE_COLS = "id, code, label, maxUses, useCount, endsAt, createdAt, closedAt";
 const TESTER_COLS = "email, codeId, joinedAt, ascState, ascTesterId, platform, planLinkId, planLinkHash, grantedUserId, grantedAt, welcomeSentAt, checkinSentAt, "
-  + "seededAt, seedProjectId, seedTaskIds, cardDismissedAt, usage, usageAt, questionSentAt, answerTokenHash, answer, answeredAt, storySentAt, storyTokenHash";
+  + "seededAt, seedProjectId, seedTaskIds, cardDismissedAt, usage, usageAt, questionSentAt, answerTokenHash, answer, answeredAt, storySentAt, storyTokenHash, mailOptOutAt, launchGrantAt, launchMailAt";
 const STORY_COLS = "id, email, usedFor, changed, almostStopped, quote, consent, name, nameStyle, role, shown, status, featured, activeDays, submittedAt, updatedAt, approvedAt";
 
 /// Columns added after the table shipped (`migrate`).
@@ -196,6 +203,7 @@ const ADDED_TESTER_COLS: [string, string][] = [
   ["usage", "TEXT"], ["usageAt", "INTEGER"], ["questionSentAt", "INTEGER"], ["answerTokenHash", "TEXT"],
   ["answer", "TEXT"], ["answeredAt", "INTEGER"], ["storySentAt", "INTEGER"], ["storyTokenHash", "TEXT"],
   ["platform", "TEXT NOT NULL DEFAULT 'apple'"],
+  ["mailOptOutAt", "INTEGER"], ["launchGrantAt", "INTEGER"], ["launchMailAt", "INTEGER"],
 ];
 
 const mergePlatform = (had: BetaTester, platform: "apple" | "android"): BetaPlatformChoice =>
@@ -367,7 +375,7 @@ export class BetaInvites {
   /// send twice.
   takeCheckinsDue(joinedBefore: number, now: number, limit = 50): BetaTester[] {
     const due = this.sql.exec(
-      `SELECT ${TESTER_COLS} FROM beta_testers WHERE ascState = 'invited' AND checkinSentAt IS NULL AND joinedAt < ? ORDER BY joinedAt LIMIT ?`,
+      `SELECT ${TESTER_COLS} FROM beta_testers WHERE ascState = 'invited' AND checkinSentAt IS NULL AND mailOptOutAt IS NULL AND joinedAt < ? ORDER BY joinedAt LIMIT ?`,
       joinedBefore, limit,
     ).toArray().map((r) => ({ ...r }) as unknown as BetaTester);
     for (const t of due) this.sql.exec("UPDATE beta_testers SET checkinSentAt = ? WHERE email = ?", now, t.email);
@@ -378,6 +386,33 @@ export class BetaInvites {
   invited(): BetaTester[] {
     return this.sql.exec(`SELECT ${TESTER_COLS} FROM beta_testers WHERE ascState = 'invited' ORDER BY joinedAt`).toArray()
       .map((r) => ({ ...r }) as unknown as BetaTester);
+  }
+
+  /// The beta unsubscribe. False when the address is no tester's.
+  optOut(email: string, now: number): boolean {
+    return this.sql.exec("UPDATE beta_testers SET mailOptOutAt = COALESCE(mailOptOutAt, ?) WHERE email = ?", now, email).rowsWritten > 0;
+  }
+
+  /// Testers who joined before the launch and still need the launch mail.
+  launchMailsDue(limit = 100): BetaTester[] {
+    const at = this.launchAt();
+    if (at === null) return [];
+    return this.sql.exec(
+      `SELECT ${TESTER_COLS} FROM beta_testers WHERE ascState = 'invited' AND launchMailAt IS NULL AND joinedAt <= ? ORDER BY joinedAt LIMIT ?`, at, limit,
+    ).toArray().map((r) => ({ ...r }) as unknown as BetaTester);
+  }
+
+  /// Testers who joined before the launch and whose grant needs the end date.
+  launchGrantsDue(limit = 100): BetaTester[] {
+    const at = this.launchAt();
+    if (at === null) return [];
+    return this.sql.exec(
+      `SELECT ${TESTER_COLS} FROM beta_testers WHERE planLinkId IS NOT NULL AND launchGrantAt IS NULL AND joinedAt <= ? ORDER BY joinedAt LIMIT ?`, at, limit,
+    ).toArray().map((r) => ({ ...r }) as unknown as BetaTester);
+  }
+
+  noteLaunch(email: string, field: "launchGrantAt" | "launchMailAt", now: number): void {
+    this.sql.exec(`UPDATE beta_testers SET ${field} = ? WHERE email = ?`, now, email);
   }
 
   planLinkIds(): string[] {
@@ -507,7 +542,7 @@ export class BetaInvites {
   /// `joinedBefore`, not asked yet.
   questionsDue(joinedBefore: number, limit = 50): BetaTester[] {
     return this.sql.exec(
-      `SELECT ${TESTER_COLS} FROM beta_testers WHERE ascState = 'invited' AND questionSentAt IS NULL AND joinedAt < ? ORDER BY joinedAt LIMIT ?`,
+      `SELECT ${TESTER_COLS} FROM beta_testers WHERE ascState = 'invited' AND questionSentAt IS NULL AND mailOptOutAt IS NULL AND joinedAt < ? ORDER BY joinedAt LIMIT ?`,
       joinedBefore, limit,
     ).toArray().map((r) => ({ ...r }) as unknown as BetaTester);
   }
@@ -535,7 +570,7 @@ export class BetaInvites {
   /// `joinedBefore`, not asked yet.
   storiesDue(joinedBefore: number, limit = 50): BetaTester[] {
     return this.sql.exec(
-      `SELECT ${TESTER_COLS} FROM beta_testers WHERE ascState = 'invited' AND storySentAt IS NULL AND joinedAt < ? ORDER BY joinedAt LIMIT ?`,
+      `SELECT ${TESTER_COLS} FROM beta_testers WHERE ascState = 'invited' AND storySentAt IS NULL AND mailOptOutAt IS NULL AND joinedAt < ? ORDER BY joinedAt LIMIT ?`,
       joinedBefore, limit,
     ).toArray().map((r) => ({ ...r }) as unknown as BetaTester);
   }

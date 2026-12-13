@@ -71,9 +71,9 @@ final class PlusStore {
   /// The Mac download from GitHub (Developer ID, Sparkle updates): it has
   /// no App Store receipt, so StoreKit cannot complete a purchase there
   /// (#683). It signs in to the same account and gets the account's plan,
-  /// wherever the plan was bought; the sheet points to the App Store
-  /// version instead of selling. The Mac App Store build drops Sparkle and
-  /// its feed key (#266).
+  /// wherever the plan was bought, and sells through web checkout in the
+  /// browser once checkout opens (`SeptenaPlusSheet`). The Mac App Store
+  /// build drops Sparkle and its feed key (#266).
   static var isDirectDownload: Bool {
     #if os(macOS)
     guard Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil else { return false }

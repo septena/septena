@@ -6,7 +6,7 @@ export function generateTS(bundle) {
   const { entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans } = bundle;
   const lines = [];
   lines.push("// GENERATED FILE — DO NOT EDIT BY HAND.");
-  lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,beta,mails,analytics}.json");
+  lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,beta,mails,beta-mails,analytics}.json");
   lines.push("// Regenerate: node scripts/gen-registries.mjs");
   lines.push("");
   lines.push("export const ENTITY_PATTERNS = {");
@@ -97,6 +97,8 @@ export function generateTS(bundle) {
   lines.push(`export const BETA_CHECKLIST = ${JSON.stringify({ copy: bundle.beta.copy, page: bundle.beta.page, project: bundle.beta.project, items: bundle.beta.items })} as const;`);
   lines.push("/** The lifecycle mails of a new account (registry/mails.json, ADR 0076 decision 6). English. The backend renders and sends them. */");
   lines.push(`export const LIFECYCLE_MAILS = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.mails))} as const;`);
+  lines.push("/** The beta mails (registry/beta-mails.json, ADR 0064). English. The backend renders and sends them (src/api/beta.ts). */");
+  lines.push(`export const BETA_MAILS = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.betaMails))} as const;`);
   lines.push("/** User stats metrics, notes and summary rules (registry/stats.json, docs/USER_STATS_SPEC.md). The core counts; this names what it counts. */");
   lines.push(`export const STATS_CATALOG = ${JSON.stringify({ metrics: bundle.stats.metrics, roles: bundle.stats.roles, notes: bundle.stats.notes.map(({ when, ...n }) => n), rules: bundle.stats.rules })} as const;`);
   lines.push("/** Widgets, controls and their options (registry/widgets.json, docs/WIDGETS_V2_SPEC.md, ADR 0073). English copy; localize with registryText(). The widget view and the snapshot limits read this. */");

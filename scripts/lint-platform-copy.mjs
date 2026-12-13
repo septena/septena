@@ -44,6 +44,9 @@ const ALLOW = [
   { file: "registry/settings.json", path: "copy.access_devices[6].label", category: "device-name", reason: "The kind of a signed-in device in Settings > Devices." },
   { file: "registry/settings.json", path: "copy.access_devices[7].label", category: "device-name", reason: "The kind of a signed-in device in Settings > Devices." },
   { file: "registry/settings.json", path: "copy.access_devices[8].label", category: "device-name", reason: "The kind of a signed-in device in Settings > Devices." },
+  { file: "registry/beta-mails.json", path: "install.apple", category: "install-steps", reason: "Beta install steps: each line goes only to a tester who picked that store (#1569)." },
+  { file: "registry/beta-mails.json", path: "install.android", category: "install-steps", reason: "Beta install steps: each line goes only to a tester who picked that store (#1569)." },
+  { file: "registry/beta-mails.json", path: "install.androidLater", category: "install-steps", reason: "Beta install steps: each line goes only to a tester who picked that store (#1569)." },
 ];
 
 const hits = lintCopy({

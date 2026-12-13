@@ -29,6 +29,7 @@ export const docs = {
   signIn: read("sign-in"),
   beta: read("beta"),
   mails: read("mails"),
+  betaMails: read("beta-mails"),
   stats: read("stats"),
   widgets: read("widgets"),
   analytics: read("analytics"),

@@ -1081,16 +1081,39 @@ export class AccountStore extends DurableObject<Env> {
     return this.beta.invited();
   }
 
-  /// Sets the launch date once. Answers the accounts that hold a tester's
-  /// link, so the caller can write the end date on each grant. Null when it
-  /// was set before.
-  betaSetLaunch(at: number): { linkId: string; userId: string }[] | null {
+  /// Sets the launch date once. False when it was set before. The grants
+  /// and mails follow per tester (`betaLaunchGrantsDue`, `betaLaunchMailsDue`).
+  betaSetLaunch(at: number): boolean {
     return this.ctx.storage.transactionSync(() => {
-      if (this.beta.launchAt() !== null) return null;
+      if (this.beta.launchAt() !== null) return false;
       this.beta.setLaunchAt(at);
-      const ids = new Set(this.beta.planLinkIds());
-      return this.links.uses().filter((u) => ids.has(u.linkId) && u.revokedAt === null).map((u) => ({ linkId: u.linkId, userId: u.userId }));
+      return true;
     });
+  }
+
+  betaLaunchAt(): number | null {
+    return this.beta.launchAt();
+  }
+
+  /// The grants that still need the launch end date: the tester and the
+  /// account that holds the tester's link (null when no account claimed it
+  /// yet; the claim writes the end date itself).
+  betaLaunchGrantsDue(limit = 100): { email: string; linkId: string; userId: string | null }[] {
+    const uses = new Map(this.links.uses().filter((u) => u.revokedAt === null).map((u) => [u.linkId, u.userId]));
+    return this.beta.launchGrantsDue(limit).map((t) => ({ email: t.email, linkId: t.planLinkId!, userId: uses.get(t.planLinkId!) ?? null }));
+  }
+
+  betaLaunchMailsDue(limit = 100): BetaTester[] {
+    return this.beta.launchMailsDue(limit);
+  }
+
+  betaNoteLaunch(email: string, field: "launchGrantAt" | "launchMailAt", now = Date.now()): void {
+    this.beta.noteLaunch(email, field, now);
+  }
+
+  /// The beta unsubscribe (#1569). False when the address is no tester's.
+  betaOptOut(email: string, now = Date.now()): boolean {
+    return this.beta.optOut(email, now);
   }
 
   // ---- backup and restore (#1197, docs/backups.md, src/backups/) ----
