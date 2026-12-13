@@ -650,6 +650,9 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     // An image becomes an attachment, same as the iOS composer. The row
     // already exists here, so it attaches at once.
     if SeptenaPasteboard.hasImage, let taskID = configuredTaskID {
+      // A free account adds no file (ADR 0092 §1): the Plus sheet, and the
+      // row keeps its blank title.
+      if KitAttachmentPasteHelper.presentFileUpsellIfBlocked(in: window) { return }
       KitAttachmentPasteHelper.attachFromPasteboard(to: taskID, presentErrorIn: window)
       attachmentsView.reload()
       syncAttachmentsHeight(notify: false)
@@ -2303,6 +2306,7 @@ final class KitQuickLookCoordinator: NSObject, QLPreviewPanelDataSource, QLPrevi
 enum KitAttachmentPasteHelper {
   @discardableResult
   static func attachFiles(_ urls: [URL], to taskID: String, presentErrorIn window: NSWindow? = nil) -> Int {
+    if presentFileUpsellIfBlocked(in: window) { return 0 }
     let store = SeptenaServices.shared.taskAttachmentStore
     var added = 0
     var lastError: Error?
@@ -2347,6 +2351,7 @@ enum KitAttachmentPasteHelper {
 
   private static func attachImageData(_ data: Data, ext: String, uti: String,
                                       to taskID: String, window: NSWindow?) -> Bool {
+    if presentFileUpsellIfBlocked(in: window) { return true }
     let filename = TaskAttachmentFiles.pastedImageFilename(ext: ext)
     do {
       try SeptenaServices.shared.taskAttachmentStore.add(
@@ -2358,7 +2363,25 @@ enum KitAttachmentPasteHelper {
     }
   }
 
+  /// A free account adds no file (ADR 0092 §1): every add path (the Attach
+  /// panel, drag and drop, paste) opens the file moment's Plus sheet instead.
+  /// True when it did, so the caller adds nothing.
+  @discardableResult
+  static func presentFileUpsellIfBlocked(in window: NSWindow?) -> Bool {
+    guard PlanStatus.shared.blocksNewFiles else { return false }
+    let presenter = window?.contentViewController
+      ?? NSApp.keyWindow?.contentViewController ?? NSApp.mainWindow?.contentViewController
+    if let presenter, let moment = PlanStatus.newFileUpsell {
+      SeptenaPlusSheet.present(upsellID: moment.id, from: presenter)
+    }
+    return true
+  }
+
   static func presentError(_ error: Error, in window: NSWindow?) {
+    if error is TaskAttachmentNotInPlan {
+      presentFileUpsellIfBlocked(in: window)
+      return
+    }
     let alert = NSAlert()
     alert.alertStyle = .warning
     alert.messageText = String(localized: "Couldn't attach file", comment: "Attachment error title")
@@ -2497,6 +2520,7 @@ final class KitAttachmentsView: NSView {
 
   func pickFilesToAttach() {
     guard let taskID else { return }
+    if KitAttachmentPasteHelper.presentFileUpsellIfBlocked(in: window) { return }
     let panel = NSOpenPanel()
     panel.allowsMultipleSelection = true
     panel.canChooseDirectories = false

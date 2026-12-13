@@ -121,6 +121,13 @@ struct TaskAttachmentSnapshot: Sendable {
   let stashedURL: URL?
 }
 
+/// The account's plan adds no file (ADR 0092 §1, `PlanStatus.blocksNewFiles`).
+/// Every add-file path catches it and shows `PlanStatus.newFileUpsell` instead
+/// of an error.
+struct TaskAttachmentNotInPlan: LocalizedError {
+  let errorDescription: String?
+}
+
 @MainActor
 final class TaskAttachmentStore {
   private let context: ModelContext
@@ -161,7 +168,16 @@ final class TaskAttachmentStore {
     return out
   }
 
+  /// The one gate for every add-file path (button, drag and drop, paste): a
+  /// free account adds no file (ADR 0092 §1). Throws before any byte is copied.
+  func checkCanAdd() throws {
+    if PlanStatus.shared.blocksNewFiles {
+      throw TaskAttachmentNotInPlan(errorDescription: PlanStatus.newFileUpsell?.title)
+    }
+  }
+
   func add(taskID: String, sourceURL: URL) throws {
+    try checkCanAdd()
     let access = sourceURL.startAccessingSecurityScopedResource()
     defer { if access { sourceURL.stopAccessingSecurityScopedResource() } }
     let values = try sourceURL.resourceValues(forKeys: [.fileSizeKey, .contentTypeKey, .nameKey, .isDirectoryKey])
@@ -187,6 +203,7 @@ final class TaskAttachmentStore {
 
   /// Attach raw bytes (e.g. an image pasted from the macOS clipboard).
   func add(taskID: String, data: Data, filename: String, contentType: String) throws {
+    try checkCanAdd()
     let bytes = Int64(data.count)
     guard bytes <= TaskAttachmentFiles.maxBytes else {
       throw CocoaError(.fileReadTooLarge, userInfo: [NSLocalizedDescriptionKey: "Attachments must be 25 MB or smaller."])

@@ -70,9 +70,10 @@ final class TaskMutator {
       preconditionFailure("TaskMutator.create called before SeptenaServices.shared.start()")
     }
     SeptenaLog.info("[TaskMutator] route=cloudKit op=create title=\"\(title)\" source=\(source) addedVia=\(addedVia.rawValue) acknowledged=\(acknowledged) deferPush=\(deferPush) atBottom=\(atBottom)")
-    return cloudBackend.create(title: title, area: area, project: project,
+    // The ceilings of ADR 0092: cut before the op is queued, never refused.
+    return cloudBackend.create(title: EntityTextLimit.title(title), area: area, project: project,
                                scheduled: scheduled, deadline: deadline, today: today,
-                               notes: notes, source: source, addedVia: addedVia,
+                               notes: EntityTextLimit.notes(notes), source: source, addedVia: addedVia,
                                acknowledged: acknowledged,
                                deferPush: deferPush, atBottom: atBottom)
   }
@@ -360,7 +361,7 @@ final class TaskMutator {
       SeptenaLog.error("[TaskMutator] addChecklistItem called before CK bound — dropping", nil)
       return nil
     }
-    return cloudBackend.addChecklistItem(taskID: taskID, title: title, position: position)
+    return cloudBackend.addChecklistItem(taskID: taskID, title: EntityTextLimit.title(title), position: position)
   }
 
   func updateChecklistItem(id: String, title: String? = nil, checked: Bool? = nil, position: Double? = nil) {
@@ -368,7 +369,7 @@ final class TaskMutator {
       SeptenaLog.error("[TaskMutator] updateChecklistItem called before CK bound — dropping", nil)
       return
     }
-    cloudBackend.updateChecklistItem(id: id, title: title, checked: checked, position: position)
+    cloudBackend.updateChecklistItem(id: id, title: EntityTextLimit.title(title), checked: checked, position: position)
   }
 
   func reorderChecklistItems(taskID: String, orderedIDs: [String]) {
@@ -617,7 +618,7 @@ final class TaskMutator {
       SeptenaLog.error("[TaskMutator] createHeading called before CK bound — dropping", nil)
       return nil
     }
-    return cloudBackend.createHeading(title: title, project: project, atTop: atTop,
+    return cloudBackend.createHeading(title: EntityTextLimit.title(title), project: project, atTop: atTop,
                                       afterHeadingID: afterHeadingID, id: id)
   }
 
@@ -685,7 +686,8 @@ final class TaskMutator {
       noteWriteFailed(id)
       return false
     }
-    let ok = cloudBackend.update(id: id, title: title, notes: notes, notesFrom: notesFrom)
+    let ok = cloudBackend.update(id: id, title: EntityTextLimit.title(title),
+                                 notes: EntityTextLimit.notes(notes), notesFrom: notesFrom)
     if ok { failedWriteIDs.remove(id) } else { noteWriteFailed(id) }
     return ok
   }

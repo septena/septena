@@ -171,6 +171,23 @@ final class PlanStatus {
   /// The file-sync Plus upsell applies: the plan is known and has no file sync.
   var showsFileSyncUpsell: Bool { fileSyncInPlan == false }
 
+  /// A free account adds no file (ADR 0092 §1): the server's plan limit
+  /// `attachmentsGB` is 0. Always on, enforced or log-only, because the
+  /// server refuses the file either way. Files already on the account stay
+  /// readable. No account (local mode, ADR 0077) keeps device-only files,
+  /// and an unknown plan adds as before: the server still decides.
+  var blocksNewFiles: Bool {
+    guard let plan, plan != .device else { return false }
+    return limits?.attachmentsGB == 0
+  }
+
+  /// What an add-file control shows in place of adding, when
+  /// `blocksNewFiles`: the `file_sync` moment ("Files need Plus"), or the
+  /// file moment an older registry carries.
+  static var newFileUpsell: RegistryPlanNote? {
+    RegistryPlans.upsell("file_sync") ?? RegistryPlans.upsell("file_elsewhere")
+  }
+
   /// The name of the plan page and its Settings row: Plus is the offer, and an
   /// account on Pro sees its own plan.
   var title: String { isPro ? RegistryPlans.proCard.title : RegistryPlans.name }

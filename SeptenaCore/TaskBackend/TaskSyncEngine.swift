@@ -1267,14 +1267,18 @@ final class TaskSyncEngine {
   /// Any other row: the repair pull puts the backend's row back, so the edit
   /// is gone on this device. It never goes silently (#617): the user gets the
   /// same alert as a rolled-back save (`StoreHealthState`), a shared project's
-  /// rule included.
-  private func noteRejected(_ entity: BackendEntity, id: String, reason: String?, store: TaskSyncStore) {
+  /// rule included. A refusal past a ceiling (ADR 0092) says which ceiling
+  /// (`taskLimit` with the op's `limit`, or `ceilingReached`) instead.
+  private func noteRejected(_ entity: BackendEntity, id: String, reason: String?, limit: Int? = nil,
+                            store: TaskSyncStore) {
     if entity == .setting {
       settingsRefused = true
       store.removeShadow("setting:\(id)")
     } else {
       needsRepairPull = true
-      StoreHealthState.shared.noteRefusedWrite("\(entity.rawValue) \(id): refused by the backend (\(reason ?? "no reason"))")
+      StoreHealthState.shared.noteRefusedWrite(
+        "\(entity.rawValue) \(id): refused by the backend (\(reason ?? "no reason"))",
+        prompt: .forRefusal(reason: reason, limit: limit))
     }
   }
 
@@ -1421,6 +1425,18 @@ final class TaskSyncEngine {
             continue
           }
         }
+        if entity == .attachment, result.reason == "attachments_not_in_plan" {
+          // A free account adds no files (ADR 0092). The file stays on this
+          // device, marked local, and no alert goes up: the attachment panel
+          // shows the file upsell. No repair pull: the row never was on the
+          // backend, and the pull must not take it from this device.
+          store.remove(op)
+          for queued in store.ops(entity: op.opEntity, rowID: op.rowID) { store.remove(queued) }
+          markAttachmentLocalOnly(id: op.rowID, reason: "attachments_not_in_plan",
+                                  taskID: fetchAttachment(op.rowID)?.taskID, store: store)
+          SeptenaLog.info("[TaskSync] attachment \(op.rowID) kept local (rejected attachments_not_in_plan)")
+          continue
+        }
         store.remove(op)
         if result.reason?.hasPrefix("shared_") == true {
           // A rule of a shared project, not a fault: the pull puts the row
@@ -1434,7 +1450,7 @@ final class TaskSyncEngine {
             store.remove(upload)
           }
         }
-        noteRejected(entity, id: op.rowID, reason: result.reason, store: store)
+        noteRejected(entity, id: op.rowID, reason: result.reason, limit: result.limit, store: store)
       }
     }
     for (entity, id) in dropped { handleDropped(entity, id, store: store) }
@@ -1498,7 +1514,7 @@ final class TaskSyncEngine {
         store.remove(op)
         continue
       }
-      if PlanStatus.shared.enforced, !PlanStatus.shared.attachmentsAllowed {
+      if !PlanStatus.shared.attachmentsAllowed || PlanStatus.shared.blocksNewFiles {
         // The server already reported 0 GB attachment allowance for this plan:
         // keep the file on this device and mark it local without uploading bytes.
         store.remove(op)
