@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.septena.core.DayClock
+import app.septena.core.FileUpsells
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.RegistryEntityMutator
@@ -490,8 +491,14 @@ internal fun DesktopTaskAttachmentsSection(
             OutlinedButton(
                 enabled = !working,
                 onClick = {
-                    working = true
                     localError = null
+                    // A free account adds no file (ADR 0092): the plan notice answers instead.
+                    // `fileSyncInPlan` is false only for a signed-in account; local mode keeps device-only files.
+                    if (fileSyncInPlan == false) {
+                        upsellId = FileUpsells.addFile()
+                        return@OutlinedButton
+                    }
+                    working = true
                     upsellId = null
                     scope.launch {
                         try {
@@ -534,4 +541,4 @@ internal fun DesktopTaskAttachmentsSection(
     }
 }
 
-private const val FILE_ELSEWHERE_UPSELL_ID = "file_elsewhere"
+private const val FILE_ELSEWHERE_UPSELL_ID = FileUpsells.FILE_ELSEWHERE

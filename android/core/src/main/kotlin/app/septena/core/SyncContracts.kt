@@ -75,6 +75,8 @@ data class SyncOperationResult(
     val revision: Long? = null,
     val sequence: Long? = null,
     val reason: String? = null,
+    /** The ceiling a refused op hit (ADR 0092), such as the account's task limit; null for other refusals. */
+    val limit: Long? = null,
 )
 
 data class SyncPushResponse(

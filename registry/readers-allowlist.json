@@ -524,14 +524,6 @@
     "RegistryMovePicker.ROW_HEIGHT": {
       "reason": "The Windows picker (desktop/src/main, a pointer screen) reads it; the reader scan covers android/ only. Android's touch picker reads TOUCH_TARGET.",
       "issue": "#1665"
-    },
-    "RegistryPromptIds.TASK_LIMIT": {
-      "reason": "ADR 0092 ceilings: the backend lands first; the app PR reads it.",
-      "issue": "#1692"
-    },
-    "RegistryPromptIds.CEILING_REACHED": {
-      "reason": "ADR 0092 ceilings: the backend lands first; the app PR reads it.",
-      "issue": "#1692"
     }
   },
   "ships": {

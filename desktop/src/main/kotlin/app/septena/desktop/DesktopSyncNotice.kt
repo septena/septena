@@ -3,6 +3,7 @@ package app.septena.desktop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -17,7 +18,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import app.septena.android.sync.SyncState
 import app.septena.core.JsonValue
+import app.septena.core.RefusedWriteNotice
 import app.septena.core.RegistryCatalog
+import app.septena.core.WriteRefusals
 import app.septena.core.stringValue
 import app.septena.transport.AccessHttpException
 import kotlinx.coroutines.CancellationException
@@ -139,4 +142,20 @@ internal fun desktopSyncText(id: String, languageTag: String): String {
     val block = RegistryCatalog.document("surfaces").fields["desktopSync"] as? JsonValue.ObjectValue
     val english = ((block?.fields?.get(id) as? JsonValue.ObjectValue)?.fields?.get("label")).stringValue().orEmpty()
     return RegistryCatalog.localizedString(english, languageTag) ?: english
+}
+
+/**
+ * A write the sync could not save (Android `ChangeNotSavedDialog`, #617): prompt `changeNotSaved`, or for
+ * a ceiling (ADR 0092) `taskLimit` with the account's number or `ceilingReached`. The words and the choice
+ * of prompt are the shared core's (`WriteRefusals`). [onDismiss] acknowledges the notice.
+ */
+@Composable
+internal fun RefusedWriteDialog(notice: RefusedWriteNotice, languageTag: String, onDismiss: () -> Unit) {
+    val prompt = remember(notice, languageTag) { WriteRefusals.prompt(notice, languageTag) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(prompt.title) },
+        text = { Text(prompt.message) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(prompt.confirm) } },
+    )
 }

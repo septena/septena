@@ -179,7 +179,7 @@ internal val CHECKLIST_TITLE_MAX_LENGTH = RegistryEntities.all
     .getValue(RegistryEntityNames.CHECKLIST_ITEM)
     .columns
     .getValue(RegistryEntityFields.ChecklistItem.TITLE)
-    .max ?: RegistryEntityLimits.TEXT_MAX
+    .max ?: RegistryEntityLimits.TITLE_MAX
 
 private val SUPPORTED_DETAIL_ATTRIBUTES = setOf(
     RegistryTaskAttributeIds.WHEN,
@@ -955,7 +955,7 @@ fun TaskDetailScreen(
                                 editing = doTitleEditing && canEdit,
                                 onEdit = { doTitleEditing = true },
                                 onTitleChange = {
-                                    titleDraft = it.take(RegistryEntityLimits.TEXT_MAX.toInt())
+                                    titleDraft = it.take(RegistryEntityLimits.TITLE_MAX.toInt())
                                     textIsDirty = true
                                     saveFailed = false
                                 },
@@ -1014,7 +1014,7 @@ fun TaskDetailScreen(
                                                     BasicTextField(
                                                         value = titleDraft,
                                                         onValueChange = {
-                                                            titleDraft = it.take(RegistryEntityLimits.TEXT_MAX.toInt())
+                                                            titleDraft = it.take(RegistryEntityLimits.TITLE_MAX.toInt())
                                                             textIsDirty = true
                                                             saveFailed = false
                                                         },

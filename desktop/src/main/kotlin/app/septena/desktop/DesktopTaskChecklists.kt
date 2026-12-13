@@ -64,7 +64,7 @@ internal object DesktopChecklists {
         .getValue(RegistryEntityFields.ChecklistItem.TITLE)
         .max
         ?.toInt()
-        ?: RegistryEntityLimits.TEXT_MAX.toInt()
+        ?: RegistryEntityLimits.TITLE_MAX.toInt()
 
     fun itemsFromRecords(records: Iterable<SyncRecord>, taskId: String): List<DesktopChecklistItem> =
         records.asSequence()

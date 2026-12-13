@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import app.septena.core.DayClock
 import app.septena.core.DoSessionMutator
 import app.septena.core.DoStamp
+import app.septena.core.EntityTextLimits
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.RegistryEntityMutator
@@ -188,7 +189,7 @@ internal object DesktopDataTransferCodec {
             } else {
                 val fields = linkedMapOf<String, JsonValue>(
                     RegistryEntityFields.Area.TITLE to JsonValue.StringValue(
-                        title.take(RegistryEntityLimits.TEXT_MAX.toInt()),
+                        EntityTextLimits.clampTitle(title),
                     ),
                 )
                 row["emoji"].stringValue()?.takeIf(String::isNotBlank)?.let {
@@ -217,7 +218,7 @@ internal object DesktopDataTransferCodec {
                     ?: RegistryEntityEnums.ProjectStatus.ACTIVE
                 val fields = linkedMapOf<String, JsonValue>(
                     RegistryEntityFields.Project.TITLE to JsonValue.StringValue(
-                        title.take(RegistryEntityLimits.TEXT_MAX.toInt()),
+                        EntityTextLimits.clampTitle(title),
                     ),
                     RegistryEntityFields.Project.STATUS to JsonValue.StringValue(status),
                 )
@@ -226,7 +227,7 @@ internal object DesktopDataTransferCodec {
                 }
                 row["notes"].stringValue()?.takeIf(String::isNotBlank)?.let {
                     fields[RegistryEntityFields.Project.NOTES] = JsonValue.StringValue(
-                        it.take(RegistryEntityLimits.NOTES_MAX.toInt()),
+                        EntityTextLimits.clampNotes(it),
                     )
                 }
                 imported += 1
@@ -314,7 +315,7 @@ internal object DesktopDataTransferCodec {
             val rawTaskId = (row[RegistryEntityFields.ChecklistItem.TASK_ID] ?: row["taskID"]).stringValue()
             val taskId = rawTaskId?.let(taskIdMap::get) ?: continue
             val title = row[RegistryEntityFields.ChecklistItem.TITLE].stringValue()
-                ?.trim()?.take(RegistryEntityLimits.TEXT_MAX.toInt())
+                ?.trim()?.let(EntityTextLimits::clampTitle)
                 ?.takeIf(String::isNotEmpty) ?: continue
             val checked = row[RegistryEntityFields.ChecklistItem.CHECKED].booleanValue() == true
             val fields = linkedMapOf<String, JsonValue>(

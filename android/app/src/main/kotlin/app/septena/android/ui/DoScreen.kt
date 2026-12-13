@@ -451,7 +451,7 @@ private fun DoExits(
             // surface-part: doing.capture
             OutlinedTextField(
                 value = capture,
-                onValueChange = { capture = it.take(RegistryEntityLimits.TEXT_MAX.toInt()) },
+                onValueChange = { capture = it.take(RegistryEntityLimits.TITLE_MAX.toInt()) },
                 placeholder = { Text(capturePlaceholder) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),

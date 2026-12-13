@@ -249,6 +249,12 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
 
     val showsFileSyncUpsell: Boolean get() = fileSyncInPlan == false
 
+    /**
+     * A signed-in account whose plan has no synced files adds no file (ADR 0092 §1, always on):
+     * the add-file control shows the plan notice instead. Local mode keeps device-only files.
+     */
+    val addsNoFiles: Boolean get() = plan != null && plan != AccountPlan.Device && fileSyncInPlan == false
+
     val attachmentsAllowed: Boolean get() = !(enforced && attachmentsGb == 0.0)
 
     /**

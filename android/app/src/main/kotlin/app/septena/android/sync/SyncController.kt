@@ -2,6 +2,7 @@ package app.septena.android.sync
 
 // The desktop app compiles this file too (desktop/build.gradle.kts, #802): keep it free of Android imports.
 
+import app.septena.core.RefusedWriteNotice
 import app.septena.core.TaskSyncEngine
 import app.septena.transport.SyncAuthenticationException
 import app.septena.transport.SyncSubscriptionRequiredException
@@ -115,15 +116,17 @@ class SyncController(
     }
 
     /**
-     * True when a sync could not save a write and the user has not been told yet. The
-     * home screen shows the `changeNotSaved` prompt (Apple: `StoreHealthState`), then
-     * calls [acknowledgeRefusedWrite]. The write itself stays under Settings, Not synced.
+     * The notice for a write a sync could not save, until the user has seen it. The
+     * home screen shows its prompt (`changeNotSaved`, or `taskLimit` / `ceilingReached`
+     * for a ceiling, ADR 0092; Apple: `StoreHealthState`), then calls
+     * [acknowledgeRefusedWrite]. A refusal that raises no notice (`WriteRefusals`) leaves
+     * it null. The write itself stays under Settings, Not synced.
      */
-    private val _refusedWrite = MutableStateFlow(false)
-    val refusedWrite: StateFlow<Boolean> = _refusedWrite.asStateFlow()
+    private val _refusedWrite = MutableStateFlow<RefusedWriteNotice?>(null)
+    val refusedWrite: StateFlow<RefusedWriteNotice?> = _refusedWrite.asStateFlow()
 
     fun acknowledgeRefusedWrite() {
-        _refusedWrite.value = false
+        _refusedWrite.value = null
     }
 
     /** Local writes change the store without a sync; screens reload on this too. */
@@ -134,7 +137,7 @@ class SyncController(
     private suspend fun runOnce() {
         _state.value = SyncState.Syncing
         _state.value = try {
-            if (engine.sync().rejectedOperations > 0) _refusedWrite.value = true
+            engine.sync().refusal?.let { _refusedWrite.value = it }
             // A failed follow-up never marks the sync itself as failed: it retries next sync.
             if (runCatching { afterSync() }.getOrDefault(false)) again.set(true)
             SyncState.Synced(Instant.now())
