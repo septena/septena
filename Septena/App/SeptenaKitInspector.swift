@@ -333,7 +333,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     root.addSubview(moreButton)
     let clip = formScroll.contentView
     NSLayoutConstraint.activate([
-      formScroll.topAnchor.constraint(equalTo: root.topAnchor),
+      formScroll.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
       formScroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
       formScroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
       formScroll.bottomAnchor.constraint(equalTo: root.bottomAnchor),
@@ -352,7 +352,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
         hug.priority = .defaultLow
         return hug
       }(),
-      closeButton.topAnchor.constraint(equalTo: root.topAnchor, constant: 12),
+      closeButton.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor, constant: 12),
       closeButton.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -12),
       closeButton.widthAnchor.constraint(equalToConstant: 20),
       closeButton.heightAnchor.constraint(equalToConstant: 20),
