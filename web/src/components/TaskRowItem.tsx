@@ -38,9 +38,10 @@ import {
 import { attributeLabel, dayValueLabel } from "@/lib/dateBoard";
 import { timeSlotLabel } from "@/lib/timeSlot";
 import { PROPOSAL_ACCEPT, isProposalBox, observeProposalBox } from "@/lib/proposalAccept";
-import { ACTIONS_CATALOG, DESIGN_TOKENS, PLAN_UI, registryText } from "@/lib/generated/registries";
+import { ACTIONS_CATALOG, DESIGN_TOKENS, ENTITY_LIMITS, PLAN_UI, registryText } from "@/lib/generated/registries";
 import { ApiError } from "@/lib/api/client";
-import { parseApiUpsell, upsellMoment } from "@/lib/plans";
+import { FILE_UPSELL_ID, parseApiUpsell, upsellMoment } from "@/lib/plans";
+import { ceilingNotice } from "@/lib/ceilings";
 import {
   completedLocalDay,
   type CoreConversationState,
@@ -210,6 +211,8 @@ export interface TaskRowItemProps {
   onOpenPlanSheet?: (upsellId: string) => void;
   fileSyncInPlan?: boolean | null;
   attachmentsAllowed?: boolean;
+  /** The account adds no files (plan limit `attachmentsGB` 0, ADR 0092): the add-file control shows the plan upsell. */
+  addsNoFiles?: boolean;
   onAssignToAgent: (assignee: "claude" | "me") => void;
   /**
    * Discuss on a task with no conversation yet. Hands the task to the user's Claude when the
@@ -639,7 +642,10 @@ export function TaskDetailEditor({
   // A control the person asked for draws on the next render; focus or open it then.
   useEffect(() => {
     if (pending === "checklist") checklistInputRef.current?.focus();
-    else if (pending === "file") fileInputRef.current?.click();
+    else if (pending === "file") {
+      if (props.addsNoFiles) setFileUpsellId(FILE_UPSELL_ID);
+      else fileInputRef.current?.click();
+    }
     else if (pending === "repeat") openRepeatSelect(repeatSelectRef.current);
     if (pending) setPending(null);
   }, [pending]);
@@ -747,8 +753,14 @@ export function TaskDetailEditor({
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setUploadError(null);
-    setFileUpsellId(null);
     setFileStillSyncing(false);
+    // A free account adds no files (ADR 0092): the picker, a drop and a paste
+    // all land here and show the plan upsell instead.
+    if (props.addsNoFiles) {
+      setFileUpsellId(FILE_UPSELL_ID);
+      return;
+    }
+    setFileUpsellId(null);
     setUploading(true);
     try {
       for (const file of Array.from(files)) {
@@ -756,7 +768,9 @@ export function TaskDetailEditor({
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 402) {
-        setFileUpsellId(parseApiUpsell(err.rawBody) ?? "file_elsewhere");
+        setFileUpsellId(parseApiUpsell(err.rawBody) ?? FILE_UPSELL_ID);
+      } else if (err instanceof Error && ceilingNotice(err.message, null, props.lang)) {
+        setUploadError(ceilingNotice(err.message, null, props.lang)!.message);
       } else {
         setUploadError(err instanceof Error ? err.message : registryText("Upload failed", props.lang));
       }
@@ -1321,6 +1335,7 @@ export function TaskDetailEditor({
             <input
               type="text"
               value={titleDraft}
+              maxLength={ENTITY_LIMITS.titleMax}
               onChange={(e) => setTitleDraft(e.target.value)}
               onBlur={commitTitle}
               onKeyDown={(e) => {
@@ -1375,6 +1390,7 @@ export function TaskDetailEditor({
           <>
           <textarea
             value={notesDraft}
+            maxLength={ENTITY_LIMITS.notesMax}
             onChange={(e) => setNotesDraft(e.target.value)}
             onBlur={commitNotes}
             onKeyDown={(e) => {
@@ -1467,6 +1483,7 @@ export function TaskDetailEditor({
                 ref={checklistInputRef}
                 type="text"
                 value={newCheckItem}
+                maxLength={ENTITY_LIMITS.titleMax}
                 onChange={(e) => setNewCheckItem(e.target.value)}
                 placeholder={registryText("Add Checklist Item", lang)}
                 className="min-w-0 flex-1 bg-transparent text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
@@ -1478,6 +1495,7 @@ export function TaskDetailEditor({
         const hasElsewhereRows = attachments.some((a) => !a.uploadedAt);
         const activeFileUpsell =
           upsellMoment(fileUpsellId) ??
+          (props.addsNoFiles ? upsellMoment(FILE_UPSELL_ID) : null) ??
           (props.fileSyncInPlan === false && hasElsewhereRows ? upsellMoment("file_elsewhere") : null);
         const showFilesSyncing =
           !activeFileUpsell && (fileStillSyncing || (props.fileSyncInPlan === true && hasElsewhereRows));
@@ -1520,6 +1538,7 @@ export function TaskDetailEditor({
                 }}
                 className="hidden"
               />
+              {!props.addsNoFiles && (
               <button
                 type="button"
                 disabled={uploading}
@@ -1529,6 +1548,7 @@ export function TaskDetailEditor({
                 <Upload className="h-3 w-3" />
                 {registryText(uploading ? "Uploading…" : "Attach file", lang)}
               </button>
+              )}
             </div>
             {activeFileUpsell && (
               <InlinePlanUpsell

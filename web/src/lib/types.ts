@@ -100,6 +100,8 @@ export const zOpResult = z.discriminatedUnion("status", [
     clientOpId: z.string(),
     status: z.literal("rejected"),
     reason: z.string(),
+    // The ceiling's number on a ceiling refusal (ADR 0092).
+    limit: z.number().optional(),
     rule: z.string().optional(),
   }),
 ]);
@@ -670,6 +672,8 @@ export interface NotSyncedItem {
   entity: string;
   id: string;
   reason: string;
+  /** The ceiling's number when the server refused past a ceiling (ADR 0092). */
+  limit?: number;
   at: number;
 }
 

@@ -5,7 +5,7 @@ import { Folder, Link2, Star, Sun, X } from "lucide-react";
 import type { AreaRow, ProjectRow, TaskAddedVia } from "@/lib/types";
 import { DateBoardButton } from "./DateBoard";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
-import { registryText } from "@/lib/generated/registries";
+import { ENTITY_LIMITS, registryText } from "@/lib/generated/registries";
 
 export interface QuickAddInitial {
   /** How the sheet was reached, recorded on the new task (ADR 0064). Default "quick_add". */
@@ -145,6 +145,7 @@ export function QuickAddModal({
             ref={titleRef}
             type="text"
             value={title}
+            maxLength={ENTITY_LIMITS.titleMax}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={registryText("Task title", lang)}
             className="w-full bg-transparent text-base font-medium text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
