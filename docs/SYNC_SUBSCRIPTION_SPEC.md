@@ -18,7 +18,7 @@ device; changes §1, §3, §3.2, §4 on 2026-11-22),
 [ADR 0086](adr/0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) (€35/yr Plus wedge on 2026-12-06),
 [ADR 0088](adr/0088-plus-pay-once-99.md) (€99 Pay once for Plus on 2026-12-07),
 [ADR 0077](adr/0077-start-without-an-account.md) (start without an account; a free account syncs two devices; changes §1, §3, §3.2, §3.3, §7, §7.1 on 2026-12-04),
-[ADR 0091](adr/0091-free-for-individuals-paid-for-files-and-teams.md) (free for individuals; Plus sells files, Team sells sharing, on 2026-12-13; its work is #1684 and #1685),
+[ADR 0091](adr/0091-free-for-individuals-paid-for-files-and-teams.md) (free for individuals; Plus sells files, Pro sells sharing and agent control, on 2026-12-13; its work is #1684 and #1685),
 [ADR 0092](adr/0092-free-has-no-files-and-every-plan-has-ceilings.md) (the free account adds no files, ceilings on every plan, enforcement at 1.0; changes §6, §6.3, §6.4 on 2026-12-13).
 **Builds on:** the backend (`docs/SEPTENA_BACKEND.md`, auth in §7), the
 existing tip jar (`Septena/Shell/Settings/SupportStore.swift`,
