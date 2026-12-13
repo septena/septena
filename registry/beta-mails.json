@@ -1,0 +1,156 @@
+{
+  "version": 1,
+  "description": "The mails of the beta by invite code (ADR 0064, docs/BETA_ONBOARDING_SPEC.md, #1569). English, like every mail. The backend renders them (backend/src/api/beta.ts) through mailRender.ts. A block is { p }, { button, href } or { slot }. A slot is filled by the backend from data: install (the install steps for the store the tester picked, from `install`), checklist (registry/beta.json items), answers (one button per answer of the day-7 question), questions (the day-14 questions). A block with `when` shows only when that fact is true for the tester: unclaimed (the Pro year is on no account yet) or storyOpen (the day-14 questions are sent and unanswered). transactional false: the mail is a nudge, carries the unsubscribe line and the List-Unsubscribe header, and does not go to a tester who unsubscribed. The welcome, the install link and the launch mail are service mails: they carry the install steps and the Pro year. `[label](url)` is a link, `**x**` is bold. Placeholders: {email} the tester's address, {claimUrl} the plan link, {optInUrl} the Google Play opt-in link, {endDate} the end of the Pro year, {storySubject} the subject of the story mail, {url} the story link or the unsubscribe link. The install lines name the store and device on purpose: each one shows only to a tester who picked that store (scripts/lint-platform-copy.mjs ALLOW). Text went through the humanizer: no dashes, no address, no price.",
+  "install": {
+    "apple": "Apple sends its own mail from TestFlight. Open it on your phone or tablet to install. On a Mac, [download the app here](https://septena.app/mac/download).",
+    "android": "On Android, [open this link]({optInUrl}) on your phone while signed in to Google Play with this address. Tap Become a tester, then install Septena from Play. Google sends no mail of its own.",
+    "androidLater": "On Android, I will send the Google Play link in a second mail."
+  },
+  "mails": {
+    "welcome": {
+      "transactional": true,
+      "subject": "You’re in the Septena beta",
+      "blocks": [
+        {
+          "p": "Thanks for testing Septena."
+        },
+        {
+          "slot": "install"
+        },
+        {
+          "p": "These are the parts I most want your notes on. Once you sign in with this address, the same list is a project called Septena beta in your list, and you tick what you tried."
+        },
+        {
+          "slot": "checklist"
+        },
+        {
+          "p": "For the agent items, [the agents page](https://septena.app/agents) shows how to connect yours."
+        },
+        {
+          "p": "The beta notes which of these parts you used and when, never what you wrote."
+        },
+        {
+          "p": "When something breaks, confuses you or works well, tell me. Say what you tried and what you expected. If an agent was involved, add the prompt."
+        },
+        {
+          "button": "Send a note",
+          "href": "https://septena.app/support?from=beta&page=%2Fbeta#contact"
+        },
+        {
+          "p": "Your year of Pro starts the day Septena 1.0 comes out on the App Store. Until then, your Pro has no end date. It goes to any account you make with **{email}**. If you sign in with another address, or with Hide My Email, [open this link once to claim it]({claimUrl})."
+        },
+        {
+          "p": "Michell"
+        }
+      ]
+    },
+    "addedPlatform": {
+      "transactional": true,
+      "subject": "Your Septena beta install link",
+      "blocks": [
+        {
+          "slot": "install"
+        },
+        {
+          "p": "Michell"
+        }
+      ]
+    },
+    "checkin": {
+      "transactional": false,
+      "subject": "How is Septena so far?",
+      "blocks": [
+        {
+          "p": "You joined the beta four days ago. What has got in your way? One line is enough."
+        },
+        {
+          "button": "Send a note",
+          "href": "https://septena.app/support?from=beta&page=%2Fbeta#contact"
+        },
+        {
+          "when": "unclaimed",
+          "p": "Your Pro year isn’t on an account yet. Sign in to Septena, then open the claim link in my first mail, “You’re in the Septena beta”."
+        },
+        {
+          "p": "Michell"
+        }
+      ]
+    },
+    "question": {
+      "transactional": false,
+      "subject": "One question about Septena",
+      "blocks": [
+        {
+          "p": "You have had Septena for a week now. I have one question, and one tap answers it."
+        },
+        {
+          "p": "**How would you feel if you could no longer use Septena?**"
+        },
+        {
+          "slot": "answers"
+        },
+        {
+          "p": "You can change your answer later with the same buttons."
+        },
+        {
+          "p": "Michell"
+        }
+      ]
+    },
+    "story": {
+      "transactional": false,
+      "subject": "Four questions about your two weeks",
+      "blocks": [
+        {
+          "p": "You have had Septena for two weeks. I ask everyone in the beta the same four questions now, so I can compare what people found."
+        },
+        {
+          "slot": "questions"
+        },
+        {
+          "p": "Answer as many as you like. The last one is the only one I may show anyone, and only if you say yes. I may shorten it. Your year of Pro is yours either way."
+        },
+        {
+          "button": "Answer the questions",
+          "href": "{url}"
+        },
+        {
+          "p": "You can change or take back your answers later with the same link."
+        },
+        {
+          "p": "Michell"
+        }
+      ]
+    },
+    "launch": {
+      "transactional": true,
+      "subject": "Your year of Pro has started",
+      "blocks": [
+        {
+          "p": "Septena 1.0 is on the App Store today, and your year of Pro runs until {endDate}. Thank you for testing it with me."
+        },
+        {
+          "when": "unclaimed",
+          "p": "It isn’t on an account yet. Sign in to Septena, then open the claim link in my first mail, “You’re in the Septena beta”."
+        },
+        {
+          "when": "storyOpen",
+          "p": "If you have a minute, the four questions in my mail “{storySubject}” are still open. The link in that mail still works."
+        },
+        {
+          "p": "Michell"
+        }
+      ]
+    }
+  },
+  "unsubscribe": {
+    "line": "To stop the beta check-ins and questions, [unsubscribe]({url}).",
+    "askTitle": "Stop the beta mails?",
+    "askBody": "Mails about your Pro year and your install links still come.",
+    "askButton": "Unsubscribe",
+    "doneTitle": "You're unsubscribed",
+    "doneBody": "I won't send you more beta check-ins or questions.",
+    "goneTitle": "This link no longer works",
+    "goneBody": "It may be from an older mail."
+  }
+}

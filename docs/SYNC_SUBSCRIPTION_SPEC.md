@@ -74,7 +74,7 @@ adds the server on two devices; Plus adds the rest. The earlier rule "the server
 replaced. The public rule: **free on two devices, Plus on all of them.** The
 paid plan is named **Septena Plus** on every surface.
 
-| No account (local mode) | Free account | Septena Plus (€7 / €35 / €105 7-yr) |
+| No account (local mode) | Free account | Septena Plus (€7 / €35 / €99 once) |
 |---|---|---|
 | Every task feature: lists, projects, areas, Today, Next, recurrence, fade, the composer, quick entry, widgets | Everything in the left column | Everything in the left column |
 | One device, offline. Nothing leaves the device. Watch app paired to the phone (syncs through the phone) | Server sync for 2 devices (backup; moving a slot to a new device is free, the device used least recently stops syncing) | Server sync on all devices, including the watch through the server |
@@ -784,7 +784,7 @@ before any public release that uses the backend.
 | Monthly and annual price | Decided 2026-11-19: €5 / €40. Raised 2026-11-22 to €7 / €60. Pro added 2026-11-26 (ADR 0059). Updated 2026-11-27 to thematic multiples of 7 with 1:1 EUR=USD parity: Plus €7/€70 ($7/$70), Pro €14/€140 ($14/$140) (ADR 0060). Amended 2026-12-06 (ADR 0086): Plus €7/€35 ($7/$35) with €7 monthly anchor, Pro €14/€140 ($14/$140), with PPP tiers outside EUR/USD |
 | Web payment provider & subscription backend | Decided 2026-11-22: Stripe, not a merchant of record (ADR 0026). Amended 2026-11-26/27: standardize on RevenueCat across Apple, Google Play and Web/Stripe, EUR baseline + 1:1 USD parity (ADR 0060) |
 | Subscribing during the trial | Default 2026-11-22: billing starts on the day of purchase; the sheet says so (§7.1) |
-| Terms of Use | Default: Apple's standard EULA, linked from the paywall and the App Store listing |
+| Terms of Use | Septena's own terms at https://septena.app/terms (`registry/plans.json` `legal.terms`), linked from every plan screen on every platform (#1592). Updated 2026-12-13 (#1569): this row said Apple's standard EULA |
 | Trial length | Decided 2026-11-19: 14 days |
 | Does the watch need the subscription? | No, it syncs through the paired phone |
 | Is the hosted Claude connector paid? | Yes, it runs on our server |

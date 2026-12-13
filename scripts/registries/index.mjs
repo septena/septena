@@ -38,6 +38,7 @@ import { validateInterop } from "./interop.mjs";
 import { CHECK, REPO, SEED_LANG, assert, readJSON, writeOrCheck } from "./lib/common.mjs";
 import { BY_KEY, setByKey } from "./lib/swift.mjs";
 import { validateMails } from "./mails.mjs";
+import { validateBetaMails } from "./beta-mails.mjs";
 import { validatePlans } from "./plans.mjs";
 import { checkReaders } from "./readers.mjs";
 import { validateRules } from "./rules.mjs";
@@ -68,6 +69,7 @@ const interop = readJSON("registry/interop.json");
 const signIn = readJSON("registry/sign-in.json");
 const beta = readJSON("registry/beta.json");
 const mails = readJSON("registry/mails.json");
+const betaMails = readJSON("registry/beta-mails.json");
 const stats = readJSON("registry/stats.json");
 const widgets = readJSON("registry/widgets.json");
 const analytics = readJSON("registry/analytics.json");
@@ -105,6 +107,7 @@ validatePlans(plans, icons, caps, importSources);
 validateSignIn(signIn, icons, caps, plans);
 validateBeta(beta, caps);
 validateMails(mails);
+validateBetaMails(betaMails);
 validateStats(stats);
 validateAnalytics(analytics);
 validateWidgets(widgets, { icons, caps, dests, tokens, surfaces });
@@ -144,7 +147,7 @@ const conformance = Object.fromEntries(
     .map((name) => [name.replace(/\.json$/, ""), readJSON(`registry/conformance/${name}`)]),
 );
 const bundle = {
-  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, interop, signIn, conformance, beta, mails, stats, widgets, analytics,
+  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, interop, signIn, conformance, beta, mails, betaMails, stats, widgets, analytics,
   // The tour cards with their cast samples resolved (ADR 0087): clients never read registry/cast.
   firstRunTour: resolveTour(surfaces.firstRun, castById),
   translations: { en: JSON.parse(L10N.englishFile(BY_KEY)), ...TRANSLATIONS },

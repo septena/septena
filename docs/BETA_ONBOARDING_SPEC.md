@@ -1,7 +1,8 @@
 ---
-verified: 2026-12-09
+verified: 2026-12-13
 owns:
   - backend/src/api/beta.ts
+  - registry/beta-mails.json
   - backend/src/store/betaInvites.ts
   - registry/beta.json
   - scripts/testflight-distribute.mjs
@@ -149,6 +150,14 @@ plain HTML in the confirm-page style (system sans, Persimmon button, light
 and dark), with a text part. No reply address: the feedback link is the
 way back (ADR 0054).
 
+The text of every mail the backend sends is `registry/beta-mails.json`
+(#1569); the quotes below show it. The check-in (§4.3), the day-7 question
+and the day-14 questions (§8) are nudges: each carries a one-line
+unsubscribe and the `List-Unsubscribe` header (RFC 8058,
+`/mail/beta-unsubscribe/:token`). The unsubscribe stops those three for the
+tester (`mailOptOutAt`). The welcome, the install link and the launch mail
+are service mails and still go.
+
 ### 4.1 Invite (mz sends it himself)
 
 Subject: **You’re invited to the Septena beta**
@@ -230,6 +239,12 @@ Subject: **Your year of Pro has started**
 > {date}. Thank you for testing it with me.
 >
 > Michell
+
+Setting the date writes it once. The end date on each grant and the mail to
+each tester who joined before the launch are stamped per tester
+(`launchGrantAt`, `launchMailAt`) when each is done, and the hourly sweep
+goes on with the rest. A launch that stops partway resumes, and no tester
+gets the mail twice (#1569).
 
 ## 5. Decisions
 
