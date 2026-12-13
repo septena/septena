@@ -2747,7 +2747,7 @@
     "areaEmojiPrompt": { "label": "Area emoji (leave blank to clear)" },
     "settings": { "label": "Settings" },
     "newProjectIn": { "label": "New Project in {area}" },
-    "magicPlusHint": { "label": "Click for a new project. Drag onto an area or a gap for a new area or project." },
+    "magicPlusHint": { "label": "Tap for a new task. Hold for more. Drag onto a place in the list." },
     "agentsPaused": { "label": "Agents paused" },
     "agentsPausedBanner": { "label": "All agents are paused. Connected agents cannot claim or edit tasks." },
     "projectNotes": { "label": "Project notes and agent brief" },

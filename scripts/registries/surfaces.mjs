@@ -291,6 +291,8 @@ export function swiftSurfaces(lines, bundle, ctx) {
   lines.push("}");
   lines.push("");
   lines.push("enum RegistrySurfaces {");
+  const { magicPlusHint } = surfaces.webMessages;
+  lines.push(`  static let magicPlusHint: String = ${L(magicPlusHint.label, magicPlusHint, "label")}`);
   lines.push("  static let taskAttributes: [RegistryTaskAttribute] = [");
   for (const a of surfaces.taskAttributes) {
     lines.push(`    RegistryTaskAttribute(id: ${swiftCaseRef(a.id)}, label: ${L(a.label, a, "label")}, iconId: ${swiftStr(a.icon)}, sfSymbol: ${swiftStr(icons.icons[a.icon].sfSymbol)}, commitContract: ${swiftStr(a.commitContract)}, surfaceTier: ${swiftStr(a.surfaceTier)}, featureId: ${swiftStr(a.featureId)}, editOnly: ${a.editOnly === true}, workingLabel: ${LOpt(a.workingLabel, a, "workingLabel")}, inline: ${swiftStr(a.inline)}, foldsInto: ${a.foldsInto === undefined ? "nil" : swiftCaseRef(a.foldsInto)}),`);

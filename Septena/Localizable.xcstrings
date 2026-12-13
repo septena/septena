@@ -49143,6 +49143,48 @@
         }
       }
     },
+    "Tap for a new task. Hold for more. Drag onto a place in the list." : {
+      "comment" : "Generated from registry surfaces.webMessages.magicPlusHint.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippen für eine neue Aufgabe. Halten für mehr. Auf eine Stelle in der Liste ziehen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca para crear una tarea. Mantén pulsado para ver más. Arrastra a un lugar de la lista."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez pour une nouvelle tâche. Maintenez pour en voir plus. Faites glisser vers un emplacement de la liste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca per una nuova attività. Tieni premuto per altro. Trascina in un punto dell’elenco."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik voor een nieuwe taak. Houd vast voor meer. Sleep naar een plek in de lijst."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque para uma nova tarefa. Segure para ver mais. Arraste para um lugar na lista."
+          }
+        }
+      }
+    },
     "Tap this task to open it. With a mouse, click it to select it, then double-click or press Return to open it. Septena asks you one question inside. Pick an answer, and it shows under the question." : {
       "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"

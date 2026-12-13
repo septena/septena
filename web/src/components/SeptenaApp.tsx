@@ -753,6 +753,9 @@ export function SeptenaApp() {
     | { kind: "magicPlus" }
     | null
   >(null);
+  // Magic Plus press and hold: the timer, where the press started, and
+  // whether it opened the menu (the click that follows then does nothing).
+  const magicHold = useRef<{ timer?: number; x: number; y: number; held: boolean }>({ x: 0, y: 0, held: false });
   const [magicPlusTarget, setMagicPlusTarget] = useState<
     | { kind: "area"; index: number; label: string }
     | { kind: "project"; areaId: string | null; index: number; label: string }
@@ -3256,6 +3259,48 @@ export function SeptenaApp() {
     const frame = requestAnimationFrame(() => composerRef.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, [destination, pendingTodayNewTask]);
+
+  // The Magic Plus long-press (and right-click) menu, with the rows Apple and
+  // Android show: a section on a project, a project in an area, containers elsewhere.
+  const openMagicMenu = (button: HTMLElement) => {
+    const item = (id: keyof typeof ACTIONS_CATALOG.actions, onSelect: () => void): ContextMenuEntry => ({
+      kind: "item",
+      icon: ACTIONS_CATALOG.actions[id].icon,
+      label: registryText(ACTIONS_CATALOG.actions[id].title, lang),
+      onSelect: () => {
+        // The new project and area forms sit in the sidebar, so the phone drawer stays.
+        if (id !== "sidebar.newProject" && id !== "sidebar.newArea") setMobileMenuOpen(false);
+        onSelect();
+      },
+    });
+    const startContainer = (kind: "project" | "area", areaId: string | null) => () => {
+      setCreatingAreaId(areaId);
+      setCreatingInsertIndex(null);
+      setNewContainerTitle("");
+      setCreatingKind(kind);
+    };
+    const items =
+      destination.kind === "project"
+        ? [
+            item("app.newTask", startNewTask),
+            item("section.new", () => {
+              setNewContainerTitle("");
+              setCreatingKind("heading");
+            }),
+          ]
+        : destination.kind === "area"
+          ? [item("app.newTask", startNewTask), item("area.newProject", () => startNewProjectInArea(destination.id))]
+          : [
+              item("sidebar.newProject", startContainer("project", null)),
+              item("sidebar.newArea", startContainer("area", null)),
+              item("sidebar.joinShared", () => {
+                setPendingJoinToken(null);
+                setJoinShareOpen(true);
+              }),
+            ];
+    const rect = button.getBoundingClientRect();
+    setContextMenu({ x: Math.max(8, rect.left), y: rect.top - items.length * 32 - 16, items });
+  };
 
   // Full registry keyboard shortcuts (registry/actions.json + registry/destinations.json).
   useEffect(() => {
@@ -6227,24 +6272,56 @@ export function SeptenaApp() {
               <button
                 type="button"
                 draggable
-                title={registryText("Click for a new project. Drag onto an area or a gap for a new area or project.", lang)}
-                onDragStart={() => setDraggedSidebarItem({ kind: "magicPlus" })}
+                title={registryText("Tap for a new task. Hold for more. Drag onto a place in the list.", lang)}
+                onDragStart={() => {
+                  window.clearTimeout(magicHold.current.timer);
+                  setDraggedSidebarItem({ kind: "magicPlus" });
+                }}
                 onDragEnd={() => {
                   setDraggedSidebarItem(null);
                   setMagicPlusTarget(null);
                 }}
-                onClick={() => {
-                  setCreatingAreaId(activeAreaId);
-                  setCreatingInsertIndex(null);
-                  setCreatingKind("project");
-                  setNewContainerTitle("");
+                onPointerDown={(e) => {
+                  magicHold.current.held = false;
+                  if (e.button !== 0) return;
+                  magicHold.current.x = e.clientX;
+                  magicHold.current.y = e.clientY;
+                  const button = e.currentTarget;
+                  magicHold.current.timer = window.setTimeout(() => {
+                    magicHold.current.held = true;
+                    openMagicMenu(button);
+                  }, 450);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                onPointerMove={(e) => {
+                  const { x, y } = magicHold.current;
+                  if (Math.hypot(e.clientX - x, e.clientY - y) > 8) window.clearTimeout(magicHold.current.timer);
+                }}
+                onPointerUp={() => window.clearTimeout(magicHold.current.timer)}
+                onPointerLeave={() => window.clearTimeout(magicHold.current.timer)}
+                onPointerCancel={() => window.clearTimeout(magicHold.current.timer)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  window.clearTimeout(magicHold.current.timer);
+                  openMagicMenu(e.currentTarget);
+                }}
+                onClick={(e) => {
+                  window.clearTimeout(magicHold.current.timer);
+                  if (magicHold.current.held) {
+                    // The release after a hold: keep the menu open.
+                    e.stopPropagation();
+                    magicHold.current.held = false;
+                    return;
+                  }
+                  setMobileMenuOpen(false);
+                  startNewTask();
+                }}
+                style={{ WebkitTouchCallout: "none" }}
+                className="inline-flex select-none items-center gap-1.5 rounded-full px-2 py-1 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--accent)] text-white">
                   <Plus className="h-3 w-3" />
                 </span>
-                {registryText("Project", lang)}
+                {registryText(ACTIONS_CATALOG.actions["app.newTask"].title, lang)}
               </button>
               <button
                 type="button"

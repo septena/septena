@@ -151,7 +151,8 @@ internal fun ListsHomePage(
     languageTag: String,
     quickFindTitle: String,
     settingsTitle: String,
-    quickAddTitle: String,
+    /** Magic Plus tap: a new task in the Inbox on Today. */
+    onNewTask: () -> Unit,
     onSelectLocation: (TaskHomeLocation) -> Unit,
     onSetAreaEmoji: (String, String?) -> Unit,
     onQuickFind: () -> Unit,
@@ -178,7 +179,6 @@ internal fun ListsHomePage(
     } else {
         MaterialTheme.colorScheme.surfaceContainerLow
     }
-    var createMenuOpen by remember { mutableStateOf(false) }
     var newAreaDialogOpen by remember { mutableStateOf(false) }
     var newProjectInitialAreaId by remember { mutableStateOf<String?>(null) }
     var newProjectDialogOpen by remember { mutableStateOf(false) }
@@ -194,13 +194,6 @@ internal fun ListsHomePage(
             PlaceAreaOption(id = area.id, title = item.title.orEmpty(), emoji = item.emoji)
         }
     }
-    val newProjectTitle = RegistryCatalog.actionTitle(RegistryActionIds.SIDEBAR_NEW_PROJECT, languageTag = languageTag)
-        .orEmpty()
-    val joinSharedTitle = RegistryCatalog.actionTitle(RegistryActionIds.SIDEBAR_JOIN_SHARED, languageTag = languageTag)
-        .orEmpty()
-    val newAreaTitle = RegistryCatalog.actionTitle(RegistryActionIds.SIDEBAR_NEW_AREA, languageTag = languageTag)
-        .orEmpty()
-
     CompositionLocalProvider(LocalMagicPlusDrag provides magicPlusDrag) {
         Box(modifier = Modifier.fillMaxSize().background(canvasBackground)) {
             HeaderWashBackdrop()
@@ -306,45 +299,18 @@ internal fun ListsHomePage(
                 ) {
                     MagicPlusOrb(
                         drag = magicPlusDrag,
-                        isViewingProject = false,
-                        accessibilityLabel = quickAddTitle,
                         languageTag = languageTag,
-                        onNewTask = { createMenuOpen = true },
-                        onNewSection = {},
+                        onNewTask = onNewTask,
+                        menu = homeCreateMenu(
+                            languageTag = languageTag,
+                            onNewProject = {
+                                newProjectInitialAreaId = null
+                                newProjectDialogOpen = true
+                            },
+                            onNewArea = { newAreaDialogOpen = true },
+                            onJoinShared = onJoinShared,
+                        ),
                     )
-                    DropdownMenu(
-                        expanded = createMenuOpen,
-                        onDismissRequest = { createMenuOpen = false },
-                    ) {
-                        if (newProjectTitle.isNotEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text(newProjectTitle) },
-                                onClick = {
-                                    createMenuOpen = false
-                                    newProjectInitialAreaId = null
-                                    newProjectDialogOpen = true
-                                },
-                            )
-                        }
-                        if (newAreaTitle.isNotEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text(newAreaTitle) },
-                                onClick = {
-                                    createMenuOpen = false
-                                    newAreaDialogOpen = true
-                                },
-                            )
-                        }
-                        if (joinSharedTitle.isNotEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text(joinSharedTitle) },
-                                onClick = {
-                                    createMenuOpen = false
-                                    onJoinShared()
-                                },
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -385,7 +351,8 @@ internal fun TabletSidebarPane(
     state: TaskHomeUiState,
     languageTag: String,
     settingsTitle: String,
-    quickAddTitle: String,
+    /** Magic Plus tap: the new task the list on screen makes. */
+    onNewTask: () -> Unit,
     isDark: Boolean,
     hasActiveTexture: Boolean,
     onSelect: (TaskHomeLocation) -> Unit,
@@ -407,7 +374,6 @@ internal fun TabletSidebarPane(
 ) {
     val magicPlusDrag = remember { MagicPlusDragState() }
     var magicDraft by remember { mutableStateOf<HomeMagicDraft?>(null) }
-    var createMenuOpen by remember { mutableStateOf(false) }
     var newAreaDialogOpen by remember { mutableStateOf(false) }
     var newProjectInitialAreaId by remember { mutableStateOf<String?>(null) }
     var newProjectDialogOpen by remember { mutableStateOf(false) }
@@ -429,10 +395,6 @@ internal fun TabletSidebarPane(
             PlaceAreaOption(id = area.id, title = item.title.orEmpty(), emoji = item.emoji)
         }
     }
-    val newProjectTitle = RegistryCatalog.actionTitle(RegistryActionIds.SIDEBAR_NEW_PROJECT, languageTag = languageTag).orEmpty()
-    val newAreaTitle = RegistryCatalog.actionTitle(RegistryActionIds.SIDEBAR_NEW_AREA, languageTag = languageTag).orEmpty()
-    val joinSharedTitle = RegistryCatalog.actionTitle(RegistryActionIds.SIDEBAR_JOIN_SHARED, languageTag = languageTag).orEmpty()
-
     CompositionLocalProvider(LocalMagicPlusDrag provides magicPlusDrag) {
         Box(modifier = Modifier.fillMaxSize().padding(top = 8.dp)) {
             ListsHomeContent(
@@ -483,45 +445,18 @@ internal fun TabletSidebarPane(
                 ) {
                     MagicPlusOrb(
                         drag = magicPlusDrag,
-                        isViewingProject = false,
-                        accessibilityLabel = quickAddTitle,
                         languageTag = languageTag,
-                        onNewTask = { createMenuOpen = true },
-                        onNewSection = {},
+                        onNewTask = onNewTask,
+                        menu = homeCreateMenu(
+                            languageTag = languageTag,
+                            onNewProject = {
+                                newProjectInitialAreaId = activeAreaId
+                                newProjectDialogOpen = true
+                            },
+                            onNewArea = { newAreaDialogOpen = true },
+                            onJoinShared = onJoinShared,
+                        ),
                     )
-                    DropdownMenu(
-                        expanded = createMenuOpen,
-                        onDismissRequest = { createMenuOpen = false },
-                    ) {
-                        if (newProjectTitle.isNotEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text(newProjectTitle) },
-                                onClick = {
-                                    createMenuOpen = false
-                                    newProjectInitialAreaId = activeAreaId
-                                    newProjectDialogOpen = true
-                                },
-                            )
-                        }
-                        if (newAreaTitle.isNotEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text(newAreaTitle) },
-                                onClick = {
-                                    createMenuOpen = false
-                                    newAreaDialogOpen = true
-                                },
-                            )
-                        }
-                        if (joinSharedTitle.isNotEmpty()) {
-                            DropdownMenuItem(
-                                text = { Text(joinSharedTitle) },
-                                onClick = {
-                                    createMenuOpen = false
-                                    onJoinShared()
-                                },
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -1580,7 +1515,7 @@ private fun SidebarCountText(count: Int?) {
 }
 
 @Composable
-private fun HomeNameEntryDialog(
+internal fun HomeNameEntryDialog(
     promptId: String,
     languageTag: String,
     initialValue: String = "",
@@ -1628,7 +1563,7 @@ private fun HomeNameEntryDialog(
  * matching iOS `NewProjectSheet`.
  */
 @Composable
-private fun NewProjectDialog(
+internal fun NewProjectDialog(
     areas: List<PlaceAreaOption>,
     initialAreaId: String?,
     languageTag: String,

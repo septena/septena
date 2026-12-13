@@ -69,6 +69,26 @@ extension NavigationState {
     }
   }
 
+  /// Start a new task in the list on screen (a Magic Plus tap). Where the
+  /// draft lands is the list's `newTaskTarget` (registry/destinations.json):
+  /// `here` and `tomorrow` create on this list, `today` opens Today first.
+  /// Project and area pages create here. With no list on screen, Today.
+  func startNewTaskHere() {
+    let canCreateInPlace: Bool = {
+      guard let last = path.last else { return false }
+      switch last {
+      case .project, .area:
+        return true
+      case .filter(let filter):
+        return (filter.registryDestination?.newTaskTarget ?? "today") != "today"
+      default:
+        return false
+      }
+    }()
+    if !canCreateInPlace { path = [.filter(.today)] }
+    requestNewTask()
+  }
+
   /// Open Today and start the standard inline new task there, the same draft
   /// the + button and Magic Plus open. The Quick Add home-screen action and
   /// the widget's + use it. While the Do screen covers the lists there is no

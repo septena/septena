@@ -2631,6 +2631,7 @@ struct RegistryTaskAttribute: Sendable, Hashable, Identifiable {
 }
 
 enum RegistrySurfaces {
+  static let magicPlusHint: String = RegistryL10n.t("Tap for a new task. Hold for more. Drag onto a place in the list.")
   static let taskAttributes: [RegistryTaskAttribute] = [
     RegistryTaskAttribute(id: .paste, label: RegistryL10n.t("Paste"), iconId: "action.paste", sfSymbol: "doc.on.clipboard", commitContract: "pickCommits", surfaceTier: "chip", featureId: "capture.quick-entry", editOnly: false, workingLabel: nil, inline: "more", foldsInto: nil),
     RegistryTaskAttribute(id: .notes, label: RegistryL10n.t("Notes"), iconId: "action.notes", sfSymbol: "text.alignleft", commitContract: "closeCommits", surfaceTier: "field", featureId: "task.notes", editOnly: false, workingLabel: nil, inline: "field", foldsInto: nil),

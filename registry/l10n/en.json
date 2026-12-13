@@ -1390,12 +1390,6 @@
       "destinations.genericEmptyState.pointerDetail"
     ]
   },
-  "Click for a new project. Drag onto an area or a gap for a new area or project.": {
-    "text": "Click for a new project. Drag onto an area or a gap for a new area or project.",
-    "paths": [
-      "surfaces.webMessages.magicPlusHint.label"
-    ]
-  },
   "Close": {
     "text": "Close",
     "paths": [
@@ -6559,6 +6553,12 @@
     "text": "Tap + to add a task.",
     "paths": [
       "destinations.genericEmptyState.touchDetail"
+    ]
+  },
+  "Tap for a new task. Hold for more. Drag onto a place in the list.": {
+    "text": "Tap for a new task. Hold for more. Drag onto a place in the list.",
+    "paths": [
+      "surfaces.webMessages.magicPlusHint.label"
     ]
   },
   "Tap this task to open it. With a mouse, click it to select it, then double-click or press Return to open it. Septena asks you one question inside. Pick an answer, and it shows under the question.": {
