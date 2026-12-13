@@ -111,7 +111,7 @@ class TaskMutator(
     ): TaskRecord {
         val id = explicitId ?: ids.nextTaskId()
         if (explicitId != null) store.record(RegistryEntityNames.TASK, id)?.let { return it.asTaskRecord() }
-        val normalizedTitle = title.trim { it.isWhitespace() }
+        val normalizedTitle = EntityTextLimits.clampTitle(title.trim { it.isWhitespace() })
         val now = clock.now()
         val todayString = clock.today(now).toString()
         val fields = TaskRecord.createFields(
@@ -124,7 +124,7 @@ class TaskMutator(
             deadline = deadline,
             today = today,
             todaySetOn = if (today) todayString else null,
-            notes = notes,
+            notes = notes?.let(EntityTextLimits::clampNotes),
             source = source,
             sourceClient = sourceClient,
             addedVia = addedVia,
@@ -132,7 +132,6 @@ class TaskMutator(
             heading = heading,
             position = position,
         )
-        validateTitle(normalizedTitle)
         RegistryValidator.requireValidUpsert(RegistryEntityNames.TASK, id, fields, insert = true)
 
         val task = TaskRecord(id, fields)
@@ -146,8 +145,7 @@ class TaskMutator(
     }
 
     suspend fun rename(id: String, title: String): TaskRecord? {
-        val normalizedTitle = title.trim { it.isWhitespace() }
-        validateTitle(normalizedTitle)
+        val normalizedTitle = EntityTextLimits.clampTitle(title.trim { it.isWhitespace() })
         val existing = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return null
         if (existing.deletedAt != null) return null
         val changes = mapOf(RegistryEntityFields.Task.TITLE to JsonValue.StringValue(normalizedTitle))
@@ -162,8 +160,9 @@ class TaskMutator(
      * Applies a registry validated task patch for actions whose semantics are owned by the caller.
      * [notesBase]: the notes an editor started from, when the stored ones may have moved on since.
      */
-    suspend fun updateFields(id: String, changes: Map<String, JsonValue>, notesBase: NotesBase? = null): TaskRecord? {
-        require(changes.isNotEmpty()) { "A task update must contain at least one field" }
+    suspend fun updateFields(id: String, requested: Map<String, JsonValue>, notesBase: NotesBase? = null): TaskRecord? {
+        require(requested.isNotEmpty()) { "A task update must contain at least one field" }
+        val changes = EntityTextLimits.clampFields(RegistryEntityNames.TASK, requested)
         RegistryValidator.requireValidUpsert(RegistryEntityNames.TASK, id, changes, insert = false)
         val existing = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return null
         if (existing.deletedAt != null) return null
@@ -1026,11 +1025,6 @@ class TaskMutator(
         doSessions?.purge(id)
         store.purgeLocalAndEnqueue(RegistryEntityNames.TASK, id, operation)
         return true
-    }
-
-    private fun validateTitle(title: String) {
-        val maximum = RegistryEntityLimits.TEXT_MAX
-        require(title.length.toLong() <= maximum) { "Task title exceeds the registry limit of $maximum characters" }
     }
 
     companion object {

@@ -789,6 +789,7 @@ internal fun DesktopTasks(
     // version that moves after every sync and local write, so pulled changes show without a click.
     val liveSync = live?.account?.syncState?.collectAsState()
     val liveData = live?.account?.sync?.dataVersion?.collectAsState()
+    val refusedWrite = live?.account?.sync?.refusedWrite?.collectAsState()
     // The completion settle and the leave motion (docs/TASK_LEAVE_MOTION_SPEC.md): rows that left the
     // list since the last draw stay pinned at their slot while they leave.
     val leaveStore = remember { TaskLeaveStore(scope) }
@@ -2216,6 +2217,9 @@ internal fun DesktopTasks(
                 }
             },
         )
+    }
+    refusedWrite?.value?.let { notice ->
+        RefusedWriteDialog(notice, languageTag) { live?.account?.sync?.acknowledgeRefusedWrite() }
     }
     if (showShortcuts) {
         DesktopShortcutsDialog(

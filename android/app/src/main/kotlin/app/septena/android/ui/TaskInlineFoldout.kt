@@ -879,7 +879,7 @@ internal fun TaskInlineFoldout(
                         BasicTextField(
                             value = titleDraft,
                             onValueChange = {
-                                titleDraft = it.take(RegistryEntityLimits.TEXT_MAX.toInt())
+                                titleDraft = it.take(RegistryEntityLimits.TITLE_MAX.toInt())
                                 textIsDirty = true
                                 saveFailed = false
                             },

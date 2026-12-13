@@ -56,7 +56,7 @@ internal fun ShareCaptureScreen(
 ) {
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val labels = remember(languageTag) { ShareCaptureLabels.fromRegistry(languageTag) }
-    var title by rememberSaveable { mutableStateOf(initialTitle.take(RegistryEntityLimits.TEXT_MAX.toInt())) }
+    var title by rememberSaveable { mutableStateOf(initialTitle.take(RegistryEntityLimits.TITLE_MAX.toInt())) }
     var notes by rememberSaveable { mutableStateOf(initialNotes.take(RegistryEntityLimits.NOTES_MAX.toInt())) }
     var today by rememberSaveable { mutableStateOf(false) }
 
@@ -113,7 +113,7 @@ internal fun ShareCaptureScreen(
             }
             OutlinedTextField(
                 value = title,
-                onValueChange = { title = it.take(RegistryEntityLimits.TEXT_MAX.toInt()) },
+                onValueChange = { title = it.take(RegistryEntityLimits.TITLE_MAX.toInt()) },
                 label = { Text(labels.task) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 1,

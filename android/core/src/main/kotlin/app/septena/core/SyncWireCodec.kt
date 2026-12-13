@@ -111,6 +111,7 @@ object SyncWireCodec {
                 revision = item.longAt("rev"),
                 sequence = item.longAt("seq"),
                 reason = item.stringAt("reason"),
+                limit = item.longAt("limit"),
             )
         } ?: error("Push response is missing results")
         return SyncPushResponse(

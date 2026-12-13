@@ -40,6 +40,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.android.AndroidAppGraph
 import app.septena.android.AttachmentTooLargeException
+import app.septena.core.FileUpsells
 import app.septena.core.SyncRecord
 import app.septena.core.generated.RegistryTaskDetail
 import app.septena.transport.TaskBackendHttpException
@@ -283,7 +284,10 @@ internal fun TaskAttachmentsSection(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = canEdit && !busy) { picker.launch(arrayOf(ANY_TYPE)) }
+                    .clickable(enabled = canEdit && !busy) {
+                        // A free account adds no file (ADR 0092): the plan notice answers instead.
+                        if (plans.addsNoFiles) limitUpsellId = FileUpsells.addFile() else picker.launch(arrayOf(ANY_TYPE))
+                    }
                     .padding(
                         horizontal = if (embedded) 0.dp else TaskCardMetrics.ContentInset,
                         vertical = if (embedded) 6.dp else 12.dp,
@@ -412,6 +416,6 @@ private data class AttachmentRowFlags(
 /** Matches the provider authority in AndroidManifest.xml (`${applicationId}.attachments`). */
 private const val ATTACHMENT_AUTHORITY_SUFFIX = ".attachments"
 private const val ANY_TYPE = "*/*"
-private const val FILE_ELSEWHERE_UPSELL_ID = "file_elsewhere"
+private const val FILE_ELSEWHERE_UPSELL_ID = FileUpsells.FILE_ELSEWHERE
 private const val HTTP_PAYMENT_REQUIRED = 402
 private const val HTTP_NOT_FOUND = 404

@@ -9,8 +9,16 @@ import app.septena.sharedcore.PushPlan
 import app.septena.sharedcore.checkPullPage
 import app.septena.sharedcore.planPushResponse
 
-/** [rejectedOperations]: writes this sync could not save (refused by the server or by local checks). */
-data class SyncSummary(val pushedOperations: Int, val pulledPages: Int, val rejectedOperations: Int = 0)
+/**
+ * [rejectedOperations]: writes this sync could not save (refused by the server or by local checks).
+ * [refusal]: the one notice those refusals raise ([WriteRefusals]); null when none does.
+ */
+data class SyncSummary(
+    val pushedOperations: Int,
+    val pulledPages: Int,
+    val rejectedOperations: Int = 0,
+    val refusal: RefusedWriteNotice? = null,
+)
 
 /** Shared pull/push orchestration. Store and transport adapters remain replaceable for JVM conformance. */
 class TaskSyncEngine(
@@ -23,6 +31,7 @@ class TaskSyncEngine(
         var pushedCount = 0
         var pulledPages = 0
         rejectedCount = 0
+        rejectedResults.clear()
 
         while (true) {
             val queued = store.claimPendingOperations(batchLimit, clock.now())
@@ -38,14 +47,22 @@ class TaskSyncEngine(
             pulledPages += pullUntilCaughtUp()
         }
 
-        return SyncSummary(pushedOperations = pushedCount, pulledPages = pulledPages, rejectedOperations = rejectedCount)
+        return SyncSummary(
+            pushedOperations = pushedCount,
+            pulledPages = pulledPages,
+            rejectedOperations = rejectedCount,
+            refusal = WriteRefusals.notice(rejectedResults),
+        )
     }
 
     private var rejectedCount = 0
+    private val rejectedResults = mutableListOf<SyncOperationResult>()
 
     /** Every push result goes through here, so a refused write is counted once. */
     private suspend fun applyResults(results: List<SyncOperationResult>) {
-        rejectedCount += results.count { it.status == SyncResultStatus.REJECTED }
+        val rejected = results.filter { it.status == SyncResultStatus.REJECTED }
+        rejectedCount += rejected.size
+        rejectedResults += rejected
         store.applyPushResults(results, clock.now())
     }
 
