@@ -2717,6 +2717,8 @@ enum RegistrySurfaces {
   /// False: no cell is focused until the first arrow key or the pointer.
   static let dateBoardFocusesOnOpen: Bool = false
   static let taskDateBoardOverdueLabel: String = RegistryL10n.t("Overdue")
+  /// The watch: a change the server dropped because the task is gone (`watch`).
+  static let watchTaskGoneLabel: String = RegistryL10n.t("This task is no longer on the server.")
   /// The calendar row when the task has a date past the day strip.
   static func dateBoardCalendarLabel(date: String) -> String { RegistryL10n.format("Pick another date (%@)", english: "Pick another date (%@)", args: [date]) }
   /// The word for the day after today, in date labels.

@@ -1,4 +1,5 @@
 {
+  "This task is no longer on the server.": "Deze taak staat niet meer op de server.",
   "“{title}” deleted": "‘{title}’ verwijderd",
   "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.": "De servers van {app} voeren nooit AI uit op je taken. AI draait op je apparaat of in je eigen Claude wanneer je die verbindt. Schakel AI uit en de app blijft hetzelfde werken, zonder gesprekken.",
   "{client} can read and change your tasks. You can pause it in Agents.": "{client} kan je taken lezen en wijzigen. Je kunt de verbinding pauzeren bij Agents.",

@@ -5,11 +5,15 @@ import WatchKit
 @main
 struct SeptenaWatchApp: App {
   @WKApplicationDelegateAdaptor(WatchAppDelegate.self) var delegate
+  @Environment(\.scenePhase) private var scenePhase
 
   var body: some Scene {
     WindowGroup {
       TodayView()
         .tint(WatchStore.shared.accentColor)
+    }
+    .onChange(of: scenePhase) { _, phase in
+      if phase != .active { WatchStore.shared.commitPending() }
     }
   }
 }
