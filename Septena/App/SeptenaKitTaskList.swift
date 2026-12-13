@@ -603,6 +603,7 @@ final class SeptenaKitTaskListController: NSViewController {
     tableView.onReminder = { [weak self] in self?.presentReminderPopover() }
     tableView.onToggleStar = { [weak self] in self?.toggleStarSelection() }
     tableView.onEditTags = { [weak self] in self?.presentTagPopover() }
+    tableView.onReviewChord = { [weak self] key in self?.handleReviewShortcut(key) ?? false }
     tableView.onAddChecklistItem = { [weak self] in self?.addChecklistItemToSelection() }
     tableView.onClearTagFilter = { [weak self] in self?.clearTagFilterIfActive() ?? false }
     tableView.onPasteAttachment = { [weak self] in self?.pasteAttachmentToSelection() ?? false }
@@ -2765,8 +2766,32 @@ final class SeptenaKitTaskListController: NSViewController {
   /// headers"). The AppKit twin of `TaskListView.reviewGroupRows`.
   private func reviewGroupRows(_ pool: [SeptenaTask]) -> [Row] {
     let byGroup = ReviewGroup.grouped(pool)
+    let needsYouGroups: [ReviewGroup] = [.questions, .finished]
+    let inFlightGroups: [ReviewGroup] = [.waiting, .working, .queued, .stopped, .tracked]
+    let hasNeedsYou = needsYouGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+    let hasInFlight = inFlightGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+      || !(byGroup[.faded]?.isEmpty ?? true)
+
     var result: [Row] = []
-    for group in ReviewGroup.allCases where group != .faded {
+    if !hasNeedsYou && hasInFlight {
+      result.append(.header(id: "review-clear-state",
+                            title: RegistryReviewRow.clearStateTitle,
+                            icon: .titleOnly,
+                            count: 0,
+                            detail: nil))
+    } else {
+      for group in needsYouGroups {
+        guard let tasks = byGroup[group], !tasks.isEmpty else { continue }
+        result.append(.header(id: "review-\(group.rawValue)",
+                              title: group.group?.title ?? group.rawValue,
+                              icon: .titleOnly,
+                              count: tasks.count,
+                              detail: group.group?.detail))
+        result += tasks.map(taskRow)
+      }
+    }
+
+    for group in inFlightGroups {
       guard let tasks = byGroup[group], !tasks.isEmpty else { continue }
       result.append(.header(id: "review-\(group.rawValue)",
                             title: group.group?.title ?? group.rawValue,
@@ -7502,18 +7527,22 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
         cell.configure(with: task, group: group,
                        contextText: KitListPath.text(for: task, in: context) ?? TaskFilter.triage.title,
                        link: trackedLinks[task.id])
-        // The box is the row menu's Complete; on Finished work, Accept. On
-        // Tracked it does nothing: a tracked task never completes by
-        // surprise (Complete is in its row menu).
-        if group == .finished {
-          cell.onToggle = { [weak self] id in self?.acceptReviewTask(id: id) }
-        } else if group == .tracked {
-          cell.onToggle = nil
-        } else {
-          cell.onToggle = { [weak self] id in self?.toggle(id: id) }
-        }
         cell.onAccept = { [weak self] id in self?.acceptReviewTask(id: id) }
         cell.onSendBack = { [weak self] id in self?.openSendBack(taskID: id) }
+        cell.onQuickAnswer = { [weak self] id, turn, label in
+          let answer = turn.answerTurn([ConvoAnswer(chosen: [label])])
+          AgentAnswerHold.shared.hold(answer, taskID: id)
+          self?.reload()
+        }
+        cell.onGotItBack = { [weak self] id in self?.gotItBackSelection(ids: [id]) }
+        cell.onResume = { [weak self] id in
+          SeptenaServices.shared.taskMutator.setConvoStopped(id: id, false)
+          self?.reload()
+        }
+        cell.onOpen = { [weak self] id in
+          guard let self, self.select(taskId: id) else { return }
+          self.onOpenInspector?()
+        }
         return cell
       }
       let identifier = NSUserInterfaceItemIdentifier("taskCell")
@@ -7612,6 +7641,29 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
   private func openSendBack(taskID: String) {
     guard select(taskId: taskID) else { return }
     onOpenSendBack?()
+  }
+
+  /// Keyboard-first Review triage chords (docs/REVIEW_SPEC.md §2.2, RV3):
+  /// ⌘⇧A Accept, ⌘⇧B Send Back…, ⌘⇧G Got It Back, ⌘⇧R Resume.
+  private func handleReviewShortcut(_ key: String) -> Bool {
+    guard filter == .review, let task = actionableSelection.first else { return false }
+    switch (key, task.reviewGroup) {
+    case ("a", .finished):
+      acceptReviewTask(id: task.id)
+      return true
+    case ("b", .finished):
+      openSendBack(taskID: task.id)
+      return true
+    case ("g", .waiting):
+      gotItBackSelection(ids: [task.id])
+      return true
+    case ("r", .stopped):
+      SeptenaServices.shared.taskMutator.setConvoStopped(id: task.id, false)
+      reload()
+      return true
+    default:
+      return false
+    }
   }
 }
 
@@ -10422,6 +10474,7 @@ final class SeptenaKitTableView: NSTableView {
   var onReminder: (() -> Void)?
   var onToggleStar: (() -> Void)?
   var onEditTags: (() -> Void)?
+  var onReviewChord: ((String) -> Bool)?
   var onAddChecklistItem: (() -> Void)?
   var onClearTagFilter: (() -> Bool)?
   var onPasteAttachment: (() -> Bool)?
@@ -10585,6 +10638,10 @@ final class SeptenaKitTableView: NSTableView {
       case "c": onAddChecklistItem?(); return true
       // ⇧⌘T — open type-to-assign/create Tag popover (docs/TAGS_SPEC.md §4).
       case "t": onEditTags?(); return true
+      // ⇧⌘A / ⇧⌘B / ⇧⌘G / ⇧⌘R — Review keyboard triage (docs/REVIEW_SPEC.md §2.2).
+      case "a", "b", "g", "r":
+        if onReviewChord?(key) == true { return true }
+        return super.performKeyEquivalent(with: event)
       default: return super.performKeyEquivalent(with: event)
       }
     }

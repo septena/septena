@@ -103,7 +103,7 @@ enum RegistryEntityEnums {
 
 /// Canonical conversation turn fields shared with the backend (`registry/entities.json`).
 enum RegistryTurnFields {
-  static let all: Set<String> = ["role", "step", "provider", "confidence", "question", "options", "chosen", "otherText", "questions", "answers", "inReplyTo", "note", "ts"]
+  static let all: Set<String> = ["role", "step", "provider", "sourceClient", "confidence", "question", "options", "chosen", "otherText", "questions", "answers", "inReplyTo", "note", "ts"]
 }
 
 /// Domain thresholds and retention constants shared across platforms (`registry/rules.json`).
@@ -1541,7 +1541,7 @@ enum RegistryDestinations {
   /// Ordered row groups per destination id (`groups` in destinations.json).
   static let groups: [RegistryDestinationID: [RegistryDestinationGroup]] = [
     .review: [
-      RegistryDestinationGroup(id: "questions", title: RegistryL10n.t("Questions"), detail: RegistryL10n.t("An agent asked you something. Answer it on the task.")),
+      RegistryDestinationGroup(id: "questions", title: RegistryL10n.t("Questions"), detail: RegistryL10n.t("Tap an answer to keep work moving.")),
       RegistryDestinationGroup(id: "finished", title: RegistryL10n.t("Finished work"), detail: RegistryL10n.t("An agent says this is done. Accept it or send it back.")),
       RegistryDestinationGroup(id: "waiting", title: RegistryL10n.t("Waiting"), detail: RegistryL10n.t("Someone else has the next step.")),
       RegistryDestinationGroup(id: "working", title: RegistryL10n.t("Working"), detail: RegistryL10n.t("An agent is on these right now.")),
@@ -3086,10 +3086,14 @@ enum RegistryTaskRow {
   }
 }
 
-/// The one Review row (`registry/surfaces.json` `reviewRow`, docs/REVIEW_SPEC.md §2).
+/// The one Review row (`registry/surfaces.json` `reviewRow`, docs/REVIEW_SPEC.md §2.1).
 enum RegistryReviewRow {
   /// The context line shows at most this many lines, then truncates.
   static let contextMaxLines = 2
+  static let clearStateTitle: String = RegistryL10n.t("Nothing waiting on you")
+  static let inFlightTitle: String = RegistryL10n.t("In flight & elsewhere")
+  /// Queue position indicator ("1 of 4") while stepping through Needs you.
+  static func queueProgress(position: Int, total: Int) -> String { RegistryL10n.format("reviewRow.queueProgress", english: "%@ of %@", args: [String(position), String(total)]) }
   /// The age on the meta line for a Review group id ("asked 4 hours ago"), nil for a group with no age.
   static func age(group: String, ago: String) -> String? {
     switch group {

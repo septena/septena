@@ -9,7 +9,7 @@ import { deriveConversation, taskViewMembership, type CoreConversation, type Cor
 // disagree on what "Today" or "pending reasoning" means.
 
 export type TaskView =
-  | "today" | "inbox" | "review" | "anytime" | "upcoming" | "completed" | "faded" | "waiting";
+  | "today" | "inbox" | "review" | "questions" | "tracked" | "anytime" | "upcoming" | "completed" | "faded" | "waiting";
 
 export interface TaskOut {
   id: string;

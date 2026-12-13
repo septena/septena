@@ -1197,6 +1197,7 @@ async function threadAppend(
     answers: t.answers,
     inReplyTo: t.inReplyTo,
     note: t.note,
+    sourceClient: t.role === "provider" ? (ctx.source?.sourceClient ?? agentSourceClient(ctx.agentName)) : undefined,
     ts: t.ts ?? new Date().toISOString(),
   });
   const ops: NewOp[] = [{ op: "appendTurn", taskId: input.id, turn }];

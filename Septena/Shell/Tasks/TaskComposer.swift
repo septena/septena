@@ -106,6 +106,12 @@ struct TaskComposerCard: View {
   var showsTodayIndicator: Bool = true
   /// Fired after a successful create/edit (or a terminal action) so the list
   /// reloads. Closing is owned by the scaffold / `.adaptiveDetail`, not here.
+  /// Optional Review queue position ("1 of 4") shown in the navigation bar
+  /// while stepping through Zone 1 ("Needs you", docs/REVIEW_SPEC.md §2.2).
+  var reviewQueueProgress: String? = nil
+  /// Fired when the user resolves a Review item (Accept, Send back, Answer)
+  /// so the host can auto-advance the Review queue.
+  var onReviewDecision: (() -> Void)? = nil
   let onDone: () -> Void
   /// Inline-only teardown hook, fired in `.onDisappear` *after* the autosave
   /// funnel has run. The host uses it to drop an untouched inline-create draft
@@ -252,6 +258,8 @@ struct TaskComposerCard: View {
        titleMatchID: String? = nil, checkboxMatchID: String? = nil,
        heroMatchNS: Namespace.ID? = nil, heroMatchIsSource: Bool = true,
        showsTodayIndicator: Bool = true,
+       reviewQueueProgress: String? = nil,
+       onReviewDecision: (() -> Void)? = nil,
        onDone: @escaping () -> Void,
        onVanish: (() -> Void)? = nil,
        quickActions: TaskQuickActions? = nil,
@@ -259,6 +267,8 @@ struct TaskComposerCard: View {
        onChecklistAddHandled: (() -> Void)? = nil) {
     self.checklistAddPending = checklistAddPending
     self.onChecklistAddHandled = onChecklistAddHandled
+    self.reviewQueueProgress = reviewQueueProgress
+    self.onReviewDecision = onReviewDecision
     self.mode = mode
     self.areas = areas
     self.projects = projects
@@ -450,6 +460,14 @@ struct TaskComposerCard: View {
       .navigationTitle(headerTitle)
       .septenaInlineTitle()
       .toolbar {
+        if pageDepth == .review, let progress = reviewQueueProgress {
+          ToolbarItem(placement: .principal) {
+            Text(progress)
+              .font(.septenaMeta)
+              .foregroundStyle(Theme.inkSecondary)
+              .monospacedDigit()
+          }
+        }
         if canDo {
           ToolbarItem(placement: .primaryAction) { doButton }
         } else if pageDepth == .review {
@@ -617,7 +635,7 @@ struct TaskComposerCard: View {
       // The page's attribute column holds it, inside the Discuss card.
       if pageDepth == .page && kinds.contains(.attributes) { return AnyView(EmptyView()) }
       guard let task = editingTask else { return AnyView(EmptyView()) }
-      return AnyView(ConversationSection(task: task, accent: accent))
+      return AnyView(ConversationSection(task: task, accent: accent, onReviewDecision: onReviewDecision))
     case .provenance:
       // Who added the task and when: permanent metadata, read-only.
       guard let task = editingTask else { return AnyView(EmptyView()) }
@@ -1705,6 +1723,12 @@ private struct InlineTitleTextView: UIViewRepresentable {
   @Binding var isFocused: Bool
   @Binding var focusPending: Bool
   let onSubmit: () -> Void
+  /// Optional Review queue position ("1 of 4") shown in the navigation bar
+  /// while stepping through Zone 1 ("Needs you", docs/REVIEW_SPEC.md §2.2).
+  var reviewQueueProgress: String? = nil
+  /// Fired when the user resolves a Review item (Accept, Send back, Answer)
+  /// so the host can auto-advance the Review queue.
+  var onReviewDecision: (() -> Void)? = nil
   let onDone: () -> Void
   let onTab: (Bool) -> Void
   let onEscape: () -> Void

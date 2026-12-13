@@ -608,6 +608,7 @@ extension TaskSyncEngine {
       role: role,
       step: step,
       provider: row["provider"]?.stringValue.map { ConvoTurn.Provider(rawValue: $0) ?? .unknown },
+      sourceClient: row["sourceClient"]?.stringValue,
       confidence: double(row["confidence"]),
       question: row["question"]?.stringValue,
       options: options,

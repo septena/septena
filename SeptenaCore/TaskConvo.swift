@@ -20,6 +20,8 @@ struct ConvoTurn: Codable, Hashable {
   var role: Role                 // who authored this turn
   var step: Step                 // which loop step it belongs to
   var provider: Provider?        // nil = deterministic `compute` (no model ran)
+  /// The MCP client / agent name that authored this provider turn (e.g. "Claude Code").
+  var sourceClient: String? = nil
   var confidence: Double?        // provider turns; the escalation trigger
   var question: String?          // provider turns: the prompt shown on the card
   var options: [String]?         // the buttons offered

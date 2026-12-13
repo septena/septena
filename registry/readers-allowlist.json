@@ -169,10 +169,6 @@
       "reason": "Android does not yet render this count phrase via RegistryCountPhraseIds.",
       "issue": "#367"
     },
-    "RegistrySurfaceIds.TASK_PAGE": {
-      "reason": "Android reads taskPage metadata dynamically via RegistryCatalog; Task Page parity is tracked in #305.",
-      "issue": "#305"
-    },
     "RegistrySurfaceIds.TASK_DATE_BOARD": {
       "reason": "Android reads Date Board copy via RegistryTaskDateBoard rather than RegistrySurfaceIds.",
       "issue": "#367"

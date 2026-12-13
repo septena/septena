@@ -389,7 +389,7 @@ private struct PageChromeModifier: ViewModifier {
     case .back: return false // the navigation stack draws Back itself
     case .more: return localActions() != nil
     case .star: return accessory() != nil
-    case .search: return true
+    case .search: return nav.path.last != .filter(.review)
     }
   }
 

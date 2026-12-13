@@ -47,14 +47,37 @@ enum TaskWaiting {
 }
 
 extension ReviewGroup {
-  /// The Review list's rows by group, each group in its order. Waiting holds
-  /// the oldest wait first (docs/REVIEW_SPEC.md §6); the other groups keep
-  /// the list's order. Both shells read it.
+  /// The Review list's rows by group, each group sorted per docs/REVIEW_SPEC.md
+  /// §1: FIFO oldest-first for Questions, Finished work, Waiting and Faded;
+  /// newest activity first for Working, Queued, Stopped and Tracked. Ties keep
+  /// the list's order. Both Apple shells read it.
   static func grouped(_ tasks: [SeptenaTask]) -> [ReviewGroup: [SeptenaTask]] {
     var byGroup: [ReviewGroup: [SeptenaTask]] = [:]
     for task in tasks {
       guard let group = task.reviewGroup else { continue }
       byGroup[group, default: []].append(task)
+    }
+
+    func providerTurnDate(_ task: SeptenaTask) -> Date? {
+      task.conversation.thread.filter { $0.role == .provider }.max { $0.seq < $1.seq }?.ts
+    }
+    func sortByDate(_ rows: [SeptenaTask], ascending: Bool, date: (SeptenaTask) -> Date?) -> [SeptenaTask] {
+      rows.enumerated().sorted { a, b in
+        switch (date(a.element), date(b.element)) {
+        case let (da?, db?) where da != db:
+          return ascending ? da < db : da > db
+        case (_?, nil): return true
+        case (nil, _?): return false
+        default: return a.offset < b.offset
+        }
+      }.map(\.element)
+    }
+
+    if let rows = byGroup[.questions] {
+      byGroup[.questions] = sortByDate(rows, ascending: false, date: providerTurnDate)
+    }
+    if let rows = byGroup[.finished] {
+      byGroup[.finished] = sortByDate(rows, ascending: false) { $0.conversation.endStateAt }
     }
     if let waiting = byGroup[.waiting] {
       byGroup[.waiting] = waiting.enumerated().sorted { a, b in
@@ -64,7 +87,25 @@ extension ReviewGroup {
         return da == db ? a.offset < b.offset : da < db
       }.map(\.element)
     }
+    for group in [ReviewGroup.working, .queued, .stopped] {
+      if let rows = byGroup[group] {
+        byGroup[group] = sortByDate(rows, ascending: false, date: providerTurnDate)
+      }
+    }
+    if let rows = byGroup[.tracked] {
+      byGroup[.tracked] = sortByDate(rows, ascending: false) { $0.conversation.endStateAt }
+    }
+    if let rows = byGroup[.faded] {
+      byGroup[.faded] = sortByDate(rows, ascending: true) { $0.fadedAt }
+    }
     return byGroup
+  }
+
+  /// The ordered Zone 1 ("Needs you") triage queue: Questions, then Finished
+  /// work, each in FIFO order (docs/REVIEW_SPEC.md §2.2).
+  static func needsYouQueue(_ tasks: [SeptenaTask]) -> [SeptenaTask] {
+    let byGroup = grouped(tasks)
+    return (byGroup[.questions] ?? []) + (byGroup[.finished] ?? [])
   }
 }
 

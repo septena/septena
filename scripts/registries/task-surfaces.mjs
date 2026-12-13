@@ -396,12 +396,22 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
   lines.push("}");
   lines.push("");
 
-  // 8a. The Review row (surfaces.json `reviewRow`, docs/REVIEW_SPEC.md §2)
+  // 8a. The Review row (surfaces.json `reviewRow`, docs/REVIEW_SPEC.md §2.1)
   const reviewRow = surfaces.reviewRow;
-  lines.push("/// The one Review row (`registry/surfaces.json` `reviewRow`, docs/REVIEW_SPEC.md §2).");
+  lines.push("/// The one Review row (`registry/surfaces.json` `reviewRow`, docs/REVIEW_SPEC.md §2.1).");
   lines.push("enum RegistryReviewRow {");
   lines.push("  /// The context line shows at most this many lines, then truncates.");
   lines.push(`  static let contextMaxLines = ${reviewRow.contextMaxLines}`);
+  if (reviewRow.clearState?.title) {
+    lines.push(`  static let clearStateTitle: String = ${L(reviewRow.clearState.title, reviewRow.clearState, "title")}`);
+  }
+  if (reviewRow.inFlight?.title) {
+    lines.push(`  static let inFlightTitle: String = ${L(reviewRow.inFlight.title, reviewRow.inFlight, "title")}`);
+  }
+  if (reviewRow.queueProgress?.format) {
+    lines.push("  /// Queue position indicator (\"1 of 4\") while stepping through Needs you.");
+    lines.push(`  static func queueProgress(position: Int, total: Int) -> String { ${L10N.swiftTemplate(BY_KEY, tmplKey(reviewRow.queueProgress.format, reviewRow.queueProgress, "format")).body.replace("position", "String(position)").replace("total", "String(total)")} }`);
+  }
   lines.push("  /// The age on the meta line for a Review group id (\"asked 4 hours ago\"), nil for a group with no age.");
   lines.push("  static func age(group: String, ago: String) -> String? {");
   lines.push("    switch group {");

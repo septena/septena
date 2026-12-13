@@ -210,6 +210,25 @@ data class ReviewRowContent(
     val meta: String,
     val contextMaxLines: Int = 2,
     val showsActions: Boolean = false,
+    /** Review ▸ Tracked / Finished / Questions: the issue or bare URL link under the meta line. */
+    val linkUrl: String? = null,
+    /** The title of [linkUrl]; the URL itself when null. */
+    val linkTitle: String? = null,
+    /** Decision-first headline (question or hand-off note): never truncated. */
+    val headline: String? = null,
+    /** Text-only agent pill (e.g. "Claude Code", "From your Claude"). No icons. */
+    val agentLabel: String? = null,
+    /** Question header chip ("Auth method"). */
+    val questionHeader: String? = null,
+    /** Red deadline pill when due today or overdue. */
+    val urgentDeadline: String? = null,
+    val starred: Boolean = false,
+    /** Finished work artifact cue title. */
+    val artifactTitle: String? = null,
+    /** Single inline action label (Got It Back on Waiting, Resume on Stopped). */
+    val singleActionLabel: String? = null,
+    /** Action id routed through `onTaskAction` when [singleActionLabel] is tapped. */
+    val singleActionId: String? = null,
 )
 
 /**

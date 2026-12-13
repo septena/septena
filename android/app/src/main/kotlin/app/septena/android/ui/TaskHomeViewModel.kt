@@ -2523,11 +2523,55 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             }
         }
         val age = agoText?.let { ReviewRowCopy.age(groupId, it, languageTag) }
+        val refLink = TaskRefResolver.trackedLink(refs)
+        val decisionHeadline = when (groupId) {
+            ReviewGroupIds.QUESTIONS -> context
+            ReviewGroupIds.FINISHED -> conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty)
+            else -> null
+        }
+        val bareUrl = if (refLink == null && decisionHeadline != null) {
+            snapshot.title.trim().takeIf { it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true) }
+        } else {
+            null
+        }
+        val agentLabel = if (groupId != ReviewGroupIds.WAITING) {
+            provider?.fields?.get("sourceClient").stringValue()?.trim()?.takeIf(String::isNotEmpty)
+                ?: snapshot.sourceClient?.takeIf { snapshot.source == "mcp" && it.isNotBlank() }
+                ?: provider?.fields?.get("provider").stringValue()?.let { p ->
+                    val blocks = (RegistryCatalog.surface(RegistrySurfaceIds.TASK_PAGE)?.fields?.get("blocks") as? JsonValue.ArrayValue)?.values.orEmpty()
+                    val convoBlock = blocks.firstOrNull { (it as? JsonValue.ObjectValue)?.fields?.get("kind").stringValue() == "conversation" } as? JsonValue.ObjectValue
+                    val key = when (p) {
+                        "claude" -> convoBlock?.fields?.get("turnFromClaude").stringValue()
+                        "onDevice" -> convoBlock?.fields?.get("turnFromOnDevice").stringValue()
+                        "applePCC" -> convoBlock?.fields?.get("turnFromCloud").stringValue()
+                        else -> null
+                    }
+                    key?.let { RegistryCatalog.localizedString(it, languageTag) ?: it }
+                }
+        } else {
+            null
+        }
+        val urgentDeadline = snapshot.deadline?.takeIf { it.isNotBlank() && it <= today.toString() }
+        val waitingCheckBack = if (groupId == ReviewGroupIds.WAITING) snapshot.scheduled?.takeIf(String::isNotBlank) else null
+        val singleAction = when (groupId) {
+            ReviewGroupIds.WAITING -> RegistryCatalog.actionTitle(RegistryActionIds.TASK_GOT_IT_BACK, languageTag)?.let {
+                Pair(it, RegistryActionIds.TASK_GOT_IT_BACK)
+            }
+            else -> null
+        }
         return ReviewRowContent(
             context = context,
-            meta = listOfNotNull(listLabel.takeIf(String::isNotBlank), age).joinToString(" · "),
+            meta = listOfNotNull(listLabel.takeIf(String::isNotBlank), age, waitingCheckBack).joinToString(" · "),
             contextMaxLines = ReviewRowCopy.contextMaxLines(),
             showsActions = groupId == ReviewGroupIds.FINISHED,
+            linkUrl = refLink?.second ?: bareUrl,
+            linkTitle = refLink?.let { (ref, url) -> ref.displayTitle(url) } ?: bareUrl,
+            headline = decisionHeadline,
+            agentLabel = agentLabel,
+            urgentDeadline = urgentDeadline,
+            starred = snapshot.starred,
+            singleActionLabel = singleAction?.first,
+            singleActionId = singleAction?.second,
         )
     }
 

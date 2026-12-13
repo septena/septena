@@ -144,19 +144,28 @@ enum ReviewGroup: String, CaseIterable, Sendable {
     RegistryDestinations.groups[.review]?.first { $0.id == rawValue }
   }
 
+  /// The two visual zones of Review (docs/REVIEW_SPEC.md §1): Zone 1
+  /// (`needsYou`) holds actionable decisions; Zone 2 (`inFlight`) holds work
+  /// in progress, waiting on people, tracked elsewhere, or faded.
+  enum Zone: Sendable { case needsYou, inFlight }
+
+  var zone: Zone { countsInBadge ? .needsYou : .inFlight }
+
   /// True for the groups that wait on the user. Only they count in the
   /// Review badge; Waiting, agent work in progress, Tracked and Faded do not.
   var countsInBadge: Bool { self == .questions || self == .finished }
 }
 
 extension TaskConvo {
-  /// The Review group this conversation puts an open task in: a question or
-  /// finished work waits on the user, then a task that waits on a person
-  /// (`waiting`, docs/REVIEW_SPEC.md §6), and agent work in progress shows by
-  /// its stage. A claim lease is backend wall-clock time, so this reads the
-  /// real clock (as `deriveConvo` does).
+  /// The Review group this conversation puts an open task in: Questions first,
+  /// then Finished work, then Tracked, then Waiting on a person, then agent
+  /// work in progress by its stage (docs/REVIEW_SPEC.md §1). A claim lease is
+  /// backend wall-clock time, so this reads the real clock (as `deriveConvo`
+  /// does).
   func reviewGroup(at now: Date = Date(), waiting: Bool = false) -> ReviewGroup? {
     guard let state = coreState(at: now) else { return waiting ? .waiting : nil }
+    // Questions precede Finished work (REVIEW_SPEC.md §1, RV0).
+    if state.hasOpenProviderQuestion && stoppedAt == nil { return .questions }
     if let id = state.reviewGroup, let group = ReviewGroup(rawValue: id) { return group }
     if waiting { return .waiting }
     return state.agentStage.flatMap(AgentStage.init(rawValue:))?.reviewGroup
