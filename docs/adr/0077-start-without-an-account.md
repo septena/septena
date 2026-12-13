@@ -1,6 +1,6 @@
 # 0077. Start without an account; a free account syncs two devices
 
-- Status: accepted (2026-12-04)
+- Status: accepted (2026-12-04); amended by [ADR 0091](0091-free-for-individuals-paid-for-files-and-teams.md) (2026-12-13)
 - Date: 2026-12-04
 - Deciders: mz (product), agent (mechanism)
 - Supersedes: the first-run rule of 2026-11-29 "Septena needs an account; the
