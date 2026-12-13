@@ -7028,6 +7028,12 @@
       "surfaces.firstRun.starterProject.tasks.0.detail"
     ]
   },
+  "This task is no longer on the server.": {
+    "text": "This task is no longer on the server.",
+    "paths": [
+      "surfaces.watch.taskGone.label"
+    ]
+  },
   "This week": {
     "text": "This week",
     "paths": [

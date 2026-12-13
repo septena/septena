@@ -89,6 +89,11 @@ final class WatchStore {
   /// a spinner that never ends.
   private(set) var loadFailed = false
   private(set) var lastError: String?
+  /// The server refused a change made on the wrist. Kept apart from
+  /// `lastError`, which the refresh that follows every send clears.
+  private(set) var refusedChange: String?
+  /// What Today says above the list.
+  var notice: String? { refusedChange ?? lastError }
   private(set) var lastSyncedAt: Date?
   private(set) var offline = false
   private(set) var queue: [WatchOp] = []
@@ -147,11 +152,19 @@ final class WatchStore {
     return allowed.contains(lines) ? lines : RegistrySettings.Defaults.tasksTitleLines
   }
 
-  struct Undoable: Equatable {
+  /// Also on disk (`undoable.json`) while the window is open: watchOS
+  /// suspends the app when the wrist drops.
+  struct Undoable: Codable, Equatable {
     let op: WatchOp
     let task: WatchTask
     let message: String
+    let deadline: Date
   }
+
+  private static let undoWindow: TimeInterval = 3.5
+  /// The longest a sent completion stays hidden while the server still lists
+  /// it, so a task reopened on another device comes back.
+  private static let sentCompletionHold: TimeInterval = 60
 
   #if DEBUG
   /// Simulator / screenshot mode: fixed rows, nothing leaves the watch.
@@ -182,6 +195,10 @@ final class WatchStore {
 
   private var undoTask: Task<Void, Never>?
   private var flushTask: Task<Void, Never>?
+  /// The one send loop running now, so an op is never sent twice at once.
+  private var sendTask: Task<Void, Never>?
+  /// Completions the server took, by task id, until a fetch stops listing them.
+  private var sentCompletions: [String: Date] = [:]
   private var placeholders: [String: WatchTask] = [:]
 
   private init() {
@@ -192,6 +209,20 @@ final class WatchStore {
       }
     }
     loadCache()
+    restoreUndoable()
+  }
+
+  /// A removal the last run left inside its undo window: queue it when the
+  /// window has passed, else open the window again for the rest of it.
+  private func restoreUndoable() {
+    guard let u = Self.read(Undoable.self, "undoable.json") else { return }
+    guard !queue.contains(where: { $0.id == u.op.id }) else {
+      Self.remove("undoable.json")
+      return
+    }
+    undoable = u
+    let remaining = u.deadline.timeIntervalSinceNow
+    if remaining > 0 { startUndoTimer(remaining) } else { commitUndoable() }
   }
 
   // MARK: - Loading
@@ -274,6 +305,7 @@ final class WatchStore {
     defer { isRefreshing = false }
     do {
       let list = try await WatchAPI.shared.list(view)
+      if view == .today { releaseSentCompletions(listed: list) }
       apply(list)
       connection = .connected
       offline = false
@@ -338,6 +370,13 @@ final class WatchStore {
     }
   }
 
+  private func releaseSentCompletions(listed list: WatchTaskList) {
+    let ids = Set(list.tasks.map(\.id))
+    sentCompletions = sentCompletions.filter {
+      ids.contains($0.key) && Date.now.timeIntervalSince($0.value) < Self.sentCompletionHold
+    }
+  }
+
   /// The phone's application context: newer than the cache, older than a
   /// fetch the watch made itself a moment ago.
   func adoptPhoneSnapshot(_ list: WatchTaskList) {
@@ -360,6 +399,11 @@ final class WatchStore {
     connection = .notConnected
     today = nil; upcoming = nil; anytime = nil
     queue = []; placeholders = [:]
+    undoTask?.cancel()
+    undoable = nil
+    sentCompletions = [:]
+    refusedChange = nil
+    Self.remove("undoable.json")
     Self.write(queue, "queue.json")
     for name in ["today.json", "upcoming.json", "anytime.json"] { Self.remove(name) }
     updateComplication()
@@ -389,6 +433,7 @@ final class WatchStore {
 
   func moveToToday(_ task: WatchTask) {
     WKInterfaceDevice.current().play(.success)
+    refusedChange = nil
     enqueue(WatchOp(action: .moveToToday(task.id)))
     // Show it on Today at once, at the end, until the next fetch orders it.
     if var list = today, !list.tasks.contains(where: { $0.id == task.id }) {
@@ -409,6 +454,7 @@ final class WatchStore {
       // the phone draws it.
       placeholders[pid] = WatchTask(id: pid, title: trimmed, inbox: true)
     }
+    refusedChange = nil
     enqueue(WatchOp(action: .create(title: trimmed, when: when), placeholderID: pid))
     updateComplication()
   }
@@ -417,6 +463,7 @@ final class WatchStore {
     guard undoable != nil else { return }
     undoTask?.cancel()
     undoable = nil
+    Self.remove("undoable.json")
     WKInterfaceDevice.current().play(.retry)
     updateComplication()
   }
@@ -424,14 +471,47 @@ final class WatchStore {
   private func removeWithUndo(_ task: WatchTask, _ action: WatchOp.Action, message: String) {
     // A second removal inside the window commits the first at once.
     commitUndoable()
-    let op = WatchOp(action: action)
-    undoable = Undoable(op: op, task: task, message: message)
+    refusedChange = nil
+    let u = Undoable(op: WatchOp(action: action), task: task, message: message,
+                     deadline: .now.addingTimeInterval(Self.undoWindow))
+    undoable = u
+    if !sampleMode { Self.write(u, "undoable.json") }
     updateComplication()
+    startUndoTimer(Self.undoWindow)
+  }
+
+  private func startUndoTimer(_ seconds: TimeInterval) {
     undoTask = Task { @MainActor in
-      try? await Task.sleep(for: .seconds(3.5))
+      try? await Task.sleep(for: .seconds(seconds))
       guard !Task.isCancelled else { return }
       self.commitUndoable()
     }
+  }
+
+  /// The app is leaving the screen: end the undo window now and send, holding
+  /// the process awake while the request runs.
+  func commitPending() {
+    commitUndoable()
+    guard !queue.isEmpty else { return }
+    let done = DispatchSemaphore(value: 0)
+    ProcessInfo.processInfo.performExpiringActivity(withReason: "Send task changes") { @Sendable expired in
+      // The activity lasts as long as this block runs. A second call with
+      // `expired` releases it; what is unsent stays in the queue.
+      guard !expired else {
+        done.signal()
+        return
+      }
+      Task { @MainActor in
+        await WatchStore.shared.flush()
+        done.signal()
+      }
+      done.wait()
+    }
+  }
+
+  func dismissNotice() {
+    refusedChange = nil
+    lastError = nil
   }
 
   private func commitUndoable() {
@@ -439,6 +519,8 @@ final class WatchStore {
     guard let u = undoable else { return }
     undoable = nil
     enqueue(u.op)
+    // After the queue is on disk, so the change is never in neither file.
+    Self.remove("undoable.json")
   }
 
   private func enqueue(_ op: WatchOp) {
@@ -480,17 +562,32 @@ final class WatchStore {
 
   /// Sends queued changes in order. Stops at the first retryable failure.
   func flush() async {
+    if let sendTask {
+      await sendTask.value
+      return
+    }
+    let task = Task { @MainActor in
+      await self.sendQueue()
+      self.sendTask = nil
+    }
+    sendTask = task
+    await task.value
+  }
+
+  private func sendQueue() async {
     while let op = queue.first {
       do {
         try await WatchAPI.shared.send(op)
+        if case .complete(let id) = op.action { sentCompletions[id] = .now }
         drop(op)
       } catch let error as WatchAPIError {
         switch error {
         case .notFound:
           drop(op)
+          refuse(RegistrySurfaces.watchTaskGoneLabel)
         case .rejected(let why):
           drop(op)
-          lastError = why
+          refuse(why)
         default:
           handle(error)
           return
@@ -499,6 +596,13 @@ final class WatchStore {
         return
       }
     }
+  }
+
+  private func refuse(_ why: String) {
+    lastError = why
+    refusedChange = why
+    WKInterfaceDevice.current().play(.failure)
+    updateComplication()
   }
 
   private func drop(_ op: WatchOp) {
@@ -526,11 +630,18 @@ final class WatchStore {
 
   // MARK: - Overlay
 
-  private func overlay(_ rows: [WatchTask], view: WatchTaskList.View) -> [WatchTask] {
-    var hidden = Set<String>()
+  /// Changes the server's lists may not show yet: queued, inside the undo
+  /// window, or a completion just sent.
+  private var pendingActions: [WatchOp.Action] {
     var pending = queue.map(\.action)
     if let u = undoable { pending.append(u.op.action) }
-    for action in pending {
+    pending.append(contentsOf: sentCompletions.keys.map { .complete($0) })
+    return pending
+  }
+
+  private func overlay(_ rows: [WatchTask], view: WatchTaskList.View) -> [WatchTask] {
+    var hidden = Set<String>()
+    for action in pendingActions {
       guard let id = action.taskID else { continue }
       switch view {
       case .today:
@@ -559,11 +670,9 @@ final class WatchStore {
 
   private func updateComplication() {
     let rows = todayRows
-    // Server count plus completes still waiting to send (queue or undo window).
+    // Server count plus completes the server's list does not show yet.
     let todayIDs = Set(today?.tasks.map(\.id) ?? [])
-    var pending = queue.map(\.action)
-    if let u = undoable { pending.append(u.op.action) }
-    let pendingDone = pending.filter { action in
+    let pendingDone = pendingActions.filter { action in
       if case .complete(let id) = action { return todayIDs.contains(id) }
       return false
     }.count

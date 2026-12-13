@@ -1967,6 +1967,10 @@
       "title": "Show less"
     }
   },
+  "watch": {
+    "description": "Copy only the watch app shows.",
+    "taskGone": { "label": "This task is no longer on the server." }
+  },
   "taskDateBoard": {
     "id": "taskDateBoard",
     "openFocus": "none",

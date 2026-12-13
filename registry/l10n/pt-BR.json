@@ -1,5 +1,6 @@
 {
   "2": "2",
+  "This task is no longer on the server.": "Esta tarefa já não está no servidor.",
   "“{title}” deleted": "“{title}” apagada",
   "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.": "Os servidores do {app} nunca executam IA nas suas tarefas. A IA funciona no seu dispositivo ou no seu Claude quando você o conecta. Desative a IA e o app continuará funcionando da mesma forma, sem conversas.",
   "{client} can read and change your tasks. You can pause it in Agents.": "{client} pode ler e alterar suas tarefas. Você pode pausá-lo em Agentes.",

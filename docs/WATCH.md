@@ -40,7 +40,11 @@ api.septena.app  ◀────────────────────
 - **Offline.** Every change applies on screen first, then waits in a
   persisted queue (`WatchStore.queue`, `Application Support/Watch/`).
   Removals wait out a 3.5 s Undo window before they're queued, so Undo
-  needs no server call. 404 drops a change; 422 drops it and shows the reason.
+  needs no server call. The waiting removal is on disk too
+  (`undoable.json`), and leaving the app queues and sends it at once, also
+  inside the 350 ms the row's check takes to draw. A sent
+  completion stays hidden until Today's fetch stops listing it (60 s at
+  most). 404, 400, 402 and 422 drop a change and Today shows why.
 - Wire types: `SeptenaCore/TasksWatchWire.swift` (Foundation only).
 
 ## UX / IA
