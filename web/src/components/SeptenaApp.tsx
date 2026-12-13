@@ -2018,7 +2018,7 @@ export function SeptenaApp() {
             return [...items].sort((a, b) => providerStamp(b) - providerStamp(a));
           }
           if (group.id === "finished" || group.id === "tracked") {
-            return [...items].sort((a, b) => stampOf(convoById.get(b.task.id)?.endStateAt) - stampOf(convoById.get(a.task.id)?.endStateAt));
+            return [...items].sort((a, b) => stampOf(convoByTask.get(b.task.id)?.endStateAt) - stampOf(convoByTask.get(a.task.id)?.endStateAt));
           }
           if (group.id === "faded") {
             return [...items].sort((a, b) => (stampOf(a.task.fadedAt) || Number.MAX_SAFE_INTEGER) - (stampOf(b.task.fadedAt) || Number.MAX_SAFE_INTEGER));
@@ -2027,7 +2027,7 @@ export function SeptenaApp() {
         })(),
       }))
       .filter((g) => g.items.length > 0);
-  }, [convoById, destination, listedTasks, settleSnap, shareForTask, turnsByTask]);
+  }, [convoByTask, destination, listedTasks, settleSnap, shareForTask, turnsByTask]);
 
   // The rows on screen, in order: what the keyboard and the selection work on.
   const visibleTasks = useMemo(() => {
@@ -3650,12 +3650,12 @@ export function SeptenaApp() {
         }
         if (key === "g" && rGroup === "waiting") {
           e.preventDefault();
-          void gotItBack([focused.id]);
+          void gotItBack([focused]);
           return;
         }
         if (key === "r" && rGroup === "stopped") {
           e.preventDefault();
-          void engine.setConvoStopped(focused.id, false);
+          void engine.resumeAgentOnTask(focused.id);
           return;
         }
         if (/^[1-4]$/.test(key) && rGroup === "questions") {
@@ -3670,13 +3670,11 @@ export function SeptenaApp() {
           if (provider && qs.length === 1 && !qs[0].multiSelect && qs[0].options[idx]) {
             e.preventDefault();
             const label = qs[0].options[idx].label;
-            void engine.appendTurn(focused.id, {
-              role: "user",
+            void engine.appendUserTurn(focused.id, {
               step: "decide",
               chosen: label,
               answers: [{ chosen: [label] }],
               inReplyTo: provider.seq,
-              ts: new Date().toISOString(),
             });
             return;
           }
@@ -5001,13 +4999,18 @@ export function SeptenaApp() {
     const metaBase = reviewMeta(reviewListLabel(task), age);
     const metaText =
       group.id === "waiting" && task.scheduled
-        ? `${metaBase} · ${formatShortDate(task.scheduled, todayYMD, lang)}`
+        ? `${metaBase} · ${formatDayHeading(task.scheduled, todayYMD, lang)}`
         : metaBase;
 
     const urgentDeadline =
-      task.deadline && task.deadline <= todayYMD ? formatShortDate(task.deadline, todayYMD, lang) : null;
+      task.deadline && task.deadline <= todayYMD ? formatDayHeading(task.deadline, todayYMD, lang) : null;
 
-    const structuredQuestions = newestProvider?.questions ?? (
+    const structuredQuestions: Array<{
+      header?: string | null;
+      question: string;
+      multiSelect?: boolean;
+      options: Array<{ label: string; description?: string | null; recommended?: boolean | null }>;
+    }> = newestProvider?.questions ?? (
       newestProvider?.question && newestProvider.options?.length
         ? [{ header: null, question: newestProvider.question, multiSelect: false, options: newestProvider.options.map((label) => ({ label })) }]
         : []
@@ -5071,19 +5074,20 @@ export function SeptenaApp() {
           singleQ && newestProvider
             ? {
                 recommendedLabel: registryText((convoBlockCopy?.recommendedLabel as string) ?? "Recommended", lang),
-                otherLabel: registryText(SURFACES_CATALOG.prompts.text.conversationOther.title, lang),
+                otherLabel: registryText(
+                  SURFACES_CATALOG.prompts.text.find((p) => p.id === "conversationOther")?.title ?? "Other…",
+                  lang,
+                ),
                 options: singleQ.options.map((opt) => ({
                   label: opt.label,
                   description: opt.description ?? null,
                   recommended: Boolean(opt.recommended),
                   onSelect: () => {
-                    void engine.appendTurn(task.id, {
-                      role: "user",
+                    void engine.appendUserTurn(task.id, {
                       step: "decide",
                       chosen: opt.label,
                       answers: [{ chosen: [opt.label] }],
                       inReplyTo: newestProvider.seq,
-                      ts: new Date().toISOString(),
                     });
                   },
                 })),
@@ -5101,12 +5105,12 @@ export function SeptenaApp() {
             : group.id === "waiting"
               ? {
                   label: registryText(ACTIONS_CATALOG.actions["task.gotItBack"].title, lang),
-                  onClick: () => void gotItBack([task.id]),
+                  onClick: () => void gotItBack([task]),
                 }
               : group.id === "stopped"
                 ? {
                     label: registryText(ACTIONS_CATALOG.actions["task.conversation.stop"].activeTitle ?? "Resume", lang),
-                    onClick: () => void engine.setConvoStopped(task.id, false),
+                    onClick: () => void engine.resumeAgentOnTask(task.id),
                   }
                 : undefined
         }
