@@ -876,12 +876,24 @@ The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
 - **Help follows the feature (ADR 0065, mz 2026-11-28).** A PR that ships,
   changes, renames or removes something a user sees also updates its help.
   In `registry/capabilities.json` each shipping capability names its site
-  guides in `docs`, or `{ "pending": "<septena/site issue URL>" }`. A removed
+  guides in `docs` and its site scene in `mini` (a `SceneId` from the site's
+  `lib/task-ui/model.ts`, or `"none"` when no task screen shows it). Either
+  may be `{ "pending": "<septena/site issue URL>", "since": "YYYY-MM-DD" }`.
+  **A feature is done when its guide, mini and updates entry are on
+  septena/site `main` (septena#926).** The agent that ships a capability
+  opens and merges the septena/site PR for its guide, mini and updates entry
+  (a `changelog/updates/` file whose `feature` is the capability id) in the
+  same session. `pending` names a site PR or issue that is open now, never
+  "later". The site build fails on a `pending` entry older than 7 days, a
+  `mini` scene that does not exist, and a shipping capability with no
+  updates entry; only the entries in the site's
+  `scripts/help-pending-grandfathered.json` pass, and that list only
+  shrinks. A removed
   or renamed concept adds its old name to `registry/retired-terms.json`. A
   word a user must understand gets its one-sentence meaning in the registry,
   never only on the site. Help, docs and marketing describe the app as it is.
   `gen-registries.mjs --check` fails on a shipping capability without
-  `docs`; `scripts/lint-retired-terms.mjs` (run from `lint-design.sh`) fails
+  `docs` or `mini`; `scripts/lint-retired-terms.mjs` (run from `lint-design.sh`) fails
   on a retired term in registry copy, the agent briefs and `skills/`.
 - **No new use of the old app name (#1452).** `scripts/lint-retired-name.mjs`
   (the `retired-name` step of `scripts/verify --only lint`, so CI runs it) runs
