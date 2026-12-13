@@ -104,7 +104,7 @@ final class KitReviewTaskCell: NSTableCellView {
     acceptButton.title = RegistryActions.title(.taskAcceptReview)
     acceptButton.bezelStyle = .rounded
     acceptButton.controlSize = .regular
-    acceptButton.bezelColor = .controlAccentColor
+    acceptButton.bezelColor = AppearancePreferences.shared.accentNSColor
     acceptButton.target = self
     acceptButton.action = #selector(acceptTapped)
     acceptButton.refusesFirstResponder = true
@@ -185,6 +185,9 @@ final class KitReviewTaskCell: NSTableCellView {
     let titleURL = link == nil && decisionHeadline != nil ? Self.titleURL(for: task) : nil
     self.bareURL = titleURL?.url
 
+    let accent = AppearancePreferences.shared.accentNSColor
+    acceptButton.bezelColor = accent
+
     // Top pill strip (text-only agent pill, question header, urgent deadline, star).
     for view in pillStack.arrangedSubviews { pillStack.removeArrangedSubview(view); view.removeFromSuperview() }
     if let agent = Self.agentPillLabel(for: task, group: group) {
@@ -192,8 +195,8 @@ final class KitReviewTaskCell: NSTableCellView {
                                                  bgColor: NSColor.labelColor.withAlphaComponent(0.06)))
     }
     if let header = inlineQ?.question.header, !header.isEmpty {
-      pillStack.addArrangedSubview(Self.makePill(text: header, textColor: .controlAccentColor,
-                                                 bgColor: NSColor.controlAccentColor.withAlphaComponent(0.12)))
+      pillStack.addArrangedSubview(Self.makePill(text: header, textColor: accent,
+                                                 bgColor: accent.withAlphaComponent(0.12)))
     }
     if let deadline = Self.urgentDeadlineLabel(for: task) {
       pillStack.addArrangedSubview(Self.makePill(text: deadline, textColor: OverdueRed.nsColor,
@@ -201,7 +204,7 @@ final class KitReviewTaskCell: NSTableCellView {
     }
     if task.starred {
       let star = NSImageView(image: NSImage(systemSymbolName: "star.fill", accessibilityDescription: nil) ?? NSImage())
-      star.contentTintColor = .systemOrange
+      star.contentTintColor = SeptenaKitTheme.todayAccent
       star.symbolConfiguration = .init(pointSize: 10, weight: .regular)
       pillStack.addArrangedSubview(star)
     }
@@ -288,7 +291,7 @@ final class KitReviewTaskCell: NSTableCellView {
     } else if group == .questions {
       singleActionKind = .openAnswer
       singleActionButton.title = RegistrySurfaces.agentPromptSubmitTitle
-      singleActionButton.bezelColor = .controlAccentColor
+      singleActionButton.bezelColor = accent
       singleActionButton.isHidden = false
       actionRow.isHidden = false
     } else if group == .waiting {
@@ -379,25 +382,26 @@ final class KitReviewTaskCell: NSTableCellView {
     btn.refusesFirstResponder = true
     btn.layer?.cornerRadius = 9
     btn.layer?.borderWidth = 1
+    let accent = AppearancePreferences.shared.accentNSColor
     btn.layer?.backgroundColor = (isProminent
-      ? NSColor.controlAccentColor.withAlphaComponent(0.14)
-      : NSColor.labelColor.withAlphaComponent(0.04)).cgColor
+      ? accent.withAlphaComponent(0.16)
+      : NSColor.labelColor.withAlphaComponent(0.05)).cgColor
     btn.layer?.borderColor = (isProminent
-      ? NSColor.controlAccentColor.withAlphaComponent(0.45)
-      : NSColor.labelColor.withAlphaComponent(0.10)).cgColor
+      ? accent.withAlphaComponent(0.45)
+      : NSColor.labelColor.withAlphaComponent(0.09)).cgColor
 
     let titleText = NSMutableAttributedString(
       string: option.label,
       attributes: [
         .font: NSFont.systemFont(ofSize: 13, weight: .medium),
-        .foregroundColor: isProminent ? NSColor.controlAccentColor : NSColor.labelColor,
+        .foregroundColor: isProminent ? accent : NSColor.labelColor,
       ])
     if option.recommended == true && !isPicked {
       titleText.append(NSAttributedString(
         string: "  \(RegistrySurfaces.agentPromptRecommendedLabel)",
         attributes: [
           .font: NSFont.systemFont(ofSize: 11, weight: .regular),
-          .foregroundColor: (isProminent ? NSColor.controlAccentColor : SeptenaKitTheme.inkSecondary).withAlphaComponent(0.85),
+          .foregroundColor: (isProminent ? accent : SeptenaKitTheme.inkSecondary).withAlphaComponent(0.85),
         ]))
     }
     if let desc = option.description?.trimmingCharacters(in: .whitespacesAndNewlines), !desc.isEmpty {
