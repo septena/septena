@@ -210,9 +210,9 @@ function plansSection(): string {
   const rows = (["account", "plus", "pro"] as const).map((p) => {
     const l = plans.limits[p];
     const name = p === "account" ? "Free" : p === "plus" ? "Plus" : "Pro";
-    return `| ${name} | No limit | ${l.memoryDays === null ? "Everything" : `${l.memoryDays} days`} | ${n(l.connectorWritesPerDay, "No limit")} |`;
+    return `| ${name} | No limit | ${l.memoryDays === null ? "Everything" : `${l.memoryDays} days`} | ${n(l.connectorWritesPerDay, "No limit")} | ${n(l.tasks, "No limit")} | ${l.attachmentsGB ? `${l.attachmentsGB} GB` : "None"} |`;
   });
-  return ["| Plan | Agents | Memory | Agent changes a day |", "|---|---|---|---|", ...rows].join("\n");
+  return ["| Plan | Agents | Memory | Agent changes a day | Tasks | Files |", "|---|---|---|---|---|---|", ...rows].join("\n");
 }
 
 /// The abuse ceilings on every plan (ADR 0092), from registry/entities.json.

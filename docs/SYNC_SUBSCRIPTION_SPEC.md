@@ -1,8 +1,9 @@
 # Sync subscription — spec
 
 **Status:** built (proposed 2026-11-19; updated 2026-12-04, ADR 0077). §10 says what
-ships. The server still runs its limits in log-only mode
-(`ENTITLEMENT_ENFORCE=false`). Defaults marked *(default)* stand until mz
+ships. The server still runs its plan limits in log-only mode
+(`ENTITLEMENT_ENFORCE=false`) until the 1.0 release (ADR 0092). Sharing, the
+free account's files and the ceilings (§6.3) are always on. Defaults marked *(default)* stand until mz
 overrules them in §11.
 **Decisions:** [ADR 0007](adr/0007-septena-is-the-task-app.md),
 [ADR 0002](adr/0002-own-backend-replaces-icloud.md),
@@ -16,7 +17,9 @@ device; changes §1, §3, §3.2, §4 on 2026-11-22),
 [ADR 0061](adr/0061-seven-year-plus-pass.md) (superseded by ADR 0088),
 [ADR 0086](adr/0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) (€35/yr Plus wedge on 2026-12-06),
 [ADR 0088](adr/0088-plus-pay-once-99.md) (€99 Pay once for Plus on 2026-12-07),
-[ADR 0077](adr/0077-start-without-an-account.md) (start without an account; a free account syncs two devices; changes §1, §3, §3.2, §3.3, §7, §7.1 on 2026-12-04).
+[ADR 0077](adr/0077-start-without-an-account.md) (start without an account; a free account syncs two devices; changes §1, §3, §3.2, §3.3, §7, §7.1 on 2026-12-04),
+[ADR 0091](adr/0091-free-for-individuals-paid-for-files-and-teams.md) (free for individuals; Plus sells files, Pro sells sharing and agent control, on 2026-12-13; its work is #1684 and #1685),
+[ADR 0092](adr/0092-free-has-no-files-and-every-plan-has-ceilings.md) (the free account adds no files, ceilings on every plan, enforcement at 1.0; changes §6, §6.3, §6.4 on 2026-12-13).
 **Builds on:** the backend (`docs/SEPTENA_BACKEND.md`, auth in §7), the
 existing tip jar (`Septena/Shell/Settings/SupportStore.swift`,
 `SeptenaPlus.swift`, `Config/Septena.storekit`).
@@ -109,8 +112,10 @@ Rules:
   mode stores no account id and queues every change in its outbox, so the
   first sign-in keeps the rows and sends them (ADR 0077 §2). Nothing is lost.
 - Nothing free today becomes paid later without a new ADR.
-- No limit touches the core task app. Tasks, lists, projects and areas have
-  no caps on any level.
+- No plan limit touches the core task app. Tasks, lists, projects and areas
+  work the same on every level. High ceilings on every level (ADR 0092,
+  §6.3) keep one account from wearing out the server; they are not plan
+  features.
 - A limit hides; it never deletes user rows. Export is free on every level.
   Upgrading shows everything again.
 - New accounts start with a 14-day reverse trial of Pro, then the free
@@ -419,7 +424,8 @@ the connector).
 |---|---|---|
 | `liveSync` | `GET /v1/sync/ws` | 402 `live_sync_not_in_plan`; the app polls `/v1/sync/pull` |
 | `memoryDays` | `GET /v1/changes`, `GET /v1/tasks?view=completed`, `tasks_history`, `tasks_activity`, `tasks_list`, `tasks_search`, `tasks_get`, `tasks_thread_get`, `tasks_list_projects`, `tasks_notes_history` (`backend/src/entitlement/memory.ts`) | Older finished items are not shown; open tasks always are. A read that hid something adds `hiddenOlder`, `memoryDays` and the `history_edge` line; a get of a hidden task is `memory_window`. `tasks_find_by_ref` stays whole so an agent never makes a duplicate. Log-only mode logs `entitlement_would_block` and hides nothing |
-| `attachmentsGB` | `PUT /v1/attachments/:id` | 402 `attachments_not_in_plan` (free: 0) or `attachment_quota` (Plus: 10 GB of live uploaded bytes). Downloads of bytes already stored still work |
+| `attachmentsGB` | `PUT /v1/attachments/:id`, `tasks_attachment_add`, `PUT /v1/agent/upload`, a new attachment row on `/v1/sync/push` | **Always on at 0** (ADR 0092): the free account adds no file, 402 `attachments_not_in_plan` (`file_sync`), and a pushed attachment row is rejected with the same reason. Downloads of bytes already stored still work. A full quota on a paid plan (Plus: 10 GB of live uploaded bytes) is 402 `attachment_quota` in enforce mode |
+| `tasks` | every task insert in the TaskStore (sync, REST, MCP, imports) | **Always on** (ADR 0092), a ceiling, not a plan feature: Free 10,000, Plus and Pro 100,000 tasks that are not deleted. The op is rejected with `task_limit_exceeded`, `limit` and `rule`. Edits of tasks that exist go through |
 | `connectorWritesPerDay` | connector write tools and notes writes | Tool error with the `connector_cap` words, the number and the reset (00:00 UTC). Reads always work. 500 / 5,000 / 20,000, a server guard that the agent spec publishes and the pricing page does not |
 | `sharePeople` | `POST /v1/shares`, `POST /v1/shares/:id/invites` | **Always on.** 0: 402 `shares_not_in_plan` (`share_create`). Else an invite past the count is 402 `share_people_full` (`share_people` below Pro). The count is different people across the owner's projects plus open invites. Members who stay after a downgrade keep their place |
 | `recentlyDeletedDays`, `linkedProjects` | Apps (read from `GET /v1/entitlement`) | The server has no Recently Deleted or linked-project surface yet |
@@ -429,6 +435,16 @@ No plan limits agents (ADR 0075). `GET /v1/access` still returns
 
 Every 402 body is `{error, limit, upsell, message}`: `upsell` is the
 moment id from `plans.json` (null for live sync), `message` its words.
+
+**Ceilings (ADR 0092).** On every plan, always, the TaskStore refuses a new
+project, area, account tag, conversation turn or file on a task past the
+numbers in `registry/entities.json` `limits` (`maxProjectsPerAccount`,
+`maxAreasPerAccount`, `maxTagsPerAccount`, `maxTurnsPerTask`,
+`maxAttachmentsPerTask`), and the wire schema refuses a title over
+`titleMax` or notes over `notesMax`. A rejected op carries `reason`, `limit`
+and `rule`. The apps clamp titles and notes before they send, and show the
+registry prompt `taskLimit` or `ceilingReached` for a refused op
+(`docs/agent-spec/spec.md`, Ceilings).
 
 **Counters.** Table `usage` in the DO: `cw:YYYY-MM-DD` (connector writes,
 UTC day) and `ar:YYYY-MM` (agent runs, UTC month). A call counts after it
@@ -538,10 +554,12 @@ UTC days and months, and a renewal of a claim is not a new agent run.
 **Issues:** #262 (findings 1, 2, 4, 6 — built in `backend/`), #263 (finding 3), #264 (402
 bodies, findings 5 and 8), #265 (finding 7), #267 (turn enforcement on).
 
-**Order to turn enforcement on:** findings 1, 2, 4 and 6 in the backend;
-the app handles every 402 body (the upsell moments, issue list in §10);
-grants for testers; a week of `entitlement_would_block` logs; then
-`ENTITLEMENT_ENFORCE=true`.
+**Order to turn enforcement on:** findings 1, 2, 4 and 6 in the backend
+(built, #262); the app handles every 402 body (the upsell moments, issue list
+in §10; #264, #681, #682, #1692); grants for testers (§6.2: the admin page,
+plan links and the beta code's year of Pro); a week of
+`entitlement_would_block` logs; then `ENTITLEMENT_ENFORCE=true` with the 1.0
+release (mz, 2026-12-13, ADR 0092).
 
 ## 7. App behavior
 

@@ -857,8 +857,8 @@
       "settings.copy.device_storage.areas.label"
     ]
   },
-  "Areas, projects, sections, notes and attachments": {
-    "text": "Areas, projects, sections, notes and attachments",
+  "Areas, projects, sections and notes": {
+    "text": "Areas, projects, sections and notes",
     "paths": [
       "plans.fullApp.points.structure.title"
     ]
@@ -2622,6 +2622,12 @@
     "text": "Files are still syncing between your devices.",
     "paths": [
       "plans.status.filesSyncing"
+    ]
+  },
+  "Files need Plus": {
+    "text": "Files need Plus",
+    "paths": [
+      "plans.upsells.file_sync.title"
     ]
   },
   "Fill in": {
@@ -4392,12 +4398,6 @@
       "settings.copy.account_profile_card.signInToSync.label"
     ]
   },
-  "On your device": {
-    "text": "On your device",
-    "paths": [
-      "plans.outcomes.nothing_lost.rows.files.cells.free"
-    ]
-  },
   "On-device": {
     "text": "On-device",
     "paths": [
@@ -4771,6 +4771,12 @@
       "plans.shortName",
       "plans.levels.plus.title",
       "plans.status.plus"
+    ]
+  },
+  "Plus adds files to your tasks and keeps them on all your devices.": {
+    "text": "Plus adds files to your tasks and keeps them on all your devices.",
+    "paths": [
+      "plans.upsells.file_sync.detail"
     ]
   },
   "Plus is on for this account.": {
@@ -6696,8 +6702,8 @@
       "destinations.destinations.logbook.emptyState.detail"
     ]
   },
-  "Tasks, lists, projects and areas have no caps on any plan.": {
-    "text": "Tasks, lists, projects and areas have no caps on any plan.",
+  "Tasks, lists, projects and areas work the same on every plan. The only caps are high ones that protect the server.": {
+    "text": "Tasks, lists, projects and areas work the same on every plan. The only caps are high ones that protect the server.",
     "paths": [
       "plans.promises.core_free.detail"
     ]

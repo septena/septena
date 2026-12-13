@@ -162,6 +162,10 @@ export interface PlanLimits {
   /// project it owns; open invites hold a place. 0 = join only (ADR 0075).
   sharePeople: number;
   linkedProjects: number | null;
+  /// Tasks the account holds, deleted ones not counted (ADR 0092). An abuse
+  /// ceiling: the TaskStore refuses a new task past it on every plan, always,
+  /// not through `decide`.
+  tasks: number | null;
 }
 
 /// The plan table. Values come only from registry/plans.json.

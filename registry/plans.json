@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Plans and pricing for Septena, the task app (ADR 0010, ADR 0023, ADR 0036, ADR 0037, ADR 0045, ADR 0052, ADR 0059, ADR 0075, ADR 0077, ADR 0086, ADR 0088). One source for the pricing page, the in-app Septena Plus page and the upsell moments. `limits` holds the machine values per plan; the server plan table reads the same values. `cells` is the copy for each level, and the generator checks that every numeric limit appears in its cell. `prices` sell Plus and `proPrices` sell Pro (ADR 0059): both sit in one store subscription group, with Pro the higher level.",
+  "description": "Plans and pricing for Septena, the task app (ADR 0010, ADR 0023, ADR 0036, ADR 0037, ADR 0045, ADR 0052, ADR 0059, ADR 0075, ADR 0077, ADR 0086, ADR 0088, ADR 0092). One source for the pricing page, the in-app Septena Plus page and the upsell moments. `limits` holds the machine values per plan; the server plan table reads the same values. `tasks` is an abuse ceiling (ADR 0092): the server enforces it on every plan, always, and the pricing page does not show it. `cells` is the copy for each level, and the generator checks that every numeric limit appears in its cell. `prices` sell Plus and `proPrices` sell Pro (ADR 0059): both sit in one store subscription group, with Pro the higher level.",
   "featureId": "sync.backend",
   "name": "Septena Plus",
   "shortName": "Plus",
@@ -123,7 +123,7 @@
     "title": "Every plan has the full task app",
     "points": [
       { "id": "lists", "title": "Every list, from Today to the Logbook" },
-      { "id": "structure", "title": "Areas, projects, sections, notes and attachments" },
+      { "id": "structure", "title": "Areas, projects, sections and notes" },
       { "id": "dates", "title": "When dates, deadlines and repeats" },
       { "id": "discuss", "title": "Task conversations with the on-device model" },
       { "id": "import", "title": "Import from other task apps" },
@@ -176,7 +176,7 @@
       "rows": [
         { "id": "memory", "label": "Memory", "limit": "memoryDays", "featureId": "task.history", "cells": { "free": "30 days", "plus": "365 days", "pro": "Everything" } },
         { "id": "deleted", "label": "Recently Deleted", "limit": "recentlyDeletedDays", "featureId": "lists.recently-deleted", "cells": { "free": "30 days", "plus": "30 days", "pro": "30 days" } },
-        { "id": "files", "label": "Files", "limit": "attachmentsGB", "featureId": "task.attachments", "cells": { "free": "On your device", "plus": "10 GB synced", "pro": "50 GB synced" } },
+        { "id": "files", "label": "Files", "limit": "attachmentsGB", "featureId": "task.attachments", "cells": { "free": false, "plus": "10 GB synced", "pro": "50 GB synced" } },
         { "id": "export", "label": "Export as JSON", "cells": { "free": true, "plus": true, "pro": true } }
       ]
     },
@@ -200,7 +200,8 @@
       "attachmentsGB": 0,
       "connectorWritesPerDay": 500,
       "sharePeople": 0,
-      "linkedProjects": 1
+      "linkedProjects": 1,
+      "tasks": 10000
     },
     "plus": {
       "devices": null,
@@ -210,7 +211,8 @@
       "attachmentsGB": 10,
       "connectorWritesPerDay": 5000,
       "sharePeople": 1,
-      "linkedProjects": null
+      "linkedProjects": null,
+      "tasks": 100000
     },
     "pro": {
       "devices": null,
@@ -220,11 +222,12 @@
       "attachmentsGB": 50,
       "connectorWritesPerDay": 20000,
       "sharePeople": 10,
-      "linkedProjects": null
+      "linkedProjects": null,
+      "tasks": 100000
     }
   },
   "promises": [
-    { "id": "core_free", "title": "The task app stays free", "detail": "Tasks, lists, projects and areas have no caps on any plan." },
+    { "id": "core_free", "title": "The task app stays free", "detail": "Tasks, lists, projects and areas work the same on every plan. The only caps are high ones that protect the server." },
     { "id": "no_hostage", "title": "We never hold your data back", "detail": "Export works on every plan. Memory hides older items. It never deletes them, and an upgrade shows them again." },
     { "id": "cancel", "title": "Cancel at any time", "detail": "Your account becomes a free account. Every device keeps its tasks, and the server keeps your synced copy for 12 months." },
     { "id": "own_ai", "title": "You pay your AI provider, not us", "detail": "Septena runs the sync server and the connector. When you connect Claude or another agent, its bill stays with that provider." }
@@ -233,6 +236,7 @@
     { "id": "second_device", "plan": "plus", "title": "This device is not syncing", "detail": "A free account syncs two devices. Plus syncs all of them. You can also move one of your free slots to this device." },
     { "id": "devices_full", "plan": "plus", "title": "Both free sync slots are in use", "detail": "A free account syncs two devices. Plus syncs all of them, with a year of memory and 10 GB of files." },
     { "id": "history_edge", "plan": "plus", "title": "Older work is hidden", "detail": "On a free account, you and your agents see the last 30 days of finished work. Older items are hidden, not deleted. Plus shows a year, Pro shows everything, and an upgrade brings it all back at once." },
+    { "id": "file_sync", "plan": "plus", "title": "Files need Plus", "detail": "Plus adds files to your tasks and keeps them on all your devices." },
     { "id": "file_elsewhere", "plan": "plus", "title": "This file is on another device", "detail": "Plus syncs files and images to all your devices." },
     { "id": "connector_cap", "plan": "plus", "title": "Daily agent change limit reached", "detail": "Agents on this account reached today's change limit. They can make changes again after midnight UTC." },
     { "id": "share_create", "plan": "plus", "title": "Sharing a project needs Plus", "detail": "Anyone can join a shared project for free. Plus lets you share with one person, and Pro with 10." },

@@ -103,7 +103,7 @@ A task can point at up to 20 items: an email, a mail thread, a calendar event, a
 #### Files on a task
 
 - `tasks_get` lists `attachments` (filename, contentType, byteCount). You cannot read a file's bytes. `uploaded: false` means the bytes are only on the device that added the file.
-- **`tasks_attachment_add(task_id, filename, content_type)`** adds a file of up to 10 MB. Pass `text` for text you wrote, or `base64` for a tiny binary. For a file on disk, pass neither and run the returned `command` (one-time token, 15 minutes). The file is attached when that upload answers `attached: true`.
+- **`tasks_attachment_add(task_id, filename, content_type)`** adds a file of up to 10 MB. Pass `text` for text you wrote, or `base64` for a tiny binary. For a file on disk, pass neither and run the returned `command` (one-time token, 15 minutes). The file is attached when that upload answers `attached: true`. A free account adds no file (`attachments_not_in_plan`): put text in the notes or link with `refs`.
 - For a web page or an email, add a reference instead. Only the user can remove a file.
 
 #### Working a task as an agent

@@ -337,19 +337,20 @@ An agent gets 5 runs on a task since the person last wrote on it. Then it must a
 
 No plan limits how many agents connect. Plans differ in memory: how far back reads go (ADR 0075).
 
-| Plan | Agents | Memory | Agent changes a day |
-|---|---|---|---|
-| Free | No limit | 30 days | 500 |
-| Plus | No limit | 365 days | 5,000 |
-| Pro | No limit | Everything | 20,000 |
+| Plan | Agents | Memory | Agent changes a day | Tasks | Files |
+|---|---|---|---|---|---|
+| Free | No limit | 30 days | 500 | 10,000 | None |
+| Plus | No limit | 365 days | 5,000 | 100,000 | 10 GB |
+| Pro | No limit | Everything | 20,000 | 100,000 | 50 GB |
 
 - Memory hides finished tasks and projects, change history, conversation turns and note versions older than the window. It never hides an open task, and it deletes nothing: an upgrade shows the items again.
 - A read that hid something adds `hiddenOlder` (the count), `memoryDays` and, below Pro, `memory` (one line to tell the person). `tasks_get` or `tasks_thread_get` on a hidden task is refused with `memory_window`.
 - The daily change count protects the server. It resets at 00:00 UTC. Past it, a write is refused with `plan_limit`, and the message states the number. Reads still work.
+- A plan with no file room (the free account) adds no file: `tasks_attachment_add` and an attachment row are refused with `attachments_not_in_plan`. Files the account already has stay readable.
 
 ### Ceilings
 
-High ceilings keep one account from wearing out the server (ADR 0092). They hold on every plan, always, and are the same on every plan:
+High ceilings keep one account from wearing out the server (ADR 0092). They hold on every plan, always. The task ceiling is in the plan table above; the rest are the same on every plan:
 
 | What | At most |
 |---|---|
@@ -363,7 +364,7 @@ High ceilings keep one account from wearing out the server (ADR 0092). They hold
 | Conversation turns on a task | 1,000 |
 | Files on a task | 100 |
 
-A new item past a ceiling is refused with `project_limit_exceeded`, `area_limit_exceeded`, `account_tag_limit_exceeded`, `turn_limit_exceeded`, `attachment_limit_exceeded`, `checklist_limit_exceeded` or `tag_limit_exceeded`. The message states the number. Deleted items do not count. A longer title or longer notes are refused as `invalid_arguments`. Edits of items that exist still work.
+A new item past a ceiling is refused with `task_limit_exceeded`, `project_limit_exceeded`, `area_limit_exceeded`, `account_tag_limit_exceeded`, `turn_limit_exceeded`, `attachment_limit_exceeded`, `checklist_limit_exceeded` or `tag_limit_exceeded`. The message states the number. Deleted items do not count. A longer title or longer notes are refused as `invalid_arguments`. Edits of items that exist still work.
 
 ## Errors
 
@@ -413,11 +414,13 @@ The table comes from `backend/src/errors.ts`, the one table of codes. A code wit
 | `ref_limit_exceeded` | no | The task has the most references it can hold. Remove one first. |
 | `checklist_limit_exceeded` | no | The task has the most checklist items it can hold. |
 | `tag_limit_exceeded` | no | The task has the most tags it can hold. Remove one first. |
+| `task_limit_exceeded` | no | The account holds the most tasks it can. The person deletes tasks they no longer need, then you try again. |
 | `project_limit_exceeded` | no | The account holds the most projects it can. Use a project that exists. |
 | `area_limit_exceeded` | no | The account holds the most areas it can. Use an area that exists. |
 | `account_tag_limit_exceeded` | no | The account holds the most tags it can. Use a tag that exists. |
 | `turn_limit_exceeded` | no | The task's conversation is full. Make a new task to go on. |
 | `attachment_limit_exceeded` | no | The task holds the most files it can. |
+| `attachments_not_in_plan` | no | The account's plan adds no files. Put the content in the notes, or link it with refs. |
 | `quota_exceeded` | no | The account's attachment storage is full. |
 | `shared_project` | no | This project is shared. Only its owner deletes it or moves its tasks out. |
 | `shared_move_out` | no | Only the owner of a shared project moves its tasks out. |

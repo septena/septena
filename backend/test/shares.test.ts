@@ -4,6 +4,7 @@ import { createTestProjectStore, createTestTaskStore, installWorkerTestHooks } f
 
 installWorkerTestHooks();
 const { zPushBody } = await import("../src/store/ops.ts");
+const { grantRow } = await import("../src/entitlement/entitlement.ts");
 import type { Op } from "../src/store/ops.ts";
 
 // Shared projects across real stores (docs/PROJECT_SHARING_SPEC.md): two or
@@ -408,6 +409,8 @@ test("a device that was offline sends the notes it started from: nothing is over
 test("a task another member deletes stays with a member who has files or a conversation on it", async () => {
   const { w, join } = await shared();
   await join("ben", "Ben");
+  // Files need a plan with file room (ADR 0092).
+  w.store("ben").putEntitlement(grantRow("grant:test", "plus", null, null), "admin");
   const id = replica(w, "ben", "Paint")!.id as string;
   w.push("ben",
     up("attachment", "file1", { taskId: id, filename: "wall.jpg", contentType: "image/jpeg", byteCount: 10, createdAt: "2026-11-25T10:00:00Z", sha256: "a".repeat(64) }));
