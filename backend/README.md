@@ -87,10 +87,14 @@ from `notify@septena.app`; the text is `registry/mails.json`.
 
 Two more mails warn before a deletion (#734): `lapseWarning` and
 `inactiveWarning`, sent by `sendRetentionWarning(env, userId, kind, deleteOn)`.
-The deletion job (#263) calls it; nothing calls it yet. They are service
-mails: an unsubscribe and beta membership do not stop them. The result is
-`sent`, `no_address` or `failed` (also with the kill switch off); it stamps
-nothing, so the caller records that it warned. Apple relay addresses accept
+They are service mails: an unsubscribe and beta membership do not stop them.
+The result is `sent`, `no_address` or `failed` (also with the kill switch off).
+The retention sweep (#263, `src/api/retention.ts`) calls it once a day at
+04:00 UTC: 30 days before the synced files of a plan that ended 12 months ago
+go, or before an account with no activity for 24 months goes. It stamps the
+account only on `sent`, and deletes only after a stamped warning. Switch:
+`RETENTION` in `wrangler.toml` (`"dry"` logs `retention_step` events and
+changes nothing; `"on"` acts). Apple relay addresses accept
 mail only from a sender registered under Sign in with Apple for Email
 Communication (`septena.app`, `notify@septena.app`).
 

@@ -479,13 +479,20 @@ But a lapsed account is a free account, and a free account keeps one
 device syncing to the server. Deleting its data would delete a free
 account's backup.
 *Default:* lapsing never deletes tasks. After 12 months lapsed, the server
-deletes only what the free plan does not hold: attachment bytes in R2 and
-change-log rows past the free window, after a warning mail. An account with
-no sign-in for 24 months is deleted after a warning mail, on every plan.
-*Sender (built, #734):* `sendRetentionWarning` in
+deletes only what the free plan does not hold: the synced file bytes in R2
+(ADR 0091: change history stays on every plan), after a warning mail. An
+account with no activity for 24 months (no device, agent or change) is
+deleted after a warning mail. *(default, 2026-12-13)* An account with an
+active paid plan is never deleted for inactivity, and a trial alone is not a
+lapsed plan.
+*Built (#734, #263):* `sendRetentionWarning` in
 `backend/src/api/lifecycleMails.ts` sends both warnings (`lapseWarning`,
 `inactiveWarning` in `registry/mails.json`) from `notify@septena.app`. An
-unsubscribe does not stop them. The deletion itself is not built (#263).
+unsubscribe does not stop them. The daily sweep `sweepRetention`
+(`backend/src/api/retention.ts`, rules in `src/store/retentionRules.ts`)
+warns 30 days ahead and deletes only after a warning that went out. The
+`RETENTION` switch in `wrangler.toml` is `"dry"`: the sweep logs each step
+and changes nothing until mz sets it to `"on"`.
 
 **4. The trial can repeat.** The user id comes from the Apple `sub`, so
 deleting the account and signing in again gives the same user id with an
