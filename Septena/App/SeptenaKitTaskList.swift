@@ -7908,6 +7908,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     tagStack.alignment = .centerY
     tagStack.spacing = 4
     tagStack.translatesAutoresizingMaskIntoConstraints = false
+    tagStack.setHuggingPriority(.required, for: .horizontal)
     tagStack.setContentHuggingPriority(.required, for: .horizontal)
     tagStack.setContentCompressionResistancePriority(.required, for: .horizontal)
     tagStack.isHidden = true
@@ -10752,6 +10753,8 @@ private final class KitTagChipView: NSView {
     stack.alignment = .centerY
     stack.spacing = 4
     stack.translatesAutoresizingMaskIntoConstraints = false
+    stack.setHuggingPriority(.required, for: .horizontal)
+    stack.setContentHuggingPriority(.required, for: .horizontal)
 
     if colorToken != nil {
       let dot = NSView()
@@ -10769,6 +10772,7 @@ private final class KitTagChipView: NSView {
     label.textColor = SeptenaKitTheme.inkSecondary
     label.lineBreakMode = .byTruncatingTail
     label.maximumNumberOfLines = 1
+    label.setContentHuggingPriority(.required, for: .horizontal)
     stack.addArrangedSubview(label)
 
     addSubview(stack)
