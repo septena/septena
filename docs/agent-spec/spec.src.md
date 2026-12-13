@@ -99,6 +99,14 @@ No plan limits how many agents connect. Plans differ in memory: how far back rea
 - A read that hid something adds `hiddenOlder` (the count), `memoryDays` and, below Pro, `memory` (one line to tell the person). `tasks_get` or `tasks_thread_get` on a hidden task is refused with `memory_window`.
 - The daily change count protects the server. It resets at 00:00 UTC. Past it, a write is refused with `plan_limit`, and the message states the number. Reads still work.
 
+### Ceilings
+
+High ceilings keep one account from wearing out the server (ADR 0092). They hold on every plan, always, and are the same on every plan:
+
+{{ceilings}}
+
+A new item past a ceiling is refused with `project_limit_exceeded`, `area_limit_exceeded`, `account_tag_limit_exceeded`, `turn_limit_exceeded`, `attachment_limit_exceeded`, `checklist_limit_exceeded` or `tag_limit_exceeded`. The message states the number. Deleted items do not count. A longer title or longer notes are refused as `invalid_arguments`. Edits of items that exist still work.
+
 ## Errors
 
 A refused call carries one envelope:

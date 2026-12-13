@@ -3,6 +3,7 @@ import type { Tool } from "../rpc.js";
 import { randomId } from "../util.js";
 import { todayYMD } from "../tz.js";
 import { zId } from "../store/columns.js";
+import { ENTITY_LIMITS } from "../generated/registries.js";
 import { zPushBody, type Op, type OpResult } from "../store/ops.js";
 import { Refusal } from "../errors.js";
 import {
@@ -32,7 +33,8 @@ import type { StoreRpc } from "./writes.js";
 const zAgent = z.string().regex(/^[a-z0-9][a-z0-9:._-]{0,39}$/, "lowercase name, e.g. runner:mz-mini or claude-chat");
 const zWhy = z.string().min(1).max(500);
 const zContainer = z.enum(["project", "area"]);
-const NOTES_MAX = 100_000;
+const NOTES_MAX = ENTITY_LIMITS.notesMax;
+const TITLE_MAX = ENTITY_LIMITS.titleMax;
 const zGithubRepo = z.string().regex(/^[\w.-]+\/[\w.-]+$/, "owner/repo").max(200);
 
 export const zNotesArgs = {
@@ -68,14 +70,14 @@ export const zNotesArgs = {
     include_body: z.boolean().optional(),
   }),
   tasks_area_create: z.object({
-    title: z.string().min(1).max(2000),
+    title: z.string().min(1).max(TITLE_MAX),
     notes: z.string().max(NOTES_MAX).optional(),
     emoji: z.string().max(16).optional(),
     agent: zAgent.optional(),
     why: zWhy.optional(),
   }),
   tasks_project_create: z.object({
-    title: z.string().min(1).max(2000),
+    title: z.string().min(1).max(TITLE_MAX),
     area: zId.optional(),
     notes: z.string().max(NOTES_MAX).optional(),
     githubRepo: zGithubRepo.optional(),
@@ -84,7 +86,7 @@ export const zNotesArgs = {
   }),
   tasks_project_update: z.object({
     id: zId,
-    title: z.string().trim().min(1).max(2000).optional(),
+    title: z.string().trim().min(1).max(TITLE_MAX).optional(),
     status: z.enum(["active", "done", "cancelled"]).optional(),
     area: z.union([zId, z.literal("")]).nullable().optional(),
     githubRepo: z.union([zGithubRepo, z.literal("")]).nullable().optional(),
@@ -93,14 +95,14 @@ export const zNotesArgs = {
   }),
   tasks_area_update: z.object({
     id: zId,
-    title: z.string().trim().min(1).max(2000).optional(),
+    title: z.string().trim().min(1).max(TITLE_MAX).optional(),
     emoji: z.string().max(16).nullable().optional(),
     agent: zAgent.optional(),
     why: zWhy.optional(),
   }),
   tasks_heading_create: z.object({
     project: zId,
-    title: z.string().trim().min(1).max(2000),
+    title: z.string().trim().min(1).max(TITLE_MAX),
     agent: zAgent.optional(),
     why: zWhy.optional(),
   }),

@@ -8253,6 +8253,10 @@
         }
       }
     },
+    "An account holds up to %@ tasks. Delete tasks you no longer need, then try again." : {
+      "comment" : "Generated from registry surfaces.prompts.items.taskLimit.message. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "An agent asked you something. Answer it on the task." : {
       "comment" : "Generated from registry destinations.destinations.review.groups.questions.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -9483,6 +9487,10 @@
           }
         }
       }
+    },
+    "Areas, projects, sections and notes" : {
+      "comment" : "Generated from registry plans.fullApp.points.structure.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Areas, projects, sections, notes and attachments" : {
       "comment" : "Generated from registry plans.fullApp.points.structure.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -21909,6 +21917,10 @@
         }
       }
     },
+    "Files need Plus" : {
+      "comment" : "Generated from registry plans.upsells.file_sync.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Fill in" : {
       "comment" : "Generated from registry settings.copy.import_sources.fillIn.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -26578,6 +26590,14 @@
           }
         }
       }
+    },
+    "It goes past a limit that keeps Septena fast for everyone. Delete something you no longer need, then try again." : {
+      "comment" : "Generated from registry surfaces.prompts.items.limitReached.message. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "It goes past one of Septena’s limits. Delete something you no longer need, then try again." : {
+      "comment" : "Generated from registry surfaces.prompts.items.ceilingReached.message. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "It lands in your Inbox until you file it in an area or project" : {
       "comment" : "Generated from registry surfaces.notices.items.getStarted.steps.addTask.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -37243,6 +37263,10 @@
         }
       }
     },
+    "Plus adds files to your tasks and keeps them on all your devices." : {
+      "comment" : "Generated from registry plans.upsells.file_sync.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Plus connects three agents. Pro connects as many as you run, and holds 50 GB of files." : {
       "comment" : "Generated from registry plans.upsells.agents_full_plus.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -43548,6 +43572,10 @@
           }
         }
       }
+    },
+    "Septena couldn’t add this" : {
+      "comment" : "Generated from registry surfaces.prompts.items.ceilingReached.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Septena has no on-device model here, so Discuss hands the task to your own Claude. Recommended." : {
       "comment" : "Generated from registry settings.copy.aiMode.autoNoModel.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -49932,6 +49960,14 @@
         }
       }
     },
+    "Tasks, lists, projects and areas work the same on every plan. The only caps are high ones that keep the server safe for everyone." : {
+      "comment" : "Generated from registry plans.promises.core_free.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Tasks, lists, projects and areas work the same on every plan. The only caps are high ones that protect the server." : {
+      "comment" : "Generated from registry plans.promises.core_free.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Teal" : {
       "localizations" : {
         "de" : {
@@ -51357,6 +51393,10 @@
           }
         }
       }
+    },
+    "This couldn’t be added" : {
+      "comment" : "Generated from registry surfaces.prompts.items.limitReached.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "This deletes the following from the Septena server:" : {
       "comment" : "Generated from registry settings.copy.delete_account.intro.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -57825,6 +57865,10 @@
           }
         }
       }
+    },
+    "Your list is full" : {
+      "comment" : "Generated from registry surfaces.prompts.items.taskLimit.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Your list on all your devices, updated as you type." : {
       "comment" : "Generated from registry plans.benefits.plus.devices.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

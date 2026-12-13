@@ -4045,7 +4045,7 @@
                                   "anyOf": [
                                     {
                                       "type": "string",
-                                      "maxLength": 2000
+                                      "maxLength": 1000
                                     },
                                     {
                                       "type": "null"
@@ -4650,7 +4650,7 @@
                                   "anyOf": [
                                     {
                                       "type": "string",
-                                      "maxLength": 2000
+                                      "maxLength": 1000
                                     },
                                     {
                                       "type": "null"
@@ -4780,7 +4780,7 @@
                                   "anyOf": [
                                     {
                                       "type": "string",
-                                      "maxLength": 2000
+                                      "maxLength": 1000
                                     },
                                     {
                                       "type": "null"
@@ -5088,7 +5088,7 @@
                                 },
                                 "title": {
                                   "type": "string",
-                                  "maxLength": 2000
+                                  "maxLength": 1000
                                 },
                                 "checked": {
                                   "type": "boolean"
@@ -10779,6 +10779,11 @@
               "ref_limit_exceeded",
               "checklist_limit_exceeded",
               "tag_limit_exceeded",
+              "project_limit_exceeded",
+              "area_limit_exceeded",
+              "account_tag_limit_exceeded",
+              "turn_limit_exceeded",
+              "attachment_limit_exceeded",
               "quota_exceeded",
               "shared_project",
               "shared_move_out",

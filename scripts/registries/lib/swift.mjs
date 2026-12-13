@@ -15,6 +15,10 @@ export const SERVER_ONLY = new Set([
   "agentRunBudget", "claimTtlDefaultSeconds", "claimTtlMaxSeconds",
   "tombstoneTtlDays", "clientOpTtlDays", "changeLogTtlDays",
   "attachmentPointerMax", "maxUserAttachmentBytes", "time24",
+  // Abuse ceilings (ADR 0092): the server counts and refuses; the apps read
+  // show the refusal (prompts taskLimit and ceilingReached).
+  "maxProjectsPerAccount", "maxAreasPerAccount", "maxTagsPerAccount",
+  "maxTurnsPerTask", "maxAttachmentsPerTask",
 ]);
 export const L = (s, obj, field) => L10N.swiftLookup(BY_KEY, s, obj?.l10nKeys?.[field] ?? s);
 export const LOpt = (s, obj, field) => (s === undefined || s === null ? "nil" : L(s, obj, field));

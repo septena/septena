@@ -112,6 +112,9 @@ export type OpResult =
   | { clientOpId: string; status: "dropped"; rev: number; reason: "deleted" }
   | {
       clientOpId: string; status: "rejected"; reason: string; rule?: string;
+      /// On a ceiling refusal (ADR 0092): the number the account or task
+      /// holds at most. The apps put it in the `taskLimit` prompt.
+      limit?: number;
       /// On a `stale` notes refusal: the notes as they are now, to re-read.
       current?: { notes: string | null; noteRev: number };
     };

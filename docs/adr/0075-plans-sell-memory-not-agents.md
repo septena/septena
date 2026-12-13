@@ -1,6 +1,6 @@
 # 0075. Plans sell memory and people, not agents
 
-- Status: accepted (2026-12-02); free device count amended by [ADR 0077](0077-start-without-an-account.md) (1 to 2); Plus price amended by [ADR 0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) (2026-12-06); superseded by [ADR 0091](0091-free-for-individuals-paid-for-files-and-teams.md) (2026-12-13)
+- Status: accepted (2026-12-02); free device count amended by [ADR 0077](0077-start-without-an-account.md) (1 to 2); Plus price amended by [ADR 0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) (2026-12-06); superseded by [ADR 0091](0091-free-for-individuals-paid-for-files-and-teams.md) (2026-12-13); the "no caps" promise replaced by the ceilings of [ADR 0092](0092-free-has-no-files-and-every-plan-has-ceilings.md)
 - Date: 2026-12-02
 - Deciders: mz
 - Supersedes: the agent rows, the Logbook rule and the trial plan of

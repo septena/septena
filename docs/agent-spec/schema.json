@@ -251,7 +251,7 @@
           "anyOf": [
             {
               "type": "string",
-              "maxLength": 2000
+              "maxLength": 1000
             },
             {
               "type": "null"
@@ -804,7 +804,7 @@
           "anyOf": [
             {
               "type": "string",
-              "maxLength": 2000
+              "maxLength": 1000
             },
             {
               "type": "null"
@@ -885,7 +885,7 @@
           "anyOf": [
             {
               "type": "string",
-              "maxLength": 2000
+              "maxLength": 1000
             },
             {
               "type": "null"
@@ -1116,7 +1116,7 @@
         },
         "title": {
           "type": "string",
-          "maxLength": 2000
+          "maxLength": 1000
         },
         "checked": {
           "type": "boolean",
