@@ -1,6 +1,6 @@
 # 0088. Replace the €105 7-Year Pass with €99 Pay once for Plus
 
-- Status: accepted (2026-12-07)
+- Status: accepted (2026-12-07); amended by [ADR 0091](0091-free-for-individuals-paid-for-files-and-teams.md) (2026-12-13)
 - Date: 2026-12-07
 - Deciders: mz
 - Supersedes: [ADR 0061](0061-seven-year-plus-pass.md)
