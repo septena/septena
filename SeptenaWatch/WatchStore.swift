@@ -445,7 +445,8 @@ final class WatchStore {
   }
 
   func create(title: String, when: WatchOp.When) {
-    let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+    // The title ceiling (ADR 0092): cut before it is queued, never refused.
+    let trimmed = EntityTextLimit.title(title.trimmingCharacters(in: .whitespacesAndNewlines))
     guard !trimmed.isEmpty else { return }
     WKInterfaceDevice.current().play(.success)
     let pid = "local-\(UUID().uuidString.prefix(8))"

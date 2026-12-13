@@ -596,6 +596,8 @@ targets:
       - path: SeptenaCore/TasksWatchWire.swift
       - path: SeptenaCore/OverdueRed.swift
       - path: SeptenaCore/Generated/RegistryConstants.swift
+      # The title ceiling (ADR 0092): a capture is cut before it is sent.
+      - path: SeptenaCore/EntityTextLimit.swift
       - path: Septena/Localizable.xcstrings
       # The complication's session (WV7, docs/WIDGETS_V2_SPEC.md §4.1): the
       # app mints it and stores it in the app-group Keychain item. The widget
