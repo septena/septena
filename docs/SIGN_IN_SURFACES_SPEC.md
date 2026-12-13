@@ -87,7 +87,7 @@ the row lives in one of 64 `IdentityStore` shards, with a copy in
 |---|---|
 | `GET /v1/auth/methods` | Built. `{methods:[{id, web?, native?}]}`: `apple`, `google`/`microsoft` when configured, `email` when on, `device`. |
 | `POST /v1/auth/email/start` `{email}` | Built (#169). 202 `{status:"sent", expiresInSeconds, codeLength:6}`, the same for a known and an unknown address. 429 `{error:"too_many_requests", retryAfterSeconds}`, 503 `{error:"email_signin_off" \| "email_send_failed"}`. |
-| `POST /v1/auth/email/verify` `{email, code, sessionMode?}` | Built (#169). 200 the session (`sessionMode:"cookie"` from the web app sets the refresh cookie, as device poll does). A new address creates the account and its trial (once per address). 401 `{error:"invalid_code", attemptsLeft}`, 410 `{error:"expired_or_unknown"}`, 429 `{error:"too_many_attempts"}`. |
+| `POST /v1/auth/email/verify` `{email, code, sessionMode?}` | Built (#169). 200 the session (`sessionMode:"cookie"` from the web app sets the refresh cookie, as device poll does). A new address creates the account, a free account (ADR 0091 §4: no reverse trial). 401 `{error:"invalid_code", attemptsLeft}`, 410 `{error:"expired_or_unknown"}`, 429 `{error:"too_many_attempts"}`. |
 | `GET /v1/auth/oidc/:provider/start` | Built (#637). Starts a redirect with PKCE and a `state` bound to the client (`return_to` from an allowlist: the web app, each app's claimed redirect, or `/oauth/pair/oidc/:provider` for the connector page). |
 | `GET`/`POST /v1/auth/oidc/:provider/callback` | Built (#637). Exchanges the code, verifies the ID token (issuer, audience, nonce, expiry, signature from the provider's JWKS), then returns to the client with a one-time result code (`POST /v1/auth/oidc/redeem`) or approves the connector pairing directly. |
 | `POST /v1/auth/google/native` | Built (#637). Android Credential Manager ID token, verified like the callback. |
@@ -134,8 +134,8 @@ Each client renders the registry list and calls the routes above.
   calls it.
 - **Web app**: the sign-in screen gains the providers and email. Since
   #815 it is a split stage: the brand side (Persimmon wash, mark, headline,
-  a playable task question) and the sign-in card with the 14-day Pro trial
-  line and a "Get Septena on every device" link. The copy is
+  a playable task question) and the sign-in card with the free-account
+  line (`plans.json` `accountNote`) and a "Get Septena on every device" link. The copy is
   `sign-in.json` `stage`.
 - **Connector authorize page**: shows the methods above the pairing code. A
   sign-in there approves the connector at once, with no app.

@@ -11,11 +11,15 @@
     "open": false,
     "notice": "Checkout opens with the App Store release."
   },
-  "trial": {
-    "days": 14,
-    "kind": "reverse",
-    "title": "Every new account starts with 14 days of Pro",
-    "detail": "After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are."
+  "introOffer": {
+    "description": "ADR 0091 §4: the stores run a 7-day free trial on the yearly plans (Plus and Pro), for new subscribers only; the store decides who is eligible. Monthly and pay-once have no trial. The paywall shows these lines on the yearly option only when the store says the person is eligible: {date} is the first charge day in the platform's own date format, {price} the store's yearly price. Web Billing has no trial yet, so web copy never promises one.",
+    "days": 7,
+    "prices": ["annual", "pro_annual"],
+    "label": "First week free",
+    "action": "Start your free week",
+    "today": "Today: your free week starts",
+    "charge": "{date}: {price} for a year",
+    "cancelBy": "Cancel before {date} and you pay nothing."
   },
   "prices": [
     {
@@ -103,7 +107,7 @@
       { "id": "everything", "icon": "plans.plus", "title": "Everything in Plus", "detail": "Every device and every agent." }
     ]
   },
-  "accountNote": "Every new account starts with 14 days of Pro, with no card needed.",
+  "accountNote": "A free account stays free. You don't need a card.",
   "agentNote": "An agent is an AI you connect to your list, such as Claude.",
   "noAccount": {
     "description": "Local mode (ADR 0077): the full task app on one device with no account. Its upsell moments answer with a free account, not a plan, so they live here and open the account step, never the paywall.",
@@ -240,8 +244,7 @@
     { "id": "file_elsewhere", "plan": "plus", "title": "This file is on another device", "detail": "Plus syncs files and images to all your devices." },
     { "id": "connector_cap", "plan": "plus", "title": "Daily agent change limit reached", "detail": "Agents on this account reached today's change limit. They can make changes again after midnight UTC." },
     { "id": "share_create", "plan": "plus", "title": "Sharing a project needs Plus", "detail": "Anyone can join a shared project for free. Plus lets you share with one person, and Pro with 10." },
-    { "id": "share_people", "plan": "pro", "title": "You already share with one person", "detail": "Plus shares your projects with one person. Pro shares them with up to 10." },
-    { "id": "trial_end", "plan": "plus", "title": "Your 14 days of Pro have ended", "detail": "Your account is now a free account. Two devices keep syncing. Your tasks on every device stay where they are." }
+    { "id": "share_people", "plan": "pro", "title": "You already share with one person", "detail": "Plus shares your projects with one person. Pro shares them with up to 10." }
   ],
   "actions": {
     "subscribe": "Subscribe",
@@ -263,9 +266,6 @@
   },
   "paywall": {
     "seePlus": "See Plus",
-    "startTrial": "Try Pro free for 14 days",
-    "trialStarted": "Pro is on until {date}.",
-    "trialBilling": "If you subscribe during the trial, billing starts on the day you subscribe.",
     "welcomeBack": "Welcome back",
     "cancelNote": "You can cancel at any time in Settings.",
     "success": "Plus is on. Your other devices start syncing.",
@@ -293,9 +293,7 @@
   "status": {
     "device": "On this device",
     "free": "Free account",
-    "trial": "Pro trial",
     "plus": "Plus",
-    "trialEnds": "Pro trial until {date}",
     "paidThrough": "Plus through {date}",
     "proThrough": "Pro through {date}",
     "filesSyncing": "Files are still syncing between your devices."

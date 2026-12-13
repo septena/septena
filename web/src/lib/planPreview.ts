@@ -6,8 +6,6 @@ import type { AccessSummary, Entitlement } from "./types.ts";
 export type PlanPreviewPreset =
   | "free"
   | "free_blocked"
-  | "trial"
-  | "trial_ended"
   | "plus"
   | "pro";
 
@@ -21,12 +19,6 @@ export const PLAN_PREVIEW_PRESETS: ReadonlyArray<{
     id: "free_blocked",
     label: "Free (2nd device blocked)",
     detail: "This browser is not the syncing device under the Free slot limit.",
-  },
-  { id: "trial", label: "Pro trial (day 3 of 14)", detail: "Active 14-day reverse trial of Pro across devices." },
-  {
-    id: "trial_ended",
-    label: "Trial just ended",
-    detail: "Expired 14-day trial with Today banner eligible to show.",
   },
   { id: "plus", label: "Plus", detail: "Active Plus subscription with Pro upgrade visible." },
   { id: "pro", label: "Pro", detail: "Top tier: memory with no limit and sharing with 10 people." },
@@ -111,30 +103,6 @@ export function previewEntitlement(
         device: { syncing: false, syncingDevices: 1, knownDevices: 2 },
         entitlements: [],
       };
-    case "trial": {
-      const endsAt = nowMs + 11 * DAY_MS;
-      return {
-        active: true,
-        plan: "pro",
-        trialEndsAt: endsAt,
-        enforced: true,
-        limits: proLimits,
-        device: { syncing: true, syncingDevices: 2, knownDevices: 2 },
-        entitlements: [{ source: "trial", plan: "pro", expiresAt: endsAt, active: true }],
-      };
-    }
-    case "trial_ended": {
-      const endedAt = nowMs - DAY_MS;
-      return {
-        active: false,
-        plan: "free",
-        trialEndsAt: endedAt,
-        enforced: true,
-        limits: freeLimits,
-        device: { syncing: true, syncingDevices: 1, knownDevices: 1 },
-        entitlements: [{ source: "trial", plan: "pro", expiresAt: endedAt, active: false }],
-      };
-    }
     case "plus": {
       const through = nowMs + 320 * DAY_MS;
       return {
@@ -236,7 +204,6 @@ export function previewAccess(
 
   switch (preset) {
     case "free":
-    case "trial_ended":
       return {
         devices: singleSyncingWeb,
         deviceLimit: 1,
@@ -271,7 +238,6 @@ export function previewAccess(
         connections: oneAgent,
         agents: { count: 1, limit: null },
       };
-    case "trial":
     case "plus":
       return {
         devices: multiDevices,

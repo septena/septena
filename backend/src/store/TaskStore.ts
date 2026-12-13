@@ -98,12 +98,10 @@ export type ChangeDiff = Record<string, [unknown, unknown]>;
 /// stamps per mail and the opt-out, in ms.
 export const LIFECYCLE_META = {
   welcome: "mail.welcomeSentAt",
-  trialEnding: "mail.trialEndingSentAt",
-  trialEnded: "mail.trialEndedSentAt",
   optOut: "mail.optOutAt",
 } as const;
 
-export interface LifecycleStamps { welcome: number | null; trialEnding: number | null; trialEnded: number | null; optOut: number | null }
+export interface LifecycleStamps { welcome: number | null; optOut: number | null }
 
 /// What the admin page knows about one account (ADR 0043): counts, dates and
 /// plan rows, never content.
@@ -4149,18 +4147,6 @@ export class TaskStore extends DurableObject<Env> {
     });
   }
 
-  /// Starts the reverse trial if this account never had one (spec §3).
-  /// Idempotent: the row stays after it expires, so a second sign-in never
-  /// starts a second trial. Returns whether a trial started.
-  startTrialOnce(row: Omit<EntitlementRow, "updatedAt">): boolean {
-    return this.sql.exec(
-      `INSERT OR IGNORE INTO entitlements (id, source, productId, expiresAt, originalTransactionId, status, plan, environment, note, signedAt, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      row.id, row.source, row.productId, row.expiresAt, row.originalTransactionId, row.status,
-      row.plan ?? null, row.environment, row.note, row.signedAt, Date.now(),
-    ).rowsWritten > 0;
-  }
-
   deleteEntitlement(id: string): boolean {
     return this.sql.exec("DELETE FROM entitlements WHERE id = ?", id).rowsWritten > 0;
   }
@@ -4168,8 +4154,8 @@ export class TaskStore extends DurableObject<Env> {
   // ---- lifecycle mails (ADR 0076 decision 6, src/api/lifecycleMails.ts) ----
   // The sent-at stamps and the opt-out live with the account, in `meta`.
 
-  /// The entitlement rows and the mail stamps: what the
-  /// cron decides from. A stamp is null when the mail was never sent.
+  /// The entitlement rows and the mail stamps: what the welcome decides
+  /// from. A stamp is null when the mail was never sent.
   lifecycleState(): { entitlements: EntitlementRow[]; stamps: LifecycleStamps } {
     const at = (key: string) => {
       const row = this.sql.exec<{ value: number }>("SELECT value FROM meta WHERE key = ?", key).toArray()[0];
@@ -4179,8 +4165,6 @@ export class TaskStore extends DurableObject<Env> {
       entitlements: this.entitlements(),
       stamps: {
         welcome: at(LIFECYCLE_META.welcome),
-        trialEnding: at(LIFECYCLE_META.trialEnding),
-        trialEnded: at(LIFECYCLE_META.trialEnded),
         optOut: at(LIFECYCLE_META.optOut),
       },
     };
@@ -4207,7 +4191,9 @@ export class TaskStore extends DurableObject<Env> {
     return this.sql.exec<{ email: string }>("SELECT email FROM mail_address WHERE id = 1").toArray()[0]?.email ?? null;
   }
 
-  /// The one-line unsubscribe: no more trial mails for this account.
+  /// The one-line unsubscribe from mails about the plan. No mail reads it
+  /// since the trial mails went (ADR 0091 §4); links in older mails still
+  /// work.
   optOutOfLifecycleMails(now = Date.now()): void {
     this.sql.exec("INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)", LIFECYCLE_META.optOut, now);
   }

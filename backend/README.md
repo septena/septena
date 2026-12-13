@@ -61,26 +61,24 @@ start (`addMissingColumnsSQL`); a new Durable Object class needs a
 
 ## Lifecycle mails
 
-ADR 0076 decision 6 and #1232. `src/api/lifecycleMails.ts` sends three mails
+ADR 0076 decision 6 and #1232. `src/api/lifecycleMails.ts` sends the welcome
 from `notify@septena.app`; the text is `registry/mails.json`.
 
 - Day 0, the welcome: once, when an account is created through any sign-in
   (`resolveOrCreateEmailAccount`, and `noteProviderSignIn` from
   `resolveProviderLogin` for Apple, Google and Microsoft).
-- Day 11 and day 14: the trial ends in three days, then the account is on
-  Free. The hourly cron reads the `lifecycle_due` schedule in `AccountStore`
-  (filled from the account summaries, so a moved trial end follows within a
-  day), decides from the account's own rows and stamps `mail.*SentAt` in its
-  `TaskStore` `meta` before it sends. Each mail goes at most once.
+- ADR 0091 §4 removed the reverse trial and its day-11 and day-14 mails.
+  The welcome stamps `mail.welcomeSentAt` in the account's `TaskStore`
+  `meta` before it sends, so it goes at most once.
 - Every account with a verified address gets mail: its email sign-in, else
   the email of its last Apple, Google or Microsoft ID token, kept in the
   `TaskStore` table `mail_address` only when the token marks it verified
   (Apple's always counts, relay addresses included). An older account keeps
   it at its next provider sign-in. It is used only for these mails and goes
-  with the account (ADR 0043 amendment, 2026-12-09). Beta-code members and accounts with any
-  other active plan get none of the trial mails.
+  with the account (ADR 0043 amendment, 2026-12-09). Beta-code members get no welcome.
 - `/mail/unsubscribe/:token` (a signed `lm1.` token, one year) sets
-  `mail.optOutAt`. The trial mails carry `List-Unsubscribe` for one-click.
+  `mail.optOutAt`. It stays for the links in trial mails sent before ADR 0091
+  §4; no mail reads the opt-out now.
 - /admin, Plans: sent per mail per day, without the excluded accounts.
 - Kill switch: `LIFECYCLE_MAILS` in `wrangler.toml`. Any value but `"true"`
   sends none.

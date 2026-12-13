@@ -87,8 +87,8 @@ struct SeptenaPlusPane: View {
       if status.plan == .device {
         Section {
           Label {
-            Text(RegistryPlans.trialTitle)
-            Text(RegistryPlans.trialDetail)
+            Text(RegistryPlans.NoAccount.action)
+            Text(RegistryPlans.NoAccount.missing)
           } icon: {
             PlanMark(tier: .plus, size: 28)
           }
@@ -120,19 +120,18 @@ struct SeptenaPlusPane: View {
     .sheet(isPresented: $showingSheet) { SeptenaPlusSheet(initialTier: sheetTier) }
   }
 
-  /// The line under the account's wordmark: its date ("Pro through …",
-  /// "Pro trial until …"), or the plan's card line when the status would
+  /// The line under the account's wordmark: its date ("Pro through …"), or the plan's card line when the status would
   /// only repeat the plan's name.
   private func headLine(_ tier: PlanTier) -> String? {
     guard let line = status.statusLine, line != tier.title else { return tier.card?.detail }
     return line
   }
 
-  /// The account's paid plan: Pro, Plus (bought, given or the trial), else nil.
+  /// The account's paid plan: Pro, Plus (bought or given), else nil.
   private var currentTier: PlanTier? {
     if status.isPro { return .pro }
     switch status.plan {
-    case .plus, .trial: return .plus
+    case .plus: return .plus
     default: return nil
     }
   }

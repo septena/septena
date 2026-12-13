@@ -18,7 +18,7 @@ device; changes §1, §3, §3.2, §4 on 2026-11-22),
 [ADR 0086](adr/0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) (€35/yr Plus wedge on 2026-12-06),
 [ADR 0088](adr/0088-plus-pay-once-99.md) (€99 Pay once for Plus on 2026-12-07),
 [ADR 0077](adr/0077-start-without-an-account.md) (start without an account; a free account syncs two devices; changes §1, §3, §3.2, §3.3, §7, §7.1 on 2026-12-04),
-[ADR 0091](adr/0091-free-for-individuals-paid-for-files-and-teams.md) (free for individuals; Plus sells files, Pro sells sharing and agent control, on 2026-12-13; its work is #1684 and #1685),
+[ADR 0091](adr/0091-free-for-individuals-paid-for-files-and-teams.md) (free for individuals; Plus sells files, Pro sells sharing and agent control, on 2026-12-13; its work is #1684 and #1685; §4: no reverse trial, the stores run a 7-day free trial on the yearly plans, changes §3, §3.2, §3.3, §4, §6, §7.1, §11),
 [ADR 0092](adr/0092-free-has-no-files-and-every-plan-has-ceilings.md) (the free account adds no files, ceilings on every plan, enforcement at 1.0; changes §6, §6.3, §6.4 on 2026-12-13).
 **Builds on:** the backend (`docs/SEPTENA_BACKEND.md`, auth in §7), the
 existing tip jar (`Septena/Shell/Settings/SupportStore.swift`,
@@ -118,9 +118,9 @@ Rules:
   features.
 - A limit hides; it never deletes user rows. Export is free on every level.
   Upgrading shows everything again.
-- New accounts start with a 14-day reverse trial of Pro, then the free
-  account (ADR 0075). A purchase or a grant during the trial ends it: the
-  account gets the plan it chose from that moment.
+- There is no reverse trial (ADR 0091 §4). A new account is a free account.
+  The stores run a 7-day free trial on the yearly plans for new subscribers
+  (§4).
 
 ### 3.1 Memory and history windows
 
@@ -156,31 +156,28 @@ it names what the user gets. All copy goes through the humanizer skill.
 | A free member shares a project | Joining is free; sharing is the upsell. |
 | A Plus owner invites a second person | Pro shares with up to 10 (`share_people`). |
 | Agent writes over the daily count (500 / 5,000 / 20,000) | The tool returns one neutral line with the number and the reset (00:00 UTC). No sell: the count protects the server, it is not a plan feature (ADR 0075). |
-| Reverse trial ends | One notice listing what changes. No countdown screens. |
 
 Banned: timed nags, badges on paid features, blocked export, modals on
 launch.
 
 ### 3.3 The funnel
 
-There is no sales team. The funnel is the product, the paywall (§7.1) and
-the trial-end notice. Each step has one job:
+There is no sales team. The funnel is the product and the paywall (§7.1).
+Each step has one job:
 
 | Step | What happens | What moves the user on |
 |---|---|---|
 | 1. Site | /pricing and the home page say "Free on two devices. Plus on all of them." The main button is the download, not checkout. | The download. |
 | 2. Install | The welcome offers Create account, Sign in and "Start without an account". Without an account: the full app on one device, no card. | Real use. Nothing asks for money. |
-| 3. Account | The app asks for an account only when the user wants an account feature: sync, a backup, an agent, a shared project, or a second device (§3.2). Signing in moves the local tasks into the account. Every new account starts the 14-day reverse trial. | One quiet entry point per feature (§7). |
-| 4. Third device | During the trial every device syncs like Pro. After it, two devices sync free. | The user sees sync everywhere before paying. |
-| 5. Trial end | One notice lists what changes (`trial_end` upsell). The account becomes a free account. | The notice's "See Plus" opens the paywall. |
-| 6. Limit | At each limit, the moment's upsell (§3.2), once per account. | "See Plus" opens the paywall. |
-| 7. Purchase | The paywall (§7.1), in the store of the platform the user is on (ADR 0026). | |
-| 8. Lapse | Free limits, data kept, two devices sync (§7). | "Subscribe again" in Settings ▸ Septena Plus. |
+| 3. Account | The app asks for an account only when the user wants an account feature: sync, a backup, an agent, a shared project, or a second device (§3.2). Signing in moves the local tasks into the account. A new account is a free account. | One quiet entry point per feature (§7). |
+| 4. Limit | At each limit, the moment's upsell (§3.2), once per account. | "See Plus" opens the paywall. |
+| 5. Purchase | The paywall (§7.1), in the store of the platform the user is on (ADR 0026). On a yearly plan the store gives a new subscriber the first week free (§4). | |
+| 6. Lapse | Free limits, data kept, two devices sync (§7). | "Subscribe again" in Settings ▸ Septena Plus. |
 
 **Measure the funnel on our own server, with counts only.** The backend
-already knows each step: account created, devices per account, trial
-started, entitlement source and product, expiry. A weekly count per step
-(accounts, accounts past a Free limit (devices or memory), trials, trials that converted,
+already knows each step: account created, devices per account,
+entitlement source and product, expiry. A weekly count per step
+(accounts, accounts past a Free limit (devices or memory),
 annual vs monthly, renewals, lapses) needs no client analytics and no third
 party. No per-user tracking, no SDKs.
 
@@ -191,9 +188,15 @@ party. No per-user tracking, no SDKs.
   - Pro, the higher level: `com.septena.tasks.sync.pro.monthly`,
     `com.septena.tasks.sync.pro.annual`
   - Plus: `com.septena.tasks.sync.monthly`, `com.septena.tasks.sync.annual`
-- No StoreKit introductory offer. The trial is the server-side 14-day reverse
-  trial (§3), with no card. Two trials would confuse the paywall. *(default,
-  2026-11-22)*
+- **A 7-day free trial on the yearly plans only** (ADR 0091 §4, mz
+  2026-12-13): an introductory offer the stores run, for new subscribers.
+  The store decides who is eligible. App Store Connect: `FREE_TRIAL`,
+  `ONE_WEEK`, one period, every territory, on
+  `com.septena.tasks.sync.annual` and `com.septena.tasks.sync.pro.annual`.
+  Google Play: offer `free-week` on the `annual` base plan of both, one free
+  phase of `P1W`, new subscribers only. Monthly and pay-once have no trial.
+  RevenueCat Web Billing has no trial yet (it needs the RevenueCat
+  dashboard), so web checkout shows none and web copy promises none.
 - One one-time purchase for Plus only (ADR 0088, superseding ADR 0061):
   - `com.septena.tasks.sync.plus.once` — Apple **Non-Consumable**, Google Play one-time product, Stripe / RevenueCat Web Billing one-time Non-Consumable. Grants non-expiring Plus (`expiresAt = null`, revoked only on refund/support cancellation). No one-time Pro option.
 - No "lifetime" marketing copy ("Pay once for Plus" covers hosted sync while Septena operates, paired with free JSON export and MIT open-source self-hosting per ADR 0011).
@@ -230,8 +233,9 @@ party. No per-user tracking, no SDKs.
 - Every server path checks the user's **plan** in one place: a Hono
   middleware on `/v1` routes, and the same check in the gateway before it
   reaches the DO. The plan is `plus` when any entitlement row is active,
-  else `free`. `trial` (the reverse trial) resolves to `pro` (ADR 0075) until
-  a paid or granted row is active, and an active `pro` row to `pro` (a Pro grant, ADR 0045, or a Pro store product,
+  else `free`. A legacy `trial` row (the reverse trial, removed by ADR 0091
+  §4) resolves to `pro` until it lapses or a paid or granted row is active,
+  and an active `pro` row to `pro` (a Pro grant, ADR 0045, or a Pro store product,
   ADR 0059).
 - **Plan table (ADR 0010).** One table in `backend/` maps each plan to its
   limits: device count, sync mode (live / poll), memory window, Recently
@@ -403,12 +407,11 @@ the newest `slotAt` within the last 14 days.
   `/v1/attachments/*` and `/v1/changes`. A token from before session ids
   (at most one hour after deploy) names no device and is let through.
 
-**Reverse trial.** First sign-in writes a 14-day `trial` row in
-`entitlements` (resolving to `plus`) and records a KV marker
-`trial-used:<userId>` in `TOKENS`. `DELETE /v1/account` does not remove
-this marker (and writes it first if the store held a `trial` row), so
-deleting and re-signing up with the same Apple id never starts a second
-trial (§6.4 finding 4).
+**No reverse trial (ADR 0091 §4).** A sign-in writes no `trial` row.
+Rows written before keep giving Pro until they lapse, 14 days after they
+started; `GET /v1/entitlement` still reports their end in `trialEndsAt`
+for older app versions. The old `trial-used:<userId>` KV markers stay; the
+admin account index reads them to find account ids.
 
 **Plan read failure.** Any failure reading the user's plan is logged as
 `plan_check_failed`. Sync paths (`/v1/sync/*`, `/v1/changes`, `/v1/tasks*`)
@@ -510,12 +513,9 @@ warns 30 days ahead and deletes only after a warning that went out. The
 `RETENTION` switch in `wrangler.toml` is `"dry"`: the sweep logs each step
 and changes nothing until mz sets it to `"on"`.
 
-**4. The trial can repeat.** The user id comes from the Apple `sub`, so
-deleting the account and signing in again gives the same user id with an
-empty Durable Object, and `startTrialOnce` starts a new trial.
-*Default:* keep a KV marker `trial-used:<userId>` that account deletion does
-not remove. It holds no personal data beyond the id the server already
-derives.
+**4. The trial can repeat.** Closed by ADR 0091 §4: the server grants no
+trial. The stores' free week is once per store account, by the store's own
+eligibility rule.
 
 **5. Old app builds meet 402.** Builds from before P1 do not know the 402
 bodies. Once enforcement is on, a free account on such a build sees a sync
@@ -594,7 +594,6 @@ launch and never on a timer.
 - Settings ▸ Septena Plus (`SeptenaPlusPane`): "See Plus" before a plan,
   "See Pro" on Plus, "Manage Subscription" on Pro or a store subscription
   with nothing above it.
-- "See Plus" on the trial-end notice.
 
 **Each upsell moment shows once per account.** The "shown" mark syncs with
 the account's other settings, so a second device does not repeat it. After
@@ -610,10 +609,13 @@ the memory edge, the file row, the people row), never as a new prompt.
    Plus sees only Pro, as an upgrade.
 3. **What changes.** The plan's card line, then its card rows (devices,
    memory, people, files). A value that differs from the account's plan
-   today is bold in the accent; one that stays the same is quiet. A trial
-   compares with Free, because the trial ends in a free account.
+   today is bold in the accent; one that stays the same is quiet.
 4. **The price.** StoreKit lists the picked plan's two products, annual
-   first. Under it: cancel at any time, the no-hostage promise, Restore,
+   first. When the store says the person is eligible for the yearly plan's
+   free week, the purchase button says so, and three lines under the plan
+   give the timeline: today free, the first charge day and the yearly price,
+   and "cancel before that day and you pay nothing" (`plans.json`
+   `introOffer`). A person who is not eligible sees the normal price. Under it: cancel at any time, the no-hostage promise, Restore,
    Terms, Privacy.
 
 ```text
@@ -666,9 +668,8 @@ the memory edge, the file row, the people row), never as a new prompt.
 
 | State | Main action | Notes |
 |---|---|---|
-| No account | "Try Pro free for 14 days" (Sign in) | The pitch and the picked plan's prices show as information. Signing in starts the reverse trial and moves the local tasks into the account. |
-| Trial | Subscribe | "Plus is on until {date}"; a purchase now starts billing today, and the sheet says so. |
-| Free account | Subscribe | The standard sheet. |
+| No account | "Create a free account" (Sign in) | The pitch and the picked plan's prices show as information. Signing in moves the local tasks into the account. |
+| Free account | Subscribe | The standard sheet. On the yearly option, the store's free week when the person is eligible. |
 | Lapsed (was Plus) | Subscribe | The title reads "Welcome back". |
 | Plus through Apple or a grant | Subscribe to Pro | Only Pro. Through Apple, one line says Pro starts at once and the App Store refunds the unused Plus. |
 | Plus through Google Play or the web | None | The owned line, and "change your plan in the store where you bought Plus" (ADR 0026: never two purchases). |
@@ -801,9 +802,8 @@ before any public release that uses the backend.
 |---|---|
 | Monthly and annual price | Decided 2026-11-19: €5 / €40. Raised 2026-11-22 to €7 / €60. Pro added 2026-11-26 (ADR 0059). Updated 2026-11-27 to thematic multiples of 7 with 1:1 EUR=USD parity: Plus €7/€70 ($7/$70), Pro €14/€140 ($14/$140) (ADR 0060). Amended 2026-12-06 (ADR 0086): Plus €7/€35 ($7/$35) with €7 monthly anchor, Pro €14/€140 ($14/$140), with PPP tiers outside EUR/USD |
 | Web payment provider & subscription backend | Decided 2026-11-22: Stripe, not a merchant of record (ADR 0026). Amended 2026-11-26/27: standardize on RevenueCat across Apple, Google Play and Web/Stripe, EUR baseline + 1:1 USD parity (ADR 0060) |
-| Subscribing during the trial | Default 2026-11-22: billing starts on the day of purchase; the sheet says so (§7.1) |
 | Terms of Use | Septena's own terms at https://septena.app/terms (`registry/plans.json` `legal.terms`), linked from every plan screen on every platform (#1592). Updated 2026-12-13 (#1569): this row said Apple's standard EULA |
-| Trial length | Decided 2026-11-19: 14 days |
+| Trial | Decided 2026-12-13 (ADR 0091 §4): no reverse trial; the stores run a 7-day free trial on the yearly plans for new subscribers. Was 14 days of reverse trial (2026-11-19). |
 | Does the watch need the subscription? | No, it syncs through the paired phone |
 | Is the hosted Claude connector paid? | Yes, it runs on our server |
 | Lifetime / one-time product | Pay once for Plus at €99 / $99 (Plus only; Apple/Play/Web Non-Consumable `com.septena.tasks.sync.plus.once`, `expiresAt = null`), framed honestly as hosted sync while Septena operates and paired with free export + Cloudflare self-hosting (ADR 0011, ADR 0088, superseding ADR 0061) |

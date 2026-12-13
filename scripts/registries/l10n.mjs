@@ -48,13 +48,13 @@ const FIELDS = {
   widgets: new Set(["title", "detail", "description", "allDone", "nothingInDo", "unlockToSee", "more", "redactedToday", "signedOut", "symbolTitle", "symbolDetail"]),
   plans: new Set([
     "name", "shortName", "proName", "headline", "subhead", "notice", "title", "detail", "label", "priceLabel",
-    "footnote", "priceFootnote", "device", "account", "plus", "pro", "free", "trial", "trialEnds",
+    "footnote", "priceFootnote", "device", "account", "plus", "pro", "free",
     "paidThrough", "proThrough", "subscribe", "restore", "manage", "notNow", "learnMore", "yourPlan", "planned", "included", "notIncluded",
-    "seePlus", "startTrial", "trialStarted", "trialBilling", "welcomeBack", "cancelNote", "success", "pending",
+    "seePlus", "welcomeBack", "cancelNote", "success", "pending",
     "serverRetry", "failed", "ownedApple", "ownedWeb", "ownedGoogle", "ownedGrant", "ownedGrantPro", "ownedOtherAccount", "done",
     "syncThisDevice", "syncThisDeviceFailed", "filesSyncing",
     "seePro", "choosePlan", "youGet", "yourPlanIncludes", "compareAll", "upgradeNote", "upgradeFromPassNote", "upgradeElsewhere", "buyElsewhere",
-    "rateDetail", "action", "missing", "moveNote", "signIn",
+    "rateDetail", "action", "missing", "moveNote", "signIn", "today", "charge", "cancelBy",
   ]),
 };
 /** Fields skipped even when their name matches (machine data). */

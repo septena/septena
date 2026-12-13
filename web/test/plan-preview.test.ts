@@ -14,7 +14,6 @@ import {
   fileSyncInPlan,
   isDeviceNotSyncing,
   tiersAbove,
-  trialEnded,
 } from "../src/lib/plans.ts";
 import { zAccessSummary, zEntitlement } from "../src/lib/types.ts";
 
@@ -66,7 +65,6 @@ describe("web plan preview presets", () => {
     assert.equal(freePlan?.kind, "free");
     assert.equal(currentTier(freePlan), null);
     assert.equal(isDeviceNotSyncing(freeEnt), false);
-    assert.equal(trialEnded(freeEnt), false);
     assert.equal(fileSyncInPlan(freeEnt, true), false);
     assert.equal(attachmentsAllowed(freeEnt), false);
     assert.deepEqual(tiersAbove(freePlan), ["plus", "pro"]);
@@ -79,22 +77,11 @@ describe("web plan preview presets", () => {
     assert.equal(blockedAccess.devices.length, 2);
     assert.equal(blockedAccess.devices.find((d) => d.current)?.syncing, false);
 
-    const trialEnt = previewEntitlement("trial", null, fixedNow)!;
-    const trialPlan = accountPlan(trialEnt, true);
-    assert.equal(trialPlan?.kind, "trial");
-    assert.equal(currentTier(trialPlan), "pro", "the reverse trial gives Pro (ADR 0075)");
-    assert.equal(trialEnded(trialEnt), false);
-    assert.equal(fileSyncInPlan(trialEnt, true), true);
-    assert.equal(attachmentsAllowed(trialEnt), true);
-    assert.deepEqual(tiersAbove(trialPlan), ["plus", "pro"]);
-
-    const endedEnt = previewEntitlement("trial_ended", null, fixedNow)!;
-    const endedPlan = accountPlan(endedEnt, true);
-    assert.equal(endedPlan?.kind, "free");
-    assert.equal(trialEnded(endedEnt), true);
-    assert.equal(fileSyncInPlan(endedEnt, true), false);
-    assert.equal(attachmentsAllowed(endedEnt), false);
-    assert.equal(isDeviceNotSyncing(endedEnt), false);
+    // A legacy reverse-trial row (ADR 0091 §4 removed the trial) reads like a grant.
+    const legacyEnt = { ...previewEntitlement("pro", null, fixedNow)!, entitlements: [{ source: "trial", plan: "pro", expiresAt: fixedNow + 86_400_000, active: true }] };
+    const legacyPlan = accountPlan(legacyEnt, true);
+    assert.equal(legacyPlan?.kind, "plus");
+    assert.equal(currentTier(legacyPlan), "pro");
 
     const plusEnt = previewEntitlement("plus", null, fixedNow)!;
     const plusPlan = accountPlan(plusEnt, true);

@@ -402,7 +402,6 @@ enum RegistryIcons {
     "convo.done": "checkmark.circle.fill",
     "convo.wont_do": "minus.circle",
     "notice.second_device": "laptopcomputer.and.iphone",
-    "notice.trial_end": "hourglass",
     "notice.weekly_sweep": "circle.dashed",
     "action.text_size": "textformat.size",
     "action.window": "macwindow",
@@ -2390,7 +2389,6 @@ enum RegistryNoticeID: String, CaseIterable, Hashable, Sendable {
   case signIn = "signIn"
   case rolledIn = "rolledIn"
   case getStarted = "getStarted"
-  case trialEnd = "trialEnd"
   case secondDevice = "secondDevice"
   case weeklySweep = "weeklySweep"
   case fadedPile = "fadedPile"
@@ -2437,7 +2435,6 @@ enum RegistryNotices {
     RegistryNotice(id: .signIn, kind: "actionNeeded", priority: 0, iconId: "notice.sign_in", sfSymbol: "person.crop.circle.badge.exclamationmark", dismissScope: "device", dismissible: true, explainerSlot: false, featureId: "sync.backend", title: RegistryL10n.t("Not signed in"), detail: RegistryL10n.t("Your changes stay on this device until you sign in."), platformDetails: ["macos": RegistryL10n.t("Your changes stay on this Mac until you sign in."), "ipados": RegistryL10n.t("Your changes stay on this iPad until you sign in."), "ios": RegistryL10n.t("Your changes stay on this iPhone until you sign in.")], primaryTitle: RegistryL10n.t("Sign in…"), upsellId: nil, steps: []),
     RegistryNotice(id: .rolledIn, kind: "info", priority: 1, iconId: "notice.rolled_in", sfSymbol: "arrow.down.circle", dismissScope: "accountDay", dismissible: true, explainerSlot: false, featureId: "lists.today", title: nil, detail: nil, platformDetails: [:], primaryTitle: nil, upsellId: nil, steps: []),
     RegistryNotice(id: .getStarted, kind: "info", priority: 2, iconId: "notice.get_started", sfSymbol: "sparkles", dismissScope: "account", dismissible: true, explainerSlot: true, featureId: "lists.today", title: RegistryL10n.t("Get started with Septena"), detail: nil, platformDetails: [:], primaryTitle: nil, upsellId: nil, steps: [RegistryNoticeStep(id: "connectAI", title: RegistryL10n.t("Connect your agent"), detail: RegistryL10n.t("Let your agent work from your list"), platformDetails: [:]), RegistryNoticeStep(id: "importTasks", title: RegistryL10n.t("Bring in your tasks"), detail: RegistryL10n.t("Import from another app"), platformDetails: [:]), RegistryNoticeStep(id: "addTask", title: RegistryL10n.t("Add your first task"), detail: RegistryL10n.t("It lands in your Inbox until you file it in an area or project"), platformDetails: ["macos": RegistryL10n.t("Or press ⌃⌥Space anywhere on your Mac")])]),
-    RegistryNotice(id: .trialEnd, kind: "info", priority: 1, iconId: "notice.trial_end", sfSymbol: "hourglass", dismissScope: "account", dismissible: true, explainerSlot: false, featureId: "sync.backend", title: nil, detail: nil, platformDetails: [:], primaryTitle: RegistryL10n.t("See Plus"), upsellId: "trial_end", steps: []),
     RegistryNotice(id: .secondDevice, kind: "info", priority: 1, iconId: "notice.second_device", sfSymbol: "laptopcomputer.and.iphone", dismissScope: "account", dismissible: true, explainerSlot: false, featureId: "sync.backend", title: nil, detail: nil, platformDetails: [:], primaryTitle: RegistryL10n.t("See Plus"), upsellId: "second_device", steps: []),
     RegistryNotice(id: .weeklySweep, kind: "info", priority: 3, iconId: "notice.weekly_sweep", sfSymbol: "circle.dashed", dismissScope: "accountWeek", dismissible: true, explainerSlot: false, featureId: "fade.sweep", title: nil, detail: RegistryL10n.t("Still want any of them?"), platformDetails: [:], primaryTitle: RegistryL10n.t("Review"), upsellId: nil, steps: []),
     RegistryNotice(id: .fadedPile, kind: "info", priority: 5, iconId: "notice.weekly_sweep", sfSymbol: "circle.dashed", dismissScope: "none", dismissible: false, explainerSlot: false, featureId: "lists.faded", title: RegistryL10n.t("Tasks without activity for 14 days"), detail: RegistryL10n.t("Open a task or choose Keep to bring it back, or review the list and let the rest go."), platformDetails: [:], primaryTitle: RegistryL10n.t("Review…"), upsellId: nil, steps: []),
@@ -3432,7 +3429,7 @@ enum RegistryFirstRun {
   }
   static let steps: [RegistryFirstRunStep] = [
     RegistryFirstRunStep(id: .welcome, kind: "intro", icon: "onboarding.welcome", title: RegistryL10n.t("Welcome to Septena"), body: RegistryL10n.t("Tasks for you and your agents."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Create account"), action: .createAccount), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Sign in"), action: .showSignIn), afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Start without an account"), action: .startLocal)], hints: [], qrDetail: nil, letters: nil),
-    RegistryFirstRunStep(id: .create, kind: "createAccount", icon: "onboarding.account", title: RegistryL10n.t("Create your account"), body: RegistryL10n.t("Free on two devices. Every new account starts with 14 days of Pro."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn)], hints: [], qrDetail: nil, letters: nil),
+    RegistryFirstRunStep(id: .create, kind: "createAccount", icon: "onboarding.account", title: RegistryL10n.t("Create your account"), body: RegistryL10n.t("Free on two devices. You don't need a card."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn)], hints: [], qrDetail: nil, letters: nil),
     RegistryFirstRunStep(id: .account, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to Septena"), body: RegistryL10n.t("Use the same method as before."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("New to Septena? Create an account"), action: .createAccount)], hints: [], qrDetail: nil, letters: nil),
     RegistryFirstRunStep(id: .tour, kind: "tour", icon: "onboarding.welcome", title: RegistryL10n.t("The shape of Septena"), body: "", footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "welcomeSeen", requires: nil, completesGetStartedStep: nil, platforms: ["web", "ios", "ipados", "macos"], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [], hints: [], qrDetail: nil, letters: nil),
     RegistryFirstRunStep(id: .beta, kind: "beta", icon: "onboarding.beta", title: RegistryL10n.t("You’re in the beta"), body: RegistryL10n.t("Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "betaMember", completesGetStartedStep: nil, platforms: [], featureId: nil, points: [RegistryFirstRunPoint(icon: "action.checklist", title: RegistryL10n.t("Things to try"), detail: RegistryL10n.t("A short checklist of parts to try, on a card at the top of Today.")), RegistryFirstRunPoint(icon: "settings.feedback", title: RegistryL10n.t("Tell me what you think"), detail: RegistryL10n.t("The feedback button on every screen sends me your note with a screenshot.")), RegistryFirstRunPoint(icon: "settings.privacy", title: RegistryL10n.t("What I can see"), detail: RegistryL10n.t("I see which parts of the app you used and when, never what you wrote."))], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Continue"), action: .next), secondary: nil, afterDone: nil, links: [], hints: [], qrDetail: nil, letters: nil),
@@ -3578,9 +3575,6 @@ enum RegistryPlans {
   static var subhead: String { RegistryL10n.t("Start on one device without an account. A free account syncs two devices, connects every agent and keeps a backup. You and your agents see the last 30 days of finished work. Plus covers all your devices, a year of memory, synced files and sharing with one person.") }
   static let checkoutOpen = false
   static var checkoutNotice: String { RegistryL10n.t("Checkout opens with the App Store release.") }
-  static let trialDays = 14
-  static var trialTitle: String { RegistryL10n.t("Every new account starts with 14 days of Pro") }
-  static var trialDetail: String { RegistryL10n.t("After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.") }
   static var priceFootnote: String { RegistryL10n.t("Prices include VAT where it applies. In the US, prices are the same numbers in USD plus applicable local sales tax. Elsewhere, the App Store and Google Play charge their matching local price.") }
   static var prices: [RegistryPlanPrice] { [
     RegistryPlanPrice(id: "annual", productId: "com.septena.tasks.sync.annual", amountMinor: 3500, currency: "EUR", interval: "year", highlighted: true, label: RegistryL10n.t("€35 a year"), detail: RegistryL10n.t("Seven months free. You save €49 against paying monthly.")),
@@ -3648,7 +3642,6 @@ enum RegistryPlans {
     RegistryPlanNote(id: "connector_cap", title: RegistryL10n.t("Daily agent change limit reached"), detail: RegistryL10n.t("Agents on this account reached today's change limit. They can make changes again after midnight UTC."), plan: "plus"),
     RegistryPlanNote(id: "share_create", title: RegistryL10n.t("Sharing a project needs Plus"), detail: RegistryL10n.t("Anyone can join a shared project for free. Plus lets you share with one person, and Pro with 10."), plan: "plus"),
     RegistryPlanNote(id: "share_people", title: RegistryL10n.t("You already share with one person"), detail: RegistryL10n.t("Plus shares your projects with one person. Pro shares them with up to 10."), plan: "pro"),
-    RegistryPlanNote(id: "trial_end", title: RegistryL10n.t("Your 14 days of Pro have ended"), detail: RegistryL10n.t("Your account is now a free account. Two devices keep syncing. Your tasks on every device stay where they are."), plan: "plus"),
   ] }
   /// Local mode (ADR 0077): no account on this device. Every moment opens the account step, not the paywall.
   enum NoAccount {
@@ -3690,9 +3683,7 @@ enum RegistryPlans {
   enum Status {
     static var device: String { RegistryL10n.t("On this device") }
     static var free: String { RegistryL10n.t("Free account") }
-    static var trial: String { RegistryL10n.t("Pro trial") }
     static var plus: String { RegistryL10n.t("Plus") }
-    static func trialEnds(date: String) -> String { RegistryL10n.format("Pro trial until %@", english: "Pro trial until %@", args: [date]) }
     static func paidThrough(date: String) -> String { RegistryL10n.format("Plus through %@", english: "Plus through %@", args: [date]) }
     static func proThrough(date: String) -> String { RegistryL10n.format("Pro through %@", english: "Pro through %@", args: [date]) }
     static var filesSyncing: String { RegistryL10n.t("Files are still syncing between your devices.") }
@@ -3700,9 +3691,6 @@ enum RegistryPlans {
 
   enum Paywall {
     static var seePlus: String { RegistryL10n.t("See Plus") }
-    static var startTrial: String { RegistryL10n.t("Try Pro free for 14 days") }
-    static func trialStarted(date: String) -> String { RegistryL10n.format("Pro is on until %@.", english: "Pro is on until %@.", args: [date]) }
-    static var trialBilling: String { RegistryL10n.t("If you subscribe during the trial, billing starts on the day you subscribe.") }
     static var welcomeBack: String { RegistryL10n.t("Welcome back") }
     static var cancelNote: String { RegistryL10n.t("You can cancel at any time in Settings.") }
     static var success: String { RegistryL10n.t("Plus is on. Your other devices start syncing.") }
@@ -3726,6 +3714,18 @@ enum RegistryPlans {
     static var yourPlanIncludes: String { RegistryL10n.t("Your plan includes") }
     static var compareAll: String { RegistryL10n.t("Compare every plan") }
     static var buyElsewhere: String { RegistryL10n.t("This copy of Septena does not sell plans. Buy Plus or Pro in the App Store version on any device. It turns on here when you sign in to the same account.") }
+  }
+
+  /// The free week the stores run on the yearly plans (ADR 0091 §4). Show it only when the store says the person is eligible.
+  enum IntroOffer {
+    static let days = 7
+    /// The price ids (`prices` / `proPrices`) that carry the free week: the yearly ones.
+    static let priceIDs: Set<String> = ["annual", "pro_annual"]
+    static var label: String { RegistryL10n.t("First week free") }
+    static var action: String { RegistryL10n.t("Start your free week") }
+    static var today: String { RegistryL10n.t("Today: your free week starts") }
+    static func charge(date: String, price: String) -> String { RegistryL10n.format("%@: %@ for a year", english: "%@: %@ for a year", args: [date, price]) }
+    static func cancelBy(date: String) -> String { RegistryL10n.format("Cancel before %@ and you pay nothing.", english: "Cancel before %@ and you pay nothing.", args: [date]) }
   }
 }
 

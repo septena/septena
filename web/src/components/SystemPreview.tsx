@@ -71,7 +71,6 @@ const UPSELL_LOCATIONS: Record<string, string> = {
   connector_cap: "Today sync banner (daily agent change count: 500 Free, 5,000 Plus, 20,000 Pro)",
   share_create: "Project sharing sheet (Apple & Android)",
   share_people: "Project sharing sheet, inviting a second person on Plus",
-  trial_end: "Today banner (once after 14-day trial expires)",
 };
 
 function settingsCopy(
@@ -111,7 +110,6 @@ export function SystemPreview({
   const [accentId, setAccentId] = useState<string>(initialAccentId);
   const [lang, setLang] = useState<string>(initialLanguage);
   const [seenState, setSeenState] = useState<boolean>(false);
-  const [trialDismissed, setTrialDismissed] = useState<boolean>(false);
   const [syncSimulated, setSyncSimulated] = useState<boolean>(false);
   const [previewHasEmail, setPreviewHasEmail] = useState<boolean>(false);
   const [modalSheet, setModalSheet] = useState<{ upsellId: string | null; tier: PlanTier | null; forceLowerPlan?: boolean } | null>(null);
@@ -161,7 +159,6 @@ export function SystemPreview({
   const liveStatusText = liveStatus ? registryText(liveStatus.text, lang, liveStatus.vars ?? {}) : null;
 
   const firstRunSteps = FIRST_RUN.steps as ReadonlyArray<FirstRunStepDef>;
-  const trialEndMoment = upsellMoment("trial_end");
   const secondDeviceMoment = upsellMoment("second_device");
   const connectorCapMoment = upsellMoment("connector_cap");
   const devicesFullMoment = upsellMoment("devices_full");
@@ -619,35 +616,6 @@ export function SystemPreview({
             </p>
           </div>
           <div className={`${cardClass} space-y-3`}>
-            {trialEndMoment && (
-              <div>
-                <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-                  <span>Trial ended (`trial_end`, dismissible once)</span>
-                  {trialDismissed && (
-                    <button
-                      type="button"
-                      onClick={() => setTrialDismissed(false)}
-                      className="font-medium text-[var(--accent)] hover:underline"
-                    >
-                      Restore dismissed banner
-                    </button>
-                  )}
-                </div>
-                {trialDismissed ? (
-                  <p className="rounded-lg border border-dashed border-[var(--border-subtle)] px-3 py-2 text-xs text-[var(--text-secondary)]">
-                    Banner dismissed for this session.
-                  </p>
-                ) : (
-                  <PlanUpsellBanner
-                    moment={trialEndMoment}
-                    lang={lang}
-                    onSeePlan={() => openMomentSheet("trial_end")}
-                    onDismiss={() => setTrialDismissed(true)}
-                    className="mb-0"
-                  />
-                )}
-              </div>
-            )}
             {secondDeviceMoment && (
               <div>
                 <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">

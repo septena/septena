@@ -274,14 +274,13 @@ final class SupportCenter {
     return result
   }
 
-  /// `device`, `free`, `trial`, `plus` or `pro`. Nil before the first answer.
+  /// `device`, `free`, `plus` or `pro`. Nil before the first answer.
   private static var planName: String? {
     let status = PlanStatus.shared
     switch status.plan {
     case .none: return nil
     case .device?: return "device"
     case .free?: return "free"
-    case .trial?: return "trial"
     case .plus?: return status.isPro ? "pro" : "plus"
     }
   }

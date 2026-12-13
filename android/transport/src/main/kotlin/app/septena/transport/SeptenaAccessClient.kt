@@ -73,7 +73,7 @@ data class AccountEntitlement(
     /** The plan the account is on: `free`, `plus` or `pro`. */
     val plan: String?,
     val rows: List<EntitlementRow>,
-    /** ms since 1970: the reverse trial's end while it is the only active row. */
+    /** ms since 1970: a legacy reverse-trial end (ADR 0091 §4 removed the trial). Apps ignore it. */
     val trialEndsAtMs: Long?,
     val enforced: Boolean,
     /** This device holds a sync slot; null when an older server does not say. */

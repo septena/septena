@@ -160,7 +160,7 @@ class DesktopPlansAndSharingTest {
 
         // A moment's tier is its own plan (plans.json `upsells[].plan`).
         assertEquals(DesktopPlanTier.PRO, DesktopPlanRegistry.upsell("share_people", "en")!!.tier())
-        assertEquals(DesktopPlanTier.PLUS, DesktopPlanRegistry.upsell("trial_end", "en")!!.tier())
+        assertEquals(DesktopPlanTier.PLUS, DesktopPlanRegistry.upsell("file_elsewhere", "en")!!.tier())
         assertEquals("See Pro", seePlanLabel(DesktopPlanTier.PRO, "en"))
 
         // The history edge shows only when the server sent `history_edge`.

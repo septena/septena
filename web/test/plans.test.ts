@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DESIGN_TOKENS } from "../src/lib/generated/registries.ts";
 import { hexWithAlpha } from "../src/lib/headerWash.ts";
-import { attachmentsAllowed, fileSyncInPlan, parseApiUpsell, planBrandHex, planColors, trialEnded } from "../src/lib/plans.ts";
+import { attachmentsAllowed, fileSyncInPlan, parseApiUpsell, planBrandHex, planColors } from "../src/lib/plans.ts";
 import { zChangesResponse, type Entitlement } from "../src/lib/types.ts";
 
 const baseEntitlement = (overrides: Partial<Entitlement> = {}): Entitlement => ({
@@ -40,28 +40,6 @@ test("fileSyncInPlan and attachmentsAllowed distinguish loading, free, and activ
   });
   assert.equal(fileSyncInPlan(plus, true), true);
   assert.equal(attachmentsAllowed(plus), true);
-});
-
-test("trialEnded is true only after a lapsed trial with no paid rows", () => {
-  assert.equal(
-    trialEnded(
-      baseEntitlement({
-        entitlements: [{ source: "trial", active: false, expiresAt: Date.now() - 1_000 }],
-      }),
-    ),
-    true,
-  );
-  assert.equal(
-    trialEnded(
-      baseEntitlement({
-        entitlements: [
-          { source: "trial", active: false, expiresAt: Date.now() - 1_000 },
-          { source: "stripe", active: false, expiresAt: Date.now() - 500 },
-        ],
-      }),
-    ),
-    false,
-  );
 });
 
 test("parseApiUpsell and zChangesResponse parse backend limit metadata", () => {

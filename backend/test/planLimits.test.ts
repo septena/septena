@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { Hono } from "hono";
-import { createTestPairingStore, createTestTaskStore, ensureSession, installWorkerTestHooks } from "./taskStoreHarness.ts";
+import { createTestPairingStore, createTestTaskStore, ensureSession, installWorkerTestHooks, legacyTrialRow } from "./taskStoreHarness.ts";
 
 installWorkerTestHooks();
 
@@ -336,83 +336,24 @@ describe("usage and history", () => {
   });
 });
 
-describe("reverse trial", () => {
+describe("legacy reverse-trial rows (ADR 0091 §4)", () => {
   const DAY = 86_400_000;
 
-  it("gives Pro for 14 days, then the free account", () => {
+  it("still give Pro until they lapse, then the free account", () => {
     const now = Date.UTC(2026, 10, 22);
-    const row = { ...ent.trialRow(now), updatedAt: now };
-    assert.equal(row.expiresAt, now + 14 * DAY);
+    const row = { ...legacyTrialRow(now), updatedAt: now };
     assert.equal(ent.resolvePlan([row], now + 13 * DAY), "pro");
     assert.equal(ent.trialEndsAt([row], now), now + 14 * DAY);
-    // No renewal leeway: the trial ends on the hour it says.
+    // No renewal leeway: the row ends on the hour it says.
     assert.equal(ent.resolvePlan([row], now + 14 * DAY), "free");
     assert.equal(ent.trialEndsAt([row], now + 14 * DAY), null);
   });
 
-  it("reports no trial end once a paid row is active too", () => {
+  it("report no end once a paid row is active too", () => {
     const now = Date.UTC(2026, 10, 22);
-    const row = { ...ent.trialRow(now), updatedAt: now };
+    const row = { ...legacyTrialRow(now), updatedAt: now };
     assert.equal(ent.trialEndsAt([row, grant()], now), null);
     assert.equal(ent.resolvePlan([row, grant()], now), "plus");
-  });
-
-  it("starts once per account", async () => {
-    const { store } = await createTestTaskStore();
-    const first = Date.UTC(2026, 10, 22);
-    assert.equal(store.startTrialOnce(ent.trialRow(first)), true);
-    assert.equal(store.startTrialOnce(ent.trialRow(first + 30 * DAY)), false);
-    const rows = store.entitlements();
-    assert.equal(rows.length, 1);
-    assert.equal(rows[0].expiresAt, first + 14 * DAY);
-  });
-
-  it("preserves trial-used:<userId> across account deletion so re-signup gets no second trial", async () => {
-    const h = await makeRouteHarness({ enforce: true });
-    const userId = "u_trial_delete_re_signup_12345";
-    const t0 = Date.UTC(2026, 10, 1);
-
-    assert.equal(await ent.startTrialOnce(h.env, userId, t0), true);
-    assert.equal(h.tokens.map.get(ent.trialUsedKey(userId)), "1");
-    assert.equal(await ent.startTrialOnce(h.env, userId, t0 + DAY), false);
-
-    // Delete the account through the real DELETE /v1/account route.
-    const sid = "11111111-1111-4111-8111-111111111111";
-    const res = await api.fetch(new Request("https://api.septena.app/account", {
-      method: "DELETE",
-      headers: { Authorization: await h.authHeader(userId, sid) },
-    }), h.env, EXEC_CTX);
-    assert.equal(res.status, 204);
-    assert.equal(h.tokens.map.get(ent.trialUsedKey(userId)), "1", "KV marker survives account deletion");
-
-    // Re-signing up with the same userId against a freshly emptied DO starts no second trial.
-    assert.equal(await ent.startTrialOnce(h.env, userId, t0 + 30 * DAY), false);
-    const freshStore = await h.ensureStore(userId);
-    assert.deepEqual(freshStore.entitlements(), []);
-    assert.equal((await ent.planFor(h.env, userId)).plan, "free");
-  });
-
-  it("backfills trial-used:<userId> on account deletion for pre-existing trial accounts", async () => {
-    const h = await makeRouteHarness({ enforce: true });
-    const userId = "u_legacy_trial_account_12345";
-    const t0 = Date.UTC(2026, 10, 1);
-
-    // Simulate an older account that wrote the DO trial row before the KV marker existed.
-    const store = await h.ensureStore(userId);
-    assert.equal(store.startTrialOnce(ent.trialRow(t0)), true);
-    assert.equal(h.tokens.map.has(ent.trialUsedKey(userId)), false);
-
-    const sid = "22222222-2222-4222-8222-222222222222";
-    const res = await api.fetch(new Request("https://api.septena.app/account", {
-      method: "DELETE",
-      headers: { Authorization: await h.authHeader(userId, sid) },
-    }), h.env, EXEC_CTX);
-    assert.equal(res.status, 204);
-    assert.equal(h.tokens.map.get(ent.trialUsedKey(userId)), "1");
-
-    // Re-signup gets no second trial.
-    assert.equal(await ent.startTrialOnce(h.env, userId, t0 + 20 * DAY), false);
-    assert.deepEqual((await h.ensureStore(userId)).entitlements(), []);
   });
 });
 

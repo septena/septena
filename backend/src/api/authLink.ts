@@ -3,7 +3,6 @@ import type { Env } from "../env.js";
 import { logEvent, sha256Base64Url } from "../util.js";
 import type { IdentityRow } from "../store/AccountStore.js";
 import { identityDirectoryFor } from "../store/identityDirectory.js";
-import { hasUsedTrial, markTrialUsed, startTrialOnce } from "../entitlement/entitlement.js";
 import { emailSignInEnabled, startEmailSignIn, verifyEmailCodeOnly, zEmailAddress, type EmailFailure } from "./emailSignIn.js";
 import { grantBetaAtSignIn } from "./betaGrant.js";
 import { signClaims, verifyClaims } from "./session.js";
@@ -88,9 +87,7 @@ export async function resolveProviderLogin(
   const accounts = identityDirectoryFor(env);
   if (!accounts) {
     if (!input.preferredUserId) throw new Error("ACCOUNT_STORE binding missing");
-    const trialStarted = await startTrialOnce(env, input.preferredUserId);
-    if (trialStarted) logEvent("trial_started", { userId: input.preferredUserId });
-    return { outcome: "signed_in", userId: input.preferredUserId, created: trialStarted };
+    return { outcome: "signed_in", userId: input.preferredUserId, created: false };
   }
 
   // 1. Existing identity for this provider subject -> sign right in.
@@ -131,31 +128,13 @@ export async function resolveProviderLogin(
     }
   }
 
-  // 3. No collision: create the account and grant its one-time 14-day trial.
+  // 3. No collision: create the account. A new account is a free account:
+  // there is no reverse trial (ADR 0091 §4).
   const { userId, created } = await accounts.resolveOrCreateIdentity(
     input.provider,
     input.subject,
     input.preferredUserId,
   );
-  if (created || input.provider === "apple") {
-    const markers: string[] = [];
-    if (input.provider === "apple" && input.preferredUserId) {
-      markers.push(input.preferredUserId);
-    } else {
-      markers.push(`p_${await sha256Base64Url(`${input.provider}:${input.subject}`)}`);
-    }
-    if (normalizedEmail && input.emailVerified) {
-      markers.push(`e_${await sha256Base64Url(`email:${normalizedEmail}`)}`);
-    }
-    let usedBefore = false;
-    for (const m of markers) {
-      if (await hasUsedTrial(env, m)) { usedBefore = true; break; }
-    }
-    if (!usedBefore) {
-      if (await startTrialOnce(env, userId)) logEvent("trial_started", { userId });
-      for (const m of markers) await markTrialUsed(env, m);
-    }
-  }
   await grantBetaAtSignIn(env, userId, input.email, input.emailVerified);
   // The verified address and the day-0 welcome (ADR 0043 amendment,
   // 2026-12-09). After the beta grant, so a code tester gets no welcome.
