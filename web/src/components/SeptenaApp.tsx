@@ -73,6 +73,7 @@ import {
   ACTIONS_CATALOG,
   DESIGN_TOKENS,
   DESTINATIONS,
+  ENTITY_LIMITS,
   FIRST_RUN,
   GENERIC_EMPTY_STATE,
   SETTINGS_REGISTRY,
@@ -212,7 +213,8 @@ import {
   writeStoredPlanPreview,
   type PlanPreviewPreset,
 } from "@/lib/planPreview";
-import { accountPlan, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, memoryEdge, planBrandHex, planColors, trialEnded, upsellMoment } from "@/lib/plans";
+import { ceilingNotice } from "@/lib/ceilings";
+import { accountPlan, addsNoFiles, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, memoryEdge, planBrandHex, planColors, trialEnded, upsellMoment } from "@/lib/plans";
 import { BootSplash } from "./BootSplash";
 import { SignInScreen, oidcReturnCard } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
@@ -4791,6 +4793,7 @@ export function SeptenaApp() {
       onOpenPlanSheet: (id) => setUpsellSheet(id),
       fileSyncInPlan: fileSyncInPlan(effectiveEntitlement, bootPhase === "signed_in"),
       attachmentsAllowed: attachmentsAllowed(effectiveEntitlement),
+      addsNoFiles: addsNoFiles(effectiveEntitlement, bootPhase === "signed_in"),
       onAssignToAgent: (assignee) => void engine.assignTaskToAgent(task.id, assignee),
       onDiscussStart: async () => {
         // The web has no on-device model: only the user's Claude can answer, and only when the
@@ -6205,6 +6208,7 @@ export function SeptenaApp() {
                 type="text"
                 autoFocus
                 value={newContainerTitle}
+                maxLength={ENTITY_LIMITS.titleMax}
                 onChange={(e) => setNewContainerTitle(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") {
@@ -7091,10 +7095,22 @@ export function SeptenaApp() {
             {syncState.notSynced.length > 0 && (
               <Arrival live={arrivalsLive}>
               <div className="mb-4 flex items-center justify-between gap-2 rounded-lg border border-[var(--overdue-red)]/30 bg-[var(--overdue-red)]/10 px-3.5 py-2 text-xs text-[var(--overdue-red)]">
-                <span>
-                  {syncState.notSynced.length} change(s) could not be synced:{" "}
-                  {syncState.notSynced[syncState.notSynced.length - 1].reason}
-                </span>
+                {(() => {
+                  // A ceiling refusal (ADR 0092) shows the registry prompt
+                  // `taskLimit` or `ceilingReached`, not the raw reason.
+                  const last = syncState.notSynced[syncState.notSynced.length - 1];
+                  const ceiling = ceilingNotice(last.reason, last.limit, lang);
+                  return ceiling ? (
+                    <span>
+                      <span className="font-medium">{ceiling.title}</span> {ceiling.message}
+                    </span>
+                  ) : (
+                    <span>
+                      {syncState.notSynced.length} change(s) could not be synced:{" "}
+                      {last.reason}
+                    </span>
+                  );
+                })()}
                 <button
                   type="button"
                   onClick={() => engine.clearNotSynced()}
@@ -7114,6 +7130,7 @@ export function SeptenaApp() {
                 </p>
                 <textarea
                   value={containerNotesDraft}
+                  maxLength={ENTITY_LIMITS.notesMax}
                   onChange={(e) => setContainerNotesDraft(e.target.value)}
                   onBlur={() => {
                     const normalized = containerNotesDraft.trim() ? containerNotesDraft : null;
@@ -7143,6 +7160,7 @@ export function SeptenaApp() {
                   type="text"
                   autoFocus
                   value={newContainerTitle}
+                  maxLength={ENTITY_LIMITS.titleMax}
                   onChange={(e) => setNewContainerTitle(e.target.value)}
                   placeholder={registryText("Section title…", lang)}
                   className="min-w-0 flex-1 rounded-lg border border-[var(--accent)] bg-[var(--bg-elevated)] px-3 py-1.5 text-sm outline-none"
@@ -7273,6 +7291,7 @@ export function SeptenaApp() {
                   ref={composerRef}
                   type="text"
                   value={composerTitle}
+                  maxLength={ENTITY_LIMITS.titleMax}
                   onChange={(e) => setComposerTitle(e.target.value)}
                   placeholder={registryText("New task in {name}… (press N)", lang, { name: pageMeta.name })}
                   className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
@@ -7637,6 +7656,7 @@ export function SeptenaApp() {
                             type="text"
                             autoFocus
                             value={sectionComposer.title}
+                            maxLength={ENTITY_LIMITS.titleMax}
                             onChange={(e) => setSectionComposer({ headingId: h.id, title: e.target.value })}
                             onKeyDown={(e) => {
                               if (e.key === "Escape") setSectionComposer(null);

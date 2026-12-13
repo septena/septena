@@ -23,6 +23,8 @@ import { evaluateConversation, groupTurnsByTask } from "../conversation.ts";
 import { resolveDo } from "../doing.ts";
 import { fadeInput, fadeSettings, isProposal, type FadeClock } from "../fade.ts";
 import { nextStructurePosition } from "../listOrder.ts";
+import { ATTACHMENTS_NOT_IN_PLAN, clampCeilingFields, isQuietRejection } from "../ceilings.ts";
+import { FILE_UPSELL_ID } from "../plans.ts";
 import { clearWaitingFields, isAssignedToOther, projectShareOf, setWaitingFields, sharedWaitingTarget, waitingName } from "../waiting.ts";
 import {
   needsFixedRepeatPrompt,
@@ -385,7 +387,13 @@ export class WebSyncEngine {
   }
 
   private async commit(mutations: LocalMutation[], ops: OutboxOp[]): Promise<void> {
-    await this.store.commitLocalAndQueue(mutations, ops);
+    // The write boundary clamps titles and notes to the registry ceilings
+    // (ADR 0092), so the server's schema never refuses them.
+    const clampedMutations = mutations.map((m) =>
+      m.row ? { ...m, row: clampCeilingFields(m.entity, m.row) } : m,
+    );
+    const clampedOps = ops.map((o) => (o.op === "upsert" ? { ...o, fields: clampCeilingFields(o.entity, o.fields) } : o));
+    await this.store.commitLocalAndQueue(clampedMutations, clampedOps);
     await this.reloadFromDisk();
     this.broadcastChange();
     this.scheduleSync();
@@ -1492,6 +1500,11 @@ export class WebSyncEngine {
     const pushRes = await this.api.push([op]);
     const rejected = pushRes.results.find((r) => r.status === "rejected");
     if (rejected && rejected.status === "rejected") {
+      if (rejected.reason === ATTACHMENTS_NOT_IN_PLAN) {
+        // A free account adds no files (ADR 0092): the same shape as the 402 the
+        // upload route sends, so the row shows the plan upsell.
+        throw new ApiError(402, rejected.reason, undefined, JSON.stringify({ code: rejected.reason, upsell: FILE_UPSELL_ID }));
+      }
       throw new Error(rejected.reason);
     }
     try {
@@ -2257,12 +2270,15 @@ export class WebSyncEngine {
       for (const r of res.results) {
         doneIds.push(r.clientOpId);
         if (r.status === "rejected") {
+          // A file a free account cannot sync raises no notice (ADR 0092).
+          if (isQuietRejection(r.reason)) continue;
           const orig = batch.find((o) => o.clientOpId === r.clientOpId);
           newlyRejected.push({
             clientOpId: r.clientOpId,
             entity: orig?.op === "appendTurn" ? "turn" : (orig?.entity ?? "task"),
             id: orig?.op === "appendTurn" ? orig.taskId : (orig?.id ?? ""),
             reason: r.reason,
+            ...(typeof r.limit === "number" ? { limit: r.limit } : {}),
             at: Date.now(),
           });
         }

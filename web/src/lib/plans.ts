@@ -121,6 +121,21 @@ export function attachmentsAllowed(answer: Entitlement | null): boolean {
   return !(answer?.enforced && answer.limits?.attachmentsGB === 0);
 }
 
+/**
+ * The upsell a free account sees where the add-file control was (ADR 0092 §1):
+ * `file_sync` once the registry carries it, else `file_elsewhere`.
+ */
+export const FILE_UPSELL_ID: string = PLAN_UI.upsells.some((u) => (u.id as string) === "file_sync") ? "file_sync" : "file_elsewhere";
+
+/**
+ * True when a signed-in account adds no files: its plan limit `attachmentsGB`
+ * is 0 (ADR 0092 §1). The rule is always on, enforced or not. Files already on
+ * the account stay readable.
+ */
+export function addsNoFiles(answer: Entitlement | null, signedIn: boolean): boolean {
+  return Boolean(signedIn && answer?.limits?.attachmentsGB === 0);
+}
+
 /** Extracts the server's `upsell` id from an HTTP error body, when present. */
 export function parseApiUpsell(rawBody: string): string | null {
   try {
