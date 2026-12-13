@@ -59,6 +59,7 @@ export const zTurn = z.object({
   role: z.enum(ENTITY_ENUMS.convoTurnRole),
   step: z.enum(ENTITY_ENUMS.convoTurnStep),
   provider: z.string().max(ENTITY_LIMITS.turnProviderMax).nullable().optional(),
+  sourceClient: z.string().max(64).nullable().optional(),
   confidence: z.number().min(0).max(1).nullable().optional(),
   question: z.string().max(ENTITY_LIMITS.turnQuestionMax).nullable().optional(),
   options: z.array(z.string().max(ENTITY_LIMITS.turnOptionMax)).max(ENTITY_LIMITS.turnMaxOptions).nullable().optional(),

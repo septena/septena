@@ -2150,6 +2150,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                                             snapshot = snapshot,
                                             conversation = conversation,
                                             turns = turnsByTask[snapshot.id].orEmpty(),
+                                            refs = refsByTask[snapshot.id].orEmpty(),
                                             waitingName = snapshot.effectiveWaitingOn,
                                             listLabel = run {
                                                 val projTitle = snapshot.project?.let(projectTitles::get)
@@ -2489,6 +2490,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         snapshot: TaskSnapshot,
         conversation: TaskConversation?,
         turns: List<SyncTurn>,
+        refs: List<TaskRefRecord>,
         waitingName: String?,
         listLabel: String,
         reviewFallback: String,
@@ -2538,12 +2540,11 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             provider?.fields?.get("sourceClient").stringValue()?.trim()?.takeIf(String::isNotEmpty)
                 ?: snapshot.sourceClient?.takeIf { snapshot.source == "mcp" && it.isNotBlank() }
                 ?: provider?.fields?.get("provider").stringValue()?.let { p ->
-                    val blocks = (RegistryCatalog.surface(RegistrySurfaceIds.TASK_PAGE)?.fields?.get("blocks") as? JsonValue.ArrayValue)?.values.orEmpty()
-                    val convoBlock = blocks.firstOrNull { (it as? JsonValue.ObjectValue)?.fields?.get("kind").stringValue() == "conversation" } as? JsonValue.ObjectValue
+                    val convoFields = RegistryCatalog.surface(RegistryTaskPageBlockIds.TASK_PAGE_CONVERSATION)?.fields
                     val key = when (p) {
-                        "claude" -> convoBlock?.fields?.get("turnFromClaude").stringValue()
-                        "onDevice" -> convoBlock?.fields?.get("turnFromOnDevice").stringValue()
-                        "applePCC" -> convoBlock?.fields?.get("turnFromCloud").stringValue()
+                        "claude" -> convoFields?.get("turnFromClaude").stringValue()
+                        "onDevice" -> convoFields?.get("turnFromOnDevice").stringValue()
+                        "applePCC" -> convoFields?.get("turnFromCloud").stringValue()
                         else -> null
                     }
                     key?.let { RegistryCatalog.localizedString(it, languageTag) ?: it }
