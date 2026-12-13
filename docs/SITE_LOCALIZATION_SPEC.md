@@ -1,5 +1,5 @@
 ---
-verified: 2026-11-29
+verified: 2026-12-13
 owns:
   - Septena/Localizable.xcstrings
   - registry/l10n
