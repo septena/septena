@@ -30,6 +30,7 @@ pub mod rules {
 /// Wire limits (`registry/entities.json` `limits`).
 pub mod limits {
     pub const TEXT_MAX: i64 = 2000;
+    pub const TITLE_MAX: i64 = 1000;
     pub const NOTES_MAX: i64 = 100000;
     pub const ATTACHMENT_POINTER_MAX: i64 = 4000;
     pub const STAMP_MAX: i64 = 40;
@@ -38,6 +39,11 @@ pub mod limits {
     pub const MAX_OPS_PER_PUSH: i64 = 500;
     pub const MAX_PULL: i64 = 1000;
     pub const MAX_CHECKLIST_ITEMS_PER_TASK: i64 = 200;
+    pub const MAX_PROJECTS_PER_ACCOUNT: i64 = 5000;
+    pub const MAX_AREAS_PER_ACCOUNT: i64 = 1000;
+    pub const MAX_TAGS_PER_ACCOUNT: i64 = 1000;
+    pub const MAX_TURNS_PER_TASK: i64 = 1000;
+    pub const MAX_ATTACHMENTS_PER_TASK: i64 = 100;
     pub const MAX_TAGS_PER_TASK: i64 = 20;
     pub const TAG_NAME_MAX: i64 = 64;
     pub const MAX_SUBTASKS: i64 = 500;

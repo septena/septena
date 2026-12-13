@@ -92,7 +92,14 @@ export const REFUSALS = {
   duplicate_tag_name: { retryable: false, hint: "A tag with this name exists. Use that tag." },
   ref_limit_exceeded: { retryable: false, hint: "The task has the most references it can hold. Remove one first." },
   checklist_limit_exceeded: { retryable: false, hint: "The task has the most checklist items it can hold." },
-  tag_limit_exceeded: { retryable: false, hint: "The account has the most tags it can hold." },
+  tag_limit_exceeded: { retryable: false, hint: "The task has the most tags it can hold. Remove one first." },
+  // Abuse ceilings (ADR 0092): on every plan, always. The refusal's message
+  // states the number.
+  project_limit_exceeded: { retryable: false, hint: "The account holds the most projects it can. Use a project that exists." },
+  area_limit_exceeded: { retryable: false, hint: "The account holds the most areas it can. Use an area that exists." },
+  account_tag_limit_exceeded: { retryable: false, hint: "The account holds the most tags it can. Use a tag that exists." },
+  turn_limit_exceeded: { retryable: false, hint: "The task's conversation is full. Make a new task to go on." },
+  attachment_limit_exceeded: { retryable: false, hint: "The task holds the most files it can." },
   quota_exceeded: { retryable: false, hint: "The account's attachment storage is full." },
   shared_project: { retryable: false, hint: "This project is shared. Only its owner deletes it or moves its tasks out." },
   shared_move_out: { retryable: false, hint: "Only the owner of a shared project moves its tasks out." },

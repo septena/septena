@@ -215,6 +215,24 @@ function plansSection(): string {
   return ["| Plan | Agents | Memory | Agent changes a day |", "|---|---|---|---|", ...rows].join("\n");
 }
 
+/// The abuse ceilings on every plan (ADR 0092), from registry/entities.json.
+function ceilingsSection(): string {
+  const n = (v: number) => v.toLocaleString("en-US");
+  const L = entities.limits;
+  return [
+    "| What | At most |", "|---|---|",
+    `| Characters in a title | ${n(L.titleMax)} |`,
+    `| Characters in notes | ${n(L.notesMax)} |`,
+    `| Projects in an account | ${n(L.maxProjectsPerAccount)} |`,
+    `| Areas in an account | ${n(L.maxAreasPerAccount)} |`,
+    `| Tags in an account | ${n(L.maxTagsPerAccount)} |`,
+    `| Checklist items on a task | ${n(L.maxChecklistItemsPerTask)} |`,
+    `| Tags on a task | ${n(L.maxTagsPerTask)} |`,
+    `| Conversation turns on a task | ${n(L.maxTurnsPerTask)} |`,
+    `| Files on a task | ${n(L.maxAttachmentsPerTask)} |`,
+  ].join("\n");
+}
+
 function buildSpec(): string {
   const source = fs.readFileSync(path.join(REPO, "docs/agent-spec/spec.src.md"), "utf8");
   const fills: Record<string, string> = {
@@ -222,6 +240,7 @@ function buildSpec(): string {
     enums: enumsSection(),
     refusals: refusalsSection(),
     plans: plansSection(),
+    ceilings: ceilingsSection(),
     conformance: conformanceSection(),
     idPattern: entities.patterns.id,
     claimDefault: duration(rules.claimTtlDefaultSeconds),

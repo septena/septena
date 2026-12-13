@@ -37,7 +37,7 @@ Required on create: `title`, `status`. Can be deleted.
 | Field | Type | Notes |
 |---|---|---|
 | `id` | id | Set at create, never changes. |
-| `title` | text, ≤ 2000 | may be null |
+| `title` | text, ≤ 1000 | may be null |
 | `status` | text, ≤ 32 | may be null |
 | `kind` | text, ≤ 32 | may be null |
 | `heading` | id | may be null |
@@ -96,7 +96,7 @@ Required on create: `title`. Can be deleted.
 | Field | Type | Notes |
 |---|---|---|
 | `id` | id | Set at create, never changes. |
-| `title` | text, ≤ 2000 | may be null |
+| `title` | text, ≤ 1000 | may be null |
 | `context` | text, ≤ 100000 | may be null |
 | `noteRev` | integer | server-owned |
 | `notesProposal` | JSON | may be null |
@@ -111,7 +111,7 @@ Required on create: `title`, `status`. Can be deleted.
 | Field | Type | Notes |
 |---|---|---|
 | `id` | id | Set at create, never changes. |
-| `title` | text, ≤ 2000 | may be null |
+| `title` | text, ≤ 1000 | may be null |
 | `status` | text, ≤ 32 | may be null |
 | `checklistMode` | one of `checklistMode` | may be null |
 | `area` | id | may be null |
@@ -149,7 +149,7 @@ Required on create: `taskId`, `title`. Can be deleted.
 |---|---|---|
 | `id` | id | Set at create, never changes. |
 | `taskId` | id | set at create |
-| `title` | text, ≤ 2000 |  |
+| `title` | text, ≤ 1000 |  |
 | `checked` | boolean | default false |
 | `checkedAt` | stamp | may be null |
 | `position` | number | may be null |
@@ -347,6 +347,24 @@ No plan limits how many agents connect. Plans differ in memory: how far back rea
 - A read that hid something adds `hiddenOlder` (the count), `memoryDays` and, below Pro, `memory` (one line to tell the person). `tasks_get` or `tasks_thread_get` on a hidden task is refused with `memory_window`.
 - The daily change count protects the server. It resets at 00:00 UTC. Past it, a write is refused with `plan_limit`, and the message states the number. Reads still work.
 
+### Ceilings
+
+High ceilings keep one account from wearing out the server (ADR 0092). They hold on every plan, always, and are the same on every plan:
+
+| What | At most |
+|---|---|
+| Characters in a title | 1,000 |
+| Characters in notes | 100,000 |
+| Projects in an account | 5,000 |
+| Areas in an account | 1,000 |
+| Tags in an account | 1,000 |
+| Checklist items on a task | 200 |
+| Tags on a task | 20 |
+| Conversation turns on a task | 1,000 |
+| Files on a task | 100 |
+
+A new item past a ceiling is refused with `project_limit_exceeded`, `area_limit_exceeded`, `account_tag_limit_exceeded`, `turn_limit_exceeded`, `attachment_limit_exceeded`, `checklist_limit_exceeded` or `tag_limit_exceeded`. The message states the number. Deleted items do not count. A longer title or longer notes are refused as `invalid_arguments`. Edits of items that exist still work.
+
 ## Errors
 
 A refused call carries one envelope:
@@ -394,7 +412,12 @@ The table comes from `backend/src/errors.ts`, the one table of codes. A code wit
 | `duplicate_tag_name` | no | A tag with this name exists. Use that tag. |
 | `ref_limit_exceeded` | no | The task has the most references it can hold. Remove one first. |
 | `checklist_limit_exceeded` | no | The task has the most checklist items it can hold. |
-| `tag_limit_exceeded` | no | The account has the most tags it can hold. |
+| `tag_limit_exceeded` | no | The task has the most tags it can hold. Remove one first. |
+| `project_limit_exceeded` | no | The account holds the most projects it can. Use a project that exists. |
+| `area_limit_exceeded` | no | The account holds the most areas it can. Use an area that exists. |
+| `account_tag_limit_exceeded` | no | The account holds the most tags it can. Use a tag that exists. |
+| `turn_limit_exceeded` | no | The task's conversation is full. Make a new task to go on. |
+| `attachment_limit_exceeded` | no | The task holds the most files it can. |
 | `quota_exceeded` | no | The account's attachment storage is full. |
 | `shared_project` | no | This project is shared. Only its owner deletes it or moves its tasks out. |
 | `shared_move_out` | no | Only the owner of a shared project moves its tasks out. |

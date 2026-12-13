@@ -33,6 +33,7 @@ enum RegistryL10n {
 /// Wire schema size and count limits shared with the backend (`registry/entities.json`).
 enum RegistryEntityLimits {
   static let textMax: Int = 2000
+  static let titleMax: Int = 1000
   static let notesMax: Int = 100000
   static let stampMax: Int = 40
   static let maxAttachmentBytes: Int64 = 26214400
@@ -2460,6 +2461,8 @@ enum RegistryPromptID: String, CaseIterable, Hashable, Sendable {
   case rescheduleFixedRepeat = "rescheduleFixedRepeat"
   case disconnectAgent = "disconnectAgent"
   case changeNotSaved = "changeNotSaved"
+  case taskLimit = "taskLimit"
+  case ceilingReached = "ceilingReached"
   case agentKeyCreated = "agentKeyCreated"
   case agentReplaces = "agentReplaces"
   case scanSignInCode = "scanSignInCode"
@@ -2520,6 +2523,7 @@ enum RegistryPrompts {
     .deleteSection: RegistryPromptCopy(id: .deleteSection, title: RegistryL10n.t("Delete this section?"), message: RegistryL10n.t("Its tasks stay in the project."), confirmTitle: RegistryL10n.t("Delete Section"), options: []),
     .rescheduleFixedRepeat: RegistryPromptCopy(id: .rescheduleFixedRepeat, title: RegistryL10n.t("Reschedule repeating task?"), message: RegistryL10n.t("Move only this task, or update the repeating schedule to the new date?"), confirmTitle: nil, options: [RegistryPromptOption(id: .exception, title: RegistryL10n.t("Only This Task")), RegistryPromptOption(id: .updateRule, title: RegistryL10n.t("Update Schedule"))]),
     .changeNotSaved: RegistryPromptCopy(id: .changeNotSaved, title: RegistryL10n.t("A change couldn’t be saved"), message: RegistryL10n.t("One edit was rolled back and is not stored. Anything you typed just now may need retyping. Later changes still save normally."), confirmTitle: RegistryL10n.t("OK"), options: []),
+    .ceilingReached: RegistryPromptCopy(id: .ceilingReached, title: RegistryL10n.t("Septena couldn’t add this"), message: RegistryL10n.t("It goes past one of Septena’s limits. Delete something you no longer need, then try again."), confirmTitle: RegistryL10n.t("OK"), options: []),
     .agentKeyCreated: RegistryPromptCopy(id: .agentKeyCreated, title: RegistryL10n.t("Your agent key"), message: RegistryL10n.t("Septena shows this key only once. Paste it into your script or agent. To stop the agent, disconnect it in this list."), confirmTitle: RegistryL10n.t("Copy Key"), options: []),
     .agentReplaces: RegistryPromptCopy(id: .agentReplaces, title: RegistryL10n.t("Replaces"), message: RegistryL10n.t("If this agent takes the place of one you connected before, pick it. That agent stops working."), confirmTitle: nil, options: [RegistryPromptOption(id: .none, title: RegistryL10n.t("Nothing, a new agent")), RegistryPromptOption(id: .agent, title: RegistryL10n.t("An agent below"))]),
     .scanSignInCode: RegistryPromptCopy(id: .scanSignInCode, title: RegistryL10n.t("Scan a sign-in code"), message: RegistryL10n.t("Point the camera at the QR code on the other screen."), confirmTitle: RegistryL10n.t("Scan Code"), options: []),
@@ -2570,6 +2574,9 @@ enum RegistryPrompts {
   }
   static func disconnectAgent(name: String) -> RegistryPromptCopy {
     RegistryPromptCopy(id: .disconnectAgent, title: RegistryL10n.format("Disconnect %@?", english: "Disconnect %@?", args: [name]), message: RegistryL10n.format("%@ can no longer read or change your tasks. To use it again, connect it again.", english: "%@ can no longer read or change your tasks. To use it again, connect it again.", args: [name]), confirmTitle: RegistryL10n.t("Disconnect"), options: [])
+  }
+  static func taskLimit(limit: String) -> RegistryPromptCopy {
+    RegistryPromptCopy(id: .taskLimit, title: RegistryL10n.t("Your list is full"), message: RegistryL10n.format("An account holds up to %@ tasks. Delete tasks you no longer need, then try again.", english: "An account holds up to %@ tasks. Delete tasks you no longer need, then try again.", args: [limit]), confirmTitle: RegistryL10n.t("OK"), options: [])
   }
 }
 

@@ -1,6 +1,6 @@
 # 0091. Septena is free for individuals; Plus sells synced files, Team sells sharing and agent control
 
-- Status: accepted (2026-12-13)
+- Status: accepted (2026-12-13); §1 "Files stay on the device" and §7 enforcement amended by [ADR 0092](0092-free-has-no-files-and-every-plan-has-ceilings.md) (2026-12-13): a free account adds no files, and enforcement turns on at 1.0
 - Date: 2026-12-13
 - Deciders: mz (product), agent (mechanism and defaults)
 - Supersedes: [ADR 0075](0075-plans-sell-memory-not-agents.md) (the plan

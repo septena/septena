@@ -319,6 +319,24 @@
         "featureId": "sync.backend"
       },
       {
+        "id": "taskLimit",
+        "kind": "fork",
+        "title": "Your list is full",
+        "message": "An account holds up to {limit} tasks. Delete tasks you no longer need, then try again.",
+        "confirmTitle": "OK",
+        "options": [],
+        "featureId": "sync.backend"
+      },
+      {
+        "id": "ceilingReached",
+        "kind": "fork",
+        "title": "Septena couldn’t add this",
+        "message": "It goes past one of Septena’s limits. Delete something you no longer need, then try again.",
+        "confirmTitle": "OK",
+        "options": [],
+        "featureId": "sync.backend"
+      },
+      {
         "id": "agentKeyCreated",
         "kind": "fork",
         "title": "Your agent key",

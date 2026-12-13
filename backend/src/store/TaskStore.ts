@@ -24,6 +24,7 @@ import { CoreInputError, checklistOccurrenceId, doEndWins, findIssueRefs, occurr
 import type { Op, OpResult, PullResult, PushResult, Turn } from "./ops.js";
 import { answersIssue, askedQuestions, legacyAnswer, legacyAsk, turnQuestionIssues, zodMessage, zTurnAnswers, zTurnQuestions } from "./turnQuestions.js";
 import type { EntitlementRow } from "../entitlement/entitlement.js";
+import { CEILINGS, ceilingRule, type CeilingReason } from "../limits/ceilings.js";
 import type { IcalTask } from "../ical.js";
 import { DOMAIN_RULES, ENTITY_ENUMS, ENTITY_LIMITS, SETTINGS_REGISTRY, TURN_FIELDS } from "../generated/registries.js";
 import { MCP_REFRESH_TTL_S } from "../shadow/tokens.js";
@@ -1030,6 +1031,10 @@ export class TaskStore extends DurableObject<Env> {
 
   /// The writer's stated reason for the push in progress (push sets it).
   private reason: string | null = null;
+  /// Live row counts for the abuse ceilings (ADR 0092), read once per push
+  /// and kept current while it runs, so a 500-op import counts each table
+  /// once. Keys: a table, or `table:taskId` for a per-task count.
+  private ceilingCounts = new Map<string, number>();
 
   private log(
     rev: number, entity: string, id: string, op: string, fields: string[] | null,
@@ -1102,6 +1107,7 @@ export class TaskStore extends DurableObject<Env> {
     const agentPushes: AgentPush[] = [];
     const prevRev = this.meta("rev");
     this.reason = reason;
+    this.ceilingCounts.clear();
     const sharing = this.shares.any();
     this.doomedShares = new Set(sharing
       ? ops.flatMap((op) => (op.op === "delete" && op.entity === "project" && this.shares.forProject(op.id) ? [op.id] : []))
@@ -1273,6 +1279,8 @@ export class TaskStore extends DurableObject<Env> {
       const missing = spec.requiredOnInsert.filter((f) => op.fields[f] === undefined || op.fields[f] === null);
       if (missing.length) return { clientOpId: op.clientOpId, status: "rejected", reason: `missing_required:${missing.join(",")}` };
       if (op.entity === "convo" && !this.liveTask(op.id)) return { clientOpId: op.clientOpId, status: "rejected", reason: "unknown_task" };
+      const ceiling = this.ceilingRefusal(op.entity, op.fields);
+      if (ceiling) return { clientOpId: op.clientOpId, status: "rejected", ...ceiling };
       if (op.entity === "attachment") {
         const quota = this.checkQuota(op.id, op.fields.byteCount as number);
         if (quota) return { clientOpId: op.clientOpId, status: "rejected", reason: quota };
@@ -2479,6 +2487,54 @@ export class TaskStore extends DurableObject<Env> {
     return true;
   }
 
+  // ---- abuse ceilings (ADR 0092) ----
+
+  /// Live rows of a table, or of one task's rows in it (`taskId`).
+  private ceilingCount(table: string, taskId?: string): number {
+    const key = taskId === undefined ? table : `${table}:${taskId}`;
+    const cached = this.ceilingCounts.get(key);
+    if (cached !== undefined) return cached;
+    const n = table === "turns"
+      ? this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM turns WHERE taskId = ?", taskId ?? "").one().n
+      : taskId === undefined
+        ? this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE deletedAt IS NULL`).one().n
+        : this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE taskId = ? AND deletedAt IS NULL`, taskId).one().n;
+    this.ceilingCounts.set(key, n);
+    return n;
+  }
+
+  private ceiling(reason: CeilingReason, limit: number): { reason: CeilingReason; rule: string; limit: number } {
+    return { reason, rule: ceilingRule(reason, limit), limit };
+  }
+
+  /// A new row past a ceiling. These
+  /// hold on every plan, always: they do not wait for ENTITLEMENT_ENFORCE.
+  /// The count goes up when the row passes.
+  private ceilingRefusal(
+    entity: string, fields: Record<string, unknown>,
+  ): { reason: string; rule: string; limit?: number } | null {
+    let key: string;
+    let cap: number;
+    let reason: CeilingReason;
+    switch (entity) {
+      case "project": key = "projects"; cap = CEILINGS.projects; reason = "project_limit_exceeded"; break;
+      case "area": key = "areas"; cap = CEILINGS.areas; reason = "area_limit_exceeded"; break;
+      case "tag": key = "tags"; cap = CEILINGS.tags; reason = "account_tag_limit_exceeded"; break;
+      case "attachment": {
+        const taskId = fields.taskId as string;
+        const n = this.ceilingCount("attachments", taskId);
+        if (n >= CEILINGS.attachmentsPerTask) return this.ceiling("attachment_limit_exceeded", CEILINGS.attachmentsPerTask);
+        this.ceilingCounts.set(`attachments:${taskId}`, n + 1);
+        return null;
+      }
+      default: return null;
+    }
+    const n = this.ceilingCount(key);
+    if (n >= cap) return this.ceiling(reason, cap);
+    this.ceilingCounts.set(key, n + 1);
+    return null;
+  }
+
   /// Returns a rejection reason, or null when the new attachment fits.
   private checkQuota(id: string, byteCount: number): string | null {
     const used = this.sql.exec<{ total: number | null }>(
@@ -2507,6 +2563,11 @@ export class TaskStore extends DurableObject<Env> {
     }
     const shaped = this.shapeQuestionTurn(taskId, turn);
     if (typeof shaped === "string") return { clientOpId, status: "rejected", reason: "invalid_arguments", rule: shaped };
+    const turns = this.ceilingCount("turns", taskId);
+    if (turns >= CEILINGS.turnsPerTask) {
+      return { clientOpId, status: "rejected", ...this.ceiling("turn_limit_exceeded", CEILINGS.turnsPerTask) };
+    }
+    this.ceilingCounts.set(`turns:${taskId}`, turns + 1);
     turn = shaped;
     const seq = (this.sql.exec<{ m: number | null }>("SELECT MAX(seq) AS m FROM turns WHERE taskId = ?", taskId).one().m ?? 0) + 1;
     const rev = this.nextRev();

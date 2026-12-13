@@ -672,6 +672,15 @@
       "settings.copy.smart_lists_editor.alwaysShown.label"
     ]
   },
+  "An account holds up to {limit} tasks. Delete tasks you no longer need, then try again.": {
+    "text": "An account holds up to {limit} tasks. Delete tasks you no longer need, then try again.",
+    "placeholders": [
+      "limit"
+    ],
+    "paths": [
+      "surfaces.prompts.items.taskLimit.message"
+    ]
+  },
   "An agent asked you something. Answer it on the task.": {
     "text": "An agent asked you something. Answer it on the task.",
     "paths": [
@@ -3239,6 +3248,12 @@
       "surfaces.fadeSweep.letGoTitle"
     ]
   },
+  "It goes past one of Septena’s limits. Delete something you no longer need, then try again.": {
+    "text": "It goes past one of Septena’s limits. Delete something you no longer need, then try again.",
+    "paths": [
+      "surfaces.prompts.items.ceilingReached.message"
+    ]
+  },
   "It lands in your Inbox until you file it in an area or project": {
     "text": "It lands in your Inbox until you file it in an area or project",
     "paths": [
@@ -4293,6 +4308,8 @@
     "text": "OK",
     "paths": [
       "surfaces.prompts.items.changeNotSaved.confirmTitle",
+      "surfaces.prompts.items.taskLimit.confirmTitle",
+      "surfaces.prompts.items.ceilingReached.confirmTitle",
       "surfaces.prompts.error.confirmTitle"
     ]
   },
@@ -5735,6 +5752,12 @@
     "text": "Septena could not reach the server. Try again in a moment.",
     "paths": [
       "plans.paywall.syncThisDeviceFailed"
+    ]
+  },
+  "Septena couldn’t add this": {
+    "text": "Septena couldn’t add this",
+    "paths": [
+      "surfaces.prompts.items.ceilingReached.title"
     ]
   },
   "Septena has no on-device model here, so Discuss hands the task to your own Claude. Recommended.": {
@@ -7977,6 +8000,12 @@
     "text": "Your list everywhere",
     "paths": [
       "plans.outcomes.everywhere.title"
+    ]
+  },
+  "Your list is full": {
+    "text": "Your list is full",
+    "paths": [
+      "surfaces.prompts.items.taskLimit.title"
     ]
   },
   "Your list on all your devices, updated as you type.": {
