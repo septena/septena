@@ -1,6 +1,6 @@
 # 0091. Septena is free for individuals; Plus sells synced files, Pro sells teamwork: sharing and agent control
 
-- Status: accepted (2026-12-13); §3 amended 2026-12-13 (the plan keeps the name Pro; "Team" is its value proposition); §1 "Files stay on the device" and §7 enforcement amended by [ADR 0092](0092-free-has-no-files-and-every-plan-has-ceilings.md) (2026-12-13): a free account adds no files, and enforcement turns on at 1.0
+- Status: accepted (2026-12-13); §3 amended 2026-12-13 (the plan keeps the name Pro; "Team" is its value proposition); §4 amended 2026-12-13 (no reverse trial; the stores run a 7-day free trial on the yearly plans); §1 "Files stay on the device" and §7 enforcement amended by [ADR 0092](0092-free-has-no-files-and-every-plan-has-ceilings.md) (2026-12-13): a free account adds no files, and enforcement turns on at 1.0
 - Date: 2026-12-13
 - Deciders: mz (product), agent (mechanism and defaults)
 - Supersedes: [ADR 0075](0075-plans-sell-memory-not-agents.md) (the plan
@@ -98,11 +98,34 @@ sharing beyond one person and control over agents.**
   admin ships. Until then Pro is one price for one buyer.
 - The upsell moment is inviting a second person (`share_people_full`).
 
-### 4. No reverse trial
+### 4. No reverse trial; a free week on the yearly plans
 
-- The 14-day reverse trial goes. A free account already has everything one
-  person needs, so there is nothing to try and then lose. The beta (ADR 0078)
-  does not change.
+- **No reverse trial.** The 14-day reverse trial goes. A free account
+  already has everything one person needs, so there is nothing to try and
+  then lose. A new account is a free account. Trial rows written before this
+  change keep their plan until they lapse, 14 days after they started. The
+  trial mails (day 11 and day 14) go. The beta (ADR 0078) and its grants do
+  not change.
+- **A 7-day free trial on the yearly plans** (mz, 2026-12-13): Plus yearly
+  and Pro yearly only. The stores run it as an introductory offer for new
+  subscribers, and the store decides who is eligible. Monthly plans and the
+  one-time purchase have no trial.
+  - App Store Connect: introductory offer `FREE_TRIAL`, `ONE_WEEK`, one
+    period, every territory, on `com.septena.tasks.sync.annual` and
+    `com.septena.tasks.sync.pro.annual`.
+  - Google Play (set through RevenueCat): offer `free-week` on the `annual`
+    base plan of the same two products, one free phase of `P1W`, new
+    subscribers only (the acquisition rule: any subscription in the app).
+  - **Web Billing (RevenueCat with Stripe) has no trial yet.** It needs the
+    RevenueCat dashboard. Until it is set, web checkout shows no trial and
+    no web copy promises one.
+- **The paywall shows it only to an eligible person.** On the yearly
+  option, when the store says the person is eligible (StoreKit
+  `isEligibleForIntroOffer`; the Play offer is present in the product
+  details), the purchase button names the free week and a short timeline
+  shows: today free, the first charge day, the yearly price after it. A
+  person who is not eligible sees the normal price. The copy is
+  `registry/plans.json` `introOffer`.
 
 ### 5. Agent caps stay, to protect the server
 
@@ -153,6 +176,8 @@ gets better with every free user.
   teams in.
 - Code goes away: the memory window in server reads and in every app, the
   device limit, the reverse trial, and their upsells.
+- The free week lives in the stores, not on the server: the server sees a
+  purchase only when the store starts it, as for any subscription.
 - Work on every surface: `registry/plans.json` (plan table, names, upsells,
   headline), `docs/SYNC_SUBSCRIPTION_SPEC.md`, `docs/PROJECT_SHARING_SPEC.md`,
   the backend entitlement table, the paywall and Settings on every platform,
