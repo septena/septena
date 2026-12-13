@@ -34,6 +34,7 @@ import app.septena.core.TaskRowItem
 import app.septena.core.generated.RegistryClearedMotion
 import app.septena.core.generated.RegistryCheckbox
 import app.septena.core.generated.RegistryCompletionMotion
+import app.septena.core.generated.RegistryInsertionMark
 import app.septena.core.generated.RegistryLeaveMotion
 import app.septena.core.generated.RegistryRemoteMomentMotion
 import app.septena.core.generated.RegistrySymbolMotion
@@ -143,7 +144,9 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
         LocalAppearance provides appearance,
         LocalSeptenaDarkTheme provides darkTheme,
         LocalMagicPlusColors provides MagicPlusColors(themeColors.magicPlus, themeColors.magicPlusInk),
-        LocalMagicPlusColor provides themeColors.magicPlus,
+        LocalMagicPlusColor provides themeColors.magicPlus.copy(
+            alpha = if (darkTheme) RegistryInsertionMark.ALPHA_DARK else RegistryInsertionMark.ALPHA_LIGHT,
+        ),
         LocalSelectionWashAlpha provides themeColors.selectionAlpha,
         LocalTaskRowAnatomy provides taskRowAnatomy,
         LocalTaskRowSwipe provides taskRowSwipe,
