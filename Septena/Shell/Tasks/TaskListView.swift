@@ -3256,7 +3256,7 @@ struct TaskListView: View {
   /// has items (docs/REVIEW_SPEC.md §2, RV1).
   private var reviewNeedsYouClearState: some View {
     HStack(spacing: 8) {
-      Image(systemName: "checkmark.seal.fill")
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.accept"))
         .font(.septenaMeta)
         .foregroundStyle(Color.green.opacity(0.85))
         .accessibilityHidden(true)

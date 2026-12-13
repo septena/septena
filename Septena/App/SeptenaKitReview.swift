@@ -94,7 +94,7 @@ final class KitReviewTaskCell: NSTableCellView {
     artifactButton.bezelStyle = .inline
     artifactButton.font = SeptenaKitTheme.meta
     artifactButton.contentTintColor = SeptenaKitTheme.inkSecondary
-    artifactButton.image = NSImage(systemSymbolName: "doc.text", accessibilityDescription: nil)
+    artifactButton.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "reference.file"), accessibilityDescription: nil)
     artifactButton.imagePosition = .imageLeading
     artifactButton.lineBreakMode = .byTruncatingTail
     artifactButton.target = self
@@ -203,7 +203,7 @@ final class KitReviewTaskCell: NSTableCellView {
                                                  bgColor: OverdueRed.nsColor.withAlphaComponent(0.12)))
     }
     if task.starred {
-      let star = NSImageView(image: NSImage(systemSymbolName: "star.fill", accessibilityDescription: nil) ?? NSImage())
+      let star = NSImageView(image: NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.star", on: true), accessibilityDescription: nil) ?? NSImage())
       star.contentTintColor = SeptenaKitTheme.todayAccent
       star.symbolConfiguration = .init(pointSize: 10, weight: .regular)
       pillStack.addArrangedSubview(star)
@@ -241,7 +241,7 @@ final class KitReviewTaskCell: NSTableCellView {
       linkButton.isHidden = false
     } else if let titleURL {
       linkButton.title = titleURL.label
-      linkButton.image = NSImage(systemSymbolName: "link", accessibilityDescription: nil)
+      linkButton.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "reference.other"), accessibilityDescription: nil)
       linkButton.toolTip = titleURL.url.absoluteString
       linkButton.isHidden = false
     } else {

@@ -207,7 +207,7 @@ struct ReviewTaskRow: View {
         .help(link.link?.absoluteString ?? link.title)
       } else if let urlItem = titleURL {
         Link(destination: urlItem.url) {
-          Label(urlItem.label, systemImage: "link")
+          Label(urlItem.label, systemImage: RegistryIcons.sfSymbol(for: "reference.other"))
             .font(.septenaMeta)
             .lineLimit(1)
             .truncationMode(.middle)
@@ -216,7 +216,7 @@ struct ReviewTaskRow: View {
 
       if group == .finished, let artifact = task.conversation.artifact, !artifact.title.isEmpty {
         Button(action: onOpen) {
-          Label(artifact.title, systemImage: "doc.text")
+          Label(artifact.title, systemImage: RegistryIcons.sfSymbol(for: "reference.file"))
             .font(.septenaMeta)
             .foregroundStyle(Theme.inkSecondary)
             .lineLimit(1)
@@ -246,7 +246,7 @@ struct ReviewTaskRow: View {
       } else if group == .questions, let turn = openQuestionTurn, !turn.askedQuestions.isEmpty {
         // Multi-question or multi-select turn: one prominent tap opens the Answer page.
         Button(action: onOpen) {
-          Label(RegistrySurfaces.agentPromptSubmitTitle, systemImage: "bubble.left.and.text.bubble.right")
+          Label(RegistrySurfaces.agentPromptSubmitTitle, systemImage: RegistryIcons.sfSymbol(for: "onboarding.agent"))
         }
         .glassProminentButtonStyleCompat()
         .controlSize(.regular)
@@ -297,7 +297,7 @@ struct ReviewTaskRow: View {
       }
       if let deadline = urgentDeadlineLabel {
         HStack(spacing: 3) {
-          Image(systemName: "flag.fill")
+          Image(systemName: RegistryIcons.sfSymbol(for: "action.deadline"))
             .font(.septenaMetaMicro)
             .accessibilityHidden(true)
           Text(deadline)
@@ -311,7 +311,7 @@ struct ReviewTaskRow: View {
         .background(OverdueRed.color.opacity(0.12), in: Capsule())
       }
       if task.starred {
-        Image(systemName: "star.fill")
+        Image(systemName: RegistryIcons.sfSymbol(for: "action.star", on: true))
           .font(.septenaMetaMicro)
           .foregroundStyle(Color.orange)
       }
@@ -367,7 +367,7 @@ struct ReviewTaskRow: View {
             }
             Spacer(minLength: 0)
             if isPicked {
-              Image(systemName: "checkmark")
+              Image(systemName: RegistryIcons.sfSymbol(for: "list.logbook"))
                 .font(.septenaMeta)
                 .accessibilityHidden(true)
             }
@@ -396,7 +396,7 @@ struct ReviewTaskRow: View {
               .font(.septenaLabel)
               .foregroundStyle(Theme.inkSecondary)
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
+            Image(systemName: RegistryIcons.sfSymbol(for: "action.go_forward"))
               .font(.septenaMetaMicro)
               .foregroundStyle(Theme.inkSecondary.opacity(0.6))
               .accessibilityHidden(true)

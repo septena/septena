@@ -655,6 +655,11 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     if let firstBottom = bottomViews.first { gapKeys.insert(firstBottom.key) }
     topLevelAreaOrProjectKeys = gapKeys
     bottomSmartListKeys = Set(bottomViews.map(\.key))
+    // Preserve scroll position across reloadData() + restoreExpansion():
+    // reloadData() momentarily collapses all children, which shrinks the
+    // document and clamps the clipView's origin upward before restoreExpansion()
+    // puts the children back.
+    let savedScrollOrigin = outlineView.enclosingScrollView?.contentView.bounds.origin
     outlineView.reloadData()
     restoreExpansion()
 
@@ -662,6 +667,15 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       isRestoringSelection = true
       outlineView.selectRowIndexes([row], byExtendingSelection: false)
       isRestoringSelection = false
+    }
+    if let origin = savedScrollOrigin,
+       let scrollView = outlineView.enclosingScrollView {
+      let clip = scrollView.contentView
+      let docHeight = scrollView.documentView?.frame.height ?? 0
+      let maxY = max(0, docHeight - clip.bounds.height)
+      let clamped = NSPoint(x: origin.x, y: min(max(0, origin.y), maxY))
+      clip.scroll(to: clamped)
+      scrollView.reflectScrolledClipView(clip)
     }
   }
 
