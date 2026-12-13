@@ -1783,7 +1783,7 @@ final class KitDropLineView: NSView {
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func draw(_ dirtyRect: NSRect) {
-    AppearancePreferences.shared.magicPlusNSColor.setFill()
+    AppearancePreferences.shared.insertionMarkNSColor.setFill()
     NSBezierPath(roundedRect: bounds, xRadius: Self.height / 2, yRadius: Self.height / 2).fill()
   }
 }

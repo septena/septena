@@ -2496,7 +2496,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
             }
           }}
           className={`group relative flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left transition-colors ${
-            isDropTarget ? "border-t-2 border-[var(--accent)]" : ""
+            isDropTarget ? "border-t-2 border-[var(--insertion-mark)]" : ""
           } ${
             selected || multiSelected
               ? "bg-[var(--bg-selected)]"

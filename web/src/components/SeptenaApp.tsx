@@ -1072,6 +1072,11 @@ export function SeptenaApp() {
     document.documentElement.style.setProperty("--accent", accentHex);
     document.documentElement.style.setProperty("--accent-check", accentCheckHex);
     document.documentElement.style.setProperty("--bg-selected", hexWithAlpha(accentHex, selAlpha));
+    // The drag insertion mark: a soft tint in light mode (docs/DRAG_AND_DROP.md).
+    document.documentElement.style.setProperty(
+      "--insertion-mark",
+      hexWithAlpha(accentHex, isDark ? DESIGN_TOKENS.insertionMark.alphaDark : DESIGN_TOKENS.insertionMark.alphaLight),
+    );
     // Pointer hover wash: the accent at the shared token, weaker than a
     // selection and never a neutral gray (#851).
     document.documentElement.style.setProperty(
@@ -5019,7 +5024,7 @@ export function SeptenaApp() {
           onDragLeave={drag.onDragLeave}
           onDrop={drag.onDrop}
           onContextMenu={onContextMenu}
-          className={`${className} mb-2 cursor-grab border-b border-[var(--border-subtle)] ${drag.isDropTarget ? "border-t-2 border-t-[var(--accent)]" : ""}`}
+          className={`${className} mb-2 cursor-grab border-b border-[var(--border-subtle)] ${drag.isDropTarget ? "border-t-2 border-t-[var(--insertion-mark)]" : ""}`}
         >
           {inner}
         </div>
@@ -5840,7 +5845,7 @@ export function SeptenaApp() {
                       <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-semibold text-white shadow">
                         ○ {magicPlusTarget.label}
                       </span>
-                      <div className="h-0.5 flex-1 rounded-full bg-[var(--accent)]" />
+                      <div className="h-0.5 flex-1 rounded-full bg-[var(--insertion-mark)]" />
                     </div>
                   )}
                 </div>
@@ -5881,7 +5886,7 @@ export function SeptenaApp() {
                         <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-semibold text-white shadow">
                           • New Area
                         </span>
-                        <div className="h-0.5 flex-1 rounded-full bg-[var(--accent)]" />
+                        <div className="h-0.5 flex-1 rounded-full bg-[var(--insertion-mark)]" />
                       </div>
                     )}
                   </div>
@@ -6002,7 +6007,7 @@ export function SeptenaApp() {
                     <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-semibold text-white shadow">
                       ○ {magicPlusTarget.label}
                     </span>
-                    <div className="h-0.5 flex-1 rounded-full bg-[var(--accent)]" />
+                    <div className="h-0.5 flex-1 rounded-full bg-[var(--insertion-mark)]" />
                   </div>
                 )}
 
@@ -6109,7 +6114,7 @@ export function SeptenaApp() {
                               <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-semibold text-white shadow">
                                 ○ {magicPlusTarget.label}
                               </span>
-                              <div className="h-0.5 flex-1 rounded-full bg-[var(--accent)]" />
+                              <div className="h-0.5 flex-1 rounded-full bg-[var(--insertion-mark)]" />
                             </div>
                           )}
                         </div>
@@ -6143,7 +6148,7 @@ export function SeptenaApp() {
                   <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-semibold text-white shadow">
                     • New Area
                   </span>
-                  <div className="h-0.5 flex-1 rounded-full bg-[var(--accent)]" />
+                  <div className="h-0.5 flex-1 rounded-full bg-[var(--insertion-mark)]" />
                 </div>
               )}
             </div>

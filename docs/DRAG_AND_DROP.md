@@ -59,6 +59,9 @@ Everything below is a consequence of these two facts.
 **One landing mark** (mz, 2026-11-24). Inside a task list, a task drag and a
 Magic Plus drag show the same mark: `TaskInsertionMark`, a 6pt bar in the Magic
 Plus color, drawn over a row edge or under a header. The list does not move.
+The color takes the `insertionMark` token (`registry/tokens.json`): a soft tint in
+light mode, the full color in dark mode. Every client that draws the mark reads
+it, the web lines included.
 The Mac list draws the same bar: one `KitDropLineView` that the task list
 keeps as a subview of the table, above every row view (`syncDropMark`). A bar
 inside a row view did not show between two tasks of one card run, only at a

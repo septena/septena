@@ -237,6 +237,12 @@ export function generateKotlinCore(bundle) {
   lines.push(`    const val ALPHA_DARK: Float = ${Number(tokens.selection.pointerHoverAlphaDark)}f`);
   lines.push("}");
   lines.push("");
+  lines.push("/** The insertion mark: the Magic Plus color at this opacity (`registry/tokens.json` `insertionMark`). */");
+  lines.push("object RegistryInsertionMark {");
+  lines.push(`    const val ALPHA_LIGHT: Float = ${Number(tokens.insertionMark.alphaLight)}f`);
+  lines.push(`    const val ALPHA_DARK: Float = ${Number(tokens.insertionMark.alphaDark)}f`);
+  lines.push("}");
+  lines.push("");
   lines.push("/** Standard task-completion settle and checkbox motion (`registry/tokens.json` `motion.completion`). */");
   lines.push("object RegistryCompletionMotion {");
   lines.push(`    const val SETTLE_DELAY_MS: Long = ${tokens.motion.completion.settleDelayMs}L`);

@@ -578,6 +578,11 @@ enum RegistryTokens {
     static let pointerHoverAlphaLight: Double = 0.07
     static let pointerHoverAlphaDark: Double = 0.12
   }
+  /// The insertion mark's opacity over the Magic Plus color (`tokens.json` `insertionMark`).
+  enum InsertionMark {
+    static let alphaLight: Double = 0.45
+    static let alphaDark: Double = 1
+  }
   /// The dashed outline of a proposal box (`tokens.json` `checkbox`).
   enum Checkbox {
     static let proposalDash: Double = 2
