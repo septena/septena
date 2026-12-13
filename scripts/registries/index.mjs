@@ -13,6 +13,7 @@
 // shared helpers. Zero external dependencies (Node >= 20). See ADR 0015.
 
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import * as L10N from "./l10n.mjs";
 import { generateSwift } from "./emit/swift.mjs";
@@ -127,6 +128,12 @@ validateCast(
 setByKey(L10N.collectStrings({ settings, destinations: dests, actions, surfaces, tokens, plans, importSources, signIn, widgets }, assert));
 
 const CATALOG_PATH = "Septena/Localizable.xcstrings";
+
+/** The text of every tracked Swift file: the catalog keeps a key Swift uses. */
+function swiftSourceText() {
+  const files = execFileSync("git", ["ls-files", "*.swift"], { cwd: REPO, encoding: "utf8" }).split("\n").filter(Boolean);
+  return files.map((file) => fs.readFileSync(path.join(REPO, file), "utf8")).join("\n");
+}
 const catalog = readJSON(CATALOG_PATH);
 if (SEED_LANG) {
   const rel = `registry/l10n/${SEED_LANG}.json`;
@@ -175,7 +182,7 @@ if (CHECK) {
     throw new Error(`${CATALOG_PATH} is missing registry copy for ${drift.length} key(s), e.g. ${JSON.stringify(drift[0])} (run: node scripts/gen-registries.mjs)`);
   }
 } else {
-  outputs.push([CATALOG_PATH, L10N.serializeCatalog(L10N.mergeCatalog(catalog, BY_KEY, TRANSLATIONS))]);
+  outputs.push([CATALOG_PATH, L10N.serializeCatalog(L10N.mergeCatalog(catalog, BY_KEY, TRANSLATIONS, swiftSourceText()))]);
 }
 
 let changed = 0;
