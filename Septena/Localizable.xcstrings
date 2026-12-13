@@ -25744,6 +25744,10 @@
         }
       }
     },
+    "In flight & elsewhere" : {
+      "comment" : "Generated from registry surfaces.reviewRow.inFlight.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is." : {
       "comment" : "Generated from registry settings.copy.import_sources.todoistTokenHelp.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -34040,6 +34044,10 @@
         }
       }
     },
+    "Nothing waiting on you" : {
+      "comment" : "Generated from registry surfaces.reviewRow.clearState.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Nothing, a new agent" : {
       "comment" : "Generated from registry surfaces.prompts.items.agentReplaces.options.none.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -41515,6 +41523,18 @@
         }
       }
     },
+    "reviewRow.queueProgress" : {
+      "comment" : "Generated from registry surfaces.reviewRow.queueProgress.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of %@"
+          }
+        }
+      }
+    },
     "Revoke" : {
       "comment" : "Generated from registry surfaces.sharing.copy.revoke.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -48952,6 +48972,10 @@
           }
         }
       }
+    },
+    "Tap an answer to keep work moving." : {
+      "comment" : "Generated from registry destinations.destinations.review.groups.questions.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Tap Discuss on this task" : {
       "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

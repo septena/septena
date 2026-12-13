@@ -114,7 +114,7 @@ export function reviewAge(
       break;
     }
     default:
-      ago = relativeAgo(newest(turns)?.ts, nowMs, lang);
+      ago = relativeAgo(newest(turns, "provider")?.ts, nowMs, lang);
   }
   return ago ? registryText(REVIEW_ROW.age[groupId].format, lang, { ago }) : null;
 }

@@ -62,7 +62,7 @@ const ORDER_GAP = 1024;
 /// The DO's methods as plain async calls. Typed from TaskStore's own
 /// declarations: the generated RPC stub type recurses too deep on JSON rows.
 type StoreMethod =
-  | "readTasks" | "readReviewTasks" | "readOpenQuestions" | "readTask" | "readAreas" | "readProjects" | "readConvoCandidates" | "readTaskLinks"
+  | "readTasks" | "readReviewTasks" | "readOpenQuestions" | "readTrackedTasks" | "readTask" | "readAreas" | "readProjects" | "readConvoCandidates" | "readTaskLinks"
   | "readAttachments" | "hasAttachment" | "attachmentBytes" | "finishUpload"
   | "readTaskRefs" | "findByRef" | "findItemsOf" | "isDismissed" | "newRefId"
   | "readChecklistItems" | "readChecklistItem" | "readChecklistCounts"
@@ -1197,6 +1197,7 @@ async function threadAppend(
     answers: t.answers,
     inReplyTo: t.inReplyTo,
     note: t.note,
+    sourceClient: t.role === "provider" ? (ctx.source?.sourceClient ?? agentSourceClient(ctx.agentName)) : undefined,
     ts: t.ts ?? new Date().toISOString(),
   });
   const ops: NewOp[] = [{ op: "appendTurn", taskId: input.id, turn }];

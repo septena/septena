@@ -239,6 +239,7 @@ One step of a task's conversation, in its `thread`. Turns are appended, never ch
 | `role` | `user`, `provider`, required |
 | `step` | `confirm`, `ground`, `scope`, `decide`, `work`, required |
 | `provider` | text, ≤ 32 |
+| `sourceClient` | text, ≤ 64 |
 | `confidence` | number, 0 to 1 |
 | `question` | text, ≤ 10000 |
 | `options` | list of text, ≤ 20 items |

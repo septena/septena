@@ -2691,8 +2691,20 @@
   "reviewRow": {
     "id": "reviewRow",
     "featureId": "lists.review",
-    "description": "One row design for every Review group but Faded (docs/REVIEW_SPEC.md §2): the group's icon in the checkbox column, the title, a context line of at most contextMaxLines lines, and a meta line \"Area › Project · {age}\". {ago} is the full relative time (\"4 hours ago\", \"yesterday\").",
+    "description": "One row design for every Review group but Faded (docs/REVIEW_SPEC.md §2.1): the standard task checkbox (no group icon), the title, a context line of at most contextMaxLines lines, and a meta line \"Area › Project · {age}\". {ago} is the full relative time (\"4 hours ago\", \"yesterday\").",
     "contextMaxLines": 2,
+    "clearState": {
+      "title": "Nothing waiting on you"
+    },
+    "inFlight": {
+      "title": "In flight & elsewhere"
+    },
+    "queueProgress": {
+      "format": "{position} of {total}",
+      "l10nKeys": {
+        "format": "reviewRow.queueProgress"
+      }
+    },
     "age": {
       "questions": {
         "format": "asked {ago}"

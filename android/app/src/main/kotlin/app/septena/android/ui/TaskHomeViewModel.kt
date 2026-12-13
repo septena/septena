@@ -2150,6 +2150,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                                             snapshot = snapshot,
                                             conversation = conversation,
                                             turns = turnsByTask[snapshot.id].orEmpty(),
+                                            refs = refsByTask[snapshot.id].orEmpty(),
                                             waitingName = snapshot.effectiveWaitingOn,
                                             listLabel = run {
                                                 val projTitle = snapshot.project?.let(projectTitles::get)
@@ -2489,6 +2490,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         snapshot: TaskSnapshot,
         conversation: TaskConversation?,
         turns: List<SyncTurn>,
+        refs: List<TaskRefRecord>,
         waitingName: String?,
         listLabel: String,
         reviewFallback: String,
@@ -2523,11 +2525,54 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             }
         }
         val age = agoText?.let { ReviewRowCopy.age(groupId, it, languageTag) }
+        val refLink = TaskRefResolver.trackedLink(refs)
+        val decisionHeadline = when (groupId) {
+            ReviewGroupIds.QUESTIONS -> context
+            ReviewGroupIds.FINISHED -> conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty)
+            else -> null
+        }
+        val bareUrl = if (refLink == null && decisionHeadline != null) {
+            snapshot.title.trim().takeIf { it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true) }
+        } else {
+            null
+        }
+        val agentLabel = if (groupId != ReviewGroupIds.WAITING) {
+            provider?.fields?.get("sourceClient").stringValue()?.trim()?.takeIf(String::isNotEmpty)
+                ?: snapshot.sourceClient?.takeIf { snapshot.source == "mcp" && it.isNotBlank() }
+                ?: provider?.fields?.get("provider").stringValue()?.let { p ->
+                    val convoFields = RegistryCatalog.surface(RegistryTaskPageBlockIds.TASK_PAGE_CONVERSATION)?.fields
+                    val key = when (p) {
+                        "claude" -> convoFields?.get("turnFromClaude").stringValue()
+                        "onDevice" -> convoFields?.get("turnFromOnDevice").stringValue()
+                        "applePCC" -> convoFields?.get("turnFromCloud").stringValue()
+                        else -> null
+                    }
+                    key?.let { RegistryCatalog.localizedString(it, languageTag) ?: it }
+                }
+        } else {
+            null
+        }
+        val urgentDeadline = snapshot.deadline?.takeIf { it.isNotBlank() && it <= today.toString() }
+        val waitingCheckBack = if (groupId == ReviewGroupIds.WAITING) snapshot.scheduled?.takeIf(String::isNotBlank) else null
+        val singleAction = when (groupId) {
+            ReviewGroupIds.WAITING -> RegistryCatalog.actionTitle(RegistryActionIds.TASK_GOT_IT_BACK, languageTag)?.let {
+                Pair(it, RegistryActionIds.TASK_GOT_IT_BACK)
+            }
+            else -> null
+        }
         return ReviewRowContent(
             context = context,
-            meta = listOfNotNull(listLabel.takeIf(String::isNotBlank), age).joinToString(" · "),
+            meta = listOfNotNull(listLabel.takeIf(String::isNotBlank), age, waitingCheckBack).joinToString(" · "),
             contextMaxLines = ReviewRowCopy.contextMaxLines(),
             showsActions = groupId == ReviewGroupIds.FINISHED,
+            linkUrl = refLink?.second ?: bareUrl,
+            linkTitle = refLink?.let { (ref, url) -> ref.displayTitle(url) } ?: bareUrl,
+            headline = decisionHeadline,
+            agentLabel = agentLabel,
+            urgentDeadline = urgentDeadline,
+            starred = snapshot.starred,
+            singleActionLabel = singleAction?.first,
+            singleActionId = singleAction?.second,
         )
     }
 

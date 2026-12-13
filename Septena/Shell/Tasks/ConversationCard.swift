@@ -12,6 +12,7 @@ import SwiftUI
 struct ConversationCard: View {
   let taskID: String
   let accent: Color
+  var onReviewDecision: (() -> Void)? = nil
 
   @State private var convo: TaskConvo
   @State private var isTaskOpen: Bool = true
@@ -23,9 +24,11 @@ struct ConversationCard: View {
   /// Seed `convo` from the already-loaded task so the card paints on the FIRST
   /// frame (no fetch-on-open lag); `onAppear`/`.septenaTasksChanged` then refresh
   /// it (a single by-id read) to pick up turns appended after open.
-  init(taskID: String, initial: TaskConvo = TaskConvo(), isTaskOpen: Bool = true, accent: Color = .accentColor) {
+  init(taskID: String, initial: TaskConvo = TaskConvo(), isTaskOpen: Bool = true, accent: Color = .accentColor,
+       onReviewDecision: (() -> Void)? = nil) {
     self.taskID = taskID
     self.accent = accent
+    self.onReviewDecision = onReviewDecision
     _convo = State(initialValue: initial)
     _isTaskOpen = State(initialValue: isTaskOpen)
   }
@@ -192,7 +195,15 @@ struct ConversationCard: View {
     VStack(alignment: .leading, spacing: 8) {
       // Which model raised this question.
       providerCaption(q)
-      AgentQuestionCard(taskID: taskID, turn: q, onWrite: reload)
+      AgentQuestionCard(taskID: taskID, turn: q, onWrite: {
+        reload()
+        onReviewDecision?()
+      }, onHold: onReviewDecision != nil ? {
+        Task { @MainActor in
+          try? await Task.sleep(for: .milliseconds(350))
+          onReviewDecision?()
+        }
+      } : nil)
         // A new question starts a new card: no picks carry over.
         .id(q.seq)
     }
@@ -396,6 +407,7 @@ struct ConversationCard: View {
     Haptics.success()
     showSendBack = false
     reload()
+    onReviewDecision?()
   }
 
   private func submitSendBack(_ text: String) {
@@ -407,6 +419,7 @@ struct ConversationCard: View {
     Haptics.commit()
     showSendBack = false
     reload()
+    onReviewDecision?()
   }
 
   private func submitReply(_ text: String) {
@@ -450,9 +463,11 @@ extension ConvoTurn {
 struct ConversationSection: View {
   let task: SeptenaTask
   let accent: Color
+  var onReviewDecision: (() -> Void)? = nil
 
   var body: some View {
-    ConversationCard(taskID: task.id, initial: task.conversation, isTaskOpen: task.status == .open, accent: accent)
+    ConversationCard(taskID: task.id, initial: task.conversation, isTaskOpen: task.status == .open,
+                     accent: accent, onReviewDecision: onReviewDecision)
   }
 }
 

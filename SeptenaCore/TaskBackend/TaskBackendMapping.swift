@@ -403,6 +403,7 @@ enum TaskBackendMapping {
       ]
       // Nil fields are left out: the server's pull drops null turn fields too.
       if let v = turn.provider { t["provider"] = c.text("turn.provider", v.rawValue, max: RegistryEntityLimits.turnProviderMax) }
+      if let v = turn.sourceClient, !v.isEmpty { t["sourceClient"] = c.text("turn.sourceClient", v, max: 64) }
       if let v = turn.confidence {
         if !(0...1).contains(v) { c.problems.append("turn \(turn.seq) confidence \(v) is outside 0...1") }
         t["confidence"] = .double(v)

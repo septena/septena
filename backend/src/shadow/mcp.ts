@@ -178,7 +178,7 @@ const zLimit = (max: number) => z.number().int().min(1).max(max);
 const zArgs = {
   tasks_list: z.object({
     // "triage" and "someday" are retired names, kept as aliases (normalizeView).
-    view: z.enum(["today", "inbox", "review", "waiting", "anytime", "upcoming", "completed", "faded", "triage", "someday"]).optional(),
+    view: z.enum(["today", "inbox", "review", "questions", "tracked", "waiting", "anytime", "upcoming", "completed", "faded", "triage", "someday"]).optional(),
     limit: zLimit(500).optional(),
     tag: z.union([z.string().min(1), z.array(z.string().min(1))]).optional(),
   }),
@@ -734,6 +734,37 @@ export async function listTasks(
       return stripDays({ ...out, ...(note ? { reviewNote: note } : {}), ...(at ? { reviewAt: at } : {}) });
     });
     return { tasks, total, truncated: total > rows.length };
+  }
+  if (view === "questions") {
+    // Review ▸ Questions (docs/REVIEW_SPEC.md §1): open tasks whose newest turn
+    // is an agent question with options (not stopped), newest first.
+    const { rows, turns, total } = await store.readOpenQuestions(limit);
+    const tasks = rows
+      .map((row) => {
+        const out = withChecklist(taskOut(row, tagMap, shares));
+        const q = turns[out.id];
+        return stripDays({
+          ...out,
+          ...(q?.question ? { question: str(q.question) } : {}),
+          ...(q?.ts ? { askedAt: str(q.ts) } : {}),
+        });
+      })
+      .filter((t) => matchesTagFilter(t.tags, requiredTags));
+    return { tasks: tasks.slice(0, limit), total: requiredTags.length ? tasks.length : total, truncated: total > rows.length };
+  }
+  if (view === "tracked") {
+    // Review ▸ Tracked (ADR 0066): open tasks whose work goes on elsewhere
+    // (`endState = decomposed`), newest first.
+    const { rows, notes, ats, total } = await store.readTrackedTasks(limit);
+    const tasks = rows
+      .map((row) => {
+        const out = withChecklist(taskOut(row, tagMap, shares));
+        const note = notes[out.id];
+        const at = ats[out.id];
+        return stripDays({ ...out, ...(note ? { reviewNote: note } : {}), ...(at ? { trackedAt: at } : {}) });
+      })
+      .filter((t) => matchesTagFilter(t.tags, requiredTags));
+    return { tasks: tasks.slice(0, limit), total: requiredTags.length ? tasks.length : total, truncated: total > rows.length };
   }
   if (view === "waiting") {
     // Review ▸ Waiting (docs/REVIEW_SPEC.md §6): manual waitingOn plus shared

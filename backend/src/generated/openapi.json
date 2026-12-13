@@ -6977,6 +6977,17 @@
                                     }
                                   ]
                                 },
+                                "sourceClient": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 64
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "confidence": {
                                   "anyOf": [
                                     {

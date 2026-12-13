@@ -2454,12 +2454,14 @@ fun ReviewTaskCardRow(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.Top,
                     ) {
-                        // The checkbox column: the selection mark while selecting, else the task checkbox.
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.width(TaskCardMetrics.LeadingColumnWidth).heightIn(min = 21.dp),
-                        ) {
-                            if (selecting) {
+                        // Decision-first Review row (docs/REVIEW_SPEC.md §2.1): no leading
+                        // checkbox outside multi-select mode so the full card width serves
+                        // the question or hand-off note.
+                        if (selecting) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.width(TaskCardMetrics.LeadingColumnWidth).heightIn(min = 21.dp),
+                            ) {
                                 SeptenaTaskCheckbox(
                                     checked = isSelected,
                                     enabled = true,
@@ -2468,47 +2470,79 @@ fun ReviewTaskCardRow(
                                     isSelectionCircle = true,
                                     onToggle = { selection.onToggle(task.id) },
                                 )
-                            } else {
-                                SeptenaTaskCheckbox(
-                                    checked = task.isCompleted,
-                                    enabled = canComplete && task.leave == null && (!task.isCompleted || task.isSettling),
-                                    accessibilityLabel = completeTitle,
-                                    isDark = isDark,
-                                    dashed = task.isProposal && !task.isCompleted && !task.isCancelled,
-                                    proposalId = task.id.takeIf { task.leave == null },
-                                    isOpen = !task.isCompleted && !task.isCancelled,
-                                    onToggle = {
-                                        if (!task.isCompleted || task.isSettling) {
-                                            // On Finished work the check is Accept (docs/REVIEW_SPEC.md §4).
-                                            if (review.showsActions && onAccept != null && !task.isCompleted) {
-                                                onAccept(task.id)
-                                            } else {
-                                                onComplete(task.id)
-                                            }
-                                        }
-                                    },
-                                )
                             }
+                            Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
                         }
-                        Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
+                            val hasPills = review.agentLabel != null || review.questionHeader != null || review.urgentDeadline != null || review.starred
+                            if (hasPills) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    review.agentLabel?.let { label ->
+                                        Text(
+                                            text = label,
+                                            fontSize = 11.sp,
+                                            lineHeight = 14.sp,
+                                            color = secondaryInk,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), RoundedCornerShape(999.dp))
+                                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                                        )
+                                    }
+                                    review.questionHeader?.let { header ->
+                                        Text(
+                                            text = header,
+                                            fontSize = 11.sp,
+                                            lineHeight = 14.sp,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
+                                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                                        )
+                                    }
+                                    review.urgentDeadline?.let { due ->
+                                        Text(
+                                            text = due,
+                                            fontSize = 11.sp,
+                                            lineHeight = 14.sp,
+                                            color = MaterialTheme.colorScheme.error,
+                                            maxLines = 1,
+                                            modifier = Modifier
+                                                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
+                                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            val decisionHeadline = review.headline
                             Text(
-                                text = task.title,
-                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 21.sp),
+                                text = decisionHeadline ?: task.title,
+                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 22.sp),
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
+                                maxLines = if (decisionHeadline != null) Int.MAX_VALUE else 2,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            review.context?.takeIf(String::isNotBlank)?.let { context ->
+                            val secondaryText = if (decisionHeadline != null) {
+                                if (review.linkUrl != null && task.title.trim().startsWith("http", ignoreCase = true)) null else task.title
+                            } else {
+                                review.context
+                            }
+                            secondaryText?.takeIf(String::isNotBlank)?.let { context ->
                                 Text(
                                     text = context,
                                     fontSize = 14.sp,
                                     lineHeight = 19.sp,
                                     color = secondaryInk,
-                                    maxLines = review.contextMaxLines.coerceAtLeast(1),
+                                    maxLines = if (decisionHeadline != null) 1 else review.contextMaxLines.coerceAtLeast(1),
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
@@ -2532,6 +2566,49 @@ fun ReviewTaskCardRow(
                                         if (part.kind == TaskRowPartKind.Tracked || part.kind == TaskRowPartKind.TrackedLink) {
                                             TaskRowTrackedItem(part, task, ink, isDark, selecting)
                                         }
+                                    }
+                                }
+                            } else {
+                                review.linkUrl?.let { url ->
+                                    val uriHandler = LocalUriHandler.current
+                                    Text(
+                                        text = review.linkTitle?.takeIf(String::isNotBlank) ?: url,
+                                        fontSize = 13.sp,
+                                        lineHeight = 18.sp,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        textDecoration = TextDecoration.Underline,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = if (selecting) {
+                                            Modifier
+                                        } else {
+                                            Modifier.clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
+                                        },
+                                    )
+                                }
+                            }
+                            review.artifactTitle?.takeIf(String::isNotBlank)?.let { artifact ->
+                                Text(
+                                    text = artifact,
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 16.sp,
+                                    color = secondaryInk,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier
+                                        .padding(top = 2.dp)
+                                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f), RoundedCornerShape(8.dp))
+                                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                            review.singleActionLabel?.let { label ->
+                                val actionId = review.singleActionId
+                                if (actionId != null) {
+                                    OutlinedButton(
+                                        onClick = { onTaskAction(task.id, actionId) },
+                                        modifier = Modifier.padding(top = 4.dp),
+                                    ) {
+                                        Text(label)
                                     }
                                 }
                             }

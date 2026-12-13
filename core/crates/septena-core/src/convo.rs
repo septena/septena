@@ -110,10 +110,10 @@ pub fn conversation_state(conversation: TaskConversation, now: String) -> Result
         has_started: facts.has_started,
         is_claimed: facts.is_claimed,
         agent_stage: agent_stage.map(str::to_string),
-        review_group: if facts.needs_review {
-            Some("finished".to_string())
-        } else if facts.open_question && conversation.stopped_at.is_none() {
+        review_group: if facts.open_question && conversation.stopped_at.is_none() {
             Some("questions".to_string())
+        } else if facts.needs_review {
+            Some("finished".to_string())
         } else if conversation.end_state.as_deref() == Some(convo_end_state::DECOMPOSED) {
             Some("tracked".to_string())
         } else {

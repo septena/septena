@@ -71,7 +71,7 @@
       "featureId": "lists.review",
       "showsFilterBar": false,
       "groups": [
-        { "id": "questions", "title": "Questions", "detail": "An agent asked you something. Answer it on the task." },
+        { "id": "questions", "title": "Questions", "detail": "Tap an answer to keep work moving." },
         { "id": "finished", "title": "Finished work", "detail": "An agent says this is done. Accept it or send it back." },
         { "id": "waiting", "title": "Waiting", "detail": "Someone else has the next step." },
         { "id": "working", "title": "Working", "detail": "An agent is on these right now." },

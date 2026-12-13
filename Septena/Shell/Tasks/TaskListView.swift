@@ -501,6 +501,9 @@ struct TaskListView: View {
   /// page is pushed onto the navigation stack; on iPad and the Mac it is the
   /// docked inspector, which follows the selection.
   @State private var pageTaskId: String?
+  /// Ordered Zone 1 ("Needs you") task IDs for Review queue auto-advance
+  /// (docs/REVIEW_SPEC.md §2.2, RV3). Empty outside a Review queue session.
+  @State private var reviewQueueIDs: [String] = []
 
   // MARK: - Inline editing (the Reminders/Things "type-a-line" model)
   //
@@ -1294,7 +1297,10 @@ struct TaskListView: View {
     }
     #if os(iOS)
     .onChange(of: isTaskEditorOpen) { _, _ in syncTaskEditorChrome() }
-    .onChange(of: pageTaskId) { _, _ in syncTaskEditorChrome() }
+    .onChange(of: pageTaskId) { _, newValue in
+      syncTaskEditorChrome()
+      if newValue == nil { reviewQueueIDs = [] }
+    }
     .onChange(of: expandedEditId) { _, _ in syncTaskEditorChrome() }
     #endif
     #if os(iOS)
@@ -1321,38 +1327,53 @@ struct TaskListView: View {
     // Things-style scheduled/today/list mapping lives in one place.
     .taskComposerDrawer(isPresented: composerBinding) {
       if let mode = composerMode {
-        TaskComposerCard(
-          mode: mode,
-          areas: areas,
-          projects: projects,
-          accent: theme.color(for: "tasks"),
-          allowsHeadingPrefix: isProjectFilter,
-          onDone: {
-            if case .edit(let task) = mode {
-              noteInboxGesture(ids: [task.id])
-              repatchTask(id: task.id)
-            }
-            reloadOrDeferWhileEditing()
-          }
-        )
+        composerDrawerContent(mode)
       }
     }
     // iPhone: the task page is a pushed page in the one navigation stack
     // (ADR 0024, ADR 0029). Back autosaves (the card's `.onDisappear`).
     .navigationDestination(item: pushedPageId) { id in
-      if let task = currentTask(id: id) {
-        TaskComposerCard(
-          mode: .edit(task),
-          areas: areas,
-          projects: projects,
-          accent: theme.color(for: "tasks"),
-          presentation: .page,
-          onDone: {
-            repatchTask(id: task.id)
-            reloadOrDeferWhileEditing()
-          }
-        )
+      pushedTaskPage(id)
+    }
+  }
+
+  @ViewBuilder
+  private func composerDrawerContent(_ mode: TaskComposerCard.Mode) -> some View {
+    TaskComposerCard(
+      mode: mode,
+      areas: areas,
+      projects: projects,
+      accent: theme.color(for: "tasks"),
+      allowsHeadingPrefix: isProjectFilter,
+      reviewQueueProgress: reviewQueueProgress(for: mode),
+      onReviewDecision: reviewDecisionHandler(for: mode),
+      onDone: {
+        if case .edit(let task) = mode {
+          noteInboxGesture(ids: [task.id])
+          repatchTask(id: task.id)
+        }
+        reloadOrDeferWhileEditing()
       }
+    )
+  }
+
+  @ViewBuilder
+  private func pushedTaskPage(_ id: String) -> some View {
+    if let task = currentTask(id: id) {
+      TaskComposerCard(
+        mode: .edit(task),
+        areas: areas,
+        projects: projects,
+        accent: theme.color(for: "tasks"),
+        presentation: .page,
+        reviewQueueProgress: reviewQueueProgress(for: task.id),
+        onReviewDecision: !reviewQueueIDs.isEmpty ? { advanceReviewQueue(after: task.id) } : nil,
+        onDone: {
+          repatchTask(id: task.id)
+          reloadOrDeferWhileEditing()
+        }
+      )
+      .id(task.id)
     }
   }
 
@@ -3177,54 +3198,113 @@ struct TaskListView: View {
                reorderable: isManuallyOrderedList)
   }
 
-  /// Review (docs/REVIEW_SPEC.md §1): one section per `ReviewGroup`, in
-  /// registry order, headers only above non-empty groups. Agent work in
-  /// progress (Working, Queued, Stopped) follows Finished work. Tracked and
-  /// Faded are last, each behind its toggle; both start closed. Faded has no
-  /// header: its toggle row carries the group's subtitle (§2, "Group headers").
+  /// Review (docs/REVIEW_SPEC.md §1–§2): two zones in one list. Zone 1
+  /// ("Needs you": Questions, Finished work) sits on top with a quiet clear
+  /// state when empty; Zone 2 ("In flight & elsewhere": Waiting, Working,
+  /// Queued, Stopped, Tracked, Faded) sits below a subtle divider with quieter
+  /// headers. Tracked and Faded start closed behind their toggles.
   @ViewBuilder
   private var reviewGroupRows: some View {
     let byGroup = ReviewGroup.grouped(visibleItems)
-    ForEach(ReviewGroup.allCases, id: \.self) { group in
-      if let tasks = byGroup[group], !tasks.isEmpty {
-        if group == .faded {
-          fadedToggleRow(count: tasks.count, isExpanded: reviewFadedExpanded,
-                         detail: group.group?.detail) {
-            reviewFadedExpanded.toggle()
-          }
-          if reviewFadedExpanded {
-            fadedPileNotice(tasks)
-            cardedRows(tasks)
-          }
-        } else if group == .tracked {
-          reviewGroupHeader(group)
-          trackedToggleRow(count: tasks.count, isExpanded: reviewTrackedExpanded) {
-            reviewTrackedExpanded.toggle()
-          }
-          if reviewTrackedExpanded {
-            reviewRows(tasks, group: .tracked)
-          }
-        } else {
-          reviewGroupHeader(group)
+    let needsYouGroups: [ReviewGroup] = [.questions, .finished]
+    let inFlightGroups: [ReviewGroup] = [.waiting, .working, .queued, .stopped, .tracked, .faded]
+    let hasNeedsYou = needsYouGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+    let hasInFlight = inFlightGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+
+    if !hasNeedsYou && hasInFlight {
+      reviewNeedsYouClearState
+    } else {
+      ForEach(needsYouGroups, id: \.self) { group in
+        if let tasks = byGroup[group], !tasks.isEmpty {
+          reviewGroupHeader(group, isQuiet: false)
           reviewRows(tasks, group: group)
+        }
+      }
+    }
+
+    if hasInFlight {
+      reviewInFlightDivider(topPadding: hasNeedsYou ? 26 : 16)
+      ForEach(inFlightGroups, id: \.self) { group in
+        if let tasks = byGroup[group], !tasks.isEmpty {
+          if group == .faded {
+            fadedToggleRow(count: tasks.count, isExpanded: reviewFadedExpanded,
+                           detail: group.group?.detail) {
+              reviewFadedExpanded.toggle()
+            }
+            if reviewFadedExpanded {
+              fadedPileNotice(tasks)
+              cardedRows(tasks)
+            }
+          } else if group == .tracked {
+            reviewGroupHeader(group, isQuiet: true)
+            trackedToggleRow(count: tasks.count, isExpanded: reviewTrackedExpanded) {
+              reviewTrackedExpanded.toggle()
+            }
+            if reviewTrackedExpanded {
+              reviewRows(tasks, group: .tracked)
+            }
+          } else {
+            reviewGroupHeader(group, isQuiet: true)
+            reviewRows(tasks, group: group)
+          }
         }
       }
     }
   }
 
+  /// Quiet clear state when Zone 1 ("Needs you") is empty while Zone 2 still
+  /// has items (docs/REVIEW_SPEC.md §2, RV1).
+  private var reviewNeedsYouClearState: some View {
+    HStack(spacing: 8) {
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.accept"))
+        .font(.septenaMeta)
+        .foregroundStyle(Color.green.opacity(0.85))
+        .accessibilityHidden(true)
+      Text(RegistryReviewRow.clearStateTitle)
+        .font(.septenaMeta)
+        .foregroundStyle(Theme.inkSecondary)
+      Spacer(minLength: 0)
+    }
+    .padding(.horizontal, TaskCardMetrics.headerLeading)
+    .padding(.vertical, 12)
+    .asListRow()
+    .selectionDisabled()
+  }
+
+  /// Subtle section divider introducing Zone 2 ("In flight & elsewhere",
+  /// docs/REVIEW_SPEC.md §2, RV1).
+  private func reviewInFlightDivider(topPadding: CGFloat) -> some View {
+    HStack(spacing: 10) {
+      Text(RegistryReviewRow.inFlightTitle)
+        .font(.septenaMetaMicro)
+        .fontWeight(.medium)
+        .textCase(.uppercase)
+        .tracking(0.4)
+        .foregroundStyle(Theme.inkSecondary.opacity(0.8))
+      Divider()
+    }
+    .padding(.leading, TaskCardMetrics.headerLeading)
+    .padding(.trailing, TaskCardMetrics.margin)
+    .padding(.top, topPadding)
+    .padding(.bottom, 2)
+    .asListRow()
+    .selectionDisabled()
+  }
+
   /// A Review group header (docs/REVIEW_SPEC.md §2, "Group headers"): the
   /// group's title and, under it, its subtitle (`detail`) in secondary ink.
-  /// No icon. The title sits on the checkbox column, like the group toggles.
-  private func reviewGroupHeader(_ group: ReviewGroup) -> some View {
+  /// No icon. Zone 2 headers are visually quieter than Zone 1.
+  private func reviewGroupHeader(_ group: ReviewGroup, isQuiet: Bool = false) -> some View {
     #if os(macOS)
-    let headerTopPadding: CGFloat = 24
+    let headerTopPadding: CGFloat = isQuiet ? 18 : 24
     #else
-    let headerTopPadding: CGFloat = 18
+    let headerTopPadding: CGFloat = isQuiet ? 14 : 18
     #endif
     let title = group.group?.title ?? group.rawValue
     let detail = group.group?.detail ?? ""
     return VStack(alignment: .leading, spacing: 2) {
       Text(title).sectionGroupHeaderTitleStyle()
+        .foregroundStyle(isQuiet ? Theme.inkSecondary : Theme.inkPrimary)
         .accessibilityAddTraits(.isHeader)
       if !detail.isEmpty {
         Text(detail)
@@ -3246,10 +3326,9 @@ struct TaskListView: View {
   }
 
   /// The rows of every Review group but Faded: one row design
-  /// (docs/REVIEW_SPEC.md §2, "The Review row", #854). Finished work rows
-  /// carry Accept and Send back. A tap opens the task page (pushed on iPhone,
-  /// the inspector on wide screens). It never expands inline: the Review row
-  /// is not a task row, so the inline editor would break it.
+  /// (docs/REVIEW_SPEC.md §2.1, #854, RV2). Finished work rows carry Accept
+  /// and Send back; simple Questions carry quick-answer chips; Waiting carries
+  /// Got It Back; Stopped carries Resume. A tap opens the task page.
   @ViewBuilder
   private func reviewRows(_ rows: [SeptenaTask], group: ReviewGroup) -> some View {
     ForEach(Array(rows.enumerated()), id: \.element.id) { idx, task in
@@ -3261,22 +3340,25 @@ struct TaskListView: View {
         isSelected: selection.contains(task.id),
         listLabel: reviewListLabel(task),
         accent: theme.color(for: "tasks"),
-        // The box is the row menu's Complete; on Finished work, Accept.
-        // On Tracked it opens the page: a tracked task never completes by
-        // surprise (Complete is in its row menu).
-        onToggle: {
-          if finished { acceptReview(task) }
-          else if group == .tracked { openPage(task) }
-          else { toggle(task) }
-        },
-        onOpen: { openPage(task) },
+        onOpen: { openReviewPage(task, group: group) },
         onAccept: finished ? { acceptReview(task) } : nil,
         onSendBack: finished ? {
           // Send back needs a note: open the page with its field ready.
           AgentPromptRequests.shared.sendBackTaskID = task.id
-          openPage(task)
+          openReviewPage(task, group: group)
         } : nil,
-        link: group == .tracked ? trackedLinks[task.id] : nil
+        onQuickAnswer: group == .questions ? { turn, label in
+          quickAnswerReview(task: task, turn: turn, label: label)
+        } : nil,
+        onGotItBack: group == .waiting ? {
+          Haptics.commit()
+          TaskWaitingActions.gotItBack(ids: [task.id])
+          Task { await load() }
+        } : nil,
+        onResume: group == .stopped ? {
+          resumeStoppedAgent(task)
+        } : nil,
+        link: trackedLinks[task.id]
       )
       .asListRow()
       .taskCardChrome(position, isSelected: selection.contains(task.id))
@@ -3285,6 +3367,78 @@ struct TaskListView: View {
                                     && !motion.reduceMotion,
                                   leadingSign: layoutDirection == .rightToLeft ? 1 : -1))
     }
+  }
+
+  /// Inline quick-answer on a simple single-select Question row (RV2): uses
+  /// the same 5-second held-answer undo flow as `AgentQuestionCard`.
+  private func quickAnswerReview(task: SeptenaTask, turn: ConvoTurn, label: String) {
+    let answer = turn.answerTurn([ConvoAnswer(chosen: [label])])
+    Haptics.commit()
+    let id = task.id
+    AgentAnswerHold.shared.hold(answer, taskID: id)
+    toastStore.show(RegistrySurfaces.agentPromptAnsweredToast,
+                    undo: { AgentAnswerHold.shared.undo(answer, taskID: id) },
+                    duration: Double(RegistryRules.answerUndoSeconds))
+  }
+
+  /// Inline Resume on a Stopped row (RV2): clears `stoppedAt` so the agent can
+  /// pick the task up again.
+  private func resumeStoppedAgent(_ task: SeptenaTask) {
+    Haptics.commit()
+    mutator.setConvoStopped(id: task.id, false)
+    Task { await load() }
+  }
+
+  /// Opens a Review row; when the row is in Zone 1 ("Needs you"), starts the
+  /// Review triage queue so Accept / Send back / Answer auto-advances to the
+  /// next item waiting on the user (docs/REVIEW_SPEC.md §2.2, RV3).
+  private func openReviewPage(_ task: SeptenaTask, group: ReviewGroup) {
+    if group.zone == .needsYou {
+      let ids = ReviewGroup.needsYouQueue(visibleItems).map(\.id)
+      reviewQueueIDs = ids.contains(task.id) ? ids : [task.id]
+    } else {
+      reviewQueueIDs = []
+    }
+    openPage(task)
+  }
+
+  /// "1 of 4" while stepping through Zone 1 ("Needs you"), nil for a single
+  /// item or outside Review queue flow.
+  private func reviewQueueProgress(for id: String) -> String? {
+    guard reviewQueueIDs.count > 1,
+          let idx = reviewQueueIDs.firstIndex(of: id) else { return nil }
+    return RegistryReviewRow.queueProgress(position: idx + 1, total: reviewQueueIDs.count)
+  }
+
+  private func reviewQueueProgress(for mode: TaskComposerCard.Mode) -> String? {
+    if case .edit(let task) = mode { return reviewQueueProgress(for: task.id) }
+    return nil
+  }
+
+  private func reviewDecisionHandler(for mode: TaskComposerCard.Mode) -> (() -> Void)? {
+    guard case .edit(let task) = mode, !reviewQueueIDs.isEmpty else { return nil }
+    return { advanceReviewQueue(after: task.id) }
+  }
+
+  /// Advances the Review queue to the next undecided item in Zone 1, or pops
+  /// back to Review's clear state when the queue is finished (RV3).
+  private func advanceReviewQueue(after decidedID: String) {
+    let idx = reviewQueueIDs.firstIndex(of: decidedID) ?? 0
+    reviewQueueIDs.removeAll { $0 == decidedID }
+    let remaining = reviewQueueIDs.filter { id in
+      guard let t = currentTask(id: id) else { return false }
+      return t.reviewGroup?.zone == .needsYou
+    }
+    reviewQueueIDs = remaining
+    if !remaining.isEmpty {
+      let nextID = remaining[min(idx, remaining.count - 1)]
+      selection = [nextID]
+      pageTaskId = nextID
+    } else {
+      pageTaskId = nil
+      Haptics.success()
+    }
+    Task { await load() }
   }
 
   /// Bring Back (registry `task.bringBack`, ADR 0066): the user sets
@@ -3303,15 +3457,21 @@ struct TaskListView: View {
     Task { await load() }
   }
 
-  /// Where a Review task lives: "Area › Project", the area, or the Inbox.
+  /// Where a Review task lives: "🎨 Area › Project", the area, or the Inbox.
   private func reviewListLabel(_ task: SeptenaTask) -> String {
+    func areaLabel(_ area: Area) -> String {
+      if let emoji = area.emoji?.trimmingCharacters(in: .whitespacesAndNewlines), !emoji.isEmpty {
+        return "\(emoji) \(area.title)"
+      }
+      return area.title
+    }
     if let pid = task.project, let project = projects.first(where: { $0.id == pid }) {
       if let aid = project.area, let area = areas.first(where: { $0.id == aid }) {
-        return "\(area.title) › \(project.title)"
+        return "\(areaLabel(area)) › \(project.title)"
       }
       return project.title
     }
-    if let aid = task.area, let area = areas.first(where: { $0.id == aid }) { return area.title }
+    if let aid = task.area, let area = areas.first(where: { $0.id == aid }) { return areaLabel(area) }
     return TaskFilter.triage.title
   }
 

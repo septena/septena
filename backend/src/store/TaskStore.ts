@@ -542,6 +542,7 @@ export class TaskStore extends DurableObject<Env> {
     );
     if (!turnCols.has("questions")) this.sql.exec("ALTER TABLE turns ADD COLUMN questions TEXT");
     if (!turnCols.has("answers")) this.sql.exec("ALTER TABLE turns ADD COLUMN answers TEXT");
+    if (!turnCols.has("sourceClient")) this.sql.exec("ALTER TABLE turns ADD COLUMN sourceClient TEXT");
     // Widget push tokens share the table with alert tokens (docs/WIDGETS_V2_SPEC.md §5.3).
     const pushCols = new Set(
       this.sql.exec<{ name: string }>("PRAGMA table_info(push_tokens)").toArray().map((r) => r.name),
@@ -867,7 +868,7 @@ export class TaskStore extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS turns (
         taskId TEXT NOT NULL, seq INTEGER NOT NULL,
-        role TEXT NOT NULL, step TEXT NOT NULL, provider TEXT, confidence REAL,
+        role TEXT NOT NULL, step TEXT NOT NULL, provider TEXT, sourceClient TEXT, confidence REAL,
         question TEXT, options TEXT, chosen TEXT, otherText TEXT,
         questions TEXT, answers TEXT,
         inReplyTo INTEGER, note TEXT, ts TEXT NOT NULL,
@@ -3001,6 +3002,32 @@ export class TaskStore extends DurableObject<Env> {
     const where =
       "t.deletedAt IS NULL AND t.status = 'open' AND (t.kind IS NULL OR t.kind != 'heading') " +
       "AND c.deletedAt IS NULL AND c.endState = 'needs_verify'";
+    const total = this.sql.exec<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM tasks t JOIN convos c ON c.id = t.id WHERE ${where}`,
+    ).one().n;
+    const raw = this.sql.exec(
+      `SELECT t.*, c.endStateNote AS _reviewNote, c.endStateAt AS _reviewAt FROM tasks t JOIN convos c ON c.id = t.id WHERE ${where} ORDER BY c.updatedAt DESC, c.rev DESC LIMIT ?`,
+      n,
+    ).toArray();
+    const ats: Record<string, string | null> = {};
+    const notes: Record<string, string | null> = {};
+    const rows: Row[] = raw.map((r) => {
+      const id = r.id as string;
+      notes[id] = (r._reviewNote as string | null | undefined) ?? null;
+      ats[id] = (r._reviewAt as string | null | undefined) ?? null;
+      return decodeRow(spec, r) as Row;
+    });
+    return { rows, notes, ats, total };
+  }
+
+  /// Open non-heading tasks whose work goes on elsewhere (`endState = decomposed`,
+  /// Review ▸ Tracked, ADR 0066), newest first.
+  readTrackedTasks(limit: number): { rows: Row[]; notes: Record<string, string | null>; ats: Record<string, string | null>; total: number } {
+    const spec: EntitySpec = ENTITIES.task;
+    const n = Math.min(Math.max(limit, 1), 500);
+    const where =
+      "t.deletedAt IS NULL AND t.status = 'open' AND (t.kind IS NULL OR t.kind != 'heading') " +
+      "AND c.deletedAt IS NULL AND c.endState = 'decomposed'";
     const total = this.sql.exec<{ n: number }>(
       `SELECT COUNT(*) AS n FROM tasks t JOIN convos c ON c.id = t.id WHERE ${where}`,
     ).one().n;

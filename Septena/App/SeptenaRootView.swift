@@ -216,10 +216,10 @@ struct SeptenaRootView: View {
     ZStack(alignment: .bottomTrailing) {
       ContentView()
 
-      // An open task (inline editor or pushed page) hides the orb: it showed
-      // through the editor. It fades with the push, not after it.
+      // An open task (inline editor or pushed page) or Review hides the orb:
+      // Review is a focused decision surface with no inline task creation.
       let hideMagicPlus = nav.isTaskMultiSelectActive || SeptenaToastActivity.shared.hasActiveToast
-        || keyboardVisible || nav.isTaskEditorOpen
+        || keyboardVisible || nav.isTaskEditorOpen || isViewingReview
       MagicPlusOrb(
         drag: magicPlusDrag,
         isViewingProject: isViewingProject,
@@ -265,6 +265,10 @@ struct SeptenaRootView: View {
   private var isViewingProject: Bool {
     if case .project = nav.path.last { return true }
     return false
+  }
+
+  private var isViewingReview: Bool {
+    nav.path.last == .filter(.review)
   }
 
   private var isViewingArea: Bool {

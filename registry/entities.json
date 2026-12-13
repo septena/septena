@@ -4,6 +4,7 @@
     "role",
     "step",
     "provider",
+    "sourceClient",
     "confidence",
     "question",
     "options",

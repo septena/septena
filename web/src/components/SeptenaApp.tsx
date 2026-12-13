@@ -1982,9 +1982,26 @@ export function SeptenaApp() {
     [bandOf, bandsApply, listGroupOf, unbandedTasks],
   );
 
-  // Review grouped by what waits on the user, then agent work in progress (docs/REVIEW_SPEC.md §1), in registry order.
+  // Review grouped by Zone 1 (Needs you) and Zone 2 (In flight & elsewhere)
+  // (docs/REVIEW_SPEC.md §1): newest first for Questions, Finished work,
+  // Working, Queued, Stopped, Tracked; oldest first for Waiting and Faded.
   const reviewGroups = useMemo(() => {
     if (!(destination.kind === "smart" && destination.id === "review")) return [];
+    const providerStamp = (item: EvaluatedTask): number => {
+      const turns = turnsByTask.get(item.task.id) ?? [];
+      let best = 0;
+      for (const t of turns) {
+        if (t.role === "provider" && t.ts) {
+          const ms = Date.parse(t.ts);
+          if (Number.isFinite(ms) && ms > best) best = ms;
+        }
+      }
+      return best;
+    };
+    const stampOf = (iso: string | null | undefined): number => {
+      const ms = iso ? Date.parse(iso) : NaN;
+      return Number.isFinite(ms) ? ms : 0;
+    };
     return destinationGroups("review")
       .map((group) => ({
         ...group,
@@ -1994,14 +2011,23 @@ export function SeptenaApp() {
             const resolved = held ?? reviewGroupOf(i.task, i.convoState, shareForTask(i.task));
             return resolved === group.id;
           });
-          // Waiting: oldest wait first (REVIEW_SPEC §6).
-          return group.id === "waiting"
-            ? [...items].sort((a, b) => compareWaiting(a.task, b.task, shareForTask(a.task), shareForTask(b.task)))
-            : items;
+          if (group.id === "waiting") {
+            return [...items].sort((a, b) => compareWaiting(a.task, b.task, shareForTask(a.task), shareForTask(b.task)));
+          }
+          if (group.id === "questions" || group.id === "working" || group.id === "queued" || group.id === "stopped") {
+            return [...items].sort((a, b) => providerStamp(b) - providerStamp(a));
+          }
+          if (group.id === "finished" || group.id === "tracked") {
+            return [...items].sort((a, b) => stampOf(convoByTask.get(b.task.id)?.endStateAt) - stampOf(convoByTask.get(a.task.id)?.endStateAt));
+          }
+          if (group.id === "faded") {
+            return [...items].sort((a, b) => (stampOf(a.task.fadedAt) || Number.MAX_SAFE_INTEGER) - (stampOf(b.task.fadedAt) || Number.MAX_SAFE_INTEGER));
+          }
+          return items;
         })(),
       }))
       .filter((g) => g.items.length > 0);
-  }, [destination, listedTasks, settleSnap, shareForTask]);
+  }, [convoByTask, destination, listedTasks, settleSnap, shareForTask, turnsByTask]);
 
   // The rows on screen, in order: what the keyboard and the selection work on.
   const visibleTasks = useMemo(() => {
@@ -3600,12 +3626,59 @@ export function SeptenaApp() {
           : null;
       const rowIdx = currentRow ? rowOrder.indexOf(currentRow) : -1;
 
-      if (e.key === "ArrowDown" && rowOrder.length > 0) {
+      const isReviewDest = destination.kind === "smart" && destination.id === "review";
+      if ((e.key === "ArrowDown" || (isReviewDest && !primary && !e.altKey && !e.shiftKey && key === "j")) && rowOrder.length > 0) {
         e.preventDefault();
         selectRow(rowOrder[Math.min(rowOrder.length - 1, rowIdx + 1)]);
-      } else if (e.key === "ArrowUp" && rowOrder.length > 0) {
+      } else if ((e.key === "ArrowUp" || (isReviewDest && !primary && !e.altKey && !e.shiftKey && key === "k")) && rowOrder.length > 0) {
         e.preventDefault();
         selectRow(rowOrder[rowIdx <= 0 ? 0 : rowIdx - 1]);
+      } else if (isReviewDest && !primary && !e.altKey && !e.shiftKey && activeSelectedTasks.length === 1) {
+        const focused = activeSelectedTasks[0];
+        const evaluated = evaluatedTasks.find((i) => i.task.id === focused.id);
+        const rGroup = evaluated ? reviewGroupOf(focused, evaluated.convoState, shareForTask(focused)) : null;
+        if (key === "a" && rGroup === "finished") {
+          e.preventDefault();
+          void acceptReview(focused);
+          return;
+        }
+        if (key === "s" && rGroup === "finished") {
+          e.preventDefault();
+          setSendBackTaskId(focused.id);
+          openTask(focused, "page");
+          return;
+        }
+        if (key === "g" && rGroup === "waiting") {
+          e.preventDefault();
+          void gotItBack([focused]);
+          return;
+        }
+        if (key === "r" && rGroup === "stopped") {
+          e.preventDefault();
+          void engine.resumeAgentOnTask(focused.id);
+          return;
+        }
+        if (/^[1-4]$/.test(key) && rGroup === "questions") {
+          const turns = turnsByTask.get(focused.id) ?? [];
+          const provider = [...turns].filter((t) => t.role === "provider").sort((a, b) => b.seq - a.seq)[0];
+          const qs = provider?.questions ?? (
+            provider?.question && provider.options?.length
+              ? [{ header: null, question: provider.question, multiSelect: false, options: provider.options.map((label) => ({ label })) }]
+              : []
+          );
+          const idx = Number(key) - 1;
+          if (provider && qs.length === 1 && !qs[0].multiSelect && qs[0].options[idx]) {
+            e.preventDefault();
+            const label = qs[0].options[idx].label;
+            void engine.appendUserTurn(focused.id, {
+              step: "decide",
+              chosen: label,
+              answers: [{ chosen: [label] }],
+              inReplyTo: provider.seq,
+            });
+            return;
+          }
+        }
       } else if (!primary && !e.altKey && !e.shiftKey && e.key === "Enter" && selectedNavRowId) {
         e.preventDefault();
         activateAreaNavRow(selectedNavRowId);
@@ -4868,7 +4941,10 @@ export function SeptenaApp() {
     const project = task.project ? projectById.get(task.project) : undefined;
     const areaId = project?.area ?? task.area ?? null;
     const area = areaId ? areaById.get(areaId) : undefined;
-    const parts = [area?.title, project?.title].filter((t): t is string => Boolean(t && t.trim()));
+    const areaTitle = area?.title?.trim()
+      ? area.emoji?.trim() ? `${area.emoji.trim()} ${area.title.trim()}` : area.title.trim()
+      : undefined;
+    const parts = [areaTitle, project?.title].filter((t): t is string => Boolean(t && t.trim()));
     return parts.length > 0 ? parts.join(" › ") : registryText(INBOX_TITLE, lang);
   };
 
@@ -4878,22 +4954,88 @@ export function SeptenaApp() {
     const share = shareForTask(task);
     const context = reviewContext(group.id, task, base.convo, base.turns, lang, share);
     const age = reviewAge(group.id, task, base.convo, base.turns, todayYMD, Date.parse(nowIso), lang, share);
+    const openRow = () => {
+      setExpandedTaskId(null);
+      setSelectedIds(new Set([task.id]));
+      setSelectedTaskId(task.id);
+      openTask(task, "page");
+    };
+
+    const newestProvider = [...base.turns].filter((t) => t.role === "provider").sort((a, b) => b.seq - a.seq)[0] ?? null;
+    const agentLabel: string | null = (() => {
+      if (group.id === "waiting") return null;
+      const turnClient = (newestProvider as { sourceClient?: string | null } | null)?.sourceClient?.trim();
+      if (turnClient) return turnClient;
+      if (task.source === "mcp" && task.sourceClient?.trim()) return task.sourceClient.trim();
+      const convoBlock = SURFACES_CATALOG.taskPage.blocks.find((b) => b.kind === "conversation") as Record<string, unknown> | undefined;
+      if (newestProvider?.provider === "claude" && typeof convoBlock?.turnFromClaude === "string") return registryText(convoBlock.turnFromClaude, lang);
+      if (newestProvider?.provider === "onDevice" && typeof convoBlock?.turnFromOnDevice === "string") return registryText(convoBlock.turnFromOnDevice, lang);
+      if (newestProvider?.provider === "applePCC" && typeof convoBlock?.turnFromCloud === "string") return registryText(convoBlock.turnFromCloud, lang);
+      return null;
+    })();
+
+    const decisionHeadline =
+      group.id === "questions"
+        ? context
+        : group.id === "finished" && base.convo?.endStateNote?.trim()
+          ? base.convo.endStateNote.trim()
+          : null;
+
+    const refLink = trackedLink(refsByTask.get(task.id) ?? []);
+    const bareUrlLink = (() => {
+      if (refLink || !decisionHeadline) return null;
+      const t = task.title.trim();
+      if (!/^https?:\/\//i.test(t)) return null;
+      try {
+        const u = new URL(t);
+        const host = u.hostname.replace(/^www\./, "");
+        return { url: u.toString(), label: host + (u.pathname === "/" ? "" : u.pathname) };
+      } catch {
+        return null;
+      }
+    })();
+
+    const secondaryLine = decisionHeadline ? (bareUrlLink ? null : task.title.trim() || null) : context;
+    const metaBase = reviewMeta(reviewListLabel(task), age);
+    const metaText =
+      group.id === "waiting" && task.scheduled
+        ? `${metaBase} · ${formatDayHeading(task.scheduled, todayYMD, lang)}`
+        : metaBase;
+
+    const urgentDeadline =
+      task.deadline && task.deadline <= todayYMD ? formatDayHeading(task.deadline, todayYMD, lang) : null;
+
+    const structuredQuestions: Array<{
+      header?: string | null;
+      question: string;
+      multiSelect?: boolean;
+      options: Array<{ label: string; description?: string | null; recommended?: boolean | null }>;
+    }> = newestProvider?.questions ?? (
+      newestProvider?.question && newestProvider.options?.length
+        ? [{ header: null, question: newestProvider.question, multiSelect: false, options: newestProvider.options.map((label) => ({ label })) }]
+        : []
+    );
+    const singleQ =
+      group.id === "questions" && structuredQuestions.length === 1 && !structuredQuestions[0].multiSelect && structuredQuestions[0].options.length > 0
+        ? structuredQuestions[0]
+        : null;
+    const convoBlockCopy = SURFACES_CATALOG.taskPage.blocks.find((b) => b.kind === "conversation") as Record<string, unknown> | undefined;
+
     return (
       <ReviewRow
         key={task.id}
         taskId={task.id}
-        title={task.title}
-        isDone={task.status === "done" || task.status === "checklistChecked"}
-        // The same box as every task row: dashed for a proposal. Review draws no
-        // conversation dot: every Review row has a conversation (REVIEW_SPEC §2).
-        isProposal={task.status === "open" && isProposalBox(task, item.membership)}
+        title={decisionHeadline ?? task.title}
+        decisionHeadline={Boolean(decisionHeadline)}
         handBack={remoteMoments.handBacks.has(task.id)}
-        animateCompletion={base.animateCompletion ?? true}
-        // Checking the box is a plain completion; on Finished work it is the Accept (REVIEW_SPEC §4).
-        onToggleDone={() => void (group.id === "finished" ? acceptReview(task) : toggleDone(task))}
-        context={context}
-        meta={reviewMeta(reviewListLabel(task), age)}
-        trackedLink={group.id === "tracked" ? trackedLink(refsByTask.get(task.id) ?? []) : null}
+        context={secondaryLine}
+        meta={metaText}
+        agentLabel={agentLabel}
+        questionHeader={singleQ?.header ?? null}
+        urgentDeadline={urgentDeadline}
+        starred={Boolean(task.starred)}
+        trackedLink={refLink ?? bareUrlLink}
+        artifactTitle={group.id === "finished" ? base.convo?.artifact?.title ?? null : null}
         opacity={base.opacity}
         selected={Boolean(base.selected)}
         multiSelected={Boolean(base.multiSelected)}
@@ -4914,12 +5056,7 @@ export function SeptenaApp() {
           if (isPointerSelectClick(e)) return;
           openTask(task, "page");
         }}
-        onRowDoubleClick={() => {
-          setExpandedTaskId(null);
-          setSelectedIds(new Set([task.id]));
-          setSelectedTaskId(task.id);
-          openTask(task, "page");
-        }}
+        onRowDoubleClick={() => openRow()}
         actions={
           group.id === "finished"
             ? {
@@ -4927,14 +5064,55 @@ export function SeptenaApp() {
                 sendBackLabel: registryText(ACTIONS_CATALOG.actions["task.sendBackReview"].title, lang),
                 onAccept: () => void acceptReview(task),
                 onSendBack: () => {
-                  // Send back needs a note: open the page with its field ready.
                   setSendBackTaskId(task.id);
-                  setSelectedIds(new Set([task.id]));
-                  setSelectedTaskId(task.id);
-                  openTask(task, "page");
+                  openRow();
                 },
               }
             : undefined
+        }
+        inlineOptions={
+          singleQ && newestProvider
+            ? {
+                recommendedLabel: registryText((convoBlockCopy?.recommendedLabel as string) ?? "Recommended", lang),
+                otherLabel: registryText(
+                  SURFACES_CATALOG.prompts.text.find((p) => p.id === "conversationOther")?.title ?? "Other…",
+                  lang,
+                ),
+                options: singleQ.options.map((opt) => ({
+                  label: opt.label,
+                  description: opt.description ?? null,
+                  recommended: Boolean(opt.recommended),
+                  onSelect: () => {
+                    void engine.appendUserTurn(task.id, {
+                      step: "decide",
+                      chosen: opt.label,
+                      answers: [{ chosen: [opt.label] }],
+                      inReplyTo: newestProvider.seq,
+                    });
+                  },
+                })),
+                onOther: openRow,
+              }
+            : undefined
+        }
+        singleAction={
+          group.id === "questions" && !singleQ
+            ? {
+                label: registryText((convoBlockCopy?.submitTitle as string) ?? "Submit", lang),
+                prominent: true,
+                onClick: openRow,
+              }
+            : group.id === "waiting"
+              ? {
+                  label: registryText(ACTIONS_CATALOG.actions["task.gotItBack"].title, lang),
+                  onClick: () => void gotItBack([task]),
+                }
+              : group.id === "stopped"
+                ? {
+                    label: registryText(ACTIONS_CATALOG.actions["task.conversation.stop"].activeTitle ?? "Resume", lang),
+                    onClick: () => void engine.resumeAgentOnTask(task.id),
+                  }
+                : undefined
         }
       />
     );
@@ -7504,69 +7682,94 @@ export function SeptenaApp() {
               </div>
             ) : destination.kind === "smart" && destination.id === "review" ? (
               <div className="space-y-6">
-                {reviewGroups.map((group) => {
-                  if (group.id === "tracked") {
-                    // Tracked starts collapsed, like Faded (REVIEW_SPEC §2).
-                    return (
-                      <section key={group.id}>
-                        {renderGroupHeader(group, {
-                          expanded: prefs.reviewTrackedExpanded,
-                          onToggle: () =>
-                            handleChangePref("reviewTrackedExpanded", !prefs.reviewTrackedExpanded),
-                        })}
-                        {prefs.reviewTrackedExpanded && (
+                {(() => {
+                  const needsYou = reviewGroups.filter((g) => g.id === "questions" || g.id === "finished");
+                  const inFlight = reviewGroups.filter((g) => g.id !== "questions" && g.id !== "finished");
+                  const renderGroup = (group: (typeof reviewGroups)[number]) => {
+                    if (group.id === "tracked") {
+                      return (
+                        <section key={group.id}>
+                          {renderGroupHeader(group, {
+                            expanded: prefs.reviewTrackedExpanded,
+                            onToggle: () =>
+                              handleChangePref("reviewTrackedExpanded", !prefs.reviewTrackedExpanded),
+                          })}
+                          {prefs.reviewTrackedExpanded && (
+                            <div className={taskCardClass}>
+                              {group.items.map((i) => renderReviewRow(i, group))}
+                            </div>
+                          )}
+                        </section>
+                      );
+                    }
+                    if (group.id !== "faded") {
+                      return (
+                        <section key={group.id}>
+                          {renderGroupHeader(group)}
                           <div className={taskCardClass}>
                             {group.items.map((i) => renderReviewRow(i, group))}
                           </div>
+                        </section>
+                      );
+                    }
+                    return (
+                      <section key={group.id}>
+                        {renderGroupHeader(group, {
+                          expanded: prefs.reviewFadedExpanded,
+                          onToggle: () =>
+                            handleChangePref("reviewFadedExpanded", !prefs.reviewFadedExpanded),
+                        })}
+                        {prefs.reviewFadedExpanded && (
+                          <>
+                            <div className="mb-3 flex items-center justify-between gap-3 rounded-[14px] border border-[var(--border-subtle)]/75 bg-[var(--bg-card)] px-4 py-3 text-xs">
+                              <div>
+                                <p className="font-medium text-[var(--text-primary)]">
+                                  {registryText(FADED_PILE_NOTICE.title, lang)}
+                                </p>
+                                <p className="mt-0.5 text-[var(--text-secondary)]">
+                                  {registryText(FADED_PILE_NOTICE.detail, lang)}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setSweepTasks(fadedTasks)}
+                                className="shrink-0 rounded-lg bg-[var(--accent)] px-3 py-1.5 font-medium"
+                                style={{ color: "var(--accent-check)" }}
+                              >
+                                {registryText(FADED_PILE_NOTICE.primaryTitle, lang)}
+                              </button>
+                            </div>
+                            <div className={taskCardClass}>
+                              {group.items.map((i) => renderTaskRow(i))}
+                            </div>
+                          </>
                         )}
                       </section>
                     );
-                  }
-                  if (group.id !== "faded") {
-                    return (
-                      <section key={group.id}>
-                        {renderGroupHeader(group)}
-                        <div className={taskCardClass}>
-                          {group.items.map((i) => renderReviewRow(i, group))}
-                        </div>
-                      </section>
-                    );
-                  }
+                  };
                   return (
-                    <section key={group.id}>
-                      {renderGroupHeader(group, {
-                        expanded: prefs.reviewFadedExpanded,
-                        onToggle: () =>
-                          handleChangePref("reviewFadedExpanded", !prefs.reviewFadedExpanded),
-                      })}
-                      {prefs.reviewFadedExpanded && (
+                    <>
+                      {needsYou.length === 0 && inFlight.length > 0 ? (
+                        <div className="flex items-center gap-2 px-1 py-2 text-[13px] text-[var(--text-secondary)]">
+                          <span>{registryText(SURFACES_CATALOG.reviewRow.clearState.title, lang)}</span>
+                        </div>
+                      ) : (
+                        needsYou.map(renderGroup)
+                      )}
+                      {inFlight.length > 0 && (
                         <>
-                          <div className="mb-3 flex items-center justify-between gap-3 rounded-[14px] border border-[var(--border-subtle)]/75 bg-[var(--bg-card)] px-4 py-3 text-xs">
-                            <div>
-                              <p className="font-medium text-[var(--text-primary)]">
-                                {registryText(FADED_PILE_NOTICE.title, lang)}
-                              </p>
-                              <p className="mt-0.5 text-[var(--text-secondary)]">
-                                {registryText(FADED_PILE_NOTICE.detail, lang)}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setSweepTasks(fadedTasks)}
-                              className="shrink-0 rounded-lg bg-[var(--accent)] px-3 py-1.5 font-medium"
-                              style={{ color: "var(--accent-check)" }}
-                            >
-                              {registryText(FADED_PILE_NOTICE.primaryTitle, lang)}
-                            </button>
+                          <div className="flex items-center gap-2.5 pt-2">
+                            <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)] opacity-80">
+                              {registryText(SURFACES_CATALOG.reviewRow.inFlight.title, lang)}
+                            </span>
+                            <div className="h-px flex-1 bg-[var(--border-subtle)]" />
                           </div>
-                          <div className={taskCardClass}>
-                            {group.items.map((i) => renderTaskRow(i))}
-                          </div>
+                          {inFlight.map(renderGroup)}
                         </>
                       )}
-                    </section>
+                    </>
                   );
-                })}
+                })()}
               </div>
             ) : destination.kind === "project" && projectHeadings.length > 0 ? (
               <div className="space-y-6">

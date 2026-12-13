@@ -185,15 +185,20 @@ struct AgentQuestionCard: View {
   let turn: ConvoTurn
   /// Called after a turn is written, so the host re-reads the conversation.
   var onWrite: () -> Void = {}
+  /// Called when a one-question tap holds an answer (so a Review queue can
+  /// advance after the brief confirmation beat).
+  var onHold: (() -> Void)? = nil
 
   @State private var flow: AgentQuestionFlow
   @State private var otherOpen = false
   @Environment(\.septenaToast) private var toast
 
-  init(taskID: String, turn: ConvoTurn, onWrite: @escaping () -> Void = {}) {
+  init(taskID: String, turn: ConvoTurn, onWrite: @escaping () -> Void = {},
+       onHold: (() -> Void)? = nil) {
     self.taskID = taskID
     self.turn = turn
     self.onWrite = onWrite
+    self.onHold = onHold
     _flow = State(initialValue: AgentQuestionFlow(turn: turn))
   }
 
@@ -466,6 +471,7 @@ struct AgentQuestionCard: View {
     toast?.show(RegistrySurfaces.agentPromptAnsweredToast,
                 undo: { AgentAnswerHold.shared.undo(answer, taskID: id) },
                 duration: Double(RegistryRules.answerUndoSeconds))
+    onHold?()
   }
 
   private func undo(_ held: ConvoTurn) {
