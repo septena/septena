@@ -70,7 +70,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [SUPPORT_SPEC.md](SUPPORT_SPEC.md) | accepted (ADR 0054; SUP1 to SUP5) |
 | [LIST_SORT_SPEC.md](LIST_SORT_SPEC.md) | building (#779) |
 | [ADMIN_CONSOLE_SPEC.md](ADMIN_CONSOLE_SPEC.md) | building (ADR 0043, 0058; phase 1 shipped) |
-| [MAC_APP_STORE_SPEC.md](MAC_APP_STORE_SPEC.md) | building (ADR 0007, 0026; #266, phase 1) |
+| [MAC_APP_STORE_SPEC.md](MAC_APP_STORE_SPEC.md) | built; App Store submission is mz's (ADR 0007, 0026; #266) |
 | [PLATFORM_DIFFERENCES.md](PLATFORM_DIFFERENCES.md) | current — deliberate `no` / `not_applicable` cells and OS adaptations across surfaces |
 | [IDENTIFIERS.md](IDENTIFIERS.md) | current |
 | [CloudKitSchema.md](CloudKitSchema.md) | current until the iCloud exit, then historical |

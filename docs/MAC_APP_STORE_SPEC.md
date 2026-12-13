@@ -1,16 +1,31 @@
 ---
-verified: 2026-12-01
+verified: 2026-12-13
 owns:
   - .github/workflows/testflight-macos.yml
+  - Septena/App/SeptenaMacStore.entitlements
+  - Septena/App/Info-MacStore.plist
   - scripts/ci-appstore-profiles.mjs
   - scripts/testflight-distribute.mjs
 ---
 
 # Mac App Store build and Mac TestFlight
 
-Status: **building** (2026-11-29: phases 1 to 4 done. Build 0.9.0 (3584) is in Public beta and waits for Apple beta review). Issue #266. Rests on ADR 0007 (one bundle
-id, universal purchase) and ADR 0026 (the Mac moves to the Mac App Store; the
-Developer ID download stays as a second channel, amended 2026-11-25).
+Status: **built** (phases 1 to 4 done. Mac TestFlight builds ship from
+`testflight-macos.yml` since 2026-11-29; the newest run is 2026-12-08). Open:
+the first App Store submission of macOS 1.0 (mz, see "App Store release") and
+the site help for switching channels (septena/site, filed at launch). Issue
+#266. Rests on ADR 0007 (one bundle id, universal purchase) and ADR 0026 (the
+Mac moves to the Mac App Store; the Developer ID download stays as a second
+channel, amended 2026-11-25).
+
+**One App Store record, one subscription group (mz, 2026-12-09).** iPhone,
+iPad and Mac are the platforms of one record, `com.septena.tasks` (Apple ID
+`6836809027`), which holds an iOS and a macOS 1.0 version. The Mac App Store
+build sells the same products as iOS (`registry/plans.json`, ADR 0091), in
+the same subscription group, through the same `PlusStore` code: StoreKit 2
+buys, the backend verifies the transaction (`POST /v1/entitlement/apple`),
+and RevenueCat observes. A Plus bought on one Apple device is Plus on the
+others with no second purchase.
 
 ## Why
 
@@ -33,7 +48,7 @@ opens the link in TestFlight for Mac and gets the Mac app.
 | Signing | Developer ID, notarized | Apple Distribution + Mac Installer Distribution |
 | Updates | Sparkle, from GitHub Releases | The App Store and TestFlight |
 | Sandbox | No | Yes (required by the store) |
-| Sells Plus | No, honors a Plus bought anywhere | Yes, StoreKit |
+| Sells Plus | Web checkout in the browser once checkout opens (#683); honors a Plus bought anywhere | Yes, StoreKit, the same products as iOS |
 | Sign-in | Code (ADR 0016) | Sign in with Apple and code |
 
 **Sparkle stays in the download.** It is the right updater for GitHub
@@ -46,7 +61,12 @@ Only the store build leaves it out, for two reasons:
    bundle is owned by root and is read-only to the app.
 
 Sparkle is a per-target package link in XcodeGen, not a per-configuration one.
-So the store build is a second target, not a second configuration.
+So the store build is a second target, not a second configuration. A build
+setting cannot remove a package link, and two configurations of one target
+would share one product and one scheme, so a Release archive could carry
+Sparkle by accident. CI builds both schemes on every PR
+(`scripts/verify --only apple`), and the TestFlight job fails an archive that
+is not sandboxed or carries Sparkle or its feed key.
 
 **No drift between the targets.** Both targets come from one XcodeGen target
 template (`templates:` in `project.yml`) that holds the source list, the
@@ -137,6 +157,26 @@ green CI. There are no Mac device builds.
 The build number is the git commit count, as on iOS. Each platform has its own
 build train in App Store Connect, so the iOS and Mac numbers do not collide.
 
+## App Store release
+
+The App Store and TestFlight get the same binary: `testflight-macos.yml`
+archives `SeptenaMacStore`, exports the installer package and uploads it to
+the record. There is no second archive for the store.
+
+1. **Archive and upload.** `scripts/cut-release.sh --ship` dispatches
+   `testflight-macos.yml` with the release commit, next to the iOS workflow.
+   Outside a cut, run **Septena Mac TestFlight** from `main` by hand.
+2. **Metadata.** The macOS screenshots and text come from the deliver run in
+   `septena/studio` (`docs/APPSTORE-SEPTENA.md`). Uploading is mz's call.
+3. **Submit.** In App Store Connect, on the macOS version of the record, pick
+   the build, check that the subscriptions and the one-time pass are listed
+   for review with the version (a product not yet approved for the record
+   must go with the first version that sells it), and submit. Submitting is
+   outward-facing: mz does it, or an agent when mz says so.
+4. **After approval.** Release the version. The download keeps its own lane
+   (`docs/RELEASING-MAC.md`) and its Sparkle feed; nothing changes for
+   people who stay on it.
+
 ## Phases
 
 1. **Target split.** The XcodeGen template, `SeptenaMacStore`, the store
@@ -150,9 +190,10 @@ build train in App Store Connect, so the iOS and Mac numbers do not collide.
    attachment, export, the hotkey, the widgets.
 3. **TestFlight lane.** The workflow and the two script changes. First build to
    the internal group, then "Public beta" after beta review.
-4. **Docs.** `docs/RELEASING-MAC.md` gets the store channel. The site help
-   gets the channel-switch steps. The TestFlight note in `RELEASING-MAC.md`
-   goes away.
+4. **Docs.** `docs/RELEASING-MAC.md` gets the store channel and the App
+   Store release (done). The site help gets the channel-switch steps when
+   the Mac App Store version is live: help describes the app as it is, and
+   until then no person can switch.
 
 Done when a Mac tester on the public TestFlight link gets the native Mac app.
 
