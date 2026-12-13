@@ -299,15 +299,38 @@ function expectedLocalizations(entry, translations) {
   return locs;
 }
 
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * True when a Swift string literal uses the catalog key. `%@`, `%lld` and the
+ * other format specifiers match a Swift interpolation `\(…)`.
+ */
+export function swiftUsesKey(swiftSource, key) {
+  const parts = key.split(/%(?:\d+\$)?(?:lld|ld|d|@|f|\.\d+f)/);
+  const body = parts.map((part) => escapeRegExp(part.replace(/"/g, '\\"'))).join("\\\\\\([^\"\\n]*?\\)");
+  return new RegExp(`"${body}"`).test(swiftSource);
+}
+
 const keyCompare = (a, b) => a.localeCompare(b, "en", { numeric: true });
 
 /**
  * Returns the catalog with every registry key written. Existing entries keep
  * their extraction state and any localization the registry does not own;
- * a new entry is `manual`, so Xcode does not mark it stale.
+ * a new entry is `manual`, so Xcode does not mark it stale. With
+ * `swiftSource` (the text of the app's Swift files), an entry whose comment
+ * says the registry generated it, whose key the registry no longer has, and
+ * whose text no Swift literal uses, is removed. The comment alone does not
+ * prove the registry owns the key: Swift can use the same text.
  */
-export function mergeCatalog(catalog, byKey, translations) {
+export function mergeCatalog(catalog, byKey, translations, swiftSource = null) {
   const strings = { ...catalog.strings };
+  if (swiftSource !== null) {
+    const owned = new Set([...byKey.values()].map((entry) => catalogKey(entry)));
+    for (const [key, value] of Object.entries(strings)) {
+      if (!value?.comment?.startsWith(GENERATED_COMMENT_PREFIX) || owned.has(key)) continue;
+      if (!swiftUsesKey(swiftSource, key)) delete strings[key];
+    }
+  }
   const added = [];
   for (const entry of byKey.values()) {
     const key = catalogKey(entry);
@@ -338,7 +361,7 @@ export function mergeCatalog(catalog, byKey, translations) {
   let j = 0;
   for (const k of existing) {
     while (j < newKeys.length && keyCompare(newKeys[j], k) < 0) ordered.push(newKeys[j++]);
-    ordered.push(k);
+    if (k in strings) ordered.push(k);
   }
   while (j < newKeys.length) ordered.push(newKeys[j++]);
   return { ...catalog, strings: Object.fromEntries(ordered.map((k) => [k, strings[k]])) };
