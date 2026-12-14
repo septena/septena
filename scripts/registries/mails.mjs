@@ -4,7 +4,7 @@ import { assert, stringsOf } from "./lib/common.mjs";
 export const MAIL_IDS = ["welcome", "lapseWarning", "inactiveWarning"];
 /// The plan a block can be for (#1585): the account's plan when the mail is sent.
 export const MAIL_PLANS = ["free", "paid"];
-export const MAIL_PLACEHOLDERS = new Set(["devices", "memory", "checkoutNotice", "url", "date"]);
+export const MAIL_PLACEHOLDERS = new Set(["checkoutNotice", "url", "date"]);
 export function validateMails(mails) {
   assert(mails.version === 1, "mails.json: version must be 1");
   assert(typeof mails.fromName === "string" && mails.fromName.trim(), "mails.json: fromName missing");

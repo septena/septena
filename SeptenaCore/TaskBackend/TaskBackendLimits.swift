@@ -92,7 +92,7 @@ struct BackendLimitError: Decodable, Equatable, Sendable {
       case "history_edge": return .historyEdge
       case "connector_cap": return .connectorCap
       case "share_create": return .shareCreate
-      case "share_people": return .sharePeopleFull
+      case "share_people", "share_people_full": return .sharePeopleFull
       default: return .other(error)
       }
     }

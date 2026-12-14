@@ -46,13 +46,14 @@ function shareId(c: Ctx): string | null {
 }
 
 /// Sharing needs a plan with `sharePeople` above 0; joining never does
-/// (ADR 0075). This gate is always on: nobody loses a share they have.
+/// (ADR 0075). Every plan shares with at least one person (ADR 0091 §1), so
+/// this refuses only for a table row a later plan might add. Always on.
 async function shareRefusal(c: Ctx): Promise<Response | null> {
   const userId = c.get("userId");
   const { limits, plan } = await planFor(c.env, userId);
   if (limits.sharePeople > 0) return null;
   logEvent("entitlement_blocked", { surface: "share_create", userId, plan, limit: "sharePeople" });
-  return c.json({ error: "shares_not_in_plan", limit: "sharePeople", upsell: "share_create", message: upsellLine("share_create") }, 402);
+  return c.json({ error: "shares_not_in_plan", limit: "sharePeople", upsell: null, message: "This plan does not share projects. Joining a shared project still works." }, 402);
 }
 
 /// The people the account shares with (ADR 0075): different people across
@@ -78,7 +79,8 @@ async function invitePeopleRefusal(c: Ctx): Promise<Response | null> {
   if (limits.sharePeople <= 0) return shareRefusal(c);
   if ((await sharePeopleCount(c.env, userId)) < limits.sharePeople) return null;
   logEvent("entitlement_blocked", { surface: "share_invite", userId, plan, limit: "sharePeople" });
-  const upsell = plan === "pro" ? null : "share_people" as const;
+  // Free and Plus share with one person; Pro shares with more (ADR 0091 §3).
+  const upsell = plan === "pro" ? null : "share_people_full" as const;
   const message = upsell ? upsellLine(upsell) : `This plan shares your projects with up to ${limits.sharePeople} people.`;
   return c.json({ error: "share_people_full", limit: "sharePeople", upsell, message }, 402);
 }

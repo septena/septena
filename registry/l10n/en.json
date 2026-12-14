@@ -1,10 +1,4 @@
 {
-  "2": {
-    "text": "2",
-    "paths": [
-      "plans.outcomes.everywhere.rows.devices.cells.free"
-    ]
-  },
   "+ tag": {
     "text": "+ tag",
     "paths": [
@@ -38,6 +32,7 @@
   "1 person": {
     "text": "1 person",
     "paths": [
+      "plans.outcomes.agents.rows.people.cells.free",
       "plans.outcomes.agents.rows.people.cells.plus"
     ]
   },
@@ -92,16 +87,9 @@
   "30 days": {
     "text": "30 days",
     "paths": [
-      "plans.outcomes.nothing_lost.rows.memory.cells.free",
       "plans.outcomes.nothing_lost.rows.deleted.cells.free",
       "plans.outcomes.nothing_lost.rows.deleted.cells.plus",
       "plans.outcomes.nothing_lost.rows.deleted.cells.pro"
-    ]
-  },
-  "365 days": {
-    "text": "365 days",
-    "paths": [
-      "plans.outcomes.nothing_lost.rows.memory.cells.plus"
     ]
   },
   "3rd": {
@@ -134,26 +122,14 @@
       "surfaces.prompts.items.changeNotSaved.title"
     ]
   },
-  "A free account lets you join projects other people share. Plus lets you share your own.": {
-    "text": "A free account lets you join projects other people share. Plus lets you share your own.",
+  "A free account lets you share a project with one person and join projects other people share.": {
+    "text": "A free account lets you share a project with one person and join projects other people share.",
     "paths": [
       "plans.noAccount.upsells.local_share.detail"
     ]
   },
-  "A free account syncs two devices. Plus syncs all of them, with a year of memory and 10 GB of files.": {
-    "text": "A free account syncs two devices. Plus syncs all of them, with a year of memory and 10 GB of files.",
-    "paths": [
-      "plans.upsells.devices_full.detail"
-    ]
-  },
-  "A free account syncs two devices. Plus syncs all of them. You can also move one of your free slots to this device.": {
-    "text": "A free account syncs two devices. Plus syncs all of them. You can also move one of your free slots to this device.",
-    "paths": [
-      "plans.upsells.second_device.detail"
-    ]
-  },
-  "A free account syncs your list on two devices. When you sign in, the tasks on this device move into it.": {
-    "text": "A free account syncs your list on two devices. When you sign in, the tasks on this device move into it.",
+  "A free account syncs your list on all your devices. When you sign in, the tasks on this device move into it.": {
+    "text": "A free account syncs your list on all your devices. When you sign in, the tasks on this device move into it.",
     "paths": [
       "plans.noAccount.upsells.local_device.detail"
     ]
@@ -198,12 +174,6 @@
     "text": "A task your agent works on. It asks a question with two answers, you pick one, and its finished work waits for you to accept it or send it back.",
     "paths": [
       "surfaces.firstRun.tour.cards.tourAgent.label"
-    ]
-  },
-  "A year of memory": {
-    "text": "A year of memory",
-    "paths": [
-      "plans.benefits.plus.memory.title"
     ]
   },
   "ABC": {
@@ -537,6 +507,12 @@
       "settings.copy.sign_in_approval.doneConnector.label"
     ]
   },
+  "Agent control": {
+    "text": "Agent control",
+    "paths": [
+      "plans.outcomes.agents.rows.agent_control.label"
+    ]
+  },
   "Agent name": {
     "text": "Agent name",
     "paths": [
@@ -611,8 +587,16 @@
   "All your devices": {
     "text": "All your devices",
     "paths": [
+      "plans.outcomes.everywhere.rows.devices.cells.free",
       "plans.outcomes.everywhere.rows.devices.cells.plus",
       "plans.outcomes.everywhere.rows.devices.cells.pro"
+    ]
+  },
+  "All your devices and every agent, with all your history.": {
+    "text": "All your devices and every agent, with all your history.",
+    "paths": [
+      "plans.benefits.plus.everything.detail",
+      "plans.benefits.pro.everything.detail"
     ]
   },
   "Allow browser notifications to get an alert when a task reminder is due.": {
@@ -725,12 +709,6 @@
     "text": "Any other agent",
     "paths": [
       "surfaces.firstRun.steps.connectAgent.choices.other.title"
-    ]
-  },
-  "Anyone can join a shared project for free. Plus lets you share with one person, and Pro with 10.": {
-    "text": "Anyone can join a shared project for free. Plus lets you share with one person, and Pro with 10.",
-    "paths": [
-      "plans.upsells.share_create.detail"
     ]
   },
   "Anything only you can do (pay, send) becomes one clear button.": {
@@ -984,12 +962,6 @@
     "text": "Blocked by",
     "paths": [
       "surfaces.taskReferences.roles.blocked_by.label"
-    ]
-  },
-  "Both free sync slots are in use": {
-    "text": "Both free sync slots are in use",
-    "paths": [
-      "plans.upsells.devices_full.title"
     ]
   },
   "Bring Back": {
@@ -2411,18 +2383,6 @@
       "settings.keys.agentCommentNotifications.options.0.title"
     ]
   },
-  "Every device and every agent.": {
-    "text": "Every device and every agent.",
-    "paths": [
-      "plans.benefits.pro.everything.detail"
-    ]
-  },
-  "Every device, always current": {
-    "text": "Every device, always current",
-    "paths": [
-      "plans.benefits.plus.devices.title"
-    ]
-  },
   "Every list, from Today to the Logbook": {
     "text": "Every list, from Today to the Logbook",
     "paths": [
@@ -2438,7 +2398,15 @@
   "Everything": {
     "text": "Everything",
     "paths": [
+      "plans.outcomes.nothing_lost.rows.memory.cells.free",
+      "plans.outcomes.nothing_lost.rows.memory.cells.plus",
       "plans.outcomes.nothing_lost.rows.memory.cells.pro"
+    ]
+  },
+  "Everything in Free": {
+    "text": "Everything in Free",
+    "paths": [
+      "plans.benefits.plus.everything.title"
     ]
   },
   "Everything in Free is included.": {
@@ -2547,8 +2515,8 @@
       "settings.copy.export_formats.exportTodotxtTitle.label"
     ]
   },
-  "Export works on every plan. Memory hides older items. It never deletes them, and an upgrade shows them again.": {
-    "text": "Export works on every plan. Memory hides older items. It never deletes them, and an upgrade shows them again.",
+  "Export works on every plan, and every plan shows all your history.": {
+    "text": "Export works on every plan, and every plan shows all your history.",
     "paths": [
       "plans.promises.no_hostage.detail"
     ]
@@ -2669,8 +2637,8 @@
       "surfaces.taskReferences.roles.follow_up.label"
     ]
   },
-  "For teams, with memory that keeps everything.": {
-    "text": "For teams, with memory that keeps everything.",
+  "For working with other people and their agents.": {
+    "text": "For working with other people and their agents.",
     "paths": [
       "plans.cards.pro.detail"
     ]
@@ -2717,14 +2685,20 @@
       "plans.status.free"
     ]
   },
-  "Free on two devices. Plus on all of them.": {
-    "text": "Free on two devices. Plus on all of them.",
+  "Free and Plus share your projects with one person. Pro shares them with up to 10.": {
+    "text": "Free and Plus share your projects with one person. Pro shares them with up to 10.",
+    "paths": [
+      "plans.upsells.share_people_full.detail"
+    ]
+  },
+  "Free on all your devices. Pay for files or a team.": {
+    "text": "Free on all your devices. Pay for files or a team.",
     "paths": [
       "plans.headline"
     ]
   },
-  "Free on two devices. You don't need a card.": {
-    "text": "Free on two devices. You don't need a card.",
+  "Free on all your devices. You don't need a card.": {
+    "text": "Free on all your devices. You don't need a card.",
     "paths": [
       "surfaces.firstRun.steps.create.body"
     ]
@@ -3016,12 +2990,6 @@
       "settings.copy.ai_explainer.flowHeader.label"
     ]
   },
-  "How far back you and your agents can look in your finished work. Older items are hidden from both of you, never deleted. An upgrade brings them back at once.": {
-    "text": "How far back you and your agents can look in your finished work. Older items are hidden from both of you, never deleted. An upgrade brings them back at once.",
-    "paths": [
-      "plans.outcomes.nothing_lost.detail"
-    ]
-  },
   "I see which parts of the app you used and when, never what you wrote.": {
     "text": "I see which parts of the app you used and when, never what you wrote.",
     "paths": [
@@ -3297,12 +3265,6 @@
     "text": "Join a Shared Project…",
     "paths": [
       "actions.actions.sidebar.joinShared.title"
-    ]
-  },
-  "Join only": {
-    "text": "Join only",
-    "paths": [
-      "plans.outcomes.agents.rows.people.cells.free"
     ]
   },
   "Joining is free.": {
@@ -3669,12 +3631,6 @@
     "paths": [
       "plans.outcomes.nothing_lost.title",
       "plans.outcomes.nothing_lost.rows.memory.label"
-    ]
-  },
-  "Memory with no limit": {
-    "text": "Memory with no limit",
-    "paths": [
-      "plans.benefits.pro.memory.title"
     ]
   },
   "Message": {
@@ -4340,12 +4296,6 @@
       "surfaces.firstRun.tour.cards.tourFade.title"
     ]
   },
-  "Older work is hidden": {
-    "text": "Older work is hidden",
-    "paths": [
-      "plans.upsells.history_edge.title"
-    ]
-  },
   "On Automatic, every step runs on your device first. It reaches further only for steps your device can’t do (↗).": {
     "text": "On Automatic, every step runs on your device first. It reaches further only for steps your device can’t do (↗).",
     "paths": [
@@ -4362,12 +4312,6 @@
     "text": "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:",
     "paths": [
       "surfaces.deviceSignIn.copy.approve.label"
-    ]
-  },
-  "On a free account, you and your agents see the last 30 days of finished work. Older items are hidden, not deleted. Plus shows a year, Pro shows everything, and an upgrade brings it all back at once.": {
-    "text": "On a free account, you and your agents see the last 30 days of finished work. Older items are hidden, not deleted. Plus shows a year, Pro shows everything, and an upgrade brings it all back at once.",
-    "paths": [
-      "plans.upsells.history_edge.detail"
     ]
   },
   "On day": {
@@ -4788,16 +4732,10 @@
       "plans.paywall.ownedGrant"
     ]
   },
-  "Plus is on. Your other devices start syncing.": {
-    "text": "Plus is on. Your other devices start syncing.",
+  "Plus is on. Your files sync to all your devices.": {
+    "text": "Plus is on. Your files sync to all your devices.",
     "paths": [
       "plans.paywall.success"
-    ]
-  },
-  "Plus shares your projects with one person. Pro shares them with up to 10.": {
-    "text": "Plus shares your projects with one person. Pro shares them with up to 10.",
-    "paths": [
-      "plans.upsells.share_people.detail"
     ]
   },
   "Plus syncs files and images to all your devices.": {
@@ -5774,6 +5712,12 @@
       "surfaces.prompts.items.agentKeyCreated.message"
     ]
   },
+  "Septena stopped syncing this device. Sync This Device turns it back on.": {
+    "text": "Septena stopped syncing this device. Sync This Device turns it back on.",
+    "paths": [
+      "plans.upsells.second_device.detail"
+    ]
+  },
   "Septena works with Siri and the Shortcuts app. Ask Siri to add a task, or build a shortcut that adds, completes or shows your tasks.": {
     "text": "Septena works with Siri and the Shortcuts app. Ask Siri to add a task, or build a shortcut that adds, completes or shows your tasks.",
     "paths": [
@@ -5842,12 +5786,6 @@
       "actions.actions.project.share.title"
     ]
   },
-  "Share projects with a partner or a colleague. Joining is free for them.": {
-    "text": "Share projects with a partner or a colleague. Joining is free for them.",
-    "paths": [
-      "plans.benefits.plus.people.detail"
-    ]
-  },
   "Share this ID with support if you need help with your account.": {
     "text": "Share this ID with support if you need help with your account.",
     "paths": [
@@ -5860,12 +5798,6 @@
       "plans.benefits.pro.people.title"
     ]
   },
-  "Share with one person": {
-    "text": "Share with one person",
-    "paths": [
-      "plans.benefits.plus.people.title"
-    ]
-  },
   "Shared by": {
     "text": "Shared by",
     "paths": [
@@ -5876,12 +5808,6 @@
     "text": "Share…",
     "paths": [
       "actions.actions.task.share.title"
-    ]
-  },
-  "Sharing a project needs Plus": {
-    "text": "Sharing a project needs Plus",
-    "paths": [
-      "plans.upsells.share_create.title"
     ]
   },
   "Sharing starts with a free account": {
@@ -6310,8 +6236,8 @@
       "surfaces.missedRepeat.options.startFresh.title"
     ]
   },
-  "Start on one device without an account. A free account syncs two devices, connects every agent and keeps a backup. You and your agents see the last 30 days of finished work. Plus covers all your devices, a year of memory, synced files and sharing with one person.": {
-    "text": "Start on one device without an account. A free account syncs two devices, connects every agent and keeps a backup. You and your agents see the last 30 days of finished work. Plus covers all your devices, a year of memory, synced files and sharing with one person.",
+  "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files. Pro is for working with other people and their agents.": {
+    "text": "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files. Pro is for working with other people and their agents.",
     "paths": [
       "plans.subhead"
     ]
@@ -6813,16 +6739,16 @@
       "surfaces.firstRun.steps.beta.points.2.detail"
     ]
   },
+  "The full task app on all your devices, with backup and every agent. Share a project with one person.": {
+    "text": "The full task app on all your devices, with backup and every agent. Share a project with one person.",
+    "paths": [
+      "plans.cards.free.detail"
+    ]
+  },
   "The full task app on this device. It works offline, and your tasks never leave the device.": {
     "text": "The full task app on this device. It works offline, and your tasks never leave the device.",
     "paths": [
       "plans.noAccount.detail"
-    ]
-  },
-  "The full task app on two devices, with backup and every agent. You and your agents see the last 30 days of finished work.": {
-    "text": "The full task app on two devices, with backup and every agent. You and your agents see the last 30 days of finished work.",
-    "paths": [
-      "plans.cards.free.detail"
     ]
   },
   "The image must be 5 MB or smaller.": {
@@ -7778,19 +7704,13 @@
   "You already share with one person": {
     "text": "You already share with one person",
     "paths": [
-      "plans.upsells.share_people.title"
+      "plans.upsells.share_people_full.title"
     ]
   },
-  "You and your agents see a year of finished tasks, changes and conversations.": {
-    "text": "You and your agents see a year of finished tasks, changes and conversations.",
+  "You and your agents see all your finished work, changes and conversations on every plan.": {
+    "text": "You and your agents see all your finished work, changes and conversations on every plan.",
     "paths": [
-      "plans.benefits.plus.memory.detail"
-    ]
-  },
-  "You and your agents see every finished task and conversation since you started.": {
-    "text": "You and your agents see every finished task and conversation since you started.",
-    "paths": [
-      "plans.benefits.pro.memory.detail"
+      "plans.outcomes.nothing_lost.detail"
     ]
   },
   "You can cancel at any time in Settings.": {
@@ -7805,8 +7725,8 @@
       "surfaces.firstRun.steps.connectAgent.footnote"
     ]
   },
-  "You can sign in on another device at any time. A free account syncs two devices at a time.": {
-    "text": "You can sign in on another device at any time. A free account syncs two devices at a time.",
+  "You can sign in on another device at any time. A free account syncs all your devices.": {
+    "text": "You can sign in on another device at any time. A free account syncs all your devices.",
     "paths": [
       "settings.copy.access_devices.addDeviceFreeFooter.label"
     ]
@@ -7896,8 +7816,8 @@
       "settings.copy.account_profile_card.yourProfile.label"
     ]
   },
-  "Your account becomes a free account. Every device keeps its tasks, and the server keeps your synced copy for 12 months.": {
-    "text": "Your account becomes a free account. Every device keeps its tasks, and the server keeps your synced copy for 12 months.",
+  "Your account becomes a free account. Your list keeps syncing on all your devices.": {
+    "text": "Your account becomes a free account. Your list keeps syncing on all your devices.",
     "paths": [
       "plans.promises.cancel.detail"
     ]
@@ -7968,14 +7888,20 @@
       "settings.pages.privacy.sections.data_locality.header"
     ]
   },
+  "Your files on every device.": {
+    "text": "Your files on every device.",
+    "paths": [
+      "plans.cards.plus.detail"
+    ]
+  },
   "Your first three weeks, by email": {
     "text": "Your first three weeks, by email",
     "paths": [
       "surfaces.firstRun.steps.letters.title"
     ]
   },
-  "Your free account syncs two devices. Plus syncs all of your devices.": {
-    "text": "Your free account syncs two devices. Plus syncs all of your devices.",
+  "Your free account syncs all your devices.": {
+    "text": "Your free account syncs all your devices.",
     "paths": [
       "settings.copy.sync_account_status.freeSyncFooter.label"
     ]
@@ -7992,22 +7918,10 @@
       "surfaces.prompts.items.taskLimit.title"
     ]
   },
-  "Your list on all your devices, updated as you type.": {
-    "text": "Your list on all your devices, updated as you type.",
-    "paths": [
-      "plans.benefits.plus.devices.detail"
-    ]
-  },
   "Your list on another device": {
     "text": "Your list on another device",
     "paths": [
       "plans.noAccount.upsells.local_device.title"
-    ]
-  },
-  "Your list on every device, updated live.": {
-    "text": "Your list on every device, updated live.",
-    "paths": [
-      "plans.cards.plus.detail"
     ]
   },
   "Your name": {

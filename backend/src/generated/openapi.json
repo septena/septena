@@ -10803,7 +10803,6 @@
               "read_only",
               "plan_limit",
               "plan_check_failed",
-              "memory_window",
               "rate_limited",
               "unavailable",
               "maintenance",

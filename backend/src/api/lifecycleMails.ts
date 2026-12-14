@@ -1,7 +1,7 @@
 import type { Context } from "hono";
 import type { Env } from "../env.js";
 import { escapeHtml, logEvent } from "../util.js";
-import { LIFECYCLE_MAILS, PLAN_LIMITS, PLAN_UI } from "../generated/registries.js";
+import { LIFECYCLE_MAILS, PLAN_UI } from "../generated/registries.js";
 import { accountStoreFor } from "../store/AccountStore.js";
 import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { isRowActive, type EntitlementRow } from "../entitlement/entitlement.js";
@@ -48,9 +48,6 @@ export const lifecycleMailsOn = (env: Env) => env.LIFECYCLE_MAILS === "true" && 
 
 // ---- the text (registry/mails.json) ----
 
-const devicesWords = (n: number | null) => (n === null ? "all your devices" : n === 1 ? "one device" : `${n} devices`);
-const memoryWords = (days: number | null) => (days === null ? "unlimited" : `${days} days`);
-
 function fill(text: string, vars: Record<string, string>): string {
   return text.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
 }
@@ -71,11 +68,8 @@ export function mailPlanOf(rows: readonly EntitlementRow[], now: number): MailPl
 /// needs `unsubscribeUrl`.
 export function lifecycleMail(kind: LifecycleKind | RetentionKind, opts: { deleteOn?: number; unsubscribeUrl?: string; plan?: MailPlan } = {}): Mail {
   const spec = LIFECYCLE_MAILS.mails[kind];
-  const free = PLAN_LIMITS.account;
   if ((kind === "lapseWarning" || kind === "inactiveWarning") && opts.deleteOn === undefined) throw new Error(`${kind} needs a date`);
   const vars: Record<string, string> = {
-    devices: devicesWords(free.devices),
-    memory: memoryWords(free.memoryDays),
     checkoutNotice: PLAN_UI.checkout.notice,
     date: opts.deleteOn === undefined ? "" : new Date(opts.deleteOn).toISOString().slice(0, 10),
   };

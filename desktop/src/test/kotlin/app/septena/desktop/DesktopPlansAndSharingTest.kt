@@ -129,9 +129,9 @@ class DesktopPlansAndSharingTest {
         assertTrue(legal.termsLabel.isNotBlank())
         assertTrue(legal.privacyLabel.isNotBlank())
 
-        val shareUpsell = DesktopPlanRegistry.upsell("share_create", "en")
+        val shareUpsell = DesktopPlanRegistry.upsell("share_people_full", "en")
         assertNotNull(shareUpsell)
-        assertEquals("plus", shareUpsell!!.plan)
+        assertEquals("pro", shareUpsell!!.plan)
 
         assertEquals(
             listOf(DesktopPlanTier.PLUS, DesktopPlanTier.PRO),
@@ -159,12 +159,12 @@ class DesktopPlansAndSharingTest {
         assertEquals("plans.pro", planGlyph("plans.pro").name)
 
         // A moment's tier is its own plan (plans.json `upsells[].plan`).
-        assertEquals(DesktopPlanTier.PRO, DesktopPlanRegistry.upsell("share_people", "en")!!.tier())
+        assertEquals(DesktopPlanTier.PRO, DesktopPlanRegistry.upsell("share_people_full", "en")!!.tier())
         assertEquals(DesktopPlanTier.PLUS, DesktopPlanRegistry.upsell("file_elsewhere", "en")!!.tier())
         assertEquals("See Pro", seePlanLabel(DesktopPlanTier.PRO, "en"))
 
-        // The history edge shows only when the server sent `history_edge`.
-        assertEquals("history_edge", historyEdgeUpsell("history_edge", "en")?.id)
+        // No plan has a memory window (ADR 0091 §1): the registry has no `history_edge` moment.
+        assertNull(historyEdgeUpsell("history_edge", "en"))
         assertNull(historyEdgeUpsell(null, "en"))
         assertNull(historyEdgeUpsell("file_elsewhere", "en"))
 
@@ -280,8 +280,8 @@ class DesktopPlansAndSharingTest {
         shareClient.join(token, "Bob")
         assertTrue(calls.any { it.startsWith("POST /v1/shares/join") })
 
-        val error402 = AccessHttpException(402, """{"error":"plan_limit","upsell":"share_create"}""")
-        assertTrue(DesktopProjectSharing.errorMessage(error402, "en").contains("Plus"))
+        val error402 = AccessHttpException(402, """{"error":"share_people_full","upsell":"share_people_full"}""")
+        assertTrue(DesktopProjectSharing.errorMessage(error402, "en").contains("Pro"))
     }
 
     @Test

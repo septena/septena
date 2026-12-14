@@ -336,16 +336,14 @@ An agent gets 5 runs on a task since the person last wrote on it. Then it must a
 
 ## Plans
 
-No plan limits how many agents connect. Plans differ in memory: how far back reads go (ADR 0075).
+No plan limits how many agents connect, and every plan reads all history (ADR 0091). Plans differ in synced files and in how many people a project is shared with.
 
-| Plan | Agents | Memory | Agent changes a day | Tasks | Files |
+| Plan | Agents | Agent changes a day | Tasks | Files | People a project is shared with |
 |---|---|---|---|---|---|
-| Free | No limit | 30 days | 500 | 10,000 | None |
-| Plus | No limit | 365 days | 5,000 | 100,000 | 10 GB |
-| Pro | No limit | Everything | 20,000 | 100,000 | 50 GB |
+| Free | No limit | 5,000 | 10,000 | None | 1 |
+| Plus | No limit | 5,000 | 100,000 | 10 GB | 1 |
+| Pro | No limit | 20,000 | 100,000 | 50 GB | 10 |
 
-- Memory hides finished tasks and projects, change history, conversation turns and note versions older than the window. It never hides an open task, and it deletes nothing: an upgrade shows the items again.
-- A read that hid something adds `hiddenOlder` (the count), `memoryDays` and, below Pro, `memory` (one line to tell the person). `tasks_get` or `tasks_thread_get` on a hidden task is refused with `memory_window`.
 - The daily change count protects the server. It resets at 00:00 UTC. Past it, a write is refused with `plan_limit`, and the message states the number. Reads still work.
 - A plan with no file room (the free account) adds no file: `tasks_attachment_add` and an attachment row are refused with `attachments_not_in_plan`. Files the account already has stay readable.
 
@@ -428,7 +426,6 @@ The table comes from `backend/src/errors.ts`, the one table of codes. A code wit
 | `read_only` | no | This connection can only read. The user removes the connector and adds it again to let it write. |
 | `plan_limit` | no | The account's plan does not allow this now. Reading tasks still works. |
 | `plan_check_failed` | yes | Septena could not check the account's plan. Try again in a minute. |
-| `memory_window` | no | The item is older than the plan's memory window (ADR 0075). It is hidden, not deleted. Tell the person; an upgrade shows it again. |
 | `rate_limited` | yes | Too many attempts. Wait, then try again. |
 | `unavailable` | yes | Septena could not finish the call. Try again; with an idempotency_key a retry is safe. |
 | `maintenance` | yes | Septena is in maintenance. Try again in a few minutes. |
