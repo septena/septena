@@ -61,6 +61,8 @@ export interface AdminView {
   uses: PlusLinkUse[];
   signups: SignupView | null;
   query: string;
+  /// The Accounts list shows the excluded accounts too (`?mine=show`).
+  showExcluded?: boolean;
   emailSignups: SignupRow[];
   emailUserId: string | null;
   /// Daily snapshots, oldest first (ADR 0059).
@@ -736,12 +738,16 @@ function betaLookup(l: NonNullable<NonNullable<AdminView["beta"]>["lookup"]>, no
 }
 
 function accountsPage(v: AdminView): string {
-  const all = v.allAccounts ?? v.accounts;
+  // The excluded accounts (mz's own, the reviewer demo) stay out of the list
+  // unless the toggle shows them or a search asks for them (mz, 2026-12-14).
+  const all = v.query || v.showExcluded ? v.allAccounts ?? v.accounts : v.accounts;
+  const toggle = v.excluded?.size && !v.query
+    ? ` <a href="/admin/accounts${v.showExcluded ? "" : "?mine=show"}">${v.showExcluded ? "Hide excluded accounts" : `Show excluded accounts (${v.excluded.size})`}</a>` : "";
   const shown = all.filter((r) => matches(r, v));
   const search = `<div class="bar"><form method="post" action="/admin/search"><label>Account id, link label, plan, sign-in or email<input name="q" value="${esc(v.query)}" maxlength="200"></label><button class="primary">Search</button>${v.query ? ` <a href="/admin/accounts">Show all</a>` : ""}</form>
-  <span class="dim">${shown.length} of ${all.length}</span></div>`;
+  <span class="dim">${shown.length} of ${all.length}</span>${toggle}</div>`;
   return card("Accounts", `${search}<div style="margin-top:14px">${table(["Account", "Plan", "Last seen", "Tasks", "Devices", "Agents", "Files", "Country", "Sign-in", "Counted"], [...shown].sort((a, b) => (lastSeen(b.summary) ?? 0) - (lastSeen(a.summary) ?? 0)).map((r) => accountRow(r, v.now, v.excluded?.has(r.userId) ?? false)), v.query ? "No account matches." : "No accounts counted yet. Press Refresh counts.", "accounts")}</div>`,
-    `An account shows the email its owner signed in with, or the one an Apple, Google or Microsoft sign-in gave.${v.excluded?.size ? ` ${v.excluded.size === 1 ? "One account is" : `${v.excluded.size} accounts are`} excluded from every count on these pages (ADMIN_EXCLUDED_ACCOUNTS).` : ""}`)
+    `An account shows the email its owner signed in with, or the one an Apple, Google or Microsoft sign-in gave.${v.excluded?.size ? ` ${v.excluded.size === 1 ? "One account is" : `${v.excluded.size} accounts are`} excluded from every count on these pages (ADMIN_EXCLUDED_ACCOUNTS). The list hides them unless you show them or search for them.` : ""}`)
     + (v.query.includes("@") ? card("Signups with this email", signupTable(v.emailSignups)) : "");
 }
 

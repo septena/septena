@@ -93,8 +93,15 @@ describe("admin closing the loop", () => {
       emailSignups: [], emailUserId: null, history: [], traffic: { state: "off" as const }, releases: [], now: NOW,
     };
     const table = renderAdmin("accounts", view as never);
-    assert.equal((table.match(/Excluded from counts/g) ?? []).length, 1);
-    assert.match(table, /2 of 2/);
+    assert.equal((table.match(/Excluded from counts/g) ?? []).length, 0);
+    assert.match(table, /1 of 1/);
+    const found = renderAdmin("accounts", { ...view, query: userId(1).slice(0, 8) } as never);
+    assert.equal((found.match(/Excluded from counts/g) ?? []).length, 1);
+    assert.match(found, /1 of 2/);
+    const shownAll = renderAdmin("accounts", { ...view, showExcluded: true } as never);
+    assert.equal((shownAll.match(/Excluded from counts/g) ?? []).length, 1);
+    assert.match(shownAll, /Hide excluded accounts/);
+    assert.match(table, /Show excluded accounts \(\d+\)/);
     const overview = renderAdmin("overview", view as never);
     assert.match(overview, /Closing the loop/);
     assert.match(overview, /finished tasks on 3 or more different days, or finished at least one agent task/);

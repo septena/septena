@@ -149,6 +149,8 @@ mz decided 2026-12-14 (ADR 0043, amendment 2026-12-14). The Account cell
 shows the account's verified address above its id: the email-code sign-in,
 else the address the last Apple, Google or Microsoft sign-in gave. The
 account index keeps it in the summary; the search matches any part of it.
+The list hides the excluded accounts (mz's own, the reviewer demo) by
+default; "Show excluded accounts" (`?mine=show`) or a search shows them.
 
 ## 7. Operator routes
 
