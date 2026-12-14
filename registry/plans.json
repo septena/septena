@@ -28,12 +28,12 @@
       "id": "annual",
       "productId": "com.septena.tasks.sync.annual",
       "webPackage": "$rc_annual",
-      "amountMinor": 3900,
+      "amountMinor": 4900,
       "currency": "EUR",
       "interval": "year",
       "highlighted": true,
-      "label": "€39 a year",
-      "detail": "Six months free. You save €45 against paying monthly."
+      "label": "€49 a year",
+      "detail": "Five months free. You save €35 against paying monthly."
     },
     {
       "id": "monthly",
@@ -88,7 +88,7 @@
   "priceFootnote": "Prices include VAT where it applies. In the US, prices are the same numbers in USD plus applicable local sales tax. Elsewhere, the App Store and Google Play charge their matching local price.",
   "levels": [
     { "id": "free", "title": "Free", "detail": "€0" },
-    { "id": "plus", "title": "Plus", "detail": "€39 a year or €7 a month" },
+    { "id": "plus", "title": "Plus", "detail": "€49 a year or €7 a month" },
     { "id": "pro", "title": "Pro", "detail": "€140 a year or €14 a month" }
   ],
   "ladderHeadline": "Everything one person needs is free. Plus adds synced files and your team.",

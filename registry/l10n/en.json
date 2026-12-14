@@ -2606,6 +2606,12 @@
       "plans.introOffer.label"
     ]
   },
+  "Five months free. You save €35 against paying monthly.": {
+    "text": "Five months free. You save €35 against paying monthly.",
+    "paths": [
+      "plans.prices.annual.detail"
+    ]
+  },
   "Fixed": {
     "text": "Fixed",
     "paths": [
@@ -6071,12 +6077,6 @@
       "settings.pages.shortcuts.title"
     ]
   },
-  "Six months free. You save €45 against paying monthly.": {
-    "text": "Six months free. You save €45 against paying monthly.",
-    "paths": [
-      "plans.prices.annual.detail"
-    ]
-  },
   "Skip": {
     "text": "Skip",
     "paths": [
@@ -8450,14 +8450,14 @@
       "plans.levels.pro.detail"
     ]
   },
-  "€39 a year": {
-    "text": "€39 a year",
+  "€49 a year": {
+    "text": "€49 a year",
     "paths": [
       "plans.prices.annual.label"
     ]
   },
-  "€39 a year or €7 a month": {
-    "text": "€39 a year or €7 a month",
+  "€49 a year or €7 a month": {
+    "text": "€49 a year or €7 a month",
     "paths": [
       "plans.levels.plus.detail"
     ]

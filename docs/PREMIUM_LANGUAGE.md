@@ -105,10 +105,10 @@ untextured so contextual notices remain quiet.
 - **Why first, price last** in the sheet: the moment, the plan, its
   benefits, then the price buttons (spec §7.1). No plan picker.
 - **The price is on the button.** One button per option, yearly first and
-  brand-filled, monthly bordered: "€39 a year", "€7 a month"
+  brand-filled, monthly bordered: "€49 a year", "€7 a month"
   (`paywall.yearlyButton`, `monthlyButton`). A whole price shows no cents;
   otherwise the store's own text. With the store's free week the yearly
-  button leads with the price: "€39 a year, first week free"
+  button leads with the price: "€49 a year, first week free"
   (`introOffer.button`), so the billed amount is at least as prominent as
   the trial (App Review 3.1.2(c)).
 - A plan page shows only the plans on sale above the account's plan. Plus
