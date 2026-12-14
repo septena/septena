@@ -1,0 +1,41 @@
+{
+  "description": "Extracted keys of Septena/Localizable.xcstrings that the registry does not own and the english-copy baseline does not list (scripts/catalog-sources.mjs, #946). `entries` stay Apple-only. `waiting` move to the registry with the named issue, but the english-copy lint cannot see them.",
+  "entries": [
+    {"key": "", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "–", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "—", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "·", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "· %@", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "%@", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "%@  %@", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "%@ · %@", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "%@ %@", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "%@ tasks", "reason": "App Intents metadata: it must be a compile-time literal in Apple code (#1607)."},
+    {"key": "%@:%@", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "%@/%@", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "%@%@", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "•", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "+", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "+%@", "reason": "Punctuation or number layout only; no words to share."},
+    {"key": "Add Task", "reason": "App Intents metadata: it must be a compile-time literal in Apple code (#1607)."},
+    {"key": "Apple", "reason": "Apple's company name; not translated."},
+    {"key": "Delete Task", "reason": "Undo action name, shown in the Edit menu that macOS owns."},
+    {"key": "Move Task", "reason": "Undo action name, shown in the Edit menu that macOS owns."},
+    {"key": "Private Cloud Compute", "reason": "Apple's product name; not translated."},
+    {"key": "Rename Task", "reason": "Undo action name, shown in the Edit menu that macOS owns."}
+  ],
+  "waiting": [
+    {"key": "%@ · Completed", "issue": "#1608", "reason": "Quick Find subtitle; the english-copy lint does not see a literal that starts with a value."},
+    {"key": "%@ selected", "issue": "#1606", "reason": "Selection count; the english-copy lint does not see a literal that starts with a value."},
+    {"key": "↩ Inbox    ⌘↩ Today    esc Cancel", "issue": "#1608", "reason": "Quick entry key hint; the english-copy lint does not see it."},
+    {"key": "after completion", "issue": "#1604", "reason": "Repeat anchor; the english-copy lint does not see a lowercase phrase."},
+    {"key": "day", "issue": "#1604", "reason": "Repeat unit; the english-copy lint does not see a lowercase word."},
+    {"key": "Deadline: %@", "issue": "#1608", "reason": "Task history line; the english-copy lint does not scan this file."},
+    {"key": "Goal", "issue": "#1608", "reason": "Project notes template heading; the english-copy lint does not scan this file."},
+    {"key": "month", "issue": "#1604", "reason": "Repeat unit; the english-copy lint does not see a lowercase word."},
+    {"key": "on scheduled date", "issue": "#1604", "reason": "Repeat anchor; the english-copy lint does not see a lowercase phrase."},
+    {"key": "week", "issue": "#1604", "reason": "Repeat unit; the english-copy lint does not see a lowercase word."},
+    {"key": "When: %@", "issue": "#1608", "reason": "Task history line; the english-copy lint does not scan this file."},
+    {"key": "Yesterday", "issue": "#1608", "reason": "Relative date; the english-copy lint does not scan this file."}
+  ]
+}
