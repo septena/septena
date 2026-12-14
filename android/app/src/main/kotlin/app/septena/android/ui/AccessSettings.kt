@@ -5,7 +5,6 @@ import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -18,7 +17,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -190,29 +187,13 @@ internal fun AccessDevicesList(
     model: AccessSettingsModel,
     signedIn: Boolean,
     languageTag: String,
-    plans: PlanSettingsModel? = null,
-    onOpenPlans: (() -> Unit)? = null,
 ) {
     if (!signedIn) return
-    val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<AccessDevice?>(null) }
     val signOutTitle = RegistryCatalog.actionTitle(RegistryActionIds.ACCOUNT_SIGN_OUT, languageTag = languageTag).orEmpty()
     val devices = model.access?.devices
-    val deviceLimit = model.access?.deviceLimit ?: plans?.deviceLimit
-    val isPlus = plans?.isPlus == true
-    val syncingCount = devices?.count { it.syncing } ?: 0
-    val currentBlocked = (devices?.any { it.current && !it.syncing } == true && !isPlus) || plans?.deviceNotSyncing == true
-    val slotSummary = when {
-        devices == null -> null
-        deviceLimit != null -> settingsCopy(DEVICES_COPY, "slotsUsed", languageTag, "used" to syncingCount.toString(), "limit" to deviceLimit.toString())
-        isPlus -> settingsCopy(DEVICES_COPY, "slotsUnlimited", languageTag)
-        else -> null
-    }
     ListItem(
         headlineContent = { Text(settingsSectionHeader(AccessSettingsModel.DEVICES_PAGE, DEVICES_SECTION, languageTag)) },
-        trailingContent = {
-            slotSummary?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        },
         modifier = Modifier.fillMaxWidth(),
     )
     if (devices == null) {
@@ -234,54 +215,6 @@ internal fun AccessDevicesList(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
-        }
-        val upsellId = when {
-            currentBlocked -> "second_device"
-            !isPlus && deviceLimit != null && syncingCount >= deviceLimit -> "devices_full"
-            else -> null
-        }
-        if (upsellId != null) {
-            planUpsell(upsellId, languageTag)?.let { (title, detail) ->
-                ListItem(
-                    leadingContent = { PlanMark(planUpsellTier(upsellId), 30.dp) },
-                    headlineContent = { Text(title) },
-                    supportingContent = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(detail)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (onOpenPlans != null) {
-                                    PlanTextButton(onClick = onOpenPlans) {
-                                        Text(planUpsellAction(upsellId, languageTag))
-                                    }
-                                }
-                                if (upsellId == "second_device" && plans != null) {
-                                    OutlinedButton(
-                                        enabled = !plans.claimingDevice,
-                                        onClick = {
-                                            scope.launch {
-                                                if (plans.claimSyncDevice(languageTag)) {
-                                                    model.refresh(signedIn = true)
-                                                }
-                                            }
-                                        },
-                                    ) {
-                                        Text(plansText(languageTag, "actions", "syncThisDevice"))
-                                    }
-                                }
-                            }
-                            if (upsellId == "second_device") {
-                                plans?.claimError?.let { msg ->
-                                    Text(
-                                        msg,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                    },
-                )
-            }
         }
     }
     AccessError(model)

@@ -82,7 +82,7 @@ import { fadeSettings } from "@/lib/fade";
 import type { HeaderTextureStyle } from "@/lib/headerWash";
 import type { WebDisplayPrefs } from "@/lib/prefs";
 import { ApiError, type SeptenaApiClient } from "@/lib/api/client";
-import { accountPlan, currentTier, isDeviceNotSyncing, planBrandHex, statusLine, tierCard, tiersAbove, upsellMoment, type PlanTier } from "@/lib/plans";
+import { accountPlan, currentTier, planBrandHex, statusLine, tierCard, tiersAbove, upsellMoment, type PlanTier } from "@/lib/plans";
 import type { WebSyncEngine } from "@/lib/sync/engine";
 import type {
   AccessSummary,
@@ -93,7 +93,7 @@ import type {
   StoreSnapshot,
 } from "@/lib/types";
 import { HeaderWashPreview } from "./HeaderWash";
-import { PlanBenefitRow, PlanHead, PlanMark, PlanPolicyLinks, PlanPriceLine, PlanSheet, PlanUpsellCard, PlanWash } from "./PlanLanguage";
+import { PlanBenefitRow, PlanHead, PlanMark, PlanPolicyLinks, PlanPriceLine, PlanSheet, PlanWash } from "./PlanLanguage";
 import { previewAccess, previewEntitlement, type PlanPreviewPreset } from "@/lib/planPreview";
 import { openWebManage, startWebCheckout } from "@/lib/webCheckout";
 import { SignInMethodsSection } from "./SignInMethodsSection";
@@ -142,8 +142,6 @@ interface SettingsModalProps {
   accountAvatar: AccountAvatarController;
   /** Optional local plan preview override (`?previewPlan=...` / `/system`). */
   planPreview?: PlanPreviewPreset | null;
-  /** Local-only handler for "Sync This Device" while previewing `free_blocked`. */
-  onPreviewSyncThisDevice?: () => void;
   /** Local mode (ADR 0077): no account. Server pages show the free-account card instead. */
   localMode?: boolean;
   /** Local mode: open the account step ("createAccount" or "account"). */
@@ -380,7 +378,6 @@ export function SettingsModal({
   onTabChange,
   accountAvatar,
   planPreview = null,
-  onPreviewSyncThisDevice,
   localMode = false,
   onOpenAccount,
 }: SettingsModalProps) {
@@ -395,8 +392,6 @@ export function SettingsModal({
   const [pairPreview, setPairPreview] = useState<{ kind: "connector" | "device"; client: string } | null>(null);
   const [pairReplaces, setPairReplaces] = useState("");
   const [pairStatus, setPairStatus] = useState<string | null>(null);
-  const [syncDeviceBusy, setSyncDeviceBusy] = useState(false);
-  const [syncDeviceError, setSyncDeviceError] = useState<string | null>(null);
   const [renamingAgentId, setRenamingAgentId] = useState<string | null>(null);
   const [openAgentId, setOpenAgentId] = useState<string | null>(null);
   const [confirmingDisconnectId, setConfirmingDisconnectId] = useState<string | null>(null);
@@ -619,19 +614,6 @@ export function SettingsModal({
   const isPlus = planCurrent !== null;
   // A plan bought on the web is managed in the customer portal (#43).
   const webOwned = !planPreview && (entitlement?.entitlements ?? []).some((r) => r.source === "stripe" && r.active);
-  const deviceLimit = effectiveAccess?.deviceLimit ?? effectiveEntitlement?.limits?.devices ?? null;
-  const devicesSyncingCount = (effectiveAccess?.devices ?? []).filter((d) => d.syncing !== false).length;
-  const currentDeviceBlocked =
-    (effectiveAccess?.devices ?? []).some((d) => d.current && d.syncing === false) && !isPlus;
-  const deviceBlocked = isDeviceNotSyncing(effectiveEntitlement) || currentDeviceBlocked;
-  const secondDeviceMoment = upsellMoment("second_device");
-  const devicesFullMoment = upsellMoment("devices_full");
-  const devicesMoment =
-    (signedIn || Boolean(planPreview)) && deviceBlocked
-      ? secondDeviceMoment
-      : (signedIn || Boolean(planPreview)) && !isPlus && deviceLimit != null && devicesSyncingCount >= deviceLimit
-        ? devicesFullMoment
-        : null;
   const currentAccent =
     typeof snapshot.settings.accentColor === "string" ? snapshot.settings.accentColor : "colorful";
   const activeFruit =
@@ -724,37 +706,6 @@ export function SettingsModal({
       // Ignore malformed error body.
     }
     return null;
-  };
-
-  const handleSyncThisDevice = async () => {
-    if (planPreview) {
-      setSyncDeviceError(null);
-      onPreviewSyncThisDevice?.();
-      return;
-    }
-    if (syncDeviceBusy) return;
-    setSyncDeviceBusy(true);
-    setSyncDeviceError(null);
-    try {
-      await api.claimSyncDevice();
-      await Promise.all([loadEntitlement(), loadAccess()]);
-      void engine.syncNow();
-    } catch (err) {
-      let msg: string | null = null;
-      if (err instanceof ApiError && err.status === 402) {
-        try {
-          const parsed = JSON.parse(err.rawBody) as { message?: unknown };
-          if (typeof parsed.message === "string" && parsed.message) msg = parsed.message;
-        } catch {
-          // Ignore malformed error body.
-        }
-      }
-      const resolved = msg ?? registryText(PLAN_UI.paywall.syncThisDeviceFailed, lang);
-      setSyncDeviceError(resolved);
-      throw new Error(resolved);
-    } finally {
-      setSyncDeviceBusy(false);
-    }
   };
 
   const handleInspectCode = async (e: React.FormEvent) => {
@@ -934,12 +885,6 @@ export function SettingsModal({
     }
   };
 
-  // Profile card alert: only show sync state if this device is not syncing.
-  const currentDevice = effectiveAccess?.devices.find((d) => d.current);
-  const profileSyncAlert =
-    (signedIn || Boolean(planPreview)) && (deviceBlocked || (currentDevice && currentDevice.syncing === false && !isPlus))
-      ? settingsCopy("sync_account_status", "notSyncing", lang)
-      : null;
 
   const replacesPrompt = SURFACES_CATALOG.prompts.items.find((i) => i.id === "agentReplaces");
 
@@ -1290,21 +1235,9 @@ export function SettingsModal({
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-[var(--text-primary)]">{registryText(syncHeader, lang)}</span>
                   <span className="text-[var(--text-secondary)]">
-                    {settingsCopy("sync_account_status", deviceBlocked ? "notSyncing" : "syncing", lang)}
+                    {settingsCopy("sync_account_status", "syncing", lang)}
                   </span>
                 </div>
-                {deviceBlocked && secondDeviceMoment && (
-                  <PlanUpsellCard
-                    moment={secondDeviceMoment}
-                    lang={lang}
-                    markSize={28}
-                    showSyncAction
-                    syncDeviceBusy={syncDeviceBusy}
-                    syncDeviceError={syncDeviceError}
-                    onSyncThisDevice={() => void handleSyncThisDevice().catch(() => {})}
-                    onSeePlan={() => setPlanSheet({ upsellId: "second_device", tier: null })}
-                  />
-                )}
                 <div>
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -1429,21 +1362,11 @@ export function SettingsModal({
         const devicesHeader =
           SETTINGS_REGISTRY.pages.find((p) => p.id === "devices_access")?.sections.find((s) => s.id === "devices")
             ?.header ?? "Devices";
-        const slotSummary =
-          deviceLimit != null
-            ? settingsCopy("access_devices", "slotsUsed", lang, {
-                used: String(devicesSyncingCount),
-                limit: String(deviceLimit),
-              })
-            : isPlus
-              ? settingsCopy("access_devices", "slotsUnlimited", lang)
-              : null;
         return (
           <div className="space-y-2 py-2">
             {effectiveAccess && (
               <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                 <span className="font-medium text-[var(--text-primary)]">{registryText(devicesHeader, lang)}</span>
-                {slotSummary ? <span>{slotSummary}</span> : null}
               </div>
             )}
             {accessError && <p className="text-xs text-[var(--overdue-red)]">{accessError}</p>}
@@ -1524,17 +1447,6 @@ export function SettingsModal({
                 ))}
               </div>
             ))}
-            {devicesMoment && (
-              <PlanUpsellCard
-                moment={devicesMoment}
-                lang={lang}
-                showSyncAction={devicesMoment.id === "second_device" && deviceBlocked}
-                syncDeviceBusy={syncDeviceBusy}
-                syncDeviceError={syncDeviceError}
-                onSyncThisDevice={() => void handleSyncThisDevice().catch(() => {})}
-                onSeePlan={() => setPlanSheet({ upsellId: devicesMoment.id, tier: null })}
-              />
-            )}
           </div>
         );
       }
@@ -1583,25 +1495,6 @@ export function SettingsModal({
                 )}
               </div>
             </div>
-            {deviceBlocked && secondDeviceMoment ? (
-              <div className="rounded-xl border border-[var(--border-subtle)] p-3">
-                <p className="font-semibold text-[var(--text-primary)]">{registryText(secondDeviceMoment.title, lang)}</p>
-                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{registryText(secondDeviceMoment.detail, lang)}</p>
-                <div className="mt-2">
-                  <button
-                    type="button"
-                    disabled={syncDeviceBusy}
-                    onClick={() => void handleSyncThisDevice().catch(() => {})}
-                    className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
-                  >
-                    {registryText(PLAN_UI.actions.syncThisDevice, lang)}
-                  </button>
-                  {syncDeviceError && (
-                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{syncDeviceError}</p>
-                  )}
-                </div>
-              </div>
-            ) : null}
             {planCurrent ? (
               <div className="space-y-3">
                 <p className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
@@ -3116,7 +3009,6 @@ export function SettingsModal({
                         {planBadge}
                       </span>
                     )}
-                    {profileSyncAlert && <span>· {profileSyncAlert}</span>}
                   </div>
                 </div>
               </button>
@@ -3298,8 +3190,6 @@ export function SettingsModal({
         upsellId={planSheet?.upsellId ?? null}
         initialTier={planSheet?.tier ?? null}
         lang={lang}
-        deviceNotSyncing={deviceBlocked}
-        onSyncThisDevice={handleSyncThisDevice}
         onCheckout={planPreview ? undefined : (priceId) => startWebCheckout(api, priceId)}
         isDark={isDark}
         brandHex={brandHex}

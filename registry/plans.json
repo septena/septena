@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Plans and pricing for Septena, the task app (ADR 0010, ADR 0023, ADR 0036, ADR 0037, ADR 0045, ADR 0052, ADR 0059, ADR 0075, ADR 0077, ADR 0086, ADR 0088, ADR 0091, ADR 0092). One source for the pricing page, the in-app Septena Plus page and the upsell moments. `limits` holds the machine values per plan; the server plan table reads the same values. `tasks` is an abuse ceiling (ADR 0092): the server enforces it on every plan, always, and the pricing page does not show it. `cells` is the copy for each level, and the generator checks that every numeric limit appears in its cell. `prices` sell Plus and `proPrices` sell Pro (ADR 0059): both sit in one store subscription group, with Pro the higher level. ADR 0091: everything one person needs is free (all devices, every agent, all history, sharing with one person); Plus sells synced files; Pro sells sharing with more people and agent control. `devices` and `memoryDays` are null on every plan: no device limit and no memory window. The keys stay so app versions before #1685 read no limit. The upsell `second_device` stays until #1685 removes the Today notice that reads it; the server never sends it.",
+  "description": "Plans and pricing for Septena, the task app (ADR 0010, ADR 0023, ADR 0036, ADR 0037, ADR 0045, ADR 0052, ADR 0059, ADR 0075, ADR 0077, ADR 0086, ADR 0088, ADR 0091, ADR 0092). One source for the pricing page, the in-app Septena Plus page and the upsell moments. `limits` holds the machine values per plan; the server plan table reads the same values. `tasks` is an abuse ceiling (ADR 0092): the server enforces it on every plan, always, and the pricing page does not show it. `cells` is the copy for each level, and the generator checks that every numeric limit appears in its cell. `prices` sell Plus and `proPrices` sell Pro (ADR 0059): both sit in one store subscription group, with Pro the higher level. ADR 0091: everything one person needs is free (all devices, every agent, all history, sharing with one person); Plus sells synced files; Pro sells sharing with more people and agent control. `devices` and `memoryDays` are null on every plan: no device limit and no memory window. The keys stay so app versions before #1685 read no limit.",
   "featureId": "sync.backend",
   "name": "Septena Plus",
   "shortName": "Plus",
@@ -235,7 +235,6 @@
     { "id": "own_ai", "title": "You pay your AI provider, not us", "detail": "Septena runs the sync server and the connector. When you connect Claude or another agent, its bill stays with that provider." }
   ],
   "upsells": [
-    { "id": "second_device", "plan": "plus", "title": "This device is not syncing", "detail": "Septena stopped syncing this device. Sync This Device turns it back on." },
     { "id": "file_sync", "plan": "plus", "title": "Files need Plus", "detail": "Plus adds files to your tasks and keeps them on all your devices." },
     { "id": "file_elsewhere", "plan": "plus", "title": "This file is on another device", "detail": "Plus syncs files and images to all your devices." },
     { "id": "connector_cap", "plan": "plus", "title": "Daily agent change limit reached", "detail": "Agents on this account reached today's change limit. They can make changes again after midnight UTC." },
@@ -246,8 +245,7 @@
     "restore": "Restore Purchases",
     "manage": "Manage Subscription",
     "notNow": "Not Now",
-    "learnMore": "See what Plus adds",
-    "syncThisDevice": "Sync This Device"
+    "learnMore": "See what Plus adds"
   },
   "labels": {
     "yourPlan": "Your plan",
@@ -273,7 +271,6 @@
     "ownedGrant": "Plus is on for this account.",
     "ownedGrantPro": "Pro is on for this account.",
     "ownedOtherAccount": "This Apple ID's Plus belongs to another Septena account. Sign in to that account to use it.",
-    "syncThisDeviceFailed": "Septena could not reach the server. Try again in a moment.",
     "done": "Done",
     "seePro": "See Pro",
     "choosePlan": "Choose a plan",

@@ -725,10 +725,6 @@
         }
       }
     },
-    "%@ of %@ syncing" : {
-      "comment" : "Generated from registry settings.copy.access_devices.slotsUsed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "%@ API token" : {
       "comment" : "Generated from registry settings.copy.import_sources.tokenField.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -38381,7 +38377,7 @@
       }
     },
     "See Plus" : {
-      "comment" : "Generated from registry surfaces.notices.items.secondDevice.primaryTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry plans.paywall.seePlus. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {

@@ -40,7 +40,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import app.septena.android.sync.SyncState
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.booleanValue
@@ -255,10 +254,6 @@ internal class DesktopPlanModel(
         private set
     var rows by mutableStateOf<List<EntitlementRow>>(emptyList())
         private set
-    var deviceLimit by mutableStateOf<Int?>(null)
-        private set
-    var deviceNotSyncing by mutableStateOf(false)
-        private set
     var enforced by mutableStateOf(false)
         private set
     var attachmentsGb by mutableStateOf<Double?>(null)
@@ -296,8 +291,6 @@ internal class DesktopPlanModel(
         if (!signedIn || access == null) {
             plan = DesktopAccountPlan.Device
             rows = emptyList()
-            deviceLimit = null
-            deviceNotSyncing = false
             enforced = false
             attachmentsGb = null
             return
@@ -436,8 +429,6 @@ internal class DesktopPlanModel(
     internal fun applyEntitlement(answer: AccountEntitlement) {
         plan = accountPlan(answer)
         rows = answer.rows
-        deviceLimit = answer.deviceLimit
-        deviceNotSyncing = answer.enforced && answer.deviceSyncing == false && plan is DesktopAccountPlan.Free
         enforced = answer.enforced
         attachmentsGb = answer.attachmentsGb
     }
@@ -477,8 +468,6 @@ internal class DesktopPlanModel(
 internal fun DesktopPlanSettingsSection(
     model: DesktopPlanModel,
     languageTag: String,
-    syncState: SyncState?,
-    onSyncThisDevice: (suspend () -> Unit)?,
     onOpenSheet: (upsellId: String?, initialTier: DesktopPlanTier?) -> Unit,
     onOpenUrl: (String) -> Boolean,
 ) {
@@ -540,49 +529,6 @@ internal fun DesktopPlanSettingsSection(
                 }
             }
           }
-        }
-
-        if ((syncState == SyncState.NotSyncing || model.deviceNotSyncing) && onSyncThisDevice != null) {
-            val secondDevice = DesktopPlanRegistry.upsell("second_device", languageTag)
-            if (secondDevice != null) {
-                var claiming by remember { mutableStateOf(false) }
-                var claimError by remember { mutableStateOf<String?>(null) }
-                PlanNoticeCard(
-                    tier = secondDevice.tier(),
-                    title = secondDevice.title,
-                    detail = secondDevice.detail,
-                ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                enabled = !claiming,
-                                onClick = {
-                                    scope.launch {
-                                        claiming = true
-                                        claimError = null
-                                        try {
-                                            onSyncThisDevice()
-                                            model.refresh()
-                                        } catch (cancelled: CancellationException) {
-                                            throw cancelled
-                                        } catch (failure: Exception) {
-                                            claimError = syncThisDeviceFailure(failure, languageTag)
-                                        } finally {
-                                            claiming = false
-                                        }
-                                    }
-                                },
-                            ) {
-                                Text(plansText(languageTag, "actions", "syncThisDevice"))
-                            }
-                            SeePlanButton(secondDevice.tier(), languageTag) {
-                                onOpenSheet("second_device", secondDevice.tier())
-                            }
-                        }
-                        claimError?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                        }
-                }
-            }
         }
 
         if (currentTier != null) {
@@ -733,7 +679,6 @@ internal fun DesktopPlanSheet(
     initialTier: DesktopPlanTier?,
     languageTag: String,
     onOpenUrl: (String) -> Boolean,
-    onSyncThisDevice: (suspend () -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -742,8 +687,6 @@ internal fun DesktopPlanSheet(
     var selectedTier by remember(upsellId, initialTier) {
         mutableStateOf(if (defaultTier in tiers) defaultTier else tiers.firstOrNull() ?: DesktopPlanTier.PLUS)
     }
-    var syncingDevice by remember { mutableStateOf(false) }
-    var syncDeviceError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(upsellId, initialTier) {
         model?.clearNotes()
@@ -793,33 +736,6 @@ internal fun DesktopPlanSheet(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (upsellId == "second_device" && model?.deviceNotSyncing == true && onSyncThisDevice != null) {
-                        OutlinedButton(
-                            enabled = !syncingDevice,
-                            onClick = {
-                                scope.launch {
-                                    syncingDevice = true
-                                    syncDeviceError = null
-                                    try {
-                                        onSyncThisDevice()
-                                        model.refresh()
-                                        onDismiss()
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (failure: Exception) {
-                                        syncDeviceError = syncThisDeviceFailure(failure, languageTag)
-                                    } finally {
-                                        syncingDevice = false
-                                    }
-                                }
-                            },
-                        ) {
-                            Text(plansText(languageTag, "actions", "syncThisDevice"))
-                        }
-                        syncDeviceError?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                        }
-                    }
                 } else {
                     Text(
                         text = plansText(languageTag, "headline"),

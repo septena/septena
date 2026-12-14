@@ -163,10 +163,9 @@ class DesktopPlansAndSharingTest {
         assertEquals(DesktopPlanTier.PLUS, DesktopPlanRegistry.upsell("file_elsewhere", "en")!!.tier())
         assertEquals("See Pro", seePlanLabel(DesktopPlanTier.PRO, "en"))
 
-        // No plan has a memory window (ADR 0091 §1): the registry has no `history_edge` moment.
-        assertNull(historyEdgeUpsell("history_edge", "en"))
-        assertNull(historyEdgeUpsell(null, "en"))
-        assertNull(historyEdgeUpsell("file_elsewhere", "en"))
+        // No plan has a memory window or a device limit (ADR 0091 §1): those moments are gone.
+        assertNull(DesktopPlanRegistry.upsell("history_edge", "en"))
+        assertNull(DesktopPlanRegistry.upsell("devices_full", "en"))
 
         // The brand is Persimmon under Colorful and the chosen fruit otherwise (Magic Plus color).
         val persimmon = app.septena.ui.FruitAccents.persimmon
@@ -282,6 +281,9 @@ class DesktopPlansAndSharingTest {
 
         val error402 = AccessHttpException(402, """{"error":"share_people_full","upsell":"share_people_full"}""")
         assertTrue(DesktopProjectSharing.errorMessage(error402, "en").contains("Pro"))
+        // A Pro account at its limit gets no upsell: the server's message shows, with no Pro pitch.
+        val pro402 = AccessHttpException(402, """{"error":"share_people_full","upsell":null,"message":"This plan shares your projects with up to 10 people."}""")
+        assertEquals("This plan shares your projects with up to 10 people.", DesktopProjectSharing.errorMessage(pro402, "en"))
     }
 
     @Test

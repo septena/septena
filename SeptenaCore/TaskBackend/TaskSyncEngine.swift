@@ -66,10 +66,6 @@ final class TaskSyncEngine {
   var lastPull: Date?
   private(set) var lastError: String?
   private(set) var wsConnected = false
-  /// True when the server refused sync for this device (`402 device_not_syncing`
-  /// or `GET /v1/entitlement` says this device has no sync slot). The device
-  /// keeps working locally with no error banner (spec §6.3, §7).
-  private(set) var deviceNotSyncing = false
   /// True when live WebSocket nudges are unavailable on the current plan
   /// (`402 live_sync_not_in_plan` or `limits.liveSync == false`). Sync falls
   /// back to polling `/v1/sync/pull` at most every 2 minutes while active
@@ -251,7 +247,6 @@ final class TaskSyncEngine {
     hydrateAttachmentLimitState(store: store)
     isRunning = true
     signedIn = TaskBackendClient.hasSession
-    deviceNotSyncing = PlanStatus.shared.deviceNotSyncing
     liveSyncBlocked = !PlanStatus.shared.liveSyncAllowed
     refreshPendingCount()
     guard signedIn else {
@@ -259,7 +254,6 @@ final class TaskSyncEngine {
       // writes still land in the outbox so signing in later syncs them, but do
       // not spin up the network sync loop, poll timer or WebSocket.
       lastError = nil
-      deviceNotSyncing = false
       liveSyncBlocked = false
       SeptenaLog.info("[TaskSync] started offline (no account) pending=\(pendingOps)")
       return
@@ -270,10 +264,8 @@ final class TaskSyncEngine {
     // The widgets' own session, when the shared item is missing (ADR 0073).
     Task { @MainActor in await WidgetSession.mintIfNeeded() }
     Task { @MainActor in
-      if !self.deviceNotSyncing {
-        await self.runSync(reconcileFirst: true)
-        self.connectSocket()
-      }
+      await self.runSync(reconcileFirst: true)
+      self.connectSocket()
     }
     startPolling()
   }
@@ -296,41 +288,25 @@ final class TaskSyncEngine {
     signedIn = TaskBackendClient.hasSession
     guard signedIn else {
       lastError = nil
-      deviceNotSyncing = false
       liveSyncBlocked = false
       return
     }
-    if deviceNotSyncing {
-      // Re-check entitlement on foreground instead of firing wasted 402 sync
-      // calls; if the user upgraded or moved the slot, `applyPlanStatus`
-      // clears `deviceNotSyncing` and resumes sync right away.
-      Task { @MainActor in await PlanStatus.shared.refresh() }
-    } else {
-      Task { @MainActor in
-        await self.runSync(reconcileFirst: true)
-        self.connectSocket()
-      }
+    Task { @MainActor in
+      await self.runSync(reconcileFirst: true)
+      self.connectSocket()
     }
     startPolling()
     AvatarStore.shared.flushIfPending()
   }
 
   /// Applies fresh server plan limits from `PlanStatus.refresh()` (spec §6.3).
-  /// Resumes sync or live WebSocket when a limit lifts (upgrade, slot move)
-  /// and re-queues attachments that were held local on a free account.
-  func applyPlanStatus(deviceNotSyncing newDeviceNotSyncing: Bool,
-                       liveSyncAllowed: Bool,
+  /// Resumes the live WebSocket when a limit lifts (upgrade) and re-queues
+  /// attachments that were held local on a free account.
+  func applyPlanStatus(liveSyncAllowed: Bool,
                        attachmentsAllowed: Bool) {
-    let wasDevicePaused = deviceNotSyncing
     let wasLiveBlocked = liveSyncBlocked
-    deviceNotSyncing = newDeviceNotSyncing
     liveSyncBlocked = !liveSyncAllowed
 
-    if deviceNotSyncing {
-      lastError = nil
-      disconnectSocket()
-      return
-    }
     if liveSyncBlocked {
       disconnectSocket()
     }
@@ -338,10 +314,7 @@ final class TaskSyncEngine {
       requeuePlanBlockedAttachmentsIfNeeded()
     }
     guard isRunning, appActive, signedIn else { return }
-    if wasDevicePaused {
-      scheduleSync(after: 0)
-    }
-    if !liveSyncBlocked, (wasLiveBlocked || wasDevicePaused || !wsConnected) {
+    if !liveSyncBlocked, (wasLiveBlocked || !wsConnected) {
       connectSocket()
     }
   }
@@ -361,7 +334,7 @@ final class TaskSyncEngine {
     pollTask?.cancel()
     pollTask = nil
     #endif
-    if signedIn, !deviceNotSyncing, pendingOps > 0 { scheduleSync(after: 0) }
+    if signedIn, pendingOps > 0 { scheduleSync(after: 0) }
   }
 
   // MARK: - Fallback poll
@@ -400,19 +373,16 @@ final class TaskSyncEngine {
       try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
       guard !Task.isCancelled, isRunning, appActive else { return }
       guard TaskBackendClient.hasSession else { continue }
-      // This device has no sync slot on the current plan: keep local edits in
-      // the outbox without hammering `/v1/sync/pull` or `/v1/sync/ws`.
-      if deviceNotSyncing { continue }
       let base = TaskSyncPollPolicy.baseInterval(wsConnected: wsConnected, liveSyncBlocked: liveSyncBlocked)
       // A recent pull (nudge, push, foreground) already did this poll's job.
       if let lastPull, Date().timeIntervalSince(lastPull) < base * 0.8 { continue }
       await runSync(reconcileFirst: false)
       pollBackoff = lastError == nil ? 0 : min(Self.pollMax, max(base, pollBackoff) * 2)
       // The socket may have given up while signed out or offline; retry it
-      // only when live sync is allowed by the plan and this device is syncing.
+      // only when live sync is allowed by the plan.
       if !wsConnected, TaskSyncPollPolicy.shouldConnectSocket(
         isRunning: isRunning, appActive: appActive, signedIn: signedIn,
-        deviceNotSyncing: deviceNotSyncing, liveSyncBlocked: liveSyncBlocked
+        liveSyncBlocked: liveSyncBlocked
       ) {
         connectSocket()
       }
@@ -482,7 +452,7 @@ final class TaskSyncEngine {
     case .convo, .turn, .setting: break
     }
     refreshPendingCount()
-    if isRunning, signedIn, !deviceNotSyncing { scheduleSync(after: 0.8) }
+    if isRunning, signedIn { scheduleSync(after: 0.8) }
   }
 
   /// True when a deleted area / project can come back under its own id: the
@@ -1213,9 +1183,9 @@ final class TaskSyncEngine {
   }
 
   /// True for a device that syncs and has not done so recently. A signed-out
-  /// device, and one the plan does not sync, has only its own data.
+  /// device has only its own data.
   var needsSyncFirst: Bool {
-    TaskBackendClient.hasSession && !deviceNotSyncing && !syncedRecently
+    TaskBackendClient.hasSession && !syncedRecently
   }
 
   private func handleSyncError(_ error: Error) {
@@ -1230,16 +1200,12 @@ final class TaskSyncEngine {
       lastError = nil
       retryDelay = 0
       switch limit.kind {
-      case .deviceNotSyncing:
-        deviceNotSyncing = true
-        disconnectSocket()
-        SeptenaLog.info("[TaskSync] device not syncing (402 \(limit.error)); keeping \(pendingOps) ops local")
       case .liveSyncNotInPlan:
         liveSyncBlocked = true
         disconnectSocket()
         SeptenaLog.info("[TaskSync] live sync not in plan (402 \(limit.error)); using 2-minute poll")
-      case .attachmentsNotInPlan, .attachmentQuota, .historyEdge,
-           .connectorCap, .shareCreate, .sharePeopleFull, .other:
+      case .attachmentsNotInPlan, .attachmentQuota,
+           .connectorCap, .sharePeopleFull, .other:
         SeptenaLog.info("[TaskSync] plan limit reached (402 \(limit.error))")
       }
       PlanStatus.shared.noteLimitReached(limit)
@@ -1682,7 +1648,7 @@ final class TaskSyncEngine {
     if queuedAny {
       store.saveNow()
       refreshPendingCount()
-      if isRunning, signedIn, !deviceNotSyncing { scheduleSync(after: 0.5) }
+      if isRunning, signedIn { scheduleSync(after: 0.5) }
     }
   }
 
@@ -1705,7 +1671,7 @@ final class TaskSyncEngine {
   func connectSocket() {
     guard TaskSyncPollPolicy.shouldConnectSocket(
       isRunning: isRunning, appActive: appActive, signedIn: signedIn,
-      deviceNotSyncing: deviceNotSyncing, liveSyncBlocked: liveSyncBlocked
+      liveSyncBlocked: liveSyncBlocked
     ), socket == nil else { return }
     socketGeneration += 1
     let generation = socketGeneration
@@ -1715,7 +1681,7 @@ final class TaskSyncEngine {
         guard generation == self.socketGeneration,
               TaskSyncPollPolicy.shouldConnectSocket(
                 isRunning: self.isRunning, appActive: self.appActive, signedIn: self.signedIn,
-                deviceNotSyncing: self.deviceNotSyncing, liveSyncBlocked: self.liveSyncBlocked
+                liveSyncBlocked: self.liveSyncBlocked
               ),
               self.socket == nil else { return }
         let task = self.socketSession.webSocketTask(with: request)
@@ -1795,11 +1761,7 @@ final class TaskSyncEngine {
       return
     }
     if let e = error as? TaskBackendError, case .limitReached(let limit) = e {
-      switch limit.kind {
-      case .deviceNotSyncing: deviceNotSyncing = true
-      case .liveSyncNotInPlan: liveSyncBlocked = true
-      default: break
-      }
+      if limit.kind == .liveSyncNotInPlan { liveSyncBlocked = true }
       socketRetry = 1
       PlanStatus.shared.noteLimitReached(limit)
       return
@@ -1816,7 +1778,7 @@ final class TaskSyncEngine {
     }
     guard TaskSyncPollPolicy.shouldConnectSocket(
       isRunning: isRunning, appActive: appActive, signedIn: signedIn,
-      deviceNotSyncing: deviceNotSyncing, liveSyncBlocked: liveSyncBlocked
+      liveSyncBlocked: liveSyncBlocked
     ) else { return }
     let delay = socketRetry
     socketRetry = min(60, socketRetry * 2)
@@ -1939,7 +1901,6 @@ final class TaskSyncEngine {
     await WidgetSession.signOut()
     signedIn = TaskBackendClient.hasSession
     lastError = nil
-    deviceNotSyncing = false
     liveSyncBlocked = false
     localOnlyAttachmentIDs = []
     localOnlyAttachmentReasons = [:]
@@ -2102,7 +2063,6 @@ final class TaskSyncEngine {
     StatDays.shared.changed()
     lastPull = nil
     lastError = nil
-    deviceNotSyncing = false
     liveSyncBlocked = false
     localOnlyAttachmentIDs = []
     localOnlyAttachmentReasons = [:]
@@ -2184,7 +2144,7 @@ final class TaskSyncEngine {
   /// the pull picks it up (and the backend's value wins if it has one).
   func captureSettings() {
     guard !DemoSeedMode.isOn, settingsReady, let store = store() else { return }
-    if reconcileSettings(store: store), isRunning, signedIn, !deviceNotSyncing { scheduleSync(after: 0.8) }
+    if reconcileSettings(store: store), isRunning, signedIn { scheduleSync(after: 0.8) }
     refreshPendingCount()
   }
 

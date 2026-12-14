@@ -117,10 +117,10 @@ struct SeptenaPlusSheet: View {
         if !status.plusOwnedByAnotherAccount, PlusStore.checkoutAvailable, status.canPurchase {
           storeView(upgrade: false)
         } else {
-          PlusInfoView(upsellID: upsellID, tiers: tiers, selection: selection, onSynced: close)
+          PlusInfoView(upsellID: upsellID, tiers: tiers, selection: selection)
         }
       case .device, nil:
-        PlusInfoView(upsellID: upsellID, tiers: tiers, selection: selection, onSynced: close)
+        PlusInfoView(upsellID: upsellID, tiers: tiers, selection: selection)
       }
     }
   }
@@ -138,8 +138,7 @@ struct SeptenaPlusSheet: View {
         upgrade: upgrade && status.hasAppleSubscription,
         upgradeFromPass: upgrade && !status.hasAppleSubscription && status.hasPlusPass,
         showPassStore: !upgrade && selection.wrappedValue == .plus,
-        showsIntroOffer: true,
-        onSynced: close
+        showsIntroOffer: true
       )
     }
     .id(selection.wrappedValue)
@@ -177,18 +176,11 @@ private struct PlanPitch: View {
   /// The store view: show the yearly plan's free week when the store says
   /// the person is eligible. The info view cannot ask the store.
   var showsIntroOffer = false
-  /// Runs after this device took the sync slot; the sheet then closes.
-  var onSynced: () -> Void = {}
   private var status: PlanStatus { .shared }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       reason
-      // The second-device moment also offers the free way out: move the
-      // free account's one sync slot to this device (spec §3.2, §6.3).
-      if upsellID == "second_device", status.deviceNotSyncing {
-        SyncThisDeviceButton(onSynced: onSynced)
-      }
       if tiers.count > 1 {
         Picker(RegistryPlans.Paywall.choosePlan, selection: $selection) {
           ForEach(tiers) { tier in Text(tier.title).tag(tier) }
@@ -347,14 +339,12 @@ private struct PlusInfoView: View {
   var upsellID: String?
   var tiers: [PlanTier]
   @Binding var selection: PlanTier
-  var onSynced: () -> Void = {}
   private var status: PlanStatus { .shared }
 
-  init(upsellID: String?, tiers: [PlanTier], selection: Binding<PlanTier>, onSynced: @escaping () -> Void = {}) {
+  init(upsellID: String?, tiers: [PlanTier], selection: Binding<PlanTier>) {
     self.upsellID = upsellID
     self.tiers = tiers
     self._selection = selection
-    self.onSynced = onSynced
   }
 
   /// The Mac download build sells here through web checkout once it opens.
@@ -366,7 +356,7 @@ private struct PlusInfoView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 20) {
-        PlanPitch(upsellID: upsellID, tiers: tiers, selection: $selection, onSynced: onSynced)
+        PlanPitch(upsellID: upsellID, tiers: tiers, selection: $selection)
         if !status.plusOwnedByAnotherAccount {
           VStack(alignment: .leading, spacing: 8) {
             ForEach(selection.prices) { price in
@@ -582,38 +572,6 @@ private struct PlusRestoreButton: View {
       Task { await PlusStore.shared.restore() }
     }
     .disabled(PlusStore.shared.restoring || !TaskBackendClient.hasSession)
-  }
-}
-
-/// Moves the free account's sync slot to this device
-/// (`POST /v1/entitlement/device`). The other device stops syncing and keeps
-/// its tasks. Shown for the `second_device` moment only: in the Plus sheet
-/// and as the quiet line in Settings ▸ Septena Plus.
-struct SyncThisDeviceButton: View {
-  var onSynced: () -> Void = {}
-  @State private var working = false
-  @State private var failed = false
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Button(RegistryPlans.Action.syncThisDevice) {
-        working = true
-        failed = false
-        Task {
-          let moved = await PlanStatus.shared.syncThisDevice()
-          working = false
-          failed = !moved
-          if moved { onSynced() }
-        }
-      }
-      .buttonStyle(.bordered)
-      .disabled(working)
-      if failed {
-        Text(PlanStatus.shared.syncThisDeviceLimitMessage ?? RegistryPlans.Paywall.syncThisDeviceFailed)
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-      }
-    }
   }
 }
 

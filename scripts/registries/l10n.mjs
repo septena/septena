@@ -52,7 +52,7 @@ const FIELDS = {
     "paidThrough", "proThrough", "subscribe", "restore", "manage", "notNow", "learnMore", "yourPlan", "planned", "included", "notIncluded",
     "seePlus", "welcomeBack", "cancelNote", "success", "pending",
     "serverRetry", "failed", "ownedApple", "ownedWeb", "ownedGoogle", "ownedGrant", "ownedGrantPro", "ownedOtherAccount", "done",
-    "syncThisDevice", "syncThisDeviceFailed", "filesSyncing",
+    "filesSyncing",
     "seePro", "choosePlan", "youGet", "yourPlanIncludes", "compareAll", "upgradeNote", "upgradeFromPassNote", "upgradeElsewhere", "buyElsewhere",
     "rateDetail", "action", "missing", "moveNote", "signIn", "today", "charge", "cancelBy",
   ]),

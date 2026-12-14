@@ -1634,7 +1634,7 @@ internal fun DesktopTasks(
                         } else {
                             val getHelpKey = remember { generateDesktopSupportKey() }
                             LiveSyncNotice(
-                                syncState, languageTag, onSignIn = live.signOut, onSyncThisDevice = live.account::syncThisDevice,
+                                syncState, languageTag, onSignIn = live.signOut,
                                 getHelp = {
                                     DesktopGetHelpButton(live.supportClient, getHelpKey, languageTag, onOpenUrl = { url -> openExternalUrl(url); true })
                                 },
@@ -2239,7 +2239,6 @@ internal fun DesktopTasks(
             deviceName = deviceName,
             onDismiss = { showSettings = false; settingsPage = null },
             initialPage = settingsPage,
-            onSyncThisDevice = live?.account?.let { it::syncThisDevice },
             taskStore = workspace.taskStore,
             onTasksShowAgingChange = { enabled ->
                 withContext(Dispatchers.IO) {
@@ -2339,7 +2338,6 @@ internal fun DesktopTasks(
                 openExternalUrl(url)
                 true
             },
-            onSyncThisDevice = live?.account?.let { it::syncThisDevice },
             onDismiss = { planSheetRequest = null },
         )
     }

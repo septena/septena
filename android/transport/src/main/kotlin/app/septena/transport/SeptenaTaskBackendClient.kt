@@ -25,10 +25,6 @@ data class TaskChange(
 data class TaskChangesPage(
     /** Newest first. */
     val changes: List<TaskChange>,
-    /** Changes older than the plan's window that the server did not send. */
-    val hiddenOlder: Long?,
-    /** The upsell moment for the end of the list (`history_edge`), set only on the free plan. */
-    val upsell: String?,
 )
 
 class TaskBackendHttpException(val statusCode: Int, val responseBody: String) : IOException(
@@ -74,11 +70,7 @@ class SeptenaTaskBackendClient(
                 reason = row.fields["reason"].stringValue(),
             )
         }
-        return TaskChangesPage(
-            changes = changes,
-            hiddenOlder = json.fields["hiddenOlder"].longValue(),
-            upsell = json.fields["upsell"].stringValue(),
-        )
+        return TaskChangesPage(changes = changes)
     }
 
     /**

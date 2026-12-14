@@ -76,22 +76,6 @@ export function statusLine(plan: AccountPlan | null): { text: string; vars?: Rec
   }
 }
 
-/**
- * The memory edge (ADR 0075): finished items older than this ISO moment are
- * hidden from view, never deleted. Null when the plan remembers everything or
- * the server only logs its limits, so the app and the agents always agree.
- */
-export function memoryEdge(answer: Entitlement | null, now = Date.now()): string | null {
-  const days = answer?.limits?.memoryDays;
-  if (!answer?.enforced || typeof days !== "number") return null;
-  return new Date(now - days * 86_400_000).toISOString();
-}
-
-/** True when the backend is actively blocking sync on this browser under a Free slot limit. */
-export function isDeviceNotSyncing(answer: Entitlement | null): boolean {
-  return Boolean(answer?.enforced && answer.device?.syncing === false && answer.plan === "free");
-}
-
 /** Whether the account's plan includes file sync (`PlanStatus.fileSyncInPlan`); null while loading or signed out. */
 export function fileSyncInPlan(answer: Entitlement | null, signedIn: boolean): boolean | null {
   if (!signedIn || !answer) return null;

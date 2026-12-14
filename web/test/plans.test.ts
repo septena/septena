@@ -11,10 +11,9 @@ const baseEntitlement = (overrides: Partial<Entitlement> = {}): Entitlement => (
   trialEndsAt: null,
   enforced: true,
   limits: {
-    devices: 1,
-    sharePeople: 0,
+    devices: null,
+    sharePeople: 1,
     attachmentsGB: 0,
-    memoryDays: 30,
   },
   device: { syncing: true, syncingDevices: 1, knownDevices: 1 },
   entitlements: [],
@@ -36,7 +35,7 @@ test("fileSyncInPlan and attachmentsAllowed distinguish loading, free, and activ
   const plus = baseEntitlement({
     active: true,
     plan: "plus",
-    limits: { devices: null, sharePeople: 1, attachmentsGB: 10, memoryDays: 365 },
+    limits: { devices: null, sharePeople: 1, attachmentsGB: 10 },
   });
   assert.equal(fileSyncInPlan(plus, true), true);
   assert.equal(attachmentsAllowed(plus), true);
@@ -46,14 +45,10 @@ test("parseApiUpsell and zChangesResponse parse backend limit metadata", () => {
   assert.equal(parseApiUpsell(JSON.stringify({ error: "attachments_not_in_plan", upsell: "file_elsewhere" })), "file_elsewhere");
   assert.equal(parseApiUpsell("not-json"), null);
 
-  const parsed = zChangesResponse.parse({
-    changes: [],
-    windowDays: 30,
-    hiddenOlder: 4,
-    upsell: "history_edge",
-  });
-  assert.equal(parsed.hiddenOlder, 4);
-  assert.equal(parsed.upsell, "history_edge");
+  // The server sends `{changes}` only (ADR 0091: no memory window); older
+  // fields from a stale server are dropped, never shown as an edge.
+  const parsed = zChangesResponse.parse({ changes: [], hiddenOlder: 4, upsell: "old_edge" });
+  assert.deepEqual(parsed, { changes: [] });
 });
 
 test("planBrandHex uses Persimmon under Colorful and chosen fruit otherwise", () => {

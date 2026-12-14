@@ -14,8 +14,6 @@ struct SeptenaDevicesAccessPane: View {
   @State private var loading = false
   @State private var error: String?
   @State private var pendingDevice: BackendAccess.Device?
-  @State private var showingPlans = false
-  @State private var plansMoment: String?
 
   private static let page = RegistrySettings.PageID.devicesAccess
   private static let devicesSection = RegistrySettings.section("devices", page: page)
@@ -66,9 +64,6 @@ struct SeptenaDevicesAccessPane: View {
       Button(RegistryPrompts.cancelTitle, role: .cancel) {}
     } message: { _ in
       Text(RegistrySettings.copy("access_devices", "signOutMessage"))
-    }
-    .sheet(isPresented: $showingPlans) {
-      SeptenaPlusSheet(upsellID: plansMoment)
     }
   }
 
@@ -134,21 +129,15 @@ struct SeptenaDevicesAccessPane: View {
   @ViewBuilder
   private var devicesList: some View {
     Section {
+      // No plan limits devices (ADR 0091 §1): every signed-in device syncs,
+      // so the list has no slot count and no plan card.
       if let devices = access?.devices {
-        LabeledContent {
-          if let text = devicesSlotSummary(devices: devices) {
-            Text(text).foregroundStyle(.secondary)
-          }
-        } label: {
-          Text(Self.devicesSection?.header ?? "")
-        }
         if devices.isEmpty {
           Text("No devices").foregroundStyle(.secondary)
         }
         ForEach(devices) { device in
           deviceRow(device)
         }
-        devicesPlanRow(devices: devices)
       } else if loading {
         ProgressView()
       }
@@ -157,57 +146,6 @@ struct SeptenaDevicesAccessPane: View {
     } footer: {
       if let footer = Self.devicesSection?.footer { Text(footer) }
     }
-  }
-
-  private func devicesSlotSummary(devices: [BackendAccess.Device]) -> String? {
-    if let limit = access?.deviceLimit ?? PlanStatus.shared.limits?.devices {
-      let used = devices.filter(\.syncing).count
-      return RegistrySettings.copy("access_devices", "slotsUsed")
-        .replacingOccurrences(of: "{used}", with: String(used))
-        .replacingOccurrences(of: "{limit}", with: String(limit))
-    }
-    if PlanStatus.shared.isPlus {
-      return RegistrySettings.copy("access_devices", "slotsUnlimited")
-    }
-    return nil
-  }
-
-  @ViewBuilder
-  private func devicesPlanRow(devices: [BackendAccess.Device]) -> some View {
-    let currentBlocked = PlanStatus.shared.deviceNotSyncing
-      || (devices.first(where: \.current)?.syncing == false && !PlanStatus.shared.isPlus)
-    if currentBlocked, let moment = RegistryPlans.upsell("second_device") {
-      planCard(moment: moment, showSyncThisDevice: true)
-    } else if !PlanStatus.shared.isPlus,
-              let limit = access?.deviceLimit ?? PlanStatus.shared.limits?.devices,
-              devices.filter(\.syncing).count >= limit,
-              let moment = RegistryPlans.upsell("devices_full") {
-      planCard(moment: moment, showSyncThisDevice: false)
-    }
-  }
-
-  private func planCard(moment: RegistryPlanNote, showSyncThisDevice: Bool) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack(alignment: .top, spacing: 12) {
-        PlanMark(tier: .plus, size: 30)
-        VStack(alignment: .leading, spacing: 2) {
-          Text(moment.title).font(.body.weight(.semibold))
-          Text(moment.detail).font(.subheadline).foregroundStyle(.secondary)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-      }
-      HStack(spacing: 12) {
-        Button(RegistryPlans.Paywall.seePlus) {
-          plansMoment = moment.id
-          showingPlans = true
-        }
-        .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)
-        if showSyncThisDevice {
-          SyncThisDeviceButton { Task { await load() } }
-        }
-      }
-    }
-    .padding(.vertical, 4)
   }
 
   private func deviceRow(_ device: BackendAccess.Device) -> some View {
@@ -274,8 +212,7 @@ struct SeptenaDevicesAccessPane: View {
 
   private static func lastSeenLine(_ device: BackendAccess.Device) -> String {
     let seen = date(device.lastSeen).formatted(.relative(presentation: .named))
-    if device.syncing { return String(localized: "Active \(seen)") }
-    return String(localized: "Active \(seen) · not syncing")
+    return String(localized: "Active \(seen)")
   }
 
   /// A device's `X-Septena-Client` name, in words.

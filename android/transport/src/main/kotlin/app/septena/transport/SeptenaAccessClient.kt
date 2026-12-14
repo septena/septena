@@ -47,8 +47,6 @@ data class AccountAccess(
     val agentCount: Int,
     /** `agents.limit`: the plan's agent slots, null for no limit (Pro) or an old server. */
     val agentLimit: Int? = null,
-    /** `deviceLimit`: the plan's syncing device cap, null for unlimited (Plus/Pro) or an old server. */
-    val deviceLimit: Int? = null,
 )
 
 /** One row of `GET /v1/entitlement` `entitlements` (ADR 0026). */
@@ -76,14 +74,8 @@ data class AccountEntitlement(
     /** ms since 1970: a legacy reverse-trial end (ADR 0091 §4 removed the trial). Apps ignore it. */
     val trialEndsAtMs: Long?,
     val enforced: Boolean,
-    /** This device holds a sync slot; null when an older server does not say. */
-    val deviceSyncing: Boolean?,
-    /** Plan's syncing device cap (`limits.devices`); null when unlimited or absent. */
-    val deviceLimit: Int? = null,
     /** Plan's synced file storage quota in GB (`limits.attachmentsGB`); null when unlimited or absent. */
     val attachmentsGb: Double? = null,
-    /** Plan's memory window in days (`limits.memoryDays`, ADR 0075); null when the plan remembers everything. */
-    val memoryDays: Int? = null,
 )
 
 /** The private calendar feed (`GET /v1/ical/settings`). [scope] is `all` or `timed`. */
@@ -217,7 +209,6 @@ class SeptenaAccessClient(
             connections = connections,
             agentCount = agents?.fields?.get("count").longValue()?.toInt() ?: connections.size,
             agentLimit = agents?.fields?.get("limit").longValue()?.toInt(),
-            deviceLimit = json.fields["deviceLimit"].longValue()?.toInt(),
         )
     }
 
@@ -297,7 +288,6 @@ class SeptenaAccessClient(
                 productId = row.fields["productId"].stringValue(),
             )
         }
-        val device = json.fields["device"] as? JsonValue.ObjectValue
         val limits = json.fields["limits"] as? JsonValue.ObjectValue
         return AccountEntitlement(
             active = json.fields["active"].booleanValue() ?: false,
@@ -305,16 +295,8 @@ class SeptenaAccessClient(
             rows = rows,
             trialEndsAtMs = json.fields["trialEndsAt"].longValue(),
             enforced = json.fields["enforced"].booleanValue() ?: false,
-            deviceSyncing = device?.fields?.get("syncing").booleanValue(),
-            deviceLimit = limits?.fields?.get("devices").longValue()?.toInt(),
             attachmentsGb = limits?.fields?.get("attachmentsGB").numberDouble(),
-            memoryDays = limits?.fields?.get("memoryDays").longValue()?.toInt(),
         )
-    }
-
-    /** Moves the free account's sync slot to this device (`POST /v1/entitlement/device`). */
-    suspend fun claimSyncDevice() {
-        request("/v1/entitlement/device", "POST", "{}")
     }
 
     /** The web checkout link for one registry price id (`POST /v1/entitlement/web-checkout`, #43). */

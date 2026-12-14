@@ -170,7 +170,7 @@ private struct ShareProjectView: View {
     // again, so a used invite leaves the list while the sheet is open (#1586).
     .task(id: detailsKey) { await load() }
     .sheet(isPresented: $showingPlans) {
-      SeptenaPlusSheet(upsellID: limitUpsell?.id ?? "share_create")
+      SeptenaPlusSheet(upsellID: limitUpsell?.id ?? "share_people_full")
     }
   }
 
@@ -299,12 +299,13 @@ private struct ShareProjectView: View {
       do {
         try await work()
       } catch TaskBackendError.limitReached(let limit) {
-        // An invite past the plan's people (ADR 0075) shows `share_people`;
-        // on Pro the server sends no moment, only its message.
-        if limit.kind == .sharePeopleFull, limit.upsellNote == nil {
-          message = limit.userMessage
+        // An invite past the plan's people (ADR 0091) shows
+        // `share_people_full`, which offers Pro; on Pro the server sends no
+        // moment, only its message.
+        if let note = limit.upsellNote {
+          limitUpsell = note
         } else {
-          limitUpsell = limit.upsellNote ?? RegistryPlans.upsell("share_create")
+          message = limit.userMessage
         }
       } catch {
         message = SeptenaSharing.message(for: error)

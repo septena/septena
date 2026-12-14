@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -34,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.android.AndroidAppGraph
 import app.septena.android.sync.SyncState
@@ -50,9 +48,6 @@ import app.septena.android.billing.PlayBilling
 import android.app.Activity
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
-import app.septena.ui.TaskCardMetrics
-import app.septena.ui.TaskCardPosition
-import app.septena.ui.TaskCardSlice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -83,23 +78,9 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
     /** Null until the first answer. Views show nothing for an unknown plan rather than guess. */
     var plan by mutableStateOf<AccountPlan?>(null)
         private set
-    var deviceLimit by mutableStateOf<Int?>(null)
-        private set
-    var deviceNotSyncing by mutableStateOf(false)
-        private set
     var enforced by mutableStateOf(false)
         private set
     var attachmentsGb by mutableStateOf<Double?>(null)
-        private set
-    /**
-     * The plan's memory window in days (ADR 0075), only while the server enforces it; null
-     * when the plan remembers everything. The Logbook hides finished work older than it.
-     */
-    var memoryDays by mutableStateOf<Int?>(null)
-        private set
-    var claimError by mutableStateOf<String?>(null)
-        private set
-    var claimingDevice by mutableStateOf(false)
         private set
     /** The server's entitlement rows: where each plan was bought (#176, #43). */
     var rows by mutableStateOf<List<EntitlementRow>>(emptyList())
@@ -129,23 +110,16 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
     suspend fun refresh(signedIn: Boolean) {
         if (!signedIn) {
             plan = AccountPlan.Device
-            deviceLimit = null
-            deviceNotSyncing = false
             enforced = false
             attachmentsGb = null
-            memoryDays = null
-            claimError = null
             rows = emptyList()
             return
         }
         try {
             val answer = graph.access.entitlement()
             plan = accountPlan(answer)
-            deviceLimit = answer.deviceLimit
-            deviceNotSyncing = answer.enforced && answer.deviceSyncing == false && plan is AccountPlan.Free
             enforced = answer.enforced
             attachmentsGb = answer.attachmentsGb
-            memoryDays = answer.memoryDays.takeIf { answer.enforced }
             rows = answer.rows
         } catch (failure: Exception) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
@@ -224,25 +198,6 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
     fun playSubscriptionProduct(languageTag: String): String? {
         val passProduct = plansText(languageTag, "pass", "productId")
         return rows.firstOrNull { it.active && it.source == "google" && it.productId != null && it.productId != passProduct }?.productId
-    }
-
-    suspend fun claimSyncDevice(languageTag: String): Boolean {
-        if (claimingDevice) return false
-        claimingDevice = true
-        claimError = null
-        return try {
-            graph.access.claimSyncDevice()
-            refresh(signedIn = true)
-            graph.sync.requestSync()
-            true
-        } catch (failure: Exception) {
-            if (failure is kotlinx.coroutines.CancellationException) throw failure
-            val msg = (failure as? AccessHttpException)?.serverMessage
-            claimError = msg ?: plansText(languageTag, "paywall", "syncThisDeviceFailed")
-            false
-        } finally {
-            claimingDevice = false
-        }
     }
 
     val isPro: Boolean get() = (plan as? AccountPlan.Plus)?.isPro == true
@@ -356,7 +311,7 @@ internal fun AccountProfileCard(
             else -> plansText(languageTag, "status", "free")
         }
         val alert = when {
-            plans.deviceNotSyncing || syncState == SyncState.NotSyncing ->
+            syncState == SyncState.NotSyncing ->
                 settingsCopy(SYNC_ACCOUNT_STATUS_KEY, "notSyncing", languageTag)
             syncState is SyncState.Failed || syncState == SyncState.NeedsSignIn ->
                 syncStatusLine(signedIn = true, state = syncState, languageTag = languageTag)
@@ -387,7 +342,6 @@ private const val ACCOUNT_CARD = "account_profile_card"
 internal fun PlusOffer(
     plans: PlanSettingsModel,
     languageTag: String,
-    syncState: SyncState? = null,
     upsellId: String? = null,
 ) {
     val document = RegistryCatalog.document("plans")
@@ -440,36 +394,6 @@ internal fun PlusOffer(
             )
         }
     }
-    // The second-device moment (iOS `SeptenaPlusPane`): the server answered HTTP 402 to sync.
-    val scope = rememberCoroutineScope()
-    if (syncState == SyncState.NotSyncing || plans.deviceNotSyncing) {
-        planUpsell(SECOND_DEVICE_UPSELL_ID, languageTag)?.let { (title, detail) ->
-            // The moment above already said it: only the free way out stays here.
-            val said = upsellId == SECOND_DEVICE_UPSELL_ID
-            ListItem(
-                headlineContent = { if (!said) Text(title) },
-                supportingContent = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!said) Text(detail)
-                        OutlinedButton(
-                            enabled = !plans.claimingDevice,
-                            onClick = { scope.launch { plans.claimSyncDevice(languageTag) } },
-                        ) {
-                            Text(plansText(languageTag, "actions", "syncThisDevice"))
-                        }
-                        plans.claimError?.let { msg ->
-                            Text(
-                                msg,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                },
-            )
-        }
-    }
-
     // What the account has: its plan's benefits.
     if (current != null) {
         HorizontalDivider()
@@ -822,7 +746,7 @@ internal fun SectionFooter(text: String) {
     )
 }
 
-/** Shared sheet presenting [PlusOffer] with an optional live [syncState] for blocked devices. */
+/** Shared sheet presenting [PlusOffer], opened from an upsell moment. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlusOfferSheet(
@@ -830,7 +754,6 @@ internal fun PlusOfferSheet(
     languageTag: String,
     /** The upsell moment that opened the sheet (plans.json `upsells[].id`); it shows first. */
     upsellId: String?,
-    syncState: SyncState? = null,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -856,7 +779,7 @@ internal fun PlusOfferSheet(
                     Text(plansText(languageTag, "paywall", "done"))
                 }
             }
-            PlusOffer(plans = plans, languageTag = languageTag, syncState = syncState, upsellId = upsellId)
+            PlusOffer(plans = plans, languageTag = languageTag, upsellId = upsellId)
         }
     }
 }
@@ -877,191 +800,3 @@ internal suspend fun markUpsellSeen(graph: AndroidAppGraph, id: String) {
     graph.sync.requestSync()
 }
 
-/**
- * Quiet plan banner on Today (iOS `TaskNotices` & Web `SeptenaApp`): shows `second_device` when
- * this install lost its Free sync slot.
- */
-@Composable
-internal fun TodayPlanNoticeCard(
-    graph: AndroidAppGraph,
-    languageTag: String,
-    isDark: Boolean,
-    hasActiveTexture: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
-    val syncState by graph.sync.state.collectAsStateWithLifecycle()
-    val plans = remember(graph) { PlanSettingsModel(graph) }
-    /** The moment whose "See Plus" opened the plan sheet; null while it is closed. */
-    var showingPlus by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(graph, signedIn, syncState == SyncState.NotSyncing) {
-        plans.refresh(signedIn)
-    }
-    val blocked = signedIn && (plans.deviceNotSyncing || syncState == SyncState.NotSyncing)
-    val momentId = if (blocked) SECOND_DEVICE_UPSELL_ID else null
-    if (momentId != null) {
-        val tier = planUpsellTier(momentId)
-        planUpsell(momentId, languageTag)?.let { (title, detail) ->
-            TaskCardSlice(
-                position = TaskCardPosition.Solo,
-                isSelected = false,
-                isDark = isDark,
-                hasActiveTexture = hasActiveTexture,
-                modifier = modifier,
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.Top,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 12.dp),
-                ) {
-                    PlanMark(tier, 28.dp)
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = title,
-                                fontSize = 14.5.sp,
-                                lineHeight = 20.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = detail,
-                                fontSize = 13.5.sp,
-                                lineHeight = 18.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        plans.claimError?.let { msg ->
-                            Text(
-                                text = msg,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            OutlinedButton(
-                                enabled = !plans.claimingDevice,
-                                onClick = { scope.launch { plans.claimSyncDevice(languageTag) } },
-                                modifier = Modifier.heightIn(min = 42.dp),
-                            ) {
-                                Text(plansText(languageTag, "actions", "syncThisDevice"))
-                            }
-                            PlanTextButton(
-                                onClick = { showingPlus = momentId },
-                                modifier = Modifier.heightIn(min = 42.dp),
-                            ) {
-                                Text(planUpsellAction(momentId, languageTag))
-                            }
-
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    showingPlus?.let { moment ->
-        PlusOfferSheet(
-            graph = graph,
-            languageTag = languageTag,
-            upsellId = moment,
-            syncState = syncState,
-            onDismiss = { showingPlus = null },
-        )
-    }
-}
-
-internal const val SECOND_DEVICE_UPSELL_ID = "second_device"
-
-/**
- * The memory edge on the Logbook (ADR 0075, Apple `TaskNotices.historyEdge`, web
- * `PlanUpsellBanner`): the plan's window hides older finished work. The detail shows
- * until the account has seen the moment; then the title and the button stay (spec §7.1).
- * The caller draws it only while [TaskHomeUiState.logbookHiddenOlder] is above zero.
- */
-@Composable
-internal fun LogbookMemoryEdgeCard(
-    graph: AndroidAppGraph,
-    languageTag: String,
-    isDark: Boolean,
-    hasActiveTexture: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
-    val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
-    var seen by remember { mutableStateOf(true) }
-    var showingPlus by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    LaunchedEffect(graph, signedIn, dataVersion) {
-        seen = signedIn && HISTORY_EDGE_UPSELL_ID in withContext(Dispatchers.IO) { upsellsSeen(graph) }
-    }
-    val (title, detail) = planUpsell(HISTORY_EDGE_UPSELL_ID, languageTag) ?: return
-    TaskCardSlice(
-        position = TaskCardPosition.Solo,
-        isSelected = false,
-        isDark = isDark,
-        hasActiveTexture = hasActiveTexture,
-        modifier = modifier,
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 12.dp),
-        ) {
-            PlanMark(planUpsellTier(HISTORY_EDGE_UPSELL_ID), 28.dp)
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(
-                    text = title,
-                    fontSize = 14.5.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (!seen) {
-                    Text(
-                        text = detail,
-                        fontSize = 13.5.sp,
-                        lineHeight = 18.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                PlanTextButton(
-                    onClick = {
-                        // Opening the sheet from the moment counts as seeing it (spec §7.1).
-                        seen = true
-                        showingPlus = true
-                        scope.launch {
-                            runCatching { withContext(Dispatchers.IO) { markUpsellSeen(graph, HISTORY_EDGE_UPSELL_ID) } }
-                        }
-                    },
-                    modifier = Modifier.heightIn(min = 42.dp),
-                ) {
-                    Text(planUpsellAction(HISTORY_EDGE_UPSELL_ID, languageTag))
-                }
-            }
-        }
-    }
-    if (showingPlus) {
-        PlusOfferSheet(
-            graph = graph,
-            languageTag = languageTag,
-            upsellId = HISTORY_EDGE_UPSELL_ID,
-            onDismiss = { showingPlus = false },
-        )
-    }
-}

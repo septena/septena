@@ -6,24 +6,29 @@ import Testing
 /// issue #264 (`docs/SYNC_SUBSCRIPTION_SPEC.md` §6.3, §6.4 findings 5 & 8).
 @Suite struct BackendLimitTests {
 
-  @Test func decodesDeviceNotSyncing402() {
+  @Test func oldDeviceLimitCodeIsNoLongerAPlanLimit() {
+    // No plan limits devices (ADR 0091 §1): an old device refusal is an
+    // unknown code, shown with the server's message, never a device notice.
     let json = """
-      {
-        "error": "device_not_syncing",
-        "limit": "devices",
-        "upsell": "second_device",
-        "message": "This device is not syncing. A free account syncs one device."
-      }
+      {"error":"device_not_syncing","limit":"devices","upsell":null,"message":"Try again."}
       """
     let decoded = BackendLimitError.decode(from: Data(json.utf8))
-    #expect(decoded.error == "device_not_syncing")
-    #expect(decoded.limit == "devices")
-    #expect(decoded.upsell == "second_device")
-    #expect(decoded.kind == .deviceNotSyncing)
-    #expect(decoded.isAttachmentLimit == false)
-    #expect(decoded.resolvedUpsellID == "second_device")
-    #expect(decoded.upsellNote?.id == "second_device")
-    #expect(decoded.userMessage == "This device is not syncing. A free account syncs one device.")
+    #expect(decoded.kind == .other("device_not_syncing"))
+    #expect(decoded.resolvedUpsellID == nil)
+    #expect(decoded.userMessage == "Try again.")
+  }
+
+  @Test func sharingRefusalsOfferPro() {
+    // Every plan shares (ADR 0091): a sharing refusal is the people limit.
+    for error in ["share_people_full", "shares_not_in_plan"] {
+      let json = """
+        {"error":"\(error)","limit":"sharePeople","upsell":"share_people_full","message":null}
+        """
+      let decoded = BackendLimitError.decode(from: Data(json.utf8))
+      #expect(decoded.kind == .sharePeopleFull)
+      #expect(decoded.upsellNote?.id == "share_people_full")
+      #expect(decoded.upsellNote?.plan == "pro")
+    }
   }
 
   @Test func decodesLiveSyncNotInPlan402WithNullUpsellAndMessage() {
@@ -108,14 +113,14 @@ import Testing
   }
 
   @Test func classifiesFutureErrorCodesByLimitOrUpsellAndHandlesMalformedBodies() {
-    // Future 24h device-move cooldown code (spec §6.4 finding 2) with unknown error string.
-    let cooldownJSON = """
-      {"error":"slot_move_cooldown","limit":"devices","upsell":"second_device","message":"You can move sync once a day."}
+    // A future code with a known limit routes by that limit.
+    let futureJSON = """
+      {"error":"connector_writes_soon","limit":"connectorWritesPerDay","upsell":"connector_cap","message":"Agents reached today's limit."}
       """
-    let cooldown = BackendLimitError.decode(from: Data(cooldownJSON.utf8))
-    #expect(cooldown.kind == .deviceNotSyncing)
-    #expect(cooldown.resolvedUpsellID == "second_device")
-    #expect(cooldown.userMessage == "You can move sync once a day.")
+    let future = BackendLimitError.decode(from: Data(futureJSON.utf8))
+    #expect(future.kind == .connectorCap)
+    #expect(future.resolvedUpsellID == "connector_cap")
+    #expect(future.userMessage == "Agents reached today's limit.")
 
     // Completely unknown future limit code still decodes without failing or showing raw 402.
     let unknownJSON = """
@@ -138,19 +143,13 @@ import Testing
     // Free account with liveSync blocked: never opens the WebSocket.
     #expect(TaskSyncPollPolicy.shouldConnectSocket(
       isRunning: true, appActive: true, signedIn: true,
-      deviceNotSyncing: false, liveSyncBlocked: true
+      liveSyncBlocked: true
     ) == false)
 
-    // Non-syncing second device: never opens the WebSocket.
+    // Signed-in device in foreground: opens WebSocket.
     #expect(TaskSyncPollPolicy.shouldConnectSocket(
       isRunning: true, appActive: true, signedIn: true,
-      deviceNotSyncing: true, liveSyncBlocked: false
-    ) == false)
-
-    // Active Plus device in foreground: opens WebSocket.
-    #expect(TaskSyncPollPolicy.shouldConnectSocket(
-      isRunning: true, appActive: true, signedIn: true,
-      deviceNotSyncing: false, liveSyncBlocked: false
+      liveSyncBlocked: false
     ) == true)
 
     // Poll interval in poll-only mode is 120s (at most 2 minutes).

@@ -1884,37 +1884,21 @@ export function TaskDetailEditor({
       case "history": {
         if (!showHistory) return null;
         const historyRows = historyPage?.changes ?? null;
-        const historyEdge = historyPage?.upsell ? upsellMoment(historyPage.upsell) : null;
         return (
           <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] p-2.5 text-[11px] text-[var(--text-secondary)]">
             {historyRows === null ? (
               <span>{registryText("Loading history…", lang)}</span>
-            ) : historyRows.length === 0 && !historyEdge ? (
+            ) : historyRows.length === 0 ? (
               <span>{registryText("No recorded history.", lang)}</span>
             ) : (
-              <>
-                {historyRows.length > 0 && (
-                  <div className="max-h-36 space-y-1 overflow-y-auto">
-                    {historyRows.map((h) => (
-                      <div key={h.rev} className="font-mono-tabular flex justify-between gap-2">
-                        <span className="truncate">{h.actor} · {h.op ?? "edit"}</span>
-                        <span className="shrink-0">{new Date(h.at).toLocaleString()}</span>
-                      </div>
-                    ))}
+              <div className="max-h-36 space-y-1 overflow-y-auto">
+                {historyRows.map((h) => (
+                  <div key={h.rev} className="font-mono-tabular flex justify-between gap-2">
+                    <span className="truncate">{h.actor} · {h.op ?? "edit"}</span>
+                    <span className="shrink-0">{new Date(h.at).toLocaleString()}</span>
                   </div>
-                )}
-                {historyEdge && (
-                  <InlinePlanUpsell
-                    moment={historyEdge}
-                    seen={Boolean(props.upsellsSeen?.includes(historyEdge.id))}
-                    lang={lang}
-                    onSeePlus={() => {
-                      props.onMarkUpsellSeen?.(historyEdge.id);
-                      props.onOpenPlanSheet?.(historyEdge.id);
-                    }}
-                  />
-                )}
-              </>
+                ))}
+              </div>
             )}
           </div>
         );

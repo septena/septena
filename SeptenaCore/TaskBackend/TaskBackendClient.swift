@@ -511,13 +511,6 @@ actor TaskBackendClient {
     return try decode(BackendEntitlement.self, from: data, what: "entitlement")
   }
 
-  /// Moves the free account's sync slot to this device
-  /// (`POST /v1/entitlement/device`, spec §6.3). Free on every plan.
-  func claimSyncDevice() async throws {
-    let (data, status) = try await authed(path: "/v1/entitlement/device", method: "POST", body: Data("{}".utf8))
-    guard status == 200 else { throw Self.httpError(status, data) }
-  }
-
   /// Hands one StoreKit 2 transaction to the server
   /// (`POST /v1/entitlement/apple`, spec §5). Returns the HTTP status: 200
   /// means the server recorded it; 400 / 403 / 422 mean it never will (bad
