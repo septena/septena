@@ -54,9 +54,7 @@ import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.util.Date
-import java.util.Locale
 
 /** The account's plan, as the server reports it (ADR 0010, ADR 0023). Same cases as iOS `PlanStatus.Plan`. */
 internal sealed interface AccountPlan {
@@ -401,13 +399,14 @@ internal fun PlusOffer(
         planBenefits(current, languageTag).forEach { PlanBenefitRow(it) }
     }
 
-    // Each plan above the account's: Plus and Pro, or only Pro on Plus (ADR 0059). The plan
-    // that answers the moment comes first (Apple `PlanTier.recommended`).
+    // The plans on sale above the account's (ADR 0093: only Plus is on sale, so none on Plus or
+    // a Pro grant). The plan that answers the moment comes first (Apple `PlanTier.recommended`).
     val recommended = upsellId?.let(::planUpsellTier)
+    val onSale = planTiersOnSale()
     val above = when {
         plans.isPro -> emptyList()
-        plans.plan is AccountPlan.Plus -> listOf(PlanTier.PRO)
-        else -> PlanTier.values().sortedBy { if (it == recommended) 0 else 1 }
+        plans.plan is AccountPlan.Plus -> onSale.filter { it == PlanTier.PRO }
+        else -> onSale.sortedBy { if (it == recommended) 0 else 1 }
     }
     above.forEach { tier ->
         HorizontalDivider()
@@ -421,7 +420,7 @@ internal fun PlusOffer(
         }
         planBenefits(tier, languageTag).forEach { PlanBenefitRow(it) }
         PlanBuyButtons(plans, document, tier, languageTag)
-        PlanPrices(document, if (tier == PlanTier.PRO) "proPrices" else "prices", languageTag, showPass = tier == PlanTier.PLUS, last = tier == above.last())
+        PlanPrices(document, if (tier == PlanTier.PRO) "proPrices" else "prices", languageTag, showPass = tier == PlanTier.PLUS && planPassOnSale(), last = tier == above.last())
     }
     // Every plan screen links the terms and privacy policy, also while checkout is closed (App Review 3.1.2, #1592).
     if (above.isNotEmpty()) {
@@ -510,7 +509,7 @@ private fun canBuyHere(plans: PlanSettingsModel): Boolean {
     return checkoutOpen && signedIn && (PlayBilling.available(context) || !PlayBilling.installedFromPlay(context))
 }
 
-/** One button per price of [tier], and the one-time pass under Plus (ADR 0088). */
+/** One button per price of [tier], and the one-time pass under Plus while it is on sale (ADR 0088, off since ADR 0093). */
 @Composable
 private fun PlanBuyButtons(plans: PlanSettingsModel, document: JsonValue.ObjectValue, tier: PlanTier, languageTag: String) {
     if (!canBuyHere(plans)) return
@@ -518,7 +517,7 @@ private fun PlanBuyButtons(plans: PlanSettingsModel, document: JsonValue.ObjectV
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     val prices = document.objects(if (tier == PlanTier.PRO) "proPrices" else "prices")
-    val pass = if (tier == PlanTier.PLUS) document.fields["pass"] as? JsonValue.ObjectValue else null
+    val pass = if (tier == PlanTier.PLUS && planPassOnSale()) document.fields["pass"] as? JsonValue.ObjectValue else null
     // The store's free week on the yearly prices (ADR 0091 §4): only what Google Play lists
     // for this person, so a person who is not eligible sees the normal price and button.
     val introOffer = document.fields["introOffer"] as? JsonValue.ObjectValue
@@ -533,7 +532,8 @@ private fun PlanBuyButtons(plans: PlanSettingsModel, document: JsonValue.ObjectV
             val id = price.fields["id"].stringValue() ?: return@forEach
             val productId = price.fields["productId"].stringValue() ?: return@forEach
             val offer = plans.introOffers[productId].takeIf { id in introPriceIds }
-            val label = if (offer != null) plansText(languageTag, "introOffer", "action")
+            // The billed price leads; the free week follows it (introOffer.button, ADR 0093 §6).
+            val label = if (offer != null) plansText(languageTag, "introOffer", "button").replace("{price}", offer.priceAfter)
                 else registryText(price.fields["label"].stringValue(), languageTag)
             val onClick = { scope.launch { plans.buy(activity, id, productId, isPass = false, languageTag, uriHandler::openUri) } }
             if (price.fields["highlighted"].booleanValue() == true) {
@@ -565,15 +565,12 @@ private fun PlanBuyButtons(plans: PlanSettingsModel, document: JsonValue.ObjectV
 /**
  * The free week on a yearly price (ADR 0091 §4, plans.json `introOffer`): its label, then today,
  * the first charge day with the store's price, and the day to cancel by. The date is today plus
- * the free phase Google Play reports, in the platform's medium date for the app language.
+ * the free phase Google Play reports, in ISO 8601 (house rule, as on Apple).
  */
 @Composable
 private fun IntroOfferTimeline(offer: PlayBilling.IntroOffer, languageTag: String) {
-    val chargeDay = remember(offer.freePeriod, languageTag) {
-        runCatching {
-            LocalDate.now().plus(java.time.Period.parse(offer.freePeriod))
-                .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(Locale.forLanguageTag(languageTag)))
-        }.getOrNull()
+    val chargeDay = remember(offer.freePeriod) {
+        runCatching { LocalDate.now().plus(java.time.Period.parse(offer.freePeriod)).format(DateTimeFormatter.ISO_LOCAL_DATE) }.getOrNull()
     }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
@@ -596,7 +593,7 @@ private fun IntroOfferTimeline(offer: PlayBilling.IntroOffer, languageTag: Strin
     }
 }
 
-/** What one plan costs (`prices` for Plus, `proPrices` for Pro): the highlighted price strong, the other after it, and the one-time pass for Plus (ADR 0088). */
+/** What one plan costs (`prices` for Plus, `proPrices` for Pro): the highlighted price strong, the other after it, and the one-time pass when [showPass] (ADR 0088). */
 @Composable
 private fun PlanPrices(document: JsonValue.ObjectValue, key: String, languageTag: String, showPass: Boolean = false, last: Boolean) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {

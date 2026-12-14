@@ -34,10 +34,24 @@ import app.septena.core.stringValue
 // paid surface draws with. The brand color is the Magic Plus color: Persimmon
 // under Colorful, the chosen fruit otherwise.
 
-/** The two paid plans (iOS `PlanTier`). */
+/** The paid plan levels (iOS `PlanTier`). Only Plus is on sale (ADR 0093); Pro is dormant, for a Pro grant. */
 internal enum class PlanTier(val id: String) {
     PLUS("plus"),
     PRO("pro"),
+}
+
+/** The ids plans.json `onSale` lists (ADR 0093): the plans and the pass a surface may sell. */
+internal fun plansOnSale(): Set<String> =
+    ((RegistryCatalog.document("plans").fields["onSale"] as? JsonValue.ArrayValue)?.values.orEmpty())
+        .mapNotNull { it.stringValue() }.toSet()
+
+/** The plans a surface may sell (iOS `PlanTier.onSale`): Plus, and Pro only when it is on sale. */
+internal fun planTiersOnSale(): List<PlanTier> = PlanTier.values().filter { it == PlanTier.PLUS || it.id in plansOnSale() }
+
+/** The one-time pass is on sale (plans.json `onSale` holds `pass.id`). Off since ADR 0093. */
+internal fun planPassOnSale(): Boolean {
+    val passId = (RegistryCatalog.document("plans").fields["pass"] as? JsonValue.ObjectValue)?.fields?.get("id").stringValue()
+    return passId != null && passId in plansOnSale()
 }
 
 /** One benefit of a paid plan (plans.json `benefits`). */
