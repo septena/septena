@@ -127,6 +127,9 @@ private struct SeptenaSettingsSceneRoot: View {
 private struct SeptenaMainWindow: View {
   @State private var navigation = NavigationState()
   @State private var support = SupportCenter.shared
+  /// App Store review screenshots open the plan sheet at launch
+  /// (`DemoSeedMode.planReview`, debug builds only). Never true in use.
+  @State private var showsPlanReview = DemoSeedMode.planReview != nil
 
   let localStore: LocalStore
   let services: SeptenaServices
@@ -143,6 +146,9 @@ private struct SeptenaMainWindow: View {
     SeptenaRootView()
       .overlay { LogCommitOverlay() }
       #if os(iOS)
+      .sheet(isPresented: $showsPlanReview) {
+        SeptenaPlusSheet(initialTier: DemoSeedMode.planReview == "pro" ? .pro : .plus)
+      }
       // Contact Support from the iPad Help menu (ADR 0054) and beta
       // feedback from the floating button (spec §11.2). Settings pushes the
       // same view as a page.

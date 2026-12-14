@@ -779,6 +779,10 @@ targets:
       - path: SeptenaUITests
         excludes:
           - "**/.DS_Store"
+      # The local StoreKit products, for SKTestSession in
+      # ReviewScreenshotTests (the review screenshots need store prices).
+      - path: Config/Septena.storekit
+        buildPhase: resources
     dependencies:
       - target: Septena
     configFiles:

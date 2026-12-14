@@ -15,4 +15,18 @@ public enum DemoSeedMode {
     return false
     #endif
   }
+
+  /// Launch with `-SeptenaPlanReview plus` or `-SeptenaPlanReview pro` to
+  /// open the plan sheet on that plan, as a free account that can buy, with
+  /// no session. Only the App Store review screenshots use it
+  /// (`SeptenaUITests/ReviewScreenshotTests.swift`). Compiled out of release.
+  public static var planReview: String? {
+    #if DEBUG
+    let args = CommandLine.arguments
+    guard let i = args.firstIndex(of: "-SeptenaPlanReview"), i + 1 < args.count else { return nil }
+    return args[i + 1]
+    #else
+    return nil
+    #endif
+  }
 }
