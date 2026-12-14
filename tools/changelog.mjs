@@ -14,6 +14,7 @@
 // Node built-ins only.
 
 import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readUpdates, releaseNotes, splitBody } from '../vendor/factory/changelog.mjs';
@@ -69,11 +70,14 @@ export function activity(now = new Date()) {
  * Septena has no version field (changelog/config.json "version": "none"): each platform's
  * release tag gives the day. With `max`, the notes drop details, then the oldest rows, to fit.
  */
-export function notesSince(updates, since, platform, { plain = false, max = Infinity } = {}) {
-  // The day picks the updates, not the version: on a release tag the cut has
-  // already stamped them, so `releaseNotes(…, 'next')` alone would find none.
+export function notesSince(updates, since, platform, { plain = false, max = Infinity, version } = {}) {
+  // On a release tag the cut has stamped the release's updates with its
+  // version: those are the notes. The day alone misses them when two releases
+  // fall on one day. Before a cut, the updates are unstamped: then the day
+  // picks them.
   const chosen = updates
-    .filter((u) => u.platforms?.includes(platform) && (!since || u.date > since))
+    .filter((u) => u.platforms?.includes(platform))
+    .filter((u) => (u.version ? u.version === version : !since || u.date > since))
     .map((u) => ({ ...u, version: undefined }));
   let notes = releaseNotes(chosen, 'next', { plain });
   if (notes.length <= max) return notes;
@@ -102,7 +106,8 @@ function main(argv) {
     const broken = updates.filter((u) => u.error);
     if (broken.length) throw new Error(broken.map((u) => u.error).join('\n'));
     const max = Number(option(argv, '--max') ?? Infinity);
-    const notes = notesSince(updates, since, platform, { plain: argv.includes('--plain'), max });
+    const version = readFileSync(join(ROOT, 'VERSION'), 'utf8').trim();
+    const notes = notesSince(updates, since, platform, { plain: argv.includes('--plain'), max, version });
     if (!notes) {
       console.error(`changelog: no ${platform} update after ${since || 'the start'}. A release needs at least one.`);
       process.exitCode = 1;
