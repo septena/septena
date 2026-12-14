@@ -81,7 +81,7 @@ import { SIDEBAR_DESTINATIONS, destinationInfo } from "@/lib/destinations";
 import { fadeSettings } from "@/lib/fade";
 import type { HeaderTextureStyle } from "@/lib/headerWash";
 import type { WebDisplayPrefs } from "@/lib/prefs";
-import { ApiError, type SeptenaApiClient } from "@/lib/api/client";
+import { ApiError, CLIENT_VERSION, type SeptenaApiClient } from "@/lib/api/client";
 import { accountPlan, currentTier, planBrandHex, seePlanLabel, statusLine, tierBenefits, tierCard, tiersAbove, upsellMoment, type PlanTier } from "@/lib/plans";
 import type { WebSyncEngine } from "@/lib/sync/engine";
 import type {
@@ -2673,7 +2673,7 @@ export function SettingsModal({
                 {registryText(item.label ?? "Tasks for you and your agents", lang)}
               </p>
               <p className="font-mono-tabular mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                {registryText(item.detail ?? "Version {version}", lang).replace("{version}", coreVersion)}
+                {registryText(item.detail ?? "Version {version}", lang).replace("{version}", CLIENT_VERSION)}
               </p>
             </div>
           </div>
