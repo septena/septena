@@ -152,6 +152,16 @@ them: the store refuses an agent write that sets one (`app_only:<field>`), and
 that pushes them, because a push with an unknown column fails validation and
 blocks the row.
 
+**Seen marker** (#1676, part of #1633): `convoSeenSeq` (int ≥ 0, null =
+never opened) is the highest conversation turn `seq` the person has seen. An
+app writes it when the person opens the task; the corner dot shows while a
+provider turn has a higher `seq`. Only the app writes it
+(`app_only:convoSeenSeq` for an agent), and it never goes back: the store
+drops a lower or null value, so a device that has not pulled yet cannot bring
+back a dot that another device cleared. It is personal in a shared project
+(not in `SHARED_FIELDS`). The column adds itself on the next object start, as
+every column in `columns.ts` does.
+
 **areas:** id, title, context, emoji, attachment, position, rev, updatedAt,
 deletedAt.
 
