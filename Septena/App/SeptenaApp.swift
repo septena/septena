@@ -147,7 +147,7 @@ private struct SeptenaMainWindow: View {
       .overlay { LogCommitOverlay() }
       #if os(iOS)
       .sheet(isPresented: $showsPlanReview) {
-        SeptenaPlusSheet(initialTier: DemoSeedMode.planReview == "pro" ? .pro : .plus)
+        SeptenaPlusSheet()
       }
       // Contact Support from the iPad Help menu (ADR 0054) and beta
       // feedback from the floating button (spec §11.2). Settings pushes the

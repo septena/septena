@@ -175,9 +175,19 @@ internal object DesktopPlanRegistry {
         }
     }
 
+    /** The ids plans.json `onSale` lists (ADR 0093): the plans and the pass a surface may sell. */
+    fun onSale(): Set<String> =
+        ((plansDoc().fields["onSale"] as? JsonValue.ArrayValue)?.values.orEmpty()).mapNotNull { it.stringValue() }.toSet()
+
+    /** The plans on sale: Plus, and Pro only when `onSale` lists it (ADR 0093). */
+    fun tiersOnSale(): List<DesktopPlanTier> =
+        DesktopPlanTier.values().filter { it == DesktopPlanTier.PLUS || it.id in onSale() }
+
+    /** The one-time Plus pass, or null while it is not on sale (ADR 0088, off since ADR 0093). */
     fun payOncePass(languageTag: String): DesktopPlanPass? {
         val pass = plansDoc().fields["pass"] as? JsonValue.ObjectValue ?: return null
         val id = pass.fields["id"].stringValue() ?: return null
+        if (id !in onSale()) return null
         val productId = pass.fields["productId"].stringValue() ?: return null
         return DesktopPlanPass(
             id = id,
@@ -232,17 +242,19 @@ internal object DesktopPlanRegistry {
         privacyLabel = signInText(languageTag, "copy", "privacyLabel"),
     )
 
+    /** The plans on sale above the account's (ADR 0093): none on Plus or a Pro grant while only Plus is on sale. */
     fun tiersAbove(plan: DesktopAccountPlan?): List<DesktopPlanTier> = when (plan) {
-        is DesktopAccountPlan.Plus -> if (plan.isPro) emptyList() else listOf(DesktopPlanTier.PRO)
-        else -> listOf(DesktopPlanTier.PLUS, DesktopPlanTier.PRO)
+        is DesktopAccountPlan.Plus -> if (plan.isPro) emptyList() else tiersOnSale().filter { it == DesktopPlanTier.PRO }
+        else -> tiersOnSale()
     }
 
+    /** The plan the sheet opens on: the moment's plan when it is on sale for this account, else the first plan on sale. */
     fun recommendedTier(upsellId: String?, plan: DesktopAccountPlan?): DesktopPlanTier {
-        if (plan is DesktopAccountPlan.Plus && !plan.isPro) return DesktopPlanTier.PRO
+        val allowed = tiersAbove(plan)
         val momentPlan = upsellId?.let { id ->
             plansDoc().objects("upsells").firstOrNull { it.fields["id"].stringValue() == id }?.fields?.get("plan")?.stringValue()
         }
-        return if (momentPlan == DesktopPlanTier.PRO.id) DesktopPlanTier.PRO else DesktopPlanTier.PLUS
+        return allowed.firstOrNull { it.id == momentPlan } ?: allowed.firstOrNull() ?: DesktopPlanTier.PLUS
     }
 }
 
@@ -670,7 +682,7 @@ internal fun DesktopPlanSettingsSection(
     }
 }
 
-/** Modal Plan Sheet (#1320) with tier switcher, benefits, price buttons, Pay once pass under Plus, and Terms/Privacy links. */
+/** Modal Plan Sheet (#1320): benefits, price buttons and Terms/Privacy links. It sells the plans on sale (ADR 0093: Plus only, so no tier switcher and no pass). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DesktopPlanSheet(

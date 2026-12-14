@@ -6,7 +6,7 @@ import type { SeptenaApiClient } from "@/lib/api/client";
 import { copyToClipboard } from "@/lib/clipboard";
 import { PLAN_UI, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
 import { localMoment, type BootPhase } from "@/lib/localMode";
-import { upsellMoment } from "@/lib/plans";
+import { momentTier, seePlanLabel, upsellMoment } from "@/lib/plans";
 import { SHARE_NAME_MAX, formatShareInviteExpiry, parseShareError } from "@/lib/sharing";
 import type { WebSyncEngine } from "@/lib/sync/engine";
 import type { ProjectRow, ProjectShare, ShareInvite } from "@/lib/types";
@@ -440,7 +440,7 @@ export function ShareProjectModal({
 
           {upsell && (
             <div className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-xs">
-              <PlanMark tier={upsell.plan === "pro" ? "pro" : "plus"} size={30} />
+              <PlanMark tier={momentTier(upsell)} size={30} />
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="text-sm font-semibold text-[var(--text-primary)]">
                   {registryText(upsell.title, language)}
@@ -451,7 +451,7 @@ export function ShareProjectModal({
                   onClick={() => onOpenPlanSheet(upsell.id)}
                   className="pt-0.5 text-xs font-semibold text-[var(--accent)] hover:underline"
                 >
-                  {registryText(upsell.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, language)}
+                  {registryText(seePlanLabel(momentTier(upsell)), language)}
                 </button>
               </div>
             </div>

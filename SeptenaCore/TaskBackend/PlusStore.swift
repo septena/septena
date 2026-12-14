@@ -44,8 +44,10 @@ final class PlusStore {
 
   private init() {}
 
-  /// Every product the sheet sells, Plus (subscriptions + one-time pass, ADR 0088)
-  /// and Pro, from `registry/plans.json` (ADR 0059).
+  /// Every product the app accepts, from `registry/plans.json`: Plus, and
+  /// the dormant Pro and one-time pass (ADR 0093). The sheet sells only what
+  /// is on sale (`PlanTier.onSale`), but a restore or an old purchase of a
+  /// dormant product must still reach the server.
   static var productIDs: [String] { PlanTier.allCases.flatMap(\.productIDs) + [RegistryPlans.pass.productId] }
 
   /// True when Xcode launched the app with local `Config/Septena.storekit`.
@@ -293,14 +295,16 @@ final class PlusStore {
   }
 }
 
-/// The two paid plans the sheet sells (ADR 0059). Plus is every device;
-/// Pro is every agent. Words, prices and rows come from `registry/plans.json`.
+/// The paid plan levels. Only Plus is on sale (ADR 0093, `plans.json`
+/// `onSale`); Pro is dormant with Plus's limits, so a Pro grant keeps
+/// working and shows its own name. Words, prices and rows come from
+/// `registry/plans.json`.
 enum PlanTier: String, CaseIterable, Identifiable, Sendable {
   case plus, pro
 
   var id: String { rawValue }
 
-  /// The short name on the plan picker ("Plus", "Pro").
+  /// The plan's short name ("Plus", "Pro").
   var title: String {
     switch self {
     case .plus: return RegistryPlans.shortName
@@ -339,15 +343,29 @@ enum PlanTier: String, CaseIterable, Identifiable, Sendable {
     return RegistryPlans.cardRowIDs.compactMap { id in all.first { $0.id == id } }
   }
 
-  /// The plan the sheet opens on. A Plus account looks at Pro, the plan
-  /// above it. Otherwise the moment that opened the sheet names the plan
-  /// that answers it (`upsells[].plan`); with no moment, Plus.
+  /// The plans a surface may sell (`plans.json` `onSale`, ADR 0093).
+  static var onSale: [PlanTier] {
+    allCases.filter { $0 == .plus || RegistryPlans.proOnSale }
+  }
+
+  /// The plans a surface may sell to this account: the plans on sale above
+  /// the account's plan. None on Pro or Plus while only Plus is on sale.
+  @MainActor
+  static func forSale(to status: PlanStatus) -> [PlanTier] {
+    if status.isPro { return [] }
+    if case .plus = status.plan { return onSale.filter { $0 == .pro } }
+    return onSale
+  }
+
+  /// The plan the sheet opens on: the moment that opened the sheet names
+  /// the plan that answers it (`upsells[].plan`, always on sale); with no
+  /// moment, Plus.
   @MainActor
   static func recommended(upsellID: String?, status: PlanStatus) -> PlanTier {
-    if case .plus = status.plan, !status.isPro { return .pro }
-    if let id = upsellID, let plan = RegistryPlans.upsell(id)?.plan, let tier = PlanTier(rawValue: plan) {
+    let allowed = forSale(to: status)
+    if let id = upsellID, let plan = RegistryPlans.upsell(id)?.plan, let tier = PlanTier(rawValue: plan), allowed.contains(tier) {
       return tier
     }
-    return .plus
+    return allowed.first ?? .plus
   }
 }

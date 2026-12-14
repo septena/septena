@@ -14,7 +14,10 @@ import { hexWithAlpha } from "@/lib/headerWash";
 import {
   type AccountPlan,
   type PlanTier,
+  PASS_ON_SALE,
+  momentTier,
   recommendedTier,
+  seePlanLabel,
   tierBenefits,
   tierCard,
   tierName,
@@ -91,7 +94,7 @@ export function PlanBenefitRow({ benefit, lang }: { benefit: { icon: string; tit
   );
 }
 
-/** The plan's price: the highlighted one strong, the other after it, and the 7-Year Pass under Plus (ADR 0061). */
+/** The plan's price: the highlighted one strong, the other after it, and the one-time pass under Plus while it is on sale (ADR 0088, off since ADR 0093). */
 export function PlanPriceLine({ tier, lang }: { tier: PlanTier; lang: string }) {
   const prices = tierPrices(tier);
   const main = prices.find((p) => p.highlighted) ?? prices[0];
@@ -106,7 +109,7 @@ export function PlanPriceLine({ tier, lang }: { tier: PlanTier; lang: string }) 
             {registryText(p.label, lang)}
           </p>
         ))}
-      {tier === "plus" ? (
+      {tier === "plus" && PASS_ON_SALE ? (
         <div className="mt-2">
           <p className="text-[13px] font-medium text-[var(--text-primary)]">{registryText(PLAN_UI.pass.label, lang)}</p>
           <p className="text-xs text-[var(--text-secondary)]">{registryText(PLAN_UI.pass.rateDetail, lang)}</p>
@@ -174,8 +177,8 @@ export function PlanWash({
 }
 
 /**
- * The plan sheet (spec §7.1): why it opened, which plan, what that plan gives,
- * then the price. While checkout is closed, under the price it says that
+ * The plan sheet (spec §7.1): why it opened, the plan on sale (Plus, ADR
+ * 0093; no plan picker), what it gives, then the price. While checkout is closed, under the price it says that
  * checkout opens at launch. Once it opens, each price is a button that goes
  * to web checkout (#43) through `onCheckout`.
  */
@@ -202,20 +205,17 @@ export function PlanSheet({
 }) {
   const tiers = tiersAbove(plan);
   const fallback = initialTier ?? recommendedTier(upsellId, plan);
-  const [picked, setPicked] = useState<PlanTier | null>(null);
   const [buying, setBuying] = useState<string | null>(null);
   const [buyNote, setBuyNote] = useState<string | null>(null);
   useEffect(() => {
     if (open) {
-      setPicked(null);
       setBuying(null);
       setBuyNote(null);
     }
   }, [open, upsellId, initialTier]);
   useEscapeToClose(open && tiers.length > 0, onClose);
   if (!open || tiers.length === 0) return null;
-  const chosen = picked ?? fallback;
-  const tier = tiers.includes(chosen) ? chosen : tiers[0];
+  const tier = tiers.includes(fallback) ? fallback : tiers[0];
   const moment = upsellMoment(upsellId);
   const sells = PLAN_UI.checkout.open && onCheckout !== undefined;
   const notice = sells ? PLAN_UI.priceFootnote : PLAN_UI.checkout.open ? PLAN_UI.paywall.buyElsewhere : PLAN_UI.checkout.notice;
@@ -233,7 +233,7 @@ export function PlanSheet({
   const buyOptions: { id: string; label: string; detail?: string; highlighted: boolean }[] = sells
     ? [
         ...tierPrices(tier).map((p) => ({ id: p.id, label: p.label, detail: p.detail, highlighted: p.highlighted })),
-        ...(tier === "plus" ? [{ id: PLAN_UI.pass.id, label: PLAN_UI.pass.action, detail: PLAN_UI.pass.label, highlighted: false }] : []),
+        ...(tier === "plus" && PASS_ON_SALE ? [{ id: PLAN_UI.pass.id, label: PLAN_UI.pass.action, detail: PLAN_UI.pass.label, highlighted: false }] : []),
       ]
     : [];
   // Nothing to cancel while checkout is closed (#1592).
@@ -280,29 +280,6 @@ export function PlanSheet({
               <p className="mt-1 text-sm text-[var(--text-secondary)]">{registryText(PLAN_UI.headline, lang)}</p>
             </div>
           )}
-
-          {tiers.length > 1 ? (
-            <div
-              role="radiogroup"
-              aria-label={registryText(PLAN_UI.paywall.choosePlan, lang)}
-              className="grid grid-cols-2 rounded-lg bg-[var(--bg-hover)] p-0.5"
-            >
-              {tiers.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  role="radio"
-                  aria-checked={t === tier}
-                  onClick={() => setPicked(t)}
-                  className={`rounded-md py-1.5 text-sm font-medium ${
-                    t === tier ? "bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm" : "text-[var(--text-secondary)]"
-                  }`}
-                >
-                  {registryText(tierName(t), lang)}
-                </button>
-              ))}
-            </div>
-          ) : null}
 
           <PlanHead tier={tier} line={registryText(tierCard(tier)?.detail ?? "", lang)} lang={lang} markSize={44} />
           <div className="space-y-3">
@@ -387,7 +364,7 @@ export function InlinePlanUpsell({
 }) {
   return (
     <div className="flex items-start gap-2 rounded-lg border border-[var(--border-subtle)] px-2.5 py-2 text-[11px]">
-      <PlanMark tier={moment.plan === "pro" ? "pro" : "plus"} size={22} />
+      <PlanMark tier={momentTier(moment)} size={22} />
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="font-medium text-[var(--text-primary)]">{registryText(moment.title, lang)}</p>
         {!seen && <p className="text-[var(--text-secondary)]">{registryText(moment.detail, lang)}</p>}
@@ -396,7 +373,7 @@ export function InlinePlanUpsell({
           onClick={onSeePlus}
           className="font-semibold text-[var(--accent)] hover:underline"
         >
-          {registryText(moment.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
+          {registryText(seePlanLabel(momentTier(moment)), lang)}
         </button>
       </div>
     </div>
@@ -417,10 +394,10 @@ export function PlanUpsellBanner({
   onDismiss?: () => void;
   className?: string;
 }) {
-  const seeLabel = moment.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus;
+  const seeLabel = seePlanLabel(momentTier(moment));
   return (
     <div className={`${className} flex items-start gap-3 rounded-lg border border-[var(--border-subtle)] px-3.5 py-2.5`}>
-      <PlanMark tier={moment.plan === "pro" ? "pro" : "plus"} size={28} />
+      <PlanMark tier={momentTier(moment)} size={28} />
       <div className="min-w-0 flex-1 text-xs">
         <p className="font-semibold text-[var(--text-primary)]">{registryText(moment.title, lang)}</p>
         <p className="text-[var(--text-secondary)]">{registryText(moment.detail, lang)}</p>

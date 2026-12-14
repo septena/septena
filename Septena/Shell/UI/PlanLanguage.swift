@@ -26,6 +26,14 @@ extension PlanTier {
     }
   }
 
+  /// The button that opens the plan sheet on this plan ("See Plus").
+  var seeTitle: String {
+    switch self {
+    case .plus: return RegistryPlans.Paywall.seePlus
+    case .pro: return RegistryPlans.Paywall.seePro
+    }
+  }
+
   /// The mark's glyph (`icons.json`).
   var markIcon: String {
     switch self {
@@ -187,10 +195,11 @@ struct PlanWash: View {
         endPoint: .bottom
       )
     case .pro:
+      // Warm like Plus, deeper: a gray top read as dull (mz, 2026-12-14).
       return LinearGradient(
         stops: [
-          .init(color: Color.primary.opacity(isDark ? 0.11 : 0.08), location: 0),
-          .init(color: brand.opacity(isDark ? 0.06 : 0.04), location: 0.55),
+          .init(color: brand.opacity(isDark ? 0.24 : 0.17), location: 0),
+          .init(color: brand.opacity(isDark ? 0.08 : 0.05), location: 0.55),
           .init(color: .clear, location: 1),
         ],
         startPoint: .top,
@@ -227,8 +236,8 @@ struct PlanWash: View {
 }
 
 extension RegistryPlanNote {
-  /// The plan that answers this upsell moment (`upsells[].plan`); Plus when
-  /// the moment names none.
+  /// The plan that answers this upsell moment (`upsells[].plan`, always a
+  /// plan on sale); Plus when the moment names none.
   var tier: PlanTier { plan.flatMap(PlanTier.init(rawValue:)) ?? .plus }
 }
 
@@ -251,7 +260,7 @@ struct PlanUpsellLine: View {
         if !seen {
           Text(moment.detail).font(.caption2).foregroundStyle(.secondary)
         }
-        Button(moment.tier == .pro ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus, action: onSee)
+        Button(moment.tier.seeTitle, action: onSee)
           .font(.caption.weight(.semibold))
           .buttonStyle(.borderless)
           .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)

@@ -119,9 +119,10 @@ final class PlanStatus {
 
   /// The plan pane shows its button: the account is on a plan that was
   /// bought, it still pays for an App Store subscription under a grant, or a
-  /// Plus grant can move up to Pro (ADR 0059).
+  /// Plus grant can move up to a plan on sale above it (none while only
+  /// Plus is on sale, ADR 0093).
   var showsPlanButton: Bool {
-    plan != nil && (!isGranted || hasAppleSubscription || !isPro)
+    plan != nil && (!isGranted || hasAppleSubscription || (!isPro && RegistryPlans.proOnSale))
   }
 
   /// The account pays an active auto-renewing App Store subscription.

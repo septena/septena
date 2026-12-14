@@ -341,7 +341,7 @@ No plan limits how many agents connect, and every plan reads all history (ADR 00
 | Plan | Agents | Agent changes a day | Tasks | Files | People a project is shared with |
 |---|---|---|---|---|---|
 | Free | No limit | 5,000 | 10,000 | None | 1 |
-| Plus | No limit | 5,000 | 100,000 | 10 GB | 1 |
+| Plus | No limit | 20,000 | 100,000 | 50 GB | 10 |
 | Pro | No limit | 20,000 | 100,000 | 50 GB | 10 |
 
 - The daily change count protects the server. It resets at 00:00 UTC. Past it, a write is refused with `plan_limit`, and the message states the number. Reads still work.

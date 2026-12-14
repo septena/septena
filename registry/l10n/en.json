@@ -32,8 +32,7 @@
   "1 person": {
     "text": "1 person",
     "paths": [
-      "plans.outcomes.agents.rows.people.cells.free",
-      "plans.outcomes.agents.rows.people.cells.plus"
+      "plans.outcomes.agents.rows.people.cells.free"
     ]
   },
   "1 task could not be exported.": {
@@ -54,21 +53,10 @@
       "surfaces.fadeSweep.remainingOne"
     ]
   },
-  "10 GB of synced files": {
-    "text": "10 GB of synced files",
-    "paths": [
-      "plans.benefits.plus.files.title"
-    ]
-  },
-  "10 GB synced": {
-    "text": "10 GB synced",
-    "paths": [
-      "plans.outcomes.nothing_lost.rows.files.cells.plus"
-    ]
-  },
   "10 people": {
     "text": "10 people",
     "paths": [
+      "plans.outcomes.agents.rows.people.cells.plus",
       "plans.outcomes.agents.rows.people.cells.pro"
     ]
   },
@@ -107,12 +95,14 @@
   "50 GB of synced files": {
     "text": "50 GB of synced files",
     "paths": [
+      "plans.benefits.plus.files.title",
       "plans.benefits.pro.files.title"
     ]
   },
   "50 GB synced": {
     "text": "50 GB synced",
     "paths": [
+      "plans.outcomes.nothing_lost.rows.files.cells.plus",
       "plans.outcomes.nothing_lost.rows.files.cells.pro"
     ]
   },
@@ -126,6 +116,12 @@
     "text": "A free account lets you share a project with one person and join projects other people share.",
     "paths": [
       "plans.noAccount.upsells.local_share.detail"
+    ]
+  },
+  "A free account shares your projects with one person. Plus shares them with up to 10.": {
+    "text": "A free account shares your projects with one person. Plus shares them with up to 10.",
+    "paths": [
+      "plans.upsells.share_people_full.detail"
     ]
   },
   "A free account syncs your list on all your devices. When you sign in, the tasks on this device move into it.": {
@@ -845,7 +841,8 @@
   "Attach a file once and it opens on every device.": {
     "text": "Attach a file once and it opens on every device.",
     "paths": [
-      "plans.benefits.plus.files.detail"
+      "plans.benefits.plus.files.detail",
+      "plans.benefits.pro.files.detail"
     ]
   },
   "Attach file": {
@@ -973,6 +970,7 @@
   "Bring your team into your projects. Joining is free for them.": {
     "text": "Bring your team into your projects. Joining is free for them.",
     "paths": [
+      "plans.benefits.plus.people.detail",
       "plans.benefits.pro.people.detail"
     ]
   },
@@ -1225,12 +1223,6 @@
     "text": "Choose a Reminders list. Its open reminders appear in your Inbox, ready to import.",
     "paths": [
       "settings.copy.reminders_inbox.intro.label"
-    ]
-  },
-  "Choose a plan": {
-    "text": "Choose a plan",
-    "paths": [
-      "plans.paywall.choosePlan"
     ]
   },
   "Choose file": {
@@ -2400,19 +2392,14 @@
   "Everything in Free": {
     "text": "Everything in Free",
     "paths": [
-      "plans.benefits.plus.everything.title"
+      "plans.benefits.plus.everything.title",
+      "plans.benefits.pro.everything.title"
     ]
   },
   "Everything in Free is included.": {
     "text": "Everything in Free is included.",
     "paths": [
       "plans.cards.plus.footnote"
-    ]
-  },
-  "Everything in Plus": {
-    "text": "Everything in Plus",
-    "paths": [
-      "plans.benefits.pro.everything.title"
     ]
   },
   "Everything in Plus is included.": {
@@ -2679,14 +2666,8 @@
       "plans.status.free"
     ]
   },
-  "Free and Plus share your projects with one person. Pro shares them with up to 10.": {
-    "text": "Free and Plus share your projects with one person. Pro shares them with up to 10.",
-    "paths": [
-      "plans.upsells.share_people_full.detail"
-    ]
-  },
-  "Free on all your devices. Pay for files or a team.": {
-    "text": "Free on all your devices. Pay for files or a team.",
+  "Free on all your devices. Plus adds files and your team.": {
+    "text": "Free on all your devices. Plus adds files and your team.",
     "paths": [
       "plans.headline"
     ]
@@ -4828,18 +4809,6 @@
       "plans.paywall.ownedGrantPro"
     ]
   },
-  "Pro starts right away. The App Store refunds the unused part of your Plus.": {
-    "text": "Pro starts right away. The App Store refunds the unused part of your Plus.",
-    "paths": [
-      "plans.paywall.upgradeNote"
-    ]
-  },
-  "Pro starts right away. Upgrading to Pro does not refund a one-time Plus purchase. If you cancel Pro later, you return to Plus.": {
-    "text": "Pro starts right away. Upgrading to Pro does not refund a one-time Plus purchase. If you cancel Pro later, you return to Plus.",
-    "paths": [
-      "plans.paywall.upgradeFromPassNote"
-    ]
-  },
   "Pro through {date}": {
     "text": "Pro through {date}",
     "placeholders": [
@@ -5331,12 +5300,6 @@
       "tokens.textures.ridges.name"
     ]
   },
-  "Room for scans, screenshots and long documents.": {
-    "text": "Room for scans, screenshots and long documents.",
-    "paths": [
-      "plans.benefits.pro.files.detail"
-    ]
-  },
   "Roomy": {
     "text": "Roomy",
     "paths": [
@@ -5748,12 +5711,6 @@
       "settings.copy.claude_connector.setupPrompt.label"
     ]
   },
-  "Seven months free. You save €49 against paying monthly.": {
-    "text": "Seven months free. You save €49 against paying monthly.",
-    "paths": [
-      "plans.prices.annual.detail"
-    ]
-  },
   "Share Project": {
     "text": "Share Project",
     "paths": [
@@ -5776,6 +5733,7 @@
   "Share with 10 people": {
     "text": "Share with 10 people",
     "paths": [
+      "plans.benefits.plus.people.title",
       "plans.benefits.pro.people.title"
     ]
   },
@@ -6113,6 +6071,12 @@
       "settings.pages.shortcuts.title"
     ]
   },
+  "Six months free. You save €45 against paying monthly.": {
+    "text": "Six months free. You save €45 against paying monthly.",
+    "paths": [
+      "plans.prices.annual.detail"
+    ]
+  },
   "Skip": {
     "text": "Skip",
     "paths": [
@@ -6217,8 +6181,8 @@
       "surfaces.missedRepeat.options.startFresh.title"
     ]
   },
-  "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files. Pro is for working with other people and their agents.": {
-    "text": "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files. Pro is for working with other people and their agents.",
+  "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files and sharing with up to 10 people.": {
+    "text": "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files and sharing with up to 10 people.",
     "paths": [
       "plans.subhead"
     ]
@@ -6861,8 +6825,8 @@
       "signIn.errors.codeExpired"
     ]
   },
-  "This copy of Septena does not sell plans. Buy Plus or Pro in the App Store version on any device. It turns on here when you sign in to the same account.": {
-    "text": "This copy of Septena does not sell plans. Buy Plus or Pro in the App Store version on any device. It turns on here when you sign in to the same account.",
+  "This copy of Septena does not sell plans. Buy Plus in the App Store version on any device. It turns on here when you sign in to the same account.": {
+    "text": "This copy of Septena does not sell plans. Buy Plus in the App Store version on any device. It turns on here when you sign in to the same account.",
     "paths": [
       "plans.paywall.buyElsewhere"
     ]
@@ -7003,12 +6967,6 @@
     "text": "Title lines",
     "paths": [
       "settings.pages.appearance.sections.appearance.items.2.label"
-    ]
-  },
-  "To move to Pro, change your plan in the store where you bought Plus.": {
-    "text": "To move to Pro, change your plan in the store where you bought Plus.",
-    "paths": [
-      "plans.paywall.upgradeElsewhere"
     ]
   },
   "To show the button again, open Settings, then Beta.": {
@@ -7670,6 +7628,12 @@
       "surfaces.taskPage.blocks.taskPage.provenance.selfLabel"
     ]
   },
+  "You already pay for Plus in another store. Manage it there.": {
+    "text": "You already pay for Plus in another store. Manage it there.",
+    "paths": [
+      "plans.paywall.upgradeElsewhere"
+    ]
+  },
   "You already share with one person": {
     "text": "You already share with one person",
     "paths": [
@@ -7857,8 +7821,8 @@
       "settings.pages.privacy.sections.data_locality.header"
     ]
   },
-  "Your files on every device.": {
-    "text": "Your files on every device.",
+  "Your files on every device, and your team in your projects.": {
+    "text": "Your files on every device, and your team in your projects.",
     "paths": [
       "plans.cards.plus.detail"
     ]
@@ -8415,6 +8379,33 @@
       "surfaces.prompts.items.disconnectAgent.message"
     ]
   },
+  "{price} a month": {
+    "text": "{price} a month",
+    "placeholders": [
+      "price"
+    ],
+    "paths": [
+      "plans.paywall.monthlyButton"
+    ]
+  },
+  "{price} a year": {
+    "text": "{price} a year",
+    "placeholders": [
+      "price"
+    ],
+    "paths": [
+      "plans.paywall.yearlyButton"
+    ]
+  },
+  "{price} a year, first week free": {
+    "text": "{price} a year, first week free",
+    "placeholders": [
+      "price"
+    ],
+    "paths": [
+      "plans.introOffer.button"
+    ]
+  },
   "{source} API token": {
     "text": "{source} API token",
     "placeholders": [
@@ -8459,14 +8450,14 @@
       "plans.levels.pro.detail"
     ]
   },
-  "€35 a year": {
-    "text": "€35 a year",
+  "€39 a year": {
+    "text": "€39 a year",
     "paths": [
       "plans.prices.annual.label"
     ]
   },
-  "€35 a year or €7 a month": {
-    "text": "€35 a year or €7 a month",
+  "€39 a year or €7 a month": {
+    "text": "€39 a year or €7 a month",
     "paths": [
       "plans.levels.plus.detail"
     ]

@@ -205,17 +205,19 @@ describe("plan table", () => {
   it("reads its values from registry/plans.json", () => {
     assert.deepEqual(ent.PLAN_TABLE.free, PLAN_LIMITS.account);
     assert.deepEqual(ent.PLAN_TABLE.plus, PLAN_LIMITS.plus);
-    // ADR 0091: every plan syncs all devices and remembers everything; Free
-    // and Plus share with one person, Pro with 10; agent caps 5,000 / 5,000 / 20,000.
+    // ADR 0091: every plan syncs all devices and remembers everything. ADR
+    // 0093: Plus has Pro's limits (Free shares with one person, Plus and Pro
+    // with 10; agent caps 5,000 / 20,000 / 20,000), and Pro equals Plus.
+    assert.deepEqual(ent.PLAN_TABLE.pro, ent.PLAN_TABLE.plus);
     for (const plan of ["free", "plus", "pro"] as const) {
       assert.equal(ent.PLAN_TABLE[plan].devices, null, `${plan} devices`);
       assert.equal(ent.PLAN_TABLE[plan].memoryDays, null, `${plan} memoryDays`);
     }
     assert.equal(ent.PLAN_TABLE.free.connectorWritesPerDay, 5000);
-    assert.equal(ent.PLAN_TABLE.plus.connectorWritesPerDay, 5000);
+    assert.equal(ent.PLAN_TABLE.plus.connectorWritesPerDay, 20000);
     assert.equal(ent.PLAN_TABLE.pro.connectorWritesPerDay, 20000);
-    assert.deepEqual([ent.PLAN_TABLE.free.sharePeople, ent.PLAN_TABLE.plus.sharePeople, ent.PLAN_TABLE.pro.sharePeople], [1, 1, 10]);
-    assert.deepEqual([ent.PLAN_TABLE.free.attachmentsGB, ent.PLAN_TABLE.plus.attachmentsGB, ent.PLAN_TABLE.pro.attachmentsGB], [0, 10, 50]);
+    assert.deepEqual([ent.PLAN_TABLE.free.sharePeople, ent.PLAN_TABLE.plus.sharePeople, ent.PLAN_TABLE.pro.sharePeople], [1, 10, 10]);
+    assert.deepEqual([ent.PLAN_TABLE.free.attachmentsGB, ent.PLAN_TABLE.plus.attachmentsGB, ent.PLAN_TABLE.pro.attachmentsGB], [0, 50, 50]);
     assert.equal(ent.PLAN_TABLE.free.liveSync, true);
     assert.ok(!("connectedAgents" in ent.PLAN_TABLE.free), "no plan limits agents (ADR 0075)");
   });
@@ -242,7 +244,7 @@ describe("plan table", () => {
     assert.equal(ent.atCap(25, 25), true);
     assert.equal(ent.atCap(10_000, null), false);
     assert.equal(ent.attachmentQuotaBytes(ent.PLAN_TABLE.free), 0);
-    assert.equal(ent.attachmentQuotaBytes(ent.PLAN_TABLE.plus), 10 * 1024 ** 3);
+    assert.equal(ent.attachmentQuotaBytes(ent.PLAN_TABLE.plus), 50 * 1024 ** 3);
     assert.equal(ent.usageKeys.connectorWrites(new Date("2026-11-22T23:59:00Z")), "cw:2026-11-22");
     assert.equal(ent.usageKeys.agentRuns(new Date("2026-11-22T23:59:00Z")), "ar:2026-11");
   });

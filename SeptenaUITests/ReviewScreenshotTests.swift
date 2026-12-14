@@ -2,8 +2,9 @@ import StoreKitTest
 import XCTest
 
 /// Captures the App Store Connect review screenshots for the in-app
-/// purchases: the plan sheet with its store prices, once on Plus (monthly,
-/// yearly, the one-time pass) and once on Pro (monthly, yearly).
+/// purchases: the plan sheet with its store prices, Plus yearly and monthly.
+/// The sheet sells Plus only (ADR 0093): Pro and the one-time pass are not
+/// submitted for review.
 ///   xcodebuild test -scheme Septena \
 ///     -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
 ///     -only-testing:SeptenaUITests/ReviewScreenshotTests
@@ -11,7 +12,7 @@ import XCTest
 /// `-SeptenaPlanReview <plan>` (debug builds only) makes the account a free
 /// account that can buy and opens the sheet at launch. SKTestSession serves
 /// the products from `Config/Septena.storekit`. Attachment names:
-/// review-plus · review-pro.
+/// review-plus.
 final class ReviewScreenshotTests: XCTestCase {
   private var session: SKTestSession?
 
@@ -25,9 +26,6 @@ final class ReviewScreenshotTests: XCTestCase {
 
   @MainActor
   func testCapturePlus() throws { try capture(plan: "plus") }
-
-  @MainActor
-  func testCapturePro() throws { try capture(plan: "pro") }
 
   @MainActor private func capture(plan: String) throws {
     let app = XCUIApplication()

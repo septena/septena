@@ -1,6 +1,6 @@
 # Sync subscription — spec
 
-**Status:** built (proposed 2026-11-19; updated 2026-12-04, ADR 0077). §10 says what
+**Status:** built (proposed 2026-11-19; updated 2026-12-14, ADR 0093). §10 says what
 ships. The server still runs its plan limits in log-only mode
 (`ENTITLEMENT_ENFORCE=false`) until the 1.0 release (ADR 0092). Sharing, the
 free account's files and the ceilings (§6.3) are always on. Defaults marked *(default)* stand until mz
@@ -19,7 +19,8 @@ device; changes §1, §3, §3.2, §4 on 2026-11-22),
 [ADR 0088](adr/0088-plus-pay-once-99.md) (€99 Pay once for Plus on 2026-12-07),
 [ADR 0077](adr/0077-start-without-an-account.md) (start without an account; a free account syncs two devices; changes §1, §3, §3.2, §3.3, §7, §7.1 on 2026-12-04),
 [ADR 0091](adr/0091-free-for-individuals-paid-for-files-and-teams.md) (free for individuals; Plus sells files, Pro sells sharing and agent control, on 2026-12-13; its work is #1684 and #1685; §4: no reverse trial, the stores run a 7-day free trial on the yearly plans, changes §3, §3.2, §3.3, §4, §6, §7.1, §11),
-[ADR 0092](adr/0092-free-has-no-files-and-every-plan-has-ceilings.md) (the free account adds no files, ceilings on every plan, enforcement at 1.0; changes §6, §6.3, §6.4 on 2026-12-13).
+[ADR 0092](adr/0092-free-has-no-files-and-every-plan-has-ceilings.md) (the free account adds no files, ceilings on every plan, enforcement at 1.0; changes §6, §6.3, §6.4 on 2026-12-13),
+[ADR 0093](adr/0093-one-paid-plan.md) (one paid plan: Plus at €39 a year or €7 a month with Pro's limits; Pro and Pay once leave sale; changes §1, §3, §3.2, §4, §6, §7.1, §9 on 2026-12-14).
 **Builds on:** the backend (`docs/SEPTENA_BACKEND.md`, auth in §7), the
 existing tip jar (`Septena/Shell/Settings/SupportStore.swift`,
 `SeptenaPlus.swift`, `Config/Septena.storekit`).
@@ -31,10 +32,10 @@ repo (`septena-site/docs/PRODUCT_DIRECTION.md`), not here.
 Septena (the task app) is free and complete on one device, with no
 account (ADR 0077). A free account adds the server: sync on all your
 devices, every agent, backup, all history and sharing with one person
-(ADR 0091). Plus adds synced files. Pro adds sharing with up to 10 people
-and, as each part ships, control over agents. No plan limits agents, devices
-or history. The rule in one line: **everything one person needs is free;
-files and teams are paid.**
+(ADR 0091). Plus, the one paid plan (ADR 0093), adds 50 GB of synced files
+and sharing with up to 10 people. No plan limits agents, devices or history.
+The rule in one line: **everything one person needs is free; files and
+teams are paid.**
 
 ## 2. What exists and what is missing
 
@@ -67,26 +68,28 @@ files and teams are paid.**
 
 ## 3. Free and paid
 
-Three plans, Free, Plus and Pro, and a start with no account (ADR 0091,
-which supersedes the plan table of ADR 0075 and ADR 0023; ADR 0077 for local
-mode). Plans differ in synced files and in people; every plan syncs all
-devices, connects any number of agents and shows all history. Pro sells like
-Plus, one level above it in the same subscription group (ADR 0059). The
-public rule: **free on all your devices; Plus adds files, Pro adds a team.**
-The plan names are **Septena Plus** and **Septena Pro** on every surface;
-"Team" is Pro's value proposition, never its name (ADR 0091 §3).
+Two plans, Free and Plus, and a start with no account (ADR 0091, which
+supersedes the plan table of ADR 0075 and ADR 0023; ADR 0077 for local mode;
+ADR 0093 for one paid plan). Plans differ in synced files and in people;
+every plan syncs all devices, connects any number of agents and shows all
+history. The public rule: **free on all your devices; Plus adds files and
+your team.** `plans.json` `onSale` lists what a surface may sell: only Plus.
+Pro stays as a dormant level (ADR 0093 §3): its id, its products and its
+limits (equal to Plus's) stay in the registry, the server and the apps, so a
+Pro grant and an old client keep working, but no surface sells it. A later
+team plan with seats (ADR 0091 §3) decides what Pro becomes.
 
-| | No account (local mode) | Free account | Plus (€7 / €35 / €99 once) | Pro (€14 / €140) |
-|---|---|---|---|---|
-| Task features | Every one | Every one | Every one | Every one |
-| Devices | This device, offline (the watch through the phone) | All devices, live sync | All devices | All devices |
-| Backup on the server | No | Yes | Yes | Yes |
-| History (Logbook, changes, conversations) | All the device holds | Everything | Everything | Everything |
-| Agents | No (an agent reaches the list through the server) | No limit | No limit | No limit |
-| People you share with | No | 1 | 1 | 10 |
-| Files | On the device | None (ADR 0092 §1) | 10 GB synced | 50 GB synced |
-| Agent control (audit trail, approval rules, admin, single sign-on) | No | No | No | Yes, as each part ships |
-| Recently Deleted | 30 days | 30 days | 30 days | 30 days |
+| | No account (local mode) | Free account | Plus (€39 a year, first week free, or €7 a month) |
+|---|---|---|---|
+| Task features | Every one | Every one | Every one |
+| Devices | This device, offline (the watch through the phone) | All devices, live sync | All devices |
+| Backup on the server | No | Yes | Yes |
+| History (Logbook, changes, conversations) | All the device holds | Everything | Everything |
+| Agents | No (an agent reaches the list through the server) | No limit | No limit |
+| People you share with | No | 1 | 10 |
+| Files | On the device | None (ADR 0092 §1) | 50 GB synced |
+| Agent changes a day | | 5,000 | 20,000 |
+| Recently Deleted | 30 days | 30 days | 30 days |
 
 A web app session is a device like any other. The watch and the orb are
 companion devices (ADR 0077 §5).
@@ -148,8 +151,8 @@ it names what the user gets. All copy goes through the humanizer skill.
 | No account: the person shares a project | Sharing starts with a free account: share with one person and join other people's projects (`local_share`). |
 | A free account adds its first file | The file is not added; one line offers Plus (`file_sync`, ADR 0091 §2, ADR 0092 §1). |
 | A task with a file opens on another device | On a plan without file sync: "This file is on another device." (`file_elsewhere`). On Plus or Pro, while the file is on its way: "Files are still syncing between your devices.", with no upsell. |
-| A Free or Plus owner invites a second person | Pro shares with up to 10 (`share_people_full`, ADR 0091 §3). On Pro the refusal has no upsell, only its message. |
-| Agent writes over the daily count (5,000 / 5,000 / 20,000) | The tool returns one neutral line with the number and the reset (00:00 UTC). No sell: the count protects the server, it is not a plan feature (ADR 0075). |
+| A free account invites a second person | Plus shares with up to 10 (`share_people_full`, ADR 0093). On Plus or a Pro grant the refusal has no upsell, only its message. |
+| Agent writes over the daily count (5,000 free / 20,000 Plus) | The tool returns one neutral line with the number and the reset (00:00 UTC). No sell: the count protects the server, it is not a plan feature (ADR 0075). |
 
 The moments `devices_full`, `history_edge`, `share_create` and
 `second_device` are gone (ADR 0091, #1685). No app shows a device limit, a
@@ -181,23 +184,26 @@ party. No per-user tracking, no SDKs.
 
 ## 4. Products
 
-- New subscription group on the `com.septena.tasks` record, two levels
-  (ADR 0059):
-  - Pro, the higher level: `com.septena.tasks.sync.pro.monthly`,
-    `com.septena.tasks.sync.pro.annual`
-  - Plus: `com.septena.tasks.sync.monthly`, `com.septena.tasks.sync.annual`
+- New subscription group on the `com.septena.tasks` record:
+  - Plus, on sale: `com.septena.tasks.sync.monthly` (€7),
+    `com.septena.tasks.sync.annual` (€39, ADR 0093)
+  - Pro, dormant (ADR 0093 §5): `com.septena.tasks.sync.pro.monthly`,
+    `com.septena.tasks.sync.pro.annual` are never submitted for review and
+    leave sale where the store allows it. The server and the apps still map
+    them to `pro`.
 - **A 7-day free trial on the yearly plans only** (ADR 0091 §4, mz
   2026-12-13): an introductory offer the stores run, for new subscribers.
   The store decides who is eligible. App Store Connect: `FREE_TRIAL`,
   `ONE_WEEK`, one period, every territory, on
-  `com.septena.tasks.sync.annual` and `com.septena.tasks.sync.pro.annual`.
-  Google Play: offer `free-week` on the `annual` base plan of both, one free
-  phase of `P1W`, new subscribers only. Monthly and pay-once have no trial.
+  `com.septena.tasks.sync.annual`. Google Play: offer `free-week` on the
+  `annual` base plan, one free phase of `P1W`, new subscribers only. Monthly
+  has no trial.
   RevenueCat Web Billing has no trial yet (it needs the RevenueCat
   dashboard), so web checkout shows none and web copy promises none.
-- One one-time purchase for Plus only (ADR 0088, superseding ADR 0061):
-  - `com.septena.tasks.sync.plus.once` — Apple **Non-Consumable**, Google Play one-time product, Stripe / RevenueCat Web Billing one-time Non-Consumable. Grants non-expiring Plus (`expiresAt = null`, revoked only on refund/support cancellation). No one-time Pro option.
-- No "lifetime" marketing copy ("Pay once for Plus" covers hosted sync while Septena operates, paired with free JSON export and MIT open-source self-hosting per ADR 0011).
+- The one-time purchase for Plus (ADR 0088) is not on sale (ADR 0093 §4):
+  `com.septena.tasks.sync.plus.once` is never submitted for review and no
+  surface offers it. The server still maps it to non-expiring Plus, so a
+  pass bought before would keep working; none was sold.
 - *(default)* Family Sharing off at launch (it needs per-member backend
   accounts; revisit after sharing ships).
 - One subscription covers Septena Life too, when Septena Life moves to the
@@ -428,10 +434,10 @@ the connector).
 |---|---|---|
 | `liveSync` | `GET /v1/sync/ws` | 402 `live_sync_not_in_plan`; the app polls `/v1/sync/pull` |
 | `memoryDays` | Nowhere | null on every plan (ADR 0091 §1). The server reads apply no window and return no `hiddenOlder`, `memory` line or `memory_window` refusal. The key stays in `GET /v1/entitlement` for older apps |
-| `attachmentsGB` | `PUT /v1/attachments/:id`, `tasks_attachment_add`, `PUT /v1/agent/upload`, a new attachment row on `/v1/sync/push` | **Always on at 0** (ADR 0092): the free account adds no file, 402 `attachments_not_in_plan` (`file_sync`), and a pushed attachment row is rejected with the same reason. Downloads of bytes already stored still work. A full quota on a paid plan (Plus: 10 GB of live uploaded bytes) is 402 `attachment_quota` in enforce mode |
-| `tasks` | every task insert in the TaskStore (sync, REST, MCP, imports) | **Always on** (ADR 0092), a ceiling, not a plan feature: Free 10,000, Plus and Pro 100,000 tasks that are not deleted. The op is rejected with `task_limit_exceeded`, `limit` and `rule`. Edits of tasks that exist go through |
-| `connectorWritesPerDay` | connector write tools and notes writes | Tool error with the `connector_cap` words, the number and the reset (00:00 UTC). Reads always work. 5,000 / 5,000 / 20,000 (ADR 0091 §5), a server guard that the agent spec publishes and the pricing page does not |
-| `sharePeople` | `POST /v1/shares`, `POST /v1/shares/:id/invites` | **Always on.** Free and Plus 1, Pro 10 (ADR 0091). An invite past the count is 402 `share_people_full` with upsell `share_people_full` below Pro and none on Pro. 0 (no plan today) would be 402 `shares_not_in_plan` with no upsell. The count is different people across the owner's projects plus open invites. Members who stay after a downgrade keep their place |
+| `attachmentsGB` | `PUT /v1/attachments/:id`, `tasks_attachment_add`, `PUT /v1/agent/upload`, a new attachment row on `/v1/sync/push` | **Always on at 0** (ADR 0092): the free account adds no file, 402 `attachments_not_in_plan` (`file_sync`), and a pushed attachment row is rejected with the same reason. Downloads of bytes already stored still work. A full quota on a paid plan (Plus: 50 GB of live uploaded bytes) is 402 `attachment_quota` in enforce mode |
+| `tasks` | every task insert in the TaskStore (sync, REST, MCP, imports) | **Always on** (ADR 0092), a ceiling, not a plan feature: Free 10,000, Plus (and a Pro grant) 100,000 tasks that are not deleted. The op is rejected with `task_limit_exceeded`, `limit` and `rule`. Edits of tasks that exist go through |
+| `connectorWritesPerDay` | connector write tools and notes writes | Tool error with the `connector_cap` words, the number and the reset (00:00 UTC). Reads always work. Free 5,000, Plus and Pro 20,000 (ADR 0091 §5, ADR 0093), a server guard that the agent spec publishes and the pricing page does not |
+| `sharePeople` | `POST /v1/shares`, `POST /v1/shares/:id/invites` | **Always on.** Free 1, Plus and Pro 10 (ADR 0091, ADR 0093). An invite past the count is 402 `share_people_full`, with upsell `share_people_full` on a free account and none on Plus or Pro. 0 (no plan today) would be 402 `shares_not_in_plan` with no upsell. The count is different people across the owner's projects plus open invites. Members who stay after a downgrade keep their place |
 | `recentlyDeletedDays`, `linkedProjects` | Apps (read from `GET /v1/entitlement`) | The server has no Recently Deleted or linked-project surface yet |
 
 No plan limits agents (ADR 0075). `GET /v1/access` still returns
@@ -579,16 +585,15 @@ release (mz, 2026-12-13, ADR 0092).
 ### 7.1 The paywall
 
 One sheet, **the plan sheet** (`SeptenaPlusSheet`), is the only place that
-sells Plus and Pro in the app (ADR 0059). It opens only from a tap, never on
-launch and never on a timer.
+sells Plus in the app (ADR 0093). It opens only from a tap, never on launch
+and never on a timer.
 
 **Where it opens from:**
 
-- "See Plus" or "See Pro" on an upsell moment (§3.2), including the first
-  file (`file_sync`) and the sharing limit (`share_people_full`).
+- "See Plus" on an upsell moment (§3.2), including the first file
+  (`file_sync`) and the sharing limit (`share_people_full`).
 - Settings ▸ Septena Plus (`SeptenaPlusPane`): "See Plus" before a plan,
-  "See Pro" on Plus, "Manage Subscription" on Pro or a store subscription
-  with nothing above it.
+  "Manage Subscription" on Plus, a Pro grant or a store subscription.
 
 **Each upsell moment shows once per account.** The "shown" mark syncs with
 the account's other settings, so a second device does not repeat it. After
@@ -599,19 +604,20 @@ people row), never as a new prompt.
 
 1. **Why it opened.** The moment's title and detail come first. With no
    moment, the plan name and the ladder headline.
-2. **Which plan.** A Plus / Pro picker. The sheet opens on the plan that
-   answers the moment (`upsells[].plan` in `plans.json`). An account on
-   Plus sees only Pro, as an upgrade.
-3. **What changes.** The plan's card line, then its card rows (`cardRows`:
-   devices, people, files). A value that differs from the account's plan
-   today is bold in the accent; one that stays the same is quiet.
-4. **The price.** StoreKit lists the picked plan's two products, annual
-   first. When the store says the person is eligible for the yearly plan's
-   free week, the purchase button says so, and three lines under the plan
-   give the timeline: today free, the first charge day and the yearly price,
-   and "cancel before that day and you pay nothing" (`plans.json`
-   `introOffer`). A person who is not eligible sees the normal price. Under it: cancel at any time, the no-hostage promise, Restore,
-   Terms, Privacy.
+2. **The plan.** Plus only: no plan picker (ADR 0093). Its mark, wordmark
+   and card line, then its benefits (`benefits.plus`).
+3. **The price, on the buttons.** One button per option, yearly first and
+   brand-filled, monthly under it. Each says the store's price for its
+   period, with no cents when the price is whole ("€39 a year", "€7 a
+   month", `paywall.yearlyButton` / `monthlyButton`). When the store applies
+   the yearly plan's free week, the yearly button says the price first and
+   the free week after it ("€39 a year, first week free",
+   `introOffer.button`), so the billed amount is at least as prominent as
+   the trial (App Review 3.1.2(c)). Lines under the plan give the timeline:
+   the first charge day (ISO 8601) and the yearly price, today free, and
+   "cancel before that day and you pay nothing" (`introOffer`). A person who
+   is not eligible sees the normal price. Under it: cancel at any time, the
+   no-hostage promise, Restore, Terms, Privacy.
 
 ```text
 ┌───────────────────────────────────────┐
@@ -620,32 +626,31 @@ people row), never as a new prompt.
 │  You already share with one person    │  ← the moment: title
 │  Plus shares your projects with one … │    and detail
 │                                       │
-│  [   Plus   |▐  Pro  ▌]               │  ← opens on the moment's plan
+│  ⊞ Septena Plus                       │  ← one plan, no picker
+│    Your files on every device, and …  │
+│  ▢ 50 GB of synced files              │
+│  ▢ Share with 10 people               │
+│  ▢ Everything in Free                 │
 │                                       │
-│  ◉ With Pro                           │
-│    For working with other people and… │
-│  Devices        All your devices      │  ← quiet: same as today
-│  People                10 people      │  ← bold accent: what changes
-│  Files              50 GB synced      │
+│  2026-12-21: €39 for a year           │  ← only when eligible
+│  First week free · Today: …           │
 │                                       │
-│  ┌─────────────────────────────────┐  │
-│  │ ● €120 a year                   │  │  ← StoreKit, the picked plan
-│  │ ○ €14 a month                   │  │
-│  └─────────────────────────────────┘  │
-│  [            Subscribe            ]  │
+│  [ €39 a year, first week free     ]  │  ← brand-filled, StoreKit option
+│  [ €7 a month                      ]  │  ← bordered
 │  Cancel at any time in Settings.      │
 │  We never hold your data back         │
 │  Restore Purchases · Terms · Privacy  │
 └───────────────────────────────────────┘
 ```
 
-**How it is built (standard StoreKit, no custom store UI):**
+**How it is built (StoreKit's store view, our buttons):**
 
-- `SubscriptionStoreView(productIDs:)` for the picked plan, with the pitch
-  as its marketing header, rebuilt when the plan changes. Plus and Pro are
-  two levels of one subscription group (Pro level 1, Plus level 2), so the
-  App Store handles upgrade, downgrade and proration.
-- `.subscriptionStoreControlStyle(.picker)`. Every purchase carries
+- `SubscriptionStoreView(productIDs:)` for Plus, with the pitch as its
+  marketing header. StoreKit loads the products, the localized prices and
+  the offers, and runs the purchase.
+- `.subscriptionStoreControlStyle(PlanPriceButtons())`: a custom
+  `SubscriptionStoreControlStyle` that draws one button per option and calls
+  `option.subscribe()`. Every purchase carries
   `appAccountToken` (§5). Every word comes from `registry/plans.json`
   (`paywall`, `upsells`, `cards`, `cardRows`), so the site and every app
   say the same words. Copy goes through the humanizer skill.
@@ -662,12 +667,10 @@ people row), never as a new prompt.
 
 | State | Main action | Notes |
 |---|---|---|
-| No account | "Create a free account" (Sign in) | The pitch and the picked plan's prices show as information. Signing in moves the local tasks into the account. |
+| No account | "Create a free account" (Sign in) | The pitch and Plus's prices show as information. Signing in moves the local tasks into the account. |
 | Free account | Subscribe | The standard sheet. On the yearly option, the store's free week when the person is eligible. |
 | Lapsed (was Plus) | Subscribe | The title reads "Welcome back". |
-| Plus through Apple or a grant | Subscribe to Pro | Only Pro. Through Apple, one line says Pro starts at once and the App Store refunds the unused Plus. |
-| Plus through Google Play or the web | None | The owned line, and "change your plan in the store where you bought Plus" (ADR 0026: never two purchases). |
-| Pro | Manage Subscription | No prices. |
+| Plus (any source) or a Pro grant | Manage Subscription where the store allows it | The owned line, no prices: everything on sale is in the plan (ADR 0093). |
 
 **After the purchase:**
 
@@ -700,8 +703,8 @@ to the backend.
 ## 9. Other platforms, RevenueCat and currencies
 
 Decided in ADR 0026 (2026-11-22) and amended in ADR 0060 (2026-11-26). One
-account, one subscription (Plus or Pro, ADR 0059), bought on any store, valid
-on every device.
+account, one subscription (Plus, ADR 0093), bought on any store, valid on
+every device.
 
 - **Subscription backend (ADR 0060):** Standardize on **RevenueCat** (free up
   to $2,500 USD MTR, 1% above) across Apple App Store, Google Play and
@@ -712,10 +715,9 @@ on every device.
   verifier (`backend/src/entitlement/appleJws.ts`) is superseded once
   RevenueCat integration ships. Task data and sync traffic never touch
   RevenueCat.
-- **Currencies (ADR 0060, amended 2026-12-06 in ADR 0086 & 2026-12-07 in ADR 0088):** EUR is the canonical baseline
-  and **USD uses exact 1:1 numeric parity** (`€7 / €35 / €99 once` and
-  `$7 / $35 / $99 once` Plus; `€14 / €140` and `$14 / $140` Pro; Pay once for Plus
-  decided in ADR 0088). EU prices include VAT while US prices exclude local
+- **Currencies (ADR 0060, amended in ADR 0086, ADR 0088 and ADR 0093):** EUR is the canonical baseline
+  and **USD uses exact 1:1 numeric parity** (`€7 / €39` and `$7 / $39`
+  Plus, ADR 0093). EU prices include VAT while US prices exclude local
   sales tax; App Store Connect and Google Play auto-equalize or PPP-adjust other
   storefronts from the EUR base.
   - **Web & Windows:** EUR and 1:1 USD via RevenueCat / Stripe; Stripe Tax
@@ -729,15 +731,14 @@ on every device.
     with the price's `webPackage` from `registry/plans.json`) and refuses while
     `checkout.open` is false, when the link is not set, and when a store
     subscription (`owned_elsewhere`) or a web subscription (`owned_web`) is
-    active. The pass sells on top of a subscription (ADR 0061). The RevenueCat
+    active. The RevenueCat
     webhook writes the `stripe` row. `GET /v1/entitlement/manage` answers the
     customer portal link for a web purchase (RevenueCat
     `subscriber.management_url`), or null. The Worker var holds only the
     production link: the sandbox link would let anyone buy with a test card.
   - **Android (#176, built 2026-12-05):** a copy that Google Play installed
     buys through Play Billing with the RevenueCat Android SDK (the one billing
-    dependency), keyed by the account id; a move between Plus and Pro
-    replaces the Play subscription with a prorated charge. The public
+    dependency), keyed by the account id. The public
     `goog_` key comes from the Gradle property `septenaRevenueCatGoogleKey`
     (empty = no Play Billing). A sideloaded copy buys through web checkout.
     A copy from Play never links out of the store.
@@ -749,8 +750,8 @@ on every device.
     local currencies show an approximate live-FX conversion from EUR.
   - **Annual price lock:** Locked in purchase currency within the same store;
     protects Septena's subscription price tier, excluding statutory tax changes.
-- **No double payment:** an account on Plus or Pro from any source sees no buy
-  button for the same tier anywhere, only where to manage it.
+- **No double payment:** an account on Plus or a Pro grant from any source
+  sees no buy button anywhere, only where to manage it.
 - **No checkout link out of a store app** at launch, on iOS or Android.
 
 ## 10. Phases
@@ -794,13 +795,13 @@ before any public release that uses the backend.
 
 | Question | Default |
 |---|---|
-| Monthly and annual price | Decided 2026-11-19: €5 / €40. Raised 2026-11-22 to €7 / €60. Pro added 2026-11-26 (ADR 0059). Updated 2026-11-27 to thematic multiples of 7 with 1:1 EUR=USD parity: Plus €7/€70 ($7/$70), Pro €14/€140 ($14/$140) (ADR 0060). Amended 2026-12-06 (ADR 0086): Plus €7/€35 ($7/$35) with €7 monthly anchor, Pro €14/€140 ($14/$140), with PPP tiers outside EUR/USD |
+| Monthly and annual price | Decided 2026-11-19: €5 / €40. Raised 2026-11-22 to €7 / €60. Pro added 2026-11-26 (ADR 0059). Updated 2026-11-27 to thematic multiples of 7 with 1:1 EUR=USD parity: Plus €7/€70 ($7/$70), Pro €14/€140 ($14/$140) (ADR 0060). Amended 2026-12-06 (ADR 0086): Plus €7/€35 ($7/$35) with €7 monthly anchor, Pro €14/€140 ($14/$140), with PPP tiers outside EUR/USD. Amended 2026-12-14 (ADR 0093): one paid plan, Plus €7/€39 ($7/$39); Pro leaves sale |
 | Web payment provider & subscription backend | Decided 2026-11-22: Stripe, not a merchant of record (ADR 0026). Amended 2026-11-26/27: standardize on RevenueCat across Apple, Google Play and Web/Stripe, EUR baseline + 1:1 USD parity (ADR 0060) |
 | Terms of Use | Septena's own terms at https://septena.app/terms (`registry/plans.json` `legal.terms`), linked from every plan screen on every platform (#1592). Updated 2026-12-13 (#1569): this row said Apple's standard EULA |
 | Trial | Decided 2026-12-13 (ADR 0091 §4): no reverse trial; the stores run a 7-day free trial on the yearly plans for new subscribers. Was 14 days of reverse trial (2026-11-19). |
 | Does the watch need the subscription? | No, it syncs through the paired phone |
 | Is the hosted Claude connector paid? | Yes, it runs on our server |
-| Lifetime / one-time product | Pay once for Plus at €99 / $99 (Plus only; Apple/Play/Web Non-Consumable `com.septena.tasks.sync.plus.once`, `expiresAt = null`), framed honestly as hosted sync while Septena operates and paired with free export + Cloudflare self-hosting (ADR 0011, ADR 0088, superseding ADR 0061) |
+| Lifetime / one-time product | None on sale (ADR 0093 §4). Pay once for Plus (€99, ADR 0088) left sale before any was sold; the product id stays mapped to non-expiring Plus |
 | Family Sharing | Off at launch |
 | How long the server keeps a lapsed user's data | Tasks: always (it is a free account). Attachment bytes and old history: 12 months, with a warning mail first (§6.4) |
 | Tip jar in the task app | Removed |
