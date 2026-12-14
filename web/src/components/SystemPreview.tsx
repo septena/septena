@@ -67,7 +67,7 @@ interface FirstRunStepDef {
 const UPSELL_LOCATIONS: Record<string, string> = {
   file_sync: "Open task ▸ Attachments, where a free account adds a file",
   file_elsewhere: "Open task ▸ Attachments note (Free account)",
-  connector_cap: "Today sync banner (daily agent change count: 5,000 Free and Plus, 20,000 Pro)",
+  connector_cap: "Today sync banner (daily agent change count: 5,000 Free, 20,000 Plus)",
   share_people_full: "Project sharing sheet, inviting past the plan's people (Free and Plus share with 1)",
 };
 

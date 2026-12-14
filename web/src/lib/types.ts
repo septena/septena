@@ -168,7 +168,7 @@ export const zEntitlement = z.object({
   limits: z
     .object({
       devices: z.number().nullable().optional(),
-      // People to share with (ADR 0091): 1 on Free and Plus, 10 on Pro.
+      // People to share with (ADR 0091): 1 on Free, 10 on Plus (and on a Pro grant).
       sharePeople: z.number().optional(),
       attachmentsGB: z.number().nullable().optional(),
     })
