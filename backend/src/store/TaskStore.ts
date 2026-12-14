@@ -1200,12 +1200,18 @@ export class TaskStore extends DurableObject<Env> {
       // A stale offline expiry cannot overwrite a completion or a newer policy.
       const staleExpiry = fields.status === "repeatExpired" &&
         (row?.status !== "open" || row.recurrenceMissed !== "startFresh" || row.recurrencePaused === 1);
-      // A different device may have created and closed this slot while the
-      // writer was offline. An explicit reopen patches status without createdAt.
+      // A device that has not pulled yet writes a full creation row for an
+      // occurrence the server already holds, and the server has closed it
+      // (done, cancelled, expired). The write must not reopen it. The id is not
+      // checked against occurrenceId(series, anchor): the Apple catch-up
+      // derives it from the head occurrence (occurrenceID(sourceTaskID:)), so
+      // the server cannot rebuild it. The shape is enough: a creation row
+      // (status open, createdAt set) for a scheduled repeat with an anchor date,
+      // aimed at an existing closed row. An explicit reopen patches status
+      // without createdAt, so it passes.
       const staleCreation = row && row.status !== "open" && fields.status === "open" &&
-        typeof fields.createdAt === "string" && advancesBySchedule(fields) &&
-        typeof fields.recurrenceSeriesID === "string" && typeof fields.recurrenceAnchorDate === "string" &&
-        op.id === occurrenceId(fields.recurrenceSeriesID, fields.recurrenceAnchorDate);
+        typeof fields.createdAt === "string" && fields.recurrenceAfterCompletion !== true &&
+        typeof fields.recurrenceSeriesID === "string" && typeof fields.recurrenceAnchorDate === "string";
       if (staleExpiry || staleCreation) {
         if (row) this.sql.exec("UPDATE tasks SET rev = ? WHERE id = ?", this.nextRev(), op.id);
         return { clientOpId: op.clientOpId, status: "noop" };
