@@ -192,7 +192,7 @@ internal fun ShareProjectDialog(
             } catch (failure: Exception) {
                 if (failure is CancellationException) throw failure
                 val http = failure as? AccessHttpException
-                // Inviting past the plan's people limit answers `share_people_full`, which offers Pro.
+                // Inviting past the plan's people limit answers `share_people_full`, which offers Plus (ADR 0093).
                 val upsell = http?.upsell?.takeIf { http.statusCode == 402 && hasPlanUpsell(it) }
                 if (upsell != null) {
                     limitUpsellId = upsell
@@ -315,7 +315,7 @@ internal fun ShareProjectDialog(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.Top,
                         ) {
-                            // The tier comes from the moment: share_people_full answers with Pro (Apple `SeptenaSharing`).
+                            // The tier comes from the moment: share_people_full answers with Plus (Apple `SeptenaSharing`).
                             PlanMark(planUpsellTier(id), 30.dp)
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(

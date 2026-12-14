@@ -14,8 +14,8 @@ export const PLAN_PREVIEW_PRESETS: ReadonlyArray<{
   detail: string;
 }> = [
   { id: "free", label: "Free", detail: "Free account: all devices, all history, sharing with 1 person, no files." },
-  { id: "plus", label: "Plus", detail: "Active Plus subscription with Pro upgrade visible." },
-  { id: "pro", label: "Pro", detail: "Top tier: sharing with 10 people and 50 GB of files." },
+  { id: "plus", label: "Plus", detail: "Active Plus subscription: nothing more to buy." },
+  { id: "pro", label: "Pro", detail: "A Pro grant (not on sale): same limits as Plus." },
 ];
 
 const PREVIEW_STORAGE_KEY = "septena.planPreview";

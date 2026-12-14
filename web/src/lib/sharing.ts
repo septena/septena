@@ -85,7 +85,7 @@ export function parseShareError(err: unknown, lang: string): { message: string; 
   }
   if (err.status === 402) {
     // A 402 from sharing is the people limit: the server names the moment,
-    // and a body without one still opens Pro.
+    // and a body without one still opens Plus.
     let upsellId: string | null = "share_people_full";
     let message = "";
     try {
