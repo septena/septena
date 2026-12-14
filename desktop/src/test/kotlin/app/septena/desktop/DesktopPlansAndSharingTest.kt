@@ -281,8 +281,8 @@ class DesktopPlansAndSharingTest {
         assertTrue(calls.any { it.startsWith("POST /v1/shares/join") })
 
         val error402 = AccessHttpException(402, """{"error":"share_people_full","upsell":"share_people_full"}""")
-        assertTrue(DesktopProjectSharing.errorMessage(error402, "en").contains("Pro"))
-        // A Pro account at its limit gets no upsell: the server's message shows, with no Pro pitch.
+        assertTrue(DesktopProjectSharing.errorMessage(error402, "en").contains("Plus"))
+        // A paid account at its limit gets no upsell: the server's message shows, with no plan pitch.
         val pro402 = AccessHttpException(402, """{"error":"share_people_full","upsell":null,"message":"This plan shares your projects with up to 10 people."}""")
         assertEquals("This plan shares your projects with up to 10 people.", DesktopProjectSharing.errorMessage(pro402, "en"))
     }

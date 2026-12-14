@@ -18,8 +18,8 @@ import Testing
     #expect(decoded.userMessage == "Try again.")
   }
 
-  @Test func sharingRefusalsOfferPro() {
-    // Every plan shares (ADR 0091): a sharing refusal is the people limit.
+  @Test func sharingRefusalsOfferPlus() {
+    // Every plan shares (ADR 0091): a sharing refusal is the people limit, and Plus answers it (ADR 0093).
     for error in ["share_people_full", "shares_not_in_plan"] {
       let json = """
         {"error":"\(error)","limit":"sharePeople","upsell":"share_people_full","message":null}
@@ -27,7 +27,7 @@ import Testing
       let decoded = BackendLimitError.decode(from: Data(json.utf8))
       #expect(decoded.kind == .sharePeopleFull)
       #expect(decoded.upsellNote?.id == "share_people_full")
-      #expect(decoded.upsellNote?.plan == "pro")
+      #expect(decoded.upsellNote?.plan == "plus")
     }
   }
 
