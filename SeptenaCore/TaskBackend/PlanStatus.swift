@@ -210,6 +210,18 @@ final class PlanStatus {
   func refresh() async {
     let before = noticeInputs
     defer { if noticeInputs != before { NotificationCenter.default.post(name: .septenaTasksChanged, object: nil) } }
+    // App Store review screenshots: a free account that can buy, with no
+    // session and no server (DemoSeedMode.planReview, debug builds only).
+    if DemoSeedMode.planReview != nil {
+      plan = .free(lapsed: false)
+      isPro = false
+      appAccountToken = appAccountToken ?? UUID()
+      plusOwnedByAnotherAccount = false
+      hasAppleSubscription = false
+      hasPlusPass = false
+      lastError = nil
+      return
+    }
     guard TaskBackendClient.hasSession else {
       plan = .device
       isPro = false

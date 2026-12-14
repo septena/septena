@@ -122,7 +122,9 @@ struct SeptenaRootView: View {
       }
       .task {
         await SeptenaFirstRunGate.resolve(settings: settingsStore)
-        showingFirstRun = SeptenaFirstRunGate.shouldPresent(settings: settingsStore, context: modelContext)
+        // The review screenshots open the plan sheet instead (debug only).
+        showingFirstRun = DemoSeedMode.planReview == nil
+          && SeptenaFirstRunGate.shouldPresent(settings: settingsStore, context: modelContext)
       }
       // A cover cannot open over the Settings sheet, so a forced welcome
       // waits until Settings has closed.
