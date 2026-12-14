@@ -75,10 +75,11 @@ REVENUECAT_WEB_PURCHASE_URL = "https://pay.rev.cat/pnmzydwzdtdurhxq"
 # Allowed browser origins for the web client (docs/WEB_CLIENT_SPEC.md §4–§5).
 WEB_ALLOWED_ORIGINS = "https://web.septena.app"
 # The Android half of the beta (ADR 0064, Amendment 4). The Google Group that is
-# the Internal testing track's tester list, and the track's opt-in link. The
-# service account key that manages the group is the secret PLAY_GROUPS_SA_JSON.
+# the Internal testing track's tester list, and the opt-in link of the Open
+# testing track (#1670), which the beta mail sends. The service account key that
+# manages the group is the secret PLAY_GROUPS_SA_JSON.
 PLAY_GROUP_NAME = "groups/03s49zyc2e478hx"
-PLAY_OPTIN_URL = "https://play.google.com/apps/internaltest/4699225329240755336"
+PLAY_OPTIN_URL = "https://play.google.com/apps/testing/app.septena.android"
 # App links (src/api/appLinks.ts, #560): an invite link opens the installed
 # app. The Apple team of com.septena.tasks, and the SHA-256 fingerprints of the
 # Android signing certificates: the release key (Play App Signing key and the

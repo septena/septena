@@ -79,10 +79,11 @@ mails the invite itself. Secrets on the backend Worker: `ASC_KEY_P8`,
 existing external group (“Public beta”, the one `testflight-distribute.mjs`
 fills). Its public link is on again since ADR 0076; a code join still adds the email to the group.
 
-Android: the join adds the email to the Google Group that is the Play
-internal testing track's tester list (Cloud Identity Groups API). Settings on
-the Worker: `PLAY_GROUP_NAME`, `PLAY_GROUPS_SA_JSON`, `PLAY_OPTIN_URL`. Google
-sends no invite mail, so the welcome mail (§4.2) carries the opt-in link. The
+Android: the welcome mail (§4.2) carries the opt-in link of the Play open
+testing track (`PLAY_OPTIN_URL`, #1670). The join also adds the email to the
+Google Group that is the Play internal testing track's tester list (Cloud
+Identity Groups API). Settings on the Worker: `PLAY_GROUP_NAME`,
+`PLAY_GROUPS_SA_JSON`, `PLAY_OPTIN_URL`. Google sends no invite mail. The
 email must be the Google account email of the phone.
 
 The grant: one entitlement row `grant:beta`, plan `pro`, `expiresAt` null
