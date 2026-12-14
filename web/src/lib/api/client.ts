@@ -106,7 +106,7 @@ export interface SupportConversation {
   unread: number;
 }
 /// `X-Septena-Client` and `X-Septena-Version` (docs/ADMIN_CONSOLE_SPEC.md §4).
-/// The version is "<package.json version> (<git commit count>)", set at build
+/// The version is "<VERSION> (<git commit count>)", the app version, set at build
 /// time in next.config.ts, the same form as the other clients.
 export const CLIENT_HEADER = "septena-web";
 export const CLIENT_VERSION = process.env.NEXT_PUBLIC_SEPTENA_VERSION ?? "0.0.0 (0)";
