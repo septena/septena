@@ -84,7 +84,9 @@ export function parseShareError(err: unknown, lang: string): { message: string; 
     return { message: sharingCopy("failed", lang), upsellId: null };
   }
   if (err.status === 402) {
-    let upsellId: string | null = "share_create";
+    // A 402 from sharing is the people limit: the server names the moment,
+    // and a body without one still opens Pro.
+    let upsellId: string | null = "share_people_full";
     let message = "";
     try {
       const parsed = JSON.parse(err.rawBody || "{}") as { upsell?: unknown; message?: unknown };

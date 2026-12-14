@@ -208,13 +208,12 @@ import {
   PLAN_PREVIEW_PRESETS,
   parsePlanPreviewPreset,
   previewEntitlement,
-  previewSyncUpsell,
   readStoredPlanPreview,
   writeStoredPlanPreview,
   type PlanPreviewPreset,
 } from "@/lib/planPreview";
 import { ceilingNotice } from "@/lib/ceilings";
-import { accountPlan, addsNoFiles, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, memoryEdge, planBrandHex, planColors, upsellMoment } from "@/lib/plans";
+import { accountPlan, addsNoFiles, attachmentsAllowed, fileSyncInPlan, planBrandHex, planColors, upsellMoment } from "@/lib/plans";
 import { BootSplash } from "./BootSplash";
 import { SignInScreen, oidcReturnCard } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
@@ -526,7 +525,6 @@ export function SeptenaApp() {
   const selectPlanPreview = useCallback((next: PlanPreviewPreset | null) => {
     setPlanPreview(next);
     setPreviewDismissedUpsells([]);
-    setSyncDeviceError(null);
     writeStoredPlanPreview(next);
   }, []);
   useEffect(() => {
@@ -550,10 +548,8 @@ export function SeptenaApp() {
     setPlanPreview(readStoredPlanPreview());
   }, []);
   const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
-  const [syncDeviceBusy, setSyncDeviceBusy] = useState(false);
-  const [syncDeviceError, setSyncDeviceError] = useState<string | null>(null);
   const effectiveEntitlement = previewEntitlement(planPreview, entitlement);
-  const effectiveSyncUpsell = planPreview ? previewSyncUpsell(planPreview) : syncState.upsell;
+  const effectiveSyncUpsell = planPreview ? null : syncState.upsell;
   const refreshEntitlement = useCallback(() => {
     if (bootPhase !== "signed_in") return Promise.resolve(null);
     return api
@@ -572,35 +568,6 @@ export function SeptenaApp() {
       setEntitlement(null);
     }
   }, [api, bootPhase, refreshEntitlement]);
-  const handleSyncThisDevice = useCallback(async () => {
-    if (planPreview) {
-      selectPlanPreview("free");
-      return;
-    }
-    if (syncDeviceBusy) return;
-    setSyncDeviceBusy(true);
-    setSyncDeviceError(null);
-    try {
-      await api.claimSyncDevice();
-      await refreshEntitlement();
-      void engine.syncNow();
-    } catch (err) {
-      let msg: string | null = null;
-      if (err instanceof ApiError && err.status === 402) {
-        try {
-          const parsed = JSON.parse(err.rawBody) as { message?: unknown };
-          if (typeof parsed.message === "string" && parsed.message) msg = parsed.message;
-        } catch {
-          // Ignore malformed body.
-        }
-      }
-      const resolved = msg ?? registryText(PLAN_UI.paywall.syncThisDeviceFailed, prefs.language);
-      setSyncDeviceError(resolved);
-      throw new Error(resolved);
-    } finally {
-      setSyncDeviceBusy(false);
-    }
-  }, [api, engine, planPreview, prefs.language, refreshEntitlement, selectPlanPreview, syncDeviceBusy]);
   const upsellsSeen = useMemo(
     () => (Array.isArray(syncState.snapshot.settings.upsellsSeen) ? (syncState.snapshot.settings.upsellsSeen as string[]) : []),
     [syncState.snapshot.settings.upsellsSeen],
@@ -1767,21 +1734,6 @@ export function SeptenaApp() {
       .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
   }, [destination, syncState.snapshot.tasks]);
 
-  // The plan's memory window (ADR 0075): the Logbook hides finished tasks
-  // older than the edge. Nothing is deleted; an upgrade shows them again.
-  const memoryEdgeIso = useMemo(() => memoryEdge(effectiveEntitlement), [effectiveEntitlement]);
-  const forgotten = useCallback(
-    (task: { completedAt?: string | null }) =>
-      memoryEdgeIso !== null && typeof task.completedAt === "string" && task.completedAt !== "" && task.completedAt < memoryEdgeIso,
-    [memoryEdgeIso],
-  );
-  const logbookHiddenOlder = useMemo(() => {
-    if (memoryEdgeIso === null) return 0;
-    return syncState.snapshot.tasks.filter(
-      (t) => !t.deletedAt && (t.status === "done" || t.status === "cancelled") && forgotten(t),
-    ).length;
-  }, [forgotten, memoryEdgeIso, syncState.snapshot.tasks]);
-
   const destinationTasks = useMemo(() => {
     return listEvaluatedTasks.filter(({ task, membership, convoState }) => {
       const settleEntry = settleSnap.entries.get(task.id);
@@ -1789,7 +1741,7 @@ export function SeptenaApp() {
       if (destination.kind === "smart") {
         if (destination.id === "logbook") {
           if (logbookTab === "deleted") return Boolean(task.deletedAt);
-          return !task.deletedAt && (task.status === "done" || task.status === "cancelled") && !forgotten(task);
+          return !task.deletedAt && (task.status === "done" || task.status === "cancelled");
         }
         if (task.deletedAt || (task.status !== "open" && !isSettling)) return false;
         switch (destination.id) {
@@ -1818,7 +1770,7 @@ export function SeptenaApp() {
       if (destination.kind === "area") return !task.project && task.area === destination.id;
       return task.project === destination.id;
     });
-  }, [destination, forgotten, listEvaluatedTasks, logbookTab, prefs.tasksShowFaded, settleSnap, shareForTask]);
+  }, [destination, listEvaluatedTasks, logbookTab, prefs.tasksShowFaded, settleSnap, shareForTask]);
 
   // Progressive disclosure (matching iOS TaskListView.swift): only surface tags
   // that actually appear on tasks in the current list; empty → zero chrome.
@@ -5639,8 +5591,6 @@ export function SeptenaApp() {
       plan={accountPlan(effectiveEntitlement, bootPhase === "signed_in")}
       upsellId={upsellSheet}
       lang={prefs.language}
-      deviceNotSyncing={isDeviceNotSyncing(effectiveEntitlement) || effectiveSyncUpsell === "second_device"}
-      onSyncThisDevice={handleSyncThisDevice}
       onCheckout={planPreview ? undefined : (priceId) => startWebCheckout(api, priceId)}
       isDark={isDark}
       brandHex={planBrandHex(activeFruit, isDark)}
@@ -5674,7 +5624,6 @@ export function SeptenaApp() {
       onOpenBetaFeedback={() => setSupportMode("beta")}
       accountAvatar={accountAvatar}
       planPreview={planPreview}
-      onPreviewSyncThisDevice={() => selectPlanPreview("free")}
       localMode={bootPhase === "local"}
       onOpenAccount={(card) => {
         setSettingsOpen(false);
@@ -7086,16 +7035,6 @@ export function SeptenaApp() {
               <LogbookRhythmCard reflection={reflection} statDays={statDays} today={todayYMD} language={lang} />
             )}
 
-            {/* The memory edge (ADR 0075): a quiet line, with the plan sheet one click away. */}
-            {destination.kind === "smart" && destination.id === "logbook" && logbookTab === "completed" &&
-              logbookHiddenOlder > 0 && upsellMoment("history_edge") && (
-              <PlanUpsellBanner
-                moment={upsellMoment("history_edge")!}
-                lang={lang}
-                onSeePlan={() => setUpsellSheet("history_edge")}
-              />
-            )}
-
             {/* The beta card (docs/BETA_ONBOARDING_SPEC.md §7.7): at the top of
                 Today with the checklist inside, until Not now closes it. */}
             {destination.kind === "smart" && destination.id === "today" && beta && beta.cardDismissedAt == null && (
@@ -7239,10 +7178,6 @@ export function SeptenaApp() {
                 <PlanUpsellBanner
                   moment={upsellMoment(effectiveSyncUpsell)!}
                   lang={lang}
-                  showSyncAction={effectiveSyncUpsell === "second_device"}
-                  syncDeviceBusy={syncDeviceBusy}
-                  syncDeviceError={syncDeviceError}
-                  onSyncThisDevice={() => void handleSyncThisDevice().catch(() => {})}
                   onSeePlan={() => setUpsellSheet(effectiveSyncUpsell)}
                 />
               </Arrival>

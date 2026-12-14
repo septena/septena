@@ -1074,14 +1074,6 @@
         "label": "Sign out widgets"
       },
       {
-        "id": "slotsUsed",
-        "label": "{used} of {limit} syncing"
-      },
-      {
-        "id": "slotsUnlimited",
-        "label": "All devices syncing"
-      },
-      {
         "id": "addDeviceFreeFooter",
         "label": "You can sign in on another device at any time. A free account syncs all your devices."
       }

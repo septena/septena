@@ -333,7 +333,6 @@ internal fun DesktopSettingsDialog(
     appVersion: String,
     deviceName: String,
     onDismiss: () -> Unit,
-    onSyncThisDevice: (suspend () -> Unit)? = null,
     taskStore: TaskStore? = null,
     displaySettings: DesktopDisplaySettings? = null,
     onDisplaySettingsChange: ((DesktopDisplaySettings) -> Unit)? = null,
@@ -457,7 +456,6 @@ internal fun DesktopSettingsDialog(
                             state = syncState,
                             languageTag = languageTag,
                             onSignIn = onSignOut ?: {},
-                            onSyncThisDevice = onSyncThisDevice ?: {},
                             getHelp = supportClient?.let { client ->
                                 {
                                     DesktopGetHelpButton(
@@ -512,8 +510,6 @@ internal fun DesktopSettingsDialog(
                         DesktopPlanSettingsSection(
                             model = resolvedPlanModel,
                             languageTag = languageTag,
-                            syncState = syncState,
-                            onSyncThisDevice = onSyncThisDevice,
                             onOpenSheet = { upsellId, initialTier ->
                                 if (onOpenPlanSheet != null) {
                                     onOpenPlanSheet(upsellId, initialTier)
@@ -808,7 +804,6 @@ internal fun DesktopSettingsDialog(
             initialTier = initialTier,
             languageTag = languageTag,
             onOpenUrl = onOpenUrl,
-            onSyncThisDevice = onSyncThisDevice,
             onDismiss = { planSheetRequest = null },
         )
     }

@@ -21,11 +21,6 @@ struct TaskHistoryPanel: View {
   @State private var sessions: [DoSession] = []
   @State private var loadedFor: String?
   @State private var failed = false
-  /// The `history_edge` upsell under the last row (spec §3.2), when the
-  /// server hid older changes for the free plan.
-  @State private var edge: RegistryPlanNote?
-  @State private var edgeSeen = false
-  @State private var showingPlus = false
 
   var body: some View {
     // A VStack, not a Group: `.task` needs a child that always exists
@@ -47,7 +42,6 @@ struct TaskHistoryPanel: View {
     .onChange(of: DoStore.shared.current) { _, _ in
       sessions = DoStore.shared.history(taskID: taskID)
     }
-    .sheet(isPresented: $showingPlus) { SeptenaPlusSheet(upsellID: edge?.id) }
   }
 
   @ViewBuilder private var content: some View {
@@ -55,22 +49,10 @@ struct TaskHistoryPanel: View {
       ProgressView().controlSize(.small)
     } else if failed {
       Text("Couldn’t load history.").font(.caption).foregroundStyle(.secondary)
-    } else if rows.isEmpty, edge == nil, sessions.isEmpty {
+    } else if rows.isEmpty, sessions.isEmpty {
       Text("No changes yet.").font(.caption).foregroundStyle(.secondary)
     } else {
       ForEach(rows) { TaskHistoryRowView(row: $0) }
-      if let edge { edgeLine(edge) }
-    }
-  }
-
-  /// A quiet last line: older changes are hidden, one tap to Plus. The
-  /// detail shows until the account has seen this moment; after that only
-  /// the title and the button stay (spec §7.1).
-  private func edgeLine(_ moment: RegistryPlanNote) -> some View {
-    PlanUpsellLine(moment: moment, seen: edgeSeen) {
-      TaskNotices.markUpsellSeen(moment.id, context: modelContext)
-      edgeSeen = true
-      showingPlus = true
     }
   }
 
@@ -80,8 +62,6 @@ struct TaskHistoryPanel: View {
     do {
       let page = try await TaskBackendClient.shared.history(taskID: id)
       let lists = StructureCache.snapshot(in: modelContext)
-      edge = TaskHistory.edgeUpsell(page)
-      edgeSeen = SettingsMirror.upsellsSeen(context: modelContext).contains("history_edge")
       rows = TaskHistory.rows(page.changes) { listID in
         lists.projects.first { $0.id == listID }?.title ?? lists.areas.first { $0.id == listID }?.title
       }
@@ -91,17 +71,9 @@ struct TaskHistoryPanel: View {
     } catch TaskBackendError.limitReached(let limit) {
       PlanStatus.shared.noteLimitReached(limit)
       rows = []
-      if let note = limit.upsellNote {
-        edge = note
-        edgeSeen = SettingsMirror.upsellsSeen(context: modelContext).contains(note.id)
-        failed = false
-      } else {
-        edge = nil
-        failed = true
-      }
+      failed = true
     } catch {
       rows = []
-      edge = nil
       failed = true
     }
     loadedFor = id

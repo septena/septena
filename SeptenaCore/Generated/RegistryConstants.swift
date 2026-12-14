@@ -401,7 +401,6 @@ enum RegistryIcons {
     "convo.working": "circle.fill",
     "convo.done": "checkmark.circle.fill",
     "convo.wont_do": "minus.circle",
-    "notice.second_device": "laptopcomputer.and.iphone",
     "notice.weekly_sweep": "circle.dashed",
     "action.text_size": "textformat.size",
     "action.window": "macwindow",
@@ -1274,7 +1273,6 @@ enum RegistrySettings {
     "access_devices.deviceUnknown": RegistryL10n.t("Unknown device"),
     "access_devices.widgets": RegistryL10n.t("Widgets"),
     "access_devices.signOutWidgets": RegistryL10n.t("Sign out widgets"),
-    "access_devices.slotsUnlimited": RegistryL10n.t("All devices syncing"),
     "access_devices.addDeviceFreeFooter": RegistryL10n.t("You can sign in on another device at any time. A free account syncs all your devices."),
     "access_agents.paused": RegistryL10n.t("Paused"),
     "access_agents.notificationsLabel": RegistryL10n.t("Notifications"),
@@ -2389,7 +2387,6 @@ enum RegistryNoticeID: String, CaseIterable, Hashable, Sendable {
   case signIn = "signIn"
   case rolledIn = "rolledIn"
   case getStarted = "getStarted"
-  case secondDevice = "secondDevice"
   case weeklySweep = "weeklySweep"
   case fadedPile = "fadedPile"
   case fadeIntro = "fadeIntro"
@@ -2435,7 +2432,6 @@ enum RegistryNotices {
     RegistryNotice(id: .signIn, kind: "actionNeeded", priority: 0, iconId: "notice.sign_in", sfSymbol: "person.crop.circle.badge.exclamationmark", dismissScope: "device", dismissible: true, explainerSlot: false, featureId: "sync.backend", title: RegistryL10n.t("Not signed in"), detail: RegistryL10n.t("Your changes stay on this device until you sign in."), platformDetails: ["macos": RegistryL10n.t("Your changes stay on this Mac until you sign in."), "ipados": RegistryL10n.t("Your changes stay on this iPad until you sign in."), "ios": RegistryL10n.t("Your changes stay on this iPhone until you sign in.")], primaryTitle: RegistryL10n.t("Sign in…"), upsellId: nil, steps: []),
     RegistryNotice(id: .rolledIn, kind: "info", priority: 1, iconId: "notice.rolled_in", sfSymbol: "arrow.down.circle", dismissScope: "accountDay", dismissible: true, explainerSlot: false, featureId: "lists.today", title: nil, detail: nil, platformDetails: [:], primaryTitle: nil, upsellId: nil, steps: []),
     RegistryNotice(id: .getStarted, kind: "info", priority: 2, iconId: "notice.get_started", sfSymbol: "sparkles", dismissScope: "account", dismissible: true, explainerSlot: true, featureId: "lists.today", title: RegistryL10n.t("Get started with Septena"), detail: nil, platformDetails: [:], primaryTitle: nil, upsellId: nil, steps: [RegistryNoticeStep(id: "connectAI", title: RegistryL10n.t("Connect your agent"), detail: RegistryL10n.t("Let your agent work from your list"), platformDetails: [:]), RegistryNoticeStep(id: "importTasks", title: RegistryL10n.t("Bring in your tasks"), detail: RegistryL10n.t("Import from another app"), platformDetails: [:]), RegistryNoticeStep(id: "addTask", title: RegistryL10n.t("Add your first task"), detail: RegistryL10n.t("It lands in your Inbox until you file it in an area or project"), platformDetails: ["macos": RegistryL10n.t("Or press ⌃⌥Space anywhere on your Mac")])]),
-    RegistryNotice(id: .secondDevice, kind: "info", priority: 1, iconId: "notice.second_device", sfSymbol: "laptopcomputer.and.iphone", dismissScope: "account", dismissible: true, explainerSlot: false, featureId: "sync.backend", title: nil, detail: nil, platformDetails: [:], primaryTitle: RegistryL10n.t("See Plus"), upsellId: "second_device", steps: []),
     RegistryNotice(id: .weeklySweep, kind: "info", priority: 3, iconId: "notice.weekly_sweep", sfSymbol: "circle.dashed", dismissScope: "accountWeek", dismissible: true, explainerSlot: false, featureId: "fade.sweep", title: nil, detail: RegistryL10n.t("Still want any of them?"), platformDetails: [:], primaryTitle: RegistryL10n.t("Review"), upsellId: nil, steps: []),
     RegistryNotice(id: .fadedPile, kind: "info", priority: 5, iconId: "notice.weekly_sweep", sfSymbol: "circle.dashed", dismissScope: "none", dismissible: false, explainerSlot: false, featureId: "lists.faded", title: RegistryL10n.t("Tasks without activity for 14 days"), detail: RegistryL10n.t("Open a task or choose Keep to bring it back, or review the list and let the rest go."), platformDetails: [:], primaryTitle: RegistryL10n.t("Review…"), upsellId: nil, steps: []),
     RegistryNotice(id: .fadeIntro, kind: "info", priority: 4, iconId: "notice.fade_intro", sfSymbol: "circle.lefthalf.filled", dismissScope: "device", dismissible: true, explainerSlot: true, featureId: "task.aging", title: RegistryL10n.t("Inactive tasks start to fade"), detail: RegistryL10n.t("Tasks fade after 14 days without activity and move to Review. A deadline or a date ahead keeps a task out. Open or edit a task to bring it back. You can turn this off in Settings."), platformDetails: [:], primaryTitle: nil, upsellId: nil, steps: []),
@@ -3636,7 +3632,6 @@ enum RegistryPlans {
     RegistryPlanNote(id: "own_ai", title: RegistryL10n.t("You pay your AI provider, not us"), detail: RegistryL10n.t("Septena runs the sync server and the connector. When you connect Claude or another agent, its bill stays with that provider.")),
   ] }
   static var upsells: [RegistryPlanNote] { [
-    RegistryPlanNote(id: "second_device", title: RegistryL10n.t("This device is not syncing"), detail: RegistryL10n.t("Septena stopped syncing this device. Sync This Device turns it back on."), plan: "plus"),
     RegistryPlanNote(id: "file_sync", title: RegistryL10n.t("Files need Plus"), detail: RegistryL10n.t("Plus adds files to your tasks and keeps them on all your devices."), plan: "plus"),
     RegistryPlanNote(id: "file_elsewhere", title: RegistryL10n.t("This file is on another device"), detail: RegistryL10n.t("Plus syncs files and images to all your devices."), plan: "plus"),
     RegistryPlanNote(id: "connector_cap", title: RegistryL10n.t("Daily agent change limit reached"), detail: RegistryL10n.t("Agents on this account reached today's change limit. They can make changes again after midnight UTC."), plan: "plus"),
@@ -3669,7 +3664,6 @@ enum RegistryPlans {
     static var manage: String { RegistryL10n.t("Manage Subscription") }
     static var notNow: String { RegistryL10n.t("Not Now") }
     static var learnMore: String { RegistryL10n.t("See what Plus adds") }
-    static var syncThisDevice: String { RegistryL10n.t("Sync This Device") }
   }
 
   enum Copy {
@@ -3702,7 +3696,6 @@ enum RegistryPlans {
     static var ownedGrant: String { RegistryL10n.t("Plus is on for this account.") }
     static var ownedGrantPro: String { RegistryL10n.t("Pro is on for this account.") }
     static var ownedOtherAccount: String { RegistryL10n.t("This Apple ID's Plus belongs to another Septena account. Sign in to that account to use it.") }
-    static var syncThisDeviceFailed: String { RegistryL10n.t("Septena could not reach the server. Try again in a moment.") }
     static var done: String { RegistryL10n.t("Done") }
     static var seePro: String { RegistryL10n.t("See Pro") }
     static var choosePlan: String { RegistryL10n.t("Choose a plan") }

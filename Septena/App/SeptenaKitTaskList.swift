@@ -1367,12 +1367,8 @@ final class SeptenaKitTaskListController: NSViewController {
                            detailsOpen: rhythmDetailsOpen)]
       } ?? []
       : []
-    // The memory edge (ADR 0075) under the reflection, as on iPhone and iPad.
-    let edgeRows: [Row] = filter == .logbook && !showingRecentlyDeleted
-      ? TaskNotices.historyEdge(context: context).map { [.notice($0)] } ?? []
-      : []
     let titleRows: [Row] = (screenTitleRow().map { [$0] } ?? []) + sortRows + doRows + logbookBarRows
-      + reflectionRows + edgeRows + tagBarRows
+      + reflectionRows + tagBarRows
     var newRows: [Row]
     loggedClearIDs = []
     switch filter {
@@ -2013,15 +2009,6 @@ final class SeptenaKitTaskListController: NSViewController {
     case .signIn: return { SeptenaSignInWindow.present() }
     case .weeklySweep: return { [weak self] in self?.presentWeeklySweepSheet() }
     case .beta: return { [weak self] in self?.toggleBetaChecklist() }
-    case .secondDevice:
-      guard let upsell = id.registryID.flatMap({ RegistryNotices.byId[$0] })?.upsellId else { return nil }
-      return { [weak self] in self?.presentPlusSheet(upsellID: upsell) }
-    case .historyEdge:
-      // Opening the sheet marks the moment seen, as in the task history.
-      return { [weak self] in
-        TaskNotices.markUpsellSeen("history_edge", context: self?.context)
-        self?.presentPlusSheet(upsellID: "history_edge")
-      }
     default: return nil
     }
   }
@@ -2095,12 +2082,6 @@ final class SeptenaKitTaskListController: NSViewController {
           rows[row] != .doNotice(notice) else { return }
     rows[row] = .doNotice(notice)
     tableView.reloadData(forRowIndexes: [row], columnIndexes: [0])
-  }
-
-  /// The Plus sheet for an upsell moment (spec §3.2, §7.1). Opening it from
-  /// the notice marks the moment seen, so the notice leaves Today.
-  private func presentPlusSheet(upsellID: String) {
-    SeptenaPlusSheet.present(upsellID: upsellID, from: self)
   }
 
   // MARK: - Reminders inbox

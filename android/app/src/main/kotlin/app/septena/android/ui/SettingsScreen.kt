@@ -19,7 +19,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -518,9 +517,8 @@ private fun SettingsRegistryRow(
         "customSurface" -> {
             when (item.surface) {
                 "sync_account_status" -> {
-                    val syncScope = rememberCoroutineScope()
                     if (signedIn) {
-                        val blocked = surfaceEnv.plans.deviceNotSyncing || surfaceEnv.syncState == SyncState.NotSyncing
+                        val blocked = surfaceEnv.syncState == SyncState.NotSyncing
                         ListItem(
                             headlineContent = { Text(settingsSectionHeader(ACCOUNT_PAGE, SYNC_SECTION, languageTag)) },
                             trailingContent = {
@@ -539,37 +537,6 @@ private fun SettingsRegistryRow(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        if (blocked) {
-                            planUpsell(SECOND_DEVICE_UPSELL_ID, languageTag)?.let { (title, detail) ->
-                                ListItem(
-                                    leadingContent = { PlanMark(planUpsellTier(SECOND_DEVICE_UPSELL_ID), 28.dp) },
-                                    headlineContent = { Text(title) },
-                                    supportingContent = {
-                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(detail)
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                OutlinedButton(
-                                                    enabled = !surfaceEnv.plans.claimingDevice,
-                                                    onClick = { syncScope.launch { surfaceEnv.plans.claimSyncDevice(languageTag) } },
-                                                ) {
-                                                    Text(plansText(languageTag, "actions", "syncThisDevice"))
-                                                }
-                                                PlanTextButton(onClick = { onPage(PlanSettingsModel.PAGE) }) {
-                                                    Text(planUpsellAction(SECOND_DEVICE_UPSELL_ID, languageTag))
-                                                }
-                                            }
-                                            surfaceEnv.plans.claimError?.let { msg ->
-                                                Text(
-                                                    msg,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                            }
-                                        }
-                                    },
-                                )
-                            }
-                        }
                         val accountId by surfaceEnv.graph.credentials.userId.collectAsStateWithLifecycle()
                         accountId?.takeIf(String::isNotBlank)?.let { id ->
                             AccountIdRow(accountId = id, languageTag = languageTag)
@@ -586,13 +553,7 @@ private fun SettingsRegistryRow(
                         SignInMethodsPanel(surfaceEnv.graph, languageTag)
                     }
                 }
-                "access_devices" -> AccessDevicesList(
-                    accessModel,
-                    signedIn,
-                    languageTag,
-                    surfaceEnv.plans,
-                    onOpenPlans = { onPage(PlanSettingsModel.PAGE) },
-                )
+                "access_devices" -> AccessDevicesList(accessModel, signedIn, languageTag)
                 "access_agents" -> {
                     val overrides = (values[RegistrySettingKeys.AGENT_COMMENT_NOTIFICATIONS_BY_AGENT]
                         as? JsonValue.ObjectValue)?.fields.orEmpty()

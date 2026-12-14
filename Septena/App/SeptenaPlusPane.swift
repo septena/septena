@@ -38,14 +38,6 @@ struct SeptenaPlusPane: View {
         if currentTier == nil, let line = status.statusLine {
           LabeledContent(RegistryPlans.Copy.yourPlan) { Text(line).foregroundStyle(.secondary) }
         }
-        // The second-device moment's quiet line (spec §3.2, §7.1): it stays
-        // here, where the limit is, after the Today notice was seen.
-        if status.deviceNotSyncing, let moment = RegistryPlans.upsell("second_device") {
-          VStack(alignment: .leading, spacing: 8) {
-            Text(moment.title).foregroundStyle(.secondary)
-            SyncThisDeviceButton()
-          }
-        }
         if status.hasAppleSubscription {
           ManageSubscriptionButton()
         }

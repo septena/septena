@@ -25,8 +25,8 @@ sealed interface SyncState {
     data class Failed(val message: String) : SyncState
 
     /**
-     * HTTP 402 from sync: the server does not sync this device (a free account's one sync slot is on
-     * another device). Not a failure: Settings shows the `second_device` plan notice, as iOS does.
+     * HTTP 402 from sync: the server does not sync this device. No plan caps devices since
+     * ADR 0091, so a current server never sends it; Settings shows the status line only.
      */
     data object NotSyncing : SyncState
     data object NeedsSignIn : SyncState

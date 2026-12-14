@@ -687,21 +687,6 @@ export class SeptenaApiClient {
     }
   }
 
-  /** Moves the free account's sync slot to this browser (`POST /v1/entitlement/device`). */
-  async claimSyncDevice(): Promise<{ syncing: boolean }> {
-    const res = await this.authedFetch("/v1/entitlement/device", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    });
-    if (!res.ok) {
-      const raw = await res.text().catch(() => "");
-      const err = parseErr(raw);
-      throw new ApiError(res.status, err.error ?? "claim_sync_device_failed", err.message, raw);
-    }
-    return (await res.json()) as { syncing: boolean };
-  }
-
   /** The tester state behind the Today card (GET /v1/beta, docs/BETA_ONBOARDING_SPEC.md §7). */
   async getBeta(): Promise<BetaState> {
     const res = await this.authedFetch("/v1/beta?platform=web&checklist=page", { method: "GET" });

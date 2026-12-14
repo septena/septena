@@ -170,13 +170,7 @@ final class KitConversationView: NSView {
     let open = openQuestion
     // Everything except the current open question, which renders as the title.
     let earlier = open.map { q in convo.thread.filter { $0.seq != q.seq } } ?? convo.thread
-    // Turns past the plan's memory edge are hidden (ADR 0075): one quiet
-    // line says so, as on iPhone and iPad.
-    let history = earlier.filter { !PlanStatus.shared.forgets(turnAt: $0.ts) }
-    if history.count < earlier.count, let edge = PlanStatus.conversationEdgeTitle {
-      stack.addArrangedSubview(caption(edge))
-    }
-    for turn in history {
+    for turn in earlier {
       guard let row = transcriptRow(turn) else { continue }
       if let line = turn.providerLine {
         let pair = column([row, caption(line)], spacing: 2)

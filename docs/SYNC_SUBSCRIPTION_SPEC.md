@@ -151,10 +151,9 @@ it names what the user gets. All copy goes through the humanizer skill.
 | A Free or Plus owner invites a second person | Pro shares with up to 10 (`share_people_full`, ADR 0091 §3). On Pro the refusal has no upsell, only its message. |
 | Agent writes over the daily count (5,000 / 5,000 / 20,000) | The tool returns one neutral line with the number and the reset (00:00 UTC). No sell: the count protects the server, it is not a plan feature (ADR 0075). |
 
-The moments `devices_full`, `history_edge` and `share_create` are gone
-(ADR 0091). `second_device` stays in the registry until the apps remove the
-Today notice that reads it (#1685); the server never sends it, because no
-plan caps devices.
+The moments `devices_full`, `history_edge`, `share_create` and
+`second_device` are gone (ADR 0091, #1685). No app shows a device limit, a
+memory edge or a Sync This Device button: no plan caps devices or history.
 
 Banned: timed nags, badges on paid features, blocked export, modals on
 launch.

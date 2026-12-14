@@ -168,11 +168,9 @@ export const zEntitlement = z.object({
   limits: z
     .object({
       devices: z.number().nullable().optional(),
-      // People to share with (ADR 0075): 0 = join only.
+      // People to share with (ADR 0091): 1 on Free and Plus, 10 on Pro.
       sharePeople: z.number().optional(),
       attachmentsGB: z.number().nullable().optional(),
-      // Memory (ADR 0075): days back the list goes; null = everything.
-      memoryDays: z.number().nullable().optional(),
     })
     .optional(),
   device: z
@@ -215,9 +213,6 @@ export type ChangeEntry = z.infer<typeof zChangeEntry>;
 
 export const zChangesResponse = z.object({
   changes: z.array(zChangeEntry),
-  windowDays: z.number().optional(),
-  hiddenOlder: z.number().optional(),
-  upsell: z.string().nullable().optional(),
 });
 export type ChangesPage = z.infer<typeof zChangesResponse>;
 

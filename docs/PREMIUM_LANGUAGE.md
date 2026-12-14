@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-10
+verified: 2026-12-14
 owns:
   - Septena/Shell/UI/PlanLanguage.swift
   - android/app/src/main/kotlin/app/septena/android/ui/PlanLanguage.kt
@@ -58,8 +58,7 @@ generated `PLAN_UI`.
 ## Inline moments
 
 Every upsell moment in `plans.json` `upsells` that shows where the limit is
-(Today's second-device notice, the Logbook memory edge, the
-task history edge, the file line, the sharing and devices limits) leads with
+(the file lines and the sharing limit) leads with
 a small `PlanMark` in the tier the moment names (`upsells[].plan`), never a
 stock symbol. Its button opens the plan sheet with that moment, and the sheet
 shows the moment first. Text wraps; it never truncates.

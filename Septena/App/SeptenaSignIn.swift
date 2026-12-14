@@ -783,36 +783,12 @@ struct SeptenaSyncAccountSection: View {
   private static let syncSection = RegistrySettings.section("sync", page: RegistrySettings.PageID.account)
   private var sync: TaskSyncEngine { .shared }
   @State private var copiedAccountID = false
-  @State private var showingPlans = false
-
-  private var deviceBlocked: Bool { PlanStatus.shared.deviceNotSyncing || sync.deviceNotSyncing }
 
   var body: some View {
     Section {
       if sync.signedIn {
         LabeledContent(Self.syncSection?.header ?? "") {
           Text(statusLine).foregroundStyle(.secondary)
-        }
-        .sheet(isPresented: $showingPlans) {
-          SeptenaPlusSheet(upsellID: "second_device")
-        }
-        if deviceBlocked, let moment = RegistryPlans.upsell("second_device") {
-          VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 12) {
-              PlanMark(tier: .plus, size: 28)
-              VStack(alignment: .leading, spacing: 2) {
-                Text(moment.title).font(.body.weight(.semibold))
-                Text(moment.detail).font(.subheadline).foregroundStyle(.secondary)
-              }
-              .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(spacing: 12) {
-              SyncThisDeviceButton()
-              Button(RegistryPlans.Paywall.seePlus) { showingPlans = true }
-                .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)
-            }
-          }
-          .padding(.vertical, 2)
         }
         if let accountID = sync.accountID, !accountID.isEmpty {
           LabeledContent(RegistrySettings.copy("sync_account_status", "accountIdLabel")) {
@@ -887,9 +863,6 @@ struct SeptenaSyncAccountSection: View {
   }
 
   private var statusLine: String {
-    if deviceBlocked {
-      return RegistrySettings.copy("sync_account_status", "notSyncing")
-    }
     var parts: [String] = []
     parts.append(sync.isSyncing ? RegistrySettings.copy("syncStatus", "syncing") : (sync.wsConnected ? RegistrySettings.copy("sync_account_status", "syncing") : "Waiting for connection"))
     if sync.pendingOps > 0 { parts.append("\(sync.pendingOps) to send") }

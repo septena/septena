@@ -209,10 +209,6 @@
       "reason": "Today rolled-in notice on Android is not rendered yet.",
       "issue": "#682"
     },
-    "RegistryNoticeIds.SECOND_DEVICE": {
-      "reason": "Today second-device notice on Android is tracked in #682.",
-      "issue": "#682"
-    },
     "RegistryNoticeIds.FADE_INTRO": {
       "reason": "Today fade-intro notice on Android is not rendered yet.",
       "issue": "#682"
