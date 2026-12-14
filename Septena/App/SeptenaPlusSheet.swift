@@ -168,7 +168,9 @@ struct SeptenaPlusSheet: View {
     }
     .id(selection.wrappedValue)
     .subscriptionStoreControlStyle(.picker)
-    .subscriptionStoreButtonLabel(.action)
+    // The billed price on the button: Apple wants it more prominent than
+    // the free week (3.1.2(c); playbooks growth/paywall-conversion §11).
+    .subscriptionStoreButtonLabel(.multiline.price)
     // Restore goes through PlusStore, which posts every transaction to the
     // server; StoreKit's own button would only sync with the App Store.
     .storeButton(.hidden, for: .restorePurchases)
@@ -209,11 +211,21 @@ private struct PlanPitch: View {
     VStack(alignment: .leading, spacing: 16) {
       reason
       if tiers.count > 1 {
-        Picker(RegistryPlans.Paywall.choosePlan, selection: $selection) {
-          ForEach(tiers) { tier in Text(tier.title).tag(tier) }
+        // Each plan with its own mark, as two chips: a segmented picker
+        // draws text or an image, never both.
+        HStack(spacing: 8) {
+          ForEach(tiers) { tier in
+            SelectableChip(isSelected: selection == tier, tint: AppearancePreferences.shared.magicPlusSwiftUIColor,
+                           fillsWidth: true, onCanvas: true, action: { selection = tier }) {
+              HStack(spacing: 6) {
+                PlanMark(tier: tier, size: 20)
+                Text(tier.title)
+              }
+            }
+          }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(RegistryPlans.Paywall.choosePlan)
       }
       // The picked plan: its mark and wordmark, then what it gives, one
       // benefit per line (docs/PREMIUM_LANGUAGE.md).
@@ -291,9 +303,11 @@ private struct IntroOfferTimeline: View {
     // A VStack, not a Group: `.task` must run while the timeline is empty.
     VStack(alignment: .leading, spacing: 4) {
       if let offer {
-        Text(RegistryPlans.IntroOffer.label).font(.subheadline.weight(.semibold))
-        Text(RegistryPlans.IntroOffer.today)
+        // The billed amount leads; the free week stays smaller (3.1.2(c)).
         Text(RegistryPlans.IntroOffer.charge(date: offer.chargeDay, price: offer.price))
+          .font(.subheadline.weight(.semibold))
+        Text(RegistryPlans.IntroOffer.label).foregroundStyle(.secondary)
+        Text(RegistryPlans.IntroOffer.today).foregroundStyle(.secondary)
         Text(RegistryPlans.IntroOffer.cancelBy(date: offer.chargeDay)).foregroundStyle(.secondary)
       }
     }
@@ -321,7 +335,8 @@ private struct IntroOfferTimeline: View {
     guard let charge = Calendar.current.date(
       byAdding: component, value: intro.period.value * max(intro.periodCount, 1), to: Date()
     ) else { return nil }
-    return Offer(chargeDay: charge.formatted(date: .abbreviated, time: .omitted), price: product.displayPrice)
+    // Dates are ISO 8601 everywhere (house rule).
+    return Offer(chargeDay: charge.formatted(.iso8601.year().month().day()), price: product.displayPrice)
   }
 }
 

@@ -187,10 +187,11 @@ struct PlanWash: View {
         endPoint: .bottom
       )
     case .pro:
+      // Warm like Plus, deeper: a gray top read as dull (mz, 2026-12-14).
       return LinearGradient(
         stops: [
-          .init(color: Color.primary.opacity(isDark ? 0.11 : 0.08), location: 0),
-          .init(color: brand.opacity(isDark ? 0.06 : 0.04), location: 0.55),
+          .init(color: brand.opacity(isDark ? 0.24 : 0.17), location: 0),
+          .init(color: brand.opacity(isDark ? 0.08 : 0.05), location: 0.55),
           .init(color: .clear, location: 1),
         ],
         startPoint: .top,
