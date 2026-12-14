@@ -67,4 +67,35 @@ describe("Missed recurrence windows", () => {
     }], "app:test");
     assert.equal(store.readTask(currentHabit)?.task.status, "open");
   });
+
+  it("keeps a done occurrence closed when a device that has not pulled creates it from the head id", async () => {
+    const { store } = await createTestTaskStore();
+    // The Apple catch-up derives the id from the head occurrence, not the series.
+    const headId = occurrenceId("water-plants", "2026-12-01");
+    const slotId = occurrenceId(headId, "2026-12-08");
+    const creation = (clientOpId: string) => ({
+      clientOpId, op: "upsert" as const, entity: "task" as const, id: slotId,
+      fields: {
+        title: "water plants", status: "open", scheduled: "2026-12-08", createdAt: "2026-12-09T08:00:00Z",
+        recurrenceUnit: "week", recurrenceInterval: 1, recurrenceAfterCompletion: false,
+        recurrenceSeriesID: "water-plants", recurrenceAnchorDate: "2026-12-08",
+      },
+    });
+    store.push([{ ...creation("first_creation"), fields: { ...creation("x").fields, createdAt: "2026-12-01T08:00:00Z" } }], "app:test");
+    store.push([{
+      clientOpId: "complete_slot", op: "upsert", entity: "task", id: slotId,
+      fields: { status: "done", completedAt: "2026-12-08T09:00:00" },
+    }], "app:test");
+    const before = store.readTask(slotId)?.task;
+    assert.equal(before?.status, "done");
+
+    store.push([creation("late_catch_up")], "app:test");
+    const after = store.readTask(slotId)?.task;
+    assert.equal(after?.status, "done");
+    assert.equal(after?.createdAt, before?.createdAt);
+
+    // An explicit reopen (no createdAt) still works.
+    store.push([{ clientOpId: "reopen", op: "upsert", entity: "task", id: slotId, fields: { status: "open" } }], "app:test");
+    assert.equal(store.readTask(slotId)?.task.status, "open");
+  });
 });

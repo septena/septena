@@ -526,6 +526,10 @@ final class TaskMutator {
   }
 
   func catchUpFixedSchedules() -> Int {
+    // A device that syncs waits for its first pull. Before it, the local store
+    // lacks occurrences the backend holds, and catch-up would write them again
+    // as new open rows (#1378). The sync engine calls this again after a sync.
+    guard !TaskSyncEngine.shared.needsSyncFirst else { return 0 }
     guard let cloudBackend else {
       SeptenaLog.error("[TaskMutator] catchUpFixedSchedules called before CK bound — dropping", nil)
       return 0
