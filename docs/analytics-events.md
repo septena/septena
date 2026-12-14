@@ -15,3 +15,4 @@ The site `septena.app` sends these events to Plausible through its own Worker at
 | Ask agent | A person copies a prompt for their agent. | `prompt` (label), `target` (label), `placement` (label) |
 | Help answered | A person answers whether a help page helped. | `page` (page), `answer` (label) |
 | Social click | A click on a social account link. | `account` (label), `page` (page) |
+| FAQ open | A person opens a question in a page's FAQ; the question is its slug. | `question` (label), `page` (page) |
