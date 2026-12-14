@@ -52,6 +52,13 @@ async function profileFor(identifier, certId) {
     p.attributes.profileState === "ACTIVE" &&
     (p.relationships?.certificates?.data ?? []).some((c) => c.id === certId));
   if (usable) return usable;
+  // App Store Connect refuses a second profile with the same name (409), and a
+  // profile goes INVALID when its App ID's capabilities change. Delete the
+  // stale ones first so the run makes a fresh profile instead of failing.
+  for (const stale of found.data.filter((p) => p.attributes.name === name)) {
+    await ascJson("DELETE", `/v1/profiles/${stale.id}`);
+    console.log(`Deleted ${stale.attributes.profileState} profile ${name} (${stale.id}).`);
+  }
   const made = await ascJson("POST", "/v1/profiles", {
     data: {
       type: "profiles",

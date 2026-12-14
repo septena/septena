@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-13
+verified: 2026-12-14
 owns:
   - .github/workflows/testflight-macos.yml
   - Septena/App/SeptenaMacStore.entitlements
@@ -146,7 +146,10 @@ green CI. There are no Mac device builds.
    carries Sparkle.
 2. `scripts/ci-appstore-profiles.mjs` gains a platform argument and makes or
    reuses a `MAC_APP_STORE` profile for `com.septena.tasks` and
-   `com.septena.tasks.widgets`. No profile lives in a secret.
+   `com.septena.tasks.widgets`. No profile lives in a secret. A profile
+   with the same name that is INVALID or bound to another certificate is
+   deleted first, because App Store Connect refuses a second profile with
+   one name.
 3. Export with method `app-store-connect`, manual signing: Apple Distribution
    from `IOS_SIGNING_P12`, Mac Installer Distribution from `MAC_INSTALLER_P12`
    (set 2026-11-29). The output is a `.pkg`.
