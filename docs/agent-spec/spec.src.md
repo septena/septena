@@ -91,12 +91,10 @@ An agent gets {{runBudget}} runs on a task since the person last wrote on it. Th
 
 ## Plans
 
-No plan limits how many agents connect. Plans differ in memory: how far back reads go (ADR 0075).
+No plan limits how many agents connect, and every plan reads all history (ADR 0091). Plans differ in synced files and in how many people a project is shared with.
 
 {{plans}}
 
-- Memory hides finished tasks and projects, change history, conversation turns and note versions older than the window. It never hides an open task, and it deletes nothing: an upgrade shows the items again.
-- A read that hid something adds `hiddenOlder` (the count), `memoryDays` and, below Pro, `memory` (one line to tell the person). `tasks_get` or `tasks_thread_get` on a hidden task is refused with `memory_window`.
 - The daily change count protects the server. It resets at 00:00 UTC. Past it, a write is refused with `plan_limit`, and the message states the number. Reads still work.
 - A plan with no file room (the free account) adds no file: `tasks_attachment_add` and an attachment row are refused with `attachments_not_in_plan`. Files the account already has stay readable.
 

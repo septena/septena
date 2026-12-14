@@ -999,7 +999,7 @@
       },
       {
         "id": "freeSyncFooter",
-        "label": "Your free account syncs two devices. Plus syncs all of your devices."
+        "label": "Your free account syncs all your devices."
       }
     ],
     "syncStatus": [
@@ -1083,7 +1083,7 @@
       },
       {
         "id": "addDeviceFreeFooter",
-        "label": "You can sign in on another device at any time. A free account syncs two devices at a time."
+        "label": "You can sign in on another device at any time. A free account syncs all your devices."
       }
     ],
     "access_agents": [

@@ -128,6 +128,16 @@ export function validatePlans(plans, icons, caps, importSources) {
     }
   }
 
+  // ADR 0091 §1: no device limit and no memory window on any plan. The keys
+  // stay null so app versions that still read them see "no limit".
+  for (const plan of PLAN_LIMIT_PLANS) {
+    assert(lim[plan].devices === null, `plans.json: limits.${plan}.devices must be null (ADR 0091 §1: every plan syncs all devices)`);
+    assert(lim[plan].memoryDays === null, `plans.json: limits.${plan}.memoryDays must be null (ADR 0091 §1: no memory window)`);
+  }
+  // ADR 0091 §1: the free account shares with one person; ADR 0092 §1: it adds no files.
+  assert(lim.account.sharePeople >= 1, "plans.json: limits.account.sharePeople must be at least 1 (ADR 0091 §1)");
+  assert(lim.account.attachmentsGB === 0, "plans.json: limits.account.attachmentsGB must be 0 (ADR 0092 §1)");
+
   const rowIds = new Set();
   for (const o of plans.outcomes) {
     assert(o.icon in icons.icons, `plans.json: outcome ${o.id} unknown icon "${o.icon}"`);

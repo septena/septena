@@ -78,10 +78,10 @@ import Testing
 
   @Test func decodesAllOtherSpec63LimitCodes() {
     let cases: [(String, String, String, BackendLimitError.Kind)] = [
-      ("history_edge", "memoryDays", "history_edge", .historyEdge),
+      // ADR 0091: no memory window and sharing on every plan, so the server
+      // sends no `history_edge` or `share_create` moment.
       ("connector_cap", "connectorWritesPerDay", "connector_cap", .connectorCap),
-      ("shares_not_in_plan", "sharePeople", "share_create", .shareCreate),
-      ("share_people_full", "sharePeople", "share_people", .sharePeopleFull),
+      ("share_people_full", "sharePeople", "share_people_full", .sharePeopleFull),
       // No agent limit since ADR 0075: no plan limits agents.
     ]
     for (error, limit, upsell, expected) in cases {

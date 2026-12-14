@@ -734,7 +734,7 @@
         "kind": "createAccount",
         "icon": "onboarding.account",
         "title": "Create your account",
-        "body": "Free on two devices. You don't need a card.",
+        "body": "Free on all your devices. You don't need a card.",
         "skipWhen": "signedIn",
         "links": [
           {
