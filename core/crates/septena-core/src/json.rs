@@ -19,11 +19,11 @@ use crate::stats::{
 };
 use crate::task_dates::patch_json;
 use crate::{
-    BandTask, ConversationProjection, DateAction, EmailRefInput, FadeInput, OrdinalWeekday, ParsedRef, PullPageHeader,
-    PushOutcome, RecurrenceRule, ReminderArmInput, TaskConversation, TaskSnapshot, TaskViewMembership,
+    BandTask, ConversationProjection, ConversationTurn, DateAction, EmailRefInput, FadeInput, OrdinalWeekday, ParsedRef,
+    PullPageHeader, PushOutcome, RecurrenceRule, ReminderArmInput, TaskConversation, TaskSnapshot, TaskViewMembership,
     apply_date_action, band_tasks, check_pull_page, checklist_occurrence_id, conversation_state, derive_conversation,
-    email_ref_keys, fade_fill, find_issue_refs, next_occurrence_dates, next_scheduled_date, normalize_ref_key,
-    normalize_task_dates, occurrence_id, parse_ref, plan_pull_row, plan_push_response, row_opacity,
+    email_ref_keys, fade_fill, find_issue_refs, has_unread_inbound, next_occurrence_dates, next_scheduled_date,
+    normalize_ref_key, normalize_task_dates, occurrence_id, parse_ref, plan_pull_row, plan_push_response, row_opacity,
     server_rejection_reason, shift_reminder_for_recurrence, shift_reminder_on_reschedule, should_arm_reminder,
     should_fade, sort_tasks, task_ref_id, task_view_membership,
 };
@@ -51,6 +51,7 @@ pub const JSON_FUNCTIONS: &[&str] = &[
     "shouldArmReminder",
     "deriveConversation",
     "conversationState",
+    "hasUnreadInbound",
     "resolveDoSessions",
     "doEndWins",
     "checkPullPage",
@@ -209,6 +210,10 @@ pub(crate) fn invoke_value(function: &str, input: Value) -> Result<Value, CoreEr
             let args: ConvoArgs = decode(input).map_err(|e| parse(&e))?;
             serde_json::to_value(conversation_state(args.conversation, args.now)?)
                 .map_err(|e| CoreError::invalid(e.to_string()))
+        }
+        "hasUnreadInbound" => {
+            let args: UnreadArgs = decode(input).map_err(|e| parse(&e))?;
+            Ok(json!(has_unread_inbound(args.thread, args.convo_seen_seq)))
         }
         "resolveDoSessions" => {
             let now = text_arg(&input, "now").ok_or_else(|| parse("now"))?;
@@ -439,6 +444,15 @@ pub(crate) struct ConvoArgs {
     #[serde(alias = "convo")]
     pub conversation: TaskConversation,
     pub now: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UnreadArgs {
+    #[serde(default)]
+    thread: Vec<ConversationTurn>,
+    #[serde(default)]
+    convo_seen_seq: Option<i64>,
 }
 
 #[derive(Deserialize)]

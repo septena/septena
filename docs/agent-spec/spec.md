@@ -463,7 +463,7 @@ The conformance vectors are the cases every Septena implementation passes: the a
 
 | File | Suites (cases) |
 |---|---|
-| [`convo-derived.json`](https://septena.app/spec/conformance/convo-derived.json) | `cases` (12), `conversationState` (15) |
+| [`convo-derived.json`](https://septena.app/spec/conformance/convo-derived.json) | `cases` (12), `conversationState` (15), `hasUnreadInbound` (9) |
 | [`do-session.json`](https://septena.app/spec/conformance/do-session.json) | `resolve` (16), `endWins` (4) |
 | [`interop.json`](https://septena.app/spec/conformance/interop.json) | `toJscalendar` (5), `fromJscalendar` (5), `roundTripJscalendar` (1), `toVtodo` (7), `fromVtodo` (4), `roundTripVtodo` (3), `toTodotxt` (6) |
 | [`list-sort.json`](https://septena.app/spec/conformance/list-sort.json) | `cases` (15), `touched` (4), `bands` (6) |

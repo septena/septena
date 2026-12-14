@@ -122,6 +122,18 @@ pub fn conversation_state(conversation: TaskConversation, now: String) -> Result
     })
 }
 
+/// Unread inbound context, the trigger of the corner dot on a task row
+/// (`taskRow.box.unread`, #1633): a provider turn has a `seq` above
+/// `convo_seen_seq`, the highest turn `seq` the person has seen. None means
+/// the person never opened the conversation, so any provider turn is unread.
+/// User turns never make a task unread.
+#[cfg_attr(feature = "ffi", uniffi::export)]
+pub fn has_unread_inbound(thread: Vec<ConversationTurn>, convo_seen_seq: Option<i64>) -> bool {
+    thread
+        .iter()
+        .any(|t| t.role == convo_turn_role::PROVIDER && convo_seen_seq.is_none_or(|seen| t.sequence > seen))
+}
+
 struct Facts {
     is_terminal: bool,
     needs_review: bool,

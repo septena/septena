@@ -207,6 +207,11 @@ pub fn run_conformance(fixture: String, json: String) -> Result<ConformanceRepor
                 let input = json!({ "conversation": case["convo"], "now": now });
                 run.check("conversationState", case, "conversationState", input, false);
             }
+            // Its own section: a pinned core older than the rule skips it (#1675).
+            for case in cases(&doc, "hasUnreadInbound") {
+                let input = json!({ "thread": case["thread"], "convoSeenSeq": case["convoSeenSeq"] });
+                run.check("hasUnreadInbound", case, "hasUnreadInbound", input, false);
+            }
         }
         "sync-engine" => {
             for (section, function) in [

@@ -321,6 +321,12 @@ committed task and post that inbound turn is the separate trigger work** (a task
 pulled into Today with no next-step, a `blocked` mark, an aging untouched task,
 or on-demand when the project is opened).
 
+The rule lives in the shared core: `has_unread_inbound(thread, convoSeenSeq)` is
+true when a provider turn has a `seq` above `convoSeenSeq`, the highest turn
+`seq` the person has seen (core 1.10.0, #1675; vectors in `convo-derived.json` ›
+`hasUnreadInbound`). The synced `convoSeenSeq` field and the draw sites follow
+in #1676 and #1677.
+
 ### 3.6 What changes vs today (delta summary)
 
 - `TaskCheckbox`: add the readiness `form` (solid/dashed/dot/done); **remove**
