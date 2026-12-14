@@ -69,9 +69,10 @@ api.septena.app  ◀────────────────────
   in `WatchStore`. Binding code: `SeptenaWatch/WatchRegistry.swift`.
 - **Row.** Drawn from the registry `taskRow` (ADR 0068): the box (solid,
   dashed for an agent proposal with the wire's `proposal`, the Today sun on
-  other lists with `onToday`), then the title and a mono meta line with the
-  registry icons (deadline, When, time, checklist, repeat). No list name. No
-  unread dot (the wire has no read state) and no faded box (no Faded list).
+  other lists with `onToday`), then the title (with the star after it on a
+  starred task) and a mono meta line with the registry icons (deadline, When,
+  time, checklist, repeat). No list name. No unread dot (the wire has no read
+  state) and no faded box (no Faded list).
 - **Detail.** Title, due / scheduled / time / repeat / checklist, notes.
   Complete (big, double-tap gesture), Tomorrow, Remove from Today (or Today,
   from other lists), Cancel Task (confirmed).

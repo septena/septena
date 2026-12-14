@@ -35,6 +35,7 @@ struct WatchTask: Codable, Identifiable, Equatable, Hashable, Sendable {
 
   var isInbox: Bool { inbox == true }
   var isRepeating: Bool { repeats == true }
+  var isStarred: Bool { starred == true }
   var isOnToday: Bool { onToday == true }
   var isProposal: Bool { proposal == true }
   /// Where the row lives, for the meta line: project beats area.
