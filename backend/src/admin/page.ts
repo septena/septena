@@ -4,7 +4,7 @@ import type { PlusLink, PlusLinkUse } from "../store/plusLinks.js";
 import { deviceLabel, lastSeen, overview, planView } from "./accounts.js";
 import type { SignupRow, SignupView } from "./signups.js";
 import {
-  CLOSER_MIN_DAYS, SERIES_DAYS, agentMix, appearanceMix, change, clientMix, closersSeries, connectedTotals, loopSeries, releaseAdoption, cumulative, lastDays, perDay, providerMix, snapshotSeries, weeklyCohorts, windowChange,
+  CLOSER_MIN_DAYS, SERIES_DAYS, accountCountry, agentMix, appearanceMix, change, countryMix, countryName, clientMix, closersSeries, connectedTotals, loopSeries, releaseAdoption, cumulative, lastDays, perDay, providerMix, snapshotSeries, weeklyCohorts, windowChange,
   type MetricDay, type Tally,
 } from "./metrics.js";
 import type { Row as TrafficRow, TrafficResult } from "./plausible.js";
@@ -160,7 +160,7 @@ const CSS = `
   .chart svg { width: 100%; height: 90px; color: var(--accent); display: block; margin-top: 6px; }
   .chart rect:hover { opacity: .7; }
   .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
-  table.accounts { min-width: 1060px; } table.accounts td { white-space: nowrap; }
+  table.accounts { min-width: 1160px; } table.accounts td { white-space: nowrap; }
   table.accounts details.act { margin-top: 2px; font-size: 12px; } table.accounts details.act form { white-space: normal; margin-top: 6px; }
   .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--field); border: 1px solid var(--line); }
   .pill.ok { background: var(--accent-soft); border-color: transparent; } .pill.warn { color: var(--bad); }
@@ -206,6 +206,7 @@ function accountRow(r: AccountIndexRow, now: number, excluded = false): string {
   const s = r.summary;
   const plan = planView(s, now);
   const seen = lastSeen(s);
+  const country = accountCountry(s);
   const fresh = seen !== null && seen !== 0 && now - seen < 7 * 86_400_000;
   const devices = (s?.devices ?? []).map((d) => `<div>${esc(deviceLabel(d))} <span class="dim">${esc(when(d.lastSeen, now))}</span></div>`).join("");
   const agents = (s?.agents ?? []).map((a) => `<div>${esc(a.client)} <span class="dim">${esc(when(a.lastUsed, now))}</span></div>`).join("");
@@ -226,6 +227,7 @@ function accountRow(r: AccountIndexRow, now: number, excluded = false): string {
     <td>${devices || `<span class="dim">none</span>`}</td>
     <td>${agents || `<span class="dim">none</span>`}${hooks}${s?.agentChangesWeek ? `<div class="dim">${s.agentChangesWeek} changes this week</div>` : ""}</td>
     <td class="n">${s && s.files ? `${s.files}<div class="dim">${esc(size(s.fileBytes))}</div>` : `<span class="dim">0</span>`}</td>
+    <td>${country ? esc(countryName(country)) : `<span class="dim">not seen yet</span>`}</td>
     <td>${esc(r.providers.join(", ") || "not seen yet")}</td>
     <td class="dim">${r.refreshedAt ? esc(when(r.refreshedAt, now)) : "waiting"}</td>
   </tr>`;
@@ -450,7 +452,7 @@ function clientsSection(v: AdminView): string {
     : tallyList("Mac downloads by release", v.releases.map((r) => ({ name: r.tag, n: r.installs })));
   const releases = releaseAdoption(v.accounts).slice(0, 12).map((r) =>
     `<tr><td>${esc(r.name)}</td><td class="n">${fmt(r.devices)}</td><td>${esc(day(r.firstSeen))}</td><td class="dim">${esc(when(r.lastSeen, v.now))}</td></tr>`);
-  return `<div class="cols">${tallyList("Devices, 30 days", mix.platforms)}${tallyList("Versions, 30 days", mix.versions)}${tallyList("Builds, 30 days", mix.builds)}${tallyList("Agents, accounts using each", agentMix(v.accounts))}${tallyList("Sign-in, accounts", providerMix(v.accounts))}${mac}</div>
+  return `<div class="cols">${tallyList("Devices, 30 days", mix.platforms)}${tallyList("Versions, 30 days", mix.versions)}${tallyList("Builds, 30 days", mix.builds)}${tallyList("Agents, accounts using each", agentMix(v.accounts))}${tallyList("Sign-in, accounts", providerMix(v.accounts))}${tallyList("Country, accounts", countryMix(v.accounts))}${mac}</div>
   <h3>Releases, last 90 days</h3>
   ${table(["Release", "Devices that ran it", "First seen", "Last seen"], releases, "No versions reported yet.")}
   <p class="dim">A device with no version runs a build from before the version header. Store installs and revenue come with RevenueCat (#644, #645).</p>`;
@@ -737,7 +739,7 @@ function accountsPage(v: AdminView): string {
   const shown = all.filter((r) => matches(r, v));
   const search = `<div class="bar"><form method="post" action="/admin/search"><label>Account id, link label, plan, sign-in or email<input name="q" value="${esc(v.query)}" maxlength="200"></label><button class="primary">Search</button>${v.query ? ` <a href="/admin/accounts">Show all</a>` : ""}</form>
   <span class="dim">${shown.length} of ${all.length}</span></div>`;
-  return card("Accounts", `${search}<div style="margin-top:14px">${table(["Account", "Plan", "Last seen", "Tasks", "Devices", "Agents", "Files", "Sign-in", "Counted"], [...shown].sort((a, b) => (lastSeen(b.summary) ?? 0) - (lastSeen(a.summary) ?? 0)).map((r) => accountRow(r, v.now, v.excluded?.has(r.userId) ?? false)), v.query ? "No account matches." : "No accounts counted yet. Press Refresh counts.", "accounts")}</div>`,
+  return card("Accounts", `${search}<div style="margin-top:14px">${table(["Account", "Plan", "Last seen", "Tasks", "Devices", "Agents", "Files", "Country", "Sign-in", "Counted"], [...shown].sort((a, b) => (lastSeen(b.summary) ?? 0) - (lastSeen(a.summary) ?? 0)).map((r) => accountRow(r, v.now, v.excluded?.has(r.userId) ?? false)), v.query ? "No account matches." : "No accounts counted yet. Press Refresh counts.", "accounts")}</div>`,
     `An account has no email unless its owner signed in with one.${v.excluded?.size ? ` ${v.excluded.size === 1 ? "One account is" : `${v.excluded.size} accounts are`} excluded from every count on these pages (ADMIN_EXCLUDED_ACCOUNTS).` : ""}`)
     + (v.query.includes("@") ? card("Signups with this email", signupTable(v.emailSignups)) : "");
 }
