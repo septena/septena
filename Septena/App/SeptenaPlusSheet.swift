@@ -139,15 +139,6 @@ struct SeptenaPlusSheet: View {
     .subscriptionStorePolicyDestination(url: RegistryPlans.privacyURL, for: .privacyPolicy)
     .inAppPurchaseOptions { _ in await PlusStore.shared.purchaseOptions() }
     .onInAppPurchaseCompletion { _, result in await PlusStore.shared.handle(result) }
-    .safeAreaInset(edge: .bottom) {
-      VStack(spacing: 6) {
-        PlanTrustLine()
-        PlusRestoreButton()
-      }
-      .font(.footnote)
-      .foregroundStyle(.secondary)
-      .padding(.bottom, 8)
-    }
   }
 }
 
@@ -177,6 +168,19 @@ struct PlanPriceButtons: SubscriptionStoreControlStyle {
           button.buttonStyle(.bordered).tint(AppearancePreferences.shared.magicPlusSwiftUIColor)
         }
       }
+      // The trust line and Restore sit under the buttons, in the control
+      // area. A bottom safe-area inset on the store view draws over a custom
+      // control style, and a button in the marketing content takes the
+      // store's prominent button style.
+      VStack(spacing: 6) {
+        PlanTrustLine()
+        // A button inside the control style takes the store's prominent
+        // style unless it names its own.
+        PlusRestoreButton().buttonStyle(.borderless)
+      }
+      .font(.footnote)
+      .foregroundStyle(.secondary)
+      .padding(.top, 4)
     }
     .padding(.horizontal)
   }
@@ -258,19 +262,21 @@ private struct PlanPitch: View {
       VStack(alignment: .leading, spacing: 4) {
         Text(moment.title).font(.title3.weight(.semibold))
         Text(moment.detail).foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
       }
     } else {
+      // The plan row under this names the plan, so the headline stands
+      // alone; a lapsed subscriber still gets the welcome back.
       VStack(alignment: .leading, spacing: 4) {
-        Text(title).font(.title2.weight(.bold))
+        if case .free(lapsed: true) = status.plan {
+          Text(RegistryPlans.Paywall.welcomeBack).font(.title2.weight(.bold))
+        }
         Text(RegistryPlans.headline).font(.title3).foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
   }
 
-  private var title: String {
-    if case .free(lapsed: true) = status.plan { return RegistryPlans.Paywall.welcomeBack }
-    return RegistryPlans.name
-  }
 }
 
 /// The free week on the plan's yearly price (ADR 0091 §4): the App Store
