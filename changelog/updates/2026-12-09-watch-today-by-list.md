@@ -4,6 +4,7 @@ date: 2026-12-09
 kind: improved
 platforms: [watch]
 refs: [septena#1385]
+version: 0.9.3
 feature: lists.today
 ---
 

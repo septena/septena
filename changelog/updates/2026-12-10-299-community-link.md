@@ -4,6 +4,7 @@ date: 2026-12-10
 kind: new
 platforms: [ios, ipad, mac, web, android, windows, linux]
 refs: [septena#299]
+version: 0.9.3
 feature: support.community
 ---
 

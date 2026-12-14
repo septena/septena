@@ -4,6 +4,7 @@ date: 2026-12-09
 kind: improved
 platforms: [ios, ipad, mac, android, web, windows, linux]
 refs: [septena#1509]
+version: 0.9.3
 feature: task.do
 ---
 

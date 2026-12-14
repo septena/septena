@@ -3,6 +3,7 @@ id: 2026-12-10-agent-plans-your-day
 date: 2026-12-10
 kind: new
 platforms: [ios, ipad, mac, android, web]
+version: 0.9.3
 feature: agents.connector
 ---
 
