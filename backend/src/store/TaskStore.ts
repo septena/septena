@@ -117,6 +117,10 @@ export interface AccountSummary {
   files: number;
   fileBytes: number;
   devices: { client: string | null; version: string | null; firstSeen: number; lastSeen: number; country?: string | null }[];
+  /// The account's verified address. The account index adds it when it
+  /// refreshes the summary (src/admin/accounts.ts accountEmail); the store
+  /// itself leaves it out.
+  email?: string | null;
   /// Each version a device ran in the last 90 days, one row per device and
   /// version (`device_versions`). Optional: summaries from before it lack it.
   versions?: { client: string | null; version: string; firstSeen: number; lastSeen: number }[];

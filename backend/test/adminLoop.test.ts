@@ -100,6 +100,20 @@ describe("admin closing the loop", () => {
     assert.match(overview, /finished tasks on 3 or more different days, or finished at least one agent task/);
   });
 
+  it("shows each account's email and finds it by part of the address", () => {
+    const rows = [row(1, summary({ email: "ada@example.org" })), row(2, summary({}))];
+    const view = (query: string) => ({
+      admin: "admin", accounts: rows, allAccounts: rows, excluded: new Set(), links: [], uses: [], signups: null, query,
+      emailSignups: [], emailUserId: null, history: [], traffic: { state: "off" as const }, releases: [], now: NOW,
+    });
+    const all = renderAdmin("accounts", view("") as never);
+    assert.match(all, /ada@example\.org/);
+    assert.match(all, /no email/);
+    const found = renderAdmin("accounts", view("ada@") as never);
+    assert.match(found, /ada@example\.org/);
+    assert.doesNotMatch(found, /no email/);
+  });
+
   it("puts the loop counts of the last days into the account summary, counts only", async () => {
     const { store } = await createTestTaskStore();
     const today = day(0);

@@ -191,8 +191,9 @@ const PLAN = { plus: "Plus", pro: "Pro" };
 
 function matches(r: AccountIndexRow, v: AdminView): boolean {
   if (!v.query) return true;
-  if (v.query.includes("@")) return r.userId === v.emailUserId;
   const q = v.query.toLowerCase();
+  if (r.summary?.email?.toLowerCase().includes(q)) return true;
+  if (v.query.includes("@")) return r.userId === v.emailUserId;
   return r.userId.toLowerCase().startsWith(q)
     || planView(r.summary, v.now).word === q
     || planView(r.summary, v.now).plan === q
@@ -220,7 +221,7 @@ function accountRow(r: AccountIndexRow, now: number, excluded = false): string {
   const planLine = [plan.plan ? plan.word : "", plan.period ?? "", until].filter(Boolean).join(", ");
   const tags = [...(excluded ? [`<span class="pill warn">Excluded from counts</span>`] : []), ...r.plusLinks.map((l) => `<span class="pill">${esc(l.label)}</span>`)].join(" ");
   return `<tr>
-    <td><details><summary><code>${esc(short(r.userId))}</code></summary><code>${esc(r.userId)}</code></details>${tags ? `<div class="tags">${tags}</div>` : ""}</td>
+    <td>${s?.email ? `<div>${esc(s.email)}</div>` : `<div class="dim">no email</div>`}<details><summary><code>${esc(short(r.userId))}</code></summary><code>${esc(r.userId)}</code></details>${tags ? `<div class="tags">${tags}</div>` : ""}</td>
     <td><span class="${planTone}">${esc(planName)}</span> <span class="dim">${esc(planLine)}</span>${give}</td>
     <td><span class="dot${fresh ? " on" : ""}" aria-hidden="true"></span>${esc(when(seen, now))}<div class="dim">joined ${esc(when(r.createdAt, now))}${s?.signedIn ? "" : ", signed out"}</div></td>
     <td class="n">${s ? `${s.openTasks} open<div class="dim">${s.closedTasks} done</div>` : ""}</td>
@@ -740,7 +741,7 @@ function accountsPage(v: AdminView): string {
   const search = `<div class="bar"><form method="post" action="/admin/search"><label>Account id, link label, plan, sign-in or email<input name="q" value="${esc(v.query)}" maxlength="200"></label><button class="primary">Search</button>${v.query ? ` <a href="/admin/accounts">Show all</a>` : ""}</form>
   <span class="dim">${shown.length} of ${all.length}</span></div>`;
   return card("Accounts", `${search}<div style="margin-top:14px">${table(["Account", "Plan", "Last seen", "Tasks", "Devices", "Agents", "Files", "Country", "Sign-in", "Counted"], [...shown].sort((a, b) => (lastSeen(b.summary) ?? 0) - (lastSeen(a.summary) ?? 0)).map((r) => accountRow(r, v.now, v.excluded?.has(r.userId) ?? false)), v.query ? "No account matches." : "No accounts counted yet. Press Refresh counts.", "accounts")}</div>`,
-    `An account has no email unless its owner signed in with one.${v.excluded?.size ? ` ${v.excluded.size === 1 ? "One account is" : `${v.excluded.size} accounts are`} excluded from every count on these pages (ADMIN_EXCLUDED_ACCOUNTS).` : ""}`)
+    `An account shows the email its owner signed in with, or the one an Apple, Google or Microsoft sign-in gave.${v.excluded?.size ? ` ${v.excluded.size === 1 ? "One account is" : `${v.excluded.size} accounts are`} excluded from every count on these pages (ADMIN_EXCLUDED_ACCOUNTS).` : ""}`)
     + (v.query.includes("@") ? card("Signups with this email", signupTable(v.emailSignups)) : "");
 }
 

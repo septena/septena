@@ -3,9 +3,8 @@ import type { Env } from "../env.js";
 import { escapeHtml, logEvent } from "../util.js";
 import { LIFECYCLE_MAILS, PLAN_UI } from "../generated/registries.js";
 import { accountStoreFor } from "../store/AccountStore.js";
-import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { isRowActive, type EntitlementRow } from "../entitlement/entitlement.js";
-import { excludedAccountIds } from "../admin/accounts.js";
+import { accountEmail, excludedAccountIds } from "../admin/accounts.js";
 import { dayKey } from "../admin/metrics.js";
 import { storeFor, verifyClaims } from "./session.js";
 import { renderMail, type Block, type Mail } from "./mailRender.js";
@@ -99,8 +98,7 @@ export function lifecycleMail(kind: LifecycleKind | RetentionKind, opts: { delet
 /// The account's verified address: its email-code identity first, else the
 /// address its last provider sign-in gave, else null.
 export async function lifecycleAddress(env: Env, userId: string): Promise<string | null> {
-  const rows = (await identityDirectoryFor(env)?.listIdentitiesForUser(userId)) ?? [];
-  return rows.find((r) => r.provider === "email")?.subject ?? (await storeFor(env, userId).mailAddress());
+  return accountEmail(env, userId);
 }
 
 /// The address a provider sign-in may keep: the token's email when the token
