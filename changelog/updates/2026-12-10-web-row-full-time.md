@@ -4,6 +4,7 @@ date: 2026-12-10
 kind: fixed
 platforms: [web]
 refs: [septena#1632]
+version: 0.9.3
 feature: task.times
 ---
 

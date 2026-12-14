@@ -4,6 +4,7 @@ date: 2026-12-13
 kind: improved
 platforms: [ios, ipad, mac, watch]
 refs: [septena#1692]
+version: 0.9.3
 feature: task.attachments
 ---
 

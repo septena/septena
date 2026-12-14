@@ -4,6 +4,7 @@ date: 2026-12-10
 kind: improved
 platforms: [ios, ipad, mac, android]
 refs: []
+version: 0.9.3
 feature: calendar.events
 ---
 

@@ -4,6 +4,7 @@ date: 2026-12-08
 kind: new
 platforms: [web]
 refs: [septena#908]
+version: 0.9.3
 feature: lists.sortTouched
 ---
 

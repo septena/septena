@@ -4,6 +4,7 @@ date: 2026-12-09
 kind: new
 platforms: [ios, ipad, mac]
 refs: [septena#1227]
+version: 0.9.3
 feature: account.local-mode
 ---
 

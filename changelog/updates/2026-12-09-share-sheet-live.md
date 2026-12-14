@@ -4,6 +4,7 @@ date: 2026-12-09
 kind: fixed
 platforms: [ios, ipad, mac, web, android, windows, linux]
 refs: [septena#1586]
+version: 0.9.3
 feature: sharing.projects
 ---
 
