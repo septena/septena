@@ -13,7 +13,8 @@
 # Areas:
 #   lint       lint-design.sh (nine lints, registry literals, gen-registries --check),
 #              the registry module tests (scripts/registries/*.test.mjs),
-#              English copy, the retired app name guard (lint-retired-name.mjs),
+#              English copy, Apple catalog key sources (catalog-sources.mjs --check),
+#              the retired app name guard (lint-retired-name.mjs),
 #              changelog --check, docs freshness
 #   changelog  changelog --check, and --require when SEPTENA_CHANGELOG_BASE is set (a PR)
 #   docs       docs freshness (scripts/check-docs.mjs)
@@ -95,6 +96,7 @@ area_lint() {
   step "lint-design" "./scripts/lint-design.sh" "./scripts/lint-design.sh"
   step "english-copy" "python3 scripts/lint-english-copy.py --strict" "python3 scripts/lint-english-copy.py --strict"
   step "raw-symbols" "python3 scripts/lint-raw-symbols.py --strict" "python3 scripts/lint-raw-symbols.py --strict"
+  step "catalog-sources" "node scripts/catalog-sources.mjs --check" "node scripts/catalog-sources.mjs --check"
   step "registry-tests" "node --test scripts/registries/*.test.mjs" "node --test scripts/registries/*.test.mjs"
   step "changelog-format" "node vendor/factory/changelog.mjs --check" "node vendor/factory/changelog.mjs --check"
   step "feature-map" "node vendor/factory/features.mjs --check" "node vendor/factory/features.mjs --check"
