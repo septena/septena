@@ -75,13 +75,21 @@ struct SeptenaPlusSheet: View {
   var body: some View {
     NavigationStack {
       content
+        // The wash covers the whole sheet, under the bar too. The store
+        // view draws its own background, so it gets the wash there.
+        .background(alignment: .top) { wash }
+        #if os(macOS)
         .navigationTitle(status.title)
-        #if os(iOS)
+        #else
+        // The pitch names the plan; a bar title would say it twice.
         .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
         #endif
         .toolbar {
+          // The one way out: the system close button, top left. StoreKit's
+          // own is hidden in `storeView`.
           ToolbarItem(placement: .cancellationAction) {
-            Button(RegistryPlans.Action.notNow) { close() }
+            Button(role: .close) { close() }
               .keyboardShortcut(.cancelAction)
           }
         }
@@ -93,6 +101,23 @@ struct SeptenaPlusSheet: View {
     // store.
     .task(id: TaskSyncEngine.shared.signedIn) { await status.refresh() }
     .onDisappear { store.clearOutcome() }
+  }
+
+  /// The plan the wash wears: the owned plan when the sheet only shows it,
+  /// else the picked one.
+  private var washTier: PlanTier {
+    if case .plus = status.plan, !canUpgrade { return status.isPro ? .pro : .plus }
+    return selection.wrappedValue
+  }
+
+  /// The plan's wash, from the top edge of the sheet.
+  private var wash: some View {
+    VStack(spacing: 0) {
+      PlanWash(tier: washTier, height: 360)
+      Spacer(minLength: 0)
+    }
+    .background(.background)
+    .ignoresSafeArea()
   }
 
   /// Every control inside the sheet wears the brand, StoreKit's purchase
@@ -147,6 +172,8 @@ struct SeptenaPlusSheet: View {
     // Restore goes through PlusStore, which posts every transaction to the
     // server; StoreKit's own button would only sync with the App Store.
     .storeButton(.hidden, for: .restorePurchases)
+    .storeButton(.hidden, for: .cancellation)
+    .containerBackground(for: .subscriptionStoreFullHeight) { wash }
     .storeButton(.visible, for: .policies)
     .subscriptionStorePolicyDestination(url: RegistryPlans.termsURL, for: .termsOfService)
     .subscriptionStorePolicyDestination(url: RegistryPlans.privacyURL, for: .privacyPolicy)
@@ -216,10 +243,6 @@ private struct PlanPitch: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding()
-    .background(alignment: .top) {
-      PlanWash(tier: selection, height: 220)
-    }
-    .clipped()
   }
 
   /// Why the sheet is open: the moment, else the plan ladder's headline.
@@ -496,10 +519,6 @@ private struct PlusOwnedView: View {
     }
     .padding()
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(alignment: .top) {
-      PlanWash(tier: PlanStatus.shared.isPro ? .pro : .plus, height: 200)
-    }
-    .clipped()
   }
 
   private var line: String {
