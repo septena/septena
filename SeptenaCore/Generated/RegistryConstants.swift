@@ -3593,7 +3593,7 @@ enum RegistryPlans {
   static var pass: RegistryPlanPass { RegistryPlanPass(id: "plus_once", plan: "plus", productId: "com.septena.tasks.sync.plus.once", years: nil, amountMinor: 9900, currency: "EUR", title: RegistryL10n.t("Pay once for Plus"), detail: RegistryL10n.t("Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. It includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks stay yours."), label: RegistryL10n.t("€99 once"), rateDetail: RegistryL10n.t("Pay once, no subscription."), action: RegistryL10n.t("Get Plus Once")) }
   static var plusBenefits: [RegistryPlanBenefit] { [
     RegistryPlanBenefit(id: "files", icon: "plans.files", title: RegistryL10n.t("10 GB of synced files"), detail: RegistryL10n.t("Attach a file once and it opens on every device.")),
-    RegistryPlanBenefit(id: "everything", icon: "plans.free", title: RegistryL10n.t("Everything in Free"), detail: RegistryL10n.t("All your devices and every agent, with all your history.")),
+    RegistryPlanBenefit(id: "everything", icon: "plans.devices", title: RegistryL10n.t("Everything in Free"), detail: RegistryL10n.t("All your devices and every agent, with all your history.")),
   ] }
   static var proBenefits: [RegistryPlanBenefit] { [
     RegistryPlanBenefit(id: "people", icon: "project.shared", title: RegistryL10n.t("Share with 10 people"), detail: RegistryL10n.t("Bring your team into your projects. Joining is free for them.")),

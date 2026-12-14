@@ -96,7 +96,7 @@
     "description": "What each paid plan gives, one line per benefit, for the plan page, the plan sheet and onboarding (docs/PREMIUM_LANGUAGE.md). A benefit with a limit must state that plan's value. Pro lists only what it adds, then Everything in Plus.",
     "plus": [
       { "id": "files", "icon": "plans.files", "limit": "attachmentsGB", "title": "10 GB of synced files", "detail": "Attach a file once and it opens on every device." },
-      { "id": "everything", "icon": "plans.free", "title": "Everything in Free", "detail": "All your devices and every agent, with all your history." }
+      { "id": "everything", "icon": "plans.devices", "title": "Everything in Free", "detail": "All your devices and every agent, with all your history." }
     ],
     "pro": [
       { "id": "people", "icon": "project.shared", "limit": "sharePeople", "title": "Share with 10 people", "detail": "Bring your team into your projects. Joining is free for them." },
