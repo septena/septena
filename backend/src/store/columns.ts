@@ -289,6 +289,12 @@ export const ENTITIES = {
       // The day `waitingOn` was set. The store stamps it when a write sets a
       // wait without one, and clears it with the wait.
       waitingSince: day(),
+      // The corner dot (#1633): the highest conversation turn `seq` the
+      // person has seen, written when they open the task. Null = never
+      // opened. Only the app writes it (`TaskStore.agentRefusal`), and the
+      // store never lets it go back (`TaskStore.apply`). Personal in a
+      // shared project: it is not in `SHARED_FIELDS`.
+      convoSeenSeq: { kind: "int", zod: z.number().int().min(0).nullable() },
     },
     requiredOnInsert: ["title", "status"],
   },
