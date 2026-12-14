@@ -116,7 +116,7 @@ export interface AccountSummary {
   sharedProjects: number;
   files: number;
   fileBytes: number;
-  devices: { client: string | null; version: string | null; firstSeen: number; lastSeen: number }[];
+  devices: { client: string | null; version: string | null; firstSeen: number; lastSeen: number; country?: string | null }[];
   /// Each version a device ran in the last 90 days, one row per device and
   /// version (`device_versions`). Optional: summaries from before it lack it.
   versions?: { client: string | null; version: string; firstSeen: number; lastSeen: number }[];
@@ -1008,6 +1008,9 @@ export class TaskStore extends DurableObject<Env> {
     const deviceCols = this.sql.exec<{ name: string }>("PRAGMA table_info(devices)").toArray().map((r) => r.name);
     if (!deviceCols.includes("version")) this.sql.exec("ALTER TABLE devices ADD COLUMN version TEXT");
     if (!deviceCols.includes("companion")) this.sql.exec("ALTER TABLE devices ADD COLUMN companion INTEGER NOT NULL DEFAULT 0");
+    // The country Cloudflare saw on the device's last request (ISO 3166-1
+    // alpha-2, from request.cf.country). Never an IP or a city (/privacy).
+    if (!deviceCols.includes("country")) this.sql.exec("ALTER TABLE devices ADD COLUMN country TEXT");
     if (!connectionCols.includes("label")) this.sql.exec("ALTER TABLE connections ADD COLUMN label TEXT");
   }
 
@@ -4003,9 +4006,9 @@ export class TaskStore extends DurableObject<Env> {
   /// has not synced for 14 days (spec §6.4 finding 1). It never pushes out an
   /// active holder (that is `claimDeviceSlot`), and an automatic take never
   /// counts against the 24-hour manual move cooldown.
-  deviceAccess(sid: string, client: string | null, cap: number | null, now = Date.now(), version: string | null = null): { syncing: boolean } {
+  deviceAccess(sid: string, client: string | null, cap: number | null, now = Date.now(), version: string | null = null, country: string | null = null): { syncing: boolean } {
     return this.ctx.storage.transactionSync(() => {
-      this.touchDevice(sid, client, now, version);
+      this.touchDevice(sid, client, now, version, country);
       const holders = cap === null ? null : this.slotHolders(cap, now);
       const syncing = holders === null || holders.includes(sid) || holders.length < cap!;
       if (syncing) this.sql.exec("UPDATE devices SET slotAt = ? WHERE sid = ?", this.nextSlotAt(now), sid);
@@ -4067,12 +4070,12 @@ export class TaskStore extends DurableObject<Env> {
 
   /// Records a companion device (Orb, Watch) without allocating a sync slot (`slotAt` stays NULL).
   /// On conflict, preserves `devices.companion` so a full app calling companion routes remains non-companion.
-  touchCompanionDevice(sid: string, client: string | null, now = Date.now(), version: string | null = null): void {
-    this.upsertDevice(sid, client, now, version, 1, false);
+  touchCompanionDevice(sid: string, client: string | null, now = Date.now(), version: string | null = null, country: string | null = null): void {
+    this.upsertDevice(sid, client, now, version, 1, false, country);
   }
 
-  private touchDevice(sid: string, client: string | null, now: number, version: string | null = null): void {
-    this.upsertDevice(sid, client, now, version, 0, true);
+  private touchDevice(sid: string, client: string | null, now: number, version: string | null = null, country: string | null = null): void {
+    this.upsertDevice(sid, client, now, version, 0, true, country);
   }
 
   private upsertDevice(
@@ -4082,11 +4085,12 @@ export class TaskStore extends DurableObject<Env> {
     version: string | null,
     companion: 0 | 1,
     overwriteCompanion: boolean,
+    country: string | null = null,
   ): void {
     const companionUpdate = overwriteCompanion ? ", companion = excluded.companion" : "";
     this.sql.exec(
-      `INSERT INTO devices (sid, client, firstSeen, lastSeen, version, companion) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(sid) DO UPDATE SET lastSeen = excluded.lastSeen, client = COALESCE(excluded.client, devices.client), version = COALESCE(excluded.version, devices.version)${companionUpdate}`,
-      sid, client, now, now, version, companion,
+      `INSERT INTO devices (sid, client, firstSeen, lastSeen, version, companion, country) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(sid) DO UPDATE SET lastSeen = excluded.lastSeen, client = COALESCE(excluded.client, devices.client), version = COALESCE(excluded.version, devices.version), country = COALESCE(excluded.country, devices.country)${companionUpdate}`,
+      sid, client, now, now, version, companion, country,
     );
     // Every version a device ran, for release adoption on the admin page.
     if (version !== null) {
@@ -4253,8 +4257,8 @@ export class TaskStore extends DurableObject<Env> {
   accountSummary(now = Date.now()): AccountSummary | null {
     const count = (query: string, ...args: SqlStorageValue[]) => this.sql.exec<{ n: number }>(query, ...args).one().n;
     const tasks = "SELECT COUNT(*) AS n FROM tasks WHERE deletedAt IS NULL AND COALESCE(kind, '') != 'heading' AND status";
-    const devices = this.sql.exec<{ client: string | null; version: string | null; firstSeen: number; lastSeen: number }>(
-      "SELECT client, version, firstSeen, lastSeen FROM devices d WHERE EXISTS (SELECT 1 FROM sessions s WHERE s.sid = d.sid) ORDER BY lastSeen DESC",
+    const devices = this.sql.exec<{ client: string | null; version: string | null; firstSeen: number; lastSeen: number; country: string | null }>(
+      "SELECT client, version, firstSeen, lastSeen, country FROM devices d WHERE EXISTS (SELECT 1 FROM sessions s WHERE s.sid = d.sid) ORDER BY lastSeen DESC",
     ).toArray().map((r) => ({ ...r }));
     const agents = this.sql.exec<{ client: string; since: number; lastUsed: number }>(
       "SELECT clientName AS client, createdAt AS since, lastUsed FROM connections WHERE lastUsed > ? OR clientId = ? ORDER BY lastUsed DESC", now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT,

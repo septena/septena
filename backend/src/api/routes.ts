@@ -1,4 +1,5 @@
 import { Hono, type Context, type Next } from "hono";
+import { requestCountry } from "./country.js";
 import { z } from "zod";
 import type { Env } from "../env.js";
 import { support } from "../support/routes.js";
@@ -579,7 +580,7 @@ async function requireSyncDevice(c: Ctx, next: Next) {
   // A token from before session ids names no device; it refreshes within
   // the hour and carries one from then on.
   if (plan && sid) {
-    const { syncing } = await storeFor(c.env, c.get("userId")).deviceAccess(sid, c.get("client"), plan.limits.devices, Date.now(), clientVersion(c.req.header("X-Septena-Version"), c.req.header("X-Septena-Client")));
+    const { syncing } = await storeFor(c.env, c.get("userId")).deviceAccess(sid, c.get("client"), plan.limits.devices, Date.now(), clientVersion(c.req.header("X-Septena-Version"), c.req.header("X-Septena-Client")), requestCountry(c.req.raw));
     // No plan caps devices (ADR 0091 §1), so `syncing` is false only for a
     // capped table row a later plan might add. No upsell answers it.
     const breach: LimitBreach | null = syncing ? null : { limit: "devices", upsell: null };
@@ -597,6 +598,7 @@ async function recordCompanionDevice(c: Ctx, next: Next) {
       c.get("client"),
       Date.now(),
       clientVersion(c.req.header("X-Septena-Version"), c.req.header("X-Septena-Client")),
+      requestCountry(c.req.raw),
     );
   }
   await next();
