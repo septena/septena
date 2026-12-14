@@ -143,6 +143,13 @@ stay empty). The backend stores no IP address and no city. An account's
 country is the one of its most recently seen device. The privacy page says
 so (septena/site).
 
+### 6.2 Email
+
+mz decided 2026-12-14 (ADR 0043, amendment 2026-12-14). The Account cell
+shows the account's verified address above its id: the email-code sign-in,
+else the address the last Apple, Google or Microsoft sign-in gave. The
+account index keeps it in the summary; the search matches any part of it.
+
 ## 7. Operator routes
 
 The page is not the only admin surface. The `/v1/admin/*` routes take the
