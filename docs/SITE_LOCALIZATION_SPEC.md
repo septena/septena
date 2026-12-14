@@ -147,20 +147,21 @@ languages.
 
 Rule: every key in `Septena/Localizable.xcstrings` is `registry` (the
 generator wrote it, or the registry owns its text), or it is in one of two
-files. `node scripts/catalog-sources.mjs --check` fails on any other key, and
+lists. `node scripts/catalog-sources.mjs --check` fails on any other key, and
 `scripts/verify --only lint` runs it. `node scripts/catalog-sources.mjs`
 prints each key with its source and the Swift files that use it.
 
 | Source | Keys | Where |
 |---|---|---|
 | Registry | 1,326 | `registry/*.json`, `registry/l10n` |
-| Apple-only | 27 | `scripts/apple-only-strings.json`, `entries`, each with a reason |
+| Apple-only | 22 | `scripts/apple-only-strings.json`, `entries`, each with a reason |
 | Waiting, the English copy lint cannot see them | 12 | `scripts/apple-only-strings.json`, `waiting`, each with its issue |
-| Unreferenced, no Swift literal spells the key | 204 | `scripts/apple-only-strings.json`, `unreferenced`, one shared reason |
 | Waiting, in the English copy baseline | 35 | `scripts/english-copy-baseline.json` (#1604 to #1608) |
-| Total | 1,604 | |
+| Total | 1,395 | |
 
-septena/site#139 reads `entries` as the Apple-only list.
+septena/site#139 reads `entries` as the Apple-only list. #946 also removed
+209 keys that no lookup reads: leftovers of Septena Life and of rewritten
+screens, and words that Swift uses only as data.
 
 ### Site string sources (septena/site)
 

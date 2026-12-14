@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-13
+verified: 2026-12-14
 owns:
   - Septena/Localizable.xcstrings
   - Septena/Shell/Tasks
