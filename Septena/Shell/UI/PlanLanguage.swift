@@ -26,6 +26,14 @@ extension PlanTier {
     }
   }
 
+  /// The button that opens the plan sheet on this plan ("See Plus").
+  var seeTitle: String {
+    switch self {
+    case .plus: return RegistryPlans.Paywall.seePlus
+    case .pro: return RegistryPlans.Paywall.seePro
+    }
+  }
+
   /// The mark's glyph (`icons.json`).
   var markIcon: String {
     switch self {
@@ -228,8 +236,8 @@ struct PlanWash: View {
 }
 
 extension RegistryPlanNote {
-  /// The plan that answers this upsell moment (`upsells[].plan`); Plus when
-  /// the moment names none.
+  /// The plan that answers this upsell moment (`upsells[].plan`, always a
+  /// plan on sale); Plus when the moment names none.
   var tier: PlanTier { plan.flatMap(PlanTier.init(rawValue:)) ?? .plus }
 }
 
@@ -252,7 +260,7 @@ struct PlanUpsellLine: View {
         if !seen {
           Text(moment.detail).font(.caption2).foregroundStyle(.secondary)
         }
-        Button(moment.tier == .pro ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus, action: onSee)
+        Button(moment.tier.seeTitle, action: onSee)
           .font(.caption.weight(.semibold))
           .buttonStyle(.borderless)
           .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)

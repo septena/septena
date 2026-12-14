@@ -53,8 +53,8 @@ const FIELDS = {
     "seePlus", "welcomeBack", "cancelNote", "success", "pending",
     "serverRetry", "failed", "ownedApple", "ownedWeb", "ownedGoogle", "ownedGrant", "ownedGrantPro", "ownedOtherAccount", "done",
     "filesSyncing",
-    "seePro", "choosePlan", "youGet", "yourPlanIncludes", "compareAll", "upgradeNote", "upgradeFromPassNote", "upgradeElsewhere", "buyElsewhere",
-    "rateDetail", "action", "missing", "moveNote", "signIn", "today", "charge", "cancelBy",
+    "seePro", "youGet", "yourPlanIncludes", "compareAll", "upgradeElsewhere", "buyElsewhere",
+    "rateDetail", "action", "missing", "moveNote", "signIn", "today", "charge", "cancelBy", "button", "yearlyButton", "monthlyButton",
   ]),
 };
 /** Fields skipped even when their name matches (machine data). */

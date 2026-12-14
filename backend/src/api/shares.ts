@@ -79,8 +79,9 @@ async function invitePeopleRefusal(c: Ctx): Promise<Response | null> {
   if (limits.sharePeople <= 0) return shareRefusal(c);
   if ((await sharePeopleCount(c.env, userId)) < limits.sharePeople) return null;
   logEvent("entitlement_blocked", { surface: "share_invite", userId, plan, limit: "sharePeople" });
-  // Free and Plus share with one person; Pro shares with more (ADR 0091 §3).
-  const upsell = plan === "pro" ? null : "share_people_full" as const;
+  // A free account shares with one person; Plus (and a Pro grant) with 10
+  // (ADR 0093). Only a free account gets the moment that offers Plus.
+  const upsell = plan === "free" ? "share_people_full" as const : null;
   const message = upsell ? upsellLine(upsell) : `This plan shares your projects with up to ${limits.sharePeople} people.`;
   return c.json({ error: "share_people_full", limit: "sharePeople", upsell, message }, 402);
 }

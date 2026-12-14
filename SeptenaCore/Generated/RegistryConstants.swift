@@ -3571,30 +3571,34 @@ enum RegistryPlans {
   static var name: String { RegistryL10n.t("Septena Plus") }
   static var shortName: String { RegistryL10n.t("Plus") }
   static var proName: String { RegistryL10n.t("Pro") }
-  static var headline: String { RegistryL10n.t("Free on all your devices. Pay for files or a team.") }
-  static var subhead: String { RegistryL10n.t("Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files. Pro is for working with other people and their agents.") }
+  static var headline: String { RegistryL10n.t("Free on all your devices. Plus adds files and your team.") }
+  static var subhead: String { RegistryL10n.t("Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files and sharing with up to 10 people.") }
   static let checkoutOpen = false
+  /// What a surface may sell (`onSale`, ADR 0093). Plus is always on sale; Pro and the pass are dormant when false.
+  static let proOnSale = false
+  static let passOnSale = false
   static var checkoutNotice: String { RegistryL10n.t("Checkout opens with the App Store release.") }
   static var priceFootnote: String { RegistryL10n.t("Prices include VAT where it applies. In the US, prices are the same numbers in USD plus applicable local sales tax. Elsewhere, the App Store and Google Play charge their matching local price.") }
   static var prices: [RegistryPlanPrice] { [
-    RegistryPlanPrice(id: "annual", productId: "com.septena.tasks.sync.annual", amountMinor: 3500, currency: "EUR", interval: "year", highlighted: true, label: RegistryL10n.t("€35 a year"), detail: RegistryL10n.t("Seven months free. You save €49 against paying monthly.")),
+    RegistryPlanPrice(id: "annual", productId: "com.septena.tasks.sync.annual", amountMinor: 3900, currency: "EUR", interval: "year", highlighted: true, label: RegistryL10n.t("€39 a year"), detail: RegistryL10n.t("Six months free. You save €45 against paying monthly.")),
     RegistryPlanPrice(id: "monthly", productId: "com.septena.tasks.sync.monthly", amountMinor: 700, currency: "EUR", interval: "month", highlighted: false, label: RegistryL10n.t("€7 a month"), detail: RegistryL10n.t("Cancel at any time.")),
   ] }
-  /// What Pro costs (ADR 0059): the higher level of the same subscription group.
+  /// What Pro costs (ADR 0059): the higher level of the same subscription group. Dormant unless `proOnSale` (ADR 0093).
   static var proPrices: [RegistryPlanPrice] { [
     RegistryPlanPrice(id: "pro_annual", productId: "com.septena.tasks.sync.pro.annual", amountMinor: 13999, currency: "EUR", interval: "year", highlighted: true, label: RegistryL10n.t("€140 a year"), detail: RegistryL10n.t("Two months free. You save €28 against paying monthly.")),
     RegistryPlanPrice(id: "pro_monthly", productId: "com.septena.tasks.sync.pro.monthly", amountMinor: 1400, currency: "EUR", interval: "month", highlighted: false, label: RegistryL10n.t("€14 a month"), detail: RegistryL10n.t("Cancel at any time.")),
   ] }
-  /// One-time Plus purchase (ADR 0088): Non-Consumable, Plus only.
+  /// One-time Plus purchase (ADR 0088): Non-Consumable, Plus only. Dormant unless `passOnSale` (ADR 0093).
   static var pass: RegistryPlanPass { RegistryPlanPass(id: "plus_once", plan: "plus", productId: "com.septena.tasks.sync.plus.once", years: nil, amountMinor: 9900, currency: "EUR", title: RegistryL10n.t("Pay once for Plus"), detail: RegistryL10n.t("Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. It includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks stay yours."), label: RegistryL10n.t("€99 once"), rateDetail: RegistryL10n.t("Pay once, no subscription."), action: RegistryL10n.t("Get Plus Once")) }
   static var plusBenefits: [RegistryPlanBenefit] { [
-    RegistryPlanBenefit(id: "files", icon: "plans.files", title: RegistryL10n.t("10 GB of synced files"), detail: RegistryL10n.t("Attach a file once and it opens on every device.")),
+    RegistryPlanBenefit(id: "files", icon: "plans.files", title: RegistryL10n.t("50 GB of synced files"), detail: RegistryL10n.t("Attach a file once and it opens on every device.")),
+    RegistryPlanBenefit(id: "people", icon: "project.shared", title: RegistryL10n.t("Share with 10 people"), detail: RegistryL10n.t("Bring your team into your projects. Joining is free for them.")),
     RegistryPlanBenefit(id: "everything", icon: "plans.devices", title: RegistryL10n.t("Everything in Free"), detail: RegistryL10n.t("All your devices and every agent, with all your history.")),
   ] }
   static var proBenefits: [RegistryPlanBenefit] { [
+    RegistryPlanBenefit(id: "files", icon: "plans.files", title: RegistryL10n.t("50 GB of synced files"), detail: RegistryL10n.t("Attach a file once and it opens on every device.")),
     RegistryPlanBenefit(id: "people", icon: "project.shared", title: RegistryL10n.t("Share with 10 people"), detail: RegistryL10n.t("Bring your team into your projects. Joining is free for them.")),
-    RegistryPlanBenefit(id: "files", icon: "plans.files", title: RegistryL10n.t("50 GB of synced files"), detail: RegistryL10n.t("Room for scans, screenshots and long documents.")),
-    RegistryPlanBenefit(id: "everything", icon: "plans.plus", title: RegistryL10n.t("Everything in Plus"), detail: RegistryL10n.t("All your devices and every agent, with all your history.")),
+    RegistryPlanBenefit(id: "everything", icon: "plans.devices", title: RegistryL10n.t("Everything in Free"), detail: RegistryL10n.t("All your devices and every agent, with all your history.")),
   ] }
   /// The full comparison of every plan, on the website.
   static let compareURL = URL(string: "https://septena.app/pricing")!
@@ -3602,10 +3606,9 @@ enum RegistryPlans {
   static let cardRowIDs: [String] = ["devices", "people", "files"]
   static var cards: [RegistryPlanCard] { [
     RegistryPlanCard(id: "free", title: RegistryL10n.t("Free"), icon: "plans.free", detail: RegistryL10n.t("The full task app on all your devices, with backup and every agent. Share a project with one person."), footnote: nil, highlighted: false),
-    RegistryPlanCard(id: "plus", title: RegistryL10n.t("Septena Plus"), icon: "plans.plus", detail: RegistryL10n.t("Your files on every device."), footnote: RegistryL10n.t("Everything in Free is included."), highlighted: true),
-    RegistryPlanCard(id: "pro", title: RegistryL10n.t("Septena Pro"), icon: "plans.pro", detail: RegistryL10n.t("For working with other people and their agents."), footnote: RegistryL10n.t("Everything in Plus is included."), highlighted: false),
+    RegistryPlanCard(id: "plus", title: RegistryL10n.t("Septena Plus"), icon: "plans.plus", detail: RegistryL10n.t("Your files on every device, and your team in your projects."), footnote: RegistryL10n.t("Everything in Free is included."), highlighted: true),
   ] }
-  /// The Pro card, for an account that has Pro. The paywalls offer it in #719 (ADR 0059).
+  /// The Pro card, for an account that has a Pro grant. Not on sale (ADR 0093).
   static var proCard: RegistryPlanCard { RegistryPlanCard(id: "pro", title: RegistryL10n.t("Septena Pro"), icon: "plans.pro", detail: RegistryL10n.t("For working with other people and their agents."), footnote: RegistryL10n.t("Everything in Plus is included."), highlighted: false) }
   static var outcomes: [RegistryPlanOutcome] { [
     RegistryPlanOutcome(id: "everywhere", icon: "onboarding.devices", title: RegistryL10n.t("Your list everywhere"), detail: RegistryL10n.t("The same tasks on every device, updated as you type."), rows: [
@@ -3616,12 +3619,12 @@ enum RegistryPlans {
     RegistryPlanOutcome(id: "nothing_lost", icon: "plans.history", title: RegistryL10n.t("Memory"), detail: RegistryL10n.t("You and your agents see all your finished work, changes and conversations on every plan."), rows: [
       RegistryPlanRow(id: "memory", label: RegistryL10n.t("Memory"), planned: false, free: .text(RegistryL10n.t("Everything")), plus: .text(RegistryL10n.t("Everything")), pro: .text(RegistryL10n.t("Everything"))),
       RegistryPlanRow(id: "deleted", label: RegistryL10n.t("Recently Deleted"), planned: false, free: .text(RegistryL10n.t("30 days")), plus: .text(RegistryL10n.t("30 days")), pro: .text(RegistryL10n.t("30 days"))),
-      RegistryPlanRow(id: "files", label: RegistryL10n.t("Files"), planned: false, free: .notIncluded, plus: .text(RegistryL10n.t("10 GB synced")), pro: .text(RegistryL10n.t("50 GB synced"))),
+      RegistryPlanRow(id: "files", label: RegistryL10n.t("Files"), planned: false, free: .notIncluded, plus: .text(RegistryL10n.t("50 GB synced")), pro: .text(RegistryL10n.t("50 GB synced"))),
       RegistryPlanRow(id: "export", label: RegistryL10n.t("Export as JSON"), planned: false, free: .included, plus: .included, pro: .included),
     ]),
     RegistryPlanOutcome(id: "agents", icon: "onboarding.agent", title: RegistryL10n.t("Agents and people"), detail: RegistryL10n.t("Connect Claude or another agent to your list. It asks before it acts, and you can stop it at any time. Share projects with the people you work with."), rows: [
       RegistryPlanRow(id: "connected", label: RegistryL10n.t("Agents"), planned: false, free: .text(RegistryL10n.t("No limit")), plus: .text(RegistryL10n.t("No limit")), pro: .text(RegistryL10n.t("No limit"))),
-      RegistryPlanRow(id: "people", label: RegistryL10n.t("People you share with"), planned: false, free: .text(RegistryL10n.t("1 person")), plus: .text(RegistryL10n.t("1 person")), pro: .text(RegistryL10n.t("10 people"))),
+      RegistryPlanRow(id: "people", label: RegistryL10n.t("People you share with"), planned: false, free: .text(RegistryL10n.t("1 person")), plus: .text(RegistryL10n.t("10 people")), pro: .text(RegistryL10n.t("10 people"))),
       RegistryPlanRow(id: "agent_control", label: RegistryL10n.t("Agent control"), planned: true, free: .notIncluded, plus: .notIncluded, pro: .included),
     ]),
   ] }
@@ -3635,7 +3638,7 @@ enum RegistryPlans {
     RegistryPlanNote(id: "file_sync", title: RegistryL10n.t("Files need Plus"), detail: RegistryL10n.t("Plus adds files to your tasks and keeps them on all your devices."), plan: "plus"),
     RegistryPlanNote(id: "file_elsewhere", title: RegistryL10n.t("This file is on another device"), detail: RegistryL10n.t("Plus syncs files and images to all your devices."), plan: "plus"),
     RegistryPlanNote(id: "connector_cap", title: RegistryL10n.t("Daily agent change limit reached"), detail: RegistryL10n.t("Agents on this account reached today's change limit. They can make changes again after midnight UTC."), plan: "plus"),
-    RegistryPlanNote(id: "share_people_full", title: RegistryL10n.t("You already share with one person"), detail: RegistryL10n.t("Free and Plus share your projects with one person. Pro shares them with up to 10."), plan: "pro"),
+    RegistryPlanNote(id: "share_people_full", title: RegistryL10n.t("You already share with one person"), detail: RegistryL10n.t("A free account shares your projects with one person. Plus shares them with up to 10."), plan: "plus"),
   ] }
   /// Local mode (ADR 0077): no account on this device. Every moment opens the account step, not the paywall.
   enum NoAccount {
@@ -3697,27 +3700,27 @@ enum RegistryPlans {
     static var ownedGrantPro: String { RegistryL10n.t("Pro is on for this account.") }
     static var ownedOtherAccount: String { RegistryL10n.t("This Apple ID's Plus belongs to another Septena account. Sign in to that account to use it.") }
     static var done: String { RegistryL10n.t("Done") }
+    static func yearlyButton(price: String) -> String { RegistryL10n.format("%@ a year", english: "%@ a year", args: [price]) }
+    static func monthlyButton(price: String) -> String { RegistryL10n.format("%@ a month", english: "%@ a month", args: [price]) }
     static var seePro: String { RegistryL10n.t("See Pro") }
-    static var choosePlan: String { RegistryL10n.t("Choose a plan") }
     static func youGet(plan: String) -> String { RegistryL10n.format("With %@", english: "With %@", args: [plan]) }
-    static var upgradeNote: String { RegistryL10n.t("Pro starts right away. The App Store refunds the unused part of your Plus.") }
-    static var upgradeFromPassNote: String { RegistryL10n.t("Pro starts right away. Upgrading to Pro does not refund a one-time Plus purchase. If you cancel Pro later, you return to Plus.") }
-    static var upgradeElsewhere: String { RegistryL10n.t("To move to Pro, change your plan in the store where you bought Plus.") }
+    static var upgradeElsewhere: String { RegistryL10n.t("You already pay for Plus in another store. Manage it there.") }
     static var yourPlanIncludes: String { RegistryL10n.t("Your plan includes") }
     static var compareAll: String { RegistryL10n.t("Compare every plan") }
-    static var buyElsewhere: String { RegistryL10n.t("This copy of Septena does not sell plans. Buy Plus or Pro in the App Store version on any device. It turns on here when you sign in to the same account.") }
+    static var buyElsewhere: String { RegistryL10n.t("This copy of Septena does not sell plans. Buy Plus in the App Store version on any device. It turns on here when you sign in to the same account.") }
   }
 
   /// The free week the stores run on the yearly plans (ADR 0091 §4). Show it only when the store says the person is eligible.
   enum IntroOffer {
     static let days = 7
     /// The price ids (`prices` / `proPrices`) that carry the free week: the yearly ones.
-    static let priceIDs: Set<String> = ["annual", "pro_annual"]
+    static let priceIDs: Set<String> = ["annual"]
     static var label: String { RegistryL10n.t("First week free") }
     static var action: String { RegistryL10n.t("Start your free week") }
     static var today: String { RegistryL10n.t("Today: your free week starts") }
     static func charge(date: String, price: String) -> String { RegistryL10n.format("%@: %@ for a year", english: "%@: %@ for a year", args: [date, price]) }
     static func cancelBy(date: String) -> String { RegistryL10n.format("Cancel before %@ and you pay nothing.", english: "Cancel before %@ and you pay nothing.", args: [date]) }
+    static func button(price: String) -> String { RegistryL10n.format("%@ a year, first week free", english: "%@ a year, first week free", args: [price]) }
   }
 }
 

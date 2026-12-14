@@ -27,6 +27,8 @@ import {
   tierBenefits,
   tierCard,
   tiersAbove,
+  momentTier,
+  seePlanLabel,
   upsellMoment,
   type PlanTier,
 } from "@/lib/plans";
@@ -165,7 +167,7 @@ export function SystemPreview({
     if (!modalSheet) return livePlan;
     if (modalSheet.forceLowerPlan && liveTier === "pro") {
       const targetMoment = upsellMoment(modalSheet.upsellId);
-      const fallbackPreset: PlanPreviewPreset = targetMoment?.plan === "pro" ? "plus" : "free";
+      const fallbackPreset: PlanPreviewPreset = momentTier(targetMoment) === "pro" ? "plus" : "free";
       return accountPlan(previewEntitlement(fallbackPreset, null), true);
     }
     return livePlan;
@@ -692,7 +694,7 @@ export function SystemPreview({
                         className="rounded-lg px-3 py-1.5 text-sm font-semibold"
                         style={{ background: "var(--brand)", color: "var(--brand-ink)" }}
                       >
-                        {registryText(t === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
+                        {registryText(seePlanLabel(t), lang)}
                       </button>
                     </div>
                   </div>
@@ -746,7 +748,7 @@ export function SystemPreview({
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {PLAN_UI.upsells.map((moment) => {
-              const targetTier: PlanTier = moment.plan === "pro" ? "pro" : "plus";
+              const targetTier: PlanTier = momentTier(moment);
               return (
                 <div key={moment.id} className={`${cardClass} flex flex-col justify-between gap-3`}>
                   <div className="space-y-2">

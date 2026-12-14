@@ -16,9 +16,9 @@ public enum DemoSeedMode {
     #endif
   }
 
-  /// Launch with `-SeptenaPlanReview plus` or `-SeptenaPlanReview pro` to
-  /// open the plan sheet on that plan, as a free account that can buy, with
-  /// no session. Only the App Store review screenshots use it
+  /// Launch with `-SeptenaPlanReview plus` to open the plan sheet as a
+  /// free account that can buy, with no session. The sheet sells Plus only
+  /// (ADR 0093), so the value only names the screenshot. Only the App Store review screenshots use it
   /// (`SeptenaUITests/ReviewScreenshotTests.swift`). Compiled out of release.
   public static var planReview: String? {
     #if DEBUG

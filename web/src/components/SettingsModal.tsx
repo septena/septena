@@ -82,7 +82,7 @@ import { fadeSettings } from "@/lib/fade";
 import type { HeaderTextureStyle } from "@/lib/headerWash";
 import type { WebDisplayPrefs } from "@/lib/prefs";
 import { ApiError, type SeptenaApiClient } from "@/lib/api/client";
-import { accountPlan, currentTier, planBrandHex, statusLine, tierCard, tiersAbove, upsellMoment, type PlanTier } from "@/lib/plans";
+import { accountPlan, currentTier, planBrandHex, seePlanLabel, statusLine, tierBenefits, tierCard, tiersAbove, upsellMoment, type PlanTier } from "@/lib/plans";
 import type { WebSyncEngine } from "@/lib/sync/engine";
 import type {
   AccessSummary,
@@ -1510,7 +1510,7 @@ export function SettingsModal({
                 <PlanWash tier={t} isDark={isDark} brandHex={brandHex} height={120} />
                 <div className="relative z-10 space-y-3">
                   <PlanHead tier={t} lang={lang} markSize={40} line={registryText(tierCard(t)?.detail ?? "", lang)} />
-                  {(t === "pro" ? PLAN_UI.benefits.pro : PLAN_UI.benefits.plus).map((b) => (
+                  {tierBenefits(t).map((b) => (
                     <PlanBenefitRow key={b.id} benefit={b} lang={lang} />
                   ))}
                   <PlanPriceLine tier={t} lang={lang} />
@@ -1520,7 +1520,7 @@ export function SettingsModal({
                     className="rounded-lg px-3 py-1.5 text-sm font-semibold"
                     style={{ background: "var(--brand)", color: "var(--brand-ink)" }}
                   >
-                    {registryText(t === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
+                    {registryText(seePlanLabel(t), lang)}
                   </button>
                 </div>
               </div>

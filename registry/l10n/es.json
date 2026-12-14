@@ -1067,5 +1067,9 @@
   "Your turn: a question is waiting": "Te toca: hay una pregunta esperando",
   "Yuzu": "Yuzu",
   "Last touched": "Última actividad",
-  "Support replied": "Soporte ha respondido"
+  "Support replied": "Soporte ha respondido",
+  "€39 a year": "39 € al año",
+  "{price} a year": "{price} al año",
+  "{price} a month": "{price} al mes",
+  "{price} a year, first week free": "{price} al año, primera semana gratis"
 }

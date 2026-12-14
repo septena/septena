@@ -3,9 +3,10 @@ import { BY_KEY, L, LOpt, swiftStr } from "./lib/swift.mjs";
 import * as L10N from "./l10n.mjs";
 
 // ---- plans.json (ADR 0010, ADR 0023) ----
-// Pro is a real plan (ADR 0045, ADR 0052) that sells like Plus (ADR 0059):
-// the site shows it, the server applies it from a grant or a Pro product, and
-// the apps name it on an account that has it. The app paywalls offer it in #719.
+// One paid plan is on sale (ADR 0093): Plus. Pro stays a real level (ADR
+// 0045, ADR 0052): the server applies it from a grant or an old Pro product,
+// and its limits equal Plus's. `onSale` says what a surface may sell; Pro and
+// the pass stay in the registry as dormant data.
 export const PLAN_LEVELS = ["free", "plus", "pro"];
 export const PLAN_LIMIT_PLANS = ["account", "plus", "pro"];
 
@@ -22,7 +23,10 @@ export function validatePlans(plans, icons, caps, importSources) {
   assert(plans.trial === undefined, "plans.json: the reverse trial is gone (ADR 0091 §4); the free week is introOffer");
   const io = plans.introOffer;
   assert(io && Number.isInteger(io.days) && io.days > 0, "plans.json: introOffer.days must be a positive integer");
-  for (const f of ["label", "action", "today", "charge", "cancelBy"]) assert(typeof io[f] === "string" && io[f].length > 0, `plans.json: introOffer.${f} missing`);
+  for (const f of ["label", "action", "today", "charge", "cancelBy", "button"]) assert(typeof io[f] === "string" && io[f].length > 0, `plans.json: introOffer.${f} missing`);
+  // App Review 3.1.2(c): the billed price is at least as prominent as the free
+  // week, so the trial button leads with the price.
+  assert(io.button.startsWith("{price}"), "plans.json: introOffer.button must start with {price} (App Review 3.1.2(c))");
   assert(io.charge.includes("{date}") && io.charge.includes("{price}"), "plans.json: introOffer.charge must hold {date} and {price}");
   assert(io.cancelBy.includes("{date}"), "plans.json: introOffer.cancelBy must hold {date}");
 
@@ -67,10 +71,21 @@ export function validatePlans(plans, icons, caps, importSources) {
     }
   }
   assert(/^https:\/\//.test(plans.compareURL ?? ""), "plans.json: compareURL must be an https URL");
-  // An upsell moment names the plan that answers it, so the paywall opens on that plan.
-  for (const u of plans.upsells) assert(["plus", "pro"].includes(u.plan), `plans.json: upsell ${u.id} needs plan "plus" or "pro"`);
-  // ADR 0059: Pro sells like Plus, in the same subscription group. Its prices
-  // must state the Pro level's amounts, and its products sit under .sync.pro.
+  // ADR 0093: `onSale` names what a surface may sell (plan ids and the pass id).
+  assert(Array.isArray(plans.onSale) && plans.onSale.length > 0, "plans.json: onSale must list what is on sale (ADR 0093)");
+  for (const id of plans.onSale) assert(["plus", "pro", plans.pass?.id].includes(id), `plans.json: onSale names unknown offer "${id}"`);
+  assert(plans.onSale.includes("plus"), "plans.json: Plus must be on sale (ADR 0093)");
+  assert(!plans.onSale.includes(plans.pass?.id), "plans.json: the pass is not on sale (ADR 0093 §4)");
+  // An upsell moment names the plan that answers it, so the paywall opens on
+  // that plan. It may only name a plan that is on sale.
+  for (const u of plans.upsells) assert(plans.onSale.includes(u.plan), `plans.json: upsell ${u.id} names plan "${u.plan}", which is not on sale`);
+  // ADR 0093 §3: Pro is dormant with Plus's limits, so a Pro grant loses nothing.
+  assert(JSON.stringify(plans.limits.pro) === JSON.stringify(plans.limits.plus), "plans.json: limits.pro must equal limits.plus (ADR 0093 §3)");
+  // The yearly and monthly purchase buttons carry the store's price (ADR 0093 §6).
+  for (const k of ["yearlyButton", "monthlyButton"]) assert(plans.paywall?.[k]?.includes("{price}"), `plans.json: paywall.${k} must hold {price}`);
+  // ADR 0059: Pro's prices (dormant since ADR 0093) sit in the same
+  // subscription group. They state the Pro level's amounts, and the products
+  // sit under .sync.pro.
   const proLevel = plans.levels.find((l) => l.id === "pro");
   for (const pr of plans.proPrices ?? []) {
     assert(!priceIds.has(pr.id), `plans.json: duplicate price "${pr.id}"`);
@@ -107,14 +122,15 @@ export function validatePlans(plans, icons, caps, importSources) {
 
   assert(JSON.stringify(plans.levels.map((l) => l.id)) === JSON.stringify(PLAN_LEVELS), `plans.json: levels must be ${PLAN_LEVELS.join(", ")}`);
   assert(JSON.stringify(plans.cards.map((c) => c.id)) === JSON.stringify(PLAN_LEVELS), `plans.json: cards must be ${PLAN_LEVELS.join(", ")}`);
-  // ADR 0059: Pro sells like Plus, so no card carries a status: every card is on sale.
-  assert(plans.cards.every((c) => c.status === undefined), "plans.json: plan cards carry no status (ADR 0059: every plan is on sale)");
+  // A card carries no status: `onSale` says which cards a surface shows (ADR 0093).
+  assert(plans.cards.every((c) => c.status === undefined), "plans.json: plan cards carry no status (onSale decides what is shown)");
   assert(plans.cards.filter((c) => c.highlighted).length === 1, "plans.json: exactly one card must be highlighted");
   for (const k of ["seePlus", "success", "pending", "serverRetry", "failed", "ownedApple", "ownedWeb", "ownedGoogle", "ownedGrant", "ownedGrantPro", "ownedOtherAccount", "done"]) {
     assert(typeof plans.paywall?.[k] === "string" && plans.paywall[k].length > 0, `plans.json: paywall.${k} missing`);
   }
-  // The free week is on yearly prices only (ADR 0091 §4), never monthly or pay-once.
-  const yearly = new Set([...plans.prices, ...plans.proPrices].filter((p) => p.interval === "year").map((p) => p.id));
+  // The free week is on yearly prices only (ADR 0091 §4), never monthly or
+  // pay-once, and only on a plan that is on sale (ADR 0093).
+  const yearly = new Set([...plans.prices, ...(plans.onSale.includes("pro") ? plans.proPrices : [])].filter((p) => p.interval === "year").map((p) => p.id));
   assert(Array.isArray(io.prices) && io.prices.length > 0 && io.prices.every((id) => yearly.has(id)), "plans.json: introOffer.prices must list yearly price ids only");
   for (const k of ["terms", "privacy"]) assert(/^https:\/\/[^\s]+$/.test(plans.legal?.[k] ?? ""), `plans.json: legal.${k} must be an https URL`);
   for (const c of plans.cards) assert(c.icon in icons.icons, `plans.json: card ${c.id} icon "${c.icon}" is not in icons.json`);
@@ -277,16 +293,19 @@ export function swiftPlans(lines, bundle, ctx) {
   lines.push("enum RegistryPlans {");
   for (const f of ["name", "shortName", "proName", "headline", "subhead"]) lines.push(`  static var ${f}: String { ${L(P[f], P, f)} }`);
   lines.push(`  static let checkoutOpen = ${P.checkout.open}`);
+  lines.push("  /// What a surface may sell (`onSale`, ADR 0093). Plus is always on sale; Pro and the pass are dormant when false.");
+  lines.push(`  static let proOnSale = ${P.onSale.includes("pro")}`);
+  lines.push(`  static let passOnSale = ${P.onSale.includes(P.pass.id)}`);
   lines.push(`  static var checkoutNotice: String { ${L(P.checkout.notice, P.checkout, "notice")} }`);
   lines.push(`  static var priceFootnote: String { ${L(P.priceFootnote, P, "priceFootnote")} }`);
   lines.push("  static var prices: [RegistryPlanPrice] { [");
   for (const pr of P.prices) lines.push(`    RegistryPlanPrice(id: ${swiftStr(pr.id)}, productId: ${swiftStr(pr.productId)}, amountMinor: ${pr.amountMinor}, currency: ${swiftStr(pr.currency)}, interval: ${swiftStr(pr.interval)}, highlighted: ${pr.highlighted}, label: ${L(pr.label, pr, "label")}, detail: ${L(pr.detail, pr, "detail")}),`);
   lines.push("  ] }");
-  lines.push("  /// What Pro costs (ADR 0059): the higher level of the same subscription group.");
+  lines.push("  /// What Pro costs (ADR 0059): the higher level of the same subscription group. Dormant unless `proOnSale` (ADR 0093).");
   lines.push("  static var proPrices: [RegistryPlanPrice] { [");
   for (const pr of P.proPrices) lines.push(`    RegistryPlanPrice(id: ${swiftStr(pr.id)}, productId: ${swiftStr(pr.productId)}, amountMinor: ${pr.amountMinor}, currency: ${swiftStr(pr.currency)}, interval: ${swiftStr(pr.interval)}, highlighted: ${pr.highlighted}, label: ${L(pr.label, pr, "label")}, detail: ${L(pr.detail, pr, "detail")}),`);
   lines.push("  ] }");
-  lines.push("  /// One-time Plus purchase (ADR 0088): Non-Consumable, Plus only.");
+  lines.push("  /// One-time Plus purchase (ADR 0088): Non-Consumable, Plus only. Dormant unless `passOnSale` (ADR 0093).");
   lines.push(`  static var pass: RegistryPlanPass { RegistryPlanPass(id: ${swiftStr(P.pass.id)}, plan: ${swiftStr(P.pass.plan)}, productId: ${swiftStr(P.pass.productId)}, years: ${P.pass.years === null ? "nil" : P.pass.years}, amountMinor: ${P.pass.amountMinor}, currency: ${swiftStr(P.pass.currency)}, title: ${L(P.pass.title, P.pass, "title")}, detail: ${L(P.pass.detail, P.pass, "detail")}, label: ${L(P.pass.label, P.pass, "label")}, rateDetail: ${L(P.pass.rateDetail, P.pass, "rateDetail")}, action: ${L(P.pass.action, P.pass, "action")}) }`);
   for (const tier of ["plus", "pro"]) {
     lines.push(`  static var ${tier}Benefits: [RegistryPlanBenefit] { [`);
@@ -299,9 +318,9 @@ export function swiftPlans(lines, bundle, ctx) {
   lines.push(`  static let cardRowIDs: [String] = [${P.cardRows.map(swiftStr).join(", ")}]`);
   lines.push("  static var cards: [RegistryPlanCard] { [");
   const cardSwift = (c) => `RegistryPlanCard(id: ${swiftStr(c.id)}, title: ${L(c.title, c, "title")}, icon: ${swiftStr(c.icon)}, detail: ${L(c.detail, c, "detail")}, footnote: ${LOpt(c.footnote, c, "footnote")}, highlighted: ${c.highlighted === true})`;
-  for (const c of P.cards.filter((c) => c.status === undefined)) lines.push(`    ${cardSwift(c)},`);
+  for (const c of P.cards.filter((c) => c.id === "free" || P.onSale.includes(c.id))) lines.push(`    ${cardSwift(c)},`);
   lines.push("  ] }");
-  lines.push("  /// The Pro card, for an account that has Pro. The paywalls offer it in #719 (ADR 0059).");
+  lines.push("  /// The Pro card, for an account that has a Pro grant. Not on sale (ADR 0093).");
   lines.push(`  static var proCard: RegistryPlanCard { ${cardSwift(P.cards.find((c) => c.id === "pro"))} }`);
   lines.push("  static var outcomes: [RegistryPlanOutcome] { [");
   for (const o of P.outcomes) {
@@ -363,7 +382,7 @@ export function swiftPlans(lines, bundle, ctx) {
   lines.push(`    static let days = ${IO.days}`);
   lines.push(`    /// The price ids (\`prices\` / \`proPrices\`) that carry the free week: the yearly ones.`);
   lines.push(`    static let priceIDs: Set<String> = [${IO.prices.map(swiftStr).join(", ")}]`);
-  for (const k of ["label", "action", "today", "charge", "cancelBy"]) {
+  for (const k of ["label", "action", "today", "charge", "cancelBy", "button"]) {
     const v = IO[k];
     if (/\{[a-zA-Z]/.test(v)) {
       const t = L10N.swiftTemplate(BY_KEY, v);

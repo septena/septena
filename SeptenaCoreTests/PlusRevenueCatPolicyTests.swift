@@ -92,7 +92,8 @@ import Testing
   }
 
   @Test func canonicalPricesMatchAppStoreConnectGrid() {
-    #expect(RegistryPlans.prices.first?.amountMinor == 3500)
+    #expect(RegistryPlans.prices.first?.amountMinor == 3900)
+    #expect(!RegistryPlans.proOnSale && !RegistryPlans.passOnSale)
     #expect(RegistryPlans.proPrices.first?.amountMinor == 13999)
     #expect(RegistryPlans.pass.amountMinor == 9900)
     #expect(RegistryPlans.checkoutOpen == false)

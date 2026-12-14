@@ -2623,7 +2623,7 @@ final class KitAttachmentsView: NSView {
     label.font = SeptenaKitTheme.meta
     label.textColor = SeptenaKitTheme.inkSecondary
     label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-    let title = moment.tier == .pro ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus
+    let title = moment.tier.seeTitle
     let button = NSButton(title: title, target: self, action: #selector(seePlus))
     button.bezelStyle = .inline
     button.font = SeptenaKitTheme.meta
