@@ -145,7 +145,7 @@ struct SeptenaPlusSheet: View {
 /// The purchase controls of the plan sheet (ADR 0093 §6): one full-width
 /// button per subscription option, yearly first and brand-filled, monthly
 /// under it, bordered. Each button carries the store's price for its period,
-/// with no cents when the price is whole ("€39 a year"). When the store
+/// with no cents when the price is whole ("€49 a year"). When the store
 /// applies a free trial to the yearly option, the button says the price
 /// first and the free week after it, so the billed amount is at least as
 /// prominent as the trial (App Review 3.1.2(c)). Every word comes from
@@ -218,7 +218,7 @@ struct PlanPriceButtons: SubscriptionStoreControlStyle {
   }
 
   /// The store's price in the store's currency format, without cents when
-  /// the amount is whole (€39, not €39.00). Otherwise the store's own text.
+  /// the amount is whole (€49, not €49.00). Otherwise the store's own text.
   nonisolated static func price(of product: Product) -> String {
     var amount = product.price
     var whole = Decimal()

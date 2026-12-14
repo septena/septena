@@ -3580,7 +3580,7 @@ enum RegistryPlans {
   static var checkoutNotice: String { RegistryL10n.t("Checkout opens with the App Store release.") }
   static var priceFootnote: String { RegistryL10n.t("Prices include VAT where it applies. In the US, prices are the same numbers in USD plus applicable local sales tax. Elsewhere, the App Store and Google Play charge their matching local price.") }
   static var prices: [RegistryPlanPrice] { [
-    RegistryPlanPrice(id: "annual", productId: "com.septena.tasks.sync.annual", amountMinor: 3900, currency: "EUR", interval: "year", highlighted: true, label: RegistryL10n.t("€39 a year"), detail: RegistryL10n.t("Six months free. You save €45 against paying monthly.")),
+    RegistryPlanPrice(id: "annual", productId: "com.septena.tasks.sync.annual", amountMinor: 4900, currency: "EUR", interval: "year", highlighted: true, label: RegistryL10n.t("€49 a year"), detail: RegistryL10n.t("Five months free. You save €35 against paying monthly.")),
     RegistryPlanPrice(id: "monthly", productId: "com.septena.tasks.sync.monthly", amountMinor: 700, currency: "EUR", interval: "month", highlighted: false, label: RegistryL10n.t("€7 a month"), detail: RegistryL10n.t("Cancel at any time.")),
   ] }
   /// What Pro costs (ADR 0059): the higher level of the same subscription group. Dormant unless `proOnSale` (ADR 0093).

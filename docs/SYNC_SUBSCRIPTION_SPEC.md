@@ -20,7 +20,7 @@ device; changes §1, §3, §3.2, §4 on 2026-11-22),
 [ADR 0077](adr/0077-start-without-an-account.md) (start without an account; a free account syncs two devices; changes §1, §3, §3.2, §3.3, §7, §7.1 on 2026-12-04),
 [ADR 0091](adr/0091-free-for-individuals-paid-for-files-and-teams.md) (free for individuals; Plus sells files, Pro sells sharing and agent control, on 2026-12-13; its work is #1684 and #1685; §4: no reverse trial, the stores run a 7-day free trial on the yearly plans, changes §3, §3.2, §3.3, §4, §6, §7.1, §11),
 [ADR 0092](adr/0092-free-has-no-files-and-every-plan-has-ceilings.md) (the free account adds no files, ceilings on every plan, enforcement at 1.0; changes §6, §6.3, §6.4 on 2026-12-13),
-[ADR 0093](adr/0093-one-paid-plan.md) (one paid plan: Plus at €39 a year or €7 a month with Pro's limits; Pro and Pay once leave sale; changes §1, §3, §3.2, §4, §6, §7.1, §9 on 2026-12-14).
+[ADR 0093](adr/0093-one-paid-plan.md) (one paid plan: Plus at €49 a year or €7 a month with Pro's limits; Pro and Pay once leave sale; changes §1, §3, §3.2, §4, §6, §7.1, §9 on 2026-12-14).
 **Builds on:** the backend (`docs/SEPTENA_BACKEND.md`, auth in §7), the
 existing tip jar (`Septena/Shell/Settings/SupportStore.swift`,
 `SeptenaPlus.swift`, `Config/Septena.storekit`).
@@ -79,7 +79,7 @@ limits (equal to Plus's) stay in the registry, the server and the apps, so a
 Pro grant and an old client keep working, but no surface sells it. A later
 team plan with seats (ADR 0091 §3) decides what Pro becomes.
 
-| | No account (local mode) | Free account | Plus (€39 a year, first week free, or €7 a month) |
+| | No account (local mode) | Free account | Plus (€49 a year, first week free, or €7 a month) |
 |---|---|---|---|
 | Task features | Every one | Every one | Every one |
 | Devices | This device, offline (the watch through the phone) | All devices, live sync | All devices |
@@ -186,7 +186,7 @@ party. No per-user tracking, no SDKs.
 
 - New subscription group on the `com.septena.tasks` record:
   - Plus, on sale: `com.septena.tasks.sync.monthly` (€7),
-    `com.septena.tasks.sync.annual` (€39, ADR 0093)
+    `com.septena.tasks.sync.annual` (€49, ADR 0093)
   - Pro, dormant (ADR 0093 §5): `com.septena.tasks.sync.pro.monthly`,
     `com.septena.tasks.sync.pro.annual` are never submitted for review and
     leave sale where the store allows it. The server and the apps still map
@@ -608,10 +608,10 @@ people row), never as a new prompt.
    and card line, then its benefits (`benefits.plus`).
 3. **The price, on the buttons.** One button per option, yearly first and
    brand-filled, monthly under it. Each says the store's price for its
-   period, with no cents when the price is whole ("€39 a year", "€7 a
+   period, with no cents when the price is whole ("€49 a year", "€7 a
    month", `paywall.yearlyButton` / `monthlyButton`). When the store applies
    the yearly plan's free week, the yearly button says the price first and
-   the free week after it ("€39 a year, first week free",
+   the free week after it ("€49 a year, first week free",
    `introOffer.button`), so the billed amount is at least as prominent as
    the trial (App Review 3.1.2(c)). Lines under the plan give the timeline:
    the first charge day (ISO 8601) and the yearly price, today free, and
@@ -632,10 +632,10 @@ people row), never as a new prompt.
 │  ▢ Share with 10 people               │
 │  ▢ Everything in Free                 │
 │                                       │
-│  2026-12-21: €39 for a year           │  ← only when eligible
+│  2026-12-21: €49 for a year           │  ← only when eligible
 │  First week free · Today: …           │
 │                                       │
-│  [ €39 a year, first week free     ]  │  ← brand-filled, StoreKit option
+│  [ €49 a year, first week free     ]  │  ← brand-filled, StoreKit option
 │  [ €7 a month                      ]  │  ← bordered
 │  Cancel at any time in Settings.      │
 │  We never hold your data back         │
@@ -716,7 +716,7 @@ every device.
   RevenueCat integration ships. Task data and sync traffic never touch
   RevenueCat.
 - **Currencies (ADR 0060, amended in ADR 0086, ADR 0088 and ADR 0093):** EUR is the canonical baseline
-  and **USD uses exact 1:1 numeric parity** (`€7 / €39` and `$7 / $39`
+  and **USD uses exact 1:1 numeric parity** (`€7 / €49` and `$7 / $49`
   Plus, ADR 0093). EU prices include VAT while US prices exclude local
   sales tax; App Store Connect and Google Play auto-equalize or PPP-adjust other
   storefronts from the EUR base.
@@ -795,7 +795,7 @@ before any public release that uses the backend.
 
 | Question | Default |
 |---|---|
-| Monthly and annual price | Decided 2026-11-19: €5 / €40. Raised 2026-11-22 to €7 / €60. Pro added 2026-11-26 (ADR 0059). Updated 2026-11-27 to thematic multiples of 7 with 1:1 EUR=USD parity: Plus €7/€70 ($7/$70), Pro €14/€140 ($14/$140) (ADR 0060). Amended 2026-12-06 (ADR 0086): Plus €7/€35 ($7/$35) with €7 monthly anchor, Pro €14/€140 ($14/$140), with PPP tiers outside EUR/USD. Amended 2026-12-14 (ADR 0093): one paid plan, Plus €7/€39 ($7/$39); Pro leaves sale |
+| Monthly and annual price | Decided 2026-11-19: €5 / €40. Raised 2026-11-22 to €7 / €60. Pro added 2026-11-26 (ADR 0059). Updated 2026-11-27 to thematic multiples of 7 with 1:1 EUR=USD parity: Plus €7/€70 ($7/$70), Pro €14/€140 ($14/$140) (ADR 0060). Amended 2026-12-06 (ADR 0086): Plus €7/€35 ($7/$35) with €7 monthly anchor, Pro €14/€140 ($14/$140), with PPP tiers outside EUR/USD. Amended 2026-12-14 (ADR 0093): one paid plan, Plus €7/€49 ($7/$49); Pro leaves sale |
 | Web payment provider & subscription backend | Decided 2026-11-22: Stripe, not a merchant of record (ADR 0026). Amended 2026-11-26/27: standardize on RevenueCat across Apple, Google Play and Web/Stripe, EUR baseline + 1:1 USD parity (ADR 0060) |
 | Terms of Use | Septena's own terms at https://septena.app/terms (`registry/plans.json` `legal.terms`), linked from every plan screen on every platform (#1592). Updated 2026-12-13 (#1569): this row said Apple's standard EULA |
 | Trial | Decided 2026-12-13 (ADR 0091 §4): no reverse trial; the stores run a 7-day free trial on the yearly plans for new subscribers. Was 14 days of reverse trial (2026-11-19). |

@@ -223,56 +223,56 @@
         }
       }
     },
-    "€39 a year" : {
+    "€49 a year" : {
       "comment" : "Generated from registry plans.prices.annual.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "39 € pro Jahr"
+            "value" : "49 € pro Jahr"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "39 € al año"
+            "value" : "49 € al año"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "39 € par an"
+            "value" : "49 € par an"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "39 € all’anno"
+            "value" : "49 € all’anno"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "€39 per jaar"
+            "value" : "€49 per jaar"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "€39 por ano"
+            "value" : "€49 por ano"
           }
         }
       }
     },
-    "€39 a year or €7 a month" : {
+    "€49 a year or €7 a month" : {
       "comment" : "Generated from registry plans.levels.plus.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "€39 por ano ou €7 por mês"
+            "value" : "€49 por ano ou €7 por mês"
           }
         }
       }
@@ -11044,18 +11044,6 @@
     "Choose a Photo" : {
       "comment" : "Generated from registry surfaces.avatar.copy.choosePhoto.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
-    },
-    "Choose a plan" : {
-      "comment" : "Generated from registry plans.paywall.choosePlan. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escolha um plano"
-          }
-        }
-      }
     },
     "Choose a Reminders list. Its open reminders appear in your Inbox, ready to import." : {
       "comment" : "Generated from registry settings.copy.reminders_inbox.intro.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -34132,30 +34120,6 @@
         }
       }
     },
-    "Pro starts right away. The App Store refunds the unused part of your Plus." : {
-      "comment" : "Generated from registry plans.paywall.upgradeNote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Pro começa na hora. A App Store reembolsa a parte não usada do seu Plus."
-          }
-        }
-      }
-    },
-    "Pro starts right away. Upgrading to Pro does not refund a one-time Plus purchase. If you cancel Pro later, you return to Plus." : {
-      "comment" : "Generated from registry plans.paywall.upgradeFromPassNote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Pro começa na hora. Fazer upgrade para o Pro não reembolsa uma compra única do Plus. Se você cancelar o Pro depois, volta para o Plus."
-          }
-        }
-      }
-    },
     "Pro through %@" : {
       "comment" : "Generated from registry plans.status.proThrough. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -41828,14 +41792,14 @@
         }
       }
     },
-    "Six months free. You save €45 against paying monthly." : {
+    "Five months free. You save €35 against paying monthly." : {
       "comment" : "Generated from registry plans.prices.annual.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seis meses grátis. Você economiza €45 em relação ao plano mensal."
+            "value" : "Cinco meses grátis. Você economiza €35 em relação ao plano mensal."
           }
         }
       }
@@ -46625,18 +46589,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Linhas do título"
-          }
-        }
-      }
-    },
-    "To move to Pro, change your plan in the store where you bought Plus." : {
-      "comment" : "Generated from registry plans.paywall.upgradeElsewhere. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Para mudar para o Pro, altere seu plano na loja onde você comprou o Plus."
           }
         }
       }

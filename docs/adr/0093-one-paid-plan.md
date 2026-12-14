@@ -1,6 +1,6 @@
-# 0093. One paid plan: Plus at €39 a year, with Pro's limits
+# 0093. One paid plan: Plus at €49 a year, with Pro's limits
 
-- Status: accepted (2026-12-14)
+- Status: accepted (2026-12-14); yearly price amended from €39 to €49 by mz the same day
 - Date: 2026-12-14
 - Deciders: mz (product), agent (mechanism and defaults)
 - Supersedes: [ADR 0088](0088-plus-pay-once-99.md) (Pay once for Plus)
@@ -32,20 +32,24 @@
 ## Decision
 
 **Septena has one paid plan, Plus. Plus has every limit Pro had and costs
-€39 a year or €7 a month. Pro and Pay once leave sale.**
+€49 a year or €7 a month. Pro and Pay once leave sale.**
 
 | | No account | Free account | Plus |
 |---|---|---|---|
 | People you share with | No | 1 | 10 |
 | Synced files | On the device | None (ADR 0092) | 50 GB |
 | Agent changes a day | | 5,000 | 20,000 |
-| Price | €0 | €0 | €39 a year (first week free), €7 a month |
+| Price | €0 | €0 | €49 a year (first week free), €7 a month |
 
 1. **Plus takes Pro's limits.** `limits.plus` becomes what `limits.pro` was:
    50 GB of files, share with 10 people, 20,000 agent changes a day. Every
    other ceiling stays (ADR 0092).
-2. **€39 a year, €7 a month.** The yearly price moves from €35 to €39, the
-   store's typical yearly price (Adapty 2026: $39.99). The monthly price
+2. **€49 a year, €7 a month.** The yearly price moves from €35 to €49
+   (7 × 7). Plus now carries what Pro would have sold for €140, so €49 is
+   still low for it, and it keeps the multiples of 7 (ADR 0060). A year
+   costs seven months of the monthly price: five months free. €39, the
+   store's typical yearly price (Adapty 2026: $39.99), was the first choice
+   the same day; mz moved it to €49 for revenue per subscriber. The monthly price
    stays, as the option for people who will not commit to a year. The yearly
    plan keeps the free week (ADR 0091 §4) and is the plan the sheet selects.
 3. **Pro leaves sale, its code stays.** The `pro` level, its id on the wire
@@ -59,7 +63,7 @@
 5. **The store products.** `com.septena.tasks.sync.pro.monthly`,
    `com.septena.tasks.sync.pro.annual` and `com.septena.tasks.sync.plus.once`
    are never submitted for review and are removed from sale where the store
-   allows it. `com.septena.tasks.sync.annual` moves to 39 in App Store
+   allows it. `com.septena.tasks.sync.annual` moves to 49 in App Store
    Connect, Google Play and Web Billing.
 6. **The sheet sells one plan.** No plan picker. The purchase buttons carry
    the price, the billed amount is more prominent than the free week (App
