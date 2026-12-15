@@ -2340,7 +2340,7 @@ struct TaskListView: View {
 
       HStack(spacing: 8) {
         Text(RegistryTodayCallsBand.title)
-          .font(.septenaSectionHeader)
+          .font(.septenaSectionTitle)
           .foregroundStyle(Theme.inkPrimary)
         Text("\(total)")
           .font(.septenaBadge)
