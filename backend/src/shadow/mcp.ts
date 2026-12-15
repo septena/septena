@@ -458,7 +458,7 @@ async function dispatchTool(
       result = await listTasks(store, timeZone, a.view, a.limit as number | undefined, a.tag as string | string[] | undefined);
       break;
     case "tasks_orientation":
-      result = orientation(...(await Promise.all([store.readAreas(500), store.readDoing()])));
+      result = orientation(...(await Promise.all([store.readAreas(500), store.readDoing(), store.readSetting("personalBrief")])));
       break;
     case "tasks_search":
       result = await searchTasks(store, timeZone, a as unknown as SearchArgs);
@@ -769,10 +769,14 @@ export async function listTasks(
   };
 }
 
-/// `tasks_orientation`: the server instructions (one copy, INSTRUCTIONS), the
-/// tools grouped by family from the served definitions, the help index, and
-/// which areas have a brief (text above `## Log` in the area notes).
-function orientation(areas: Row[], doing: Doing | null) {
+/// `tasks_orientation`: the user's account-level Personal Brief (ADR 0094),
+/// the server instructions (one copy, INSTRUCTIONS), the tools grouped by
+/// family from the served definitions, the help index, and which areas have a
+/// brief (text above `## Log` in the area notes).
+export function orientation(areas: Row[], doing: Doing | null, personalBriefRaw: unknown = null) {
+  const personalBrief = typeof personalBriefRaw === "string" && personalBriefRaw.trim().length > 0
+    ? personalBriefRaw.trim()
+    : null;
   const agentNames = new Set(AGENT_TOOLS.map((t) => t.name));
   const notesNames = new Set(NOTES_TOOLS.map((t) => t.name));
   const family = (t: Tool) =>
@@ -784,6 +788,7 @@ function orientation(areas: Row[], doing: Doing | null) {
   const families: Record<string, { name: string; title: string }[]> = {};
   for (const t of TOOLS) (families[family(t)] ??= []).push({ name: t.name, title: t.title ?? t.name });
   return {
+    personalBrief,
     guide: INSTRUCTIONS,
     help: `${HELP_URL}.md`,
     asking: {

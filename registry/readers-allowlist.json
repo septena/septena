@@ -97,6 +97,10 @@
     }
   },
   "kotlin": {
+    "RegistrySettingKeys.PERSONAL_BRIEF": {
+      "reason": "Personal Brief (Compass) backend + MCP orientation ships first; Android/desktop UI editor follows in #1751.",
+      "issue": "#1751"
+    },
     "RegistrySettingKeys.WELCOME_SEEN_AT": {
       "reason": "The per-device welcome flag of ADR 0087 ships on web first; Android reads it when it ports the shape tour.",
       "issue": "#1418"
