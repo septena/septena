@@ -7,9 +7,9 @@ import os
 //
 // Where the values live on the device: a JSON `AppSettings` blob in Septena's
 // own defaults (`storeKey`), holding ONLY the keys below. It is NOT the shared
-// `SettingsEntity` row. Septena Life and Septena open the same SwiftData store, and
-// Septena Life still syncs that row through CloudKit: if Septena synced it too,
-// each app's sync would keep writing the other's older value back.
+// `SettingsEntity` row. Septena's CloudKit path still reads that row once, to seed
+// the synced settings (`SettingsMirror.loadCloudKitSettingsRow`), so the blob
+// stays separate from it.
 //
 // In Septena, `SettingsMirror.loadSettings` reads this blob and
 // `SettingsMirror.upsert` writes it, so `SettingsStore`

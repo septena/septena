@@ -113,7 +113,6 @@ final class SeptenaServices {
     let task = Task { @MainActor [self] in
       let context = LocalStore.shared.container.mainContext
 
-      TaskStoreMode.markDeviceBackend()
       LaunchTrace.spanSync("start.seedSyncedSettings") {
         SeptenaSyncedSettings.seedIfNeeded(from: SettingsMirror.loadCloudKitSettingsRow(context: context))
       }

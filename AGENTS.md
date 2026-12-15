@@ -20,8 +20,8 @@ repo, not an edit here.
 
 Septena: a private, local-first task app for Apple platforms (iOS / macOS /
 watchOS) backed by its own sync & MCP backend (`backend/`, ADR 0002 / ADR 0007).
-Code targets: `Septena` / `SeptenaMac` / `SeptenaWatch`. The life OS (Septena Life) moved out to
-`michellzappa/septena-life` in ADR 0017 (`septena-life-archive` tag). SwiftUI
+Code targets: `Septena` / `SeptenaMac` / `SeptenaWatch`. The life OS left this repo in ADR 0017
+(`michellzappa/septena-life`, tag `septena-life-archive`) and no longer ships. SwiftUI
 on iOS/iPadOS/watchOS, native AppKit shell on macOS; Swift 5.10; deployment
 target 26.0.
 
@@ -299,8 +299,8 @@ commit on the branch first (or let the cron do it).
   right notifications.
 - **There are no sections.** The life OS (sections, plugins, dashboards,
   HealthKit and provider imports) left in ADR 0017. It lives in
-  `michellzappa/septena-life` and under the tag `septena-life-archive`. Do not
-  add section code, life-OS copy or a link to Septena Life.
+  `michellzappa/septena-life` and under the tag `septena-life-archive`, and it
+  no longer ships. Do not add section code, life-OS copy or a link to it.
 - **Undo is ONE shared stack** (`SeptenaCore/TaskUndo.swift`), wrapping a single
   process-wide `UndoManager`. Every task surface points at it — the AppKit
   table, the SwiftUI lists, and iOS shake / three-finger undo (the app
@@ -666,8 +666,7 @@ The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
   only when mz asks; never a binary, never a review submission.
   The Mac is the macOS platform of the same App Store Connect record as
   iPhone and iPad (one bundle id, universal purchase, mz 2026-11-26), with its
-  own deliver run (studio `docs/APPSTORE-SEPTENA.md`). The separate record in
-  studio `docs/APPSTORE.md` is Septena Life.
+  own deliver run (studio `docs/APPSTORE-SEPTENA.md`). studio `docs/APPSTORE.md` is the retired life-OS record.
   For generated Photo Studio lifestyle images and device variants, use
   studio `docs/photo-studio/SKILL.md`. A device screen in a photo is always a
   composed PNG, never a generated screen: studio `docs/photo-composite/SKILL.md`.
@@ -876,7 +875,7 @@ The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
   changes** (factory `every-platform` standard). A `partial` or `planned` cell
   names an open issue in `refs`; deliberate `no` cells and OS adaptations live
   in `docs/PLATFORM_DIFFERENCES.md`. (`/strategy/feature-catalog` is the older
-  Septena Life catalog.)
+  catalog of the retired life OS.)
 - **Help follows the feature (ADR 0065, mz 2026-11-28).** A PR that ships,
   changes, renames or removes something a user sees also updates its help.
   In `registry/capabilities.json` each shipping capability names its site

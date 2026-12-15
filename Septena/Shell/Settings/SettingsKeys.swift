@@ -40,15 +40,6 @@ enum SettingsKey {
   /// device. Written by `SettingsStore.markOnboardingComplete` /
   /// `reconcileOnboarding`.
   static let welcomeCompleted = "septena.welcome.completed"
-  /// Where tasks, areas, projects, attachments and conversations sync on this
-  /// device: `cloudkit` (absent) or `backend` (api.septena.app). Stored in the
-  /// shared app-group defaults (`SeptenaAppGroup.defaults`), not `.standard`:
-  /// Septena Life and Septena share one SwiftData store, so Septena Life must see the
-  /// value to freeze the CloudKit task types. Only Septena writes it: it
-  /// writes `backend` at every launch (`TaskStoreMode.markDeviceBackend`),
-  /// since Septena is backend-only. Septena itself never reads it. See
-  /// `TaskStoreMode`.
-  static let taskStoreMode = "septena.taskStore.mode"
   /// Device-local dev override: forces the welcome to present even on an
   /// established account, surviving relaunch, so the first-run flow can be
   /// re-tested without wiping the app. Set by Settings ▸ About ▸ Advanced

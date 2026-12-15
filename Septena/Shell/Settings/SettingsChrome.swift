@@ -55,7 +55,7 @@ struct SettingsTopGradient: View {
 #if os(macOS)
 extension View {
   /// One row of a macOS Settings sidebar (`List(selection:)` in a
-  /// `NavigationSplitView`), shared by Septena Life and Septena. The native
+  /// `NavigationSplitView`). The native
   /// selection would paint the app accent, which is the black/white ink, as a
   /// solid bar with inverted text. So the native fill is suppressed and the
   /// selected row wears the app's canonical inset selection instead

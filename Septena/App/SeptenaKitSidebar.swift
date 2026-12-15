@@ -61,7 +61,7 @@ enum KitSidebarDestination: Equatable {
   init?(route: Route) {
     switch route {
     case .filter(let f):   self = .filter(f, title: route.title)
-    // Septena has no Next destination; Septena Life's `Route.next` maps to nothing.
+    // Septena has no Next destination, so `Route.next` maps to nothing.
     case .next, .area, .project:  return nil
     }
   }

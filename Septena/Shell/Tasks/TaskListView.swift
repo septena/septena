@@ -1810,8 +1810,8 @@ struct TaskListView: View {
     true
   }
 
-  /// Inbox foot quick-add: in Septena it mounts only while an Inbox inline
-  /// draft is actively open; Septena Life keeps the idle trigger row.
+  /// Inbox foot quick-add: it mounts only while an Inbox inline
+  /// draft is actively open.
   private var showsQuickAddInInbox: Bool {
     guard filter == .today && allowsInlineCreate else { return false }
     if usesMagicPlusInsteadOfInboxTrigger {
