@@ -7,6 +7,7 @@ import Testing
 
   private static let samples: [String: BackendJSON] = [
     "welcomeName": .string("Sam"),
+    "personalBrief": .string("Focus: ship Septena."),
     "telemetryLevel": .string("minimal"),
     "calendarHiddenTitles": .array([.string("Work")]),
     "rolledInDismissedOn": .string("2026-11-25"),

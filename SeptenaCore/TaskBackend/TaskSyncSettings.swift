@@ -82,6 +82,7 @@ enum SeptenaSyncedSettings {
   static func value(_ key: String, in s: AppSettings) -> BackendJSON {
     switch key {
     case "welcomeName": return .from(s.welcomeName)
+    case "personalBrief": return .from(s.personalBrief)
     case "telemetryLevel": return .from(s.telemetryLevel)
     case "calendarHiddenTitles": return s.calendarHiddenTitles.map { .array($0.map { .string($0) }) } ?? .null
     case "rolledInDismissedOn": return .from(s.rolledInDismissedOn)
@@ -141,6 +142,9 @@ enum SeptenaSyncedSettings {
     case "welcomeName":
       guard let x = string() else { return false }
       s.welcomeName = x
+    case "personalBrief":
+      guard let x = string() else { return false }
+      s.personalBrief = x
     case "telemetryLevel":
       guard let x = string() else { return false }
       s.telemetryLevel = x

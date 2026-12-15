@@ -869,13 +869,14 @@ enum RegistrySettings {
   static let communityURL = URL(string: "https://github.com/septena/septena/discussions")!
   /// The public source repository. The About page links to it.
   static let sourceURL = URL(string: "https://github.com/septena/septena")!
-  static let syncedKeys: [String] = ["welcomeName", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "agentCommentNotifications", "agentCommentNotificationsByAgent", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "companionShowInbox", "companionDayRing", "showReflectionStats", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
+  static let syncedKeys: [String] = ["welcomeName", "personalBrief", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "agentCommentNotifications", "agentCommentNotificationsByAgent", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "companionShowInbox", "companionDayRing", "showReflectionStats", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
   /// Storage keys the phone hands to its watch (keys whose `platforms` list
   /// `watchos`). The watch draws with the phone's value, or the default.
   static let watchStorageKeys: [String] = ["septena.today.groupByList", "septena.tasks.titleLines"]
 
   enum StorageKey {
     static let welcomeName = "septena.homepage.welcomeName"
+    static let personalBrief = "septena.agent.personalBrief"
     static let telemetryLevel = "septena.privacy.telemetryLevel"
     static let rolledInDismissedOn = "septena.newTodos.dismissedDate"
     static let welcomeSeenAt = "septena.onboarding.welcomeSeenAt"
@@ -921,6 +922,7 @@ enum RegistrySettings {
 
   enum Defaults {
     static let welcomeName: String = ""
+    static let personalBrief: String = ""
     static let telemetryLevel: String = "balanced"
     static let agentsPaused: Bool = false
     static let agentCommentNotifications: String = "needs_input"

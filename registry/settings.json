@@ -23,6 +23,24 @@
       ],
       "featureId": "sync.backend"
     },
+    "personalBrief": {
+      "scope": "synced",
+      "storageKey": "septena.agent.personalBrief",
+      "type": "string",
+      "maxLength": 8000,
+      "default": "",
+      "ui": false,
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
+      "featureId": "agents.connector"
+    },
     "telemetryLevel": {
       "scope": "synced",
       "storageKey": "septena.privacy.telemetryLevel",
