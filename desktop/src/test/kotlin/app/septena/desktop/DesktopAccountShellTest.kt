@@ -5,6 +5,8 @@ import app.septena.core.TaskMutator
 import app.septena.core.UuidTaskIdGenerator
 import app.septena.transport.AuthResponse
 import app.septena.transport.SessionTokens
+import app.septena.core.generated.RegistryEntityNames
+import app.septena.desktop.account.AccountPointer
 import app.septena.desktop.account.AccountSession
 import app.septena.desktop.account.AccountState
 import app.septena.desktop.account.Harness
@@ -13,6 +15,7 @@ import app.septena.desktop.workspace.AccountWorkspace
 import app.septena.desktop.workspace.BackupFormat
 import app.septena.desktop.workspace.DesktopWorkspaces
 import app.septena.desktop.workspace.FakeServer
+import app.septena.desktop.workspace.PendingWipes
 import app.septena.desktop.workspace.SyncLink
 import app.septena.desktop.workspace.TempPaths
 import app.septena.desktop.workspace.assumeCoreNatives
@@ -30,8 +33,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.nio.file.Files
 import java.time.Instant
 
@@ -252,5 +257,94 @@ class DesktopAccountShellTest {
         val reopened = shell.awaitOpen()
         assertEquals("user-a", reopened.accountId)
         assertEquals(1, workspaces.summary("user-a").tasks)
+    }
+
+    private fun attachmentFile(workspaces: DesktopWorkspaces, accountId: String) =
+        workspaces.databasePath(accountId).parent.resolve("attachments").resolve("task-1").resolve("photo.png")
+
+    @Test fun deleteAccountRemovesTheDataTheSessionAndShowsSignIn() = runBlocking<Unit> {
+        val session = harness.session()
+        session.adopt(tokens("user-a"))
+        val (shell, workspaces) = shell(session)
+        shell.start()
+        val open = shell.awaitOpen()
+        open.addTask("Gone after delete")
+        val attachment = attachmentFile(workspaces, "user-a")
+        Files.createDirectories(attachment.parent)
+        Files.write(attachment, byteArrayOf(1, 2, 3))
+        var serverCalls = 0
+        shell.deleteAccount { serverCalls++ }
+        assertEquals(1, serverCalls)
+        assertEquals(ShellState.SignIn(), shell.state.value)
+        assertTrue(open.isClosed)
+        assertEquals(AccountState.SignedOut(null, SignOutReason.Deleted), session.state.value)
+        assertNull(harness.store().load("user-a"))
+        assertEquals(AccountPointer(null, null), harness.store().pointer())
+        assertFalse(Files.exists(workspaces.databasePath("user-a")))
+        assertFalse(Files.exists(attachment))
+        assertFalse(workspaces.isWipePending("user-a"))
+        assertEquals(0, workspaces.summary("user-a").tasks)
+    }
+
+    @Test fun failedServerCallWipesNothingAndStaysSignedIn() = runBlocking<Unit> {
+        val session = harness.session()
+        session.adopt(tokens("user-a"))
+        val (shell, workspaces) = shell(session)
+        shell.start()
+        val open = shell.awaitOpen()
+        open.addTask("Kept after a failed delete")
+        val attachment = attachmentFile(workspaces, "user-a")
+        Files.createDirectories(attachment.parent)
+        Files.write(attachment, byteArrayOf(1))
+        try {
+            shell.deleteAccount { throw IOException("The server cannot be reached") }
+            fail("A failed server call must throw")
+        } catch (_: IOException) {
+        }
+        assertTrue(shell.state.value is ShellState.Open)
+        assertFalse(open.isClosed)
+        assertEquals(AccountState.SignedIn("user-a"), session.state.value)
+        assertTrue(Files.exists(workspaces.databasePath("user-a")))
+        assertTrue(Files.exists(attachment))
+        assertFalse(workspaces.isWipePending("user-a"))
+        assertEquals(1, open.summary().tasks)
+        // Sync runs again after the failure.
+        open.addTask("Written after the failure")
+        waitUntil { servers.getValue("user-a").rows(RegistryEntityNames.TASK).size == 2 }
+    }
+
+    @Test fun aPendingWipeIsFinishedAtTheNextStart() = runBlocking<Unit> {
+        val session = harness.session()
+        val (first, workspaces) = shell(session)
+        val seeded = workspaces.open("user-a")
+        seeded.addTask("Left behind by a stopped delete")
+        workspaces.close()
+        val attachment = attachmentFile(workspaces, "user-a")
+        Files.createDirectories(attachment.parent)
+        Files.write(attachment, byteArrayOf(1))
+        // The app stopped after the mark and before the removal.
+        workspaces.markWipePending("user-a")
+        assertTrue(workspaces.isWipePending("user-a"))
+        val (second, again) = shell(harness.session())
+        second.start()
+        waitUntil { second.state.value is ShellState.SignIn }
+        waitUntil { !again.isWipePending("user-a") }
+        assertFalse(Files.exists(again.databasePath("user-a")))
+        assertFalse(Files.exists(attachment))
+        first.close()
+    }
+
+    @Test fun noSignInIsStoredForAnAccountThatWaitsForItsRemoval() = runBlocking<Unit> {
+        val pending = PendingWipes(paths).apply { add("user-a") }
+        val session = AccountSession(harness.store(), harness.auth, harness.clock::now, removalPending = { it in pending })
+        try {
+            session.adopt(tokens("user-a"))
+            fail("A pending removal must block the sign-in")
+        } catch (_: IllegalStateException) {
+        }
+        assertNull(harness.store().load("user-a"))
+        assertTrue(session.state.value is AccountState.SignedOut)
+        // Another account is not blocked.
+        assertEquals("user-b", session.adopt(tokens("user-b")).userId)
     }
 }

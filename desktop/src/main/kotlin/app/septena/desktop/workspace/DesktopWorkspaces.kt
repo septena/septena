@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
+import java.util.Comparator
 
 /**
  * The desktop's account workspaces (#802): one SQLite database per backend account, under the host's
@@ -53,6 +54,7 @@ class DesktopWorkspaces(
     private val timing: LiveSyncTiming = LiveSyncTiming(),
 ) {
     private val lock = Mutex()
+    private val pending = PendingWipes(paths)
     private val _current = MutableStateFlow<AccountWorkspace?>(null)
 
     /** The open workspace, or null. Screens follow it to reload after a switch. */
@@ -124,16 +126,56 @@ class DesktopWorkspaces(
     }
 
     /**
-     * Removes [accountId]'s database, its outbox included (the switch question's Replace, and a revoked
-     * session, #1596). Refuses the open workspace: close or switch first.
+     * Removes [accountId]'s data on this device: its database with the outbox, and its attachment files
+     * (the switch question's Replace, and a revoked session, #1596). Refuses the open workspace: close or
+     * switch first.
      */
     suspend fun discard(accountId: String) = lock.withLock {
         check(_current.value?.accountId != accountId) { "Close this account's workspace before removing its data" }
-        val path = databasePath(accountId)
+        removeAccountFolder(accountId)
+    }
+
+    /**
+     * The first half of Delete Account (#1534): marks [accountId] for removal on disk, so a launch that
+     * finds the mark finishes the removal. The open workspace of that account must be closed first.
+     */
+    suspend fun markWipePending(accountId: String) = lock.withLock {
+        check(_current.value?.accountId != accountId) { "Close this account's workspace before removing its data" }
+        withContext(Dispatchers.IO) { pending.add(accountId) }
+    }
+
+    /**
+     * The second half: removes every marked account's data, and the mark of each one that went. Throws
+     * after the others when one fails; its mark stays, and the next launch tries again. Returns the
+     * accounts that went.
+     */
+    suspend fun finishPendingWipes(): List<String> = lock.withLock {
         withContext(Dispatchers.IO) {
-            Files.deleteIfExists(path)
-            for (suffix in ACCOUNT_DATABASE_SIDE_FILES) Files.deleteIfExists(path.resolveSibling(path.fileName.toString() + suffix))
+            val done = mutableListOf<String>()
+            var failure: Exception? = null
+            for (accountId in pending.ids().sorted()) {
+                if (_current.value?.accountId == accountId) continue
+                try {
+                    removeAccountFolder(accountId)
+                    pending.remove(accountId)
+                    done += accountId
+                } catch (error: Exception) {
+                    failure = failure ?: error
+                }
+            }
+            failure?.let { throw it }
+            done
         }
+    }
+
+    /** True while [accountId] waits for its data to go (see [PendingWipes]). */
+    fun isWipePending(accountId: String): Boolean = accountId in pending
+
+    /** The account's folder holds its database, the database's side files and its attachment files, nothing else. */
+    private suspend fun removeAccountFolder(accountId: String) = withContext(Dispatchers.IO) {
+        val folder = paths.accountDirectory(accountId)
+        if (Files.notExists(folder)) return@withContext
+        Files.walk(folder).use { walk -> walk.sorted(Comparator.reverseOrder()).forEach(Files::delete) }
     }
 
     companion object {
