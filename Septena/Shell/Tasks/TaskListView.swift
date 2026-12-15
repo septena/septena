@@ -2338,29 +2338,7 @@ struct TaskListView: View {
       let remainingSlots = max(0, maxRows - visibleQuestions.count)
       let visibleFinished = Array(finished.prefix(remainingSlots))
 
-      HStack(spacing: 8) {
-        Text(RegistryTodayCallsBand.title)
-          .font(.septenaSectionTitle)
-          .foregroundStyle(Theme.inkPrimary)
-        Text("\(total)")
-          .font(.septenaBadge)
-          .foregroundStyle(Theme.accent)
-          .padding(.horizontal, 6)
-          .padding(.vertical, 1)
-          .background(Theme.accent.opacity(0.12), in: Capsule())
-        Spacer(minLength: 0)
-        Button(RegistryTodayCallsBand.openReviewLabel) {
-          nav.go(to: .filter(.review))
-        }
-        .font(.septenaMeta)
-        .foregroundStyle(Theme.inkSecondary)
-        .buttonStyle(.plain)
-      }
-      .padding(.horizontal, TaskCardMetrics.headerLeading)
-      .padding(.top, 10)
-      .padding(.bottom, 4)
-      .asListRow()
-      .selectionDisabled()
+      todayCallsHeader(total: total)
 
       if !visibleQuestions.isEmpty {
         reviewRows(visibleQuestions, group: .questions)
@@ -2370,21 +2348,51 @@ struct TaskListView: View {
       }
 
       if total > maxRows {
-        Button {
-          nav.go(to: .filter(.review))
-        } label: {
-          Text(RegistryTodayCallsBand.overflow(count: total))
-            .font(.septenaMeta)
-            .foregroundStyle(Theme.inkSecondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, TaskCardMetrics.headerLeading)
-            .padding(.vertical, 6)
-        }
-        .buttonStyle(.plain)
-        .asListRow()
-        .selectionDisabled()
+        todayCallsOverflowRow(total: total)
       }
     }
+  }
+
+  private func todayCallsHeader(total: Int) -> some View {
+    HStack(spacing: 8) {
+      Text(RegistryTodayCallsBand.title)
+        .font(.septenaSectionTitle)
+        .foregroundStyle(Theme.inkPrimary)
+      Text("\(total)")
+        .font(.septenaBadge)
+        .foregroundStyle(theme.accent)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 1)
+        .background(theme.accent.opacity(0.12), in: Capsule())
+      Spacer(minLength: 0)
+      Button(RegistryTodayCallsBand.openReviewLabel) {
+        nav.go(to: .filter(.review))
+      }
+      .font(.septenaMeta)
+      .foregroundStyle(Theme.inkSecondary)
+      .buttonStyle(.plain)
+    }
+    .padding(.horizontal, TaskCardMetrics.headerLeading)
+    .padding(.top, 10)
+    .padding(.bottom, 4)
+    .asListRow()
+    .selectionDisabled()
+  }
+
+  private func todayCallsOverflowRow(total: Int) -> some View {
+    Button {
+      nav.go(to: .filter(.review))
+    } label: {
+      Text(RegistryTodayCallsBand.overflow(count: total))
+        .font(.septenaMeta)
+        .foregroundStyle(Theme.inkSecondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, TaskCardMetrics.headerLeading)
+        .padding(.vertical, 6)
+    }
+    .buttonStyle(.plain)
+    .asListRow()
+    .selectionDisabled()
   }
 
   /// Foldable Inbox header — see `foldableSectionHeader`.
