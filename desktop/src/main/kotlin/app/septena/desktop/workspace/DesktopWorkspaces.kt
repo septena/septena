@@ -137,10 +137,10 @@ class DesktopWorkspaces(
 
     /**
      * The first half of Delete Account (#1534): marks [accountId] for removal on disk, so a launch that
-     * finds the mark finishes the removal. The open workspace of that account must be closed first.
+     * finds the mark finishes the removal. The account may still be open: the mark goes down first, so a
+     * crash after the server call leaves a record of the work, and [finishPendingWipes] skips the open account.
      */
     suspend fun markWipePending(accountId: String) = lock.withLock {
-        check(_current.value?.accountId != accountId) { "Close this account's workspace before removing its data" }
         withContext(Dispatchers.IO) { pending.add(accountId) }
     }
 

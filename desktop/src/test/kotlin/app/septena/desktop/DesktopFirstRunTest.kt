@@ -13,8 +13,14 @@ class DesktopFirstRunTest {
         tempDir.toFile().deleteRecursively()
     }
 
-    private fun gate(onboarded: Boolean, established: Boolean = false, answers: Boolean = true, onPull: () -> Unit = {}): FirstRunGate {
-        var known = onboarded
+    private fun gate(
+        onboarded: Boolean,
+        established: Boolean = false,
+        answers: Boolean = true,
+        knownLocally: Boolean = onboarded,
+        onPull: () -> Unit = {},
+    ): FirstRunGate {
+        var known = knownLocally
         return FirstRunGate(
             onboardedAt = { if (known) "2026-12-01T10:00:00Z" else null },
             established = { established },
@@ -60,7 +66,7 @@ class DesktopFirstRunTest {
     @Test fun noAnswerFromThePullDecidesNothing() = runBlocking<Unit> {
         assertEquals(
             FirstRunVerdict.Undecided,
-            gate(onboarded = true, answers = false).resolve(signedInThisRun = true, deviceSeen = false),
+            gate(onboarded = true, knownLocally = false, answers = false).resolve(signedInThisRun = true, deviceSeen = false),
         )
     }
 
