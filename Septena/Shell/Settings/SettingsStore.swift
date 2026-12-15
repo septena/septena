@@ -132,6 +132,19 @@ final class SettingsStore {
     SettingsMirror.upsert(settings: s, context: context, engine: engine)
   }
 
+  /// Account-level Personal Brief ("Compass", ADR 0094 / #1751). Synced
+  /// across devices and served to every connected agent on `tasks_orientation`.
+  var personalBrief: String { serverSettings?.personalBrief ?? "" }
+
+  func setPersonalBrief(_ text: String, context: ModelContext, engine: CKEngine?) {
+    let clamped = String(text.prefix(8000))
+    guard personalBrief != clamped else { return }
+    var s = serverSettings ?? AppSettings()
+    s.personalBrief = clamped
+    serverSettings = s
+    SettingsMirror.upsert(settings: s, context: context, engine: engine)
+  }
+
   /// The Weekly Reflection header (`showReflectionStats`, docs/USER_STATS_SPEC.md §6).
   /// Off hides it everywhere; the counts stay.
   var showReflectionStats: Bool {

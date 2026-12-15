@@ -4673,6 +4673,13 @@
       "tokens.fruitAccents.persimmon.name"
     ]
   },
+  "Personal Brief": {
+    "text": "Personal Brief",
+    "paths": [
+      "settings.pages.agents.sections.personal_brief.header",
+      "settings.pages.agents.sections.personal_brief.items.0.label"
+    ]
+  },
   "Photo": {
     "text": "Photo",
     "paths": [
@@ -5602,6 +5609,12 @@
     ],
     "paths": [
       "surfaces.webMessages.sentBack.label"
+    ]
+  },
+  "Sent to every connected agent when it orients. Hold your current focus, preferences, and ground rules here so they travel across models.": {
+    "text": "Sent to every connected agent when it orients. Hold your current focus, preferences, and ground rules here so they travel across models.",
+    "paths": [
+      "settings.pages.agents.sections.personal_brief.footer"
     ]
   },
   "Sent. The reply shows here.": {
@@ -7458,6 +7471,12 @@
     "text": "What needs another pass?",
     "paths": [
       "surfaces.prompts.text.sendBackReview.placeholder"
+    ]
+  },
+  "What your agents should know before they act: your current focus, preferences, and ground rules.": {
+    "text": "What your agents should know before they act: your current focus, preferences, and ground rules.",
+    "paths": [
+      "settings.pages.agents.sections.personal_brief.items.0.detail"
     ]
   },
   "What’s the first step?": {
