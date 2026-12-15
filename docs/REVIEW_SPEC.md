@@ -20,15 +20,22 @@ Review is Septena's marquee loop: the one place for everything that waits on
 you, plus a quieter shelf below it for work in flight or elsewhere. Nothing
 else in the app is called Review. There is no separate Agent list (ADR 0046).
 
-## 1. Two zones, one list
+## 1. Three turns, one list (sorting, not prioritising)
 
-Review is split into two visual zones so active triage never blends into
-passive status monitoring:
+Review organizes its 8 groups around **whose turn it is** (ADR 0094, 2026-12-15),
+so active decisions never blend into passive status monitoring:
 
-1. **Needs you** — actionable items that wait on the user's decision. Only
-   these count in the Review badge.
-2. **In flight & elsewhere** — work currently held by an agent, a person, an
-   external tracker, or decay. Visually quieter, never counted in the badge.
+1. **Your turn** — items waiting on your call (`Questions`, `Finished work`) or
+   your weekly keep-or-let-go decision (`Faded`). Only `Questions` and
+   `Finished work` count in the Review badge (`waitsOnUser`).
+2. **Agent's turn** — work currently held by an agent (`Working`, `Queued`,
+   `Stopped`). Visually quieter, never counted in the badge.
+3. **Others / Elsewhere** — work held by another person (`Waiting`) or
+   continuing in an external tool (`Tracked`). Visually quieter, never counted
+   in the badge.
+
+*(v2 clients currently render Zone 1 `Needs you` and Zone 2 `In flight &
+elsewhere`; #1752 aligns the visual section headers to the three turns above.)*
 
 ### Zone 1: Needs you
 
