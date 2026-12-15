@@ -21993,6 +21993,14 @@
         }
       }
     },
+    "Home for you and your agents" : {
+      "comment" : "Generated from registry settings.pages.about.sections.version.items.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Home for you and your agents." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.welcome.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "How a task conversation moves" : {
       "localizations" : {
         "de" : {

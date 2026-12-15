@@ -701,7 +701,7 @@
         "kind": "intro",
         "icon": "onboarding.welcome",
         "title": "Welcome to Septena",
-        "body": "Tasks for you and your agents.",
+        "body": "Home for you and your agents.",
         "primary": {
           "title": "Create account",
           "action": "createAccount"

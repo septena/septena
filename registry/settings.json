@@ -2839,7 +2839,7 @@
             {
               "kind": "customSurface",
               "surface": "about_header",
-              "label": "Tasks for you and your agents",
+              "label": "Home for you and your agents",
               "detail": "Version {version}"
             }
           ]

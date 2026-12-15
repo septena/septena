@@ -2965,6 +2965,19 @@
       "surfaces.taskAttributes.history.label"
     ]
   },
+  "Home for you and your agents": {
+    "text": "Home for you and your agents",
+    "paths": [
+      "settings.pages.about.sections.version.items.0.label"
+    ]
+  },
+  "Home for you and your agents.": {
+    "text": "Home for you and your agents.",
+    "paths": [
+      "surfaces.firstRun.steps.welcome.body",
+      "signIn.stage.headline"
+    ]
+  },
   "How AI helps": {
     "text": "How AI helps",
     "paths": [
@@ -6518,19 +6531,6 @@
     "text": "Tasks fade after 14 days without activity and move to Review. A deadline or a date ahead keeps a task out. Open or edit a task to bring it back. You can turn this off in Settings.",
     "paths": [
       "surfaces.notices.items.fadeIntro.detail"
-    ]
-  },
-  "Tasks for you and your agents": {
-    "text": "Tasks for you and your agents",
-    "paths": [
-      "settings.pages.about.sections.version.items.0.label"
-    ]
-  },
-  "Tasks for you and your agents.": {
-    "text": "Tasks for you and your agents.",
-    "paths": [
-      "surfaces.firstRun.steps.welcome.body",
-      "signIn.stage.headline"
     ]
   },
   "Tasks with a future When or Deadline date appear here.": {
