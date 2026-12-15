@@ -5584,8 +5584,6 @@ struct TaskListView: View {
         ? { task in beginTouchSelection(task.id) } : nil,
       onOpenDetail: { task in openPage(task) },
       onApplySuggestion: applySuggestion,
-      onQuickAnswer: { task, turn, label in quickAnswerReview(task: task, turn: turn, label: label) },
-      onResumeAgent: { task in resumeStoppedAgent(task) },
       onMoveToToday: { ids, today in
         if today {
           Haptics.commit()
@@ -5670,7 +5668,9 @@ struct TaskListView: View {
       onGotItBack: { ids in
         TaskWaitingActions.gotItBack(ids: ids)
         Task { await load() }
-      }
+      },
+      onQuickAnswer: { task, turn, label in quickAnswerReview(task: task, turn: turn, label: label) },
+      onResumeAgent: { task in resumeStoppedAgent(task) }
     )
   }
 
