@@ -2276,6 +2276,8 @@ private fun TaskHomeScaffold(
                             val inboxPositions = state.inboxTasks.map { it.position }
                             val taskPositions = displayedTasks.map { it.position }
                             TaskHomeContent(
+                                decisionLanguage = languageTag,
+                                decisionHistory = if (isReviewList) graph.taskBackend::decisions else null,
                                 completeTitle = completeTitle,
                                 emptyTitle = emptyTitle,
                                 emptyDescription = emptyDescription,
@@ -2286,7 +2288,12 @@ private fun TaskHomeScaffold(
                                 showFadedIndicator = !isReviewList && !showingDeletedTab,
                                 isDarkTheme = isDark,
                                 hasActiveTexture = appearance.hasActiveTexture,
-                                headerContent = sectionHeader,
+                                headerContent = if (isReviewList) {
+                                    {
+                                        sectionHeader?.invoke()
+                                        ReviewNotificationAccess(graph, languageTag)
+                                    }
+                                } else sectionHeader,
                                 hasLoaded = listReady,
                                 isToday = isTodayList,
                                 isUpcoming = isUpcomingList,
@@ -3045,3 +3052,28 @@ private const val INBOX_ZERO_SETTLE_MS = 350L
  * takes a few milliseconds). A slower read lets the rows show; the agenda then animates in.
  */
 private const val CALENDAR_FIRST_READ_WAIT_MS = 400L
+
+@Composable
+private fun ReviewNotificationAccess(graph: AndroidAppGraph, languageTag: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var enabled by remember { mutableStateOf(graph.reminders.notificationsEnabled()) }
+    var requested by remember { mutableStateOf(false) }
+    val request = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { enabled = it }
+    androidx.lifecycle.compose.LifecycleResumeEffect(graph) {
+        enabled = graph.reminders.notificationsEnabled()
+        onPauseOrDispose { }
+    }
+    if (!enabled) {
+        androidx.compose.material3.TextButton(onClick = {
+            if (android.os.Build.VERSION.SDK_INT >= 33 && !requested) {
+                requested = true
+                request.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
+            }
+        }) { androidx.compose.material3.Text(RegistryCatalog.decisionHistoryText("notify", languageTag)) }
+    }
+}

@@ -137,7 +137,8 @@ class AndroidAppGraph(application: Application) {
     val taskBackend = SeptenaTaskBackendClient(credentials, clientVersion)
     val attachments = TaskAttachmentStore(application, taskStore, registryEntityMutator, clock, taskBackend)
     val accountWipe = AccountWipe(application, taskStore, attachments, taskUndoHistory)
-    val sync = SyncController(TaskSyncEngine(taskStore, transport, clock), appScope, afterSync = ::afterSync)
+    val reminders = TaskReminderScheduler(application, taskStore)
+    val sync = SyncController(TaskSyncEngine(taskStore, transport, clock) { reminders.notifyReview(it) }, appScope, afterSync = ::afterSync)
     private val liveSocket = SyncLiveSocket(credentials, clientVersion)
     val liveSync = SyncLiveCoordinator(
         sync = sync,
@@ -257,7 +258,6 @@ class AndroidAppGraph(application: Application) {
         return pushes
     }
 
-    val reminders = TaskReminderScheduler(application, taskStore)
     /**
      * The completion settle and the leave motion of every task list (docs/TASK_LEAVE_MOTION_SPEC.md).
      * The system "Remove animations" setting (animator scale 0) is Reduce Motion here (spec §5.6).
@@ -323,6 +323,7 @@ class AndroidAppGraph(application: Application) {
         // Another account must not inherit this one's fade pass day or sweep state.
         appScope.launch {
             credentials.signedIn.collect { signedIn ->
+                ReviewSyncJob.configure(application, signedIn)
                 if (!signedIn) forgetAccountScopedState()
             }
         }

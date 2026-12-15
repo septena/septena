@@ -1417,7 +1417,8 @@ final class SeptenaKitTaskListController: NSViewController {
     case .upcoming:
       newRows = titleRows + upcomingBuckets(pool)
     case .review:
-      newRows = titleRows + reviewGroupRows(pool)
+      newRows = titleRows + [.header(id: "review-history", title: RegistryReviewRow.historyTitle,
+                                     icon: .titleOnly, count: 0)] + reviewGroupRows(pool)
     case .unscheduled, .starred:
       newRows = titleRows + groupedByList(pool)
     case .project, .area:
@@ -7322,10 +7323,19 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       let keepCheckmark = (id == "inbox" && inboxZeroTracker.phase == .checkmark)
       cell.configure(title: title, icon: icon, count: count,
                      detail: detail,
-                     isNavigable: target != nil,
+                     isNavigable: target != nil || id == "review-history",
                      collapsed: fold?.collapsed,
                      keepAnimatedCheckmark: keepCheckmark)
-      if let fold {
+      if id == "review-history" {
+        cell.onTap = { [weak self] in
+          let history = ReviewDecisionHistory { [weak self] taskID in
+            guard let self, let task = LocalCache.task(id: taskID, in: self.context) else { return }
+            self.onSelectionChange?(task)
+            self.onOpenInspector?()
+          }
+          self?.presentAsSheet(NSHostingController(rootView: history.frame(width: 520, height: 560)))
+        }
+      } else if let fold {
         cell.onTap = { [weak self] in self?.toggleHeaderFold(fold.key) }
       } else {
         cell.onTap = target.map { filter in

@@ -264,6 +264,9 @@ struct SmartView: View {
       }
     }
     .navigationTitle(destination.title)
+    .toolbar {
+      if view == .review { ToolbarItem { ReviewHistoryButton(open: nil) } }
+    }
     .navigationDestination(item: $open) { task in
       if view == .review { WatchDecision(task: task) }
       else { TaskDetailView(task: task, onToday: false) }
@@ -494,6 +497,9 @@ private struct WatchDecision: View {
     }
     .disabled(busy)
     .navigationTitle(WatchRegistry.destination(.review).title)
+    .task(id: task.turnSeq) {
+      if let sequence = task.turnSeq { try? await WatchAPI.shared.markRead(task.id, sequence: sequence) }
+    }
   }
 
   @ViewBuilder private func question(_ prompt: WatchTask.Question, index: Int) -> some View {

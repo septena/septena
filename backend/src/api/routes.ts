@@ -652,6 +652,7 @@ api.use("/account/*", requireUser);
 api.use("/devices/*", requireUser);
 api.use("/ical/settings", requireUser);
 api.use("/changes", requireUser, loadPlan("open", "changes"), requireSyncDevice);
+api.use("/changes/decisions", requireUser, loadPlan("open", "changes"), requireSyncDevice);
 api.use("/notes/*", requireUser);
 api.use("/pair/*", requireUser);
 api.use("/auth/device", requireUser);
@@ -774,6 +775,18 @@ api.post("/sync/ws-ticket", async (c) => {
 });
 
 api.get("/sync/ws", liveSocket);
+
+export const zDecisionPage = z.object({
+  before: z.coerce.number().int().positive().safe().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+api.get("/changes/decisions", async (c) => {
+  const page = zDecisionPage.safeParse(c.req.query());
+  if (!page.success) return c.json({ error: "invalid_request" }, 400);
+  const store = storeFor(c.env, c.get("userId"));
+  return c.json(await store.decisionHistory(page.data.before ?? null, page.data.limit), 200, { "Cache-Control": "no-store" });
+});
 
 // ---- change history (who changed what, with before/after values) ----
 

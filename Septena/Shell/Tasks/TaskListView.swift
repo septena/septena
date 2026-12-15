@@ -2808,6 +2808,9 @@ struct TaskListView: View {
     case .review:
       return AnyView(Group {
         AnyView(starFilterBar)
+        AnyView(ReviewHistoryButton { id in
+          if let task = LocalCache.task(id: id, in: modelContext) { openPage(task) }
+        })
         AnyView(reviewGroupRows)
       })
     default:

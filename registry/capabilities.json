@@ -173,10 +173,11 @@
       ]
     },
     "lists.review": {
-      "title": "Review (agent questions and finished work, with status groups on larger screens)",
+      "title": "Review (agent questions, finished work and decision history)",
       "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_list",
+        "tasks_notes_log",
         "tasks_set_endstate"
       ],
       "docs": [
@@ -1554,14 +1555,11 @@
       "ipados": "ships",
       "macos": "ships",
       "web": "ships",
-      "android": "planned",
+      "android": "ships",
       "windows": "planned",
       "linux": "planned",
       "watchos": "not_applicable",
       "gaps": {
-        "android": [
-          "septena#1418"
-        ],
         "windows": [
           "septena#1419"
         ],
@@ -1570,7 +1568,6 @@
         ]
       },
       "refs": [
-        "septena#1418",
         "septena#1419"
       ]
     },
@@ -1620,7 +1617,7 @@
     },
     "account.local-mode": {
       "title": "Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077)",
-      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/StarterOnSignIn.swift, Septena/App/SeptenaLocalMode.swift",
+      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/StarterOnSignIn.swift, Septena/App/SeptenaLocalMode.swift, android/app/src/main/kotlin/app/septena/android/StarterOnSignIn.kt, android/app/src/main/kotlin/app/septena/android/ui/LocalModeCard.kt",
       "agent": "none",
       "docs": [
         "getting-started",
@@ -1631,14 +1628,11 @@
       "ipados": "ships",
       "macos": "ships",
       "web": "ships",
-      "android": "planned",
+      "android": "ships",
       "windows": "planned",
       "linux": "planned",
       "watchos": "not_applicable",
       "gaps": {
-        "android": [
-          "septena#1228"
-        ],
         "windows": [
           "septena#1229"
         ],
@@ -1647,7 +1641,6 @@
         ]
       },
       "refs": [
-        "septena#1228",
         "septena#1229"
       ]
     },

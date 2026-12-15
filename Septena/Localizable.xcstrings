@@ -15165,6 +15165,10 @@
         }
       }
     },
+    "Decision history" : {
+      "comment" : "Generated from registry surfaces.reviewRow.history.title.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Decrease Text Size" : {
       "comment" : "Generated from registry actions.actions.app.textSizeDecrease.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -29129,6 +29133,10 @@
         }
       }
     },
+    "No decisions yet." : {
+      "comment" : "Generated from registry surfaces.reviewRow.history.empty.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "No Deleted Tasks" : {
       "comment" : "Generated from registry destinations.destinations.recentlyDeleted.emptyState.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -37296,6 +37304,10 @@
         }
       }
     },
+    "Retry" : {
+      "comment" : "Generated from registry surfaces.reviewRow.history.retry.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Review" : {
       "comment" : "Generated from registry destinations.destinations.review.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -39064,6 +39076,10 @@
     },
     "Sends your note with a screenshot of the screen you were on." : {
       "comment" : "Generated from registry settings.pages.beta.sections.feedback.items.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Sent back" : {
+      "comment" : "Generated from registry surfaces.reviewRow.history.returned.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Sent back “%@”" : {
@@ -47320,6 +47336,10 @@
           }
         }
       }
+    },
+    "Turn on Review alerts" : {
+      "comment" : "Generated from registry surfaces.reviewRow.history.notify.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Two" : {
       "localizations" : {

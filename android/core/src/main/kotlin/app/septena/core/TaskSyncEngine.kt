@@ -25,6 +25,7 @@ class TaskSyncEngine(
     private val store: TaskStore,
     private val transport: SyncTransport,
     private val clock: DayClock,
+    private val onAlert: (ReviewAlert) -> Unit = {},
 ) {
     suspend fun sync(): SyncSummary {
         val batchLimit = RegistryEntityLimits.MAX_OPS_PER_PUSH.toInt()
@@ -54,6 +55,13 @@ class TaskSyncEngine(
             refusal = WriteRefusals.notice(rejectedResults),
         )
     }
+
+    /**
+     * Pulls without pushing. The first sign-in from local mode reads the account before the outbox drains,
+     * so the app can drop an untouched starter project from an account that already had its welcome
+     * (ADR 0077 §2, #943).
+     */
+    suspend fun pullOnly(): Int = pullUntilCaughtUp()
 
     private var rejectedCount = 0
     private val rejectedResults = mutableListOf<SyncOperationResult>()
@@ -145,11 +153,16 @@ class TaskSyncEngine(
             store.markPulled(UserStats.PULL_KEY)
         }
         var cursor = store.syncCursor()
+        val notify = cursor > 0
+        suspend fun apply(page: SyncPullPage) {
+            store.applyPullPage(page, clock.now())
+            if (notify && resets == 0u) page.alerts.forEach { runCatching { onAlert(it) } }
+        }
         while (true) {
             val page = transport.pull(cursor, pageLimit)
             when (val decision = checkPullPage(cursor, PullPageHeader(page.resetRequired, page.nextSince, page.hasMore), resets)) {
                 PullPageDecision.Apply -> {
-                    store.applyPullPage(page, clock.now())
+                    apply(page)
                     if (readAll) {
                         store.markPulled(RegistryEntityNames.DO_SESSION)
                         store.markPulled(UserStats.PULL_KEY)
@@ -157,7 +170,7 @@ class TaskSyncEngine(
                     return pages + 1
                 }
                 is PullPageDecision.ApplyAndContinue -> {
-                    store.applyPullPage(page, clock.now())
+                    apply(page)
                     pages++
                     cursor = decision.nextCursor
                 }

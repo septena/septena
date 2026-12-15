@@ -99,6 +99,7 @@ export type Op =
       /// write that changes a project's or an area's notes. Not on the wire:
       /// only server-side callers (the MCP connector) set it.
       baseNoteRev?: number;
+      reviewRequest?: { taskId: string; turn: Turn; day: string };
       base?: { notes: string | null };
       /// A task upsert that brings the task back from Recently Deleted
       /// (ADR 0084). People only: an agent write with it is refused.
@@ -126,6 +127,7 @@ export interface PushResult {
 }
 
 export interface PullResult {
+  alerts?: Array<{ id: string; title: string; kind: string }>;
   /// Set when `since` is older than the tombstone purge horizon: the client
   /// must discard its cache and pull again from 0.
   resetRequired?: true;

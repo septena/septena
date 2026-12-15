@@ -1478,6 +1478,10 @@
             }
           ]
         },
+        "convoSeenSeq": {
+          "type": "integer",
+          "minimum": 1
+        },
         "stoppedAt": {
           "anyOf": [
             {

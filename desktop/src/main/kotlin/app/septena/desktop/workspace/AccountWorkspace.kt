@@ -93,7 +93,8 @@ class AccountWorkspace internal constructor(
         .map { it == accountId }
         .stateIn(scope, SharingStarted.Eagerly, activeAccount.value == accountId)
 
-    val sync = SyncController(TaskSyncEngine(store, link.transport, clock), scope)
+    val reviewAlerts = kotlinx.coroutines.flow.MutableSharedFlow<app.septena.core.ReviewAlert>(extraBufferCapacity = 10)
+    val sync = SyncController(TaskSyncEngine(store, link.transport, clock) { reviewAlerts.tryEmit(it) }, scope)
 
     private val liveSync: SyncLiveCoordinator? = link.connectSocket?.let { connect ->
         SyncLiveCoordinator(

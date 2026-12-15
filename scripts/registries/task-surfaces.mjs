@@ -412,6 +412,10 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
   lines.push("enum RegistryReviewRow {");
   lines.push("  /// The context line shows at most this many lines, then truncates.");
   lines.push(`  static let contextMaxLines = ${reviewRow.contextMaxLines}`);
+  for (const [key, value] of Object.entries(reviewRow.history)) {
+    if (key === "notify") continue; // Android permission request
+    lines.push(`  static let history${key[0].toUpperCase()}${key.slice(1)}: String = ${L(value.title, value, "title")}`);
+  }
   if (reviewRow.clearState?.title) {
     lines.push(`  static let clearStateTitle: String = ${L(reviewRow.clearState.title, reviewRow.clearState, "title")}`);
   }

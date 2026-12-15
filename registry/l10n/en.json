@@ -251,7 +251,8 @@
   "Accepted": {
     "text": "Accepted",
     "paths": [
-      "surfaces.taskPage.blocks.taskPage.conversation.acceptedLabel"
+      "surfaces.taskPage.blocks.taskPage.conversation.acceptedLabel",
+      "surfaces.reviewRow.history.accepted.title"
     ]
   },
   "Accepted “{title}”": {
@@ -1887,6 +1888,12 @@
       "settings.copy.ai_explainer.decideTitle.label"
     ]
   },
+  "Decision history": {
+    "text": "Decision history",
+    "paths": [
+      "surfaces.reviewRow.history.title.title"
+    ]
+  },
   "Decrease Text Size": {
     "text": "Decrease Text Size",
     "paths": [
@@ -2195,6 +2202,7 @@
       "surfaces.doing.exits.done.label",
       "surfaces.fadeSweep.doneTitle",
       "surfaces.weeklyReflection.doneLabel",
+      "surfaces.reviewRow.history.done.title",
       "plans.paywall.done"
     ]
   },
@@ -4060,6 +4068,12 @@
       "surfaces.fadeSweep.noDate"
     ]
   },
+  "No decisions yet.": {
+    "text": "No decisions yet.",
+    "paths": [
+      "surfaces.reviewRow.history.empty.title"
+    ]
+  },
   "No faded tasks to check.": {
     "text": "No faded tasks to check.",
     "paths": [
@@ -5325,6 +5339,12 @@
       "actions.actions.app.pauseAgents.activeTitle"
     ]
   },
+  "Retry": {
+    "text": "Retry",
+    "paths": [
+      "surfaces.reviewRow.history.retry.title"
+    ]
+  },
   "Review": {
     "text": "Review",
     "paths": [
@@ -5612,6 +5632,12 @@
     "text": "Sends your note with a screenshot of the screen you were on.",
     "paths": [
       "settings.pages.beta.sections.feedback.items.0.detail"
+    ]
+  },
+  "Sent back": {
+    "text": "Sent back",
+    "paths": [
+      "surfaces.reviewRow.history.returned.title"
     ]
   },
   "Sent back “{title}”": {
@@ -5937,7 +5963,8 @@
   "Show more": {
     "text": "Show more",
     "paths": [
-      "surfaces.placeNotes.showMore.title"
+      "surfaces.placeNotes.showMore.title",
+      "surfaces.reviewRow.history.more.title"
     ]
   },
   "Show only tasks with this tag.": {
@@ -7155,6 +7182,12 @@
     "paths": [
       "surfaces.taskDetail.weekdays.1.title",
       "surfaces.taskDetail.calendarWeekdays.2.title"
+    ]
+  },
+  "Turn on Review alerts": {
+    "text": "Turn on Review alerts",
+    "paths": [
+      "surfaces.reviewRow.history.notify.title"
     ]
   },
   "Two": {

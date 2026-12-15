@@ -23,7 +23,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Inbox band on Today | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | septena#1385 |
 | Today | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | septena#1385 |
-| Review (agent questions and finished work, with status groups on larger screens) | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | ✓ | septena#1519 |
+| Review (agent questions, finished work and decision history) | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | ✓ | septena#1519 |
 | Agent work by stage (Working, Queued, Stopped groups in Review) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Upcoming | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Anytime | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
@@ -159,13 +159,13 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | First run: a welcome with Create account and Sign in, for a new account the beta screen, connect your agent and your other devices with the starter project (its agent task has a button to Settings ▸ Agents), Welcome back for an existing one, then Today | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Welcome tour: four cards on how Septena works, with dots, Back and Skip, once on every device (ADR 0087) | ✓ | ✓ | ✓ | ✓ | ○ | ○ | ○ | – | septena#1418, septena#1419 |
+| Welcome tour: four cards on how Septena works, with dots, Back and Skip, once on every device (ADR 0087) | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1419 |
 
 ## Account
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077) | ✓ | ✓ | ✓ | ✓ | ○ | ○ | ○ | – | septena#1228, septena#1229 |
+| Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077) | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1229 |
 | Delete account | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Edit your avatar: a photo, an emoji, or initials with a color | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1535 |
 | Sign in with Apple (creates an account) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |

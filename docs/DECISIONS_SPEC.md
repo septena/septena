@@ -1,5 +1,9 @@
 # Decisions and open questions: spec
 
+**Implementation (2026-12-15).** See [Decision Inbox](DECISION_INBOX_SPEC.md#decision-history-and-scoped-requests).
+The linked conversation replaces the proposed editable state markers below.
+The following proposal records the earlier design.
+
 **Status:** proposal (2026-11-26, #620).
 **Decisions:** [ADR 0048](adr/0048-decisions-and-questions-are-typed-log-entries.md),
 [ADR 0012](adr/0012-project-notes-are-agent-context.md),

@@ -690,6 +690,21 @@ final class TaskSyncEngine {
     captureConvo(t, store: store, lookup: lookup)
   }
 
+  // Send only the cursor. Opening a task must not send a stale task snapshot.
+  func markConversationRead(_ id: String, sequence: Int) {
+    guard !DemoSeedMode.isOn, signedIn, let store = store(),
+          let task = fetchTask(id),
+          task.conversation.thread.contains(where: { $0.seq == sequence && $0.role == .provider }),
+          sequence > (task.conversation.convoSeenSeq ?? 0) else { return }
+    var convo = task.conversation
+    convo.convoSeenSeq = sequence
+    task.conversation = convo
+    enqueueUpsert(.convo, id, ["convoSeenSeq": .int(Int64(sequence))], store: store)
+    store.saveSoon()
+    refreshPendingCount()
+    if isRunning { scheduleSync(after: 0.8) }
+  }
+
   private func captureConvo(_ t: TaskEntity, store: TaskSyncStore, lookup: (String) -> TaskSyncShadow?) {
     switch TaskBackendMapping.convo(taskID: t.id, json: t.conversationJSON) {
     case .failure(let issue):

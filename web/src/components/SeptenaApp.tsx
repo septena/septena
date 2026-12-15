@@ -2618,6 +2618,26 @@ export function SeptenaApp() {
     [destination, evaluateTask, keepFaded],
   );
 
+  useEffect(() => {
+    if (!engine) return;
+    let active = true;
+    const review = registryText(DESTINATIONS.find(d => d.id === "review")!.title, prefs.language);
+    engine.onReviewAlert = (id, title) => {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      try {
+        const alert = new Notification(review, { body: title, tag: "review-" + id });
+        alert.onclick = () => {
+          alert.close();
+          if (!active) return;
+          window.focus();
+          setDestination({ kind: "smart", id: "review" });
+          if (id) setTaskPageId(id);
+        };
+      } catch { /* Notification support varies by browser. Review keeps the item. */ }
+    };
+    return () => { active = false; engine.onReviewAlert = undefined; };
+  }, [engine, prefs.language]);
+
   const toggleExpanded = useCallback(
     (task: TaskRow) => {
       if (expandedTaskId === task.id) setExpandedTaskId(null);
@@ -4894,6 +4914,7 @@ export function SeptenaApp() {
       onAcceptReview: () => void acceptReview(task),
       onSendBackReview: (note) => void sendBackReview(task, note),
       sendBackOpenInitially: sendBackTaskId === task.id,
+      onReadAgentReply: (seq) => void engine.markConversationRead(task.id, seq),
       onStopAgent: () => void engine.stopAgentOnTask(task.id),
       onResumeAgent: () => void engine.resumeAgentOnTask(task.id),
       onLoadHistory: () => api.getChanges("task", task.id),
@@ -7191,6 +7212,10 @@ export function SeptenaApp() {
             {/* The Get started checklist is retired (#812): the starter project's real tasks teach the same
                 steps. The synced getStartedDismissed key stays for older clients. */}
 
+            {destination.kind === "smart" && destination.id === "review" && (
+              <ReviewHistory lang={lang} api={api} open={setTaskPageId} />
+            )}
+
             {agentsPaused &&
               destination.kind === "smart" &&
               destination.id === "review" && (
@@ -8593,4 +8618,29 @@ export function SeptenaApp() {
       {settingsModal}
     </div>
   );
+}
+
+function ReviewHistory({ api, open, lang }: { lang: string; api: SeptenaApiClient; open: (id: string) => void }) {
+  const copy = SURFACES_CATALOG.reviewRow.history;
+  const [rows, setRows] = useState<Awaited<ReturnType<SeptenaApiClient["decisionHistory"]>>>([]);
+  const [state, setState] = useState<"idle" | "loading" | "more" | "end" | "failed">("idle");
+  async function load() {
+    setState("loading");
+    try {
+      const page = await api.decisionHistory(rows.at(-1)?.rev);
+      setRows([...rows, ...page]);
+      setState(page.length === 50 ? "more" : "end");
+    } catch { setState("failed"); }
+  }
+  return <details onToggle={e => { if (e.currentTarget.open && state === "idle") void load(); }}>
+    <summary className="cursor-pointer py-2 text-sm font-medium">{registryText(copy.title.title, lang)}</summary>
+    {rows.map(row => <button key={row.rev} type="button" className="block w-full py-2 text-left text-sm" onClick={() => open(row.id)}>
+      <span className="block text-xs text-[var(--text-secondary)]">{row.at.slice(0, 10)} · {row.title}</span>
+      {row.request !== row.title && <span className="block">{row.request}</span>}
+      <strong className="whitespace-pre-line">{row.kind === "answer" ? row.outcome : registryText(copy[row.kind].title, lang)}</strong>
+    </button>)}
+    {state === "loading" && <span role="status">…</span>}
+    {state === "end" && !rows.length && <span>{registryText(copy.empty.title, lang)}</span>}
+    {(state === "more" || state === "failed") && <button type="button" onClick={load}>{registryText(state === "more" ? copy.more.title : copy.retry.title, lang)}</button>}
+  </details>;
 }

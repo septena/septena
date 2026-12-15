@@ -143,6 +143,14 @@ export class ApiError extends Error {
 }
 
 export class SeptenaApiClient {
+  async decisionHistory(before?: number) {
+    const res = await this.authedFetch(`/v1/changes/decisions${before ? "?before=" + before : ""}`, { method: "GET" });
+    if (!res.ok) throw new Error("history");
+    const { z } = await import("zod");
+    return z.array(z.object({ rev: z.number(), id: z.string(), title: z.string(), at: z.string(),
+      actor: z.string(), kind: z.enum(["accepted", "returned", "answer"]), request: z.string(), outcome: z.string() })).parse(await res.json());
+  }
+
   readonly apiBase: string;
   private accessToken: string | null = null;
   private userId: string | null = null;
