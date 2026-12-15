@@ -119,6 +119,7 @@ final class AgentAnswerHold {
   func hold(_ turn: ConvoTurn, taskID: String) {
     flush()
     held = Held(taskID: taskID, turn: turn)
+    NotificationCenter.default.post(name: .septenaAnswerHoldChanged, object: nil)
     timer = Task { @MainActor [weak self] in
       try? await Task.sleep(for: .seconds(RegistryRules.answerUndoSeconds))
       guard !Task.isCancelled else { return }
@@ -139,6 +140,7 @@ final class AgentAnswerHold {
     timer?.cancel()
     timer = nil
     held = nil
+    NotificationCenter.default.post(name: .septenaAnswerHoldChanged, object: nil)
     Haptics.selection()
   }
 
@@ -148,6 +150,7 @@ final class AgentAnswerHold {
     timer = nil
     guard let pending = held else { return }
     held = nil
+    NotificationCenter.default.post(name: .septenaAnswerHoldChanged, object: nil)
     Self.write(pending.turn, taskID: pending.taskID)
   }
 
