@@ -2475,7 +2475,6 @@ private fun TaskHomeScaffold(
                                     }
                                 }
                             } else null,
-                            onApplyFilingSuggestion = homeViewModel::applyFilingSuggestion,
                             reviewAcceptTitle = reviewAcceptTitle,
                             reviewSendBackTitle = reviewSendBackTitle,
                             onAcceptReview = if (isReviewList) homeViewModel::acceptReview else null,

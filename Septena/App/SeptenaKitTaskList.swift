@@ -290,10 +290,6 @@ final class SeptenaKitTaskListController: NSViewController {
   /// per reload (like `TaskListModel.filingSuggestions`) rather than read live
   /// off the engine, so a row and its capsule always agree.
   private var filingSuggestions: [String: SuggestionEngine.Suggestion] = [:]
-  /// The capsule glyph per suggested list, snapshotted with
-  /// `filingSuggestions`: a project's progress ring, an area's emoji or dot,
-  /// the same glyphs as the SwiftUI capsule (`TaskListView.suggestionCapsule`).
-  private var filingSuggestionGlyphs: [String: NSImage] = [:]
   /// Live notes-band height while the composer is open (`nil` = notes folded).
   /// The open composer row's live height (wrapping title + notes + rail),
   /// cached from `KitComposerCell.expandedHeight` so `heightOfRow` never has
@@ -2641,15 +2637,13 @@ final class SeptenaKitTaskListController: NSViewController {
     .task(task, suggestion: filingSuggestions[task.id])
   }
 
-  /// Per-row top filing pick for the inline capsule, snapshotted each reload
-  /// so the capsule paints on the same frame as the row. The GATE is
-  /// `TaskFilingSuggestions.capsuleTop`, shared with the SwiftUI list — inline
-  /// pills appear strictly on Inbox while `prime` keeps the model warm for the
-  /// context menu's Move submenu on Area pages too.
+  /// Per-row top filing pick, snapshotted each reload for the row's context
+  /// menu ("Move to <list>"). The row draws no pill (#1672). The GATE is
+  /// `TaskFilingSuggestions.capsuleTop`, shared with the SwiftUI list; `prime`
+  /// keeps the model warm for the context menu's Move submenu on Area pages too.
   private func refreshFilingSuggestions(pool: [SeptenaTask], inbox: [SeptenaTask]? = nil) {
     guard TaskRowFlags.filingSuggestionsEnabled else {
       if !filingSuggestions.isEmpty { filingSuggestions = [:] }
-      filingSuggestionGlyphs = [:]
       return
     }
     let structure = StructureCache.snapshot(in: context)
@@ -2667,23 +2661,9 @@ final class SeptenaKitTaskListController: NSViewController {
       }
     }
     filingSuggestions = fresh
-    let progress = fresh.values.contains { $0.kind == .project } ? projectProgress() : [:]
-    var glyphs: [String: NSImage] = [:]
-    for suggestion in fresh.values where glyphs[suggestion.id] == nil {
-      switch suggestion.kind {
-      case .project:
-        glyphs[suggestion.id] = KitGlyph.project(
-          ProjectGlyph(projectId: suggestion.id, projects: structure.projects, ratios: progress),
-          diameter: 10)
-      case .area:
-        let emoji = structure.areas.first { $0.id == suggestion.id }?.emoji
-        glyphs[suggestion.id] = KitGlyph.area(emoji: emoji, diameter: 13)
-      }
-    }
-    filingSuggestionGlyphs = glyphs
   }
 
-  /// One-tap filing from the capsule — always the TOP pick.
+  /// One-tap filing from the context menu — always the TOP pick.
   private func applyFilingSuggestion(taskID: String) {
     guard let suggestion = filingSuggestions[taskID] else { return }
     applyFilingSuggestion(taskID: taskID, suggestion: suggestion)
@@ -5771,11 +5751,63 @@ final class SeptenaKitTaskListController: NSViewController {
       switch id {
       case "moveDestinations": return self.moveDestinationNodes(selection: selection)
       case "sectionDestinations": return self.sectionDestinationNodes(selection: selection)
+      case "reviewActions": return self.reviewActionNodes(selection: selection)
       case "filingSuggestion": return self.filingSuggestionNodes(selection: selection)
       case "assignees": return SeptenaSharing.assigneeNodes(selection)
       default: return []
       }
     })
+  }
+
+  /// A Questions row's quick answer: hold it for the undo window, then write it.
+  /// The row button and the row menu both call this.
+  private func quickAnswerReview(id: String, turn: ConvoTurn, label: String) {
+    let answer = turn.answerTurn([ConvoAnswer(chosen: [label])])
+    AgentAnswerHold.shared.hold(answer, taskID: id)
+    reload()
+  }
+
+  /// Resume on a Stopped Review row.
+  private func resumeStoppedAgent(id: String) {
+    SeptenaServices.shared.taskMutator.setConvoStopped(id: id, false)
+    reload()
+  }
+
+  /// The buttons a Review row shows, as menu entries (#1773): a Questions row's
+  /// answers and Other…, or Answer… for a question that needs the page, and
+  /// Resume on a Stopped row. Accept, Send Back and Got It Back are registry
+  /// actions above this slot.
+  private func reviewActionNodes(selection: [SeptenaTask]) -> [RegistryMenuNode] {
+    guard filter == .review, selection.count == 1, let task = selection.first,
+          let group = reviewRowGroup(task) else { return [] }
+    switch group {
+    case .questions:
+      if let quick = task.reviewQuickQuestion {
+        var nodes: [RegistryMenuNode] = quick.question.options.enumerated().map { index, option in
+          RegistryMenuEntry.slot(id: "answer.\(index)", title: option.label, sfSymbol: nil) { [weak self] in
+            self?.quickAnswerReview(id: task.id, turn: quick.turn, label: option.label)
+          }
+        }
+        if let other = RegistryPrompts.text[.conversationOther]?.title {
+          nodes.append(RegistryMenuEntry.slot(id: "answer.other", title: other, sfSymbol: nil) { [weak self] in
+            self?.onOpenInspector?()
+          })
+        }
+        return nodes + [.divider(id: "answers.divider")]
+      }
+      return [RegistryMenuEntry.slot(id: "answer.open", title: RegistrySurfaces.agentPromptSubmitTitle,
+                                     sfSymbol: nil) { [weak self] in
+        self?.onOpenInspector?()
+      }, .divider(id: "answers.divider")]
+    case .stopped:
+      return [RegistryMenuEntry.slot(id: "resume",
+                                     title: RegistryActions.title(.taskConversationStop, .active),
+                                     sfSymbol: nil) { [weak self] in
+        self?.resumeStoppedAgent(id: task.id)
+      }, .divider(id: "answers.divider")]
+    default:
+      return []
+    }
   }
 
   /// "Move to <list>" — the row capsule's pick, first in the menu for an
@@ -7540,7 +7572,7 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       cell.onTap = { [weak self] in self?.importReminder(item.id) }
       return cell
 
-    case .task(let task, let suggestion):
+    case .task(let task, _):
       if task.id == composingTaskId {
         let identifier = NSUserInterfaceItemIdentifier("composerCell")
         let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitComposerCell
@@ -7558,15 +7590,10 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
         cell.onAccept = { [weak self] id in self?.acceptReviewTask(id: id) }
         cell.onSendBack = { [weak self] id in self?.openSendBack(taskID: id) }
         cell.onQuickAnswer = { [weak self] id, turn, label in
-          let answer = turn.answerTurn([ConvoAnswer(chosen: [label])])
-          AgentAnswerHold.shared.hold(answer, taskID: id)
-          self?.reload()
+          self?.quickAnswerReview(id: id, turn: turn, label: label)
         }
         cell.onGotItBack = { [weak self] id in self?.gotItBackSelection(ids: [id]) }
-        cell.onResume = { [weak self] id in
-          SeptenaServices.shared.taskMutator.setConvoStopped(id: id, false)
-          self?.reload()
-        }
+        cell.onResume = { [weak self] id in self?.resumeStoppedAgent(id: id) }
         cell.onOpen = { [weak self] id in
           guard let self, self.select(taskId: id) else { return }
           self.onOpenInspector?()
@@ -7582,10 +7609,6 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
                      checklistSummary: checklistCounts[task.id],
                      attachmentCount: attachmentCounts[task.id] ?? 0,
                      tags: LocalCache.resolvedTags(for: task, tagsByID: tagsByID))
-      cell.configureSuggestion(suggestion,
-                               glyph: suggestion.flatMap { filingSuggestionGlyphs[$0.id] }) { [weak self] in
-        self?.applyFilingSuggestion(taskID: task.id)
-      }
       if showingRecentlyDeleted {
         cell.configureActions(restore: { [weak self] in self?.restoreTasks([task.id]) }, keep: nil, letGo: nil)
       } else if filter == .review && task.isFaded {
@@ -7749,7 +7772,6 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   private let assigneeChip = KitChipView()
   /// "Waiting on Anna · 5 days" (docs/REVIEW_SPEC.md §6).
   private let waitingChip = KitChipView()
-  private let suggestionChip = KitSuggestionChipView()
   /// `taskRow.restore`: Recently Deleted puts the task back.
   private let restoreButton = KitRowActionButton()
   /// `taskRow.fadedActions`: Keep and Let go, on a row of Review's Faded group.
@@ -7977,8 +7999,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
         registryViews.append(view)
       }
     }
-    // row-mark: taskRow.filingSuggestion
-    let cluster = LeaveInertStackView(views: [trailingShove, suggestionChip] + registryViews)
+    let cluster = LeaveInertStackView(views: [trailingShove] + registryViews)
     trailingCluster = cluster
     cluster.orientation = .horizontal
     cluster.alignment = .centerY
@@ -8301,21 +8322,6 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     checkbox.playPulse(color: SeptenaKitTheme.checkboxFill)
   }
 
-  /// Show (or hide) the one-tap filing capsule. Separate from `configure` so
-  /// the controller owns the suggestion snapshot and the cell stays a renderer.
-  func configureSuggestion(_ suggestion: SuggestionEngine.Suggestion?,
-                           glyph: NSImage? = nil,
-                           onApply: (() -> Void)?) {
-    guard let suggestion else {
-      suggestionChip.isHidden = true
-      suggestionChip.onApply = nil
-      return
-    }
-    suggestionChip.isHidden = false
-    suggestionChip.configure(title: suggestion.title, glyph: glyph)
-    suggestionChip.onApply = onApply
-  }
-
   /// The one-tap buttons at the row's end: Restore in Recently Deleted
   /// (`taskRow.restore`), Keep and Let go in Review's Faded group
   /// (`taskRow.fadedActions`). Separate from `configure`, like the suggestion.
@@ -8427,7 +8433,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     }
     // The whole row fades, checkbox included: same curve as `CheckableRow`.
     let fade = CGFloat(TaskFade.rowOpacity(checkbox.tenureFill))
-    for view in [checkbox, title, subtitle, waitingChip, assigneeChip, suggestionChip,
+    for view in [checkbox, title, subtitle, waitingChip, assigneeChip,
                  restoreButton, keepButton, letGoButton,
                  tagStack, attachmentGlyph, attachmentLabel, checklistGlyph, checklistLabel,
                  reminderGlyph, reminderLabel, scheduleGlyph, detail, timeGlyph, timeLabel,

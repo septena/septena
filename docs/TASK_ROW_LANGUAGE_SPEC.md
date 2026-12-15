@@ -16,17 +16,15 @@
 > cancelled task keeps the open box. The fresh "agent cue" has no mark on any
 > platform. `scripts/lint-row-anatomy.mjs` enforces it.
 >
-> **2026-12-01, #1092.** The Inbox sort pill (the "file here" capsule, §3.2)
-> is the trailing item `taskRow.filingSuggestion`, after Accept. Every
-> platform draws it the same way: a flat capsule with no glass, in the
-> neutral chip fill, height 20, inner padding 8, gaps 4, at most 140 wide
-> with the name truncated. It holds the `action.move_to` arrow, the list's
-> glyph (a project's progress ring, a checklist project's dashed ring, an
-> area's emoji or the area glyph) and the list name in secondary text. Its
-> accessible label is "Move to <list>". It shows only on Inbox rows of Today
-> (an agent proposal, or a loose capture with no date and no list), takes no
-> destination tint, and one tap files the task. The web computes the pick on
-> the device (`web/src/lib/filingSuggestions.ts`), like Apple and Android.
+> **2026-12-15, #1672.** The Inbox sort pill (the "file here" capsule, §3.2,
+> `taskRow.filingSuggestion`) is gone from the row on every platform. The
+> filing suggestion lives in the task's context menu only: "Move to <list>"
+> for an Inbox task on Today, from the same pick as before (the registry
+> slot `filingSuggestion` in `contextMenus.task.row`). The setting
+> `tasksFilingSuggestions` turns the menu entry on and off. It showed only
+> on Inbox rows of Today (an agent proposal, or a loose capture with no date
+> and no list), and one tap filed the task. The web computes the pick on the
+> device (`web/src/lib/filingSuggestions.ts`), like Apple and Android.
 >
 > **2026-12-05.** `taskRow.addedByAgent` was removed from `taskRow.titleEnd` to
 > keep list rows quiet. Provenance stays inside the task page under `Added by`

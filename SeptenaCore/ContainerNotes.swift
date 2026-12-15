@@ -256,9 +256,10 @@ enum ContainerNotes {
     (try! Regex("^## Log[ \\t]*$")).anchorsMatchLineEndings()
   }
 
-  /// The headings a project's notes start with (spec §6). Inserted when the
-  /// user first starts writing empty project notes.
-  static var template: String {
+  /// The headings older app versions inserted into empty project notes. The
+  /// app no longer inserts them (#1683). Kept so a template that another
+  /// device left untouched is never saved as notes.
+  private static var template: String {
     let headings = [
       String(localized: "Goal", comment: "Project notes template heading"),
       String(localized: "Current state", comment: "Project notes template heading"),
@@ -267,17 +268,6 @@ enum ContainerNotes {
       String(localized: "Constraints", comment: "Project notes template heading"),
     ]
     return headings.map { "## \($0)\n\n" }.joined() + logHeading + "\n"
-  }
-
-  /// Where the cursor goes in a fresh template: the blank line under the
-  /// first heading, as a UTF-16 offset (NSTextView) and as an index (SwiftUI).
-  static var templateCursorUTF16Offset: Int {
-    (template.components(separatedBy: "\n").first ?? "").utf16.count + 1
-  }
-
-  static func templateCursorIndex(in text: String) -> String.Index {
-    let utf16 = text.utf16
-    return utf16.index(utf16.startIndex, offsetBy: min(templateCursorUTF16Offset, utf16.count))
   }
 
   /// True when the text is the template the app inserted, with nothing typed
@@ -289,7 +279,7 @@ enum ContainerNotes {
 
   /// Placeholder for empty project notes.
   static var projectPlaceholder: String {
-    String(localized: "Goal, current state, people, decisions, constraints",
+    String(localized: "Write context, decisions, or goals for this list…",
            comment: "Placeholder for empty project notes")
   }
 
