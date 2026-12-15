@@ -166,6 +166,9 @@ internal fun TaskConversationSection(
 
     val current = data ?: return
     val conversation = current.conversation
+    LaunchedEffect(taskId, conversation.thread.lastOrNull()?.sequence) {
+        app.septena.ui.AgentReads.mark(taskId, conversation)
+    }
     if (!conversation.hasStarted && !conversation.isHandedToClaude) {
         if (part != ConversationPart.PROMPT) DiscussStart(graph, taskId, isTaskOpen, canWrite, languageTag)
         return

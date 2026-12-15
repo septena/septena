@@ -168,5 +168,5 @@ translated in every language):
 ## 7. Every platform
 
 iPhone, iPad, Mac (AppKit), Android, Windows and web ship sections 2 to 4 in
-the same change. The watch shows the first question with its labels, as
-today.
+the same change. Watch Review shows every question and submits the set together.
+A multi-select or multi-question alert opens the form without quick choices.

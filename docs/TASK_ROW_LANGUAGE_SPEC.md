@@ -46,8 +46,7 @@ committed; gateway default = proposal) returning `placement`, and the gateway
 `skill.md` doctrine. Verified via local MCP: `origin: agent_suggestion` →
 `inbox_proposal` (lands in `triage`); omitted → `committed` (Anytime, not inbox).
 Gateway **deployed** (`wrangler`); `acknowledgedAt` confirmed in the prod CK
-schema so committed gateway writes stick. **Deferred:** the unread-context dot's
-production trigger (§3.5), the sort-pill `↗`, the per-connection "tasks arrive
+schema so committed gateway writes stick. **Deferred:** the sort-pill `↗`, the per-connection "tasks arrive
 as" settings UI, the awaiting/dimmed state. Box tap always completes (§5);
 row tap opens the conversation.
 
@@ -311,15 +310,10 @@ wire up a third-party watcher that calls `tasks_create` naively. Two tracks:
 Defense in depth: connection default = floor, `origin` = refinement, description
 + skill = teaching, result = reinforcement.
 
-### 3.5 The dot trigger (out of scope here, render contract defined)
+### 3.5 The dot trigger
 
-The dotted state = **committed task with unread inbound conversation content.**
-This spec defines the *render contract* (dot iff committed AND unread inbound)
-and a derived flag to drive it — e.g. `TaskConvo.hasUnreadInbound` (an inbound
-turn newer than the user's last view/ack). **What makes Claude enrich a
-committed task and post that inbound turn is the separate trigger work** (a task
-pulled into Today with no next-step, a `blocked` mark, an aging untouched task,
-or on-demand when the project is opened).
+Use the [decision inbox read rule](DECISION_INBOX_SPEC.md#reading).
+The checkbox never reports a claim, queued work or the Review count.
 
 ### 3.6 What changes vs today (delta summary)
 
@@ -384,8 +378,7 @@ Ship behind a feature flag; one green build via `scripts/build.sh`.
    gateway `skill.md`); echo `placement` in the tool result; add the
    per-connection "tasks arrive as" default with **new connections =
    proposal**, first-party/local auto-trusted.
-5. (Deferred-trigger-dependent) wire the committed-unread dot to
-   `TaskConvo.hasUnreadInbound`.
+5. Use the device read receipt for the unread dot (§3.5).
 
 ---
 
@@ -418,6 +411,5 @@ Ship behind a feature flag; one green build via `scripts/build.sh`.
 - Area-identity color on the checkbox (rejected: color = identity, but the box
   must stay form-only for phase).
 - A left "sorter" or "discuss" control (rejected: §1.1).
-- The dot's production trigger (§3.5).
 - Watch/compact collapse rules for the right slot (collapse the pill to the left
   signal when there's no room) — to be specified with the watch pass.

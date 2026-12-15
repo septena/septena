@@ -329,7 +329,7 @@ fun TaskListItem.taskBoxMarks(
     return TaskBoxMarks(
         boxOpacity = mark?.boxOpacity ?: 1f,
         dashed = isProposal && !isCompleted && !isCancelled,
-        cornerDot = hasUnreadContext,
+        cornerDot = hasUnreadContext && AgentReads.unread(id, providerSequence),
         innerMark = mark.innerMarkOrNull(ink),
     )
 }
@@ -809,7 +809,7 @@ fun TaskCardRow(
                                     onToggle = { if (!task.isCompleted || task.isSettling) onComplete(task.id) },
                                     boxOpacity = boxMark?.boxOpacity ?: 1f,
                                     dashed = task.isProposal && !task.isCompleted && !task.isCancelled,
-                                    cornerDot = task.hasUnreadContext,
+                                    cornerDot = task.hasUnreadContext && AgentReads.unread(task.id, task.providerSequence),
                                     cornerDotPoppedAt = task.agentRepliedAt,
                                     proposalId = task.id.takeIf { task.leave == null },
                                     isOpen = !task.isCompleted && !task.isCancelled,

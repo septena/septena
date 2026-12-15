@@ -689,6 +689,12 @@
       "settings.copy.access_devices.deviceAndroid.label"
     ]
   },
+  "Answer questions and check finished work here. The number beside Review counts what still needs your decision.": {
+    "text": "Answer questions and check finished work here. The number beside Review counts what still needs your decision.",
+    "paths": [
+      "destinations.destinations.review.emptyState.detail"
+    ]
+  },
   "Answered": {
     "text": "Answered",
     "paths": [
@@ -7777,12 +7783,6 @@
     "text": "Your agent works in the task",
     "paths": [
       "surfaces.firstRun.tour.cards.tourAgent.title"
-    ]
-  },
-  "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks.": {
-    "text": "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks.",
-    "paths": [
-      "destinations.destinations.review.emptyState.detail"
     ]
   },
   "Your attachments": {

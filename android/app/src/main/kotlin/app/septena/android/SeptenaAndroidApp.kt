@@ -66,6 +66,9 @@ class SeptenaAndroidApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        val receipts = getSharedPreferences("agentReads", MODE_PRIVATE)
+        app.septena.ui.AgentReads.load = { receipts.getLong(it, 0L) }
+        app.septena.ui.AgentReads.save = { id, seq -> receipts.edit().putLong(id, seq).apply() }
         // Start warming registries and the active-task SQLite cache before Activity.onCreate.
         graph.prewarm()
     }

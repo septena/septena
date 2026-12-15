@@ -2586,6 +2586,18 @@ export class TaskStore extends DurableObject<Env> {
       this.log(rev, "turn", taskId, "dropped", null, clientOpId, actor, now);
       return { clientOpId, status: "dropped", rev, reason: "deleted" };
     }
+    // A reply to a question must still target the latest turn when we
+    // commit it. Plain conversation (including a stopped task) stays writable.
+    if (turn.role === "user" && turn.inReplyTo != null && turn.inReplyTo > 0 &&
+        (turn.chosen != null || turn.answers != null || turn.otherText != null)) {
+      const superseded = this.sql.exec(
+        `SELECT 1 FROM turns q WHERE q.taskId = ? AND q.seq = ? AND q.role = 'provider'
+         AND q.options IS NOT NULL AND q.options != '[]'
+         AND EXISTS (SELECT 1 FROM turns newer WHERE newer.taskId = q.taskId AND newer.seq > q.seq)`,
+        taskId, turn.inReplyTo,
+      ).toArray()[0];
+      if (superseded) return { clientOpId, status: "rejected", reason: "stale" };
+    }
     const shaped = this.shapeQuestionTurn(taskId, turn);
     if (typeof shaped === "string") return { clientOpId, status: "rejected", reason: "invalid_arguments", rule: shaped };
     const turns = this.ceilingCount("turns", taskId);
@@ -2627,6 +2639,7 @@ export class TaskStore extends DurableObject<Env> {
           question: turn.question ?? null,
           note: turn.note ?? null,
           options: turn.options,
+          requiresForm: (turn.questions?.length ?? 0) > 1 || turn.questions?.[0]?.multiSelect === true,
         },
         taskId,
         task.title ?? "",
@@ -3031,6 +3044,39 @@ export class TaskStore extends DurableObject<Env> {
       return decodeRow(spec, r) as Row;
     });
     return { rows, notes, ats, total };
+  }
+
+  // One snapshot for the Review count and rows. Rank questions first even
+  // when a task also has a handoff. Limit only after deduplication.
+  readDecisions(limit: number) {
+    const rows = this.sql.exec(`
+      SELECT t.*, c.endStateAt AS _at, c.endStateNote AS _note,
+        q.seq AS _seq, q.question AS _question, q.note AS _fallback,
+        q.options AS _options, q.questions AS _questions, COUNT(*) OVER () AS _total
+      FROM tasks t
+      LEFT JOIN convos c ON c.id = t.id AND c.deletedAt IS NULL
+      LEFT JOIN turns q ON q.taskId = t.id AND c.stoppedAt IS NULL
+        AND q.seq = (SELECT MAX(seq) FROM turns WHERE taskId = t.id)
+        AND q.role = 'provider' AND q.options IS NOT NULL AND q.options != '[]'
+      WHERE t.deletedAt IS NULL AND t.status = 'open' AND (t.kind IS NULL OR t.kind != 'heading')
+        AND (q.seq IS NOT NULL OR c.endState = 'needs_verify')
+      ORDER BY q.seq IS NULL, q.rev DESC, c.endStateAt DESC, t.id LIMIT ?
+    `, Math.max(1, Math.min(500, limit))).toArray();
+    return {
+      total: Number(rows[0]?._total ?? 0),
+      items: rows.map(r => ({
+        task: decodeRow(ENTITIES.task, r) as Row,
+        detail: r._seq != null ? {
+          turnSeq: Number(r._seq),
+          question: String(r._question ?? r._fallback ?? ""),
+          options: JSON.parse(String(r._options)) as string[],
+          questions: r._questions ? JSON.parse(String(r._questions)) as unknown[] : undefined,
+        } : {
+          reviewAt: typeof r._at === "string" ? r._at : undefined,
+          reviewNote: typeof r._note === "string" ? r._note : undefined,
+        },
+      })),
+    };
   }
 
   /// Open non-heading tasks whose work goes on elsewhere (`endState = decomposed`,

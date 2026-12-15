@@ -603,13 +603,24 @@ struct TaskCheckboxModel {
 }
 
 extension TaskCheckboxModel {
-  /// The unread corner dot rule: an open, committed task (not a proposal)
-  /// with an active or finished conversation (agent work or Discuss).
-  /// Completed, cancelled and stopped tasks hide the dot.
+  // A read receipt belongs to this device. A reply also acknowledges the
+  // earlier turns. Never mutate the shared conversation to clear a dot.
+  private static func unreadSequence(_ task: SeptenaTask) -> Int? {
+    guard let last = task.conversation.thread.max(by: { $0.seq < $1.seq }),
+          last.role == .provider,
+          last.seq > UserDefaults.standard.integer(forKey: "agentRead.\(task.id)") else { return nil }
+    return last.seq
+  }
+
+  static func markRead(_ task: SeptenaTask) {
+    guard let seq = unreadSequence(task) else { return }
+    UserDefaults.standard.set(seq, forKey: "agentRead.\(task.id)")
+  }
+
   static func showsCornerDot(_ task: SeptenaTask) -> Bool {
     guard TaskRowFlags.languageV2, task.status == .open,
           !(task.isInTriageBand && task.source == TaskSource.mcp) else { return false }
-    return task.conversation.hasStarted && deriveConvo(task.conversation).badge != nil
+    return unreadSequence(task) != nil
   }
 }
 

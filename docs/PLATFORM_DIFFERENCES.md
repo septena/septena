@@ -26,9 +26,10 @@ iPhone; it compiles no local task database.
 
 - **`watch.app` is `ships` only on `watchos` and `no` on all seven other
   surfaces** because it is the watchOS companion binary.
+- **Watch Review** shows questions and finished work. Monitoring groups stay on larger screens.
 - **Full-app workflows are `no` on `watchos`** by design, to keep the wrist UI
   glanceable and battery-safe:
-  - **Lists & structure:** `lists.review`, `review.waiting`, `review.tracked`,
+  - **Lists & structure:** `review.waiting`, `review.tracked`,
     `lists.agent`, `lists.upcoming`, `lists.anytime`, `lists.sort`,
     `lists.repeating`, `lists.logbook`, `lists.faded`, `lists.starred`,
     `lists.recently-deleted`, `places.areas`, `places.projects`,

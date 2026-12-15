@@ -2515,7 +2515,7 @@
       ],
       "dot": {
         "id": "taskRow.box.unread",
-        "when": "An open, committed task (not a proposal) whose conversation has started and shows a status badge. A small dot in the app accent with a halo in the row background, on the box's top-right corner. It pops once when an agent replies (`motion.remoteMoment`) and never pulses or loops. A Review row draws no dot: every Review row has a conversation."
+        "when": "An open, committed task whose latest turn is an agent reply you have not opened on this device. Opening it clears the dot. Only a decision clears the Review count. A small dot in the app accent with a halo in the row background, on the box's top-right corner. It pops once when an agent replies (`motion.remoteMoment`) and never pulses or loops. Review rows omit the dot."
       },
       "marks": [
         {

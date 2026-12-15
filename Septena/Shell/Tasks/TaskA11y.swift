@@ -70,7 +70,7 @@ enum TaskA11y {
     }
     if cornerDot {
       parts.append(String(localized: "Unread conversation",
-                          comment: "A11y: corner dot = started agent conversation"))
+                          comment: "A11y: corner dot = unread agent reply"))
     }
     guard !parts.isEmpty else { return nil }
     return parts.joined(separator: ", ")

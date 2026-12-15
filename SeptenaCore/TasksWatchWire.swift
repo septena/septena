@@ -32,6 +32,35 @@ struct WatchTask: Codable, Identifiable, Equatable, Hashable, Sendable {
   var daysOnToday: Int?
   var checklistCount: Int?
   var checklistDoneCount: Int?
+  var reviewNote: String?
+  var reviewAt: String?
+  var turnSeq: Int?
+  var question: String?
+  var options: [String]?
+  var questions: [Question]?
+
+  struct Question: Codable, Hashable, Sendable {
+    let question: String
+    let multiSelect: Bool?
+    let options: [Choice]
+    struct Choice: Codable, Hashable, Sendable {
+      let label: String
+      var description: String?
+      var recommended: Bool?
+    }
+  }
+
+  struct Answer: Codable, Hashable, Sendable {
+    var chosen: [String] = []
+    var otherText: String?
+    var ready: Bool { !chosen.isEmpty || !(otherText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+  }
+
+  var prompts: [Question] {
+    if let questions, !questions.isEmpty { return questions }
+    guard turnSeq != nil, let options else { return [] }
+    return [Question(question: question ?? title, multiSelect: false, options: options.map { .init(label: $0) })]
+  }
 
   var isInbox: Bool { inbox == true }
   var isRepeating: Bool { repeats == true }

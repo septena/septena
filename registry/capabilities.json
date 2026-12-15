@@ -173,7 +173,7 @@
       ]
     },
     "lists.review": {
-      "title": "Review (questions, finished work, agent work in progress, faded tasks)",
+      "title": "Review (agent questions and finished work, with status groups on larger screens)",
       "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_list",
@@ -190,7 +190,7 @@
       "android": "ships",
       "windows": "partial",
       "linux": "partial",
-      "watchos": "not_applicable",
+      "watchos": "ships",
       "gaps": {
         "windows": [
           "septena#1519"
