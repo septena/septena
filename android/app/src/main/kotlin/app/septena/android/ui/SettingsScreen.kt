@@ -550,11 +550,25 @@ private fun SettingsRegistryRow(
                     } else {
                         // Signed out on a device that opened Today without an account (#814): every way in,
                         // as on Apple's Settings ▸ Account.
+                        // Local mode (ADR 0077): what this device has, what an account adds, and that sign-in
+                        // moves the tasks here into the account.
+                        if (rememberLocalModeOn(surfaceEnv.graph)) {
+                            LocalModeCard(surfaceEnv.graph, languageTag, momentId = null)
+                        }
                         SignInMethodsPanel(surfaceEnv.graph, languageTag)
                     }
                 }
-                "access_devices" -> AccessDevicesList(accessModel, signedIn, languageTag)
-                "access_agents" -> {
+                // Local mode (ADR 0077): devices and agents reach the list through the server, so these
+                // pages offer a free account in place of their server content.
+                "access_devices" ->
+                    if (!signedIn && rememberLocalModeOn(surfaceEnv.graph)) {
+                        LocalModeCard(surfaceEnv.graph, languageTag, momentId = "local_device")
+                    } else {
+                        AccessDevicesList(accessModel, signedIn, languageTag)
+                    }
+                "access_agents" -> if (!signedIn && rememberLocalModeOn(surfaceEnv.graph)) {
+                    LocalModeCard(surfaceEnv.graph, languageTag, momentId = "local_agent")
+                } else {
                     val overrides = (values[RegistrySettingKeys.AGENT_COMMENT_NOTIFICATIONS_BY_AGENT]
                         as? JsonValue.ObjectValue)?.fields.orEmpty()
                         .mapNotNull { (k, v) -> v.stringValue()?.let { k to it } }

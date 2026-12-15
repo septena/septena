@@ -151,6 +151,7 @@ object RegistryCatalog {
         "destinations" to { RegistryDocuments.destinationsJson },
         "actions" to { RegistryDocuments.actionsJson },
         "surfaces" to { RegistryDocuments.surfacesJson },
+        "firstRunTour" to { RegistryDocuments.firstRunTourJson },
         "plans" to { RegistryDocuments.plansJson },
         "beta" to { RegistryDocuments.betaJson },
         "sign-in" to { RegistryDocuments.signInJson },

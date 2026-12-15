@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +46,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import app.septena.ui.CloseSmallGlyph
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -58,6 +65,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.android.AndroidAppGraph
 import app.septena.android.StarterProject
+import app.septena.android.Welcome
+import app.septena.android.WelcomeFacts
+import app.septena.android.WelcomeScreen
+import app.septena.android.TourCard
 import app.septena.transport.QrEncoder
 import app.septena.core.generated.RegistryFirstRunStepIds
 import app.septena.core.JsonValue
@@ -143,10 +154,10 @@ internal data class FirstRunChoice(
  * render the sign-in panel in place of a primary button. The Apple importers never reach a button here.
  */
 // First-run action ids, not the Get started step that shares the name `importTasks`.
-private val SUPPORTED_ACTIONS = setOf("next", "finish", "createAccount", "showSignIn", "importTasks") // septena-lint:allow registry-id-literal
+private val SUPPORTED_ACTIONS = setOf("next", "finish", "createAccount", "showSignIn", "importTasks", "startLocal") // septena-lint:allow registry-id-literal
 
 /** The step kinds this file draws. */
-private val RENDERED_KINDS = setOf("intro", "createAccount", "account", "connectAgent", "devices", "letters", "beta", "finish") // septena-lint:allow registry-id-literal
+private val RENDERED_KINDS = setOf("intro", "createAccount", "account", "connectAgent", "devices", "letters", "beta", "finish", "tour") // septena-lint:allow registry-id-literal
 
 private val firstRun: JsonValue.ObjectValue?
     get() = RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue
@@ -254,6 +265,41 @@ internal fun todayCueText(languageTag: String): String =
 private fun lettersUrl(): String =
     firstRun?.fields?.get("lettersUrl").stringValue().orEmpty()
 
+/** One welcome case and the facts it was built from, as one string, so a recreated screen builds the same list. */
+private fun welcomeKey(path: String, facts: WelcomeFacts): String =
+    listOf(path, facts.signedIn, facts.betaMember, facts.welcomeSeen, facts.agentConnected).joinToString(",")
+
+/**
+ * The screens of one welcome case, in order (`firstRun.paths`, spec §3.2): the case's steps, each dropped when
+ * it is not for Android, its feature does not ship here, or its `requires` or `skipWhen` says so. The tour
+ * step becomes one screen per card whose feature ships.
+ */
+private fun welcomeScreens(key: String, steps: List<FirstRunStep>, languageTag: String): List<WelcomeScreen> {
+    val parts = key.split(",")
+    if (parts.size != 5) return emptyList()
+    val facts = WelcomeFacts(
+        signedIn = parts[1].toBoolean(),
+        betaMember = parts[2].toBoolean(),
+        welcomeSeen = parts[3].toBoolean(),
+        agentConnected = parts[4].toBoolean(),
+    )
+    fun ships(featureId: String?): Boolean =
+        featureId.isNullOrEmpty() || RegistryCatalog.capabilityStatus(featureId) in setOf("ships", "partial")
+    return Welcome.path(parts[0]).flatMap { id ->
+        val step = steps.firstOrNull { it.id == id } ?: return@flatMap emptyList()
+        if (step.platforms.isNotEmpty() && RegistryPlatformIds.ANDROID !in step.platforms) return@flatMap emptyList()
+        if (!ships(step.featureId)) return@flatMap emptyList()
+        if (step.requires != null && !facts.holds(step.requires)) return@flatMap emptyList()
+        if (step.skipWhen != null && facts.holds(step.skipWhen)) return@flatMap emptyList()
+        if (step.kind !in RENDERED_KINDS) return@flatMap emptyList()
+        if (step.id == RegistryFirstRunStepIds.TOUR) {
+            Welcome.cards(languageTag).filter { ships(it.featureId) }.map { WelcomeScreen.Tour(it) }
+        } else {
+            listOf(WelcomeScreen.Step(step.id))
+        }
+    }
+}
+
 /** How long the first run waits for the pull after sign-in before it goes on. */
 private const val SIGN_IN_PULL_WAIT_MS = 15_000L
 
@@ -290,7 +336,27 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
     var checkingAccount by remember { mutableStateOf(false) }
     /** "Bring in your tasks": the import section in place of the step. */
     var importing by rememberSaveable { mutableStateOf(false) }
-    val step = steps.firstOrNull { it.id == currentId } ?: return
+    // The welcome (ADR 0087): the screens of one case, one at a time. Null before the person picks a way in.
+    var welcomeKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var welcomeIndex by rememberSaveable { mutableStateOf(0) }
+    val welcome = remember(welcomeKey, languageTag) { welcomeKey?.let { welcomeScreens(it, steps, languageTag) } }
+    val welcomeScreen = welcome?.getOrNull(welcomeIndex)
+    val tourCard: TourCard? = (welcomeScreen as? WelcomeScreen.Tour)?.card
+    val shownId = when (welcomeScreen) {
+        is WelcomeScreen.Tour -> RegistryFirstRunStepIds.TOUR
+        is WelcomeScreen.Step -> welcomeScreen.id
+        null -> currentId
+    }
+    val baseStep = steps.firstOrNull { it.id == shownId } ?: return
+    val step = if (tourCard != null) {
+        baseStep.copy(
+            title = tourCard.title,
+            body = tourCard.body,
+            primary = FirstRunButton(Welcome.chrome("tourNext", languageTag), "next"), // septena-lint:allow registry-id-literal
+        )
+    } else {
+        baseStep
+    }
 
     val backTitle = RegistryCatalog.surface(RegistryTaskDetail.ID)
         ?.fields?.get("controls")?.let { it as? JsonValue.ObjectValue }?.fields?.get("back")
@@ -308,6 +374,8 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
     fun finish() {
         // A new user gets one line after the first task saved on Today.
         val newUser = !returning
+        // Finishing without an account is local mode (ADR 0077): no synced stamp, no agent step.
+        val local = !graph.credentials.signedIn.value
         if (newUser) {
             graph.firstRun.armFirstSaveCue()
             graph.firstRun.armTodayCue()
@@ -319,19 +387,58 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                 // counts as prior use; the tasks and projects an agent made before the first open do not
                 // (#1584). Seed before the stamp too: the stamp closes this screen.
                 if (newUser && !graph.firstRun.accountIsOnboarded()) {
-                    val agentCount = withTimeoutOrNull(2_000L) {
-                        runCatching { graph.access.access().agentCount }.getOrNull()
-                    } ?: 0
-                    runCatching { StarterProject.seed(graph, languageTag, includeAgentTask = agentCount == 0) }
+                    if (local) {
+                        // The mark lets the first sign-in drop the project untouched from an account that
+                        // already had its welcome (#943).
+                        runCatching { StarterProject.seed(graph, languageTag, includeAgentTask = false) }
+                            .getOrNull()?.let { graph.firstRun.writeStarterMark(it) }
+                    } else {
+                        val agentCount = withTimeoutOrNull(2_000L) {
+                            runCatching { graph.access.access().agentCount }.getOrNull()
+                        } ?: 0
+                        runCatching { StarterProject.seed(graph, languageTag, includeAgentTask = agentCount == 0) }
+                    }
                 }
-                graph.firstRun.markComplete(graph)
+                graph.firstRun.markComplete(graph, local = local)
             }
         }
     }
 
     // The next step that applies in the current state. A new account never lands on "Welcome back" (the
     // `finish` step): when no other step is left, the first run ends.
+    fun moveWelcome(index: Int) {
+        val screens = welcome ?: return
+        if (index < 0) return
+        if (index >= screens.size) {
+            finish()
+            return
+        }
+        welcomeIndex = index
+    }
+
+    /** Opens one welcome case. A case with no screen left ends the first run. */
+    fun startWelcome(path: String, facts: WelcomeFacts) {
+        val key = welcomeKey(path, facts)
+        if (welcomeScreens(key, steps, languageTag).isEmpty()) {
+            finish()
+            return
+        }
+        history.clear()
+        welcomeIndex = 0
+        welcomeKey = key
+    }
+
+    /** The account has an agent. No answer within 2 s means no agent yet. */
+    suspend fun agentConnected(): Boolean =
+        withTimeoutOrNull(2_000L) {
+            withContext(Dispatchers.IO) { runCatching { graph.access.access().agentCount }.getOrNull() }
+        }?.let { it > 0 } ?: false
+
     fun advance() {
+        if (welcome != null) {
+            moveWelcome(welcomeIndex + 1)
+            return
+        }
         val index = steps.indexOfFirst { it.id == currentId }
         if (index < 0) return
         val next = steps.drop(index + 1).firstOrNull { it.applies(graph.credentials.signedIn.value, beta != null) }
@@ -352,15 +459,43 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
         val established = onboarded
         checkingAccount = false
         returning = established
+        val hasAgent = agentConnected()
         // The beta screen is for the account's first run only: an onboarded account gets "Welcome back" (as on web).
-        val betaStep = steps.firstOrNull { it.kind == "beta" }?.takeIf { !onboarded && it.applies(true, member) }
-        val agentStep = steps.firstOrNull { it.id == RegistryFirstRunStepIds.CONNECT_AGENT }?.takeIf { it.applies(true, member) }
-        when {
-            betaStep != null -> show(betaStep.id)
-            established -> show(steps.last().id)
-            agentStep != null -> show(agentStep.id)
-            else -> finish()
+        startWelcome(
+            if (established) "newDevice" else "newAccount",
+            WelcomeFacts(
+                signedIn = true,
+                betaMember = member && !onboarded,
+                welcomeSeen = graph.firstRun.welcomeSeen(),
+                agentConnected = hasAgent,
+            ),
+        )
+    }
+
+    // Settings ▸ About ▸ Show Welcome Again while signed in: the whole welcome, tour included (`paths.replay`).
+    suspend fun startReplay() {
+        if (checkingAccount) return
+        checkingAccount = true
+        val hasAgent = agentConnected()
+        checkingAccount = false
+        returning = true
+        startWelcome(
+            "replay",
+            WelcomeFacts(signedIn = true, betaMember = beta != null, welcomeSeen = false, agentConnected = hasAgent),
+        )
+    }
+
+    // "Start without an account" (ADR 0077): nothing signs in. The local path shows the tour once per device.
+    fun startLocal() {
+        if (graph.credentials.signedIn.value) {
+            scope.launch { continueSignedIn() }
+            return
         }
+        returning = false
+        startWelcome(
+            "local",
+            WelcomeFacts(signedIn = false, betaMember = false, welcomeSeen = graph.firstRun.welcomeSeen(), agentConnected = false),
+        )
     }
 
     fun openAccountStep(kind: String) {
@@ -376,10 +511,15 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
         when (action) {
             "next" -> advance()
             "finish" -> finish()
+            "startLocal" -> startLocal()
             "createAccount" -> openAccountStep("createAccount")
             "showSignIn" -> openAccountStep("account")
             "importTasks" -> importing = true // septena-lint:allow registry-id-literal
         }
+    }
+
+    LaunchedEffect(Unit) {
+        if (welcomeKey == null && graph.credentials.signedIn.value && graph.firstRun.replayForced()) startReplay()
     }
 
     LaunchedEffect(signedIn, step.kind) {
@@ -391,7 +531,7 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
     fun previousIndex(): Int =
         history.indexOfLast { id -> steps.firstOrNull { it.id == id }?.applies(signedIn, beta != null) == true }
     val canGoBack = importing ||
-        (step.kind !in setOf("finish", "beta") && step.id != RegistryFirstRunStepIds.CONNECT_AGENT && !checkingAccount && previousIndex() >= 0)
+        (welcome == null && step.kind !in setOf("finish", "beta") && step.id != RegistryFirstRunStepIds.CONNECT_AGENT && !checkingAccount && previousIndex() >= 0)
     fun goBack() {
         if (importing) {
             importing = false
@@ -404,6 +544,7 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
         currentId = target
     }
     BackHandler(enabled = canGoBack, onBack = ::goBack)
+    BackHandler(enabled = !importing && welcome != null && welcomeIndex > 0) { moveWelcome(welcomeIndex - 1) }
 
     val isIntro = step.kind == "intro"
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -413,6 +554,18 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (welcome != null && !importing) {
+                    WelcomeTopBar(
+                        count = welcome.size,
+                        index = welcomeIndex,
+                        brand = brand,
+                        skipTitle = Welcome.chrome("tourSkip", languageTag), // septena-lint:allow registry-id-literal
+                        closeTitle = firstRunChrome("close", languageTag),
+                        onSkip = { moveWelcome(Welcome.skipTarget(welcome, welcomeIndex)) },
+                        onClose = ::finish,
+                    )
+                    return@Row
+                }
                 if (canGoBack) {
                     IconButton(
                         onClick = ::goBack,
@@ -441,8 +594,8 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                 return@Column
             }
             // The agent, devices and letters steps swap their primary button once the person has acted (`afterDone`).
-            var interacted by remember(step.id) { mutableStateOf(false) }
-            var lettersOptIn by remember(step.id) { mutableStateOf(false) }
+            var interacted by remember(step.id, welcomeIndex) { mutableStateOf(false) }
+            var lettersOptIn by remember(step.id, welcomeIndex) { mutableStateOf(false) }
             var lettersEmail by rememberSaveable(step.id) { mutableStateOf("") }
             var lettersStatus by remember(step.id) { mutableStateOf(LettersStatus.IDLE) }
             val scope = rememberCoroutineScope()
@@ -520,6 +673,7 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                     Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 when {
+                    tourCard != null -> TourContent(tourCard, languageTag)
                     step.isAccount -> AccountStepContent(graph, languageTag, checkingAccount, step.kind == "createAccount")
                     step.kind == "beta" -> BetaPoints(step.points, brand)
                     step.id == RegistryFirstRunStepIds.CONNECT_AGENT ->
@@ -550,14 +704,92 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
             }
             val lettersSendActive =
                 step.id == RegistryFirstRunStepIds.LETTERS && step.letters != null && lettersOptIn && lettersStatus != LettersStatus.SENT
+            val isLastScreen = welcome != null && welcomeIndex == welcome.size - 1
+            val openTodayTitle = steps.last().primary?.title
             val primaryTitleOverride = when {
                 lettersSendActive -> if (lettersStatus == LettersStatus.SENDING) step.letters?.sending else step.letters?.submit
+                // The welcome's primary button (spec §3.6): Next on a tour card, the step's own words on a step.
+                // A finish button that is not on the last screen says Continue and moves on.
+                tourCard != null -> if (isLastScreen) openTodayTitle else Welcome.chrome("tourNext", languageTag) // septena-lint:allow registry-id-literal
+                welcome != null && isLastScreen ->
+                    if (interacted) openTodayTitle else step.primary?.title ?: openTodayTitle
+                welcome != null && step.primary?.action == "finish" -> Welcome.chrome("tourContinue", languageTag) // septena-lint:allow registry-id-literal
                 interacted && (step.id == RegistryFirstRunStepIds.CONNECT_AGENT || step.id == RegistryFirstRunStepIds.OTHER_DEVICES || step.id == RegistryFirstRunStepIds.LETTERS) -> step.afterDone?.title
                 else -> null
             }
             val primaryEnabled = !checkingAccount && (!lettersSendActive || (lettersStatus != LettersStatus.SENDING && lettersEmail.trim().isNotEmpty()))
             val primaryClickOverride: (() -> Unit)? = if (lettersSendActive) ::submitLetters else null
-            StepButtons(step, checkingAccount, primaryTitleOverride, primaryEnabled, primaryClickOverride, ::perform)
+            // VoiceOver-style announcement and focus on every screen of the welcome (spec §3.7).
+            val view = LocalView.current
+            val primaryFocus = remember { FocusRequester() }
+            if (welcome != null) {
+                val progress = Welcome.progress(welcomeIndex + 1, welcome.size, languageTag)
+                val shownTitle = if (returning) step.returningTitle ?: step.title else step.title
+                LaunchedEffect(welcomeKey, welcomeIndex) {
+                    view.announceForAccessibility("$progress: $shownTitle")
+                    runCatching { primaryFocus.requestFocus() }
+                }
+            }
+            StepButtons(
+                step = step,
+                checkingAccount = checkingAccount,
+                primaryTitleOverride = primaryTitleOverride,
+                primaryEnabled = primaryEnabled,
+                primaryClickOverride = primaryClickOverride,
+                primaryFocus = primaryFocus,
+                // "Start without an account" hides once this device held an account (ADR 0077).
+                hideLocal = graph.credentials.lastUserId() != null,
+                backTitle = if (welcome != null && welcomeIndex > 0) firstRunChrome("back", languageTag) else null,
+                onBack = { moveWelcome(welcomeIndex - 1) },
+                perform = ::perform,
+            )
+        }
+    }
+}
+
+/** The welcome's top row: one dot per screen (hidden from TalkBack, which hears "Step n of N"), Skip and Close. */
+@Composable
+private fun RowScope.WelcomeTopBar(
+    count: Int,
+    index: Int,
+    brand: Color,
+    skipTitle: String,
+    closeTitle: String,
+    onSkip: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.padding(start = 16.dp).clearAndSetSemantics { },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (dot in 0 until count) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .background(if (dot == index) brand else brand.copy(alpha = 0.28f), CircleShape),
+            )
+        }
+    }
+    Spacer(Modifier.weight(1f))
+    TextButton(onClick = onSkip) { Text(skipTitle) }
+    IconButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = closeTitle }) {
+        CloseSmallGlyph(tint = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** One tour card: its small live view, then the link to the anatomy page (spec §3.1, §3.5). */
+@Composable
+private fun TourContent(card: TourCard, languageTag: String) {
+    val uriHandler = LocalUriHandler.current
+    Column(
+        modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        TourMini(card, languageTag)
+        if (card.url.isNotEmpty()) {
+            TextButton(onClick = { runCatching { uriHandler.openUri(card.url) } }) { Text(Welcome.linkTitle(languageTag)) }
         }
     }
 }
@@ -792,6 +1024,10 @@ private fun StepButtons(
     primaryTitleOverride: String?,
     primaryEnabled: Boolean,
     primaryClickOverride: (() -> Unit)?,
+    primaryFocus: FocusRequester,
+    hideLocal: Boolean,
+    backTitle: String?,
+    onBack: () -> Unit,
     perform: (String) -> Unit,
 ) {
     Column(
@@ -806,7 +1042,7 @@ private fun StepButtons(
                     onClick = { primaryClickOverride?.invoke() ?: perform(primary.action) },
                     enabled = primaryEnabled,
                     contentPadding = ButtonDefaults.ContentPadding,
-                    modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth().heightIn(min = 52.dp),
+                    modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth().heightIn(min = 52.dp).focusRequester(primaryFocus),
                 ) { Text(primaryTitleOverride ?: primary.title, style = MaterialTheme.typography.titleMedium) }
             }
         }
@@ -818,7 +1054,8 @@ private fun StepButtons(
             ) { Text(secondary.title, style = MaterialTheme.typography.titleMedium) }
         }
         if (checkingAccount && step.kind == "intro") CircularProgressIndicator()
-        for (link in step.links.filter { it.action in SUPPORTED_ACTIONS }) {
+        backTitle?.let { TextButton(onClick = onBack, enabled = !checkingAccount) { Text(it) } }
+        for (link in step.links.filter { it.action in SUPPORTED_ACTIONS && (it.action != "startLocal" || !hideLocal) }) { // septena-lint:allow registry-id-literal
             TextButton(onClick = { perform(link.action) }, enabled = !checkingAccount) { Text(link.title) }
         }
         step.footnote?.let {

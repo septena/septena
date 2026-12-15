@@ -19,12 +19,16 @@ import app.septena.core.stringValue
  * never on relaunch, never on a device that signs in to an existing account, never again after a delete.
  */
 internal object StarterProject {
-    suspend fun seed(graph: AndroidAppGraph, languageTag: String, includeAgentTask: Boolean = true) {
+    /**
+     * Returns what it seeded, for the local-mode mark (#943), or null when nothing was made. A task whose
+     * `requires` is `signedIn` stays out while no account is signed in (local mode, ADR 0077).
+     */
+    suspend fun seed(graph: AndroidAppGraph, languageTag: String, includeAgentTask: Boolean = true): StarterMark? {
         val starter = ((RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue)
-            ?.fields?.get("starterProject") as? JsonValue.ObjectValue)?.fields ?: return
+            ?.fields?.get("starterProject") as? JsonValue.ObjectValue)?.fields ?: return null
         fun text(value: JsonValue?): String? =
             value.stringValue()?.let { RegistryCatalog.localizedString(it, languageTag) ?: it }
-        val title = text(starter["title"]) ?: return
+        val title = text(starter["title"]) ?: return null
         val project = graph.registryEntityMutator.create(
             RegistryEntityNames.PROJECT,
             buildMap {
@@ -33,9 +37,12 @@ internal object StarterProject {
             },
         )
         val tasks = (starter["tasks"] as? JsonValue.ArrayValue)?.values.orEmpty()
+        val seeded = linkedMapOf<String, String>()
+        val signedIn = graph.credentials.signedIn.value
         for (raw in tasks) {
             val fields = (raw as? JsonValue.ObjectValue)?.fields ?: continue
             if (fields["key"].stringValue() == "agent" && !includeAgentTask) continue
+            if (fields["requires"].stringValue() == "signedIn" && !signedIn) continue
             val taskTitle = text(fields["title"]) ?: continue
             val task = graph.taskMutator.create(
                 title = taskTitle,
@@ -44,6 +51,7 @@ internal object StarterProject {
                 today = (fields["today"] as? JsonValue.BooleanValue)?.value == true,
                 notes = text(fields["detail"]),
             )
+            seeded[task.id] = task.title
             val discuss = (fields["discuss"] as? JsonValue.ObjectValue)?.fields ?: continue
             val question = text(discuss["body"]) ?: continue
             val options = (discuss["options"] as? JsonValue.ArrayValue)?.values.orEmpty()
@@ -63,5 +71,12 @@ internal object StarterProject {
         }
         graph.sync.noteLocalChange()
         graph.sync.requestSync()
+        return StarterMark(
+            projectId = project.id,
+            tasks = seeded,
+            title = project.fields[RegistryEntityFields.Project.TITLE].stringValue().orEmpty(),
+            notes = project.fields[RegistryEntityFields.Project.NOTES].stringValue(),
+            seededAtMs = graph.clock.now().toEpochMilli(),
+        )
     }
 }

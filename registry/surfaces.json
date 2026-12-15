@@ -714,7 +714,7 @@
           {
             "title": "Start without an account",
             "action": "startLocal",
-            "platforms": ["ios", "ipados", "macos", "web"]
+            "platforms": ["android", "ios", "ipados", "macos", "web"]
           }
         ]
       },
@@ -752,7 +752,7 @@
         "icon": "onboarding.welcome",
         "title": "The shape of Septena",
         "skipWhen": "welcomeSeen",
-        "platforms": ["web", "ios", "ipados", "macos"]
+        "platforms": ["web", "android", "ios", "ipados", "macos"]
       },
       {
         "id": "beta",

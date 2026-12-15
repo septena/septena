@@ -89,9 +89,9 @@ not change.
   after sign-in pulls before it pushes, reads the pulled `onboardedAt`,
   and removes the untouched rows and their queued changes before the
   outbox drains. Then it removes the mark. Apple carries the same rule
-  (`SeptenaCore/TaskBackend/StarterOnSignIn.swift`, #1227). Android seeds
-  the starter project only when signed in until it gets local mode (#1228),
-  and carries the same rule then.
+  (`SeptenaCore/TaskBackend/StarterOnSignIn.swift`, #1227). Android carries
+  the same rule (`StarterOnSignIn.kt`, #1228): it settles in the sign-in,
+  before the first push.
 - After a sign-out the device does not return to local mode with the
   account's tasks. The welcome shows again. iPhone, iPad, Mac, Android and
   the desktop app keep the account's tasks and unsent changes on the device:
