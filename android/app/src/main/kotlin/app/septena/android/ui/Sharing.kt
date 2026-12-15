@@ -153,6 +153,7 @@ internal fun ShareProjectDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
+    val localMode = rememberLocalModeOn(graph)
     val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
     var loaded by remember { mutableStateOf(false) }
     var share by remember { mutableStateOf<ProjectShare?>(null) }
@@ -229,6 +230,8 @@ internal fun ShareProjectDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when {
+                    // Local mode (ADR 0077): sharing starts with a free account.
+                    !signedIn && localMode -> LocalModeCard(graph, languageTag, momentId = "local_share")
                     !signedIn -> Text(copy(SharingCopy.signInFirst))
                     !loaded -> CircularProgressIndicator()
                     current == null -> {
@@ -398,6 +401,7 @@ internal fun JoinSharedProjectDialog(
 ) {
     val scope = rememberCoroutineScope()
     val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
+    val localMode = rememberLocalModeOn(graph)
     var link by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var preview by remember { mutableStateOf<SharePreview?>(null) }
@@ -428,7 +432,9 @@ internal fun JoinSharedProjectDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (!signedIn) {
+                if (!signedIn && localMode) {
+                    LocalModeCard(graph, languageTag, momentId = "local_share")
+                } else if (!signedIn) {
                     Text(copy(SharingCopy.signInFirst))
                 } else {
                     if (initialToken == null) {

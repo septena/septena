@@ -50,7 +50,13 @@ class FirstRunState(
         // A deleted account's rows must not count as this account's content. A wipe that fails again stays
         // pending and blocks the next sign-in.
         runCatching { graph.finishPendingWipe() }
-        if (_phase.value != Phase.Unresolved) return
+        if (_phase.value != Phase.Unresolved) {
+            // A device that opens with Septena set up had it before the shape tour: it counts as having
+            // seen the welcome (ADR 0087, spec §3.3).
+            if (_phase.value == Phase.Hidden) stampWelcomeSeen()
+            settleLocalSignIn(graph)
+            return
+        }
         if (needsFirstRun() && graph.credentials.signedIn.value) {
             val answered = withTimeoutOrNull(PULL_WAIT_MS) {
                 graph.sync.syncAndWait()
@@ -66,6 +72,53 @@ class FirstRunState(
         }
         grandfatherIfEstablished(graph)
         _phase.value = if (needsFirstRun()) Phase.Show else Phase.Hidden
+        if (_phase.value == Phase.Hidden) stampWelcomeSeen()
+        settleLocalSignIn(graph)
+    }
+
+    /**
+     * The first sign-in from local mode (ADR 0077 §2, #943) settles in `AndroidAppGraph.signIn`. A sign-in
+     * that could not read the account then (no answer in time) settles on the next launch, before the
+     * outbox sends the starter project to an account that already had its welcome.
+     */
+    private suspend fun settleLocalSignIn(graph: AndroidAppGraph) {
+        if (!graph.credentials.signedIn.value || !preferences.getBoolean(KEY_LOCAL_MODE, false)) return
+        runCatching { StarterOnSignIn.settle(graph) }
+    }
+
+    /** True when this device stamped `welcomeSeenAt`, or had Septena before ADR 0087. */
+    fun welcomeSeen(): Boolean = preferences.getString(RegistrySettingKeys.WELCOME_SEEN_AT, null) != null
+
+    /** True while Settings ▸ About ▸ Show Welcome Again waits: the welcome opens as `paths.replay`. */
+    fun replayForced(): Boolean = preferences.getBoolean(KEY_FORCE, false)
+
+    /** Stamps the per-device welcome flag once; a later stamp keeps the first time (spec §3.3). */
+    fun stampWelcomeSeen() {
+        if (welcomeSeen()) return
+        preferences.edit().putString(RegistrySettingKeys.WELCOME_SEEN_AT, WireTimestamp.format(clock.now())).apply()
+    }
+
+    /** True while this device runs without an account that ever signed in here (ADR 0077). */
+    fun localModeOn(graph: AndroidAppGraph): Boolean =
+        !graph.credentials.signedIn.value && graph.credentials.lastUserId() == null
+
+    /** True until the first sign-in after local mode settled the starter project and the account stamp. */
+    fun localSignInPending(): Boolean = preferences.getBoolean(KEY_LOCAL_MODE, false)
+
+    /** What local mode seeded, as JSON; read by [StarterOnSignIn]. Null when nothing waits. */
+    fun starterMarkJson(): String? = preferences.getString(KEY_STARTER_MARK, null)
+
+    fun writeStarterMark(mark: StarterMark) {
+        preferences.edit().putString(KEY_STARTER_MARK, mark.toJson()).apply()
+    }
+
+    fun clearStarterMark() {
+        preferences.edit().remove(KEY_STARTER_MARK).apply()
+    }
+
+    /** Ends local mode's wait for the first sign-in. */
+    fun clearLocalSignInPending() {
+        preferences.edit().remove(KEY_LOCAL_MODE).apply()
     }
 
     /** True when the account this device sees already finished a first run or holds tasks. */
@@ -81,11 +134,18 @@ class FirstRunState(
     /** True when the first run finished on any device (the synced `onboardedAt`). */
     suspend fun accountIsOnboarded(): Boolean = onboardedAt() != null
 
-    /** Stamps the first run as done here and, the first time on any device, in the synced setting. */
-    suspend fun markComplete(graph: AndroidAppGraph) {
-        preferences.edit().putBoolean(KEY_COMPLETED, true).putBoolean(KEY_FORCE, false).commit()
+    /**
+     * Stamps the first run as done here and, the first time on any device, in the synced setting. Local mode
+     * (ADR 0077) writes no synced stamp: the account that signs in decides its own `onboardedAt` from what
+     * it already holds (`StarterOnSignIn.settle`), so a device that never had an account cannot mark one.
+     */
+    suspend fun markComplete(graph: AndroidAppGraph, local: Boolean = false) {
+        val edit = preferences.edit().putBoolean(KEY_COMPLETED, true).putBoolean(KEY_FORCE, false)
+        if (local) edit.putBoolean(KEY_LOCAL_MODE, true)
+        edit.commit()
+        stampWelcomeSeen()
         _phase.value = Phase.Hidden
-        if (onboardedAt() != null) return
+        if (local || onboardedAt() != null) return
         val written = runCatching {
             syncedSettingsMutator.set(
                 RegistrySettingKeys.ONBOARDED_AT,
@@ -148,6 +208,18 @@ class FirstRunState(
         if (accountIsEstablished()) markComplete(graph)
     }
 
+    /** The synced `onboardedAt` the account gave this device, or null. Also the setting the first sign-in stamps. */
+    suspend fun stampAccountOnboarded(graph: AndroidAppGraph) {
+        if (onboardedAt() != null) return
+        val written = runCatching {
+            syncedSettingsMutator.set(
+                RegistrySettingKeys.ONBOARDED_AT,
+                JsonValue.StringValue(WireTimestamp.format(clock.now())),
+            )
+        }
+        if (written.isSuccess) graph.sync.noteLocalChange()
+    }
+
     private suspend fun onboardedAt(): String? =
         runCatching { syncedSettings.value(RegistrySettingKeys.ONBOARDED_AT).stringValue() }.getOrNull()
 
@@ -155,6 +227,8 @@ class FirstRunState(
         const val PREFS = "septena-first-run"
         const val KEY_COMPLETED = "completed"
         const val KEY_FORCE = "force"
+        const val KEY_LOCAL_MODE = "localModePending"
+        const val KEY_STARTER_MARK = "starterProjectMark"
         const val KEY_FIRST_SAVE_CUE = "firstSaveCue"
         const val KEY_TODAY_CUE_UNTIL = "todayCueUntil"
         const val TODAY_CUE_MS = 24L * 60 * 60 * 1000

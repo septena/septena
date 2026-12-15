@@ -55,6 +55,13 @@ class TaskSyncEngine(
         )
     }
 
+    /**
+     * Pulls without pushing. The first sign-in from local mode reads the account before the outbox drains,
+     * so the app can drop an untouched starter project from an account that already had its welcome
+     * (ADR 0077 §2, #943).
+     */
+    suspend fun pullOnly(): Int = pullUntilCaughtUp()
+
     private var rejectedCount = 0
     private val rejectedResults = mutableListOf<SyncOperationResult>()
 

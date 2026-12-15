@@ -129,6 +129,18 @@ class SyncController(
         _refusedWrite.value = null
     }
 
+    /**
+     * One pull with no push, for the first sign-in from local mode (#943). The caller holds the sync paused,
+     * so it never runs next to a sync.
+     */
+    suspend fun pullOnly() {
+        try {
+            engine.pullOnly()
+        } finally {
+            _dataVersion.value += 1
+        }
+    }
+
     /** Local writes change the store without a sync; screens reload on this too. */
     fun noteLocalChange() {
         _dataVersion.value += 1

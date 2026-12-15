@@ -52,6 +52,9 @@ suspend fun AndroidAppGraph.signIn(
         try {
             if (replaces) replaceLocalAccountData()
             credentials.adopt(tokens)
+            // Local mode (ADR 0077): read the account before the outbox drains, so an untouched starter
+            // project does not land in an account that already had its welcome (#943).
+            runCatching { StarterOnSignIn.settle(this, syncPaused = true) }
         } catch (error: Exception) {
             withContext(NonCancellable) { revoke(tokens) }
             if (error is AccountWipeRolledBackException) {
