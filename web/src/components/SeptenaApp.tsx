@@ -7619,7 +7619,20 @@ export function SeptenaApp() {
               <div className="space-y-6">
                 {(() => {
                   const needsYou = reviewGroups.filter((g) => g.id === "questions" || g.id === "finished");
-                  const inFlight = reviewGroups.filter((g) => g.id !== "questions" && g.id !== "finished");
+                  const fadedGroup = reviewGroups.filter((g) => g.id === "faded");
+                  const agentTurn = reviewGroups.filter(
+                    (g) => g.id === "working" || g.id === "queued" || g.id === "stopped",
+                  );
+                  const othersTurn = reviewGroups.filter((g) => g.id === "waiting" || g.id === "tracked");
+                  const hasOtherTurns = fadedGroup.length > 0 || agentTurn.length > 0 || othersTurn.length > 0;
+                  const renderTurnDivider = (title: string, first = false) => (
+                    <div className={`flex items-center gap-2.5 ${first ? "" : "pt-2"}`}>
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)] opacity-80">
+                        {registryText(title, lang)}
+                      </span>
+                      <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+                    </div>
+                  );
                   const renderGroup = (group: (typeof reviewGroups)[number]) => {
                     if (group.id === "tracked") {
                       return (
@@ -7684,22 +7697,26 @@ export function SeptenaApp() {
                   };
                   return (
                     <>
-                      {needsYou.length === 0 && inFlight.length > 0 ? (
+                      {(needsYou.length > 0 || hasOtherTurns) &&
+                        renderTurnDivider(SURFACES_CATALOG.reviewRow.turns.yours.title, true)}
+                      {needsYou.length === 0 && hasOtherTurns ? (
                         <div className="flex items-center gap-2 px-1 py-2 text-[13px] text-[var(--text-secondary)]">
                           <span>{registryText(SURFACES_CATALOG.reviewRow.clearState.title, lang)}</span>
                         </div>
                       ) : (
                         needsYou.map(renderGroup)
                       )}
-                      {inFlight.length > 0 && (
+                      {fadedGroup.map(renderGroup)}
+                      {agentTurn.length > 0 && (
                         <>
-                          <div className="flex items-center gap-2.5 pt-2">
-                            <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)] opacity-80">
-                              {registryText(SURFACES_CATALOG.reviewRow.inFlight.title, lang)}
-                            </span>
-                            <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-                          </div>
-                          {inFlight.map(renderGroup)}
+                          {renderTurnDivider(SURFACES_CATALOG.reviewRow.turns.agent.title)}
+                          {agentTurn.map(renderGroup)}
+                        </>
+                      )}
+                      {othersTurn.length > 0 && (
+                        <>
+                          {renderTurnDivider(SURFACES_CATALOG.reviewRow.turns.others.title)}
+                          {othersTurn.map(renderGroup)}
                         </>
                       )}
                     </>

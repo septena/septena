@@ -405,8 +405,14 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
   if (reviewRow.clearState?.title) {
     lines.push(`  static let clearStateTitle: String = ${L(reviewRow.clearState.title, reviewRow.clearState, "title")}`);
   }
-  if (reviewRow.inFlight?.title) {
-    lines.push(`  static let inFlightTitle: String = ${L(reviewRow.inFlight.title, reviewRow.inFlight, "title")}`);
+  if (reviewRow.turns?.yours?.title) {
+    lines.push(`  static let turnYoursTitle: String = ${L(reviewRow.turns.yours.title, reviewRow.turns.yours, "title")}`);
+  }
+  if (reviewRow.turns?.agent?.title) {
+    lines.push(`  static let turnAgentTitle: String = ${L(reviewRow.turns.agent.title, reviewRow.turns.agent, "title")}`);
+  }
+  if (reviewRow.turns?.others?.title) {
+    lines.push(`  static let turnOthersTitle: String = ${L(reviewRow.turns.others.title, reviewRow.turns.others, "title")}`);
   }
   if (reviewRow.queueProgress?.format) {
     lines.push("  /// Queue position indicator (\"1 of 4\") while stepping through Needs you.");

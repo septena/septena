@@ -3089,7 +3089,9 @@ enum RegistryReviewRow {
   /// The context line shows at most this many lines, then truncates.
   static let contextMaxLines = 2
   static let clearStateTitle: String = RegistryL10n.t("Nothing waiting on you")
-  static let inFlightTitle: String = RegistryL10n.t("In flight & elsewhere")
+  static let turnYoursTitle: String = RegistryL10n.t("Your turn")
+  static let turnAgentTitle: String = RegistryL10n.t("Agent’s turn")
+  static let turnOthersTitle: String = RegistryL10n.t("Others & elsewhere")
   /// Queue position indicator ("1 of 4") while stepping through Needs you.
   static func queueProgress(position: Int, total: Int) -> String { RegistryL10n.format("reviewRow.queueProgress", english: "%@ of %@", args: [String(position), String(total)]) }
   /// The age on the meta line for a Review group id ("asked 4 hours ago"), nil for a group with no age.

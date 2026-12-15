@@ -2739,22 +2739,32 @@ final class SeptenaKitTaskListController: NSViewController {
     playPendingPromoteFlashes()
   }
 
-  /// Review (docs/REVIEW_SPEC.md §1): one header per non-empty `ReviewGroup`,
-  /// in registry order: what waits on the user, then agent work in progress
-  /// (ADR 0046). Tracked and Faded are last, each behind its toggle; both
-  /// start closed. A header is the group's title and its subtitle, no icon;
-  /// Faded has no header, so its toggle carries the subtitle (§2, "Group
-  /// headers"). The AppKit twin of `TaskListView.reviewGroupRows`.
+  /// Review (docs/REVIEW_SPEC.md §1, ADR 0094): three turns in one list —
+  /// Your turn (Questions, Finished work, Faded), Agent’s turn (Working,
+  /// Queued, Stopped), and Others & elsewhere (Waiting, Tracked). Tracked and
+  /// Faded sit behind toggles that start closed. The AppKit twin of
+  /// `TaskListView.reviewGroupRows`.
   private func reviewGroupRows(_ pool: [SeptenaTask]) -> [Row] {
     let byGroup = ReviewGroup.grouped(pool)
     let needsYouGroups: [ReviewGroup] = [.questions, .finished]
-    let inFlightGroups: [ReviewGroup] = [.waiting, .working, .queued, .stopped, .tracked]
+    let faded = byGroup[.faded] ?? []
+    let agentTurnGroups: [ReviewGroup] = [.working, .queued, .stopped]
+    let othersTurnGroups: [ReviewGroup] = [.waiting, .tracked]
     let hasNeedsYou = needsYouGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
-    let hasInFlight = inFlightGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
-      || !(byGroup[.faded]?.isEmpty ?? true)
+    let hasFaded = !faded.isEmpty
+    let hasAgentTurn = agentTurnGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+    let hasOthersTurn = othersTurnGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
 
     var result: [Row] = []
-    if !hasNeedsYou && hasInFlight {
+    if hasNeedsYou || hasFaded || hasAgentTurn || hasOthersTurn {
+      result.append(.header(id: "review-turn-yours",
+                            title: RegistryReviewRow.turnYoursTitle,
+                            icon: .titleOnly,
+                            count: 0,
+                            detail: nil))
+    }
+
+    if !hasNeedsYou && (hasFaded || hasAgentTurn || hasOthersTurn) {
       result.append(.header(id: "review-clear-state",
                             title: RegistryReviewRow.clearStateTitle,
                             icon: .titleOnly,
@@ -2772,26 +2782,53 @@ final class SeptenaKitTaskListController: NSViewController {
       }
     }
 
-    for group in inFlightGroups {
-      guard let tasks = byGroup[group], !tasks.isEmpty else { continue }
-      result.append(.header(id: "review-\(group.rawValue)",
-                            title: group.group?.title ?? group.rawValue,
-                            icon: .titleOnly,
-                            count: tasks.count,
-                            detail: group.group?.detail))
-      if group == .tracked {
-        let expanded = UserDefaults.standard.bool(forKey: ReviewGroup.trackedExpandedKey)
-        result.append(.trackedFooter(count: tasks.count, expanded: expanded))
-        if expanded { result += tasks.map(taskRow) }
-        continue
-      }
-      result += tasks.map(taskRow)
+    if hasFaded {
+      let expanded = UserDefaults.standard.bool(forKey: ReviewGroup.fadedExpandedKey)
+      result.append(.fadedFooter(count: faded.count, expanded: expanded,
+                                 detail: ReviewGroup.faded.group?.detail))
+      if expanded { result += [.notice(TaskNotices.fadedPile)] + faded.map(taskRow) }
     }
-    guard let faded = byGroup[.faded], !faded.isEmpty else { return result }
-    let expanded = UserDefaults.standard.bool(forKey: ReviewGroup.fadedExpandedKey)
-    result.append(.fadedFooter(count: faded.count, expanded: expanded,
-                               detail: ReviewGroup.faded.group?.detail))
-    if expanded { result += [.notice(TaskNotices.fadedPile)] + faded.map(taskRow) }
+
+    if hasAgentTurn {
+      result.append(.header(id: "review-turn-agent",
+                            title: RegistryReviewRow.turnAgentTitle,
+                            icon: .titleOnly,
+                            count: 0,
+                            detail: nil))
+      for group in agentTurnGroups {
+        guard let tasks = byGroup[group], !tasks.isEmpty else { continue }
+        result.append(.header(id: "review-\(group.rawValue)",
+                              title: group.group?.title ?? group.rawValue,
+                              icon: .titleOnly,
+                              count: tasks.count,
+                              detail: group.group?.detail))
+        result += tasks.map(taskRow)
+      }
+    }
+
+    if hasOthersTurn {
+      result.append(.header(id: "review-turn-others",
+                            title: RegistryReviewRow.turnOthersTitle,
+                            icon: .titleOnly,
+                            count: 0,
+                            detail: nil))
+      for group in othersTurnGroups {
+        guard let tasks = byGroup[group], !tasks.isEmpty else { continue }
+        result.append(.header(id: "review-\(group.rawValue)",
+                              title: group.group?.title ?? group.rawValue,
+                              icon: .titleOnly,
+                              count: tasks.count,
+                              detail: group.group?.detail))
+        if group == .tracked {
+          let expanded = UserDefaults.standard.bool(forKey: ReviewGroup.trackedExpandedKey)
+          result.append(.trackedFooter(count: tasks.count, expanded: expanded))
+          if expanded { result += tasks.map(taskRow) }
+          continue
+        }
+        result += tasks.map(taskRow)
+      }
+    }
+
     return result
   }
 

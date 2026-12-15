@@ -6529,6 +6529,10 @@
         }
       }
     },
+    "Agent’s turn" : {
+      "comment" : "Generated from registry surfaces.reviewRow.turns.agent.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Agents" : {
       "comment" : "Generated from registry settings.desktopTabs.agents.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -32634,6 +32638,10 @@
         }
       }
     },
+    "Others & elsewhere" : {
+      "comment" : "Generated from registry surfaces.reviewRow.turns.others.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Overdue" : {
       "comment" : "Deadline label: past due",
       "extractionState" : "manual",
@@ -44321,90 +44329,6 @@
         }
       }
     },
-    "Tasks for you and your agents" : {
-      "comment" : "Generated from registry settings.pages.about.sections.version.items.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aufgaben für dich und deine Agenten"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tareas para ti y tus agentes"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des tâches pour vous et vos agents"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attività per te e i tuoi agenti"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taken voor jou en je agents"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarefas para você e seus agentes"
-          }
-        }
-      }
-    },
-    "Tasks for you and your agents." : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.welcome.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aufgaben für dich und deine Agenten."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tareas para ti y tus agentes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des tâches pour vous et vos agents."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attività per te e i tuoi agenti."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taken voor jou en je agents."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarefas para você e seus agentes."
-          }
-        }
-      }
-    },
     "Tasks tab" : {
       "localizations" : {
         "pt-BR" : {
@@ -52005,6 +51929,10 @@
           }
         }
       }
+    },
+    "Your turn" : {
+      "comment" : "Generated from registry surfaces.reviewRow.turns.yours.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Your turn: a question is waiting" : {
       "comment" : "Generated from registry settings.copy.ai_explainer.turnYours.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
