@@ -83,6 +83,7 @@ Required on create: `title`, `status`. Can be deleted.
 | `fadedAt` | stamp | may be null |
 | `waitingOn` | text, ≤ 80 | may be null |
 | `waitingSince` | day | may be null |
+| `convoSeenSeq` | integer | may be null |
 | `dropReason` | text, ≤ 16 | may be null |
 | `effort` | text, ≤ 16 | may be null |
 | `assignedTo` | text, ≤ 64 | may be null |

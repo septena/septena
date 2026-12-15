@@ -441,6 +441,10 @@
       "reason": "Task effort field is not rendered on Android yet.",
       "issue": "#367"
     },
+    "RegistryEntityFields.Task.CONVO_SEEN_SEQ": {
+      "reason": "The corner dot's seen marker is backend-only until step C; Android writes and reads it there.",
+      "issue": "#1677"
+    },
     "RegistryRules.CUE_DECAY_DAYS": {
       "reason": "The shared core holds the agent-cue window (views.rs); Android calls it.",
       "issue": "#247"

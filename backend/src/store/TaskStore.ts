@@ -89,7 +89,7 @@ import { NO_RETENTION_STAMPS, RETENTION_META, type RetentionStamps } from "./ret
 
 /// Task fields only the app writes (docs/TASK_FADE_SPEC.md §3): the fade
 /// clock and its outcome. An agent cannot keep a task alive by touching it.
-const APP_ONLY_TASK_FIELDS = ["touchedAt", "deferCount", "fadedAt", "dropReason", "effort"] as const;
+const APP_ONLY_TASK_FIELDS = ["touchedAt", "deferCount", "fadedAt", "dropReason", "effort", "convoSeenSeq"] as const;
 
 /// Per changed field: [before, after]. `null` means absent / cleared.
 export type ChangeDiff = Record<string, [unknown, unknown]>;
@@ -1275,6 +1275,13 @@ export class TaskStore extends DurableObject<Env> {
     if (op.entity === "setting" && op.id === "listSort" && op.fields.patch !== undefined) {
       const stored = row ? decodeRow(spec, row as Record<string, unknown>).value ?? null : null;
       op.fields = { value: mergeListSort(stored, op.fields.patch as Record<string, string | null>) };
+    }
+    // The seen marker only moves forward (#1676): a device that has not
+    // pulled yet must not bring back a corner dot another device cleared.
+    if (op.entity === "task" && row && "convoSeenSeq" in op.fields) {
+      const stored = row.convoSeenSeq;
+      const next = op.fields.convoSeenSeq;
+      if (typeof stored === "number" && (typeof next !== "number" || next < stored)) delete op.fields.convoSeenSeq;
     }
     const names = Object.keys(op.fields);
     // Columns only the store writes, set when the row is inserted.
