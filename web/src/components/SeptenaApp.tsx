@@ -239,7 +239,7 @@ import { reflectionShown, weeklyReflection, type WeeklyReflection } from "@/lib/
 import { LogbookRhythmCard } from "./LogbookRhythmCard";
 import { claudeConnected, taskPageBlockText } from "@/lib/taskPage";
 import type { InlineReveal } from "./TaskRowItem";
-import { AnswerHold, answerTurnInput, quickQuestionOf, tapAnswers, turnQuestions, type HeldAnswer } from "@/lib/agentQuestions";
+import { AnswerHold, answerTurnInput, quickQuestionOf, tapAnswers, turnQuestions, turnsWithHeldAnswer, type HeldAnswer } from "@/lib/agentQuestions";
 
 interface EvaluatedTask {
   task: TaskRow;
@@ -1342,7 +1342,9 @@ export function SeptenaApp() {
         nowIso,
       );
       const convo = convoByTask.get(task.id) ?? null;
-      const turns = turnsByTask.get(task.id) ?? [];
+      const storedTurns = turnsByTask.get(task.id) ?? [];
+      // A tapped answer waiting for Undo counts as written, so the row leaves Questions at once.
+      const turns = heldAnswer?.taskId === task.id ? turnsWithHeldAnswer(storedTurns, heldAnswer, nowIso) : storedTurns;
 
       const conversation = evaluateConversation(convo, turns, nowIso);
       const fill = fade.enabled
@@ -1359,7 +1361,7 @@ export function SeptenaApp() {
         convoState: conversation?.state ?? null,
       };
     },
-    [convoByTask, fade.enabled, nowIso, settleSnap, shareForTask, todayYMD, turnsByTask, utcOffsetSeconds],
+    [convoByTask, fade.enabled, heldAnswer, nowIso, settleSnap, shareForTask, todayYMD, turnsByTask, utcOffsetSeconds],
   );
   const evaluatedTasks = useMemo((): EvaluatedTask[] => {
     if (!appOpen) return [];

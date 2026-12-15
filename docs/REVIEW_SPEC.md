@@ -41,7 +41,7 @@ elsewhere`; #1752 aligns the visual section headers to the three turns above.)*
 
 | Group | In when | Out when | Sort order | If ignored |
 |---|---|---|---|---|
-| **Questions** | The last turn is a provider turn with options, on an open task that is not stopped. | The user answers, stops the agent, or closes the task. | Newest question turn first. | Stays. Does not fade. |
+| **Questions** | The last turn is a provider turn with options, on an open task that is not stopped. | The user answers (the row leaves at once, even while the answer waits out its undo window), stops the agent, or closes the task. | Newest question turn first. | Stays. Does not fade. |
 | **Finished work** | `endState = needs_verify` on an open task. | The user accepts, sends back, or closes the task. | Newest `endStateAt` first. | Stays. Does not fade. |
 
 ### Zone 2: In flight & elsewhere

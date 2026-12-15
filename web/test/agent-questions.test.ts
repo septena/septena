@@ -14,6 +14,7 @@ import {
   tapAnswers,
   turnAnswers,
   turnQuestions,
+  turnsWithHeldAnswer,
 } from "../src/lib/agentQuestions.ts";
 import type { TurnRow } from "../src/lib/types.ts";
 
@@ -143,4 +144,21 @@ test("quickQuestionOf reads the one single-select question a Review row answers 
   assert.equal(quickQuestionOf([]), null);
   const noOptions: TurnRow = { ...base, id: "t1:2", seq: 2, role: "provider", step: "decide", question: "Anything?" };
   assert.equal(quickQuestionOf([noOptions]), null);
+});
+
+test("turnsWithHeldAnswer counts a held answer as written for the lists", () => {
+  const held = { taskId: "t1", input: { inReplyTo: 1, chosen: "Monday" } };
+  const out = turnsWithHeldAnswer([legacyTurn], held, "2026-11-30T10:00:05Z");
+  assert.equal(out.length, 2);
+  assert.equal(out[1].role, "user");
+  assert.equal(out[1].seq, 2);
+  assert.equal(out[1].inReplyTo, 1);
+  assert.equal(out[1].chosen, "Monday");
+  // The stored turns stay as they were.
+  assert.equal(turnsWithHeldAnswer([legacyTurn], held, "x")[0], legacyTurn);
+  // An answer that no longer targets the last turn adds nothing.
+  const moved: TurnRow = { ...base, id: "t1:2", seq: 2, role: "provider", step: "work", note: "Working" };
+  const same = [legacyTurn, moved];
+  assert.equal(turnsWithHeldAnswer(same, held, "x"), same);
+  assert.deepEqual(turnsWithHeldAnswer([], held, "x"), []);
 });
