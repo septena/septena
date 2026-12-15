@@ -9206,7 +9206,8 @@ final class KitScreenTitleCell: NSTableCellView {
       moreButton.heightAnchor.constraint(equalToConstant: 28),
       button.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
       trailingConstraint,
-      titleLabel.leadingAnchor.constraint(equalTo: button.leadingAnchor),
+      titleLabel.leadingAnchor.constraint(equalTo: button.leadingAnchor,
+                                          constant: SeptenaKitLayout.screenTitleButtonInset),
       titleLabel.firstBaselineAnchor.constraint(equalTo: button.firstBaselineAnchor),
       labelTrailingConstraint,
     ])
@@ -9372,7 +9373,7 @@ final class KitSortIndicatorCell: NSTableCellView {
       constant: KitCardRowView.horizontalInset + SeptenaKitLayout.leadingGlyphCenterX)
     labelConstraint = label.leadingAnchor.constraint(
       equalTo: leadingAnchor,
-      constant: KitCardRowView.horizontalInset + SeptenaKitLayout.screenTitleLeading)
+      constant: KitCardRowView.horizontalInset + SeptenaKitLayout.taskTitleLeading)
     NSLayoutConstraint.activate([
       glyphConstraint,
       labelConstraint,
@@ -9389,7 +9390,7 @@ final class KitSortIndicatorCell: NSTableCellView {
   override func layout() {
     let inset = SeptenaKitLayout.inset(for: bounds.width)
     glyphConstraint.constant = inset + SeptenaKitLayout.leadingGlyphCenterX
-    labelConstraint.constant = inset + SeptenaKitLayout.screenTitleLeading
+    labelConstraint.constant = inset + SeptenaKitLayout.taskTitleLeading
     super.layout()
   }
 

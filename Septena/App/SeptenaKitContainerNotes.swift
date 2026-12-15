@@ -146,7 +146,7 @@ enum KitContainerNotes {
   /// title's text edge to the trailing margin.
   static func textWidth(rowWidth: CGFloat) -> CGFloat {
     let inset = SeptenaKitLayout.inset(for: rowWidth)
-    return max(120, rowWidth - inset * 2 - SeptenaKitLayout.screenTitleLeading - 8)
+    return max(120, rowWidth - inset * 2 - SeptenaKitLayout.taskTitleLeading - 8)
   }
 
   static func height(text: String, placeholder: String, rowWidth: CGFloat, expanded: Bool) -> CGFloat {
@@ -228,7 +228,7 @@ final class KitContainerNotesCell: NSTableCellView {
     textField = label
 
     leadingConstraint = label.leadingAnchor.constraint(
-      equalTo: leadingAnchor, constant: KitCardRowView.horizontalInset + SeptenaKitLayout.screenTitleLeading)
+      equalTo: leadingAnchor, constant: KitCardRowView.horizontalInset + SeptenaKitLayout.taskTitleLeading)
     trailingConstraint = label.trailingAnchor.constraint(
       lessThanOrEqualTo: trailingAnchor, constant: -(KitCardRowView.horizontalInset + 8))
     hitPin = KitContentColumnPin(hit, in: self)
@@ -265,7 +265,7 @@ final class KitContainerNotesCell: NSTableCellView {
   /// Same width-dependent centered-column margin as every other row.
   override func layout() {
     let inset = SeptenaKitLayout.inset(for: bounds.width)
-    leadingConstraint.constant = inset + SeptenaKitLayout.screenTitleLeading
+    leadingConstraint.constant = inset + SeptenaKitLayout.taskTitleLeading
     trailingConstraint.constant = -(inset + 8)
     label.preferredMaxLayoutWidth = KitContainerNotes.textWidth(rowWidth: bounds.width)
     hitPin.update(width: bounds.width)
@@ -347,7 +347,7 @@ enum KitNotesProposalLayout {
 
   static func cardWidth(rowWidth: CGFloat) -> CGFloat {
     let inset = SeptenaKitLayout.inset(for: rowWidth)
-    return max(180, rowWidth - inset * 2 - SeptenaKitLayout.screenTitleLeading)
+    return max(180, rowWidth - inset * 2 - SeptenaKitLayout.taskTitleLeading)
   }
 
   static func diffAttributed(currentNotes: String, proposal: NotesProposal) -> NSAttributedString {
@@ -534,7 +534,7 @@ final class KitNotesProposalCell: NSTableCellView {
     addSubview(card)
 
     leadingConstraint = card.leadingAnchor.constraint(
-      equalTo: leadingAnchor, constant: KitCardRowView.horizontalInset + SeptenaKitLayout.screenTitleLeading)
+      equalTo: leadingAnchor, constant: KitCardRowView.horizontalInset + SeptenaKitLayout.taskTitleLeading)
     trailingConstraint = card.trailingAnchor.constraint(
       equalTo: trailingAnchor, constant: -KitCardRowView.horizontalInset)
 
@@ -587,7 +587,7 @@ final class KitNotesProposalCell: NSTableCellView {
 
   override func layout() {
     let inset = SeptenaKitLayout.inset(for: bounds.width)
-    leadingConstraint.constant = inset + SeptenaKitLayout.screenTitleLeading
+    leadingConstraint.constant = inset + SeptenaKitLayout.taskTitleLeading
     trailingConstraint.constant = -inset
     let innerWidth = max(120, KitNotesProposalLayout.cardWidth(rowWidth: bounds.width) - KitNotesProposalLayout.cardPadding * 2)
     whyLabel.preferredMaxLayoutWidth = innerWidth

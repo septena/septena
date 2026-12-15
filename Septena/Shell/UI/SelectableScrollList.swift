@@ -1,6 +1,8 @@
 import SwiftUI
 #if os(macOS)
 import AppKit
+#elseif canImport(UIKit)
+import UIKit
 #endif
 
 // A `ScrollView` + stack that behaves like a native selectable `List`,
@@ -238,6 +240,8 @@ private struct TouchOrPointerTap: ViewModifier {
           }
         }
         .onTapGesture {
+          // A tap that ends a notes edit does only that (#1682).
+          if ContainerNotesEditing.endIfActive() { return }
           if actions.toggleOnTap {
             Haptics.selection()
             actions.click(id, .command)
@@ -252,6 +256,8 @@ private struct TouchOrPointerTap: ViewModifier {
     } else {
       // Compact iPhone: skip `onContinuousHover` (no per-row UIHoverGestureRecognizer).
       content.onTapGesture {
+        // A tap that ends a notes edit does only that (#1682).
+        if ContainerNotesEditing.endIfActive() { return }
         if actions.toggleOnTap {
           Haptics.selection()
           actions.click(id, .command)
@@ -399,6 +405,9 @@ struct SelectableScrollList<Content: View>: View {
   @State private var frameStore = SelectableRowFrameStore()
   @State private var scrollRequest: SelectableScrollRequest?
   @State private var useLazyStack: Bool
+  /// When the parent last asked to scroll to `scrollToID`. A keyboard that
+  /// comes up soon after belongs to the editor that request opened (#1681).
+  @State private var lastScrollRequestAt: Date = .distantPast
 
   init(
     selection: Binding<Set<String>>,
@@ -525,8 +534,18 @@ struct SelectableScrollList<Content: View>: View {
       }
       .onChange(of: scrollToTick) { _, _ in
         guard scrollToTick > 0, let id = scrollToID else { return }
+        lastScrollRequestAt = Date()
         scrollRequest = SelectableScrollRequest(id: id, scrollDown: true, force: true)
       }
+      #if os(iOS)
+      // The scroll above runs when a new inline task opens, before the
+      // keyboard is up. The keyboard then covers the lower part of the row,
+      // where its notes field is (#1681). Once the keyboard is up, bring the
+      // row's bottom above it, unless the row is already fully in view.
+      .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+        revealScrollTargetAboveKeyboard(proxy: proxy)
+      }
+      #endif
       .onChange(of: orderedIDs.count) { _, count in
         syncStackLaziness(for: count)
       }
@@ -546,7 +565,12 @@ struct SelectableScrollList<Content: View>: View {
         }
         .ignoresSafeArea()
         .contentShape(Rectangle())
-        .onTapGesture { onClear() }
+        .onTapGesture {
+          #if os(iOS)
+          if ContainerNotesEditing.endIfActive() { return }
+          #endif
+          onClear()
+        }
       }
       .softTopScrollEdgeEffectCompat()
       .environment(\.selectableRowActions, SelectableRowActions(
@@ -685,6 +709,20 @@ struct SelectableScrollList<Content: View>: View {
     // post-layout row frames (not a stale struct copy).
     guard let scrollDown else { return }
     scrollRequest = SelectableScrollRequest(id: id, scrollDown: scrollDown, force: forceScroll)
+  }
+
+  /// Only for the editor that the last scroll request opened: a keyboard
+  /// that rises long after it belongs to some other field.
+  private func revealScrollTargetAboveKeyboard(proxy: ScrollViewProxy) {
+    guard inputActive,
+          let id = scrollToID,
+          Date().timeIntervalSince(lastScrollRequestAt) < 4 else { return }
+    // No measured frame (compact iPhone rows are not measured) counts as not
+    // known to be visible: scroll.
+    if rowClipStatus(id, scrollDown: true) == .fullyVisible { return }
+    a11yAnimate(.easeOut(duration: 0.25)) {
+      proxy.scrollTo(id, anchor: .bottom)
+    }
   }
 
   private func fulfillPendingScroll(proxy: ScrollViewProxy) {
