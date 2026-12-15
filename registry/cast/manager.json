@@ -7,8 +7,8 @@
     "cohort": "dailyAI"
   },
   "people": [
-    "Priya",
-    "Jonas"
+    "the senior engineer",
+    "the platform engineer"
   ],
   "look": {
     "accent": "carambola",
@@ -56,7 +56,7 @@
   "moments": [
     {
       "id": "split",
-      "plot": "One team becomes two next month, and Priya and Jonas both want the new lead role.",
+      "plot": "One team becomes two next month, and the senior engineer and the platform engineer both want the new lead role.",
       "project": "Team split",
       "order": [
         "Team split",
@@ -71,7 +71,7 @@
           "title": "Draw who goes to which team",
           "group": "Team split",
           "today": true,
-          "notes": "Keep the pairs that work. Jonas and the new graduate stay together."
+          "notes": "Keep the pairs that work. The platform engineer and the new graduate stay together."
         },
         {
           "id": "role-note",
@@ -79,7 +79,7 @@
           "group": "Team split",
           "today": true,
           "unread": true,
-          "notes": "What the lead decides, and what stays with me. Priya asked for it in writing."
+          "notes": "What the lead decides, and what stays with me. The senior engineer asked for it in writing."
         },
         {
           "id": "standups",
@@ -114,7 +114,7 @@
         },
         {
           "id": "one-to-one",
-          "title": "Prep the one-to-one with Priya",
+          "title": "Prep the one-to-one with the senior engineer",
           "group": "Teams",
           "today": true
         },
@@ -132,7 +132,7 @@
         }
       ],
       "capture": {
-        "title": "Ask Jonas which repos he wants",
+        "title": "Ask the platform engineer which repos he wants",
         "group": "Team split"
       },
       "anytime": [
@@ -161,12 +161,12 @@
       },
       "dated": {
         "title": "Announce the new teams",
-        "notes": "Both teams in one room, then a note to the rest. Priya and Jonas hear it from me first.",
+        "notes": "Both teams in one room, then a note to the rest. The senior engineer and the platform engineer hear it from me first.",
         "when": 4,
         "due": 5
       },
       "repeating": {
-        "title": "One-to-one with Jonas",
+        "title": "One-to-one with the platform engineer",
         "group": "Teams",
         "notes": "His list first. Ask about the on-call week.",
         "repeat": "Every {weekday}",
@@ -243,24 +243,24 @@
         "artifact": "Who owns what",
         "bodies": [
           "Eleven services go to the team that already fixes them. Two have no clear owner: the billing jobs and the search index.",
-          "Nine services follow their heaviest users. The billing jobs move to the new team, which means a handover for Jonas."
+          "Nine services follow their heaviest users. The billing jobs move to the new team, which means a handover for the platform engineer."
         ],
         "otherBody": "Every service has an owner in this draft. Split your way: {answer}",
         "otherAnswer": "Keep anything risky with the older team",
         "handoff": "Read the ownership list",
         "acceptance": "Every service has one owning team.",
-        "ask": {"header": "Split", "descriptions": ["Eleven services stay where they are. Two have no owner yet.", "Nine services move. Jonas hands over the billing jobs."], "next": {"header": "Per team", "question": "What should the summary show for each team?", "options": [{"label": "Services", "description": "What each team owns after the split."}, {"label": "Incidents", "description": "Who was paged in the last two months."}, {"label": "Open edges", "description": "The services nobody owns yet."}]}}
+        "ask": {"header": "Split", "descriptions": ["Eleven services stay where they are. Two have no owner yet.", "Nine services move. The platform engineer hands over the billing jobs."], "next": {"header": "Per team", "question": "What should the summary show for each team?", "options": [{"label": "Services", "description": "What each team owns after the split."}, {"label": "Incidents", "description": "Who was paged in the last two months."}, {"label": "Open edges", "description": "The services nobody owns yet."}]}}
       },
       "discuss": {
-        "title": "Answer Priya about the lead role",
+        "title": "Answer the senior engineer about the lead role",
         "group": "Team split",
-        "notes": "She asked if the role is hers. It is open to both of them, and she knows Jonas applied.",
+        "notes": "She asked if the role is hers. It is open to both of them, and she knows the platform engineer applied.",
         "question": "What should the reply do?",
         "options": [
           "Explain how we decide",
           "Offer to talk in person"
         ],
-        "artifact": "Reply to Priya",
+        "artifact": "Reply to the senior engineer",
         "bodies": [
           "Thank you for asking me straight. Both of you can apply, and the director and I decide by the end of the month, from the same three questions.",
           "Thank you for asking me straight. I would rather answer this face to face. Can we take thirty minutes before the end of the week?"
@@ -269,7 +269,7 @@
         "otherAnswer": "Tell her what the role needs first",
         "draftHandoff": "Read the reply",
         "handoff": "Your next step: send it before her stand-up",
-        "acceptance": "Priya knows how the lead is chosen.",
+        "acceptance": "The senior engineer knows how the lead is chosen.",
         "with": [
           "map",
           "one-to-one",

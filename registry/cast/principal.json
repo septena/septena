@@ -7,8 +7,8 @@
     "cohort": "dailyAI"
   },
   "people": [
-    "Ines",
-    "Baptiste"
+    "my business partner",
+    "the designer"
   ],
   "look": {
     "accent": "acai",
@@ -71,7 +71,7 @@
           "title": "Finish the co-op proposal",
           "group": "Orchard rebrand",
           "today": true,
-          "notes": "Three routes, one price each. Baptiste thinks two routes is braver."
+          "notes": "Three routes, one price each. The designer thinks two routes is braver."
         },
         {
           "id": "workshop",
@@ -126,13 +126,13 @@
         },
         {
           "id": "stall",
-          "title": "Ask Ines what the stall needs",
+          "title": "Ask my business partner what the stall needs",
           "group": "School fair",
           "today": true
         }
       ],
       "capture": {
-        "title": "Send Baptiste the cider photos",
+        "title": "Send the designer the cider photos",
         "group": "Orchard rebrand"
       },
       "anytime": [
@@ -152,7 +152,7 @@
       ],
       "file": {
         "title": "Ask the accountant about the deposit",
-        "notes": "Half up front, or a third? Baptiste says a third scares nobody.",
+        "notes": "Half up front, or a third? The designer says a third scares nobody.",
         "with": [
           "proposal",
           "bakery",
@@ -161,7 +161,7 @@
       },
       "dated": {
         "title": "Send the proposal",
-        "notes": "PDF and a short note. Ines reads it before it goes.",
+        "notes": "PDF and a short note. My business partner reads it before it goes.",
         "when": 3,
         "due": 4
       },
@@ -231,7 +231,7 @@
             "repeating",
             {
               "id": "partner-lunch",
-              "title": "Lunch with Baptiste, no laptops",
+              "title": "Lunch with the designer, no laptops",
               "group": "Studio"
             }
           ]
@@ -260,7 +260,7 @@
       "discuss": {
         "title": "Answer the co-op about the budget",
         "group": "Orchard rebrand",
-        "notes": "They asked if we can do it for less. Ines says yes to less work, never to a lower rate.",
+        "notes": "They asked if we can do it for less. My business partner says yes to less work, never to a lower rate.",
         "question": "What do you want to offer?",
         "options": [
           "Fewer routes, same rate",
