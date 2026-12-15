@@ -108,7 +108,7 @@ class FirstRunState(
     /** What local mode seeded, as JSON; read by [StarterOnSignIn]. Null when nothing waits. */
     fun starterMarkJson(): String? = preferences.getString(KEY_STARTER_MARK, null)
 
-    fun writeStarterMark(mark: StarterMark) {
+    internal fun writeStarterMark(mark: StarterMark) {
         preferences.edit().putString(KEY_STARTER_MARK, mark.toJson()).apply()
     }
 
