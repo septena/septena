@@ -1,5 +1,6 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
+import { zTurnAnswers } from "../store/turnQuestions.js";
 import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
 import { zId } from "../store/columns.js";
@@ -252,7 +253,7 @@ tasksRest.get("/lists", async (c) => {
     store.readAreas(500),
     store.readProjects("active", 500),
     listTasks(store, timeZone, "all", 500),
-    listTasks(store, timeZone, "review", 100),
+    store.readDecisions(1),
   ]);
   const today = todayYMD(timeZone);
   const nowMs = Date.now();
@@ -325,6 +326,7 @@ export function doneTodayCount(doneRows: Row[], timeZone: string, today: string)
 
 export const zTasksQuery = z.object({
   view: zView.default("today"),
+  decisions: z.literal("1").optional(),
   area: zId.optional(),
   project: zId.optional(),
   limit: z.coerce.number().int().min(1).max(500).default(300),
@@ -340,6 +342,18 @@ tasksRest.get("/", async (c) => {
   const store = rpcStoreFor(c.env, c.get("userId"));
   const timeZone = await timeZoneFor(c, store);
   const doing = doingOut(await store.readDoing());
+  if (q.data.view === "review" && q.data.decisions) {
+    const [queue, areas, projects, accentSetting] = await Promise.all([
+      store.readDecisions(q.data.limit), store.readAreas(500),
+      store.readProjects("active", 500), store.readSetting("accentColor"),
+    ]);
+    const names = containerNames(areas, projects);
+    const tasks = queue.items.map(({ task, detail }) => ({
+      ...clientTask(taskOut(task), names), ...detail,
+    }));
+    return c.json({ view: "review", today: todayYMD(timeZone), accent: accentFor(accentSetting),
+      doing, total: queue.total, truncated: queue.total > tasks.length, tasks });
+  }
   if (q.data.view === "questions") {
     const [open, areas, projects, accentSetting] = await Promise.all([
       store.readOpenQuestions(q.data.limit),
@@ -570,12 +584,13 @@ export const zVerb = z.enum(["complete", "reopen", "today", "untoday", "tomorrow
 /// With `inReplyTo` a question that is no longer the open one is refused, and
 /// the same answer sent again is not written again.
 export const zAnswerBody = z.object({
+  answers: zTurnAnswers.optional(),
   chosen: z.string().trim().min(1).max(ENTITY_LIMITS.turnChosenMax).optional(),
   option: z.number().int().min(0).max(ENTITY_LIMITS.turnMaxOptions - 1).optional(),
   inReplyTo: z.number().int().min(1).optional(),
   step: z.enum(["confirm", "ground", "scope", "decide", "work"]).default("decide"),
-}).strict().refine((b) => (b.chosen === undefined) !== (b.option === undefined), "chosen or option")
-  .refine((b) => b.option === undefined || b.inReplyTo !== undefined, "option needs inReplyTo");
+}).strict().refine((b) => [b.chosen, b.option, b.answers].filter(v => v !== undefined).length === 1, "choose one answer format")
+  .refine((b) => b.chosen !== undefined || b.inReplyTo !== undefined, "answer needs inReplyTo");
 
 tasksRest.post("/:id/answer", async (c) => {
   const id = zId.safeParse(c.req.param("id"));
@@ -590,13 +605,14 @@ tasksRest.post("/:id/answer", async (c) => {
     const asked = read.turns.find((t) => t.seq === body.inReplyTo);
     const options = Array.isArray(asked?.options) ? (asked.options as string[]) : [];
     if (body.option !== undefined) chosen = options[body.option];
-    if (!asked || asked.role !== "provider" || !chosen) return c.json({ error: "invalid_request" }, 400);
+    if (!asked || asked.role !== "provider" || (!chosen && !body.answers)) return c.json({ error: "invalid_request" }, 400);
     const same = read.turns.find((t) => t.role === "user" && t.inReplyTo === asked.seq);
-    if (same && same.chosen === chosen) return c.json({ id: id.data, seq: same.seq, alreadyAnswered: true });
-    if (read.turns[read.turns.length - 1].seq !== asked.seq) return stale(c);
+    if (same && (body.answers ? JSON.stringify(same.answers) === JSON.stringify(body.answers) : same.chosen === chosen)) return c.json({ id: id.data, seq: same.seq, alreadyAnswered: true });
+    if (read.task.status !== "open" || read.convo?.stoppedAt ||
+        read.turns[read.turns.length - 1].seq !== asked.seq) return stale(c);
     step = typeof asked.step === "string" ? asked.step : step;
   }
-  const turn: Record<string, unknown> = { role: "user", step, chosen };
+  const turn: Record<string, unknown> = { role: "user", step, ...(body.answers ? { answers: body.answers } : { chosen }) };
   if (body.inReplyTo !== undefined) turn.inReplyTo = body.inReplyTo;
   return run(c, ctx, "tasks_thread_append", { id: id.data, turn });
 });

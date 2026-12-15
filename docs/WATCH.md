@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-10
+verified: 2026-12-15
 owns:
   - backend/src/api/tasksRest.ts
   - Septena/App/WatchBridge.swift
@@ -141,3 +141,11 @@ reordering, notes editing, checklists.
   a few seconds (Lists ▸ Sync shows "Connected").
 - Backend: `cd backend && npm test` (`test/tasksRest.test.ts`). The REST
   surface needs a deploy before the watch can use it.
+
+## Review
+
+The Watch asks for the [decision inbox](DECISION_INBOX_SPEC.md) with
+`GET /v1/tasks?view=review&decisions=1`. Its Lists count includes open
+questions and finished work. Open a row to answer the whole set, accept a
+handoff or send it back. The Watch sends the original sequence or handoff
+time and refreshes the queue after the server responds.

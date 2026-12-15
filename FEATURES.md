@@ -23,7 +23,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Inbox band on Today | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | septena#1385 |
 | Today | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | septena#1385 |
-| Review (questions, finished work, agent work in progress, faded tasks) | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1519 |
+| Review (agent questions and finished work, with status groups on larger screens) | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | ✓ | septena#1519 |
 | Agent work by stage (Working, Queued, Stopped groups in Review) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Upcoming | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Anytime | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |

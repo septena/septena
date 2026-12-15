@@ -877,6 +877,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   /// question card), notes and who added it. Edit Task in the ••• menu shows
   /// the full page. Same rule as the SwiftUI task page.
   private func applyDepth(for task: SeptenaTask) {
+    TaskCheckboxModel.markRead(task)
     defer { refreshDoButton() }
     let review = task.conversation.opensAtReviewDepth && task.id != editDepthTaskID
     moreButton.isHidden = !review

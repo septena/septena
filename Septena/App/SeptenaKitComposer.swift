@@ -603,6 +603,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// Full load — title AND notes included. Call ONLY when the composer is
   /// first opened for a task; never on a mid-edit refresh (see `refreshPills`).
   func configure(with task: SeptenaTask, listName: String?) {
+    TaskCheckboxModel.markRead(task)
     textUndo.removeAllActions()
     isClosing = false
     // A pooled cell can come back from a fold: give the title its wrapping
@@ -847,7 +848,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       id: task.id, isDashed: checkbox.isDashed, isOpen: !done && task.deletedAt == nil)
     checkbox.isToday = TaskRowMarks.showsTodaySun(task, listIsToday: listIsToday, today: DayClock.appToday)
     checkbox.tenureFill = TaskRowFlags.agingEnabled ? task.fadeFill() : nil
-    checkbox.cornerDot = !done && !isProposal && task.conversation.hasStarted && deriveConvo(task.conversation).badge != nil
+    checkbox.cornerDot = !done && !isProposal && TaskCheckboxModel.showsCornerDot(task)
 
     // Value pills only for attributes that have a value
     // (docs/TASK_DISCLOSURE_SPEC.md §1). "When" folds in Today: a task pinned

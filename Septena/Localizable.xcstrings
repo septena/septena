@@ -7766,6 +7766,10 @@
         }
       }
     },
+    "Answer questions and check finished work here. The number beside Review counts what still needs your decision." : {
+      "comment" : "Generated from registry destinations.destinations.review.emptyState.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Answered" : {
       "comment" : "Generated from registry surfaces.taskPage.blocks.taskPage.conversation.answeredToast. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",

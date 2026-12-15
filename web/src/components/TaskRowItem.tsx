@@ -807,8 +807,15 @@ export function TaskDetailEditor({
 
   const todayColor = isColorfulAccent ? "var(--today-gold)" : "var(--accent)";
   const isProposal = isProposalBox(task, membership);
-  const hasCornerDot =
-    !isProposal && !isDone && !isCancelled && props.convoProjection?.badge != null;
+  const last = turns.at(-1);
+  useEffect(() => {
+    if (last?.role !== "provider") return;
+    const key = "agentRead." + task.id;
+    try {
+      if (last.seq > Number(localStorage.getItem(key))) localStorage.setItem(key, String(last.seq));
+    } catch { /* Storage can be disabled. Keep the decision visible. */ }
+  }, [task.id, last?.role, last?.seq]);
+  const hasCornerDot = false;
 
   // The registry decides the blocks, their order and the attribute row (#952).
   const lang = props.lang;
@@ -2143,7 +2150,6 @@ export function TaskRowItem(props: TaskRowItemProps) {
     attachments,
     taskRefs,
     convo,
-    convoProjection,
     convoState,
   } = props;
 
@@ -2158,7 +2164,10 @@ export function TaskRowItem(props: TaskRowItemProps) {
   const isInactive = isDone || isCancelled;
   const isToday = membership.isOnToday;
   const isProposal = isProposalBox(task, membership);
-  const hasCornerDot = !isProposal && !isInactive && convoProjection?.badge != null;
+  const last = props.turns.at(-1);
+  let read = 0;
+  try { read = Number(localStorage.getItem("agentRead." + task.id)); } catch { /* No device storage. */ }
+  const hasCornerDot = !isProposal && !isInactive && last?.role === "provider" && last.seq > read;
   const hasNotes = Boolean(task.notes && task.notes.trim().length > 0);
   const tagMap = new Map(allTags.map((t) => [t.id, t]));
   const resolvedTags = (Array.isArray(task.tags) ? task.tags : [])

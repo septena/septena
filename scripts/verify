@@ -186,8 +186,14 @@ area_apple() {
       "xcodebuild -scheme SeptenaMacStore -destination 'platform=macOS' -configuration Debug $signing build"
     step "apple-watch" "xcodebuild -scheme SeptenaWatch -destination generic/platform=watchOS build" \
       "xcodebuild -scheme SeptenaWatch -destination 'generic/platform=watchOS' -configuration Debug $signing build"
-    step "apple-core-tests" "xcodebuild test -scheme SeptenaCoreTests -destination platform=macOS" \
-      "xcodebuild test -scheme SeptenaCoreTests -destination 'platform=macOS' $signing"
+    # The mini runs Actions as a LaunchDaemon. It has no GUI session for
+    # testmanagerd. Run the standalone bundle with both test frameworks.
+    if [ "${RUNNER_ENVIRONMENT:-}" = self-hosted ]; then
+      step "apple-core-tests" "scripts/test-core-headless.sh" "scripts/test-core-headless.sh"
+    else
+      step "apple-core-tests" "xcodebuild test -scheme SeptenaCoreTests -destination platform=macOS" \
+        "xcodebuild test -scheme SeptenaCoreTests -destination 'platform=macOS' $signing"
+    fi
     return 0
   fi
   if [ "$HEAVY" = 0 ]; then skipped "apple" "SEPTENA_VERIFY_HEAVY=0; CI runs it"; return 0; fi

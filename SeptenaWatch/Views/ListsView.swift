@@ -247,13 +247,27 @@ struct SmartView: View {
       } else {
         List {
           ForEach(rows) { task in
-            LaterRow(task: task, today: store.todayDay) { open = task }
+            if view == .review {
+              Button { open = task } label: {
+                VStack(alignment: .leading) {
+                  Text(task.question ?? task.reviewNote ?? task.title).lineLimit(4)
+                  if task.question != nil || task.reviewNote != nil {
+                    Text(task.title).font(.caption).foregroundStyle(.secondary)
+                  }
+                }
+              }
+            } else {
+              LaterRow(task: task, today: store.todayDay) { open = task }
+            }
           }
         }
       }
     }
     .navigationTitle(destination.title)
-    .navigationDestination(item: $open) { TaskDetailView(task: $0, onToday: false) }
+    .navigationDestination(item: $open) { task in
+      if view == .review { WatchDecision(task: task) }
+      else { TaskDetailView(task: task, onToday: false) }
+    }
     .task { await store.refreshNow(view) }
   }
 }
@@ -446,5 +460,84 @@ struct StatusView: View {
     let v = info?["CFBundleShortVersionString"] as? String ?? "?"
     let b = info?["CFBundleVersion"] as? String ?? "?"
     return "Septena \(v) (\(b))"
+  }
+}
+
+private struct WatchDecision: View {
+  let task: WatchTask
+  @Environment(\.dismiss) private var dismiss
+  @State private var answers: [Int: WatchTask.Answer] = [:]
+  @State private var busy = false
+  @State private var failed = false
+
+  private var response: [WatchTask.Answer] {
+    task.prompts.indices.map { answers[$0] ?? .init() }
+  }
+
+  var body: some View {
+    List {
+      Text(task.title).font(.caption).foregroundStyle(.secondary)
+      if failed { Text(RegistryPrompts.fixed[.changeNotSaved]?.title ?? "").foregroundStyle(OverdueRed.color) }
+      if task.turnSeq != nil {
+        ForEach(task.prompts.indices, id: \.self) { i in
+          question(task.prompts[i], index: i)
+        }
+        Button(RegistrySurfaces.agentPromptSubmitTitle) { submit() }
+          .disabled(response.isEmpty || !response.allSatisfy(\.ready))
+      } else {
+        if let note = task.reviewNote { Text(note) }
+        if let notes = task.notes { Text(notes).font(.footnote) }
+        Button(WatchRegistry.title(.taskAcceptReview)) { submit() }
+        Button(WatchRegistry.title(.taskSendBackReview)) { submit(sendBack: true) }
+      }
+      if busy { ProgressView() }
+    }
+    .disabled(busy)
+    .navigationTitle(WatchRegistry.destination(.review).title)
+  }
+
+  @ViewBuilder private func question(_ prompt: WatchTask.Question, index: Int) -> some View {
+    Text(prompt.question).font(.headline)
+    ForEach(prompt.options, id: \.label) { option in
+      let selected = answers[index]?.chosen.contains(option.label) == true
+      Button {
+        var labels = answers[index]?.chosen ?? []
+        if selected { labels.removeAll { $0 == option.label } }
+        else if prompt.multiSelect == true { labels.append(option.label) }
+        else { labels = [option.label] }
+        answers[index] = .init(chosen: labels)
+      } label: {
+        VStack(alignment: .leading) {
+          HStack {
+            if selected { Image(systemName: WatchRegistry.symbol(.taskToggleComplete)) }
+            Text(option.label)
+          }
+          if option.recommended == true { Text(RegistrySurfaces.agentPromptRecommendedLabel).font(.caption) }
+          if let detail = option.description { Text(detail).font(.caption).foregroundStyle(.secondary) }
+        }
+      }
+      .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+    if let other = RegistryPrompts.text[.conversationOther] {
+      TextField(other.placeholder, text: Binding(
+        get: { answers[index]?.otherText ?? "" },
+        set: { answers[index] = .init(otherText: $0) }
+      ))
+    }
+  }
+
+  private func submit(sendBack: Bool = false) {
+    guard !busy else { return }
+    busy = true
+    failed = false
+    Task {
+      do {
+        try await WatchAPI.shared.decide(task, answers: response, sendBack: sendBack)
+        dismiss()
+      } catch { failed = true }
+      await WatchStore.shared.refreshNow(.review)
+      await WatchStore.shared.refreshStructure()
+      busy = false
+    }
   }
 }

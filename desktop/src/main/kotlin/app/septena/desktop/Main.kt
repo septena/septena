@@ -174,6 +174,9 @@ import javax.imageio.ImageIO
 internal const val FIXTURE_FLAG = "--fixture"
 
 fun main(args: Array<String>) {
+    val receipts = runCatching { java.util.prefs.Preferences.userRoot().node("app/septena/agentReads") }.getOrNull()
+    app.septena.ui.AgentReads.load = { id -> runCatching { receipts?.getLong(id, 0L) ?: 0L }.getOrDefault(0L) }
+    app.septena.ui.AgentReads.save = { id, seq -> runCatching { receipts?.putLong(id, seq) }; Unit }
     val host = DesktopHost.current()
     // The browser's sign-in return starts a second launch with the URL (#1339). It goes to the window that
     // started the sign-in, and this launch ends. With no window open it starts the app as usual; the code is

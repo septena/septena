@@ -8387,7 +8387,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
                  repeatGlyph, starGlyph] as [NSView] {
       view.alphaValue = fade
     }
-    checkbox.cornerDot = !done && !isProposal && task.conversation.hasStarted && deriveConvo(task.conversation).badge != nil
+    checkbox.cornerDot = !done && !isProposal && TaskCheckboxModel.showsCornerDot(task)
 
     var titleAttributes: [NSAttributedString.Key: Any] = [
       .font: SeptenaKitTheme.taskTitle,

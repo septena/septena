@@ -113,7 +113,7 @@
     },
     {
       "id": "lists-review",
-      "name": "Review (questions, finished work, agent work in progress, faded tasks)",
+      "name": "Review (agent questions and finished work, with status groups on larger screens)",
       "area": "Lists",
       "owner": "core/crates/septena-core, registry/destinations.json",
       "surfaces": {
@@ -124,7 +124,7 @@
         "android": "ships",
         "windows": "partial",
         "linux": "partial",
-        "watch": "no"
+        "watch": "ships"
       },
       "refs": [
         "septena#1519"

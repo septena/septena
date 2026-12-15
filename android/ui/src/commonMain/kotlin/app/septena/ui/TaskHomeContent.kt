@@ -175,6 +175,7 @@ data class TaskListItem(
     val reviewRow: ReviewRowContent? = null,
     /** Committed, open task with unread agent context: the haloed corner dot on the box (docs/TASK_ROW_LANGUAGE_SPEC.md §3.1). */
     val hasUnreadContext: Boolean = false,
+    val providerSequence: Long = 0,
     /** An agent replied while the row was on screen: the corner dot pops (docs/HAPTICS_SPEC.md §3.1). */
     val agentRepliedAt: RemoteMomentMark? = null,
     /** An agent handed the task back while Review was on screen: the row slides into Finished work. */

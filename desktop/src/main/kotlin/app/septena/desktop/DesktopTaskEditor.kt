@@ -230,6 +230,11 @@ internal fun DesktopTaskEditor(
     val isEditableTask = task.deletedAt == null && task.status == TaskStatus.OPEN
     val back = { panel = TaskEditorPanel.Details }
     // An open agent question shows in the task itself, not in a second dialog (#1414).
+    LaunchedEffect(task.id, conversation.state.thread.lastOrNull()?.sequence, panel) {
+        if (panel == TaskEditorPanel.Conversation || conversation.question() != null) {
+            app.septena.ui.AgentReads.mark(task.id, conversation.state)
+        }
+    }
     val openQuestion = conversation.question()?.takeIf { isEditableTask }
     val questionFlow = rememberHeldAnswerFlow(openQuestion) { edit, done -> onEdit(DesktopTaskEdit.Conversation(edit), done) }
     // A held answer is written when the task closes: it is never lost.

@@ -346,6 +346,12 @@ struct TaskComposerCard: View {
 
   var body: some View {
     presentedContent
+      .onChange(of: editingTask?.id, initial: true) { _, _ in
+        if let editingTask { TaskCheckboxModel.markRead(editingTask) }
+      }
+      .onChange(of: editingTask?.conversation.thread.last?.seq) { _, _ in
+        if let editingTask { TaskCheckboxModel.markRead(editingTask) }
+      }
       .onAppear {
         seed()
         if checklistAddPending { runChecklistAdd() }

@@ -1,6 +1,5 @@
 package app.septena.ui
 
-import app.septena.core.ConversationRules
 import app.septena.core.JsonValue
 import app.septena.core.ProjectShare
 import app.septena.core.RegistryCatalog
@@ -356,15 +355,27 @@ fun formatCompactReminder(
     }
 }
 
-/**
- * The unread-context corner dot (docs/TASK_ROW_LANGUAGE_SPEC.md §3.1), as on iOS: an open,
- * committed task (not a proposal) whose conversation has started and carries a badge.
- * Review rows draw no dot: every Review row has a conversation.
- */
+/** Device-local receipts never change the Review count or sync a task edit. */
+object AgentReads {
+    private val seen = androidx.compose.runtime.mutableStateMapOf<String, Long>()
+    var load: (String) -> Long = { 0L }
+    var save: (String, Long) -> Unit = { _, _ -> }
+
+    fun unread(id: String, sequence: Long): Boolean =
+        sequence > 0 && sequence > (seen[id] ?: load(id))
+
+    fun mark(id: String, conversation: TaskConversation) {
+        val turn = conversation.thread.maxByOrNull { it.sequence } ?: return
+        if (turn.role != RegistryEntityEnums.ConvoTurnRole.PROVIDER || !unread(id, turn.sequence)) return
+        seen[id] = turn.sequence
+        save(id, turn.sequence)
+    }
+}
+
+@Suppress("UNUSED_PARAMETER")
 fun TaskListItem.withUnreadContext(conversation: TaskConversation?, now: Instant): TaskListItem {
     if (conversation == null || reviewRow != null || isCompleted || isCancelled || isProposal) return this
-    val dot = runCatching {
-        conversation.hasStarted && ConversationRules.derive(conversation, now).badge != null
-    }.getOrDefault(false)
-    return if (dot) copy(hasUnreadContext = true) else this
+    val last = conversation.thread.maxByOrNull { it.sequence } ?: return this
+    if (last.role != RegistryEntityEnums.ConvoTurnRole.PROVIDER) return this
+    return copy(hasUnreadContext = AgentReads.unread(id, last.sequence), providerSequence = last.sequence)
 }
