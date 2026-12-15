@@ -3,6 +3,7 @@ id: 2026-12-15-desktop-delete-account
 date: 2026-12-15
 kind: new
 platforms: [windows, linux]
+version: 0.9.6
 feature: account.delete
 ---
 

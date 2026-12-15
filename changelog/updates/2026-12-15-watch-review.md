@@ -3,6 +3,7 @@ id: 2026-12-15-watch-review
 date: 2026-12-15
 kind: improved
 platforms: [watch]
+version: 0.9.6
 feature: lists.review
 ---
 

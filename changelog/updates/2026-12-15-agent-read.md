@@ -3,6 +3,7 @@ id: 2026-12-15-agent-read
 date: 2026-12-15
 kind: improved
 platforms: [ios, ipad, mac, android, windows, linux, web]
+version: 0.9.6
 feature: lists.review
 ---
 

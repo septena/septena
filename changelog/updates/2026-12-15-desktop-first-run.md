@@ -3,6 +3,7 @@ id: 2026-12-15-desktop-first-run
 date: 2026-12-15
 kind: new
 platforms: [windows, linux]
+version: 0.9.6
 feature: onboarding.first-run
 ---
 

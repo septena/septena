@@ -3,6 +3,7 @@ id: 2026-12-15-android-start-without-account
 date: 2026-12-15
 kind: new
 platforms: [android]
+version: 0.9.6
 feature: account.local-mode
 ---
 
