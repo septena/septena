@@ -28201,6 +28201,10 @@
       "comment" : "Generated from registry settings.keys.agentCommentNotifications.options.1.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Needs your call" : {
+      "comment" : "Generated from registry surfaces.todayCallsBand.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Never" : {
       "localizations" : {
         "pt-BR" : {
@@ -32193,6 +32197,10 @@
           }
         }
       }
+    },
+    "Open Review" : {
+      "comment" : "Generated from registry surfaces.todayCallsBand.openReview.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Open Septena on a second device" : {
       "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.5.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -40563,6 +40571,10 @@
         }
       }
     },
+    "Show all %lld in Review" : {
+      "comment" : "Generated from registry surfaces.todayCallsBand.overflow.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Show calendar events" : {
       "comment" : "Generated from registry settings.copy.calendar_detail.deviceToggle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -44317,90 +44329,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "As tarefas perdem destaque após 14 dias sem atividade e vão para Revisar. Um prazo ou uma data futura evita isso. Abra ou edite uma tarefa para trazê-la de volta. Você pode desativar isso nos Ajustes."
-          }
-        }
-      }
-    },
-    "Tasks for you and your agents" : {
-      "comment" : "Generated from registry settings.pages.about.sections.version.items.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aufgaben für dich und deine Agenten"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tareas para ti y tus agentes"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des tâches pour vous et vos agents"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attività per te e i tuoi agenti"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taken voor jou en je agents"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarefas para você e seus agentes"
-          }
-        }
-      }
-    },
-    "Tasks for you and your agents." : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.welcome.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aufgaben für dich und deine Agenten."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tareas para ti y tus agentes."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Des tâches pour vous et vos agents."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attività per te e i tuoi agenti."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taken voor jou en je agents."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarefas para você e seus agentes."
           }
         }
       }

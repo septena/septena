@@ -2292,6 +2292,12 @@ struct TaskListView: View {
   /// row, clearing it from the Inbox). See docs/TRIAGE_BAND_SPEC.md.
   @ViewBuilder
   private var triageSection: some View {
+    // Compact "Needs your call" band at the top of Today for live agent
+    // questions and finished work (docs/TODAY_CALLS_BAND_SPEC.md, ADR 0094, #1747).
+    if filter == .today {
+      todayCallsBandSection
+    }
+
     // "Inbox" on Today = agent proposals (triageItems, today==false) + loose
     // manually-added tasks (today==true, no project/area). Both are unclassified
     // work — the Inbox header should appear for either source. An empty Inbox
@@ -2312,6 +2318,71 @@ struct TaskListView: View {
                      moveDropTarget: .inbox,
                      magicContext: "Inbox")
         }
+      }
+    }
+  }
+
+  /// Compact "Needs your call" band at the top of Today for live agent
+  /// questions and finished work (docs/TODAY_CALLS_BAND_SPEC.md, ADR 0094).
+  /// Hidden when empty; capped at `RegistryTodayCallsBand.maxRows` rows.
+  @ViewBuilder
+  private var todayCallsBandSection: some View {
+    let reviewTasks = LocalCache.tasks(in: modelContext, filter: .review)
+    let byGroup = ReviewGroup.grouped(reviewTasks)
+    let questions = byGroup[.questions] ?? []
+    let finished = byGroup[.finished] ?? []
+    let total = questions.count + finished.count
+    if total > 0 {
+      let maxRows = RegistryTodayCallsBand.maxRows
+      let visibleQuestions = Array(questions.prefix(maxRows))
+      let remainingSlots = max(0, maxRows - visibleQuestions.count)
+      let visibleFinished = Array(finished.prefix(remainingSlots))
+
+      HStack(spacing: 8) {
+        Text(RegistryTodayCallsBand.title)
+          .font(.septenaSectionHeader)
+          .foregroundStyle(Theme.inkPrimary)
+        Text("\(total)")
+          .font(.septenaBadge)
+          .foregroundStyle(Theme.accent)
+          .padding(.horizontal, 6)
+          .padding(.vertical, 1)
+          .background(Theme.accent.opacity(0.12), in: Capsule())
+        Spacer(minLength: 0)
+        Button(RegistryTodayCallsBand.openReviewLabel) {
+          nav.go(to: .filter(.review))
+        }
+        .font(.septenaMeta)
+        .foregroundStyle(Theme.inkSecondary)
+        .buttonStyle(.plain)
+      }
+      .padding(.horizontal, TaskCardMetrics.headerLeading)
+      .padding(.top, 10)
+      .padding(.bottom, 4)
+      .asListRow()
+      .selectionDisabled()
+
+      if !visibleQuestions.isEmpty {
+        reviewRows(visibleQuestions, group: .questions)
+      }
+      if !visibleFinished.isEmpty {
+        reviewRows(visibleFinished, group: .finished)
+      }
+
+      if total > maxRows {
+        Button {
+          nav.go(to: .filter(.review))
+        } label: {
+          Text(RegistryTodayCallsBand.overflow(count: total))
+            .font(.septenaMeta)
+            .foregroundStyle(Theme.inkSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, TaskCardMetrics.headerLeading)
+            .padding(.vertical, 6)
+        }
+        .buttonStyle(.plain)
+        .asListRow()
+        .selectionDisabled()
       }
     }
   }

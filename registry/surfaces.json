@@ -2718,6 +2718,19 @@
       }
     }
   },
+  "todayCallsBand": {
+    "id": "todayCallsBand",
+    "featureId": "lists.review",
+    "description": "Compact band at the top of Today for live agent questions and finished work waiting on the user's call (docs/TODAY_CALLS_BAND_SPEC.md, ADR 0094, #1747). Hidden when empty. Shows up to maxRows items (Questions first, then Finished work), with an overflow link to Review.",
+    "maxRows": 3,
+    "title": "Needs your call",
+    "openReview": {
+      "label": "Open Review"
+    },
+    "overflow": {
+      "format": "Show all {count} in Review"
+    }
+  },
   "desktopSync": {
     "description": "The sync line and its controls in the desktop app (#1222, #805). Go Offline and Go Online switch the built-in test server off and on (the --fixture window). The live sync line reuses settings.copy.syncStatus (Offline, Synced, Syncing, Sign in) and sync_account_status.notSyncing. openFailed is the line when the account's local database does not open.",
     "online": { "label": "Online" },

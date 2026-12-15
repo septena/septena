@@ -3903,6 +3903,12 @@
       "settings.keys.agentCommentNotifications.options.1.title"
     ]
   },
+  "Needs your call": {
+    "text": "Needs your call",
+    "paths": [
+      "surfaces.todayCallsBand.title"
+    ]
+  },
   "New Agent Key": {
     "text": "New Agent Key",
     "paths": [
@@ -4430,6 +4436,12 @@
     "text": "Open Help",
     "paths": [
       "surfaces.support.copy.helpLink.label"
+    ]
+  },
+  "Open Review": {
+    "text": "Open Review",
+    "paths": [
+      "surfaces.todayCallsBand.openReview.label"
     ]
   },
   "Open Septena on a second device": {
@@ -5844,6 +5856,15 @@
     "text": "Show Welcome Again",
     "paths": [
       "settings.pages.about.sections.actions.items.6.label"
+    ]
+  },
+  "Show all {count} in Review": {
+    "text": "Show all {count} in Review",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.todayCallsBand.overflow.format"
     ]
   },
   "Show calendar events": {
