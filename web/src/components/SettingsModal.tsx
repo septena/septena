@@ -402,6 +402,7 @@ export function SettingsModal({
   const [keyError, setKeyError] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const [welcomeNameDraft, setWelcomeNameDraft] = useState("");
+  const [personalBriefDraft, setPersonalBriefDraft] = useState("");
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
@@ -479,13 +480,16 @@ export function SettingsModal({
       setWelcomeNameDraft(
         typeof snapshot.settings.welcomeName === "string" ? snapshot.settings.welcomeName : "",
       );
+      setPersonalBriefDraft(
+        typeof snapshot.settings.personalBrief === "string" ? snapshot.settings.personalBrief : "",
+      );
       setDeleteDialogOpen(false);
       setDeleteConfirmText("");
       setDeleteError(null);
       setImportError(null);
       setImportStatus(null);
     }
-  }, [open, snapshot.settings.welcomeName]);
+  }, [open, snapshot.settings.welcomeName, snapshot.settings.personalBrief]);
 
   useEffect(() => {
     if (!open) return;
@@ -1070,6 +1074,48 @@ export function SettingsModal({
             onChange={(v) => void engine.setSetting("agentsPaused", v)}
           />
         );
+      case "personalBrief": {
+        const saved = typeof snapshot.settings.personalBrief === "string" ? snapshot.settings.personalBrief : "";
+        const maxLen = 8000;
+        const dirty = personalBriefDraft !== saved;
+        const commitBrief = () => {
+          const clamped = personalBriefDraft.slice(0, maxLen);
+          if (clamped !== personalBriefDraft) setPersonalBriefDraft(clamped);
+          if (clamped !== saved) {
+            void engine.setSetting("personalBrief", clamped);
+          }
+        };
+        return (
+          <div className="space-y-2 py-2.5">
+            <textarea
+              aria-label={label}
+              value={personalBriefDraft}
+              maxLength={maxLen}
+              rows={5}
+              placeholder={detail}
+              onChange={(e) => setPersonalBriefDraft(e.target.value.slice(0, maxLen))}
+              onBlur={commitBrief}
+              className="w-full resize-y rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] px-3 py-2 text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--accent)] focus:outline-none"
+            />
+            {(dirty || personalBriefDraft.length > 6000) && (
+              <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
+                <span className="tabular-nums">
+                  {personalBriefDraft.length} / {maxLen}
+                </span>
+                {dirty && (
+                  <button
+                    type="button"
+                    onClick={commitBrief}
+                    className="rounded-md bg-[var(--accent)] px-2.5 py-1 font-medium text-white hover:opacity-90"
+                  >
+                    {registryText("Save", lang)}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      }
       case "companionShowInbox":
         return (
           <ToggleRow
