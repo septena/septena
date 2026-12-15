@@ -535,14 +535,6 @@
       "reason": "The Tracked group comes from the shared core (TaskViewRules.reviewGroup); Bring back (task.bringBack) is not built on the desktop yet.",
       "issue": "#1512"
     },
-    "windows:lists.agent": {
-      "reason": "The Working, Queued and Stopped groups come from the shared core (TaskViewRules.reviewGroup); the desktop does not read the agent destination.",
-      "issue": "#1517"
-    },
-    "linux:lists.agent": {
-      "reason": "The Working, Queued and Stopped groups come from the shared core (TaskViewRules.reviewGroup); the desktop does not read the agent destination.",
-      "issue": "#1517"
-    },
     "windows:task.provenance": {
       "reason": "The desktop task editor renders the provenance block by kind (TaskPageBlockKinds.PROVENANCE), not by its ID.",
       "issue": "#1517"

@@ -556,6 +556,12 @@
       "plans.noAccount.upsells.local_agent.title"
     ]
   },
+  "Agent’s turn": {
+    "text": "Agent’s turn",
+    "paths": [
+      "surfaces.reviewRow.turns.agent.title"
+    ]
+  },
   "All agents are paused. Connected agents cannot claim or edit tasks.": {
     "text": "All agents are paused. Connected agents cannot claim or edit tasks.",
     "paths": [
@@ -3116,12 +3122,6 @@
       "settings.copy.import_sources.todoistTokenHelp.label"
     ]
   },
-  "In flight & elsewhere": {
-    "text": "In flight & elsewhere",
-    "paths": [
-      "surfaces.reviewRow.inFlight.title"
-    ]
-  },
   "Inactive tasks start to fade": {
     "text": "Inactive tasks start to fade",
     "paths": [
@@ -4569,6 +4569,12 @@
       "settings.copy.claude_connector.otherAgents.label"
     ]
   },
+  "Others & elsewhere": {
+    "text": "Others & elsewhere",
+    "paths": [
+      "surfaces.reviewRow.turns.others.title"
+    ]
+  },
   "Other…": {
     "text": "Other…",
     "paths": [
@@ -4677,6 +4683,13 @@
     "text": "Persimmon",
     "paths": [
       "tokens.fruitAccents.persimmon.name"
+    ]
+  },
+  "Personal Brief": {
+    "text": "Personal Brief",
+    "paths": [
+      "settings.pages.agents.sections.personal_brief.header",
+      "settings.pages.agents.sections.personal_brief.items.0.label"
     ]
   },
   "Photo": {
@@ -5608,6 +5621,12 @@
     ],
     "paths": [
       "surfaces.webMessages.sentBack.label"
+    ]
+  },
+  "Sent to every connected agent when it orients. Hold your current focus, preferences, and ground rules here so they travel across models.": {
+    "text": "Sent to every connected agent when it orients. Hold your current focus, preferences, and ground rules here so they travel across models.",
+    "paths": [
+      "settings.pages.agents.sections.personal_brief.footer"
     ]
   },
   "Sent. The reply shows here.": {
@@ -7475,6 +7494,12 @@
       "surfaces.prompts.text.sendBackReview.placeholder"
     ]
   },
+  "What your agents should know before they act: your current focus, preferences, and ground rules.": {
+    "text": "What your agents should know before they act: your current focus, preferences, and ground rules.",
+    "paths": [
+      "settings.pages.agents.sections.personal_brief.items.0.detail"
+    ]
+  },
   "What’s the first step?": {
     "text": "What’s the first step?",
     "paths": [
@@ -7955,6 +7980,12 @@
     "text": "Your tasks, areas, projects, and conversations are saved on this device first and sync through Septena’s private server at api.septena.app, encrypted at rest (not end-to-end, so connected agents can read them when you choose). AI on your device stays on your device. Connect an agent under Agents.",
     "paths": [
       "settings.pages.privacy.sections.data_locality.items.0.detail"
+    ]
+  },
+  "Your turn": {
+    "text": "Your turn",
+    "paths": [
+      "surfaces.reviewRow.turns.yours.title"
     ]
   },
   "Your turn: a question is waiting": {

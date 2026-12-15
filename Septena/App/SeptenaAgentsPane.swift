@@ -183,6 +183,8 @@ struct SeptenaAgentsSections: View {
   @Environment(SettingsStore.self) private var store
 
   private var roster: AgentRoster { .shared }
+  private static let briefSection = RegistrySettings.section("personal_brief", page: RegistrySettings.PageID.agents)
+  private static let briefItem = RegistrySettings.itemByKey["personalBrief"]
   private static let pauseSection = RegistrySettings.section("pause", page: RegistrySettings.PageID.agents)
   private static let pauseItem = RegistrySettings.itemByKey["agentsPaused"]
   private static let notificationsSection = RegistrySettings.section("notifications", page: RegistrySettings.PageID.agents)
@@ -203,9 +205,79 @@ struct SeptenaAgentsSections: View {
   /// opened for.
   @State private var showingPlans = false
   @State private var plansMoment: String?
+  @State private var briefDraft = ""
+  @FocusState private var briefFocused: Bool
+
+  private static let briefMaxLength = 8000
+
+  private var briefDirty: Bool {
+    briefDraft != store.personalBrief
+  }
+
+  private func commitBrief() {
+    let clamped = String(briefDraft.prefix(Self.briefMaxLength))
+    if clamped != briefDraft { briefDraft = clamped }
+    store.setPersonalBrief(clamped, context: modelContext, engine: ckEngine)
+  }
 
   var body: some View {
     if TaskSyncEngine.shared.signedIn {
+      Section {
+        VStack(alignment: .leading, spacing: 6) {
+          ZStack(alignment: .topLeading) {
+            if briefDraft.isEmpty {
+              Text(Self.briefItem?.detail ?? "")
+                .font(.body)
+                .foregroundStyle(.tertiary)
+                .padding(.top, 8)
+                .padding(.leading, 5)
+                .allowsHitTesting(false)
+            }
+            TextEditor(text: $briefDraft)
+              .font(.body)
+              .focused($briefFocused)
+              .frame(minHeight: 110)
+              .scrollContentBackground(.hidden)
+              .onChange(of: briefDraft) { _, newValue in
+                if newValue.count > Self.briefMaxLength {
+                  briefDraft = String(newValue.prefix(Self.briefMaxLength))
+                }
+              }
+              .onChange(of: briefFocused) { _, focused in
+                if !focused && briefDirty { commitBrief() }
+              }
+          }
+          if briefDirty || briefDraft.count > 6000 {
+            HStack {
+              Text("\(briefDraft.count) / \(Self.briefMaxLength)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+              Spacer()
+              if briefDirty {
+                Button(RegistryActions.title(.settingsSave)) {
+                  commitBrief()
+                  briefFocused = false
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+              }
+            }
+          }
+        }
+        .onAppear { briefDraft = store.personalBrief }
+        .onChange(of: store.personalBrief) { _, synced in
+          if !briefFocused { briefDraft = synced }
+        }
+        .onDisappear {
+          if briefDirty { commitBrief() }
+        }
+      } header: {
+        if let header = Self.briefSection?.header { Text(header) }
+      } footer: {
+        if let footer = Self.briefSection?.footer { Text(footer) }
+      }
+
       Section {
         Toggle(isOn: Binding(
           get: { store.agentsPaused },

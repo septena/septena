@@ -6529,6 +6529,10 @@
         }
       }
     },
+    "Agent’s turn" : {
+      "comment" : "Generated from registry surfaces.reviewRow.turns.agent.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Agents" : {
       "comment" : "Generated from registry settings.desktopTabs.agents.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -22978,10 +22982,6 @@
         }
       }
     },
-    "In flight & elsewhere" : {
-      "comment" : "Generated from registry surfaces.reviewRow.inFlight.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is." : {
       "comment" : "Generated from registry settings.copy.import_sources.todoistTokenHelp.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -32642,6 +32642,10 @@
         }
       }
     },
+    "Others & elsewhere" : {
+      "comment" : "Generated from registry surfaces.reviewRow.turns.others.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Overdue" : {
       "comment" : "Deadline label: past due",
       "extractionState" : "manual",
@@ -33221,6 +33225,10 @@
           }
         }
       }
+    },
+    "Personal Brief" : {
+      "comment" : "Generated from registry settings.pages.agents.sections.personal_brief.header. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Photo" : {
       "comment" : "Generated from registry surfaces.avatar.copy.photo.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -39099,6 +39107,10 @@
           }
         }
       }
+    },
+    "Sent to every connected agent when it orients. Hold your current focus, preferences, and ground rules here so they travel across models." : {
+      "comment" : "Generated from registry settings.pages.agents.sections.personal_brief.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Sent. The reply shows here." : {
       "comment" : "Generated from registry surfaces.support.copy.sent.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -49428,6 +49440,10 @@
         }
       }
     },
+    "What your agents should know before they act: your current focus, preferences, and ground rules." : {
+      "comment" : "Generated from registry settings.pages.agents.sections.personal_brief.items.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "When" : {
       "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
@@ -51933,6 +51949,10 @@
           }
         }
       }
+    },
+    "Your turn" : {
+      "comment" : "Generated from registry surfaces.reviewRow.turns.yours.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Your turn: a question is waiting" : {
       "comment" : "Generated from registry settings.copy.ai_explainer.turnYours.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

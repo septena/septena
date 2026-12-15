@@ -2685,8 +2685,16 @@
     "clearState": {
       "title": "Nothing waiting on you"
     },
-    "inFlight": {
-      "title": "In flight & elsewhere"
+    "turns": {
+      "yours": {
+        "title": "Your turn"
+      },
+      "agent": {
+        "title": "Agent’s turn"
+      },
+      "others": {
+        "title": "Others & elsewhere"
+      }
     },
     "queueProgress": {
       "format": "{position} of {total}",

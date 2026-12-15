@@ -178,9 +178,6 @@ class AccountWorkspace internal constructor(
 /** The database file in an account's folder. The folder comes from the host (`DesktopPaths.accountDirectory`). */
 internal const val ACCOUNT_DATABASE_FILE = "septena.db"
 
-/** SQLite's side files next to the database. All go when an account's data is removed. */
-internal val ACCOUNT_DATABASE_SIDE_FILES = listOf("-journal", "-wal", "-shm")
-
 /**
  * Opens (and creates, on first use) one account's database. The schema version lives in SQLite's
  * `user_version`, so a later schema change migrates the file in place.

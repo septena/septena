@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.android.AndroidAppGraph
 import app.septena.android.StarterProject
+import app.septena.transport.QrEncoder
 import app.septena.core.generated.RegistryFirstRunStepIds
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog

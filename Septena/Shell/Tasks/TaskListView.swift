@@ -3243,20 +3243,30 @@ struct TaskListView: View {
                reorderable: isManuallyOrderedList)
   }
 
-  /// Review (docs/REVIEW_SPEC.md §1–§2): two zones in one list. Zone 1
-  /// ("Needs you": Questions, Finished work) sits on top with a quiet clear
-  /// state when empty; Zone 2 ("In flight & elsewhere": Waiting, Working,
-  /// Queued, Stopped, Tracked, Faded) sits below a subtle divider with quieter
-  /// headers. Tracked and Faded start closed behind their toggles.
+  /// Review (docs/REVIEW_SPEC.md §1–§2, ADR 0094): three turns in one list.
+  /// 1. Your turn (Questions, Finished work, Faded) — with a quiet clear state
+  ///    when Questions and Finished work are empty while other groups have items.
+  /// 2. Agent’s turn (Working, Queued, Stopped) — quieter shelf.
+  /// 3. Others & elsewhere (Waiting, Tracked) — quieter shelf.
+  /// Tracked and Faded start closed behind their toggles.
   @ViewBuilder
   private var reviewGroupRows: some View {
     let byGroup = ReviewGroup.grouped(visibleItems)
     let needsYouGroups: [ReviewGroup] = [.questions, .finished]
-    let inFlightGroups: [ReviewGroup] = [.waiting, .working, .queued, .stopped, .tracked, .faded]
+    let fadedTasks = byGroup[.faded] ?? []
+    let agentTurnGroups: [ReviewGroup] = [.working, .queued, .stopped]
+    let othersTurnGroups: [ReviewGroup] = [.waiting, .tracked]
     let hasNeedsYou = needsYouGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
-    let hasInFlight = inFlightGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+    let hasFaded = !fadedTasks.isEmpty
+    let hasAgentTurn = agentTurnGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+    let hasOthersTurn = othersTurnGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+    let hasYourTurn = hasNeedsYou || hasFaded
 
-    if !hasNeedsYou && hasInFlight {
+    if hasYourTurn || hasAgentTurn || hasOthersTurn {
+      reviewTurnDivider(RegistryReviewRow.turnYoursTitle, topPadding: 8)
+    }
+
+    if !hasNeedsYou && (hasFaded || hasAgentTurn || hasOthersTurn) {
       reviewNeedsYouClearState
     } else {
       ForEach(needsYouGroups, id: \.self) { group in
@@ -3267,20 +3277,32 @@ struct TaskListView: View {
       }
     }
 
-    if hasInFlight {
-      reviewInFlightDivider(topPadding: hasNeedsYou ? 26 : 16)
-      ForEach(inFlightGroups, id: \.self) { group in
+    if hasFaded {
+      fadedToggleRow(count: fadedTasks.count, isExpanded: reviewFadedExpanded,
+                     detail: ReviewGroup.faded.group?.detail) {
+        reviewFadedExpanded.toggle()
+      }
+      if reviewFadedExpanded {
+        fadedPileNotice(fadedTasks)
+        cardedRows(fadedTasks)
+      }
+    }
+
+    if hasAgentTurn {
+      reviewTurnDivider(RegistryReviewRow.turnAgentTitle, topPadding: hasYourTurn ? 26 : 16)
+      ForEach(agentTurnGroups, id: \.self) { group in
         if let tasks = byGroup[group], !tasks.isEmpty {
-          if group == .faded {
-            fadedToggleRow(count: tasks.count, isExpanded: reviewFadedExpanded,
-                           detail: group.group?.detail) {
-              reviewFadedExpanded.toggle()
-            }
-            if reviewFadedExpanded {
-              fadedPileNotice(tasks)
-              cardedRows(tasks)
-            }
-          } else if group == .tracked {
+          reviewGroupHeader(group, isQuiet: true)
+          reviewRows(tasks, group: group)
+        }
+      }
+    }
+
+    if hasOthersTurn {
+      reviewTurnDivider(RegistryReviewRow.turnOthersTitle, topPadding: (hasYourTurn || hasAgentTurn) ? 26 : 16)
+      ForEach(othersTurnGroups, id: \.self) { group in
+        if let tasks = byGroup[group], !tasks.isEmpty {
+          if group == .tracked {
             reviewGroupHeader(group, isQuiet: true)
             trackedToggleRow(count: tasks.count, isExpanded: reviewTrackedExpanded) {
               reviewTrackedExpanded.toggle()
@@ -3297,8 +3319,8 @@ struct TaskListView: View {
     }
   }
 
-  /// Quiet clear state when Zone 1 ("Needs you") is empty while Zone 2 still
-  /// has items (docs/REVIEW_SPEC.md §2, RV1).
+  /// Quiet clear state when Zone 1 ("Needs you") is empty while other turns still
+  /// have items (docs/REVIEW_SPEC.md §2, RV1).
   private var reviewNeedsYouClearState: some View {
     HStack(spacing: 8) {
       Image(systemName: RegistryIcons.sfSymbol(for: "action.accept"))
@@ -3316,11 +3338,11 @@ struct TaskListView: View {
     .selectionDisabled()
   }
 
-  /// Subtle section divider introducing Zone 2 ("In flight & elsewhere",
-  /// docs/REVIEW_SPEC.md §2, RV1).
-  private func reviewInFlightDivider(topPadding: CGFloat) -> some View {
+  /// Subtle section divider introducing each turn in Review
+  /// (docs/REVIEW_SPEC.md §1, ADR 0094).
+  private func reviewTurnDivider(_ title: String, topPadding: CGFloat) -> some View {
     HStack(spacing: 10) {
-      Text(RegistryReviewRow.inFlightTitle)
+      Text(title)
         .font(.septenaMetaMicro)
         .fontWeight(.medium)
         .textCase(.uppercase)
