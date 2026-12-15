@@ -56,18 +56,18 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   /// `firstRun.starterProject.tasks[].action`). Hidden on every other task.
   private let starterActionButton = NSButton()
   private var starterAction: RegistryStarterAction?
-  private let addChecklistButton = NSButton()
+  private let addChecklistButton = KitInspectorAttributeButton()
   private let checklistLabel = NSTextField(labelWithString: "")
   private let checklistView = KitChecklistView()
-  private let attachFileButton = NSButton()
+  private let attachFileButton = KitInspectorAttributeButton()
   /// Opens the History panel: the registry `history` attribute, the same
   /// one the SwiftUI rail shows as a pill.
-  private let historyButton = NSButton()
+  private let historyButton = KitInspectorAttributeButton()
   private let attachmentsLabel = NSTextField(labelWithString: "")
   private let attachmentsView = KitAttachmentsView()
   private let referencesLabel = NSTextField(labelWithString: "")
   private let referencesView = KitReferencesView()
-  private let addReferenceButton = NSButton()
+  private let addReferenceButton = KitInspectorAttributeButton()
   private let placeholder = NSTextField(labelWithString: String(localized: "No Selection",
                                                                  comment: "SeptenaKit: inspector empty"))
   private let form = NSStackView()
@@ -196,27 +196,26 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     for (id, button) in attributeButtons {
       // The row's picker folds open in this pane, under the row.
       button.inlineHost = self
-      button.bezelStyle = .rounded
       button.target = self
       button.action = #selector(attributeRowClicked(_:))
-      button.alignment = .left
       button.identifier = NSUserInterfaceItemIdentifier(id.rawValue)
+      button.styleAsRow(symbol: RegistrySurfaces.taskAttribute(id).sfSymbol)
     }
+    // "In Project" has no label to set apart: it reads in full ink.
+    listButton.plainTitleIsPrimary = true
     for (button, action) in [(addChecklistButton, #selector(addChecklistStep)),
                              (attachFileButton, #selector(attachFile)),
                              (addReferenceButton, #selector(addReference)),
                              (historyButton, #selector(toggleHistory))] {
-      button.bezelStyle = .rounded
       button.target = self
       button.action = action
-      button.alignment = .left
+      button.styleAsRow(symbol: nil, splitsLabel: false)
     }
     addChecklistButton.title = String(localized: "Add Checklist…", comment: "SeptenaKit: inspector add checklist")
     attachFileButton.title = String(localized: "Attach File…", comment: "SeptenaKit: inspector attach file")
     let historyAttr = RegistrySurfaces.taskAttribute(.history)
     historyButton.title = historyAttr.label
-    historyButton.image = NSImage(systemSymbolName: historyAttr.sfSymbol, accessibilityDescription: nil)
-    historyButton.imagePosition = .imageLeading
+    historyButton.styleAsRow(symbol: historyAttr.sfSymbol, splitsLabel: false)
     historyButton.setButtonType(.pushOnPushOff)
 
     form.orientation = .vertical
@@ -598,9 +597,18 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
       doButton.bezelStyle = .rounded
       form.addArrangedSubview(doButton)
     }
-    for button in orderedAttributeButtons { form.addArrangedSubview(button) }
+    // One column of rows, each as wide as the pane and as tall as the next,
+    // with the small gap of a list, not the gap between sections.
+    for button in orderedAttributeButtons {
+      form.addArrangedSubview(button)
+      fillWidth(button)
+      form.setCustomSpacing(Self.rowGap, after: button)
+    }
     return orderedAttributeButtons.last
   }
+
+  /// The space between two attribute rows.
+  private static let rowGap: CGFloat = 2
 
   private func addChecklistBlock(_ block: RegistryTaskPageBlock) -> NSView {
     styleHeading(checklistLabel, block)
@@ -618,6 +626,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     // The heading shows when steps exist, the add button when none do.
     form.addArrangedSubview(checklistLabel)
     form.addArrangedSubview(addChecklistButton)
+    fillWidth(addChecklistButton)
     form.addArrangedSubview(checklistView)
     fillWidth(checklistView)
     return checklistView
@@ -634,6 +643,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     form.addArrangedSubview(attachmentsLabel)
     form.addArrangedSubview(attachmentsView)
     form.addArrangedSubview(attachFileButton)
+    fillWidth(attachFileButton)
     fillWidth(attachmentsView)
     return attachFileButton
   }
@@ -652,6 +662,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     form.addArrangedSubview(referencesLabel)
     form.addArrangedSubview(referencesView)
     form.addArrangedSubview(addReferenceButton)
+    fillWidth(addReferenceButton)
     fillWidth(referencesView)
     return addReferenceButton
   }
@@ -724,6 +735,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
       return snapshot.projects.first { $0.id == id }?.title ?? snapshot.areas.first { $0.id == id }?.title
     }
     form.addArrangedSubview(historyButton)
+    fillWidth(historyButton)
     form.addArrangedSubview(historyView)
     fillWidth(historyView)
     return historyView
@@ -1401,6 +1413,62 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
 @MainActor
 private final class KitInspectorAttributeButton: NSButton, KitInlineSurfaceAnchor {
   weak var inlineHost: KitInlineSurfaceHost?
+
+  /// The row's title reads "Label: value". The label draws in secondary ink
+  /// and the value in full ink, so a column of rows scans as fields with
+  /// values, not as a row of equal buttons.
+  private var splitsLabel = true
+  /// A row with no label (the list row: "In Project") draws in full ink.
+  var plainTitleIsPrimary = false
+  private var restyling = false
+
+  /// One look for every row of the pane: no border at rest, the system's
+  /// recessed pill under the pointer, the symbol in front, text on the left.
+  func styleAsRow(symbol: String?, splitsLabel: Bool = true) {
+    self.splitsLabel = splitsLabel
+    bezelStyle = .recessed
+    showsBorderOnlyWhileMouseInside = true
+    alignment = .left
+    lineBreakMode = .byTruncatingTail
+    if let symbol {
+      image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+        .withSymbolConfiguration(.init(pointSize: 12, weight: .regular))
+      imagePosition = .imageLeading
+      contentTintColor = SeptenaKitTheme.iconMuted
+    } else {
+      imagePosition = .noImage
+    }
+    restyle()
+  }
+
+  override var title: String {
+    didSet { restyle() }
+  }
+
+  private func restyle() {
+    guard !restyling else { return }
+    restyling = true
+    defer { restyling = false }
+    let text = title
+    guard !text.isEmpty else { return }
+    let font = NSFont.systemFont(ofSize: SeptenaTypeScale.size(.body))
+    let style = NSMutableParagraphStyle()
+    style.alignment = .left
+    style.lineBreakMode = .byTruncatingTail
+    func run(_ string: String, _ color: NSColor) -> NSAttributedString {
+      NSAttributedString(string: string, attributes: [
+        .font: font, .foregroundColor: color, .paragraphStyle: style,
+      ])
+    }
+    let out = NSMutableAttributedString()
+    if splitsLabel, let split = text.range(of: ": ") {
+      out.append(run(String(text[..<split.upperBound]), SeptenaKitTheme.inkSecondary))
+      out.append(run(String(text[split.upperBound...]), .labelColor))
+    } else {
+      out.append(run(text, plainTitleIsPrimary ? .labelColor : SeptenaKitTheme.inkSecondary))
+    }
+    attributedTitle = out
+  }
 }
 
 /// Document view for the inspector's scrolling form: flipped, so the form
