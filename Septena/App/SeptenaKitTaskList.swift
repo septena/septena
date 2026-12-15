@@ -5751,11 +5751,63 @@ final class SeptenaKitTaskListController: NSViewController {
       switch id {
       case "moveDestinations": return self.moveDestinationNodes(selection: selection)
       case "sectionDestinations": return self.sectionDestinationNodes(selection: selection)
+      case "reviewActions": return self.reviewActionNodes(selection: selection)
       case "filingSuggestion": return self.filingSuggestionNodes(selection: selection)
       case "assignees": return SeptenaSharing.assigneeNodes(selection)
       default: return []
       }
     })
+  }
+
+  /// A Questions row's quick answer: hold it for the undo window, then write it.
+  /// The row button and the row menu both call this.
+  private func quickAnswerReview(id: String, turn: ConvoTurn, label: String) {
+    let answer = turn.answerTurn([ConvoAnswer(chosen: [label])])
+    AgentAnswerHold.shared.hold(answer, taskID: id)
+    reload()
+  }
+
+  /// Resume on a Stopped Review row.
+  private func resumeStoppedAgent(id: String) {
+    SeptenaServices.shared.taskMutator.setConvoStopped(id: id, false)
+    reload()
+  }
+
+  /// The buttons a Review row shows, as menu entries (#1773): a Questions row's
+  /// answers and Other…, or Answer… for a question that needs the page, and
+  /// Resume on a Stopped row. Accept, Send Back and Got It Back are registry
+  /// actions above this slot.
+  private func reviewActionNodes(selection: [SeptenaTask]) -> [RegistryMenuNode] {
+    guard filter == .review, selection.count == 1, let task = selection.first,
+          let group = reviewRowGroup(task) else { return [] }
+    switch group {
+    case .questions:
+      if let quick = task.reviewQuickQuestion {
+        var nodes: [RegistryMenuNode] = quick.question.options.enumerated().map { index, option in
+          RegistryMenuEntry.slot(id: "answer.\(index)", title: option.label, sfSymbol: nil) { [weak self] in
+            self?.quickAnswerReview(id: task.id, turn: quick.turn, label: option.label)
+          }
+        }
+        if let other = RegistryPrompts.text[.conversationOther]?.title {
+          nodes.append(RegistryMenuEntry.slot(id: "answer.other", title: other, sfSymbol: nil) { [weak self] in
+            self?.onOpenInspector?()
+          })
+        }
+        return nodes + [.divider(id: "answers.divider")]
+      }
+      return [RegistryMenuEntry.slot(id: "answer.open", title: RegistrySurfaces.agentPromptSubmitTitle,
+                                     sfSymbol: nil) { [weak self] in
+        self?.onOpenInspector?()
+      }, .divider(id: "answers.divider")]
+    case .stopped:
+      return [RegistryMenuEntry.slot(id: "resume",
+                                     title: RegistryActions.title(.taskConversationStop, .active),
+                                     sfSymbol: nil) { [weak self] in
+        self?.resumeStoppedAgent(id: task.id)
+      }, .divider(id: "answers.divider")]
+    default:
+      return []
+    }
   }
 
   /// "Move to <list>" — the row capsule's pick, first in the menu for an
@@ -7538,15 +7590,10 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
         cell.onAccept = { [weak self] id in self?.acceptReviewTask(id: id) }
         cell.onSendBack = { [weak self] id in self?.openSendBack(taskID: id) }
         cell.onQuickAnswer = { [weak self] id, turn, label in
-          let answer = turn.answerTurn([ConvoAnswer(chosen: [label])])
-          AgentAnswerHold.shared.hold(answer, taskID: id)
-          self?.reload()
+          self?.quickAnswerReview(id: id, turn: turn, label: label)
         }
         cell.onGotItBack = { [weak self] id in self?.gotItBackSelection(ids: [id]) }
-        cell.onResume = { [weak self] id in
-          SeptenaServices.shared.taskMutator.setConvoStopped(id: id, false)
-          self?.reload()
-        }
+        cell.onResume = { [weak self] id in self?.resumeStoppedAgent(id: id) }
         cell.onOpen = { [weak self] id in
           guard let self, self.select(taskId: id) else { return }
           self.onOpenInspector?()

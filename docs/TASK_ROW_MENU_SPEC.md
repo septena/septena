@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-12
+verified: 2026-12-15
 owns:
   - registry/actions.json
   - Septena/Shell/Tasks/TaskListContextMenu.swift
@@ -24,6 +24,15 @@ render it: SwiftUI (`Septena/Shell/Tasks/TaskListContextMenu.swift`),
 AppKit (`Septena/App/SeptenaKitTaskList.swift`) and the web
 (`web/src/components/SeptenaApp.tsx`, the same Move submenu in the same
 order; the web's Move… opens its type-to-filter picker).
+
+> **Changed 2026-12-15 (#1672, #1773).** The Inbox filing suggestion lives in
+> this menu only (slot `filingSuggestion`); the row draws no pill. The slot
+> `reviewActions` lists what a Review row shows as buttons and the registry
+> actions do not cover: the options of a single-select question and Other…
+> (or Answer… when the question needs the page), and Resume on a Stopped row.
+> Accept, Send Back and Got It Back are registry actions. Apple and web fill
+> the slot. Android draws no option buttons or Resume on its Review row, so it
+> has no entry to add.
 
 ## The rule
 

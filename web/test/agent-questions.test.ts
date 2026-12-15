@@ -10,6 +10,7 @@ import {
   answerTurnInput,
   decodeQuestions,
   openQuestionTurn,
+  quickQuestionOf,
   tapAnswers,
   turnAnswers,
   turnQuestions,
@@ -133,4 +134,13 @@ test("a held answer is written after the window, once; Undo drops it; flush writ
   hold.hold({ taskId: "t2", input: { inReplyTo: 1, chosen: "X" } });
   assert.deepEqual(written, ["Monday", "Tuesday", "W"]);
   hold.undo();
+});
+
+test("quickQuestionOf reads the one single-select question a Review row answers in place", () => {
+  const picked = quickQuestionOf([legacyTurn]);
+  assert.equal(picked?.turn.seq, 1);
+  assert.deepEqual(picked?.question.options.map((o) => o.label), ["Monday", "Friday"]);
+  assert.equal(quickQuestionOf([]), null);
+  const noOptions: TurnRow = { ...base, id: "t1:2", seq: 2, role: "provider", step: "decide", question: "Anything?" };
+  assert.equal(quickQuestionOf([noOptions]), null);
 });

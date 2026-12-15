@@ -239,7 +239,7 @@ import { reflectionShown, weeklyReflection, type WeeklyReflection } from "@/lib/
 import { LogbookRhythmCard } from "./LogbookRhythmCard";
 import { claudeConnected, taskPageBlockText } from "@/lib/taskPage";
 import type { InlineReveal } from "./TaskRowItem";
-import { AnswerHold, answerTurnInput, tapAnswers, turnQuestions, type HeldAnswer } from "@/lib/agentQuestions";
+import { AnswerHold, answerTurnInput, quickQuestionOf, tapAnswers, turnQuestions, type HeldAnswer } from "@/lib/agentQuestions";
 
 interface EvaluatedTask {
   task: TaskRow;
@@ -4454,6 +4454,16 @@ export function SeptenaApp() {
     };
   };
 
+  /** A Review row's answer, from its button or its menu: one write, the same for both. */
+  const answerQuickQuestion = (taskId: string, inReplyTo: number, label: string) => {
+    void engine.appendUserTurn(taskId, {
+      step: "decide",
+      chosen: label,
+      answers: [{ chosen: [label] }],
+      inReplyTo,
+    });
+  };
+
   const buildTaskRowProps = (item: EvaluatedTask, hideContainerLabel = false): TaskRowItemProps => {
     const { task, membership, opacity, convoProjection, convoState } = item;
     const filingPill = filingPillOf(item);
@@ -4734,8 +4744,55 @@ export function SeptenaApp() {
             },
           },
         };
+        // Registry slot `reviewActions`: the buttons a Review row shows (#1773), one task only.
+        const reviewGroup = single ? reviewGroupOf(task, convoState, shareForTask(task)) : null;
+        const quickQuestion = reviewGroup === "questions" ? quickQuestionOf(turnsByTask.get(task.id) ?? []) : null;
+        const reviewActionEntries: ContextMenuEntry[] = (() => {
+          if (reviewGroup === "questions") {
+            const open = () => openTask(task, "page");
+            if (quickQuestion) {
+              return [
+                ...quickQuestion.question.options.map(
+                  (opt): ContextMenuEntry => ({
+                    kind: "item",
+                    label: opt.label,
+                    onSelect: () => answerQuickQuestion(task.id, quickQuestion.turn.seq, opt.label),
+                  }),
+                ),
+                {
+                  kind: "item",
+                  label: registryText(
+                    SURFACES_CATALOG.prompts.text.find((p) => p.id === "conversationOther")?.title ?? "Other…",
+                    lang,
+                  ),
+                  onSelect: open,
+                },
+                { kind: "divider" },
+              ];
+            }
+            const submit = (SURFACES_CATALOG.taskPage.blocks.find((b) => b.kind === "conversation") as
+              | Record<string, unknown>
+              | undefined)?.submitTitle;
+            return [
+              { kind: "item", label: registryText(typeof submit === "string" ? submit : "Submit", lang), onSelect: open },
+              { kind: "divider" },
+            ];
+          }
+          if (reviewGroup === "stopped") {
+            return [
+              {
+                kind: "item",
+                label: registryText(ACTIONS_CATALOG.actions["task.conversation.stop"].activeTitle ?? "Resume", lang),
+                onSelect: () => void engine.resumeAgentOnTask(task.id),
+              },
+              { kind: "divider" },
+            ];
+          }
+          return [];
+        })();
         // Registry slot `filingSuggestion`: the filing pick, one Inbox task only.
         const rowSlots: Record<string, ContextMenuEntry[]> = {
+          reviewActions: reviewActionEntries,
           filingSuggestion:
             filingPill && single
               ? [
@@ -5094,14 +5151,7 @@ export function SeptenaApp() {
                   label: opt.label,
                   description: opt.description ?? null,
                   recommended: Boolean(opt.recommended),
-                  onSelect: () => {
-                    void engine.appendUserTurn(task.id, {
-                      step: "decide",
-                      chosen: opt.label,
-                      answers: [{ chosen: [opt.label] }],
-                      inReplyTo: newestProvider.seq,
-                    });
-                  },
+                  onSelect: () => answerQuickQuestion(task.id, newestProvider.seq, opt.label),
                 })),
                 onOther: openRow,
               }

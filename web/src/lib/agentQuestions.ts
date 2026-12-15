@@ -99,6 +99,25 @@ export function openQuestionTurn(turns: readonly TurnRow[], hasOpenQuestion: boo
   return null;
 }
 
+/**
+ * The one question a Questions row answers in place (REVIEW_SPEC §2.1): the newest
+ * provider turn when it asks a single, single-select question with options. The
+ * row's buttons and the row menu's answers both read it, so the two cannot drift.
+ */
+export function quickQuestionOf(
+  turns: readonly TurnRow[],
+): { turn: TurnRow; question: AgentQuestion } | null {
+  let turn: TurnRow | null = null;
+  for (const t of turns) {
+    if (t.role === "provider" && (!turn || t.seq > turn.seq)) turn = t;
+  }
+  if (!turn) return null;
+  const questions = turnQuestions(turn);
+  const question = questions[0];
+  if (questions.length !== 1 || question.multiSelect || question.options.length === 0) return null;
+  return { turn, question };
+}
+
 /** An answer counts when it has a picked label or typed text. */
 export function isAnswered(answer: AgentAnswer | null | undefined): answer is AgentAnswer {
   return Boolean(answer && (answer.chosen.length > 0 || (answer.otherText ?? "").trim().length > 0));
