@@ -190,6 +190,31 @@ export interface HeldAnswer {
 }
 
 /**
+ * The turns of a task as the Review lists read them while its tapped answer waits for Undo
+ * (spec §4): the held answer counts as written, so the task leaves Questions at once. Only
+ * the list state reads this. The held answer is still written after the window, and Undo
+ * drops it. A held answer that no longer targets the last turn (the agent moved on) adds nothing.
+ */
+export function turnsWithHeldAnswer(turns: TurnRow[], held: HeldAnswer, now: string): TurnRow[] {
+  const last = turns.length > 0 ? turns[turns.length - 1] : null;
+  if (!last || last.seq !== held.input.inReplyTo) return turns;
+  const seq = last.seq + 1;
+  const turn: TurnRow = {
+    id: `${held.taskId}:${seq}`,
+    taskId: held.taskId,
+    seq,
+    role: "user",
+    step: "decide",
+    inReplyTo: held.input.inReplyTo,
+    ...(held.input.chosen ? { chosen: held.input.chosen } : {}),
+    ...(held.input.otherText ? { otherText: held.input.otherText } : {}),
+    ...(held.input.answers ? { answers: held.input.answers } : {}),
+    ts: now,
+  };
+  return [...turns, turn];
+}
+
+/**
  * Holds one tapped answer for the undo window (spec §4). `hold` starts the
  * window (a held answer already waiting is written first), `undo` drops it,
  * `flush` writes it at once (page change, unload, the tab hidden). The write

@@ -2726,7 +2726,7 @@ final class SeptenaKitTaskListController: NSViewController {
   /// Faded sit behind toggles that start closed. The AppKit twin of
   /// `TaskListView.reviewGroupRows`.
   private func reviewGroupRows(_ pool: [SeptenaTask]) -> [Row] {
-    let byGroup = ReviewGroup.grouped(pool)
+    let byGroup = ReviewGroup.grouped(pool, answered: AgentAnswerHold.shared.heldTaskIDs)
     let needsYouGroups: [ReviewGroup] = [.questions, .finished]
     let faded = byGroup[.faded] ?? []
     let agentTurnGroups: [ReviewGroup] = [.working, .queued, .stopped]
@@ -5759,11 +5759,18 @@ final class SeptenaKitTaskListController: NSViewController {
     })
   }
 
-  /// A Questions row's quick answer: hold it for the undo window, then write it.
-  /// The row button and the row menu both call this.
+  /// A Questions row's quick answer: the row leaves Questions at once, and the
+  /// answer is held for the undo window, then written. "Answered" with Undo
+  /// shows in the snackbar. The row button and the row menu both call this.
   private func quickAnswerReview(id: String, turn: ConvoTurn, label: String) {
     let answer = turn.answerTurn([ConvoAnswer(chosen: [label])])
     AgentAnswerHold.shared.hold(answer, taskID: id)
+    showToast(RegistrySurfaces.agentPromptAnsweredToast,
+              undo: { [weak self] in
+                AgentAnswerHold.shared.undo(answer, taskID: id)
+                self?.reload()
+              },
+              duration: Double(RegistryRules.answerUndoSeconds))
     reload()
   }
 

@@ -125,7 +125,12 @@ pills.
   shows the chosen option, and a toast says "Answered" with Undo. The client
   holds the answer for `rules.json` `answerUndoSeconds` (5) and then writes
   the user turn. Undo in that window drops the held answer, and the card
-  opens again.
+  opens again. The write waits because the server only appends turns: an
+  answer that reached the agent could not be taken back. The lists do not
+  wait: from the tap, a held answer counts as written in the Review list
+  and the Today band (the task leaves Questions and shows under Queued), so
+  the tap reads as saved at once. Undo puts the task back. The Apple sidebar
+  count follows the write.
 - **Several questions, or a multi-select question:** on a single-select
   question a tap picks and moves on to the next question that has no
   answer. On a multi-select question a tap toggles and stays; a primary

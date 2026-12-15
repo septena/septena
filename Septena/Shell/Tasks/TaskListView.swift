@@ -2327,7 +2327,7 @@ struct TaskListView: View {
   @ViewBuilder
   private var todayCallsBandSection: some View {
     let reviewTasks = LocalCache.tasks(in: modelContext, filter: .review)
-    let byGroup = ReviewGroup.grouped(reviewTasks)
+    let byGroup = ReviewGroup.grouped(reviewTasks, answered: AgentAnswerHold.shared.heldTaskIDs)
     let questions = byGroup[.questions] ?? []
     let finished = byGroup[.finished] ?? []
     let total = questions.count + finished.count
@@ -3260,7 +3260,7 @@ struct TaskListView: View {
   /// Tracked and Faded start closed behind their toggles.
   @ViewBuilder
   private var reviewGroupRows: some View {
-    let byGroup = ReviewGroup.grouped(visibleItems)
+    let byGroup = ReviewGroup.grouped(visibleItems, answered: AgentAnswerHold.shared.heldTaskIDs)
     let needsYouGroups: [ReviewGroup] = [.questions, .finished]
     let fadedTasks = byGroup[.faded] ?? []
     let agentTurnGroups: [ReviewGroup] = [.working, .queued, .stopped]
@@ -4326,7 +4326,7 @@ struct TaskListView: View {
     case .unscheduled, .starred:
       return orderedFromGroupedOpen(pool: items) + quickAddOrderedIds
     case .review:
-      let byGroup = ReviewGroup.grouped(visibleItems)
+      let byGroup = ReviewGroup.grouped(visibleItems, answered: AgentAnswerHold.shared.heldTaskIDs)
       return ReviewGroup.allCases.flatMap { group in
         (group == .faded && !reviewFadedExpanded) || (group == .tracked && !reviewTrackedExpanded)
           ? [] : (byGroup[group] ?? []).map(\.id)
