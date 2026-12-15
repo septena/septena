@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Composed task haptics (SeptenaHaptics.play). A normal permission: no prompt. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Timed reminders (#362): the notification, exact alarms, re-arming after boot. -->
@@ -17,6 +18,8 @@
         android:label="Septena"
         android:supportsRtl="true"
         android:theme="@style/Theme.Septena">
+        <service android:name=".ReviewSyncJob" android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="true" />
         <activity
             android:name=".MainActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"

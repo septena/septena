@@ -445,6 +445,7 @@ export const ENTITIES = {
       // The human's stop on agent work for this task. Only an app actor may
       // set or clear it (TaskStore.apply refuses an agent write), so an agent
       // cannot restart itself. While set, agent writes to the task fail.
+      convoSeenSeq: { kind: "int", zod: z.number().int().positive().safe() },
       stoppedAt: stamp(),
       // The agent claim (docs/TASK_FACTORY_SPEC.md §5). Server-owned: set
       // only by TaskStore.claim / release, never by a push.

@@ -346,6 +346,11 @@ object RegistryCatalog {
     fun surface(id: String): JsonValue.ObjectValue? =
         surfaceById[id] ?: findObjectWithId(document("surfaces"), id)?.also { surfaceById[id] = it }
 
+    fun decisionHistoryText(key: String, languageTag: String): String {
+        val text = requireNotNull(surface("reviewRow")?.objectAt("history")?.objectAt(key)?.stringAt("title"))
+        return localizedString(text, languageTag) ?: text
+    }
+
     fun taskDateBoardOverdueLabel(languageTag: String = "en"): String =
         requireNotNull(surface(TASK_DATE_BOARD_KEY)?.objectAt("overdue")?.stringAt("label")) {
             "Missing task date board overdue label"

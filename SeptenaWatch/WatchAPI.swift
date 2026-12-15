@@ -160,6 +160,26 @@ actor WatchAPI {
 
   // MARK: - Tasks
 
+  func markRead(_ id: String, sequence: Int) async throws {
+    struct Receipt: Encodable {
+      let clientOpId = UUID().uuidString
+      let op = "upsert"
+      let entity = "convo"
+      let id: String
+      let fields: [String: Int]
+    }
+    let body = ["ops": [Receipt(id: id, fields: ["convoSeenSeq": sequence])]]
+    let (data, status) = try await authed(path: "/v1/sync/push", method: "POST", body: JSONEncoder().encode(body))
+    try Self.check(status, data)
+  }
+
+  func decisionHistory(before: Int?) async throws -> [ReviewDecisionRecord] {
+    let path = "/v1/changes/decisions" + (before.map { "?before=\($0)" } ?? "")
+    let (data, status) = try await authed(path: path, method: "GET", body: nil)
+    try Self.check(status, data)
+    return try JSONDecoder().decode([ReviewDecisionRecord].self, from: data)
+  }
+
   func list(_ view: WatchTaskList.View) async throws -> WatchTaskList {
     let query = view == .review ? "review&decisions=1" : view.rawValue
     let (data, status) = try await authed(path: "/v1/tasks?view=\(query)", method: "GET", body: nil)

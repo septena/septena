@@ -104,6 +104,8 @@ data class SyncTurn(
 
 data class SyncChange(val entity: String, val row: Map<String, JsonValue>)
 
+data class ReviewAlert(val id: String, val title: String, val kind: String)
+
 data class SyncPullPage(
     val resetRequired: Boolean = false,
     val changes: List<SyncChange>,
@@ -114,6 +116,7 @@ data class SyncPullPage(
      * when the rows changed after `since`. The store replaces its whole table with it. Null: no change.
      */
     val statDays: List<StatRow>? = null,
+    val alerts: List<ReviewAlert> = emptyList(),
 )
 
 /** HTTP/WebSocket implementation belongs in the platform adapter, not in the shared core. */
@@ -232,3 +235,5 @@ class UuidTaskIdGenerator : TaskIdGenerator {
 
     override fun nextClientOpId(): String = "s1-" + java.util.UUID.randomUUID().toString().replace("-", "")
 }
+
+data class ReviewDecision(val rev: Long, val id: String, val title: String, val at: String, val request: String, val kind: String, val outcome: String)

@@ -4,7 +4,7 @@ import { randomId } from "../util.js";
 import { todayYMD } from "../tz.js";
 import { zId } from "../store/columns.js";
 import { ENTITY_LIMITS } from "../generated/registries.js";
-import { zPushBody, type Op, type OpResult } from "../store/ops.js";
+import { zTurn, zPushBody, type Op, type OpResult } from "../store/ops.js";
 import { Refusal } from "../errors.js";
 import {
   AGENT_WRITE_RULES,
@@ -44,6 +44,8 @@ export const zNotesArgs = {
     id: zId,
     baseNoteRev: z.number().int().min(0),
     text: z.string().min(1).max(20_000),
+    kind: z.enum(["note", "question", "decision"]).optional(),
+    options: z.array(z.string().trim().min(1).max(ENTITY_LIMITS.turnOptionMax)).min(2).max(4).optional(),
     agent: zAgent.optional(),
     why: zWhy.optional(),
   }),
@@ -142,6 +144,8 @@ export const NOTES_TOOLS: Tool[] = [
         container: CONTAINER_PROP,
         id: { type: "string", description: "Project or area id." },
         baseNoteRev: BASE_PROP,
+        kind: { type: "string", enum: ["note", "question", "decision"], description: "Use question with options for a blocking request in Review. A decision is a nonblocking suggestion, never an approval. Both return a linked taskId." },
+        options: { type: "array", minItems: 2, maxItems: 4, items: { type: "string" }, description: "Distinct answers for a question only." },
         text: { type: "string", description: "The entry, in plain words. Markdown allowed." },
         agent: AGENT_PROP,
         why: { type: "string", description: "One line for the activity log. Optional." },
@@ -328,8 +332,24 @@ export async function runNotesTool(ctx: NotesContext, name: NotesToolName, args:
       const container = args.container as NoteContainer;
       const id = args.id as string;
       const note = await requireNote(store, container, id);
-      const body = appendLogEntry(note.notes, todayYMD(ctx.timeZone), agent, args.text as string);
-      return writeNotes(store, actor, container, id, body, args.baseNoteRev as number, why ?? "add to notes log");
+      const day = todayYMD(ctx.timeZone);
+      const text = (args.text as string).trim();
+      const options = args.options as string[] | undefined;
+      const question = args.kind === "question";
+      if (!text || question !== !!options || (options && new Set(options).size !== options.length)) {
+        throw new Error("Provide text and use distinct options only for questions.");
+      }
+      const request = question || args.kind === "decision" ? {
+        taskId: newTaskId(), day,
+        turn: zTurn.parse({ role: "provider", step: "decide", provider: "claude", ts: new Date().toISOString(),
+          ...(question ? { question: text, options } : { note: text }) }),
+      } : undefined;
+      const entry = request
+        ? `<!-- septena:${args.kind} id=${request.taskId} task=${request.taskId} -->\n${question ? text : "Suggestion: " + text}`
+        : text;
+      const body = appendLogEntry(note.notes, day, agent, entry);
+      const result = await writeNotes(store, actor, container, id, body, args.baseNoteRev as number, why ?? "add to notes log", request);
+      return request && result.written ? { ...result, taskId: request.taskId } : result;
     }
 
     case "tasks_notes_write": {
@@ -548,9 +568,10 @@ async function requireNote(store: StoreRpc, container: NoteContainer, id: string
 
 async function writeNotes(
   store: StoreRpc, actor: string, container: NoteContainer, id: string, body: string, baseNoteRev: number, why: string | null,
+  request?: NewUpsert["reviewRequest"],
 ) {
   const field = NOTE_FIELD[container];
-  const r = await pushOne(store, actor, { op: "upsert", entity: container, id, fields: { [field]: body } }, baseNoteRev, why);
+  const r = await pushOne(store, actor, { op: "upsert", entity: container, id, fields: { [field]: body } }, baseNoteRev, why, request);
   if (r?.status === "applied" || r?.status === "noop") {
     const note = await store.readNote(container, id);
     return { container, id, written: true, noteRev: note?.noteRev ?? baseNoteRev };
@@ -570,13 +591,14 @@ type NewUpsert = Omit<Extract<Op, { op: "upsert" }>, "clientOpId" | "baseNoteRev
 /// write. `baseNoteRev` is not on that wire, so it is attached after.
 async function pushOne(
   store: StoreRpc, actor: string, op: NewUpsert, baseNoteRev: number | undefined, why: string | null,
+  request?: NewUpsert["reviewRequest"],
 ): Promise<OpResult | undefined> {
   const withId = { ...op, clientOpId: `mcp-${randomId(12)}-0` };
   const parsed = zPushBody.safeParse({ ops: [withId] });
   if (!parsed.success) {
     throw new Error(`Invalid fields: ${parsed.error.issues.slice(0, 5).map((i) => `${i.path.slice(2).join(".")} ${i.message}`).join("; ")}`);
   }
-  const final = (baseNoteRev !== undefined ? { ...withId, baseNoteRev } : withId) as Op;
+  const final = (baseNoteRev !== undefined ? { ...withId, baseNoteRev, ...(request ? { reviewRequest: request } : {}) } : withId) as Op;
   const { result } = await store.push([final], actor, why);
   return result.results[0];
 }

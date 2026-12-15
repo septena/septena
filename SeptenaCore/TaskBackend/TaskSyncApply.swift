@@ -736,6 +736,7 @@ extension TaskSyncEngine {
     take("endState") { convo.endState = $0.stringValue.flatMap(ConvoEndState.init(rawValue:)) }
     take("endStateNote") { convo.endStateNote = $0.stringValue }
     take("assignee") { convo.assignee = $0.stringValue.flatMap(ConvoAssignee.init(rawValue:)) }
+    take("convoSeenSeq") { convo.convoSeenSeq = max(convo.convoSeenSeq ?? 0, Self.int($0) ?? 0) }
     take("stoppedAt") { convo.stoppedAt = Self.parseStamp($0.stringValue) }
     take("claimedBy") { convo.claimedBy = $0.stringValue }
     take("claimUntil") { convo.claimUntil = Self.parseStamp($0.stringValue) }

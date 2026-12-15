@@ -45,6 +45,7 @@ data class TaskConversation(
     val endStateAt: String? = null,
     /** When the last turn was written. Kotlin-side only, like [endStateAt]. */
     val lastTurnAt: String? = null,
+    val convoSeenSeq: Long = 0,
 ) {
     /** The core's predicates (`convo.rs`). A live claim needs a clock; these do not. */
     private fun state(now: Instant = Instant.now()) = conversationState(toCore(), now.toString())
@@ -134,6 +135,7 @@ data class TaskConversation(
                 endState = fields["endState"].stringValue(),
                 endStateNote = fields["endStateNote"].stringValue(),
                 assignee = fields["assignee"].stringValue(),
+                convoSeenSeq = fields[RegistryEntityFields.Convo.CONVO_SEEN_SEQ].longValue() ?: 0L,
                 stoppedAt = fields["stoppedAt"].stringValue(),
                 // The core reads a claim only when it has a claimant (`convo.rs`, `is_claimed`).
                 claimUntil = fields["claimUntil"].stringValue().takeIf { fields["claimedBy"].stringValue() != null },

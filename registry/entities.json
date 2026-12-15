@@ -278,6 +278,7 @@
         "endState": { "kind": "text", "max": 32, "nullable": true },
         "endStateNote": { "kind": "text", "max": 100000, "nullable": true },
         "assignee": { "kind": "text", "enum": "convoAssignee", "nullable": true },
+        "convoSeenSeq": { "kind": "int", "min": 1 },
         "stoppedAt": { "kind": "text", "format": "stamp", "max": 40, "nullable": true },
         "claimedBy": { "kind": "text", "serverOwned": true },
         "claimUntil": { "kind": "text", "serverOwned": true },

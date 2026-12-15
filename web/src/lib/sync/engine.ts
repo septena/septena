@@ -188,6 +188,8 @@ export class WebSyncEngine {
     return this.state;
   }
 
+  onReviewAlert?: (id: string, title: string) => void;
+
   subscribe(fn: (s: SyncState) => void): () => void {
     this.listeners.add(fn);
     fn(this.state);
@@ -2014,6 +2016,16 @@ export class WebSyncEngine {
     );
   }
 
+  async markConversationRead(taskId: string, sequence: number): Promise<void> {
+    const convo = this.existingConvo(taskId);
+    if (sequence <= (convo.convoSeenSeq ?? 0)) return;
+    const fields = { convoSeenSeq: sequence };
+    await this.commit(
+      [{ entity: "convo", action: "put", id: taskId, row: { ...convo, ...fields } }],
+      [{ clientOpId: newClientOpId(), op: "upsert", entity: "convo", id: taskId, fields, queuedAt: Date.now() }],
+    );
+  }
+
   async stopAgentOnTask(taskId: string): Promise<void> {
     const convo = this.existingConvo(taskId);
     const fields = { stoppedAt: new Date().toISOString() };
@@ -2383,11 +2395,13 @@ export class WebSyncEngine {
       if (first.statDays) await this.store.replaceStatDays(first.statDays);
     }
 
+    let notify = cursor > 0;
     while (!this.stopped) {
       const page = await this.api.pull(cursor);
       const check = checkPullPage(cursor, page, resets);
       if (check.decision === "reset") {
         resets += 1;
+        notify = false;
         await this.store.resetRowsKeepOutbox();
         snap = await this.store.loadSnapshot();
         cursor = 0;
@@ -2495,6 +2509,9 @@ export class WebSyncEngine {
       }
 
       await this.store.applyPulledBatch(mutations, page.nextSince, Date.now(), page.statDays);
+      if (notify && !this.stopped) {
+        for (const alert of page.alerts ?? []) this.onReviewAlert?.(alert.id, alert.title);
+      }
       snap = await this.store.loadSnapshot();
       cursor = page.nextSince;
 

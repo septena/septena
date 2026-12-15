@@ -3091,6 +3091,13 @@ enum RegistryTaskRow {
 enum RegistryReviewRow {
   /// The context line shows at most this many lines, then truncates.
   static let contextMaxLines = 2
+  static let historyTitle: String = RegistryL10n.t("Decision history")
+  static let historyEmpty: String = RegistryL10n.t("No decisions yet.")
+  static let historyMore: String = RegistryL10n.t("Show more")
+  static let historyRetry: String = RegistryL10n.t("Retry")
+  static let historyDone: String = RegistryL10n.t("Done")
+  static let historyAccepted: String = RegistryL10n.t("Accepted")
+  static let historyReturned: String = RegistryL10n.t("Sent back")
   static let clearStateTitle: String = RegistryL10n.t("Nothing waiting on you")
   static let turnYoursTitle: String = RegistryL10n.t("Your turn")
   static let turnAgentTitle: String = RegistryL10n.t("Agent’s turn")

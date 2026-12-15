@@ -603,17 +603,21 @@ struct TaskCheckboxModel {
 }
 
 extension TaskCheckboxModel {
-  // A read receipt belongs to this device. A reply also acknowledges the
-  // earlier turns. Never mutate the shared conversation to clear a dot.
+  // Keep the local receipt while the outbox syncs the read to other devices.
   private static func unreadSequence(_ task: SeptenaTask) -> Int? {
     guard let last = task.conversation.thread.max(by: { $0.seq < $1.seq }),
           last.role == .provider,
+          last.seq > (task.conversation.convoSeenSeq ?? 0),
           last.seq > UserDefaults.standard.integer(forKey: "agentRead.\(task.id)") else { return nil }
     return last.seq
   }
 
-  static func markRead(_ task: SeptenaTask) {
-    guard let seq = unreadSequence(task) else { return }
+  @MainActor static func markRead(_ task: SeptenaTask) {
+    guard let last = task.conversation.thread.max(by: { $0.seq < $1.seq }),
+          last.role == .provider, last.seq > (task.conversation.convoSeenSeq ?? 0) else { return }
+    let seq = last.seq
+    TaskSyncEngine.shared.markConversationRead(task.id, sequence: seq)
+    guard unreadSequence(task) != nil else { return }
     UserDefaults.standard.set(seq, forKey: "agentRead.\(task.id)")
   }
 

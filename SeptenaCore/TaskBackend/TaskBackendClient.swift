@@ -423,6 +423,13 @@ actor TaskBackendClient {
     return request
   }
 
+  func decisionHistory(before: Int?) async throws -> [ReviewDecisionRecord] {
+    let path = "/v1/changes/decisions" + (before.map { "?before=\($0)" } ?? "")
+    let (data, status) = try await authed(path: path, method: "GET", body: nil)
+    guard status == 200 else { throw Self.httpError(status, data) }
+    return try JSONDecoder().decode([ReviewDecisionRecord].self, from: data)
+  }
+
   // MARK: - History
 
   /// One task's change log, newest first (`GET /v1/changes?entity=task&id=`).

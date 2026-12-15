@@ -26,6 +26,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
@@ -487,6 +492,8 @@ fun TaskHomeContent(
     isDarkTheme: Boolean = false,
     hasActiveTexture: Boolean = false,
     headerContent: (@Composable () -> Unit)? = null,
+    decisionLanguage: String = "en",
+    decisionHistory: (suspend (Long?) -> List<app.septena.core.ReviewDecision>)? = null,
     selection: TaskSelection = TaskSelection(),
     onComplete: (String) -> Unit,
     onOpenTask: (String) -> Unit,
@@ -603,6 +610,12 @@ fun TaskHomeContent(
                             headerContent()
                         }
                     }
+                }
+            }
+
+            if (decisionHistory != null) {
+                item(key = "decision-history") {
+                    DecisionHistory(decisionHistory, onOpenTask, decisionLanguage)
                 }
             }
 
@@ -1185,6 +1198,56 @@ fun TaskRowActionsMenu(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DecisionHistory(load: suspend (Long?) -> List<app.septena.core.ReviewDecision>, open: (String) -> Unit, language: String) {
+    fun copy(key: String) = app.septena.core.RegistryCatalog.decisionHistoryText(key, language)
+    var expanded by remember { mutableStateOf(false) }
+    var rows by remember { mutableStateOf(emptyList<app.septena.core.ReviewDecision>()) }
+    var loading by remember { mutableStateOf(false) }
+    var more by remember { mutableStateOf(true) }
+    var failed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun fetch() {
+        if (loading) return
+        loading = true
+        failed = false
+        scope.launch {
+            try {
+                val page = load(rows.lastOrNull()?.rev)
+                rows = rows + page
+                more = page.size == 50
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                failed = true
+            } finally {
+                loading = false
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth()) {
+        androidx.compose.material3.TextButton(onClick = {
+            expanded = !expanded
+            if (expanded && rows.isEmpty()) fetch()
+        }) { Text(copy("title")) }
+        if (expanded) {
+            rows.forEach { row ->
+                androidx.compose.material3.TextButton(onClick = { open(row.id) }) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Text(row.at.take(10) + " · " + row.title, style = MaterialTheme.typography.labelMedium)
+                        if (row.title != row.request) Text(row.request)
+                        Text(if (row.kind == "accepted" || row.kind == "returned") copy(row.kind) else row.outcome, style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+            }
+            if (loading) Text("…")
+            else if (more || failed) androidx.compose.material3.TextButton(onClick = { fetch() }) {
+                Text(if (failed) copy("retry") else copy("more"))
+            } else if (rows.isEmpty()) Text(copy("empty"))
         }
     }
 }

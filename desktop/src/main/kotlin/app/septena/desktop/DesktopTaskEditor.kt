@@ -233,6 +233,8 @@ internal fun DesktopTaskEditor(
     LaunchedEffect(task.id, conversation.state.thread.lastOrNull()?.sequence, panel) {
         if (panel == TaskEditorPanel.Conversation || conversation.question() != null) {
             app.septena.ui.AgentReads.mark(task.id, conversation.state)
+            val seq = app.septena.ui.AgentReads.pending(conversation.state)
+            if (isEditableTask && seq != null) onEdit(DesktopTaskEdit.Conversation(ConversationEdit.Read(seq))) {}
         }
     }
     val openQuestion = conversation.question()?.takeIf { isEditableTask }

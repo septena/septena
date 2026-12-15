@@ -960,11 +960,32 @@ internal fun DesktopTasks(
         work({ workspace.quickFindSnapshot() }, refresh = false) { quickFind = it }
     }
 
-    val sidebarDestinations = remember(lists.hasReviewItems, destination) {
-        desktopDestinations.filter {
-            it != RegistryDestinationIds.REVIEW ||
-                lists.hasReviewItems ||
-                destination == DesktopLocation.Smart(RegistryDestinationIds.REVIEW)
+    val sidebarDestinations = desktopDestinations
+    LaunchedEffect(live?.account, languageTag) {
+        val account = live?.account ?: return@LaunchedEffect
+        val title = RegistryCatalog.destinationTitle(RegistryDestinationIds.REVIEW, languageTag).orEmpty()
+        var tray: java.awt.TrayIcon? = null
+        try {
+            account.reviewAlerts.collect { alert ->
+                status = listOf(title, alert.title).filter(String::isNotBlank).joinToString(" · ")
+                runCatching {
+                    if (java.awt.SystemTray.isSupported()) {
+                        val icon = tray ?: DesktopHost::class.java.getResourceAsStream("/app-icon.png")?.use {
+                            java.awt.TrayIcon(ImageIO.read(it), title).also { icon ->
+                                icon.isImageAutoSize = true
+                                icon.addActionListener {
+                                    scope.launch { destination = DesktopLocation.Smart(RegistryDestinationIds.REVIEW) }
+                                }
+                                java.awt.SystemTray.getSystemTray().add(icon)
+                                tray = icon
+                            }
+                        }
+                        icon?.displayMessage(title, alert.title, java.awt.TrayIcon.MessageType.INFO)
+                    }
+                }
+            }
+        } finally {
+            tray?.let { java.awt.SystemTray.getSystemTray().remove(it) }
         }
     }
     val smart = destination as? DesktopLocation.Smart
@@ -1882,6 +1903,8 @@ internal fun DesktopTasks(
                     },
                 )
                 TaskHomeContent(
+                    decisionLanguage = languageTag,
+                    decisionHistory = if (smart?.id == RegistryDestinationIds.REVIEW && live != null) live.taskBackendClient::decisions else null,
                     completeTitle = actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag),
                     emptyTitle = emptyTitleFor(destination, languageTag),
                     emptyDescription = smart?.let { RegistryCatalog.destinationEmptyDetail(it.id, languageTag) }.orEmpty(),
