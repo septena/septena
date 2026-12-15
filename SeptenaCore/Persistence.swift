@@ -111,8 +111,7 @@ final class TaskEntity {
   /// (`TaskOrder.todayKey`). Written only by `TaskMutator.reorderToday`;
   /// cleared when an open task leaves Today (`TasksBackend.commitAndPush`).
   /// Optional, so the migration is lightweight. Synced through the task
-  /// backend's `todayPosition` column only: no CloudKit field (Septena Life
-  /// no longer shows tasks). Name checked: NSManagedObject has no
+  /// backend's `todayPosition` column only: no CloudKit field. Name checked: NSManagedObject has no
   /// `todayPosition` / `setTodayPosition:` selector.
   var todayPosition: Double?
   /// Task fade fields (docs/TASK_FADE_SPEC.md §3, ADR 0006). All have defaults,
@@ -906,10 +905,9 @@ extension Area {
 // MARK: - LocalStore
 
 /// Dedicated local SwiftData store for the Septena task app (`SeptenaTasks.store`,
-/// ADR 0017 Pass 2). Splitting off the shared `Septena.store` lets the task app
-/// drop the 27 Life-OS `@Model` entities cleanly via Core Data lightweight
-/// migration without ever mutating a `Septena.store` file that Septena Life may
-/// still open on the same device.
+/// ADR 0017 Pass 2). Splitting off the old shared `Septena.store` lets the task app
+/// drop the 27 life-OS `@Model` entities cleanly via Core Data lightweight
+/// migration without ever mutating the old `Septena.store` file.
 ///
 /// On macOS, `~/Library/Septena/` stays outside the TCC-guarded App Data roots
 /// (`~/Library/Containers`, `~/Library/Group Containers`,
@@ -972,7 +970,7 @@ enum TaskStoreLocation {
 
   /// Copy the previous shared store to `SeptenaTasks.store`, once, before it is
   /// opened. COPY (never move): the old `Septena.store` stays intact as a
-  /// backstop and for Septena Life.
+  /// backstop.
   static func migrateIfNeeded() {
     let fm = FileManager.default
     guard let destination = url else { return }

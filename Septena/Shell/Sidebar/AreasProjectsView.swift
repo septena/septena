@@ -917,10 +917,7 @@ struct ProjectDetailView: View {
     }
   }
 
-  /// Project actions overflow. On Septena Life's iPad regular canvas the
-  /// window-level chrome owns the trailing buttons (a detail-page nav-bar "···"
-  /// would float behind the global "+"), so the overflow renders only in the
-  /// iPhone compact nav bar there. Septena has no window-level overlay bar, so
+  /// Project actions overflow. Septena has no window-level overlay bar, so
   /// it keeps the overflow in the detail nav bar on iPad and unfolded iPhone Duo
   /// just like macOS.
   @ToolbarContentBuilder

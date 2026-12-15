@@ -9,8 +9,7 @@ import SwiftUI
 /// it here is discoverability, not a second source of truth — which is why
 /// this is a shared view rather than a copy per surface.
 ///
-/// Mounted only in the macOS / iPadOS View menu (Septena Life's `App.swift` and
-/// Septena's `SeptenaCommandMenus`). On iPhone and iPad it lives in Settings
+/// Mounted only in the macOS / iPadOS View menu (`SeptenaCommandMenus`). On iPhone and iPad it lives in Settings
 /// only: it is a global setting, not a per-page option (2026-11-23).
 ///
 /// The title says "Today" because the setting is Today-scoped — Anytime,

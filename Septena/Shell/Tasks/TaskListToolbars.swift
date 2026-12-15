@@ -219,8 +219,7 @@ struct TaskListStandaloneChrome: ViewModifier {
   func body(content: Content) -> some View {
     #if os(iOS)
     if usesPushNavigation {
-      // Septena has no floating window-level overlay bar (unlike Septena Life's
-      // `RootTabView.iPadTabless`), so on iPad / unfolded iPhone Duo the
+      // Septena has no floating window-level overlay bar, so on iPad / unfolded iPhone Duo the
       // standalone detail column owns its own trailing action (New Task).
       // "Group Today by List" is a global setting: it lives in Settings, not
       // in a per-page "···" (decided 2026-11-23). The sidebar owns leading Quick Find / Settings,

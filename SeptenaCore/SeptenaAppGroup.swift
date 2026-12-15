@@ -1,13 +1,11 @@
 import Foundation
 
-/// The App Group Septena Life and Septena share.
+/// The App Group Septena, its widgets, the watch bridge and the share
+/// extension share.
 ///
-/// Both apps are separate processes with separate bundle ids and separate
-/// SwiftData mirrors — CloudKit is the convergence point for DATA. This group
-/// is for the small amount of DEVICE-LOCAL state the two must agree on, where
-/// disagreeing produces a visible defect rather than a difference of opinion
-/// (the overdue badge is the first: two apps badging the same overdue tasks
-/// reads as twice as many tasks).
+/// It holds the small amount of DEVICE-LOCAL state those processes must agree
+/// on, where disagreeing produces a visible defect rather than a difference of
+/// opinion (the overdue badge is the first).
 ///
 /// The suite string was previously written out in seven places. New readers use
 /// this; the existing literals in `SharedTaskCapture`, `ClaudeGatewayProvider`,
@@ -30,9 +28,8 @@ public enum SeptenaAppGroup {
   /// entitled Mac build ran.
   ///
   /// `com.septena.shared` is an ordinary preferences domain in
-  /// `~/Library/Preferences/`, guarded by no TCC service, and BOTH Mac apps
-  /// read and write it — so the one thing this type exists for (Septena Life and
-  /// Septena agreeing on device-local state) is preserved exactly.
+  /// `~/Library/Preferences/`, guarded by no TCC service, and every Mac
+  /// process reads and writes it, so device-local state stays shared.
   ///
   /// iOS keeps the real group: its widgets, watch bridge, and share extension
   /// read the suite, and iOS has no App Data prompt.

@@ -8,15 +8,9 @@ import Foundation
 // Septena is backend-only since 2026-11-19 (phase 4): in Septena `current` is
 // always `.backend`, and Septena never starts CloudKit at all.
 //
-// The STORED value is device-wide, in the shared app-group defaults, and is
-// now only for Septena Life. Septena Life and Septena open the same SwiftData store
-// (`MacStoreLocation` on the Mac, the app-group container on iOS). If Septena Life
-// kept applying CloudKit task records into that store while Septena syncs
-// with the backend, a device still on CloudKit could overwrite backend state
-// through Septena Life's process. So Septena Life READS the flag and honors the freeze,
-// and Septena writes `backend` at every launch (`markDeviceBackend`). The old
-// key and value stay, rather than a new flag, so Septena Life builds already on
-// devices keep honoring it with no change.
+// Nothing stores the mode any more. It was once written to the shared
+// app-group defaults so a second app on the same device (the retired life OS)
+// could honor the freeze; that app no longer ships (#1611).
 
 enum TaskStoreMode: String, Sendable {
   case cloudkit
@@ -24,14 +18,6 @@ enum TaskStoreMode: String, Sendable {
 
   static var current: TaskStoreMode {
     return .backend
-  }
-
-  /// Tells Septena on this device that the backend owns tasks, so it freezes
-  /// the CloudKit task types. Idempotent; called at every Septena launch.
-  static func markDeviceBackend() {
-    let defaults = SeptenaAppGroup.defaults
-    guard defaults.string(forKey: SettingsKey.taskStoreMode) != TaskStoreMode.backend.rawValue else { return }
-    defaults.set(TaskStoreMode.backend.rawValue, forKey: SettingsKey.taskStoreMode)
   }
 
   /// The CloudKit record types the backend owns in `backend` mode.

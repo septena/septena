@@ -716,9 +716,7 @@ struct SidebarRootView: View {
   }
   #endif
 
-  /// Septena Life's iPad split view publishes "+" from the sidebar into the
-  /// window-level overlay (`RootTabView.iPadTopBar`). Septena has no overlay
-  /// bar — its detail column owns "+" in its own nav bar so it stays visible
+  /// Septena has no window-level overlay bar. Its detail column owns "+" in its own nav bar so it stays visible
   /// even when the sidebar collapses on unfolded iPhone Duo / iPad.
   private var sidebarAddAction: PageAdd? {
     return nil

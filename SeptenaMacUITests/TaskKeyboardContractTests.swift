@@ -1,7 +1,6 @@
 import XCTest
 
-/// Septena owns the same task surface, so it receives the same executable
-/// keyboard contract as the full app (Septena Life). This catches
+/// Septena runs an executable keyboard contract. This catches
 /// target-membership drift in shared task UI code.
 final class TaskKeyboardContractTests: XCTestCase {
   override func setUpWithError() throws { continueAfterFailure = false }

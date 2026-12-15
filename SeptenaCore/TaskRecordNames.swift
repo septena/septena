@@ -2,9 +2,9 @@ import Foundation
 
 // Task record identity: the record type and record-name scheme for tasks,
 // areas, projects and attachments. Split out of the CloudKit/*Record.swift
-// files (#42, docs/SEPTENA_BACKEND.md §9 phase 4) so both apps compile it
+// files (#42, docs/SEPTENA_BACKEND.md §9 phase 4) so Septena compiles it
 // without the CKRecord mapping. Plain strings, no CloudKit import:
-// `TaskStoreMode` freezes these record types in Septena Life, and the
+// `TaskStoreMode` freezes these record types, and the
 // backend sync engine keys its pending-change ledger by these record names.
 // The field names and the CKRecord encode/decode stay in the record files,
 // which Septena does not compile.

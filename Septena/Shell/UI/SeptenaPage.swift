@@ -297,8 +297,7 @@ private struct PageChromeModifier: ViewModifier {
     // instead of the window overlay. `usesPushNavigation` is true on iPad
     // regular regardless of column width.
     if usesPushNavigation {
-      // Septena never renders the floating iPad overlay bar — that lives only in
-      // Septena Life's `RootTabView.iPadTabless`. Routing chrome there would strand the
+      // Septena never renders a floating iPad overlay bar. Routing chrome there would strand the
       // gear/"+" off-screen AND leave an empty, background-hidden nav bar with no
       // scroll-edge "pocket", so content hard-cuts at the top instead of the iOS 26
       // soft fade. Put the chrome in the real (translucent) navigation bar like

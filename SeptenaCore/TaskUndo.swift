@@ -3,8 +3,7 @@ import SwiftData
 
 // MARK: - TaskUndo
 //
-// ONE undo stack for every task surface: Septena Life and Septena, iOS and macOS,
-// SwiftUI and AppKit.
+// ONE undo stack for every task surface: iOS and macOS, SwiftUI and AppKit.
 //
 // Why this lives in core rather than in a shell: undo was built first inside
 // `SeptenaKitTaskListController`, where it worked well and covered every

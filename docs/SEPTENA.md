@@ -39,9 +39,9 @@ stay as history.
   always `.backend` in Septena. `CKEngine` still compiles (the mutators take
   it), but in Septena its `start()` is a no-op, it creates no `CKContainer`,
   queries no account status, fetches no zone and registers for no push.
-- **Septena Life on the same device:** Septena writes `backend` into the shared
-  `septena.taskStore.mode` key at every launch, so Septena Life keeps freezing the
-  CloudKit task types (it reads that key, unchanged).
+- **Septena Life on the same device:** retired (ADR 0017, #1611). Septena no
+  longer writes the shared `septena.taskStore.mode` key. A copy left by an older
+  build is inert.
 - **Signed out:** Septena works on the local store and queues every edit in
   the sync outbox. It asks for Sign in with Apple on the welcome, at the top
   of Today (SwiftUI: the `.signIn` notice in `TaskNotices`, drawn by `TaskListNotice`; AppKit: `KitNoticeCell`) and
