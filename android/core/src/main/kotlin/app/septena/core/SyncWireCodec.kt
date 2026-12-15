@@ -129,6 +129,10 @@ object SyncWireCodec {
             SyncChange(entity, item.objectRequired("row").fields)
         } ?: error("Pull response is missing changes")
         return SyncPullPage(
+            alerts = root.arrayAt("alerts").orEmpty().map { raw ->
+                val item = raw.requireObject("review alert")
+                ReviewAlert(item.stringRequired("id"), item.stringRequired("title"), item.stringRequired("kind"))
+            },
             resetRequired = root.booleanAt("resetRequired") == true,
             changes = changes,
             nextSince = root.longRequired("nextSince"),

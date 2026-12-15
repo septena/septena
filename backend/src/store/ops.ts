@@ -126,6 +126,7 @@ export interface PushResult {
 }
 
 export interface PullResult {
+  alerts?: Array<{ id: string; title: string; kind: string }>;
   /// Set when `since` is older than the tombstone purge horizon: the client
   /// must discard its cache and pull again from 0.
   resetRequired?: true;

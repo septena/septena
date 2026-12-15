@@ -78,6 +78,7 @@ export const zStatRow = z.object({
 export type StatRow = z.infer<typeof zStatRow>;
 
 export const zPullResponse = z.object({
+  alerts: z.array(z.object({ id: z.string(), title: z.string(), kind: z.string() })).optional(),
   resetRequired: z.literal(true).optional(),
   changes: z.array(
     z.object({
@@ -545,6 +546,7 @@ export interface ConvoRow {
   endState?: string | null;
   endStateNote?: string | null;
   assignee?: "me" | "local" | "claude" | string | null;
+  convoSeenSeq?: number | null;
   stoppedAt?: string | null;
   claimedBy?: string | null;
   claimUntil?: string | null;

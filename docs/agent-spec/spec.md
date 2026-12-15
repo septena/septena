@@ -215,6 +215,7 @@ Required on create: nothing. Not deleted on its own.
 | `endState` | text, ≤ 32 | may be null |
 | `endStateNote` | text, ≤ 100000 | may be null |
 | `assignee` | one of `convoAssignee` | may be null |
+| `convoSeenSeq` | integer |  |
 | `stoppedAt` | stamp | may be null |
 | `claimedBy` | text | server-owned |
 | `claimUntil` | text | server-owned |

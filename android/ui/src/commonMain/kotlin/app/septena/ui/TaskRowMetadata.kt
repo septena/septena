@@ -355,7 +355,7 @@ fun formatCompactReminder(
     }
 }
 
-/** Device-local receipts never change the Review count or sync a task edit. */
+/** Local receipts cover the interval before the next sync. */
 object AgentReads {
     private val seen = androidx.compose.runtime.mutableStateMapOf<String, Long>()
     var load: (String) -> Long = { 0L }
@@ -363,6 +363,11 @@ object AgentReads {
 
     fun unread(id: String, sequence: Long): Boolean =
         sequence > 0 && sequence > (seen[id] ?: load(id))
+
+    fun pending(conversation: TaskConversation): Long? =
+        conversation.thread.maxByOrNull { it.sequence }?.takeIf {
+            it.role == RegistryEntityEnums.ConvoTurnRole.PROVIDER && it.sequence > conversation.convoSeenSeq
+        }?.sequence
 
     fun mark(id: String, conversation: TaskConversation) {
         val turn = conversation.thread.maxByOrNull { it.sequence } ?: return
@@ -377,5 +382,5 @@ fun TaskListItem.withUnreadContext(conversation: TaskConversation?, now: Instant
     if (conversation == null || reviewRow != null || isCompleted || isCancelled || isProposal) return this
     val last = conversation.thread.maxByOrNull { it.sequence } ?: return this
     if (last.role != RegistryEntityEnums.ConvoTurnRole.PROVIDER) return this
-    return copy(hasUnreadContext = AgentReads.unread(id, last.sequence), providerSequence = last.sequence)
+    return copy(hasUnreadContext = last.sequence > conversation.convoSeenSeq && AgentReads.unread(id, last.sequence), providerSequence = last.sequence)
 }

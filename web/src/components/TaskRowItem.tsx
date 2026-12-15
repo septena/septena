@@ -231,6 +231,7 @@ export interface TaskRowItemProps {
   onSendBackReview: (note: string) => void;
   /** Review ▸ Send back on a row opens the task page with the note field open (docs/REVIEW_SPEC.md §2). */
   sendBackOpenInitially?: boolean;
+  onReadAgentReply: (sequence: number) => void;
   onStopAgent: () => void;
   onResumeAgent: () => void;
   onLoadHistory: () => Promise<ChangesPage>;
@@ -810,6 +811,7 @@ export function TaskDetailEditor({
   const last = turns.at(-1);
   useEffect(() => {
     if (last?.role !== "provider") return;
+    if (last.seq > (convo?.convoSeenSeq ?? 0)) props.onReadAgentReply(last.seq);
     const key = "agentRead." + task.id;
     try {
       if (last.seq > Number(localStorage.getItem(key))) localStorage.setItem(key, String(last.seq));
@@ -2167,7 +2169,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
   const last = props.turns.at(-1);
   let read = 0;
   try { read = Number(localStorage.getItem("agentRead." + task.id)); } catch { /* No device storage. */ }
-  const hasCornerDot = !isProposal && !isInactive && last?.role === "provider" && last.seq > read;
+  const hasCornerDot = !isProposal && !isInactive && last?.role === "provider" && last.seq > Math.max(read, props.convo?.convoSeenSeq ?? 0);
   const hasNotes = Boolean(task.notes && task.notes.trim().length > 0);
   const tagMap = new Map(allTags.map((t) => [t.id, t]));
   const resolvedTags = (Array.isArray(task.tags) ? task.tags : [])

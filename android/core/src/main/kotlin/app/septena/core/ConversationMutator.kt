@@ -20,6 +20,12 @@ class ConversationMutator(
         }
     }
 
+    suspend fun markRead(taskId: String, sequence: Long) {
+        val key = RegistryEntityFields.Convo.CONVO_SEEN_SEQ
+        val current = store.record(RegistryEntityNames.CONVO, taskId)?.fields?.get(key).longValue() ?: 0L
+        if (sequence > current) update(taskId, mapOf(key to JsonValue.IntegerValue(sequence)))
+    }
+
     suspend fun setStopped(taskId: String, stopped: Boolean, now: Instant): SyncRecord {
         val changes = if (stopped) {
             mapOf(RegistryEntityFields.Convo.STOPPED_AT to JsonValue.StringValue(WireTimestamp.format(now)))

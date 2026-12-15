@@ -45,6 +45,7 @@ import kotlinx.coroutines.delay
 import java.time.Instant
 
 internal sealed interface ConversationEdit {
+    data class Read(val sequence: Long) : ConversationEdit
     data class Stop(val stopped: Boolean) : ConversationEdit
     data class Answer(val sequence: Long, val text: String, val other: Boolean = false) : ConversationEdit
     /** One answer for each question of the open turn (ADR 0071). */

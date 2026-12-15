@@ -181,6 +181,7 @@ internal open class DesktopTaskWorkspace(
         require(task.deletedAt == null && task.status == app.septena.core.TaskStatus.OPEN)
         val current = conversation(id)
         when (edit) {
+            is ConversationEdit.Read -> conversationMutator.markRead(id, edit.sequence)
             is ConversationEdit.Stop -> {
                 require(current.canStop(clock.now()))
                 if ((current.state.stoppedAt != null) != edit.stopped) {

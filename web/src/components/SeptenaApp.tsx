@@ -2571,6 +2571,26 @@ export function SeptenaApp() {
     [destination, evaluateTask, keepFaded],
   );
 
+  useEffect(() => {
+    if (!engine) return;
+    let active = true;
+    const review = registryText(DESTINATIONS.find(d => d.id === "review")!.title, prefs.language);
+    engine.onReviewAlert = (id, title) => {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      try {
+        const alert = new Notification(review, { body: title, tag: "review-" + id });
+        alert.onclick = () => {
+          alert.close();
+          if (!active) return;
+          window.focus();
+          setDestination({ kind: "smart", id: "review" });
+          if (id) setTaskPageId(id);
+        };
+      } catch { /* Notification support varies by browser. Review keeps the item. */ }
+    };
+    return () => { active = false; engine.onReviewAlert = undefined; };
+  }, [engine, prefs.language]);
+
   const toggleExpanded = useCallback(
     (task: TaskRow) => {
       if (expandedTaskId === task.id) setExpandedTaskId(null);
@@ -4847,6 +4867,7 @@ export function SeptenaApp() {
       onAcceptReview: () => void acceptReview(task),
       onSendBackReview: (note) => void sendBackReview(task, note),
       sendBackOpenInitially: sendBackTaskId === task.id,
+      onReadAgentReply: (seq) => void engine.markConversationRead(task.id, seq),
       onStopAgent: () => void engine.stopAgentOnTask(task.id),
       onResumeAgent: () => void engine.resumeAgentOnTask(task.id),
       onLoadHistory: () => api.getChanges("task", task.id),

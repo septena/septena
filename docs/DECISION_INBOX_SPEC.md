@@ -32,11 +32,11 @@ Never age out a request, mark it complete on open or infer a decision from silen
 
 Show a dot on an open, committed task outside Review when the last turn
 comes from an agent and its sequence exceeds the last sequence read here.
-A user reply acknowledges earlier turns. Store only task ID and sequence
-on the device. Taking the maximum prevents an old page from hiding a new
+A user reply acknowledges earlier turns. Store the highest provider sequence in the private conversation
+as convoSeenSeq. Keep the local cursor for offline use. Taking the maximum prevents an old page from hiding a new
 reply. A device without a receipt treats the latest agent reply as unread.
 A claim, a handoff without a message and a sync alone never create a dot.
-Opening the conversation clears the dot on that device. The Review count
+Opening the conversation clears the dot across devices after sync. The Review count
 stays until the decision changes. Watch shows the queue directly.
 
 ## Acting
@@ -82,11 +82,13 @@ on another person's behalf.
 
 ## Coverage and release checks
 
-The task queue, device receipts and Apple alert path are distinct. The
+The task queue, synced receipts and Apple alert path are distinct. The
 combined Watch read opts in with `view=review&decisions=1`. Existing
-integrations retain the separate review and questions views. Cross-device
-read receipts, a combined history, project and area requests, and equivalent
-background alerts outside Apple remain open.
+integrations retain the separate review and questions views. Web, Android and desktop receive alerts on incremental sync. They skip
+initial downloads and resets. The server checks the latest request and read
+cursor before delivery. Only the latest alert per task survives, for at most
+24 hours. An inactive client needs a sync before it can notify. Apple uses
+push. A combined history and project and area requests remain open.
 
 Before release, check a note followed by a question, a reply while the page
 is open, a stopped question, a question overlapping a handoff, a second
