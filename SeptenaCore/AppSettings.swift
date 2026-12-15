@@ -27,6 +27,9 @@ struct AppSettings: Codable {
   /// Defaulted so the existing memberwise-init call sites stay source-stable.
   var welcomeName: String? = nil
 
+  /// Account-level Personal Brief ("Compass") served to agents on orientation (ADR 0094, #1751).
+  var personalBrief: String? = nil
+
   /// The day the "N rolled into today" banner was last dismissed, as an ISO
   /// `yyyy-MM-dd` string. Synced because the banner reports one fact about the
   /// ACCOUNT ("these tasks rolled over"), not about a device — dismissing it on
@@ -134,6 +137,7 @@ struct AppSettings: Codable {
   enum CodingKeys: String, CodingKey {
     case time
     case welcomeName = "welcome_name"
+    case personalBrief = "personal_brief"
     case rolledInDismissedOn = "rolled_in_dismissed_on"
     case agentsPaused = "agents_paused"
     case agentCommentNotifications = "agent_comment_notifications"
