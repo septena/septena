@@ -6529,6 +6529,10 @@
         }
       }
     },
+    "Agent’s turn" : {
+      "comment" : "Generated from registry surfaces.reviewRow.turns.agent.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Agents" : {
       "comment" : "Generated from registry settings.desktopTabs.agents.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -22978,10 +22982,6 @@
         }
       }
     },
-    "In flight & elsewhere" : {
-      "comment" : "Generated from registry surfaces.reviewRow.inFlight.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is." : {
       "comment" : "Generated from registry settings.copy.import_sources.todoistTokenHelp.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -32633,6 +32633,10 @@
           }
         }
       }
+    },
+    "Others & elsewhere" : {
+      "comment" : "Generated from registry surfaces.reviewRow.turns.others.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Overdue" : {
       "comment" : "Deadline label: past due",
@@ -51933,6 +51937,10 @@
           }
         }
       }
+    },
+    "Your turn" : {
+      "comment" : "Generated from registry surfaces.reviewRow.turns.yours.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Your turn: a question is waiting" : {
       "comment" : "Generated from registry settings.copy.ai_explainer.turnYours.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
