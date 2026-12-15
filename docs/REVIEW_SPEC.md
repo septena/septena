@@ -74,8 +74,9 @@ passive status monitoring:
 
 ## 2. The list & experience
 
-- **Sidebar:** right below Today, while any group has an item. Go ▸ Review and
-  Quick Find always open it.
+- **Sidebar:** right below Today, always visible by default (can still be hidden in
+  Settings ▸ Lists ▸ Smart Lists; decided 2026-12-15 under the Personal Layer
+  north star). Go ▸ Review and Quick Find always open it.
 - **Badge:** `Questions` + `Finished work` only. Zone 2 (`Waiting`, `Working`,
   `Queued`, `Stopped`, `Tracked`, `Faded`, `Projects`) never counts.
 - **Clear state for "Needs you" (RV1):** when `Questions` and `Finished work`

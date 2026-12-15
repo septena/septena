@@ -4218,12 +4218,6 @@
       "destinations.destinations.today.emptyState.title"
     ]
   },
-  "Nothing to review": {
-    "text": "Nothing to review",
-    "paths": [
-      "destinations.destinations.review.emptyState.title"
-    ]
-  },
   "Nothing upcoming": {
     "text": "Nothing upcoming",
     "paths": [
@@ -4233,6 +4227,7 @@
   "Nothing waiting on you": {
     "text": "Nothing waiting on you",
     "paths": [
+      "destinations.destinations.review.emptyState.title",
       "surfaces.reviewRow.clearState.title"
     ]
   },
@@ -4892,6 +4887,12 @@
     "text": "Questions",
     "paths": [
       "destinations.destinations.review.groups.questions.title"
+    ]
+  },
+  "Questions from your agents, finished work to accept or send back, tasks waiting on people, tracked links and faded tasks gather here.": {
+    "text": "Questions from your agents, finished work to accept or send back, tasks waiting on people, tracked links and faded tasks gather here.",
+    "paths": [
+      "destinations.destinations.review.emptyState.detail"
     ]
   },
   "Queued": {
@@ -7777,12 +7778,6 @@
     "text": "Your agent works in the task",
     "paths": [
       "surfaces.firstRun.tour.cards.tourAgent.title"
-    ]
-  },
-  "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks.": {
-    "text": "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks.",
-    "paths": [
-      "destinations.destinations.review.emptyState.detail"
     ]
   },
   "Your attachments": {

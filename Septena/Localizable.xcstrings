@@ -30688,7 +30688,7 @@
       }
     },
     "Nothing waiting on you" : {
-      "comment" : "Generated from registry surfaces.reviewRow.clearState.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry destinations.destinations.review.emptyState.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Nothing, a new agent" : {
@@ -34578,6 +34578,10 @@
           }
         }
       }
+    },
+    "Questions from your agents, finished work to accept or send back, tasks waiting on people, tracked links and faded tasks gather here." : {
+      "comment" : "Generated from registry destinations.destinations.review.emptyState.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Queued" : {
       "comment" : "Generated from registry destinations.destinations.review.groups.queued.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
