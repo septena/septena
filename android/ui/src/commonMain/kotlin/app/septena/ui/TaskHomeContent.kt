@@ -162,7 +162,7 @@ data class TaskListItem(
     val trackedLinkUrl: String? = null,
     /** The title of [trackedLinkUrl]; the URL itself when null. */
     val trackedLinkTitle: String? = null,
-    /** On-device filing suggestion: the list a one-tap "Move to" pill names on Inbox rows (#368). */
+    /** On-device filing suggestion: the list the row menu's "Move to" entry names on Inbox rows (#368, #1672). */
     val filingSuggestion: FilingSuggestionPill? = null,
     /**
      * The row menu's Move ▸ "Suggested: <list>" pick for a row that draws no pill (an area's own
@@ -188,8 +188,8 @@ data class TaskListItem(
 )
 
 /**
- * The list an Inbox row's "Move to" pill names (#368): its title and the glyph its
- * sidebar row draws. Mac, iOS and Android draw the same pill.
+ * The list an Inbox task's "Move to" menu entry names (#368, #1672): its title and the
+ * glyph its sidebar row draws. The row draws no pill; the menu offers the move.
  */
 data class FilingSuggestionPill(
     val title: String,
@@ -513,7 +513,6 @@ fun TaskHomeContent(
     onReorderInboxRow: ((ids: List<String>, index: Int, before: Boolean) -> Unit)? = null,
     onReorderTaskRow: ((ids: List<String>, index: Int, before: Boolean) -> Unit)? = null,
     onReorderGroupHeader: ((ids: List<String>, targetLocationKey: String) -> Unit)? = null,
-    onApplyFilingSuggestion: ((String) -> Unit)? = null,
     reviewAcceptTitle: String = "",
     reviewSendBackTitle: String = "",
     onAcceptReview: ((String) -> Unit)? = null,
@@ -587,7 +586,6 @@ fun TaskHomeContent(
                             onTaskAction = onTaskAction,
                             canReorder = false,
                             orderedDragIds = orderedSelectionIds,
-                            onApplyFilingSuggestion = onApplyFilingSuggestion,
                             dropModifier = taskListMotion(),
                         )
                     }
@@ -684,7 +682,6 @@ fun TaskHomeContent(
                     orderedDragIds = orderedSelectionIds,
                     onReorderRow = onReorderInboxRow,
                     onReorderGroupHeader = null,
-                    onApplyFilingSuggestion = onApplyFilingSuggestion,
                     expandedTaskId = expandedTaskId,
                     expandedTaskContent = expandedTaskContent,
                 )
@@ -817,7 +814,6 @@ fun TaskHomeContent(
                                     onTaskAction = onTaskAction,
                                     canReorder = canReorder && onReorderTaskRow != null,
                                     orderedDragIds = orderedSelectionIds,
-                                    onApplyFilingSuggestion = onApplyFilingSuggestion,
                                     dropModifier = taskListMotion()
                                         .magicPlusRowDrop(
                                             id = "mp-task-${task.id}",
@@ -864,7 +860,6 @@ fun TaskHomeContent(
                     orderedDragIds = orderedSelectionIds,
                     onReorderRow = onReorderTaskRow,
                     onReorderGroupHeader = onReorderGroupHeader,
-                    onApplyFilingSuggestion = onApplyFilingSuggestion,
                     reviewAcceptTitle = reviewAcceptTitle,
                     reviewSendBackTitle = reviewSendBackTitle,
                     onAcceptReview = onAcceptReview,
@@ -947,7 +942,6 @@ private fun LazyListScope.taskCardRows(
     orderedDragIds: List<String> = emptyList(),
     onReorderRow: ((ids: List<String>, index: Int, before: Boolean) -> Unit)? = null,
     onReorderGroupHeader: ((ids: List<String>, targetLocationKey: String) -> Unit)? = null,
-    onApplyFilingSuggestion: ((String) -> Unit)? = null,
     reviewAcceptTitle: String = "",
     reviewSendBackTitle: String = "",
     onAcceptReview: ((String) -> Unit)? = null,
@@ -1053,7 +1047,6 @@ private fun LazyListScope.taskCardRows(
                     onTaskAction = onTaskAction,
                     canReorder = canReorder,
                     orderedDragIds = orderedDragIds,
-                    onApplyFilingSuggestion = onApplyFilingSuggestion,
                     dropModifier = taskListMotion()
                         .todaySettleIn(settleIn, settleIndex)
                         .magicPlusRowDrop(

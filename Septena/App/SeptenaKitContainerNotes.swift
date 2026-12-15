@@ -655,12 +655,8 @@ final class KitContainerNotesPopover: NSObject {
     textView.textContainer?.widthTracksTextView = true
     textView.setAccessibilityLabel(heading.stringValue)
 
-    var startText = original
-    var cursor = (original as NSString).length
-    if !isArea && original.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      startText = ContainerNotes.template
-      cursor = ContainerNotes.templateCursorUTF16Offset
-    }
+    let startText = original
+    let cursor = (original as NSString).length
     textView.string = startText
     textView.setSelectedRange(NSRange(location: min(cursor, (startText as NSString).length), length: 0))
 

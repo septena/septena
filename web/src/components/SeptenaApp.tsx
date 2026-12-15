@@ -3169,7 +3169,7 @@ export function SeptenaApp() {
     () => new Map(evaluatedTasks.map((item) => [item.task.id, item])),
     [evaluatedTasks],
   );
-  /** The Inbox pill's pick (surfaces.json taskRow.filingSuggestion): Inbox rows on Today only. */
+  /** The filing pick for an Inbox row on Today. The row draws no pill (#1672); the row menu offers it. */
   const filingPillOf = useCallback(
     (item: EvaluatedTask): FilingSuggestion | null => {
       const onToday = destination.kind === "smart" && destination.id === "today";
@@ -4734,7 +4734,7 @@ export function SeptenaApp() {
             },
           },
         };
-        // Registry slot `filingSuggestion`: the row pill's pick, one Inbox task only.
+        // Registry slot `filingSuggestion`: the filing pick, one Inbox task only.
         const rowSlots: Record<string, ContextMenuEntry[]> = {
           filingSuggestion:
             filingPill && single
@@ -4848,14 +4848,6 @@ export function SeptenaApp() {
         noteInboxGesture([task.id]);
         void engine.moveTask(task, target);
       },
-      filingSuggestion: filingPill
-        ? {
-            title: filingPill.title,
-            label: moveToLabel(filingPill.title),
-            glyph: placeGlyph(filingPill.kind, filingPill.id, 11),
-            onApply: () => void applyFilingPick(task, filingPill),
-          }
-        : null,
       onAddChecklistItem: (title) => void engine.addChecklistItem(task.id, title),
       onToggleChecklistItem: (c) => void engine.toggleChecklistItem(c),
       onDeleteChecklistItem: (c) => void engine.deleteChecklistItem(c),

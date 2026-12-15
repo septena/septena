@@ -2312,7 +2312,6 @@ struct TaskListView: View {
         AnyView(inboxHeader(count: allInbox.count))
         if !inboxCollapsed {
           cardedRows(allInbox,
-                     quickMenu: { model.filingSuggestions[$0.id] != nil },
                      appendQuickAdd: showsQuickAddInInboxBand,
                      quickAddShowsEditor: quickAddInInboxShowsEditor,
                      moveDropTarget: .inbox,
@@ -3249,7 +3248,6 @@ struct TaskListView: View {
 
   private var visibleRows: some View {
     cardedRows(visibleItems,
-               quickMenu: { model.filingSuggestions[$0.id] != nil },
                appendQuickAdd: attachesQuickAddToVisibleCard,
                reorderable: isManuallyOrderedList)
   }
@@ -3783,7 +3781,6 @@ struct TaskListView: View {
   private var projectGroupedRows: some View {
     let layout = projectLayout
     cardedRows(layout.unheaded,
-               quickMenu: { model.filingSuggestions[$0.id] != nil },
                appendQuickAdd: attachesQuickAddToVisibleCard,
                reorderable: true,
                grouped: true)
@@ -5035,11 +5032,11 @@ struct TaskListView: View {
   /// intercept them); it's still `.id`-tagged so `ScrollViewReader` can keep it
   /// on-screen as it grows.
   @ViewBuilder
-  private func taskRow(_ task: SeptenaTask, quickMenu: Bool = false) -> some View {
+  private func taskRow(_ task: SeptenaTask) -> some View {
     if expandedEditId == task.id {
       expandedEditorRow(task)
     } else {
-      row(task, quickMenu: quickMenu)
+      row(task)
         .asTaskRow(id: task.id,
                    isSelected: selection.contains(task.id),
                    isComplete: task.status == .done || task.status == .checklistChecked)
@@ -5144,17 +5141,15 @@ struct TaskListView: View {
   }
 
   @ViewBuilder
-  private func row(_ task: SeptenaTask, quickMenu: Bool = false) -> some View {
+  private func row(_ task: SeptenaTask) -> some View {
     // No inline "⋯" button and no swipe on task rows: completion is the
     // checkbox, and long-press / right-click `.contextMenu` carries the full
-    // menu, Select included (touch multi-select starts there). `quickMenu`
-    // still gates the one-tap "file here" suggestion capsule, now threaded into
-    // the row as the inboard-most trailing accessory (left of the date).
+    // menu, Select included (touch multi-select starts there). The filing
+    // suggestion ("Move to <list>") lives in that menu only (#1672); the
+    // accessory is the Recently Deleted and Faded capsules.
     staticRow(task, accessory: showingRecentlyDeleted
               ? restoreDeletedCapsule(for: task)
-              : (isInFadedPile(task)
-                 ? keepFadedCapsule(for: task)
-                 : (quickMenu ? suggestionCapsule(for: task) : nil)))
+              : (isInFadedPile(task) ? keepFadedCapsule(for: task) : nil))
     // Drag a row (or the whole selection) to a sidebar area/project to re-home
     // it, onto an Area's project card, or between rows of a manually-ordered
     // list to reorder. `.draggable` pairs with `SidebarTaskDrop`, `TaskMoveDrop`,
@@ -5169,49 +5164,6 @@ struct TaskListView: View {
         accent: theme.color(for: "tasks")
       )
     }
-  }
-
-  /// The one-tap "file here" capsule — same top pick as the context menu's
-  /// "Suggested" section (snapshotted in `load()`). Nil when the classifier
-  /// has nothing to offer. Tapping files the task + acknowledges.
-  private func suggestionCapsule(for task: SeptenaTask) -> AnyView? {
-    guard let suggestion = filingChipSuggestion(for: task) else { return nil }
-    return AnyView(
-      Button {
-        applySuggestion(task: task, suggestion: suggestion)
-      } label: {
-        HStack(spacing: 4) {
-          // The arrow says the capsule moves the task; it is not a label.
-          Image(systemName: RegistryIcons.sfSymbol(for: "action.move_to"))
-            .scaledFont(size: 9, weight: .semibold)
-          switch suggestion.kind {
-          case .project:
-            ProjectGlyphIcon(
-              glyph: ProjectGlyph(projectId: suggestion.id, projects: projects,
-                                  ratios: model.progressByProject),
-              tint: Theme.inkSecondary,
-              diameter: 10,
-              lineWidth: 1.8
-            )
-          case .area:
-            let emoji = areas.first(where: { $0.id == suggestion.id })?.emoji
-            AreaIcon(tint: Theme.inkSecondary, diameter: 13, emoji: emoji)
-          }
-          Text(suggestion.title)
-            .scaledFont(size: 12, weight: .medium)
-            .lineLimit(1)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(Capsule().fill(Theme.mutedSurface))
-        .foregroundStyle(Theme.inkSecondary)
-        .contentShape(Capsule())
-      }
-      .buttonStyle(.plain)
-      .inlineHover(capsule: true)
-      .fixedSize()
-      .accessibilityLabel("Move to \(suggestion.title)")
-    )
   }
 
   /// One-tap "Restore" capsule shown on each row in Recently Deleted
@@ -5939,7 +5891,7 @@ struct TaskListView: View {
     }
   }
 
-  /// The one-tap row chip — same top pick as the context menu (snapshotted in `load()`).
+  /// The filing pick for the context menu (snapshotted in `load()`).
   private func filingChipSuggestion(for task: SeptenaTask) -> SuggestionEngine.Suggestion? {
     model.filingSuggestions[task.id]
   }
@@ -6127,7 +6079,6 @@ struct TaskListView: View {
   /// in place inside the card rather than floating as a separate box.
   @ViewBuilder
   private func cardedRows(_ tasks: [SeptenaTask],
-                          quickMenu: ((SeptenaTask) -> Bool)? = nil,
                           appendQuickAdd: Bool = false,
                           quickAddShowsEditor: Bool = true,
                           reorderable: Bool = false,
@@ -6161,7 +6112,7 @@ struct TaskListView: View {
       // one level deeper until swift_getTypeByMangledName overflowed the iOS
       // main-thread stack (launch and opening a project with sections both
       // crashed, 2026-11-23). The row stays a direct child of the ForEach.
-      AnyView(taskRow(task, quickMenu: quickMenu?(task) ?? false)
+      AnyView(taskRow(task)
         .taskCardChrome(position,
                         // An open inline editor keeps the clean card surface
                         // and its grouped card corners instead of painting the
@@ -7264,10 +7215,10 @@ struct TaskListView: View {
     if animated { motion.run(Theme.Motion.expand, apply) } else { apply() }
   }
 
-  /// Rebuild the per-row filing-suggestion snapshot (the Inbox "→ Suggested"
-  /// capsule). Owned by `TaskListModel`; primes the engine for every creatable
-  /// list (so Area context menus still rank child projects on demand) while
-  /// snapshotting inline capsules strictly on Inbox via `capsuleTop`.
+  /// Rebuild the per-row filing-suggestion snapshot (the context menu's
+  /// "Move to <list>"). Owned by `TaskListModel`; primes the engine for every
+  /// creatable list (so Area context menus still rank child projects on demand)
+  /// while snapshotting the pick strictly on Inbox via `capsuleTop`.
   private func refreshFilingSuggestions() {
     var seen = Set<String>()
     let candidates = (triageItems + items).filter {

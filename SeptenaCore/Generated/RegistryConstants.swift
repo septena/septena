@@ -3011,7 +3011,6 @@ enum RegistryTaskRowItemID: String, CaseIterable, Hashable, Sendable {
   case taskRowRestore = "taskRow.restore"
   case taskRowFadedActions = "taskRow.fadedActions"
   case taskRowAccept = "taskRow.accept"
-  case taskRowFilingSuggestion = "taskRow.filingSuggestion"
   case taskRowTracked = "taskRow.tracked"
   case taskRowTrackedLink = "taskRow.trackedLink"
   case taskRowWaiting = "taskRow.waiting"
@@ -3063,7 +3062,6 @@ enum RegistryTaskRow {
     RegistryTaskRowItem(id: .taskRowRestore, form: .button, face: .sans, sfSymbol: "arrow.uturn.backward", color: nil, alertColor: nil, opacity: 1, titleIsSecondary: false, boxOpacity: 1),
     RegistryTaskRowItem(id: .taskRowFadedActions, form: .button, face: .sans, sfSymbol: nil, color: nil, alertColor: nil, opacity: 1, titleIsSecondary: false, boxOpacity: 1),
     RegistryTaskRowItem(id: .taskRowAccept, form: .button, face: .sans, sfSymbol: nil, color: nil, alertColor: nil, opacity: 1, titleIsSecondary: false, boxOpacity: 1),
-    RegistryTaskRowItem(id: .taskRowFilingSuggestion, form: .pill, face: .sans, sfSymbol: "arrow.right", color: nil, alertColor: nil, opacity: 1, titleIsSecondary: false, boxOpacity: 1),
     RegistryTaskRowItem(id: .taskRowTracked, form: .pill, face: .sans, sfSymbol: "arrow.up.forward.square", color: nil, alertColor: nil, opacity: 1, titleIsSecondary: false, boxOpacity: 1),
     RegistryTaskRowItem(id: .taskRowTrackedLink, form: .pill, face: .sans, sfSymbol: "arrow.up.forward.square", color: nil, alertColor: nil, opacity: 1, titleIsSecondary: false, boxOpacity: 1),
     RegistryTaskRowItem(id: .taskRowWaiting, form: .pill, face: .sans, sfSymbol: "hourglass", color: nil, alertColor: nil, opacity: 1, titleIsSecondary: false, boxOpacity: 1),

@@ -908,8 +908,8 @@ struct TaskRow: View {
   }
 
   // The trailing cluster draws `RegistryTaskRow.trailing` in registry order,
-  // one renderer per item id (ADR 0068). The Inbox "file here" capsule
-  // (`taskRow.filingSuggestion`, passed in as `accessory`) draws inboard of the loop.
+  // one renderer per item id (ADR 0068). The Restore and Keep capsules
+  // (passed in as `accessory`) draw inboard of the loop.
   @ViewBuilder private var trailing: some View {
     // The cluster keeps its place in layout (invisible) while the chip shows,
     // so the title column keeps its width and never rewraps (spec §4.1). The
@@ -939,7 +939,6 @@ struct TaskRow: View {
   @ViewBuilder private var cluster: some View {
     let task = trailingTask
     let activeDateItem = dateItemID(task)
-    // row-mark: taskRow.filingSuggestion
     if let accessory { accessory }
     ForEach(RegistryTaskRow.trailing) { item in
       trailingItem(item, task: task, activeDateItem: activeDateItem)

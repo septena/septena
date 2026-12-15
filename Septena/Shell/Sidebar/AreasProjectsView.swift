@@ -17,8 +17,7 @@ import SwiftData
 ///     `previewLines` lines. Longer notes get a "Show more" toggle; expanding
 ///     pushes the tasks below down. A tap on a clamped preview expands it; a
 ///     tap on a full preview starts editing.
-/// `selection` lets the project view drop the cursor under the first heading
-/// of a freshly inserted notes template (`ContainerNotes.template`).
+/// `selection` lets a caller place the cursor.
 func notesField(_ text: Binding<String>,
                 placeholder: String,
                 selection: Binding<TextSelection?> = .constant(nil),
@@ -821,16 +820,9 @@ struct ProjectDetailView: View {
         .padding(.top, 12)
         .padding(.bottom, 16)
         .onChange(of: notesFocused) { _, focused in
-          if focused {
-            // Empty notes start from the template headings, cursor under
-            // the first one (docs/PROJECT_NOTES_SPEC.md §6).
-            if draftNotes.isEmpty {
-              draftNotes = ContainerNotes.template
-              notesSelection = TextSelection(
-                insertionPoint: ContainerNotes.templateCursorIndex(in: draftNotes))
-            }
-          } else {
-            // A template nobody typed into is not notes: keep them empty.
+          if !focused {
+            // Empty notes stay blank (#1683). A template that an older app
+            // version left untouched is not notes: keep them empty.
             if ContainerNotes.isUntouchedTemplate(draftNotes) { draftNotes = "" }
             commitNotes()
           }
