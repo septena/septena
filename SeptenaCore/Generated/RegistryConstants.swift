@@ -3119,6 +3119,14 @@ enum RegistryReviewRow {
   }
 }
 
+/// Compact "Needs your call" band at the top of Today (`registry/surfaces.json` `todayCallsBand`, docs/TODAY_CALLS_BAND_SPEC.md).
+enum RegistryTodayCallsBand {
+  static let maxRows = 3
+  static let title: String = RegistryL10n.t("Needs your call")
+  static let openReviewLabel: String = RegistryL10n.t("Open Review")
+  static func overflow(count: Int) -> String { RegistryL10n.format("Show all %lld in Review", english: "Show all %lld in Review", args: [String(count)]) }
+}
+
 /// The notes on a project's or an area's page (`registry/surfaces.json` `placeNotes`).
 enum RegistryPlaceNotes {
   /// Lines of the folded notes.

@@ -97,6 +97,10 @@
     }
   },
   "kotlin": {
+    "RegistrySurfaceIds.TODAY_CALLS_BAND": {
+      "reason": "Today Needs your call band ships on Web and Apple first; Android follows in #1747.",
+      "issue": "#1747"
+    },
     "RegistrySettingKeys.PERSONAL_BRIEF": {
       "reason": "Personal Brief (Compass) backend + MCP orientation ships first; Android/desktop UI editor follows in #1751.",
       "issue": "#1751"

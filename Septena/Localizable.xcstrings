@@ -28205,6 +28205,10 @@
       "comment" : "Generated from registry settings.keys.agentCommentNotifications.options.1.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Needs your call" : {
+      "comment" : "Generated from registry surfaces.todayCallsBand.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Never" : {
       "localizations" : {
         "pt-BR" : {
@@ -32201,6 +32205,10 @@
           }
         }
       }
+    },
+    "Open Review" : {
+      "comment" : "Generated from registry surfaces.todayCallsBand.openReview.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Open Septena on a second device" : {
       "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.5.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -40590,6 +40598,10 @@
           }
         }
       }
+    },
+    "Show all %lld in Review" : {
+      "comment" : "Generated from registry surfaces.todayCallsBand.overflow.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Show calendar events" : {
       "comment" : "Generated from registry settings.copy.calendar_detail.deviceToggle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

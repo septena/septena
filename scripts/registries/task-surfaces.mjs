@@ -168,6 +168,16 @@ export function validateReviewRow(surfaces, dests, caps) {
   }
   for (const id of Object.keys(r.age ?? {})) assert(groups.includes(id), `surfaces.json: reviewRow.age.${id} is not a Review group`);
   for (const [p, v] of stringsOf(r, "reviewRow")) assert(!/[–—]/.test(v), `surfaces.json: ${p} contains an em or en dash`);
+
+  const tc = surfaces.todayCallsBand;
+  if (tc) {
+    assert(tc.featureId in caps.capabilities, "surfaces.json: todayCallsBand needs a known featureId");
+    assert(Number.isInteger(tc.maxRows) && tc.maxRows > 0, "surfaces.json: todayCallsBand.maxRows is not a positive integer");
+    assert(typeof tc.title === "string" && tc.title.length > 0, "surfaces.json: todayCallsBand.title is required");
+    assert(typeof tc.openReview?.label === "string" && tc.openReview.label.length > 0, "surfaces.json: todayCallsBand.openReview.label is required");
+    assert(typeof tc.overflow?.format === "string" && tc.overflow.format.includes("{count}"), "surfaces.json: todayCallsBand.overflow.format needs {count}");
+    for (const [p, v] of stringsOf(tc, "todayCallsBand")) assert(!/[–—]/.test(v), `surfaces.json: ${p} contains an em or en dash`);
+  }
 }
 
 // Waiting (docs/REVIEW_SPEC.md §6): the row label, the sheet copy and the
@@ -433,6 +443,19 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
   lines.push("  }");
   lines.push("}");
   lines.push("");
+
+  // 8b. Today "Needs your call" band (surfaces.json `todayCallsBand`, docs/TODAY_CALLS_BAND_SPEC.md)
+  const todayCallsBand = surfaces.todayCallsBand;
+  if (todayCallsBand) {
+    lines.push("/// Compact \"Needs your call\" band at the top of Today (`registry/surfaces.json` `todayCallsBand`, docs/TODAY_CALLS_BAND_SPEC.md).");
+    lines.push("enum RegistryTodayCallsBand {");
+    lines.push(`  static let maxRows = ${todayCallsBand.maxRows}`);
+    lines.push(`  static let title: String = ${L(todayCallsBand.title, todayCallsBand, "title")}`);
+    lines.push(`  static let openReviewLabel: String = ${L(todayCallsBand.openReview.label, todayCallsBand.openReview, "label")}`);
+    lines.push(`  static func overflow(count: Int) -> String { ${L10N.swiftTemplate(BY_KEY, tmplKey(todayCallsBand.overflow.format, todayCallsBand.overflow, "format")).body.replace("count", "String(count)")} }`);
+    lines.push("}");
+    lines.push("");
+  }
 
   // 8a. Project and area notes (surfaces.json `placeNotes`)
   const placeNotes = surfaces.placeNotes;

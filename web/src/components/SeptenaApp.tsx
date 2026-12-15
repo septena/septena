@@ -2091,6 +2091,53 @@ export function SeptenaApp() {
     if (selectedTaskId) setSelectedNavRowId(null);
   }, [selectedTaskId]);
 
+  // On Today: compact "Needs your call" band above Inbox for live Questions
+  // and Finished work (docs/TODAY_CALLS_BAND_SPEC.md, ADR 0094, #1747).
+  const todayCallEntries = useMemo(() => {
+    if (!(destination.kind === "smart" && destination.id === "today")) return [];
+    const groupsById = new Map(destinationGroups("review").map((g) => [g.id, g]));
+    const questionsGroup = groupsById.get("questions");
+    const finishedGroup = groupsById.get("finished");
+    const providerStamp = (item: EvaluatedTask): number => {
+      const turns = turnsByTask.get(item.task.id) ?? [];
+      let best = 0;
+      for (const t of turns) {
+        if (t.role === "provider" && t.ts) {
+          const ms = Date.parse(t.ts);
+          if (Number.isFinite(ms) && ms > best) best = ms;
+        }
+      }
+      return best;
+    };
+    const stampOf = (iso: string | null | undefined): number => {
+      const ms = iso ? Date.parse(iso) : NaN;
+      return Number.isFinite(ms) ? ms : 0;
+    };
+    const questions: EvaluatedTask[] = [];
+    const finished: EvaluatedTask[] = [];
+    for (const item of evaluatedTasks) {
+      if (item.task.status !== "open" || item.task.deletedAt || item.task.isHeading) continue;
+      const held = settleSnap.entries.get(item.task.id)?.reviewGroup;
+      const group = held ?? reviewGroupOf(item.task, item.convoState, shareForTask(item.task));
+      if (group === "questions") questions.push(item);
+      else if (group === "finished") finished.push(item);
+    }
+    questions.sort((a, b) => providerStamp(b) - providerStamp(a));
+    finished.sort(
+      (a, b) =>
+        stampOf(convoByTask.get(b.task.id)?.endStateAt) -
+        stampOf(convoByTask.get(a.task.id)?.endStateAt),
+    );
+    const out: { item: EvaluatedTask; group: ReturnType<typeof destinationGroups>[number] }[] = [];
+    if (questionsGroup) {
+      for (const item of questions) out.push({ item, group: questionsGroup });
+    }
+    if (finishedGroup) {
+      for (const item of finished) out.push({ item, group: finishedGroup });
+    }
+    return out;
+  }, [convoByTask, destination, evaluatedTasks, settleSnap.entries, shareForTask, turnsByTask]);
+
   // On Today: foldable Inbox band at top (matching iOS/Mac, docs/TRIAGE_BAND_SPEC.md).
   const { todayInboxTasks, todayCommittedTasks } = useMemo(() => {
     if (!(destination.kind === "smart" && destination.id === "today")) {
@@ -7525,6 +7572,7 @@ export function SeptenaApp() {
             {listedTasks.length === 0 && areaPageProjects.length > 0 ? null
               : listedTasks.length === 0 && projectHeadings.length === 0
               && completedTodayTasks.length === 0 && savedCheckedItems.length === 0
+              && todayCallEntries.length === 0
               && inboxZeroPhase === "idle" ? (
               <div className="py-16 text-center">
                 <p className="text-sm font-medium text-[var(--text-secondary)]">{pageMeta.emptyTitle}</p>
@@ -7532,6 +7580,45 @@ export function SeptenaApp() {
               </div>
             ) : destination.kind === "smart" && destination.id === "today" ? (
               <div className="space-y-6">
+                {todayCallEntries.length > 0 && (() => {
+                  const band = SURFACES_CATALOG.todayCallsBand;
+                  const visibleCalls = todayCallEntries.slice(0, band.maxRows);
+                  const overflowCount = todayCallEntries.length;
+                  return (
+                    <section aria-label={registryText(band.title, lang)}>
+                      <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[13px] font-semibold text-[var(--text-primary)]">
+                            {registryText(band.title, lang)}
+                          </span>
+                          <span className="rounded-full bg-[var(--accent)]/12 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-[var(--accent)]">
+                            {todayCallEntries.length}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setDestination({ kind: "smart", id: "review" })}
+                          className="text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        >
+                          {registryText(band.openReview.label, lang)}
+                        </button>
+                      </div>
+                      <div className={taskCardClass}>
+                        {visibleCalls.map(({ item, group }) => renderReviewRow(item, group))}
+                      </div>
+                      {overflowCount > band.maxRows && (
+                        <button
+                          type="button"
+                          onClick={() => setDestination({ kind: "smart", id: "review" })}
+                          className="mt-1.5 px-1 text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        >
+                          {registryText(band.overflow.format, lang, { count: overflowCount })}
+                        </button>
+                      )}
+                    </section>
+                  );
+                })()}
+
                 {(todayInboxTasks.length > 0 || inboxZeroPhase !== "idle") && (
                   <section aria-label={registryText("Inbox", lang)}>
                     {renderSectionHeader({
