@@ -199,14 +199,13 @@ area_apple() {
   fi
   if [ "$HEAVY" = 0 ]; then skipped "apple" "SEPTENA_VERIFY_HEAVY=0; CI runs it"; return 0; fi
   # The mini is the build host: it has no remote-build, but it has xcodebuild.
+  # scripts/verify-mac-build.sh generates the project, builds and leaves the tree clean.
   if ! command -v remote-build >/dev/null 2>&1 && command -v xcodebuild >/dev/null 2>&1 && [ -x scripts/build.sh ]; then
-    step "apple-mac-build" "SEPTENA_NO_SIGNING=1 scripts/build.sh SeptenaMac platform=macOS Debug" \
-      "SEPTENA_NO_SIGNING=1 scripts/build.sh SeptenaMac platform=macOS Debug"
+    step "apple-mac-build" "scripts/verify-mac-build.sh" "scripts/verify-mac-build.sh"
     return 0
   fi
   need remote-build "install remote-build (~/.local/bin); heavy builds run on the mini" || return 0
-  step "apple-mac-build" "remote-build 'SEPTENA_NO_SIGNING=1 scripts/build.sh SeptenaMac platform=macOS Debug'" \
-    "remote-build 'SEPTENA_NO_SIGNING=1 scripts/build.sh SeptenaMac platform=macOS Debug'"
+  step "apple-mac-build" "remote-build 'scripts/verify-mac-build.sh'" "remote-build 'scripts/verify-mac-build.sh'"
 }
 
 area_android() {
