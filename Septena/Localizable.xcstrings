@@ -51114,10 +51114,6 @@
       "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourAgent.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
-    "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks." : {
-      "comment" : "Generated from registry destinations.destinations.review.emptyState.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "Your AI, never our servers" : {
       "comment" : "Generated from registry settings.copy.ai_explainer.privateHeader.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",

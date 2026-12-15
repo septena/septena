@@ -7,8 +7,8 @@
     "cohort": "dailyAI"
   },
   "people": [
-    "Rosa",
-    "Mateus"
+    "the conductor",
+    "the client"
   ],
   "look": {
     "accent": "yuzu",
@@ -67,7 +67,7 @@
           "title": "Test the import from the old version",
           "group": "Version 2",
           "today": true,
-          "notes": "Rosa’s choir has 400 pieces. If it works for them, it works."
+          "notes": "The conductor’s choir has 400 pieces. If it works for them, it works."
         },
         {
           "id": "screens",
@@ -110,7 +110,7 @@
         },
         {
           "id": "invoice",
-          "title": "Invoice Mateus for the shop work",
+          "title": "Invoice the client for the shop work",
           "group": "Contract",
           "today": true
         },
@@ -128,7 +128,7 @@
         }
       ],
       "capture": {
-        "title": "Ask Rosa to try the new metronome",
+        "title": "Ask the conductor to try the new metronome",
         "group": "Version 2"
       },
       "anytime": [
@@ -148,7 +148,7 @@
       ],
       "file": {
         "title": "Check the tax on app sales abroad",
-        "notes": "The store pays out in four currencies now. Mateus’s accountant may know.",
+        "notes": "The store pays out in four currencies now. The client’s accountant may know.",
         "with": [
           "import",
           "invoice"
@@ -213,7 +213,7 @@
           "tasks": [
             {
               "id": "rehearsal",
-              "title": "Sit in on Rosa’s rehearsal",
+              "title": "Sit in on the conductor’s rehearsal",
               "group": "Version 2"
             }
           ]
@@ -246,13 +246,13 @@
           "Most choirs ask for the same three things: a bigger page-turn button, a rehearsal timer and shared notes for the section leader."
         ],
         "otherBody": "Ninety-two messages, grouped into six themes. Sorted your way: {answer}",
-        "otherAnswer": "Only what Rosa’s choir reported",
+        "otherAnswer": "Only what the conductor’s choir reported",
         "handoff": "Read the themes",
         "acceptance": "You know what to fix before the release.",
         "ask": {"header": "Order", "descriptions": ["Two bugs: the slow page turn and the lost repeat signs.", "The three things most of the eleven choirs asked for."], "next": {"header": "Sources", "question": "Which messages should I count?", "options": [{"label": "Support mail", "description": "The 61 messages to the support address."}, {"label": "Survey answers", "description": "The 24 forms from the beta survey."}, {"label": "Public reviews", "description": "Seven reviews, some from people outside the beta."}]}}
       },
       "discuss": {
-        "title": "Tell Mateus about the third day",
+        "title": "Tell the client about the third day",
         "group": "Contract",
         "notes": "He wants three days this week. Two is the deal, and the release needs the rest.",
         "question": "What do you want to say?",
@@ -260,7 +260,7 @@
           "Three days, then back to two",
           "Two days, as agreed"
         ],
-        "artifact": "Message to Mateus",
+        "artifact": "Message to the client",
         "bodies": [
           "Happy to help this week. I can do three days, and from next week we go back to two, because version 2 ships.",
           "I would like to keep it to two days this week. Version 2 goes out and needs the rest. I can do an extra day the week after."
@@ -269,7 +269,7 @@
         "otherAnswer": "A half day, from home",
         "draftHandoff": "Read the message",
         "handoff": "Your next step: send it before lunch",
-        "acceptance": "Mateus knows how many days to plan.",
+        "acceptance": "The client knows how many days to plan.",
         "with": [
           "import",
           "invoice",

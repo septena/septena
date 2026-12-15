@@ -990,7 +990,7 @@
             "project": "Brewery forecast",
             "tasks": ["scenarios"],
             "agent": true,
-            "notes": "Three cases for the bank: low, middle and high. Arjun has last year’s sales by month.",
+            "notes": "Three cases for the bank: low, middle and high. The bookkeeper has last year’s sales by month.",
             "say": "Read the project notes"
           }
         }
