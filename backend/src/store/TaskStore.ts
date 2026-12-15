@@ -1488,6 +1488,8 @@ export class TaskStore extends DurableObject<Env> {
           const operations: Op[] = [
             { op: "upsert", entity: "task", id: taskId, clientOpId: op.clientOpId + "-task",
               fields: { title, status: "open", [noteContainer]: op.id, source: "mcp", addedVia: "agent", created: day, createdAt: now } },
+            { op: "upsert", entity: "convo", id: taskId, clientOpId: op.clientOpId + "-thread",
+              fields: { endState: "open" } },
             { op: "appendTurn", taskId, turn, clientOpId: op.clientOpId + "-request" },
           ];
           for (const child of operations) {

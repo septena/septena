@@ -173,10 +173,11 @@
       ]
     },
     "lists.review": {
-      "title": "Review (agent questions and finished work, with status groups on larger screens)",
+      "title": "Review (agent questions, finished work and decision history)",
       "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_list",
+        "tasks_notes_log",
         "tasks_set_endstate"
       ],
       "docs": [
