@@ -432,6 +432,9 @@ private fun LiveDesktop(
     val scope = rememberCoroutineScope()
     val languageTag = remember { Locale.getDefault().toLanguageTag() }
     val state by shell.state.collectAsState()
+    // True once the sign-in screen showed in this run: an account that opens after it signed in here, and the
+    // first run treats it as a new sign-in. A saved session at launch skips the screen (#1533).
+    var signedInThisRun by remember { mutableStateOf(false) }
     when (val current = state) {
         ShellState.Starting -> Column(
             Modifier.fillMaxSize(),
@@ -442,7 +445,10 @@ private fun LiveDesktop(
             Text(signInText(languageTag, "copy", "loading"), Modifier.padding(top = 12.dp))
         }
         is ShellState.SignIn, is ShellState.Switching -> {
-            LaunchedEffect(Unit) { onModalChange(false) }
+            LaunchedEffect(Unit) {
+                onModalChange(false)
+                signedInThisRun = true
+            }
             val methods by produceState<List<String>?>(null) {
                 value = loadDesktopSignInMethods(auth, host.identity.platformId, providers = inbox != null)
             }
@@ -454,30 +460,45 @@ private fun LiveDesktop(
             }
             val failure = (current as? ShellState.SignIn)?.failure
             val backupOf = (current as? ShellState.SignIn)?.backupOf
-            Column(Modifier.fillMaxSize()) {
-                if (backupOf != null) {
-                    DesktopBackupExport(languageTag) { format, now ->
-                        shell.exportBackup(backupOf, format, now, desktopClientVersion())
+            // A device that never ended the first run starts at the welcome (#1533). A failure line or a backup
+            // offer needs the plain screen, so it never hides behind the welcome.
+            var stage by remember { mutableStateOf(if (preferences.welcomeSeenAt == null) WelcomeStage.Welcome else WelcomeStage.Plain) }
+            val shownStage = if (failure != null || backupOf != null) WelcomeStage.Plain else stage
+            val welcomeStep = welcomeSignInStep(shownStage, languageTag)
+            FirstRunTheme(isDarkTheme, enabled = shownStage != WelcomeStage.Plain) {
+                if (shownStage == WelcomeStage.Welcome) {
+                    DesktopWelcomeScreen(languageTag) { stage = it }
+                } else {
+                    Column(Modifier.fillMaxSize()) {
+                        if (backupOf != null) {
+                            DesktopBackupExport(languageTag) { format, now ->
+                                shell.exportBackup(backupOf, format, now, desktopClientVersion())
+                            }
+                        }
+                        if (failure == ShellFailure.OpenFailed) {
+                            TextButton(onClick = { scope.launch { shell.retryOpen() } }, modifier = Modifier.padding(16.dp)) {
+                                Text(localized("Try again", languageTag))
+                            }
+                        }
+                        DesktopSignInScreen(
+                            methods = methods,
+                            device = device,
+                            email = email,
+                            provider = provider,
+                            failure = failure?.let { shellFailureText(it, languageTag) },
+                            languageTag = languageTag,
+                            openUrl = host.system::openExternalUrl,
+                            openProvider = { url ->
+                                host.urlScheme?.register()
+                                host.system.openExternalUrl(url)
+                            },
+                            heading = welcomeStep?.title,
+                            subheading = welcomeStep?.body,
+                            newAccount = shownStage == WelcomeStage.Create,
+                            footer = { welcomeStep?.let { WelcomeSignInFooter(it, languageTag) { next -> stage = next } } },
+                        ) { adopted -> scope.launch { shell.signedIn(adopted) } }
                     }
                 }
-                if (failure == ShellFailure.OpenFailed) {
-                    TextButton(onClick = { scope.launch { shell.retryOpen() } }, modifier = Modifier.padding(16.dp)) {
-                        Text(localized("Try again", languageTag))
-                    }
-                }
-                DesktopSignInScreen(
-                    methods = methods,
-                    device = device,
-                    email = email,
-                    provider = provider,
-                    failure = failure?.let { shellFailureText(it, languageTag) },
-                    languageTag = languageTag,
-                    openUrl = host.system::openExternalUrl,
-                    openProvider = { url ->
-                        host.urlScheme?.register()
-                        host.system.openExternalUrl(url)
-                    },
-                ) { adopted -> scope.launch { shell.signedIn(adopted) } }
             }
             if (current is ShellState.Switching) {
                 AccountSwitchDialog(current.summary, languageTag) { answer -> scope.launch { shell.answerSwitch(answer) } }
@@ -513,6 +534,7 @@ private fun LiveDesktop(
                 DesktopSyncMode.Live(
                     account = account,
                     signOut = { scope.launch { shell.signOut() } },
+                    deleteAccount = { shell.deleteAccount { taskBackendClient.deleteAccount() } },
                     exportBackup = { format, now ->
                         shell.exportBackup(account.accountId, format, now, clientVersion)
                     },
@@ -530,6 +552,19 @@ private fun LiveDesktop(
                 onBusyChange,
                 onModalChange,
                 windowActivated = windowActivated,
+            )
+            DesktopFirstRunHost(
+                workspace = tasks,
+                account = account,
+                accessClient = accessClient,
+                platformId = host.identity.platformId,
+                languageTag = languageTag,
+                isDarkTheme = isDarkTheme,
+                signedInThisRun = signedInThisRun,
+                preferences = preferences,
+                onPreferencesChange = onPreferencesChange,
+                openUrl = DesktopAwtActions::openExternalUrl,
+                copyToClipboard = DesktopAwtActions::copyToClipboard,
             )
         }
     }
@@ -553,6 +588,8 @@ internal sealed interface DesktopSyncMode {
     class Live(
         val account: AccountWorkspace,
         val signOut: () -> Unit,
+        /** Delete Account: the server call, then this device's data. Throws when the server did not confirm. */
+        val deleteAccount: suspend () -> Unit,
         val exportBackup: suspend (BackupFormat, Instant) -> String?,
         val accessClient: SeptenaAccessClient,
         val supportClient: SeptenaSupportClient,
@@ -2242,6 +2279,7 @@ internal fun DesktopTasks(
             deviceName = deviceName,
             onDismiss = { showSettings = false; settingsPage = null },
             initialPage = settingsPage,
+            onDeleteAccount = live?.deleteAccount,
             taskStore = workspace.taskStore,
             onTasksShowAgingChange = { enabled ->
                 withContext(Dispatchers.IO) {

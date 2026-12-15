@@ -96,6 +96,29 @@ internal open class DesktopTaskWorkspace(
     val taskStore: TaskStore get() = store
     val undoState = undoHistory.state
 
+    /** The synced first-run stamp (`onboardedAt`): set once the account finished a first run on any device (#1533). */
+    suspend fun onboardedAt(): String? =
+        runCatching { settings.rawValue(RegistrySettingKeys.ONBOARDED_AT).stringValue() }.getOrNull()
+
+    /** Records that the account finished a first run. Call [onboardedAt] first: the stamp is written once. */
+    suspend fun stampOnboarded() {
+        settingsMutator.set(RegistrySettingKeys.ONBOARDED_AT, JsonValue.StringValue(WireTimestamp.format(clock.now())))
+    }
+
+    /** True when the account holds a name, a task, an area or a project: it was used before the first run existed. */
+    suspend fun accountIsEstablished(): Boolean {
+        if (onboardedAt() != null) return true
+        if (!runCatching { settings.rawValue(RegistrySettingKeys.WELCOME_NAME).stringValue() }.getOrNull().isNullOrBlank()) return true
+        return listOf(RegistryEntityNames.TASK, RegistryEntityNames.AREA, RegistryEntityNames.PROJECT).any { entity ->
+            store.records(entity).any { it.deletedAt == null }
+        }
+    }
+
+    /** Seeds the "Welcome to Septena" project once, for a new account (#1533, [DesktopStarterProject]). */
+    suspend fun seedStarterProject(languageTag: String, includeAgentTask: Boolean) {
+        DesktopStarterProject.seed(mutator, entityMutator, conversationMutator, clock, languageTag, includeAgentTask)
+    }
+
     suspend fun lists(languageTag: String): DesktopTaskLists {
         val active = activeTasks()
         val allTasks = store.records(RegistryEntityNames.TASK)

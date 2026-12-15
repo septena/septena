@@ -98,6 +98,11 @@ internal data class DesktopPreferences(
     val tasksShowFaded: Boolean = true,
     val sidebarCounts: Boolean = true,
     val tasksTitleLines: Int = DEFAULT_TITLE_LINES,
+    /**
+     * `welcomeSeenAt` (`firstRun.deviceCompletionSetting`, device scope): when the first run ended on this
+     * device. Unset means this device still owes the welcome (#1533). Sign-out keeps it.
+     */
+    val welcomeSeenAt: String? = null,
 ) {
     /** Clamps [textSizeStep] into `-2..4`. */
     fun clampedTextSizeStep(): Int = textSizeStep.coerceIn(MIN_TEXT_SIZE_STEP, MAX_TEXT_SIZE_STEP)
@@ -159,6 +164,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
             tasksShowFaded = showFaded,
             sidebarCounts = sidebarCounts,
             tasksTitleLines = titleLines,
+            welcomeSeenAt = properties.getProperty(KEY_WELCOME_SEEN_AT)?.trim()?.takeIf { it.isNotEmpty() },
         )
     }
 
@@ -172,6 +178,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
             setProperty(KEY_TASKS_SHOW_FADED, preferences.tasksShowFaded.toString())
             setProperty(KEY_SIDEBAR_COUNTS, preferences.sidebarCounts.toString())
             setProperty(KEY_TASKS_TITLE_LINES, preferences.clampedTitleLines().toString())
+            preferences.welcomeSeenAt?.let { setProperty(KEY_WELCOME_SEEN_AT, it) }
         }
         val absolute = path.toAbsolutePath()
         val parent = absolute.parent
@@ -197,6 +204,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
         const val KEY_APPEARANCE_MODE = "appearanceMode"
         const val KEY_ACCENT_ID = "accentId"
         const val KEY_TEXT_SIZE_STEP = "textSizeStep"
+        const val KEY_WELCOME_SEEN_AT = "welcomeSeenAt"
         const val KEY_TODAY_SHOW_COMPLETED = "todayShowCompleted"
         const val KEY_TASKS_SHOW_FADED = "tasksShowFaded"
         const val KEY_SIDEBAR_COUNTS = "sidebarCounts"
@@ -353,6 +361,8 @@ internal fun DesktopSettingsDialog(
     onOpenPlanSheet: ((upsellId: String?, initialTier: DesktopPlanTier?) -> Unit)? = null,
     /** Scrolls to this page's section on open (a starter task's button, #938). Only Agents has one today. */
     initialPage: String? = null,
+    /** Delete Account (#1534): throws when the server did not confirm. Null in the fixture window, which has no account. */
+    onDeleteAccount: (suspend () -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
@@ -495,6 +505,9 @@ internal fun DesktopSettingsDialog(
                                 }
                             }
                         }
+                    }
+                    if (onDeleteAccount != null) {
+                        DesktopDeleteAccountRow(languageTag, onDeleteAccount)
                     }
                 }
 
