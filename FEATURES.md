@@ -128,6 +128,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Apple Reminders into Inbox | ✓ | ✓ | ✓ | – | – | – | – | – |  |
 | One-time Things import | ✓ | ✓ | ✓ | – | – | – | – | – |  |
 | One-time Todoist import | ✓ | ✓ | ✓ | ○ | ○ | ○ | ○ | – | septena#1536, septena#1540, septena#1541 |
+| One-time Microsoft To Do import | ✓ | ✓ | ✓ | ○ | ○ | ○ | ○ | – | septena#1759, septena#1757, septena#1758 |
 
 ## Sync
 

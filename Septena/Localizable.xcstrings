@@ -13550,6 +13550,10 @@
         }
       }
     },
+    "Copies your lists, tasks, steps and reminders with your Microsoft sign-in. Microsoft To Do stays as it is." : {
+      "comment" : "Generated from registry importSources.sources.microsoft-todo.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Copies your projects, sections and tasks with your API token. Todoist stays as it is." : {
       "comment" : "Generated from registry importSources.sources.todoist.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"

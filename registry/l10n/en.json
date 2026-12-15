@@ -1608,6 +1608,12 @@
       "importSources.sources.things.detail"
     ]
   },
+  "Copies your lists, tasks, steps and reminders with your Microsoft sign-in. Microsoft To Do stays as it is.": {
+    "text": "Copies your lists, tasks, steps and reminders with your Microsoft sign-in. Microsoft To Do stays as it is.",
+    "paths": [
+      "importSources.sources.microsoft-todo.detail"
+    ]
+  },
   "Copies your projects, sections and tasks with your API token. Todoist stays as it is.": {
     "text": "Copies your projects, sections and tasks with your API token. Todoist stays as it is.",
     "paths": [

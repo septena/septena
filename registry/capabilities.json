@@ -1345,6 +1345,42 @@
         "septena#1541"
       ]
     },
+    "import.microsoft-todo": {
+      "title": "One-time Microsoft To Do import",
+      "owner": "SeptenaCore/Import/Adapters/MicrosoftToDoImportSource.swift, registry/import-sources.json",
+      "agent": "none",
+      "docs": [
+        "import-and-export"
+      ],
+      "mini": "none",
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "planned",
+      "android": "planned",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "not_applicable",
+      "gaps": {
+        "web": [
+          "septena#1757"
+        ],
+        "android": [
+          "septena#1758"
+        ],
+        "windows": [
+          "septena#1759"
+        ],
+        "linux": [
+          "septena#1759"
+        ]
+      },
+      "refs": [
+        "septena#1759",
+        "septena#1757",
+        "septena#1758"
+      ]
+    },
     "ai.discuss": {
       "title": "Discuss: conversation on one task",
       "owner": "core/crates/septena-core, backend/src/shadow/mcp.ts",
