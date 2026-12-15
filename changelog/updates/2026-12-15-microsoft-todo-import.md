@@ -3,6 +3,7 @@ id: 2026-12-15-microsoft-todo-import
 date: 2026-12-15
 kind: new
 platforms: [ios, ipad, mac]
+version: 0.9.6
 feature: import.microsoft-todo
 ---
 

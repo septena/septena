@@ -3,6 +3,7 @@ id: 2026-12-15-android-welcome-tour
 date: 2026-12-15
 kind: new
 platforms: [android]
+version: 0.9.6
 feature: onboarding.shape-tour
 ---
 
