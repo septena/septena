@@ -94,6 +94,14 @@
             }
           },
           {
+            "name": "decisions",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "const": "1"
+            }
+          },
+          {
             "name": "area",
             "in": "query",
             "required": false,
@@ -885,6 +893,44 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "answers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "chosen": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "maxItems": 4
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "otherText": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 10000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 4
+                  },
                   "chosen": {
                     "type": "string",
                     "minLength": 1,
