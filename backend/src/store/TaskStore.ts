@@ -1076,6 +1076,40 @@ export class TaskStore extends DurableObject<Env> {
     return out;
   }
 
+  /// Derive the timeline from committed answers and actual handoff transitions.
+  /// Join current rows so deleted tasks and conversations disappear immediately.
+  decisionHistory(before: number | null, limit: number) {
+    return this.sql.exec<{ rev: number; id: string; title: string; at: string; actor: string; kind: string; request: string; outcome: string; questions: string | null; answers: string | null }>(`
+      SELECT h.rev, t.id, t.title, h.at, h.actor, q.questions, u.answers,
+        CASE WHEN h.entity = 'turn' THEN 'answer'
+          WHEN json_extract(h.diff, '$.endState[1]') = 'open' THEN 'returned' ELSE 'accepted' END AS kind,
+        substr(COALESCE(q.question, json_extract(h.diff, '$.endStateNote[0]'), t.title), 1, 1000) AS request,
+        substr(COALESCE(NULLIF(u.otherText, ''), NULLIF(u.chosen, ''), u.note, ''), 1, 1000) AS outcome
+      FROM changes h
+      LEFT JOIN turns u ON h.entity = 'turn' AND u.taskId = substr(h.id, 1, instr(h.id, ':') - 1)
+        AND u.seq = CAST(substr(h.id, instr(h.id, ':') + 1) AS INTEGER)
+      LEFT JOIN turns q ON q.taskId = u.taskId AND q.seq = u.inReplyTo AND q.role = 'provider'
+      JOIN tasks t ON t.id = COALESCE(u.taskId, h.id) AND t.deletedAt IS NULL
+      LEFT JOIN convos c ON c.id = t.id
+      WHERE c.deletedAt IS NULL AND h.rev < ? AND h.entity IN ('turn', 'convo') AND (
+        (u.role = 'user' AND q.options IS NOT NULL AND q.options != '[]'
+          AND (u.chosen IS NOT NULL OR u.otherText IS NOT NULL OR u.answers IS NOT NULL))
+        OR (h.entity = 'convo' AND json_extract(h.diff, '$.endState[0]') = 'needs_verify'
+          AND json_extract(h.diff, '$.endState[1]') IN ('open', 'agent_assisted_done', 'human_done')))
+      ORDER BY h.rev DESC LIMIT ?`, before ?? Number.MAX_SAFE_INTEGER, limit).toArray().map(({ questions, answers, ...row }) => {
+        if (!answers) return row;
+        const replies = zTurnAnswers.safeParse(JSON.parse(answers));
+        const asked = questions ? zTurnQuestions.safeParse(JSON.parse(questions)) : null;
+        if (!replies.success) return row;
+        const outcome = replies.data.map((reply, index) => {
+          const label = asked?.success && replies.data.length > 1 ? asked.data[index]?.header : null;
+          const text = [...(reply.chosen ?? []), reply.otherText].filter(Boolean).join(", ");
+          return label ? label + ": " + text : text;
+        }).join("\n");
+        return { ...row, outcome: outcome.slice(0, 4000) };
+      });
+  }
+
   /// History of one row (newest first), or of the whole store when `id` is
   /// omitted. Paged by rev: pass the smallest rev seen as `before`.
   /// `since` (ISO) is the plan's history window: older rows stay stored but
@@ -1264,6 +1298,10 @@ export class TaskStore extends DurableObject<Env> {
     }
 
     const noteContainer = isNoteContainer(op.entity) ? op.entity : null;
+    if (op.reviewRequest && (!noteContainer || !row || row.deletedAt || !isAgentActor(actor)
+        || this.isShared(op.entity, op.id) || this.sql.exec("SELECT 1 FROM tasks WHERE id = ?", op.reviewRequest.taskId).toArray().length)) {
+      return { clientOpId: op.clientOpId, status: "rejected", reason: "invalid_arguments" };
+    }
     if (noteContainer && isAgentActor(actor) && !row?.deletedAt) {
       const refusal = this.agentNotesRefusal(op, noteContainer, row as Record<string, unknown> | undefined);
       if (refusal) {
@@ -1443,6 +1481,20 @@ export class TaskStore extends DurableObject<Env> {
       const next = (op.fields[field] as string | null | undefined) ?? null;
       if (field in op.fields && next !== ((before?.[field] as string | null | undefined) ?? null)) {
         this.recordNoteRevision(noteContainer, op.id, next, actor, now, (row?.noteRev as number | null) ?? 0, this.reason);
+        if (op.reviewRequest) {
+          // A refusal must roll back the note too. push() owns the transaction.
+          const { taskId, turn, day } = op.reviewRequest;
+          const title = (turn.question ?? turn.note ?? "").split("\n")[0].slice(0, 240);
+          const operations: Op[] = [
+            { op: "upsert", entity: "task", id: taskId, clientOpId: op.clientOpId + "-task",
+              fields: { title, status: "open", [noteContainer]: op.id, source: "mcp", addedVia: "agent", created: day, createdAt: now } },
+            { op: "appendTurn", taskId, turn, clientOpId: op.clientOpId + "-request" },
+          ];
+          for (const child of operations) {
+            const result = this.apply(child, actor, purgedAttachmentIds, agentPushes);
+            if (result.status !== "applied") throw new Error("Could not save the linked Review request.");
+          }
+        }
       }
     }
     if (isAgentActor(actor) && op.entity === "convo") {

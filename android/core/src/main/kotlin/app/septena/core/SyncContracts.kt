@@ -235,3 +235,5 @@ class UuidTaskIdGenerator : TaskIdGenerator {
 
     override fun nextClientOpId(): String = "s1-" + java.util.UUID.randomUUID().toString().replace("-", "")
 }
+
+data class ReviewDecision(val rev: Long, val id: String, val title: String, val at: String, val request: String, val kind: String, val outcome: String)

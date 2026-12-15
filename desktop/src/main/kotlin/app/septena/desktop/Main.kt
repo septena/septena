@@ -1903,6 +1903,8 @@ internal fun DesktopTasks(
                     },
                 )
                 TaskHomeContent(
+                    decisionLanguage = languageTag,
+                    decisionHistory = if (smart?.id == RegistryDestinationIds.REVIEW && live != null) live.taskBackendClient::decisions else null,
                     completeTitle = actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag),
                     emptyTitle = emptyTitleFor(destination, languageTag),
                     emptyDescription = smart?.let { RegistryCatalog.destinationEmptyDetail(it.id, languageTag) }.orEmpty(),

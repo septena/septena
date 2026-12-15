@@ -323,6 +323,7 @@ class AndroidAppGraph(application: Application) {
         // Another account must not inherit this one's fade pass day or sweep state.
         appScope.launch {
             credentials.signedIn.collect { signedIn ->
+                ReviewSyncJob.configure(application, signedIn)
                 if (!signedIn) forgetAccountScopedState()
             }
         }

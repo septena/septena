@@ -88,7 +88,28 @@ integrations retain the separate review and questions views. Web, Android and de
 initial downloads and resets. The server checks the latest request and read
 cursor before delivery. Only the latest alert per task survives, for at most
 24 hours. An inactive client needs a sync before it can notify. Apple uses
-push. A combined history and project and area requests remain open.
+push. Android schedules a network job while signed in. Android sets the
+wake time. Desktop needs a running process and web needs an active browser
+client. Watch acknowledges a displayed question online.
+
+## Decision history and scoped requests
+
+Review opens a newest-first timeline on every client. GET /v1/changes/decisions
+uses the same session and device gates as change history. Page with the oldest
+rev as before. Join answers to the provider sequence they name. Include each
+answer in a batch and show acceptance and send-back transitions. The timeline
+uses retained changes and live tasks. Deleted records leave the timeline.
+Open the original task from a row except on Watch, which shows the summary.
+
+For a private project or area, tasks_notes_log accepts kind=question with
+two to four distinct options, or kind=decision for a nonblocking suggestion.
+The store writes the dated log entry and a linked task in one transaction
+after checking baseNoteRev. The returned taskId identifies the conversation.
+Questions use the ordinary Review queue. Suggestions carry a note with no
+options and do not increment the count. The task remains available for follow-up.
+A marker is a reference only. The conversation holds the answer. No log text
+authorizes work or changes the decision. Shared scopes reject linked requests
+until members can see the same conversation.
 
 Before release, check a note followed by a question, a reply while the page
 is open, a stopped question, a question overlapping a handoff, a second

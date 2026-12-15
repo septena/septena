@@ -254,3 +254,13 @@ extension JSONDecoder {
     return d
   }()
 }
+
+struct ReviewDecisionRecord: Decodable, Sendable {
+  let rev: Int
+  let id: String
+  let title: String
+  let at: String
+  let request: String
+  let kind: String
+  let outcome: String
+}
