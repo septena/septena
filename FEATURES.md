@@ -227,5 +227,5 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Accent colors (Colorful and the fruit accents) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Header textures with intensity and slow drift | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1499 |
-| Light, dark or system appearance | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
+| Light, dark or system appearance | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | – | septena#1786 |
 | Text size | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |

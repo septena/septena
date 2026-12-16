@@ -123,7 +123,7 @@ jobs:
           printf '%s\n' "$core" > "$image/core-version.txt"
           version="$(tr -d '[:space:]' < VERSION)"
           # The AUR package installs these three from the tar.gz (desktop/packaging/linux/aur/PKGBUILD.in).
-          desktop/packaging/linux/render-desktop-entry.sh septena septena > "$image/septena.desktop"
+          desktop/packaging/linux/render-desktop-entry.sh septena-desktop septena > "$image/septena.desktop"
           cp Septena/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png "$image/septena.png"
           cp LICENSE "$image/LICENSE"
           {
