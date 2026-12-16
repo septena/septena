@@ -1,4 +1,8 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+// Imported, not written out: inside the script `java.` resolves to the Java plugin extension, not the package.
+import RenderingHints
+import BufferedImage
+import ByteArrayOutputStream
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -88,17 +92,17 @@ val makeWindowsIcon = tasks.register("makeWindowsIcon") {
     doLast {
         val source = javax.imageio.ImageIO.read(appIconPng)
         val entries: List<Pair<Int, ByteArray>> = listOf(256, 64, 48, 32, 24, 16).map { size: Int ->
-            val scaled = java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            val scaled = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
             val g = scaled.createGraphics()
-            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
-            g.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY)
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+            g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY)
             g.drawImage(source, 0, 0, size, size, null)
             g.dispose()
-            val png = java.io.ByteArrayOutputStream()
+            val png = ByteArrayOutputStream()
             javax.imageio.ImageIO.write(scaled, "png", png)
             Pair(size, png.toByteArray())
         }
-        val out = java.io.ByteArrayOutputStream()
+        val out = ByteArrayOutputStream()
         fun u16(v: Int) { out.write(v and 0xFF); out.write((v shr 8) and 0xFF) }
         fun u32(v: Int) { u16(v and 0xFFFF); u16((v shr 16) and 0xFFFF) }
         u16(0); u16(1); u16(entries.size) // ICONDIR: reserved, type 1 (icon), count
