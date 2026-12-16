@@ -86,6 +86,8 @@ iPhone; it compiles no local task database.
 | `widgets.controls`, `widgets.quickAdd` | `ios`, `ipad`, `mac`, `android` (ships), `windows`, `linux`, `watch` (planned) | `web` | Browsers lack OS control-center / home-screen widget surfaces. |
 | `system.spotlight` (System search) | `ios`, `ipad`, `mac` (ships), `android`, `windows`, `linux` (planned) | `web`, `watch` | Web apps cannot index into a local OS launcher database (`SeptenaCore/SeptenaSpotlight.swift`); Watch relies on the paired iPhone's index. |
 | `sharing.app-links` (Invite links open the app) | `ios`, `ipad`, `mac`, `android` (ships), `windows`, `linux` (planned) | `web`, `watch` | On the web the invite link already opens the join page in the browser, so there is no app to hand it to. The watch has no Join. |
+| `system.secure-sign-in` (Sign-in in the system's secure store) | `ios`, `ipad`, `mac`, `watch`, `android`, `windows`, `linux` (ships) | `web` | A browser has no app-owned secure store; the web app's session is the browser's own. |
+| `system.freedesktop` (Freedesktop desktop entry) | `linux` (ships) | `ios`, `ipad`, `mac`, `web`, `android`, `windows`, `watch` | The desktop entry, `xdg-mime`, `xdg-open` and the XDG base folders are freedesktop.org standards that only Linux desktops use. The other OSes register an app, its links and its folders through their own bundle or manifest. |
 
 ### Apple-ecosystem-only integrations
 

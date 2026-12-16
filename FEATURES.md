@@ -192,6 +192,8 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Siri and Shortcuts actions | ✓ | ✓ | ✓ | – | – | – | – | – |  |
 | Find tasks, projects and areas in system search | ✓ | ✓ | ✓ | – | ○ | ○ | ○ | – | septena#1553, septena#1554, septena#1555 |
+| Sign-in kept in the system's secure store (Keychain, Android Keystore, Windows DPAPI, the Secret Service keyring on Linux) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |  |
+| Freedesktop desktop entry: a launcher with window class Septena, septena:// links through xdg-mime, links through xdg-open, data in XDG folders | – | – | – | – | – | – | ✓ | – |  |
 
 ## Watch
 

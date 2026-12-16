@@ -57,7 +57,10 @@ export function validateCapabilities(caps, mcpTools) {
       assert(isPending(mini), `capabilities.json: ${id}.mini must be a scene id, "none" or ${PENDING_FORM}`);
     }
     validateGaps(caps, id, entry);
-    const known = new Set(["title", "agent", "docs", "mini", "refs", "gaps", "owner", "notes", ...caps.platforms]);
+    // `os: true` marks a capability that works with the operating system
+    // itself; septena.app lists the shipped ones on each platform page.
+    assert(entry.os === undefined || entry.os === true, `capabilities.json: ${id}.os is true or absent`);
+    const known = new Set(["title", "agent", "docs", "mini", "os", "refs", "gaps", "owner", "notes", ...caps.platforms]);
     for (const key of Object.keys(entry)) assert(known.has(key), `capabilities.json: ${id} has unknown field "${key}"`);
   }
   validateFeaturesSource(caps, assert);
