@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Canonical capability parity ledger keyed by Feature ID (Starlings /product/feature-map-septena-task-app, ADR 0013, ADR 0015). Every registry entry references an ID here. `agent` lists the MCP tools at api.septena.app/mcp that reach the capability, or \"none\" (ADR 0050, AS7). scripts/gen-registries.mjs checks each name against the tools the backend registers. `docs` names the septena.app guide slugs that explain the capability, or {\"pending\": \"<septena/site issue URL>\", \"since\": \"YYYY-MM-DD\"} while the help is not written; every capability that ships or is partial on a platform needs it (ADR 0065). `mini` names the site scene (lib/task-ui/model.ts SceneId) that shows the capability, \"none\" when no task screen shows it, or the same pending form while the mini is not built (septena#926). The site build fails on a pending entry older than 7 days. `surfaces` names each platform for features.json: its id, name, job and the code paths of its shell (the factory feature-map standard). `areas` maps the ID prefix to the group in FEATURES.md. `gaps` maps each partial or planned platform cell to the open issues that build it, for example {\"windows\": [\"septena#1512\"]}; a ships or not_applicable cell has no entry. `refs` lists exactly the issues `gaps` names (features.json carries it). features.json and FEATURES.md are generated from this file; never edit them.",
+  "description": "Canonical capability parity ledger keyed by Feature ID (Starlings /product/feature-map-septena-task-app, ADR 0013, ADR 0015). Every registry entry references an ID here. `agent` lists the MCP tools at api.septena.app/mcp that reach the capability, or \"none\" (ADR 0050, AS7). scripts/gen-registries.mjs checks each name against the tools the backend registers. `docs` names the septena.app guide slugs that explain the capability, or {\"pending\": \"<septena/site issue URL>\", \"since\": \"YYYY-MM-DD\"} while the help is not written; every capability that ships or is partial on a platform needs it (ADR 0065). `mini` names the site scene (lib/task-ui/model.ts SceneId) that shows the capability, \"none\" when no task screen shows it, or the same pending form while the mini is not built (septena#926). The site build fails on a pending entry older than 7 days. `surfaces` names each platform for features.json: its id, name, job and the code paths of its shell (the factory feature-map standard). `areas` maps the ID prefix to the group in FEATURES.md. `gaps` maps each partial or planned platform cell to the open issues that build it, for example {\"windows\": [\"septena#1512\"]}; a ships or not_applicable cell has no entry. `refs` lists exactly the issues `gaps` names (features.json carries it). features.json and FEATURES.md are generated from this file; never edit them. `os: true` marks a capability that works with the operating system itself (widgets, system search, the share sheet, notifications, the keychain or keyring, the desktop launcher); septena.app lists the ones that ship on each platform page.",
   "platforms": [
     "ios",
     "ipados",
@@ -799,6 +799,7 @@
         "task-page"
       ],
       "mini": "none",
+      "os": true,
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -833,6 +834,7 @@
         "pending": "https://github.com/septena/site/issues/364",
         "since": "2026-12-12"
       },
+      "os": true,
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -913,6 +915,7 @@
         "shared-projects"
       ],
       "mini": "none",
+      "os": true,
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -941,6 +944,7 @@
         "capture"
       ],
       "mini": "none",
+      "os": true,
       "ios": "ships",
       "ipados": "ships",
       "macos": "not_applicable",
@@ -973,6 +977,7 @@
         "pending": "https://github.com/septena/site/issues/364",
         "since": "2026-12-12"
       },
+      "os": true,
       "ios": "not_applicable",
       "ipados": "not_applicable",
       "macos": "ships",
@@ -1188,6 +1193,7 @@
         "mac"
       ],
       "mini": "none",
+      "os": true,
       "ios": "not_applicable",
       "ipados": "not_applicable",
       "macos": "ships",
@@ -1216,6 +1222,7 @@
         "calendar"
       ],
       "mini": "events",
+      "os": true,
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1251,6 +1258,7 @@
         "since": "2026-12-09"
       },
       "mini": "none",
+      "os": true,
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1269,6 +1277,7 @@
         "since": "2026-12-05"
       },
       "mini": "none",
+      "os": true,
       "ios": "partial",
       "ipados": "partial",
       "macos": "partial",
@@ -1873,6 +1882,7 @@
         "pending": "https://github.com/septena/site/issues/364",
         "since": "2026-12-12"
       },
+      "os": true,
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1906,6 +1916,7 @@
         "pending": "https://github.com/septena/site/issues/364",
         "since": "2026-12-12"
       },
+      "os": true,
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1942,6 +1953,7 @@
         "pending": "https://github.com/septena/site/issues/364",
         "since": "2026-12-12"
       },
+      "os": true,
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1975,6 +1987,7 @@
         "pending": "https://github.com/septena/site/issues/364",
         "since": "2026-12-12"
       },
+      "os": true,
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -2007,6 +2020,7 @@
         "pending": "https://github.com/septena/site/issues/364",
         "since": "2026-12-12"
       },
+      "os": true,
       "ios": "not_applicable",
       "ipados": "not_applicable",
       "macos": "not_applicable",
@@ -2024,6 +2038,7 @@
         "siri-and-shortcuts"
       ],
       "mini": "none",
+      "os": true,
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -2041,6 +2056,7 @@
         "siri-and-shortcuts"
       ],
       "mini": "none",
+      "os": true,
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -2065,6 +2081,42 @@
         "septena#1554",
         "septena#1555"
       ]
+    },
+    "system.secure-sign-in": {
+      "title": "Sign-in kept in the system's secure store (Keychain, Android Keystore, Windows DPAPI, the Secret Service keyring on Linux)",
+      "owner": "SeptenaCore/KeychainStore.swift, android/app/src/main/kotlin/app/septena/android/auth/KeystoreSealer.kt, desktop/src/main/kotlin/app/septena/desktop/platform",
+      "agent": "none",
+      "docs": [
+        "linux"
+      ],
+      "mini": "none",
+      "os": true,
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "not_applicable",
+      "android": "ships",
+      "windows": "ships",
+      "linux": "ships",
+      "watchos": "ships"
+    },
+    "system.freedesktop": {
+      "title": "Freedesktop desktop entry: a launcher with window class Septena, septena:// links through xdg-mime, links through xdg-open, data in XDG folders",
+      "owner": "desktop/src/main/kotlin/app/septena/desktop/platform/linux, desktop/packaging/linux",
+      "agent": "none",
+      "docs": [
+        "linux"
+      ],
+      "mini": "none",
+      "os": true,
+      "ios": "not_applicable",
+      "ipados": "not_applicable",
+      "macos": "not_applicable",
+      "web": "not_applicable",
+      "android": "not_applicable",
+      "windows": "not_applicable",
+      "linux": "ships",
+      "watchos": "not_applicable"
     },
     "watch.app": {
       "title": "Apple Watch app",

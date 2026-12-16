@@ -1467,6 +1467,38 @@
       ]
     },
     {
+      "id": "system-secure-sign-in",
+      "name": "Sign-in kept in the system's secure store (Keychain, Android Keystore, Windows DPAPI, the Secret Service keyring on Linux)",
+      "area": "System",
+      "owner": "SeptenaCore/KeychainStore.swift, android/app/src/main/kotlin/app/septena/android/auth/KeystoreSealer.kt, desktop/src/main/kotlin/app/septena/desktop/platform",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "no",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
+        "watch": "ships"
+      }
+    },
+    {
+      "id": "system-freedesktop",
+      "name": "Freedesktop desktop entry: a launcher with window class Septena, septena:// links through xdg-mime, links through xdg-open, data in XDG folders",
+      "area": "System",
+      "owner": "desktop/src/main/kotlin/app/septena/desktop/platform/linux, desktop/packaging/linux",
+      "surfaces": {
+        "ios": "no",
+        "ipad": "no",
+        "mac": "no",
+        "web": "no",
+        "android": "no",
+        "windows": "no",
+        "linux": "ships",
+        "watch": "no"
+      }
+    },
+    {
       "id": "watch-app",
       "name": "Apple Watch app",
       "area": "Watch",
