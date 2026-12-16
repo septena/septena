@@ -60,6 +60,9 @@ the tag `vX.Y.Z` and publishes the GitHub release. It refuses a commit that is
 not `chore: release X.Y.Z`, a commit that is not green, and a tag that exists.
 Run alone, `scripts/release-macos.sh` (no flag) builds, signs, notarizes and
 checks the current commit and publishes nothing; the files are in `dist/`.
+After a publish, `scripts/report-release.sh` writes `macos.json` to the
+prerelease `release-status`, for the version line on septena.app/download
+(`docs/VERSIONING.md`).
 
 The version is the `VERSION` file. The build number is the git commit count.
 A tag is used once: a bad release is fixed by the next version.
@@ -78,7 +81,8 @@ Installed copies read `https://septena.app/mac/appcast.xml`. The site redirects
 it (`septena-site/public/_redirects`) to `appcast.xml` on the newest GitHub
 release. So **the newest release must be a Mac release**: anything else
 published in this repo uses `gh release create --latest=false`
-(`core-release.yml`, `android-release.yml` and `linux-release.yml` do).
+(`core-release.yml`, `android-release.yml`, `linux-release.yml` and
+`scripts/report-release.sh` for `release-status` do).
 
 Two values are permanent, because every installed copy holds them: the feed
 address, and the public update key in `scripts/release-macos.sh`.

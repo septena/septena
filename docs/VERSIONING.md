@@ -93,6 +93,28 @@ keeps its own line, `core-vX.Y.Z` (`core/release/README.md`). A tester build
 between releases (every push to `main` through TestFlight, a device build)
 carries the last released version and a higher build number.
 
+## What each platform shipped
+
+A lane can fail on its own, so the tag does not prove that every platform
+has the version. Each lane reports what it shipped with
+`scripts/report-release.sh <channel> <platform>...`. The script uploads
+`<platform>.json` (`platform`, `version`, `build`, `date`, `channel`) to the
+rolling GitHub release `release-status`: a prerelease, never Latest, so the
+Mac update feed and `releases/latest` stay on the Mac release. The site reads
+it for the version line on septena.app/download.
+
+- Mac download: `scripts/release-macos.sh --publish`, after the feed is live.
+- Linux: `linux-release.yml`, after `linux-latest` moved.
+- Android: `android-release.yml`, only for Play open testing (track `beta`,
+  status `completed`). The APK on the tag and the internal track report
+  nothing: the download page links the Play listing.
+- iPhone and iPad: `release-status.yml` every 3 hours. It reads the newest
+  build in "Public beta" that passed beta review
+  (`scripts/testflight-live.mjs`), because the upload is not live until then.
+- Web: the deploy job of `web.yml`.
+
+The Mac App Store TestFlight build reports nothing: no download card links it.
+
 ## Release notes
 
 Release notes come from `changelog/updates/`, one file per visible change,
