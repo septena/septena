@@ -1244,28 +1244,14 @@
       ],
       "mini": "none",
       "os": true,
-      "ios": "partial",
-      "ipados": "partial",
-      "macos": "partial",
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
       "web": "not_applicable",
       "android": "not_applicable",
       "windows": "not_applicable",
       "linux": "not_applicable",
-      "watchos": "not_applicable",
-      "gaps": {
-        "ios": [
-          "septena#588"
-        ],
-        "ipados": [
-          "septena#588"
-        ],
-        "macos": [
-          "septena#588"
-        ]
-      },
-      "refs": [
-        "septena#588"
-      ]
+      "watchos": "not_applicable"
     },
     "import.things": {
       "title": "One-time Things import",

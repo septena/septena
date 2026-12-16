@@ -134,7 +134,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Two-way sync with Apple Reminders lists | ◐ | ◐ | ◐ | – | – | – | – | – | septena#588 |
+| Two-way sync with Apple Reminders lists | ✓ | ✓ | ✓ | – | – | – | – | – |  |
 | Sync through api.septena.app | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | septena#1385 |
 
 ## AI
