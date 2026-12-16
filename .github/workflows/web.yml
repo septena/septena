@@ -67,6 +67,9 @@ jobs:
     environment: cloudflare-deploy
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write  # report-release.sh uploads to the release release-status
+      actions: write   # and starts site-rebuild.yml
     concurrency:
       group: web-deploy
       cancel-in-progress: false
@@ -125,3 +128,10 @@ jobs:
           done
           echo "::error::https://web.septena.app did not answer after the deploy."
           exit 1
+
+      - name: Report the release status
+        if: steps.token.outputs.ok == 'true'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/report-release.sh web web || echo "::warning::The web app is live, but release-status was not updated."

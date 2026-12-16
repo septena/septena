@@ -39,6 +39,7 @@ on:
 
 permissions:
   contents: write
+  actions: write  # report-release.sh starts site-rebuild.yml
 
 concurrency:
   group: android-release-${{ github.ref }}
@@ -282,3 +283,12 @@ jobs:
           track: ${{ inputs.play_track }}
           status: ${{ inputs.play_status }}
           whatsNewDirectory: android/playstore/whatsnew
+
+      # Only open testing (the "beta" track, completed) reaches the public Play
+      # listing that septena.app/download links. Internal and closed tracks and
+      # drafts do not, so they report nothing.
+      - name: Report the release status
+        if: inputs.play_track == 'beta' && inputs.play_status == 'completed' && env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/report-release.sh "Google Play open testing" android || echo "::warning::The release is out, but release-status was not updated."

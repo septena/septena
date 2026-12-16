@@ -42,7 +42,8 @@ The workflow has four jobs:
    `septena.desktop` (from `desktop/packaging/linux/render-desktop-entry.sh`, the template the AppImage uses),
    `septena.png` and `LICENSE` for the AUR package.
 3. **Publish.** Creates `linux-v<version>`, moves `linux-latest`, uploads the fixed names, then checks that
-   `releases/latest` is still a Mac release.
+   `releases/latest` is still a Mac release. Last, `scripts/report-release.sh` writes `linux.json` to the release
+   `release-status` for the version line on septena.app/download (`docs/VERSIONING.md`).
 4. **AUR.** `desktop/packaging/linux/aur/render.sh` fills `PKGBUILD.in` with the version and the tar.gz SHA-256.
    `makepkg` in an `archlinux:base-devel` container downloads the tar.gz from the release, checks it, builds the
    package, checks its files and writes `.SRCINFO`. Then the job pushes `PKGBUILD` and `.SRCINFO` to
