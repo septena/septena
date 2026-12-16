@@ -1460,12 +1460,6 @@
       "surfaces.webMessages.completed.label"
     ]
   },
-  "Completion animations": {
-    "text": "Completion animations",
-    "paths": [
-      "settings.pages.appearance.sections.appearance.items.3.label"
-    ]
-  },
   "Confirm": {
     "text": "Confirm",
     "paths": [
@@ -2546,12 +2540,6 @@
       "settings.copy.export_formats.exportedMarkdown.label"
     ]
   },
-  "Fade inactive tasks": {
-    "text": "Fade inactive tasks",
-    "paths": [
-      "settings.pages.general.sections.lists.items.3.label"
-    ]
-  },
   "Faded": {
     "text": "Faded",
     "paths": [
@@ -2937,12 +2925,6 @@
       "actions.actions.app.toggleSidebar.removeTitle"
     ]
   },
-  "Hide Sidebar Counts": {
-    "text": "Hide Sidebar Counts",
-    "paths": [
-      "actions.actions.app.toggleSidebarCounts.activeTitle"
-    ]
-  },
   "Hide area and project": {
     "text": "Hide area and project",
     "paths": [
@@ -3153,12 +3135,6 @@
     "text": "Inbox is empty",
     "paths": [
       "destinations.destinations.inbox.emptyState.title"
-    ]
-  },
-  "Inbox zero animation": {
-    "text": "Inbox zero animation",
-    "paths": [
-      "settings.pages.appearance.sections.appearance.items.4.label"
     ]
   },
   "Include": {
@@ -3400,7 +3376,7 @@
   "Learn where you usually file similar tasks.": {
     "text": "Learn where you usually file similar tasks.",
     "paths": [
-      "settings.pages.general.sections.lists.items.6.detail"
+      "settings.pages.general.sections.lists.items.2.detail"
     ]
   },
   "Leave Project": {
@@ -4389,12 +4365,6 @@
       "settings.copy.ai_explainer.runsReaches.label"
     ]
   },
-  "One": {
-    "text": "One",
-    "paths": [
-      "settings.keys.tasksTitleLines.options.0.title"
-    ]
-  },
   "One edit was rolled back and is not stored. Anything you typed just now may need retyping. Later changes still save normally.": {
     "text": "One edit was rolled back and is not stored. Anything you typed just now may need retyping. Later changes still save normally.",
     "paths": [
@@ -4602,12 +4572,6 @@
       "surfaces.taskDateBoard.overdue.label"
     ]
   },
-  "Overdue app icon badge": {
-    "text": "Overdue app icon badge",
-    "paths": [
-      "settings.pages.general.sections.lists.items.7.label"
-    ]
-  },
   "Owner": {
     "text": "Owner",
     "paths": [
@@ -4749,12 +4713,6 @@
     "text": "Planned",
     "paths": [
       "plans.labels.planned"
-    ]
-  },
-  "Play a short animation when you empty the Inbox.": {
-    "text": "Play a short animation when you empty the Inbox.",
-    "paths": [
-      "settings.pages.appearance.sections.appearance.items.4.detail"
     ]
   },
   "Plus": {
@@ -5891,12 +5849,6 @@
       "actions.actions.app.toggleSidebar.addTitle"
     ]
   },
-  "Show Sidebar Counts": {
-    "text": "Show Sidebar Counts",
-    "paths": [
-      "actions.actions.app.toggleSidebarCounts.title"
-    ]
-  },
   "Show Welcome Again": {
     "text": "Show Welcome Again",
     "paths": [
@@ -5918,28 +5870,10 @@
       "settings.copy.calendar_detail.deviceToggle.label"
     ]
   },
-  "Show completed tasks": {
-    "text": "Show completed tasks",
-    "paths": [
-      "settings.pages.general.sections.lists.items.2.label"
-    ]
-  },
   "Show completed today": {
     "text": "Show completed today",
     "paths": [
       "widgets.options.showCompleted.title"
-    ]
-  },
-  "Show faded tasks": {
-    "text": "Show faded tasks",
-    "paths": [
-      "settings.pages.general.sections.lists.items.4.label"
-    ]
-  },
-  "Show faded tasks in projects and areas.": {
-    "text": "Show faded tasks in projects and areas.",
-    "paths": [
-      "settings.pages.general.sections.lists.items.4.detail"
     ]
   },
   "Show in sidebar": {
@@ -5979,12 +5913,6 @@
       "surfaces.logbookRhythm.expandTitle"
     ]
   },
-  "Show sidebar counts": {
-    "text": "Show sidebar counts",
-    "paths": [
-      "settings.pages.general.sections.lists.items.8.label"
-    ]
-  },
   "Show tasks in Spotlight": {
     "text": "Show tasks in Spotlight",
     "paths": [
@@ -5995,12 +5923,6 @@
     "text": "Show the feedback button",
     "paths": [
       "settings.pages.beta.sections.feedback.items.1.label"
-    ]
-  },
-  "Show weekly reflection": {
-    "text": "Show weekly reflection",
-    "paths": [
-      "settings.pages.general.sections.lists.items.5.label"
     ]
   },
   "Show {count} logged items": {
@@ -6019,12 +5941,6 @@
     "text": "Shown when non-empty",
     "paths": [
       "settings.copy.smart_lists_editor.whenNonEmpty.label"
-    ]
-  },
-  "Shows what you finished and let go of each week, at the top of the weekly sweep and in the Logbook. When it is off, Septena keeps the counts but hides them.": {
-    "text": "Shows what you finished and let go of each week, at the top of the weekly sweep and in the Logbook. When it is off, Septena keeps the counts but hides them.",
-    "paths": [
-      "settings.pages.general.sections.lists.items.5.detail"
     ]
   },
   "Shows where you were. Check it before you send: it can show your tasks.": {
@@ -6385,7 +6301,7 @@
   "Suggest where to file": {
     "text": "Suggest where to file",
     "paths": [
-      "settings.pages.general.sections.lists.items.6.label"
+      "settings.pages.general.sections.lists.items.2.label"
     ]
   },
   "Sunday": {
@@ -6616,12 +6532,6 @@
     "text": "Tasks without activity for 14 days appear here until you keep them or let them go.",
     "paths": [
       "destinations.destinations.faded.emptyState.detail"
-    ]
-  },
-  "Tasks without activity for 14 days fade out and move to Review. This applies on all your devices.": {
-    "text": "Tasks without activity for 14 days fade out and move to Review. This applies on all your devices.",
-    "paths": [
-      "settings.pages.general.sections.lists.items.3.detail"
     ]
   },
   "Tasks you assign to Claude show up in Review, grouped by where the work stands.": {
@@ -7004,12 +6914,6 @@
       "settings.keys.pccReasoning.options.2.title"
     ]
   },
-  "Three": {
-    "text": "Three",
-    "paths": [
-      "settings.keys.tasksTitleLines.options.2.title"
-    ]
-  },
   "Three tasks. The middle one, untouched for weeks, turns lighter and moves under Faded.": {
     "text": "Three tasks. The middle one, untouched for weeks, turns lighter and moves under Faded.",
     "paths": [
@@ -7040,12 +6944,6 @@
     "paths": [
       "settings.keys.listSort.options.3.title",
       "surfaces.taskDetail.fields.title"
-    ]
-  },
-  "Title lines": {
-    "text": "Title lines",
-    "paths": [
-      "settings.pages.appearance.sections.appearance.items.2.label"
     ]
   },
   "To show the button again, open Settings, then Beta.": {
@@ -7188,12 +7086,6 @@
     "text": "Turn on Review alerts",
     "paths": [
       "surfaces.reviewRow.history.notify.title"
-    ]
-  },
-  "Two": {
-    "text": "Two",
-    "paths": [
-      "settings.keys.tasksTitleLines.options.1.title"
     ]
   },
   "Two months free. You save €28 against paying monthly.": {
