@@ -1,8 +1,8 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 // Imported, not written out: inside the script `java.` resolves to the Java plugin extension, not the package.
-import RenderingHints
-import BufferedImage
-import ByteArrayOutputStream
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
