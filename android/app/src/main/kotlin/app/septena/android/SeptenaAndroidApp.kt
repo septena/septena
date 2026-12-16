@@ -39,7 +39,6 @@ import app.septena.core.stringValue
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
-import app.septena.core.generated.RegistrySettingKeys
 import app.septena.store.SqlDelightTaskStore
 import app.septena.store.db.SeptenaDatabase
 import app.septena.transport.SeptenaAccessClient
@@ -187,8 +186,7 @@ class AndroidAppGraph(application: Application) {
     /**
      * After each sync: attachment uploads, then the daily fade pass once per
      * app day (docs/TASK_FADE_SPEC.md §4, as iOS runFadePassIfDue). The pass
-     * runs after a pull, so it sees other devices' touches first, and only
-     * while "Fade inactive tasks" is on. A skipped or failed pass tries again
+     * runs after a pull, so it sees other devices' touches first. A skipped or failed pass tries again
      * after the next sync. True asks for one more sync, which pushes what the
      * pass or the uploads changed.
      */
@@ -197,9 +195,9 @@ class AndroidAppGraph(application: Application) {
         avatars.requestFlush()
         val uploads = attachments.afterSync()
         if (!credentials.signedIn.value) return uploads
-        val changed = moveFadeSettingToAccount() || sendStatSeedIfDue() || uploads
+        val changed = sendStatSeedIfDue() || uploads
         val day = clock.today(clock.now()).toString()
-        if (lastFadePassDay == day || !fadesInactiveTasks()) return changed
+        if (lastFadePassDay == day) return changed
         val faded = taskMutator.runFadePass(conversations())
         lastFadePassDay = day
         return changed || faded > 0
@@ -233,29 +231,6 @@ class AndroidAppGraph(application: Application) {
             .filter { it.deletedAt == null }
             .mapNotNull { r -> runCatching { r.id to TaskConversation.from(r, turnsByTask[r.id].orEmpty()) }.getOrNull() }
             .toMap()
-    }
-
-    /**
-     * Settings ▸ "Fade inactive tasks" (`tasksShowAging`), one setting per account. A device that had
-     * it off before it synced keeps it off until [moveFadeSettingToAccount] ran.
-     */
-    suspend fun fadesInactiveTasks(): Boolean {
-        val key = RegistrySettingKeys.TASKS_SHOW_AGING
-        if (syncedSettings.rawValue(key) == null && deviceSettings.storedBool(key) == false) return false
-        return syncedSettings.value(key).booleanValue() ?: true
-    }
-
-    /**
-     * Moves this device's old `tasksShowAging` to the account, once: an explicit off is pushed when the
-     * account has no value yet. Runs after a pull, so it never overrides another device's choice.
-     */
-    private suspend fun moveFadeSettingToAccount(): Boolean {
-        val key = RegistrySettingKeys.TASKS_SHOW_AGING
-        val stored = deviceSettings.storedBool(key) ?: return false
-        val pushes = !stored && syncedSettings.rawValue(key) == null
-        if (pushes) syncedSettingsMutator.set(key, JsonValue.BooleanValue(false))
-        deviceSettings.forget(key)
-        return pushes
     }
 
     /**

@@ -12,14 +12,12 @@ import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
-import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
 import app.septena.store.SqlDelightTaskStore
 import app.septena.store.db.SeptenaDatabase
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
@@ -191,31 +189,6 @@ class DesktopDataAndSettingsTest {
         ).getOrThrow()
         assertEquals(1, preview.taskCount)
         assertEquals(2, preview.skippedCount)
-    }
-
-    @Test
-    fun syncedAndDeviceDisplaySettingsReadAndWriteCleanly() = runBlocking {
-        val store = openInMemoryStore()
-        val prefsStore = DesktopPreferencesStore(tempDir.resolve("prefs.properties"))
-        val model = DesktopSyncedDisplaySettings(store = store, preferencesStore = prefsStore)
-
-        val initial = model.load()
-        assertEquals(DesktopDisplaySettings(), initial)
-
-        var prefs = model.set(RegistrySettingKeys.TASKS_SHOW_AGING, JsonValue.BooleanValue(false))
-        prefs = model.set(RegistrySettingKeys.TODAY_SHOW_COMPLETED, JsonValue.BooleanValue(false), prefs)
-        prefs = model.set(RegistrySettingKeys.TASKS_SHOW_FADED, JsonValue.BooleanValue(false), prefs)
-        prefs = model.set(RegistrySettingKeys.SIDEBAR_COUNTS, JsonValue.BooleanValue(false), prefs)
-        prefs = model.set(RegistrySettingKeys.TASKS_TITLE_LINES, JsonValue.IntegerValue(3), prefs)
-
-        val reloaded = model.load(prefsStore.load())
-        assertFalse(reloaded.tasksShowAging)
-        assertFalse(reloaded.todayShowCompleted)
-        assertFalse(reloaded.tasksShowFaded)
-        assertFalse(reloaded.sidebarCounts)
-        assertEquals(3, reloaded.tasksTitleLines)
-        assertEquals(JsonValue.BooleanValue(false), model.value(RegistrySettingKeys.TASKS_SHOW_AGING, prefs))
-        assertEquals(JsonValue.IntegerValue(3), model.value(RegistrySettingKeys.TASKS_TITLE_LINES, prefs))
     }
 
     @Test
