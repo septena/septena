@@ -38,13 +38,7 @@ cp "$icon" "$appdir/septena.png"
 cp "$icon" "$appdir/.DirIcon"
 
 # Same entry as the .deb and .rpm: the template tokens are the ones jpackage fills.
-sed -e 's/^Name=.*/Name=Septena/' \
-    -e 's/^Comment=.*/Comment=Septena, the task app/' \
-    -e 's/^Exec=.*/Exec=Septena/' \
-    -e 's/^Icon=.*/Icon=septena/' \
-    "$here/resources/Septena.desktop" > "$appdir/Septena.desktop"
-grep -qx 'StartupWMClass=Septena' "$appdir/Septena.desktop"
-grep -qx 'Categories=Office;' "$appdir/Septena.desktop"
+"$here/render-desktop-entry.sh" Septena septena > "$appdir/Septena.desktop"
 
 cat > "$appdir/AppRun" <<'RUN'
 #!/bin/sh
