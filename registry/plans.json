@@ -5,8 +5,8 @@
   "name": "Septena Plus",
   "shortName": "Plus",
   "proName": "Pro",
-  "headline": "Free on all your devices. Plus adds files and your team.",
-  "subhead": "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files and sharing with up to 10 people.",
+  "headline": "Free on all your devices. Plus adds attachments and sharing.",
+  "subhead": "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced attachments and sharing with up to 10 people.",
   "onSale": ["plus"],
   "checkout": {
     "open": false,
@@ -91,18 +91,18 @@
     { "id": "plus", "title": "Plus", "detail": "€49 a year or €7 a month" },
     { "id": "pro", "title": "Pro", "detail": "€140 a year or €14 a month" }
   ],
-  "ladderHeadline": "Everything one person needs is free. Plus adds synced files and your team.",
+  "ladderHeadline": "Free on every device. Plus adds attachments and sharing.",
   "cardRows": ["devices", "people", "files"],
   "compareURL": "https://septena.app/pricing",
   "benefits": {
     "description": "What each paid plan gives, one line per benefit, for the plan page, the plan sheet and onboarding (docs/PREMIUM_LANGUAGE.md). A benefit with a limit must state that plan's value. Pro is not on sale (ADR 0093) and has Plus's limits, so its list is Plus's list: a Pro grant reads as having everything.",
     "plus": [
-      { "id": "files", "icon": "plans.files", "limit": "attachmentsGB", "title": "50 GB of synced files", "detail": "Attach a file once and it opens on every device." },
+      { "id": "files", "icon": "plans.files", "limit": "attachmentsGB", "title": "50 GB of attachments", "detail": "Attach a file once and it opens on every device." },
       { "id": "people", "icon": "project.shared", "limit": "sharePeople", "title": "Share with 10 people", "detail": "Bring your team into your projects. Joining is free for them." },
       { "id": "everything", "icon": "plans.devices", "title": "Everything in Free", "detail": "All your devices and every agent, with all your history." }
     ],
     "pro": [
-      { "id": "files", "icon": "plans.files", "limit": "attachmentsGB", "title": "50 GB of synced files", "detail": "Attach a file once and it opens on every device." },
+      { "id": "files", "icon": "plans.files", "limit": "attachmentsGB", "title": "50 GB of attachments", "detail": "Attach a file once and it opens on every device." },
       { "id": "people", "icon": "project.shared", "limit": "sharePeople", "title": "Share with 10 people", "detail": "Bring your team into your projects. Joining is free for them." },
       { "id": "everything", "icon": "plans.devices", "title": "Everything in Free", "detail": "All your devices and every agent, with all your history." }
     ]
@@ -147,7 +147,7 @@
       "title": "Septena Plus",
       "icon": "plans.plus",
       "highlighted": true,
-      "detail": "Your files on every device, and your team in your projects.",
+      "detail": "Attachments on every device, and sharing with up to 10 people.",
       "footnote": "Everything in Free is included."
     },
     {
@@ -180,7 +180,7 @@
       "rows": [
         { "id": "memory", "label": "Memory", "featureId": "task.history", "cells": { "free": "Everything", "plus": "Everything", "pro": "Everything" } },
         { "id": "deleted", "label": "Recently Deleted", "limit": "recentlyDeletedDays", "featureId": "lists.recently-deleted", "cells": { "free": "30 days", "plus": "30 days", "pro": "30 days" } },
-        { "id": "files", "label": "Files", "limit": "attachmentsGB", "featureId": "task.attachments", "cells": { "free": false, "plus": "50 GB synced", "pro": "50 GB synced" } },
+        { "id": "files", "label": "Attachments", "limit": "attachmentsGB", "featureId": "task.attachments", "cells": { "free": false, "plus": "50 GB synced", "pro": "50 GB synced" } },
         { "id": "export", "label": "Export as JSON", "cells": { "free": true, "plus": true, "pro": true } }
       ]
     },
@@ -238,8 +238,8 @@
     { "id": "own_ai", "title": "You pay your AI provider, not us", "detail": "Septena runs the sync server and the connector. When you connect Claude or another agent, its bill stays with that provider." }
   ],
   "upsells": [
-    { "id": "file_sync", "plan": "plus", "title": "Files need Plus", "detail": "Plus adds files to your tasks and keeps them on all your devices." },
-    { "id": "file_elsewhere", "plan": "plus", "title": "This file is on another device", "detail": "Plus syncs files and images to all your devices." },
+    { "id": "file_sync", "plan": "plus", "title": "Attachments need Plus", "detail": "Plus adds attachments to your tasks and keeps them on all your devices." },
+    { "id": "file_elsewhere", "plan": "plus", "title": "This attachment is on another device", "detail": "Plus syncs attachments and images to all your devices." },
     { "id": "connector_cap", "plan": "plus", "title": "Daily agent change limit reached", "detail": "Agents on this account reached today's change limit. They can make changes again after midnight UTC." },
     { "id": "share_people_full", "plan": "plus", "title": "You already share with one person", "detail": "A free account shares your projects with one person. Plus shares them with up to 10." }
   ],
@@ -264,7 +264,7 @@
     "seePlus": "See Plus",
     "welcomeBack": "Welcome back",
     "cancelNote": "You can cancel at any time in Settings.",
-    "success": "Plus is on. Your files sync to all your devices.",
+    "success": "Plus is on. Your attachments sync to all your devices.",
     "pending": "Waiting for approval.",
     "serverRetry": "Purchase received. Plus turns on when Septena reaches the server.",
     "failed": "The purchase did not go through. Try again in a moment.",
@@ -290,6 +290,6 @@
     "plus": "Plus",
     "paidThrough": "Plus through {date}",
     "proThrough": "Pro through {date}",
-    "filesSyncing": "Files are still syncing between your devices."
+    "filesSyncing": "Attachments are still syncing between your devices."
   }
 }

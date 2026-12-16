@@ -92,8 +92,8 @@
       "surfaces.taskDetail.ordinals.3.title"
     ]
   },
-  "50 GB of synced files": {
-    "text": "50 GB of synced files",
+  "50 GB of attachments": {
+    "text": "50 GB of attachments",
     "paths": [
       "plans.benefits.plus.files.title",
       "plans.benefits.pro.files.title"
@@ -868,7 +868,26 @@
     "text": "Attachments",
     "paths": [
       "settings.copy.device_storage.attachments.label",
-      "surfaces.taskAttributes.attachments.label"
+      "surfaces.taskAttributes.attachments.label",
+      "plans.outcomes.nothing_lost.rows.files.label"
+    ]
+  },
+  "Attachments are still syncing between your devices.": {
+    "text": "Attachments are still syncing between your devices.",
+    "paths": [
+      "plans.status.filesSyncing"
+    ]
+  },
+  "Attachments need Plus": {
+    "text": "Attachments need Plus",
+    "paths": [
+      "plans.upsells.file_sync.title"
+    ]
+  },
+  "Attachments on every device, and sharing with up to 10 people.": {
+    "text": "Attachments on every device, and sharing with up to 10 people.",
+    "paths": [
+      "plans.cards.plus.detail"
     ]
   },
   "Automatic": {
@@ -2566,24 +2585,6 @@
       "surfaces.taskReferences.kinds.file.label"
     ]
   },
-  "Files": {
-    "text": "Files",
-    "paths": [
-      "plans.outcomes.nothing_lost.rows.files.label"
-    ]
-  },
-  "Files are still syncing between your devices.": {
-    "text": "Files are still syncing between your devices.",
-    "paths": [
-      "plans.status.filesSyncing"
-    ]
-  },
-  "Files need Plus": {
-    "text": "Files need Plus",
-    "paths": [
-      "plans.upsells.file_sync.title"
-    ]
-  },
   "Fill in": {
     "text": "Fill in",
     "paths": [
@@ -2686,8 +2687,8 @@
       "plans.status.free"
     ]
   },
-  "Free on all your devices. Plus adds files and your team.": {
-    "text": "Free on all your devices. Plus adds files and your team.",
+  "Free on all your devices. Plus adds attachments and sharing.": {
+    "text": "Free on all your devices. Plus adds attachments and sharing.",
     "paths": [
       "plans.headline"
     ]
@@ -4723,8 +4724,8 @@
       "plans.status.plus"
     ]
   },
-  "Plus adds files to your tasks and keeps them on all your devices.": {
-    "text": "Plus adds files to your tasks and keeps them on all your devices.",
+  "Plus adds attachments to your tasks and keeps them on all your devices.": {
+    "text": "Plus adds attachments to your tasks and keeps them on all your devices.",
     "paths": [
       "plans.upsells.file_sync.detail"
     ]
@@ -4735,14 +4736,14 @@
       "plans.paywall.ownedGrant"
     ]
   },
-  "Plus is on. Your files sync to all your devices.": {
-    "text": "Plus is on. Your files sync to all your devices.",
+  "Plus is on. Your attachments sync to all your devices.": {
+    "text": "Plus is on. Your attachments sync to all your devices.",
     "paths": [
       "plans.paywall.success"
     ]
   },
-  "Plus syncs files and images to all your devices.": {
-    "text": "Plus syncs files and images to all your devices.",
+  "Plus syncs attachments and images to all your devices.": {
+    "text": "Plus syncs attachments and images to all your devices.",
     "paths": [
       "plans.upsells.file_elsewhere.detail"
     ]
@@ -6189,8 +6190,8 @@
       "surfaces.missedRepeat.options.startFresh.title"
     ]
   },
-  "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files and sharing with up to 10 people.": {
-    "text": "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files and sharing with up to 10 people.",
+  "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced attachments and sharing with up to 10 people.": {
+    "text": "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced attachments and sharing with up to 10 people.",
     "paths": [
       "plans.subhead"
     ]
@@ -6808,6 +6809,12 @@
       "surfaces.firstRun.steps.done.body"
     ]
   },
+  "This attachment is on another device": {
+    "text": "This attachment is on another device",
+    "paths": [
+      "plans.upsells.file_elsewhere.title"
+    ]
+  },
   "This code has expired. Get a new code and try again.": {
     "text": "This code has expired. Get a new code and try again.",
     "paths": [
@@ -6842,12 +6849,6 @@
     "text": "This export needs an update. Reload and try again.",
     "paths": [
       "settings.copy.export_formats.openExportUnavailable.label"
-    ]
-  },
-  "This file is on another device": {
-    "text": "This file is on another device",
-    "paths": [
-      "plans.upsells.file_elsewhere.title"
     ]
   },
   "This invite no longer works. Ask for a new link.": {
@@ -7796,12 +7797,6 @@
     "text": "Your data",
     "paths": [
       "settings.pages.privacy.sections.data_locality.header"
-    ]
-  },
-  "Your files on every device, and your team in your projects.": {
-    "text": "Your files on every device, and your team in your projects.",
-    "paths": [
-      "plans.cards.plus.detail"
     ]
   },
   "Your first three weeks, by email": {
