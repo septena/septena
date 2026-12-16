@@ -290,10 +290,7 @@
       "docs": [
         "lists"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "dates",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -312,10 +309,7 @@
       "docs": [
         "lists"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "plan",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -333,10 +327,7 @@
         "questions",
         "lists"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "sort",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -353,10 +344,7 @@
       "docs": [
         "lists"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "sort",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -373,10 +361,7 @@
       "docs": [
         "lists"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "repeat",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -453,10 +438,7 @@
         "undo-and-history",
         "what-to-expect"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "deleted",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -694,10 +676,7 @@
       "docs": [
         "undo-and-history"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "history",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -718,10 +697,7 @@
         "undo-and-history",
         "task-page"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "history",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -830,10 +806,7 @@
       "docs": [
         "dates"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "time",
       "os": true,
       "ios": "ships",
       "ipados": "ships",
@@ -973,10 +946,7 @@
       "docs": [
         "capture"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "none",
       "os": true,
       "ios": "not_applicable",
       "ipados": "not_applicable",
@@ -1067,10 +1037,7 @@
       "docs": [
         "undo-and-history"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "swipe",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1253,10 +1220,10 @@
       "title": "Apple Reminders into Inbox",
       "owner": "SeptenaCore/RemindersBridge.swift",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/340",
-        "since": "2026-12-09"
-      },
+      "docs": [
+        "import-and-export",
+        "apple-reminders"
+      ],
       "mini": "none",
       "os": true,
       "ios": "ships",
@@ -1272,10 +1239,9 @@
       "title": "Two-way sync with Apple Reminders lists",
       "owner": "SeptenaCore/RemindersSync.swift, core/crates/septena-core",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/287",
-        "since": "2026-12-05"
-      },
+      "docs": [
+        "apple-reminders"
+      ],
       "mini": "none",
       "os": true,
       "ios": "partial",
@@ -1499,10 +1465,7 @@
       "docs": [
         "ask-your-agent"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "agents",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1522,10 +1485,7 @@
       "docs": [
         "agent-sources"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "today",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1737,10 +1697,9 @@
       "title": "Sign in with Microsoft (creates an account)",
       "owner": "registry/sign-in.json, backend/src/api/oidc.ts",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/299",
-        "since": "2026-12-06"
-      },
+      "docs": [
+        "sync"
+      ],
       "mini": "none",
       "ios": "ships",
       "ipados": "ships",
@@ -1878,10 +1837,7 @@
       "docs": [
         "widgets-and-watch"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "none",
       "os": true,
       "ios": "ships",
       "ipados": "ships",
@@ -1908,14 +1864,10 @@
       "title": "Controls for Quick Add, Today and Do",
       "owner": "registry/widgets.json",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/218",
-        "since": "2026-12-01"
-      },
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "docs": [
+        "widgets-and-watch"
+      ],
+      "mini": "none",
       "os": true,
       "ios": "ships",
       "ipados": "ships",
@@ -1945,14 +1897,10 @@
       "title": "Quick Add widget",
       "owner": "registry/widgets.json",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/218",
-        "since": "2026-12-01"
-      },
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "docs": [
+        "widgets-and-watch"
+      ],
+      "mini": "none",
       "os": true,
       "ios": "ships",
       "ipados": "ships",
@@ -1979,14 +1927,10 @@
       "title": "Do widget",
       "owner": "registry/widgets.json",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/218",
-        "since": "2026-12-01"
-      },
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "docs": [
+        "widgets-and-watch"
+      ],
+      "mini": "none",
       "os": true,
       "ios": "ships",
       "ipados": "ships",
@@ -2016,10 +1960,7 @@
       "docs": [
         "widgets-and-watch"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "none",
       "os": true,
       "ios": "not_applicable",
       "ipados": "not_applicable",
@@ -2125,10 +2066,7 @@
       "docs": [
         "widgets-and-watch"
       ],
-      "mini": {
-        "pending": "https://github.com/septena/site/issues/364",
-        "since": "2026-12-12"
-      },
+      "mini": "none",
       "ios": "not_applicable",
       "ipados": "not_applicable",
       "macos": "not_applicable",
