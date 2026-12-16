@@ -59,6 +59,7 @@ export const zTurn = z.object({
   role: z.enum(ENTITY_ENUMS.convoTurnRole),
   step: z.enum(ENTITY_ENUMS.convoTurnStep),
   provider: z.string().max(ENTITY_LIMITS.turnProviderMax).nullable().optional(),
+  sourceClient: z.string().max(64).nullable().optional(),
   confidence: z.number().min(0).max(1).nullable().optional(),
   question: z.string().max(ENTITY_LIMITS.turnQuestionMax).nullable().optional(),
   options: z.array(z.string().max(ENTITY_LIMITS.turnOptionMax)).max(ENTITY_LIMITS.turnMaxOptions).nullable().optional(),
@@ -98,6 +99,7 @@ export type Op =
       /// write that changes a project's or an area's notes. Not on the wire:
       /// only server-side callers (the MCP connector) set it.
       baseNoteRev?: number;
+      reviewRequest?: { taskId: string; turn: Turn; day: string };
       base?: { notes: string | null };
       /// A task upsert that brings the task back from Recently Deleted
       /// (ADR 0084). People only: an agent write with it is refused.
@@ -112,6 +114,9 @@ export type OpResult =
   | { clientOpId: string; status: "dropped"; rev: number; reason: "deleted" }
   | {
       clientOpId: string; status: "rejected"; reason: string; rule?: string;
+      /// On a ceiling refusal (ADR 0092): the number the account or task
+      /// holds at most. The apps put it in the `taskLimit` prompt.
+      limit?: number;
       /// On a `stale` notes refusal: the notes as they are now, to re-read.
       current?: { notes: string | null; noteRev: number };
     };
@@ -122,6 +127,7 @@ export interface PushResult {
 }
 
 export interface PullResult {
+  alerts?: Array<{ id: string; title: string; kind: string }>;
   /// Set when `since` is older than the tombstone purge horizon: the client
   /// must discard its cache and pull again from 0.
   resetRequired?: true;

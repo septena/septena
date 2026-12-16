@@ -86,6 +86,10 @@ export interface Env {
   /// The lifecycle mails of a new account (ADR 0076 decision 6,
   /// src/api/lifecycleMails.ts). "true" sends them; anything else sends none.
   LIFECYCLE_MAILS?: string;
+  /// Lapse retention and inactive-account deletion (#263, src/api/retention.ts).
+  /// "on" warns and deletes, "dry" only logs what it would do, anything
+  /// else does nothing.
+  RETENTION?: string;
 
   /// Contact Support (ADR 0054, src/support/). APP_INTAKE_KEY is a secret: 64
   /// hex, shared with the Starlings septena workspace (SEPTENA_APP_INTAKE_KEY

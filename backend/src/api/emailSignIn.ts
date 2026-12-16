@@ -3,7 +3,6 @@ import type { Env } from "../env.js";
 import { logEvent, sha256Base64Url } from "../util.js";
 import { ipLimitAdd, ipLimitCount, ipLimitTake } from "../limits/ipLimits.js";
 import { identityDirectoryFor } from "../store/identityDirectory.js";
-import { hasUsedTrial, markTrialUsed, startTrialOnce } from "../entitlement/entitlement.js";
 import { issueSession, type IssuedSession } from "./session.js";
 import { grantBetaAtSignIn } from "./betaGrant.js";
 import { accountStoreFor } from "../store/AccountStore.js";
@@ -143,8 +142,8 @@ export async function verifyEmailSignIn(
   return { ok: true, session: await issueSession(env, res.userId), created: res.created };
 }
 
-/// Resolves or creates the account for a verified email address, starting the
-/// 14-day Pro trial (ADR 0075) once per address (spec §6.4 finding 4). Callers must have
+/// Resolves or creates the account for a verified email address. A new
+/// account is a free account (ADR 0091 §4: no reverse trial). Callers must have
 /// already proved control of `email` (6-digit code or signed confirmation link).
 export async function resolveOrCreateEmailAccount(
   env: Env,
@@ -155,16 +154,6 @@ export async function resolveOrCreateEmailAccount(
   if (!accounts) throw new Error("ACCOUNT_STORE binding missing");
   const normalized = email.trim().toLowerCase();
   const { userId, created } = await accounts.resolveOrCreateIdentity("email", normalized, preferredUserId);
-  if (created) {
-    // A new account starts with the trial, once per address: deleting the
-    // account and signing up again with the same address does not give a
-    // second one (spec §6.4 finding 4).
-    const marker = `e_${await sha256Base64Url(`email:${normalized}`)}`;
-    if (!(await hasUsedTrial(env, marker))) {
-      if (await startTrialOnce(env, userId)) logEvent("trial_started", { userId });
-      await markTrialUsed(env, marker);
-    }
-  }
   await grantBetaAtSignIn(env, userId, normalized, true);
   // The day-0 welcome (ADR 0076). After the beta grant, so a tester gets
   // none. A dynamic import, like the beta grant's, to keep the sign-in

@@ -7,7 +7,7 @@ import { joinLanding } from "./api/shares.js";
 import { appleAppSiteAssociationRoute, assetLinksRoute } from "./api/appLinks.js";
 import { admin } from "./admin/routes.js";
 import { runScheduled } from "./scheduled.js";
-import { betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave } from "./api/beta.js";
+import { betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave, betaUnsubscribePage, betaUnsubscribeSave } from "./api/beta.js";
 import { unsubscribePage, unsubscribeSave } from "./api/lifecycleMails.js";
 import * as oauth from "./shadow/oauth.js";
 import * as agentSignup from "./shadow/agentSignup.js";
@@ -159,6 +159,9 @@ app.post("/beta/story/:token", betaStorySave);
 // The one-line unsubscribe of the lifecycle mails (ADR 0076 decision 6).
 app.get("/mail/unsubscribe/:token", unsubscribePage);
 app.post("/mail/unsubscribe/:token", unsubscribeSave);
+// The one-line unsubscribe of the beta check-in, question and story mails (#1569).
+app.get("/mail/beta-unsubscribe/:token", betaUnsubscribePage);
+app.post("/mail/beta-unsubscribe/:token", betaUnsubscribeSave);
 app.post("/oauth/token", oauth.token);
 app.post("/oauth/revoke", oauth.revoke);
 

@@ -568,12 +568,9 @@ struct SeptenaSettingsView: View {
   // MARK: - Live Status Badges (for Depth-0 Push Rows)
 
   /// Only surfaces sync status on the profile card when something needs
-  /// attention (Offline or Not syncing). Healthy Live/Synced stays quiet.
+  /// attention (Offline). Healthy Live/Synced stays quiet.
   private var profileSyncAlert: String? {
     let sync = TaskSyncEngine.shared
-    if sync.deviceNotSyncing || PlanStatus.shared.deviceNotSyncing {
-      return RegistrySettings.copy("sync_account_status", "notSyncing")
-    }
     if sync.isSyncing || sync.wsConnected || (sync.liveSyncBlocked && sync.lastError == nil) {
       return nil
     }
@@ -582,9 +579,6 @@ struct SeptenaSettingsView: View {
 
   private var liveSyncSummary: String {
     let sync = TaskSyncEngine.shared
-    if sync.deviceNotSyncing || PlanStatus.shared.deviceNotSyncing {
-      return RegistrySettings.copy("sync_account_status", "notSyncing")
-    }
     if sync.isSyncing { return RegistrySettings.copy("syncStatus", "syncing") }
     if sync.pendingOps > 0 { return "\(sync.pendingOps) to send" }
     if sync.wsConnected { return RegistrySettings.copy("sync_account_status", "syncing") }

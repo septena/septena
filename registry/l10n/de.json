@@ -1,4 +1,5 @@
 {
+  "This task is no longer on the server.": "Diese Aufgabe ist nicht mehr auf dem Server.",
   "“{title}” deleted": "„{title}“ gelöscht",
   "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.": "Auf den Servern von {app} wird niemals KI auf deine Aufgaben angewendet. KI läuft auf deinem Gerät oder in deinem eigenen Claude, wenn du es verbindest. Schalte KI aus; die App funktioniert weiterhin genauso, nur ohne Unterhaltungen.",
   "{client} can read and change your tasks. You can pause it in Agents.": "{client} kann deine Aufgaben lesen und ändern. Du kannst es unter Agenten pausieren.",
@@ -229,7 +230,7 @@
   "Cleared items move to Recently Deleted. You can undo this.": "Entfernte Einträge werden zu „Vor Kurzem gelöscht“ verschoben. Du kannst das rückgängig machen.",
   "Click": "Klick",
   "Click + or double-click below to add a task.": "Klicke auf + oder doppelklicke unten, um eine Aufgabe hinzuzufügen.",
-  "Click for a new project. Drag onto an area or a gap for a new area or project.": "Klicke für ein neues Projekt. Ziehe auf einen Bereich oder eine Lücke für einen neuen Bereich oder ein neues Projekt.",
+  "Tap for a new task. Hold for more. Drag onto a place in the list.": "Tippen für eine neue Aufgabe. Halten für mehr. Auf eine Stelle in der Liste ziehen.",
   "Close": "Schließen",
   "Colorful": "Farbenfroh",
   "Command": "Befehl",
@@ -439,7 +440,6 @@
   "How AI helps with your tasks": "Wie KI dich bei deinen Aufgaben unterstützt",
   "If this agent takes the place of one you connected before, pick it. That agent stops working.": "Wenn dieser Agent einen zuvor verbundenen ersetzt, wähle ihn aus. Der andere Agent stellt seine Arbeit ein.",
   "If you skip this, your tasks stay on this device until you sign in.": "Wenn du diesen Schritt überspringst, bleiben deine Aufgaben auf diesem Gerät, bis du dich anmeldest.",
-  "If you subscribe during the trial, billing starts on the day you subscribe.": "Wenn du während des Testzeitraums abonnierst, beginnt die Abrechnung am Tag des Abonnements.",
   "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself.": "Wenn dein Browser einen 8-stelligen Code angezeigt hat, gib ihn hier ein. Gib nur einen Code aus einem Fenster ein, das du selbst geöffnet hast.",
   "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": "Zeigt dein Browser einen Code, gib ihn unter Einstellungen ▸ Agenten ein. Dort kannst du auch später verbinden.",
   "Ignore": "Ignorieren",
@@ -1067,5 +1067,9 @@
   "Your turn: a question is waiting": "Du bist dran: Eine Frage wartet",
   "Yuzu": "Yuzu",
   "Last touched": "Zuletzt bearbeitet",
-  "Support replied": "Support hat geantwortet"
+  "Support replied": "Support hat geantwortet",
+  "€49 a year": "49 € pro Jahr",
+  "{price} a year": "{price} pro Jahr",
+  "{price} a month": "{price} pro Monat",
+  "{price} a year, first week free": "{price} pro Jahr, erste Woche gratis"
 }

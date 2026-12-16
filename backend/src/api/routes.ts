@@ -1,4 +1,5 @@
 import { Hono, type Context, type Next } from "hono";
+import { requestCountry } from "./country.js";
 import { z } from "zod";
 import type { Env } from "../env.js";
 import { support } from "../support/routes.js";
@@ -25,7 +26,6 @@ import {
   redeemWsTicket,
   webCorsMiddleware,
 } from "./webAuth.js";
-import { LIFECYCLE_TEST_WINDOW_MS, moveTrialForTest } from "./lifecycleMails.js";
 import { enabledSignInMethods, startEmailSignIn, verifyEmailSignIn, zEmailStartBody, zEmailVerifyBody } from "./emailSignIn.js";
 import {
   completeCollisionLink,
@@ -70,19 +70,13 @@ import { refreshAccounts } from "../admin/accounts.js";
 import { deleteAvatar, getAccount, getOwnAvatarPhoto, patchAvatar, putAvatarPhoto } from "./avatar.js";
 import { MAX_AGENT_WEBHOOKS, validateWebhookUrl } from "./agentWake.js";
 import {
-  TRIAL_ROW_ID,
   appAccountTokenFor,
   decide,
   grantRow,
-  memoryCutoff,
-  memoryEdge,
-  historyEdgeUpsell,
   isEnforcing,
   isRowActive,
-  markTrialUsed,
   planCheckFailed,
   planFor,
-  startTrialOnce,
   trialEndsAt,
   upsellLine,
   usageKeys,
@@ -586,8 +580,10 @@ async function requireSyncDevice(c: Ctx, next: Next) {
   // A token from before session ids names no device; it refreshes within
   // the hour and carries one from then on.
   if (plan && sid) {
-    const { syncing } = await storeFor(c.env, c.get("userId")).deviceAccess(sid, c.get("client"), plan.limits.devices, Date.now(), clientVersion(c.req.header("X-Septena-Version"), c.req.header("X-Septena-Client")));
-    const breach: LimitBreach | null = syncing ? null : { limit: "devices", upsell: "second_device" };
+    const { syncing } = await storeFor(c.env, c.get("userId")).deviceAccess(sid, c.get("client"), plan.limits.devices, Date.now(), clientVersion(c.req.header("X-Septena-Version"), c.req.header("X-Septena-Client")), requestCountry(c.req.raw));
+    // No plan caps devices (ADR 0091 §1), so `syncing` is false only for a
+    // capped table row a later plan might add. No upsell answers it.
+    const breach: LimitBreach | null = syncing ? null : { limit: "devices", upsell: null };
     if (decide(c.env, c.get("userId"), "sync_device", plan, breach) === "block") return limitRefusal(c, "device_not_syncing", breach!);
   }
   await next();
@@ -602,6 +598,7 @@ async function recordCompanionDevice(c: Ctx, next: Next) {
       c.get("client"),
       Date.now(),
       clientVersion(c.req.header("X-Septena-Version"), c.req.header("X-Septena-Client")),
+      requestCountry(c.req.raw),
     );
   }
   await next();
@@ -655,6 +652,7 @@ api.use("/account/*", requireUser);
 api.use("/devices/*", requireUser);
 api.use("/ical/settings", requireUser);
 api.use("/changes", requireUser, loadPlan("open", "changes"), requireSyncDevice);
+api.use("/changes/decisions", requireUser, loadPlan("open", "changes"), requireSyncDevice);
 api.use("/notes/*", requireUser);
 api.use("/pair/*", requireUser);
 api.use("/auth/device", requireUser);
@@ -778,6 +776,18 @@ api.post("/sync/ws-ticket", async (c) => {
 
 api.get("/sync/ws", liveSocket);
 
+export const zDecisionPage = z.object({
+  before: z.coerce.number().int().positive().safe().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+api.get("/changes/decisions", async (c) => {
+  const page = zDecisionPage.safeParse(c.req.query());
+  if (!page.success) return c.json({ error: "invalid_request" }, 400);
+  const store = storeFor(c.env, c.get("userId"));
+  return c.json(await store.decisionHistory(page.data.before ?? null, page.data.limit), 200, { "Cache-Control": "no-store" });
+});
+
 // ---- change history (who changed what, with before/after values) ----
 
 export const zChangesQuery = z.object({
@@ -790,24 +800,13 @@ export const zChangesQuery = z.object({
 api.get("/changes", async (c) => {
   const q = zChangesQuery.safeParse(c.req.query());
   if (!q.success) return c.json({ error: "invalid_request" }, 400);
-  const plan = c.get("plan");
   const store = storeFor(c.env, c.get("userId"));
   const entity = q.data.entity ?? null;
   const id = q.data.id ?? null;
-  // The plan's memory window hides older changes; it never deletes them.
-  const since = memoryCutoff(c.env, plan?.limits ?? null);
-  const changes = (await store.history(entity, id, q.data.before ?? null, q.data.limit, since)) as unknown as ChangeEntry[];
-  if (since === null) {
-    const edge = plan ? memoryEdge(plan.limits) : null;
-    if (plan && edge !== null && changes.some((e) => e.at < edge)) {
-      decide(c.env, c.get("userId"), "history", plan, { limit: "memoryDays", upsell: "history_edge" });
-    }
-    return c.json({ changes });
-  }
-  const hidden = changes.length < q.data.limit ? await store.historyHidden(entity, id, since) : null;
-  // `upsell` names the moment the app shows at the end of the list: set
-  // only on the free plan when older changes were hidden.
-  return c.json({ changes, windowDays: plan!.limits.memoryDays, hiddenOlder: hidden, upsell: historyEdgeUpsell(plan ?? null, hidden) });
+  // Every plan reads all history (ADR 0091 §1: no memory window). The store
+  // keeps changes for `changeLogTtlDays` on every plan.
+  const changes = (await store.history(entity, id, q.data.before ?? null, q.data.limit, null)) as unknown as ChangeEntry[];
+  return c.json({ changes });
 });
 
 // ---- project & area notes history (docs/PROJECT_NOTES_SPEC.md §6, #123) ----
@@ -1189,7 +1188,9 @@ api.get("/entitlement", async (c) => {
     active: state.rows.some((r) => isRowActive(r, now)),
     enforced: isEnforcing(c.env),
     entitlements: state.rows.map((r) => ({ ...r, active: isRowActive(r, now) })),
-    // The reverse trial's end (ms) while it is the only active row, else null.
+    // Kept for older app versions: a legacy reverse-trial row's end (ms) while
+    // it is the only active row, else null. No new account gets a trial
+    // (ADR 0091 §4); current apps ignore it.
     trialEndsAt: trialEndsAt(state.rows, now),
     // The plan table row the server enforces (spec §6). Apps read limits
     // here and never hardcode them.
@@ -1228,7 +1229,7 @@ api.post("/entitlement/device", async (c) => {
   const enforce = isEnforcing(c.env);
   const res = await store.claimDeviceSlot(sid, c.get("client"), plan?.limits.devices ?? null, enforce);
   if (!res.ok || res.wouldBlock) {
-    const breach: LimitBreach = { limit: "devices", upsell: "second_device" };
+    const breach: LimitBreach = { limit: "devices", upsell: null };
     if (plan && decide(c.env, userId, "device_slot_move", plan, breach) === "block") {
       return limitRefusal(c, "device_move_rate_limited", breach);
     }
@@ -1569,33 +1570,6 @@ api.delete("/admin/grants/:userId/:name", async (c) => {
   const removed = await storeFor(c.env, userId.data).deleteEntitlement(`grant:${name.data}`);
   logEvent("entitlement_grant_revoked", { userId: userId.data, name: name.data, removed });
   return removed ? c.body(null, 204) : c.json({ error: "not_found" }, 404);
-});
-
-// ---- admin: lifecycle mail test hook (#1570, docs/ADMIN_CONSOLE_SPEC.md) ----
-// Same gate as the grant routes. Moves one test account's trial end
-// (`trial_ends_at`) and, with `run`, sweeps that one account now, so the
-// day-11 and day-14 mails can be tested without a 14-day wait. Refuses mz's
-// own and the reviewer accounts and any account with a store or checkout row.
-// Every call is logged (`admin_lifecycle_test`).
-
-api.post("/admin/lifecycle/:userId", async (c) => {
-  if (!c.env.ADMIN_TOKEN) return c.notFound();
-  if (!(await adminAllowed(c))) return c.json({ error: "forbidden" }, 403);
-  const userId = zUserId.safeParse(c.req.param("userId"));
-  if (!userId.success) return c.json({ error: "invalid_request" }, 400);
-  const now = Date.now();
-  const body = await parse(c, z.object({
-    trial_ends_at: z.string().datetime({ offset: true }).transform((s) => Date.parse(s))
-      .refine((t) => Math.abs(t - now) <= LIFECYCLE_TEST_WINDOW_MS, "within 30 days of now").optional(),
-    run: z.boolean().default(false),
-  }).strict().refine((b) => b.trial_ends_at !== undefined || b.run, "send trial_ends_at, run, or both"));
-  if (body instanceof Response) return body;
-  const result = await moveTrialForTest(c.env, userId.data, { trialEndsAt: body.trial_ends_at, run: body.run }, now);
-  if (!result.ok) return c.json({ error: result.error }, result.error === "not_found" ? 404 : 409);
-  return c.json({
-    trial_ends_at: new Date(result.trialEndsAt).toISOString(), stage: result.stage,
-    ran: result.ran, mails_on: result.mailsOn, sent: result.sent,
-  }, 200, { "Cache-Control": "no-store" });
 });
 
 // ---- admin: the directory reviewer demo account (ADR 0055) ----
@@ -1963,8 +1937,8 @@ api.get("/account/avatar/photo", getOwnAvatarPhoto);
 
 // ---- account deletion (§10) ----
 
-async function emptyAttachments(env: Env, userId: string): Promise<void> {
-  const prefix = `u/${userId}/`;
+/// Deletes every object under `prefix` in R2.
+export async function emptyAttachmentPrefix(env: Env, prefix: string): Promise<void> {
   let cursor: string | undefined;
   do {
     const page = await env.ATTACHMENTS.list({ prefix, cursor });
@@ -1973,28 +1947,31 @@ async function emptyAttachments(env: Env, userId: string): Promise<void> {
   } while (cursor);
 }
 
-api.delete("/account", async (c) => {
-  const userId = c.get("userId");
-  const store = storeFor(c.env, userId);
+/// Deletes the account and everything it holds (§10). The in-app delete
+/// calls it, and the inactive-account sweep (#263, src/api/retention.ts).
+/// Every step repeats safely.
+export async function deleteAccountData(env: Env, userId: string): Promise<void> {
+  const store = storeFor(env, userId);
   // Shared projects first: each one lets this account go while it exists.
-  for (const share of await store.listShares()) await projectStoreFor(c.env, share.id).accountDeleted(userId);
-  const [ical, entitlements] = await Promise.all([store.getIcalFeed(), store.entitlements()]);
-  if (ical) await c.env.TOKENS.delete(icalKvKey(ical.tokenHash));
-  // Preserve `trial-used:<userId>` in KV across account deletion so re-signing
-  // up with the same Apple id never starts a second trial (spec §6.4 finding 4).
-  if (entitlements.some((r) => r.id === TRIAL_ROW_ID)) await markTrialUsed(c.env, userId);
+  for (const share of await store.listShares()) await projectStoreFor(env, share.id).accountDeleted(userId);
+  const ical = await store.getIcalFeed();
+  if (ical) await env.TOKENS.delete(icalKvKey(ical.tokenHash));
   // The store goes last: it holds the session, so a failure above it can be
-  // retried with the same token. Every step repeats safely.
-  const identities = identityDirectoryFor(c.env);
+  // retried with the same token.
+  const identities = identityDirectoryFor(env);
   if (identities) await identities.deleteIdentitiesForUser(userId);
-  await emptyAttachments(c.env, userId);
+  await emptyAttachmentPrefix(env, `u/${userId}/`);
   await store.deleteAccount();
   // An upload from another device may have landed in between.
   try {
-    await emptyAttachments(c.env, userId);
+    await emptyAttachmentPrefix(env, `u/${userId}/`);
   } catch (e) {
     logEvent("account_attachment_sweep_failed", { userId, error: String(e) });
   }
+}
+
+api.delete("/account", async (c) => {
+  await deleteAccountData(c.env, c.get("userId"));
   logEvent("api_account_deleted", {});
   // The store held every session, so no token of this account works now.
   return c.body(null, 204);

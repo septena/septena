@@ -77,13 +77,14 @@ final class AreasMutator: AreasBackend {
   }
 
   func create(title: String, context ctx: String? = nil) async throws -> Area {
-    try await requireBackend().create(title: title, context: ctx)
+    // The ceilings of ADR 0092: cut before the op is queued, never refused.
+    try await requireBackend().create(title: EntityTextLimit.title(title), context: EntityTextLimit.notes(ctx))
   }
   func rename(id: String, to title: String) async throws {
-    try await requireBackend().rename(id: id, to: title)
+    try await requireBackend().rename(id: id, to: EntityTextLimit.title(title))
   }
   func setContext(id: String, context ctx: String?) async throws {
-    try await requireBackend().setContext(id: id, context: ctx)
+    try await requireBackend().setContext(id: id, context: EntityTextLimit.notes(ctx))
   }
   func acceptNotesProposal(id: String) async throws {
     try await requireBackend().acceptNotesProposal(id: id)
@@ -216,7 +217,8 @@ final class AreasMutator: AreasBackend {
   /// Forensic — create a record with a specific id.
   @discardableResult
   func createWithExplicitID(id: String, title: String, context ctx: String? = nil) async throws -> Area {
-    try await requireBackend().createWithExplicitID(id: id, title: title, context: ctx)
+    try await requireBackend().createWithExplicitID(id: id, title: EntityTextLimit.title(title),
+                                                    context: EntityTextLimit.notes(ctx))
   }
 }
 

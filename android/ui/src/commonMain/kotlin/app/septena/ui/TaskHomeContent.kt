@@ -26,6 +26,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
@@ -157,7 +162,7 @@ data class TaskListItem(
     val trackedLinkUrl: String? = null,
     /** The title of [trackedLinkUrl]; the URL itself when null. */
     val trackedLinkTitle: String? = null,
-    /** On-device filing suggestion: the list a one-tap "Move to" pill names on Inbox rows (#368). */
+    /** On-device filing suggestion: the list the row menu's "Move to" entry names on Inbox rows (#368, #1672). */
     val filingSuggestion: FilingSuggestionPill? = null,
     /**
      * The row menu's Move ▸ "Suggested: <list>" pick for a row that draws no pill (an area's own
@@ -175,6 +180,7 @@ data class TaskListItem(
     val reviewRow: ReviewRowContent? = null,
     /** Committed, open task with unread agent context: the haloed corner dot on the box (docs/TASK_ROW_LANGUAGE_SPEC.md §3.1). */
     val hasUnreadContext: Boolean = false,
+    val providerSequence: Long = 0,
     /** An agent replied while the row was on screen: the corner dot pops (docs/HAPTICS_SPEC.md §3.1). */
     val agentRepliedAt: RemoteMomentMark? = null,
     /** An agent handed the task back while Review was on screen: the row slides into Finished work. */
@@ -182,8 +188,8 @@ data class TaskListItem(
 )
 
 /**
- * The list an Inbox row's "Move to" pill names (#368): its title and the glyph its
- * sidebar row draws. Mac, iOS and Android draw the same pill.
+ * The list an Inbox task's "Move to" menu entry names (#368, #1672): its title and the
+ * glyph its sidebar row draws. The row draws no pill; the menu offers the move.
  */
 data class FilingSuggestionPill(
     val title: String,
@@ -210,6 +216,25 @@ data class ReviewRowContent(
     val meta: String,
     val contextMaxLines: Int = 2,
     val showsActions: Boolean = false,
+    /** Review ▸ Tracked / Finished / Questions: the issue or bare URL link under the meta line. */
+    val linkUrl: String? = null,
+    /** The title of [linkUrl]; the URL itself when null. */
+    val linkTitle: String? = null,
+    /** Decision-first headline (question or hand-off note): never truncated. */
+    val headline: String? = null,
+    /** Text-only agent pill (e.g. "Claude Code", "From your Claude"). No icons. */
+    val agentLabel: String? = null,
+    /** Question header chip ("Auth method"). */
+    val questionHeader: String? = null,
+    /** Red deadline pill when due today or overdue. */
+    val urgentDeadline: String? = null,
+    val starred: Boolean = false,
+    /** Finished work artifact cue title. */
+    val artifactTitle: String? = null,
+    /** Single inline action label (Got It Back on Waiting, Resume on Stopped). */
+    val singleActionLabel: String? = null,
+    /** Action id routed through `onTaskAction` when [singleActionLabel] is tapped. */
+    val singleActionId: String? = null,
 )
 
 /**
@@ -467,6 +492,8 @@ fun TaskHomeContent(
     isDarkTheme: Boolean = false,
     hasActiveTexture: Boolean = false,
     headerContent: (@Composable () -> Unit)? = null,
+    decisionLanguage: String = "en",
+    decisionHistory: (suspend (Long?) -> List<app.septena.core.ReviewDecision>)? = null,
     selection: TaskSelection = TaskSelection(),
     onComplete: (String) -> Unit,
     onOpenTask: (String) -> Unit,
@@ -486,7 +513,6 @@ fun TaskHomeContent(
     onReorderInboxRow: ((ids: List<String>, index: Int, before: Boolean) -> Unit)? = null,
     onReorderTaskRow: ((ids: List<String>, index: Int, before: Boolean) -> Unit)? = null,
     onReorderGroupHeader: ((ids: List<String>, targetLocationKey: String) -> Unit)? = null,
-    onApplyFilingSuggestion: ((String) -> Unit)? = null,
     reviewAcceptTitle: String = "",
     reviewSendBackTitle: String = "",
     onAcceptReview: ((String) -> Unit)? = null,
@@ -560,7 +586,6 @@ fun TaskHomeContent(
                             onTaskAction = onTaskAction,
                             canReorder = false,
                             orderedDragIds = orderedSelectionIds,
-                            onApplyFilingSuggestion = onApplyFilingSuggestion,
                             dropModifier = taskListMotion(),
                         )
                     }
@@ -583,6 +608,12 @@ fun TaskHomeContent(
                             headerContent()
                         }
                     }
+                }
+            }
+
+            if (decisionHistory != null) {
+                item(key = "decision-history") {
+                    DecisionHistory(decisionHistory, onOpenTask, decisionLanguage)
                 }
             }
 
@@ -651,7 +682,6 @@ fun TaskHomeContent(
                     orderedDragIds = orderedSelectionIds,
                     onReorderRow = onReorderInboxRow,
                     onReorderGroupHeader = null,
-                    onApplyFilingSuggestion = onApplyFilingSuggestion,
                     expandedTaskId = expandedTaskId,
                     expandedTaskContent = expandedTaskContent,
                 )
@@ -784,7 +814,6 @@ fun TaskHomeContent(
                                     onTaskAction = onTaskAction,
                                     canReorder = canReorder && onReorderTaskRow != null,
                                     orderedDragIds = orderedSelectionIds,
-                                    onApplyFilingSuggestion = onApplyFilingSuggestion,
                                     dropModifier = taskListMotion()
                                         .magicPlusRowDrop(
                                             id = "mp-task-${task.id}",
@@ -831,7 +860,6 @@ fun TaskHomeContent(
                     orderedDragIds = orderedSelectionIds,
                     onReorderRow = onReorderTaskRow,
                     onReorderGroupHeader = onReorderGroupHeader,
-                    onApplyFilingSuggestion = onApplyFilingSuggestion,
                     reviewAcceptTitle = reviewAcceptTitle,
                     reviewSendBackTitle = reviewSendBackTitle,
                     onAcceptReview = onAcceptReview,
@@ -914,7 +942,6 @@ private fun LazyListScope.taskCardRows(
     orderedDragIds: List<String> = emptyList(),
     onReorderRow: ((ids: List<String>, index: Int, before: Boolean) -> Unit)? = null,
     onReorderGroupHeader: ((ids: List<String>, targetLocationKey: String) -> Unit)? = null,
-    onApplyFilingSuggestion: ((String) -> Unit)? = null,
     reviewAcceptTitle: String = "",
     reviewSendBackTitle: String = "",
     onAcceptReview: ((String) -> Unit)? = null,
@@ -1020,7 +1047,6 @@ private fun LazyListScope.taskCardRows(
                     onTaskAction = onTaskAction,
                     canReorder = canReorder,
                     orderedDragIds = orderedDragIds,
-                    onApplyFilingSuggestion = onApplyFilingSuggestion,
                     dropModifier = taskListMotion()
                         .todaySettleIn(settleIn, settleIndex)
                         .magicPlusRowDrop(
@@ -1165,6 +1191,56 @@ fun TaskRowActionsMenu(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DecisionHistory(load: suspend (Long?) -> List<app.septena.core.ReviewDecision>, open: (String) -> Unit, language: String) {
+    fun copy(key: String) = app.septena.core.RegistryCatalog.decisionHistoryText(key, language)
+    var expanded by remember { mutableStateOf(false) }
+    var rows by remember { mutableStateOf(emptyList<app.septena.core.ReviewDecision>()) }
+    var loading by remember { mutableStateOf(false) }
+    var more by remember { mutableStateOf(true) }
+    var failed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun fetch() {
+        if (loading) return
+        loading = true
+        failed = false
+        scope.launch {
+            try {
+                val page = load(rows.lastOrNull()?.rev)
+                rows = rows + page
+                more = page.size == 50
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                failed = true
+            } finally {
+                loading = false
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth()) {
+        androidx.compose.material3.TextButton(onClick = {
+            expanded = !expanded
+            if (expanded && rows.isEmpty()) fetch()
+        }) { Text(copy("title")) }
+        if (expanded) {
+            rows.forEach { row ->
+                androidx.compose.material3.TextButton(onClick = { open(row.id) }) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Text(row.at.take(10) + " · " + row.title, style = MaterialTheme.typography.labelMedium)
+                        if (row.title != row.request) Text(row.request)
+                        Text(if (row.kind == "accepted" || row.kind == "returned") copy(row.kind) else row.outcome, style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+            }
+            if (loading) Text("…")
+            else if (more || failed) androidx.compose.material3.TextButton(onClick = { fetch() }) {
+                Text(if (failed) copy("retry") else copy("more"))
+            } else if (rows.isEmpty()) Text(copy("empty"))
         }
     }
 }

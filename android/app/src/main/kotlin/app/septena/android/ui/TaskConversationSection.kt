@@ -166,6 +166,14 @@ internal fun TaskConversationSection(
 
     val current = data ?: return
     val conversation = current.conversation
+    LaunchedEffect(taskId, conversation.thread.lastOrNull()?.sequence) {
+        app.septena.ui.AgentReads.mark(taskId, conversation)
+        val sequence = app.septena.ui.AgentReads.pending(conversation) ?: return@LaunchedEffect
+        if (canWrite && isTaskOpen) {
+            runCatching { withContext(Dispatchers.IO) { graph.conversationMutator.markRead(taskId, sequence) } }
+                .onSuccess { graph.sync.noteLocalChange(); graph.sync.requestSync() }
+        }
+    }
     if (!conversation.hasStarted && !conversation.isHandedToClaude) {
         if (part != ConversationPart.PROMPT) DiscussStart(graph, taskId, isTaskOpen, canWrite, languageTag)
         return

@@ -23,6 +23,8 @@ import { evaluateConversation, groupTurnsByTask } from "../conversation.ts";
 import { resolveDo } from "../doing.ts";
 import { fadeInput, fadeSettings, isProposal, type FadeClock } from "../fade.ts";
 import { nextStructurePosition } from "../listOrder.ts";
+import { ATTACHMENTS_NOT_IN_PLAN, clampCeilingFields, isQuietRejection } from "../ceilings.ts";
+import { FILE_UPSELL_ID } from "../plans.ts";
 import { clearWaitingFields, isAssignedToOther, projectShareOf, setWaitingFields, sharedWaitingTarget, waitingName } from "../waiting.ts";
 import {
   needsFixedRepeatPrompt,
@@ -77,8 +79,8 @@ export interface SyncState {
   lastError: string | null;
   notSynced: NotSyncedItem[];
   /**
-   * The upsell moment the server named when it refused this device (HTTP 402,
-   * `upsell` in the body, e.g. `second_device`), or null. The app shows its
+   * The upsell moment the server named when it refused a sync (HTTP 402,
+   * `upsell` in the body), or null. The app shows its
    * registry line and opens the plan sheet from it (#681).
    */
   upsell: string | null;
@@ -185,6 +187,8 @@ export class WebSyncEngine {
   getState(): SyncState {
     return this.state;
   }
+
+  onReviewAlert?: (id: string, title: string) => void;
 
   subscribe(fn: (s: SyncState) => void): () => void {
     this.listeners.add(fn);
@@ -385,7 +389,13 @@ export class WebSyncEngine {
   }
 
   private async commit(mutations: LocalMutation[], ops: OutboxOp[]): Promise<void> {
-    await this.store.commitLocalAndQueue(mutations, ops);
+    // The write boundary clamps titles and notes to the registry ceilings
+    // (ADR 0092), so the server's schema never refuses them.
+    const clampedMutations = mutations.map((m) =>
+      m.row ? { ...m, row: clampCeilingFields(m.entity, m.row) } : m,
+    );
+    const clampedOps = ops.map((o) => (o.op === "upsert" ? { ...o, fields: clampCeilingFields(o.entity, o.fields) } : o));
+    await this.store.commitLocalAndQueue(clampedMutations, clampedOps);
     await this.reloadFromDisk();
     this.broadcastChange();
     this.scheduleSync();
@@ -1492,6 +1502,11 @@ export class WebSyncEngine {
     const pushRes = await this.api.push([op]);
     const rejected = pushRes.results.find((r) => r.status === "rejected");
     if (rejected && rejected.status === "rejected") {
+      if (rejected.reason === ATTACHMENTS_NOT_IN_PLAN) {
+        // A free account adds no files (ADR 0092): the same shape as the 402 the
+        // upload route sends, so the row shows the plan upsell.
+        throw new ApiError(402, rejected.reason, undefined, JSON.stringify({ code: rejected.reason, upsell: FILE_UPSELL_ID }));
+      }
       throw new Error(rejected.reason);
     }
     try {
@@ -2001,6 +2016,16 @@ export class WebSyncEngine {
     );
   }
 
+  async markConversationRead(taskId: string, sequence: number): Promise<void> {
+    const convo = this.existingConvo(taskId);
+    if (sequence <= (convo.convoSeenSeq ?? 0)) return;
+    const fields = { convoSeenSeq: sequence };
+    await this.commit(
+      [{ entity: "convo", action: "put", id: taskId, row: { ...convo, ...fields } }],
+      [{ clientOpId: newClientOpId(), op: "upsert", entity: "convo", id: taskId, fields, queuedAt: Date.now() }],
+    );
+  }
+
   async stopAgentOnTask(taskId: string): Promise<void> {
     const convo = this.existingConvo(taskId);
     const fields = { stoppedAt: new Date().toISOString() };
@@ -2206,9 +2231,9 @@ export class WebSyncEngine {
             const body = JSON.parse(err.rawBody) as { upsell?: unknown };
             if (typeof body.upsell === "string") upsell = body.upsell;
           } catch {
-            // No body: fall back to the device moment, the one sync answers with.
+            // No body: no plan names a moment, so the app shows none.
           }
-          this.emit({ lastError: null, upsell: upsell ?? "second_device" });
+          this.emit({ lastError: null, upsell });
         } else if (err instanceof ApiError && err.status === 401 && err.code === "session_ended") {
           // The account was deleted elsewhere or this session was revoked:
           // the app signs out and wipes this device (#1593).
@@ -2257,12 +2282,15 @@ export class WebSyncEngine {
       for (const r of res.results) {
         doneIds.push(r.clientOpId);
         if (r.status === "rejected") {
+          // A file a free account cannot sync raises no notice (ADR 0092).
+          if (isQuietRejection(r.reason)) continue;
           const orig = batch.find((o) => o.clientOpId === r.clientOpId);
           newlyRejected.push({
             clientOpId: r.clientOpId,
             entity: orig?.op === "appendTurn" ? "turn" : (orig?.entity ?? "task"),
             id: orig?.op === "appendTurn" ? orig.taskId : (orig?.id ?? ""),
             reason: r.reason,
+            ...(typeof r.limit === "number" ? { limit: r.limit } : {}),
             at: Date.now(),
           });
         }
@@ -2367,11 +2395,13 @@ export class WebSyncEngine {
       if (first.statDays) await this.store.replaceStatDays(first.statDays);
     }
 
+    let notify = cursor > 0;
     while (!this.stopped) {
       const page = await this.api.pull(cursor);
       const check = checkPullPage(cursor, page, resets);
       if (check.decision === "reset") {
         resets += 1;
+        notify = false;
         await this.store.resetRowsKeepOutbox();
         snap = await this.store.loadSnapshot();
         cursor = 0;
@@ -2479,6 +2509,9 @@ export class WebSyncEngine {
       }
 
       await this.store.applyPulledBatch(mutations, page.nextSince, Date.now(), page.statDays);
+      if (notify && !this.stopped) {
+        for (const alert of page.alerts ?? []) this.onReviewAlert?.(alert.id, alert.title);
+      }
       snap = await this.store.loadSnapshot();
       cursor = page.nextSince;
 

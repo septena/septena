@@ -180,6 +180,8 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// truncated line and nothing re-measures until `configure` opens the cell
   /// again.
   private var isFolding = false
+  /// The column width the conversation was last measured at; 0 until then.
+  private var conversationMeasuredWidth: CGFloat = 0
 
   // MARK: - Height
 
@@ -419,6 +421,8 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     // A reply appends a turn: re-read so it lands in the transcript, and the
     // row grows or shrinks with it.
     conversationView.onAppend = { [weak self] in self?.refreshConversation() }
+    // The card has a fixed height here: a step or an answer measures again.
+    conversationView.onContentChanged = { [weak self] in self?.refreshConversation() }
     column.addArrangedSubview(conversationView)
     checklistSuggestionsView.translatesAutoresizingMaskIntoConstraints = false
     checklistSuggestionsView.isHidden = true
@@ -563,10 +567,24 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     // layout via noteHeightOfRows.
     let changed = recomputeContentHeights(notify: false)
     super.layout()
+    remeasureConversationIfWidthChanged()
     if changed {
       DispatchQueue.main.async { [weak self] in
         self?.onContentHeightChanged?()
       }
+    }
+  }
+
+  /// The conversation's height is a constant, and a fresh dequeue has no
+  /// width to measure it at. Measure once for each new width, a tick later:
+  /// the measure rebuilds the card and lays it out.
+  private func remeasureConversationIfWidthChanged() {
+    guard !isFolding, !conversationView.isHidden, let width = textColumnWidth,
+          abs(width - conversationMeasuredWidth) > 0.5 else { return }
+    conversationMeasuredWidth = width
+    DispatchQueue.main.async { [weak self] in
+      guard let self, !self.isFolding else { return }
+      self.refreshConversation()
     }
   }
 
@@ -585,6 +603,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// Full load — title AND notes included. Call ONLY when the composer is
   /// first opened for a task; never on a mid-edit refresh (see `refreshPills`).
   func configure(with task: SeptenaTask, listName: String?) {
+    TaskCheckboxModel.markRead(task)
     textUndo.removeAllActions()
     isClosing = false
     // A pooled cell can come back from a fold: give the title its wrapping
@@ -633,6 +652,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     attachmentsView.configure(taskID: task.id)
     syncAttachmentsHeight(notify: false)
     refreshReferences(notify: false)
+    conversationMeasuredWidth = 0
     refreshConversation(notify: false)
     updateKeyChain()
     recomputeContentHeights(notify: false)
@@ -650,6 +670,9 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     // An image becomes an attachment, same as the iOS composer. The row
     // already exists here, so it attaches at once.
     if SeptenaPasteboard.hasImage, let taskID = configuredTaskID {
+      // A free account adds no file (ADR 0092 §1): the Plus sheet, and the
+      // row keeps its blank title.
+      if KitAttachmentPasteHelper.presentFileUpsellIfBlocked(in: window) { return }
       KitAttachmentPasteHelper.attachFromPasteboard(to: taskID, presentErrorIn: window)
       attachmentsView.reload()
       syncAttachmentsHeight(notify: false)
@@ -786,10 +809,13 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     conversationHeightConstraint.isActive = false
     let probe = conversationView.widthAnchor.constraint(equalToConstant: width)
     probe.isActive = true
+    // Lay out first, so the wrapping labels have their final height.
+    conversationView.needsLayout = true
     conversationView.layoutSubtreeIfNeeded()
     let h = conversationView.fittingSize.height
     probe.isActive = false
     conversationHeightConstraint.isActive = true
+    conversationMeasuredWidth = width
     return ceil(h)
   }
 
@@ -822,7 +848,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       id: task.id, isDashed: checkbox.isDashed, isOpen: !done && task.deletedAt == nil)
     checkbox.isToday = TaskRowMarks.showsTodaySun(task, listIsToday: listIsToday, today: DayClock.appToday)
     checkbox.tenureFill = TaskRowFlags.agingEnabled ? task.fadeFill() : nil
-    checkbox.cornerDot = !done && !isProposal && task.conversation.hasStarted && deriveConvo(task.conversation).badge != nil
+    checkbox.cornerDot = !done && !isProposal && TaskCheckboxModel.showsCornerDot(task)
 
     // Value pills only for attributes that have a value
     // (docs/TASK_DISCLOSURE_SPEC.md §1). "When" folds in Today: a task pinned
@@ -2303,6 +2329,7 @@ final class KitQuickLookCoordinator: NSObject, QLPreviewPanelDataSource, QLPrevi
 enum KitAttachmentPasteHelper {
   @discardableResult
   static func attachFiles(_ urls: [URL], to taskID: String, presentErrorIn window: NSWindow? = nil) -> Int {
+    if presentFileUpsellIfBlocked(in: window) { return 0 }
     let store = SeptenaServices.shared.taskAttachmentStore
     var added = 0
     var lastError: Error?
@@ -2347,6 +2374,7 @@ enum KitAttachmentPasteHelper {
 
   private static func attachImageData(_ data: Data, ext: String, uti: String,
                                       to taskID: String, window: NSWindow?) -> Bool {
+    if presentFileUpsellIfBlocked(in: window) { return true }
     let filename = TaskAttachmentFiles.pastedImageFilename(ext: ext)
     do {
       try SeptenaServices.shared.taskAttachmentStore.add(
@@ -2358,7 +2386,25 @@ enum KitAttachmentPasteHelper {
     }
   }
 
+  /// A free account adds no file (ADR 0092 §1): every add path (the Attach
+  /// panel, drag and drop, paste) opens the file moment's Plus sheet instead.
+  /// True when it did, so the caller adds nothing.
+  @discardableResult
+  static func presentFileUpsellIfBlocked(in window: NSWindow?) -> Bool {
+    guard PlanStatus.shared.blocksNewFiles else { return false }
+    let presenter = window?.contentViewController
+      ?? NSApp.keyWindow?.contentViewController ?? NSApp.mainWindow?.contentViewController
+    if let presenter, let moment = PlanStatus.newFileUpsell {
+      SeptenaPlusSheet.present(upsellID: moment.id, from: presenter)
+    }
+    return true
+  }
+
   static func presentError(_ error: Error, in window: NSWindow?) {
+    if error is TaskAttachmentNotInPlan {
+      presentFileUpsellIfBlocked(in: window)
+      return
+    }
     let alert = NSAlert()
     alert.alertStyle = .warning
     alert.messageText = String(localized: "Couldn't attach file", comment: "Attachment error title")
@@ -2497,6 +2543,7 @@ final class KitAttachmentsView: NSView {
 
   func pickFilesToAttach() {
     guard let taskID else { return }
+    if KitAttachmentPasteHelper.presentFileUpsellIfBlocked(in: window) { return }
     let panel = NSOpenPanel()
     panel.allowsMultipleSelection = true
     panel.canChooseDirectories = false
@@ -2577,7 +2624,7 @@ final class KitAttachmentsView: NSView {
     label.font = SeptenaKitTheme.meta
     label.textColor = SeptenaKitTheme.inkSecondary
     label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-    let title = moment.tier == .pro ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus
+    let title = moment.tier.seeTitle
     let button = NSButton(title: title, target: self, action: #selector(seePlus))
     button.bezelStyle = .inline
     button.font = SeptenaKitTheme.meta

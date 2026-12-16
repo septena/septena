@@ -90,6 +90,7 @@ import app.septena.core.TaskRecord
 import app.septena.core.TaskRefRecord
 import app.septena.core.asTaskRecord
 import app.septena.core.generated.RegistryActionIds
+import app.septena.core.generated.RegistryMovePicker
 import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
@@ -156,6 +157,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.awt.Dimension
@@ -172,6 +174,9 @@ import javax.imageio.ImageIO
 internal const val FIXTURE_FLAG = "--fixture"
 
 fun main(args: Array<String>) {
+    val receipts = runCatching { java.util.prefs.Preferences.userRoot().node("app/septena/agentReads") }.getOrNull()
+    app.septena.ui.AgentReads.load = { id -> runCatching { receipts?.getLong(id, 0L) ?: 0L }.getOrDefault(0L) }
+    app.septena.ui.AgentReads.save = { id, seq -> runCatching { receipts?.putLong(id, seq) }; Unit }
     val host = DesktopHost.current()
     // The browser's sign-in return starts a second launch with the URL (#1339). It goes to the window that
     // started the sign-in, and this launch ends. With no window open it starts the app as usual; the code is
@@ -427,6 +432,9 @@ private fun LiveDesktop(
     val scope = rememberCoroutineScope()
     val languageTag = remember { Locale.getDefault().toLanguageTag() }
     val state by shell.state.collectAsState()
+    // True once the sign-in screen showed in this run: an account that opens after it signed in here, and the
+    // first run treats it as a new sign-in. A saved session at launch skips the screen (#1533).
+    var signedInThisRun by remember { mutableStateOf(false) }
     when (val current = state) {
         ShellState.Starting -> Column(
             Modifier.fillMaxSize(),
@@ -437,7 +445,10 @@ private fun LiveDesktop(
             Text(signInText(languageTag, "copy", "loading"), Modifier.padding(top = 12.dp))
         }
         is ShellState.SignIn, is ShellState.Switching -> {
-            LaunchedEffect(Unit) { onModalChange(false) }
+            LaunchedEffect(Unit) {
+                onModalChange(false)
+                signedInThisRun = true
+            }
             val methods by produceState<List<String>?>(null) {
                 value = loadDesktopSignInMethods(auth, host.identity.platformId, providers = inbox != null)
             }
@@ -449,30 +460,45 @@ private fun LiveDesktop(
             }
             val failure = (current as? ShellState.SignIn)?.failure
             val backupOf = (current as? ShellState.SignIn)?.backupOf
-            Column(Modifier.fillMaxSize()) {
-                if (backupOf != null) {
-                    DesktopBackupExport(languageTag) { format, now ->
-                        shell.exportBackup(backupOf, format, now, desktopClientVersion())
+            // A device that never ended the first run starts at the welcome (#1533). A failure line or a backup
+            // offer needs the plain screen, so it never hides behind the welcome.
+            var stage by remember { mutableStateOf(if (preferences.welcomeSeenAt == null) WelcomeStage.Welcome else WelcomeStage.Plain) }
+            val shownStage = if (failure != null || backupOf != null) WelcomeStage.Plain else stage
+            val welcomeStep = welcomeSignInStep(shownStage, languageTag)
+            FirstRunTheme(isDarkTheme, enabled = shownStage != WelcomeStage.Plain) {
+                if (shownStage == WelcomeStage.Welcome) {
+                    DesktopWelcomeScreen(languageTag) { stage = it }
+                } else {
+                    Column(Modifier.fillMaxSize()) {
+                        if (backupOf != null) {
+                            DesktopBackupExport(languageTag) { format, now ->
+                                shell.exportBackup(backupOf, format, now, desktopClientVersion())
+                            }
+                        }
+                        if (failure == ShellFailure.OpenFailed) {
+                            TextButton(onClick = { scope.launch { shell.retryOpen() } }, modifier = Modifier.padding(16.dp)) {
+                                Text(localized("Try again", languageTag))
+                            }
+                        }
+                        DesktopSignInScreen(
+                            methods = methods,
+                            device = device,
+                            email = email,
+                            provider = provider,
+                            failure = failure?.let { shellFailureText(it, languageTag) },
+                            languageTag = languageTag,
+                            openUrl = host.system::openExternalUrl,
+                            openProvider = { url ->
+                                host.urlScheme?.register()
+                                host.system.openExternalUrl(url)
+                            },
+                            heading = welcomeStep?.title,
+                            subheading = welcomeStep?.body,
+                            newAccount = shownStage == WelcomeStage.Create,
+                            footer = { welcomeStep?.let { WelcomeSignInFooter(it, languageTag) { next -> stage = next } } },
+                        ) { adopted -> scope.launch { shell.signedIn(adopted) } }
                     }
                 }
-                if (failure == ShellFailure.OpenFailed) {
-                    TextButton(onClick = { scope.launch { shell.retryOpen() } }, modifier = Modifier.padding(16.dp)) {
-                        Text(localized("Try again", languageTag))
-                    }
-                }
-                DesktopSignInScreen(
-                    methods = methods,
-                    device = device,
-                    email = email,
-                    provider = provider,
-                    failure = failure?.let { shellFailureText(it, languageTag) },
-                    languageTag = languageTag,
-                    openUrl = host.system::openExternalUrl,
-                    openProvider = { url ->
-                        host.urlScheme?.register()
-                        host.system.openExternalUrl(url)
-                    },
-                ) { adopted -> scope.launch { shell.signedIn(adopted) } }
             }
             if (current is ShellState.Switching) {
                 AccountSwitchDialog(current.summary, languageTag) { answer -> scope.launch { shell.answerSwitch(answer) } }
@@ -508,6 +534,7 @@ private fun LiveDesktop(
                 DesktopSyncMode.Live(
                     account = account,
                     signOut = { scope.launch { shell.signOut() } },
+                    deleteAccount = { shell.deleteAccount { taskBackendClient.deleteAccount() } },
                     exportBackup = { format, now ->
                         shell.exportBackup(account.accountId, format, now, clientVersion)
                     },
@@ -525,6 +552,19 @@ private fun LiveDesktop(
                 onBusyChange,
                 onModalChange,
                 windowActivated = windowActivated,
+            )
+            DesktopFirstRunHost(
+                workspace = tasks,
+                account = account,
+                accessClient = accessClient,
+                platformId = host.identity.platformId,
+                languageTag = languageTag,
+                isDarkTheme = isDarkTheme,
+                signedInThisRun = signedInThisRun,
+                preferences = preferences,
+                onPreferencesChange = onPreferencesChange,
+                openUrl = DesktopAwtActions::openExternalUrl,
+                copyToClipboard = DesktopAwtActions::copyToClipboard,
             )
         }
     }
@@ -548,6 +588,8 @@ internal sealed interface DesktopSyncMode {
     class Live(
         val account: AccountWorkspace,
         val signOut: () -> Unit,
+        /** Delete Account: the server call, then this device's data. Throws when the server did not confirm. */
+        val deleteAccount: suspend () -> Unit,
         val exportBackup: suspend (BackupFormat, Instant) -> String?,
         val accessClient: SeptenaAccessClient,
         val supportClient: SeptenaSupportClient,
@@ -787,6 +829,7 @@ internal fun DesktopTasks(
     // version that moves after every sync and local write, so pulled changes show without a click.
     val liveSync = live?.account?.syncState?.collectAsState()
     val liveData = live?.account?.sync?.dataVersion?.collectAsState()
+    val refusedWrite = live?.account?.sync?.refusedWrite?.collectAsState()
     // The completion settle and the leave motion (docs/TASK_LEAVE_MOTION_SPEC.md): rows that left the
     // list since the last draw stay pinned at their slot while they leave.
     val leaveStore = remember { TaskLeaveStore(scope) }
@@ -917,11 +960,32 @@ internal fun DesktopTasks(
         work({ workspace.quickFindSnapshot() }, refresh = false) { quickFind = it }
     }
 
-    val sidebarDestinations = remember(lists.hasReviewItems, destination) {
-        desktopDestinations.filter {
-            it != RegistryDestinationIds.REVIEW ||
-                lists.hasReviewItems ||
-                destination == DesktopLocation.Smart(RegistryDestinationIds.REVIEW)
+    val sidebarDestinations = desktopDestinations
+    LaunchedEffect(live?.account, languageTag) {
+        val account = live?.account ?: return@LaunchedEffect
+        val title = RegistryCatalog.destinationTitle(RegistryDestinationIds.REVIEW, languageTag).orEmpty()
+        var tray: java.awt.TrayIcon? = null
+        try {
+            account.reviewAlerts.collect { alert ->
+                status = listOf(title, alert.title).filter(String::isNotBlank).joinToString(" · ")
+                runCatching {
+                    if (java.awt.SystemTray.isSupported()) {
+                        val icon = tray ?: DesktopHost::class.java.getResourceAsStream("/app-icon.png")?.use {
+                            java.awt.TrayIcon(ImageIO.read(it), title).also { icon ->
+                                icon.isImageAutoSize = true
+                                icon.addActionListener {
+                                    scope.launch { destination = DesktopLocation.Smart(RegistryDestinationIds.REVIEW) }
+                                }
+                                java.awt.SystemTray.getSystemTray().add(icon)
+                                tray = icon
+                            }
+                        }
+                        icon?.displayMessage(title, alert.title, java.awt.TrayIcon.MessageType.INFO)
+                    }
+                }
+            }
+        } finally {
+            tray?.let { java.awt.SystemTray.getSystemTray().remove(it) }
         }
     }
     val smart = destination as? DesktopLocation.Smart
@@ -1631,7 +1695,7 @@ internal fun DesktopTasks(
                         } else {
                             val getHelpKey = remember { generateDesktopSupportKey() }
                             LiveSyncNotice(
-                                syncState, languageTag, onSignIn = live.signOut, onSyncThisDevice = live.account::syncThisDevice,
+                                syncState, languageTag, onSignIn = live.signOut,
                                 getHelp = {
                                     DesktopGetHelpButton(live.supportClient, getHelpKey, languageTag, onOpenUrl = { url -> openExternalUrl(url); true })
                                 },
@@ -1739,26 +1803,6 @@ internal fun DesktopTasks(
                         }) { Text(localized("Sync", languageTag)) }
                     }
                 }
-                // The end of the reverse trial (plans.json `trial_end`), once, on Today only, as Android
-                // `TodayPlanNoticeCard` and web `PlanUpsellBanner`. The second-device notice wins while sync is blocked.
-                val trialEnd = remember(languageTag) { DesktopPlanRegistry.upsell(TRIAL_END_UPSELL_ID, languageTag) }
-                val syncBlocked = liveSync?.value == SyncState.NotSyncing || planModel?.deviceNotSyncing == true
-                if (
-                    trialEnd != null && live != null && loaded && smart?.id == RegistryDestinationIds.TODAY &&
-                    planModel?.trialEnded == true && !syncBlocked && TRIAL_END_UPSELL_ID !in lists.upsellsSeen
-                ) {
-                    PlanNoticeCard(tier = trialEnd.tier(), title = trialEnd.title, detail = trialEnd.detail) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SeePlanButton(trialEnd.tier(), languageTag, filled = true) {
-                                work({ workspace.markUpsellSeen(TRIAL_END_UPSELL_ID) })
-                                planSheetRequest = TRIAL_END_UPSELL_ID to DesktopPlanRegistry.recommendedTier(TRIAL_END_UPSELL_ID, planModel?.plan)
-                            }
-                            TextButton(enabled = !busy, onClick = { work({ workspace.markUpsellSeen(TRIAL_END_UPSELL_ID) }) }) {
-                                Text(noticeDismissTitle(languageTag))
-                            }
-                        }
-                    }
-                }
                 DesktopDoBar(
                     doing = doing,
                     languageTag = languageTag,
@@ -1859,6 +1903,8 @@ internal fun DesktopTasks(
                     },
                 )
                 TaskHomeContent(
+                    decisionLanguage = languageTag,
+                    decisionHistory = if (smart?.id == RegistryDestinationIds.REVIEW && live != null) live.taskBackendClient::decisions else null,
                     completeTitle = actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag),
                     emptyTitle = emptyTitleFor(destination, languageTag),
                     emptyDescription = smart?.let { RegistryCatalog.destinationEmptyDetail(it.id, languageTag) }.orEmpty(),
@@ -2065,21 +2111,28 @@ internal fun DesktopTasks(
         }
     }
     movingTask?.let { id ->
-        MoveTaskDialog(outline, busy, error, languageTag, onDismiss = { movingTask = null }) { target ->
+        MoveTaskDialog(outline, busy, error, languageTag, onDismiss = { movingTask = null }) { place ->
             leaveStore.noteLocal(listOf(id))
-            work({ workspace.move(id, target) }) {
-                movingTask = null
-                status = savedStatus
+            work({ workspace.move(id, place.location) }) {
+                // The toolbar's Undo reverses the move; the dialog holds a moment on the picked row.
+                status = movedStatus(1, place.title, languageTag)
+                scope.launch {
+                    delay(RegistryMovePicker.SELECTED_HOLD_MS)
+                    movingTask = null
+                }
             }
         }
     }
     batchMoving?.let { ids ->
-        MoveTaskDialog(outline, busy, error, languageTag, onDismiss = { batchMoving = null }) { target ->
+        MoveTaskDialog(outline, busy, error, languageTag, onDismiss = { batchMoving = null }) { place ->
             leaveStore.noteLocal(ids)
-            work({ workspace.batchMove(ids, target) }) {
-                batchMoving = null
+            work({ workspace.batchMove(ids, place.location) }) {
                 selectionController.clear()
-                status = savedStatus
+                status = movedStatus(ids.size, place.title, languageTag)
+                scope.launch {
+                    delay(RegistryMovePicker.SELECTED_HOLD_MS)
+                    batchMoving = null
+                }
             }
         }
     }
@@ -2208,6 +2261,9 @@ internal fun DesktopTasks(
             },
         )
     }
+    refusedWrite?.value?.let { notice ->
+        RefusedWriteDialog(notice, languageTag) { live?.account?.sync?.acknowledgeRefusedWrite() }
+    }
     if (showShortcuts) {
         DesktopShortcutsDialog(
             languageTag = languageTag,
@@ -2246,7 +2302,7 @@ internal fun DesktopTasks(
             deviceName = deviceName,
             onDismiss = { showSettings = false; settingsPage = null },
             initialPage = settingsPage,
-            onSyncThisDevice = live?.account?.let { it::syncThisDevice },
+            onDeleteAccount = live?.deleteAccount,
             taskStore = workspace.taskStore,
             onTasksShowAgingChange = { enabled ->
                 withContext(Dispatchers.IO) {
@@ -2346,7 +2402,6 @@ internal fun DesktopTasks(
                 openExternalUrl(url)
                 true
             },
-            onSyncThisDevice = live?.account?.let { it::syncThisDevice },
             onDismiss = { planSheetRequest = null },
         )
     }
@@ -2565,8 +2620,11 @@ private fun MoveTaskDialog(
     error: String?,
     languageTag: String,
     onDismiss: () -> Unit,
-    onMove: (DesktopLocation) -> Unit,
+    onMove: (DesktopPlace) -> Unit,
 ) {
+    // The row just picked: shown selected while the move runs and the dialog holds (#1665).
+    var picked by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(error) { if (error != null) picked = null }
     val inbox = DesktopPlace(
         DesktopLocation.Smart(RegistryDestinationIds.INBOX),
         RegistryCatalog.destinationTitle(RegistryDestinationIds.INBOX, languageTag).orEmpty(),
@@ -2579,12 +2637,22 @@ private fun MoveTaskDialog(
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
                     items(listOf(inbox) + places, key = { it.location.key() }) { destination ->
-                        ListItem(
-                            headlineContent = { Text(destination.title) },
+                        val key = destination.location.key()
+                        // Rows sit with no gap, `movePicker.rowHeight` tall (registry tokens.json).
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .clickable(enabled = !busy) { onMove(destination.location) }
-                                .padding(start = placeIndent(destination).dp),
-                        )
+                                .fillMaxWidth()
+                                .heightIn(min = RegistryMovePicker.ROW_HEIGHT.dp)
+                                .clickable(enabled = !busy && picked == null) {
+                                    picked = key
+                                    onMove(destination)
+                                }
+                                .padding(start = placeIndent(destination).dp, end = 8.dp),
+                        ) {
+                            Text(destination.title, modifier = Modifier.weight(1f))
+                            if (picked == key) Text("\u2713")
+                        }
                     }
                 }
             }
@@ -2637,6 +2705,12 @@ private fun failureText(failure: Exception, languageTag: String): String = when 
     else -> localized("Could not save changes.", languageTag)
 }
 
+/** The status line after a move (surfaces.json `toasts.templates.movedBulk`): the toolbar's Undo reverses it. */
+private fun movedStatus(count: Int, destination: String, languageTag: String): String = when (count) {
+    1 -> localized("Moved to {destination}", languageTag)
+    else -> localized("Moved {count} tasks to {destination}", languageTag).replace("{count}", count.toString())
+}.replace("{destination}", destination)
+
 /** The sync line after a manual sync (surfaces.json `desktopSync.sentOne` and `sentOther`). */
 private fun sentStatus(count: Int, languageTag: String): String = when (count) {
     0 -> localized("Synced", languageTag)
@@ -2652,4 +2726,3 @@ private fun checklistChecked(languageTag: String): String {
     return RegistryCatalog.localizedString(raw, languageTag) ?: raw
 }
 
-private const val TRIAL_END_UPSELL_ID = "trial_end"

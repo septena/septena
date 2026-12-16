@@ -224,10 +224,23 @@ export function generateKotlinCore(bundle) {
   ["X1", "Y1", "X2", "Y2"].forEach((n, i) => lines.push(`    const val ACCEPT_CLOSE_CURVE_${n}: Float = ${Number(tokens.checkbox.acceptCloseCurve[i])}f`));
   lines.push("}");
   lines.push("");
+  lines.push("/** The Move picker's rows, in dp and ms (`registry/tokens.json` `movePicker`, #1665). */");
+  lines.push("object RegistryMovePicker {");
+  lines.push(`    const val ROW_HEIGHT: Float = ${Number(tokens.movePicker.rowHeight)}f`);
+  lines.push(`    const val TOUCH_TARGET: Float = ${Number(tokens.movePicker.touchTarget)}f`);
+  lines.push(`    const val SELECTED_HOLD_MS: Long = ${tokens.movePicker.selectedHoldMs}L`);
+  lines.push("}");
+  lines.push("");
   lines.push("/** Pointer hover wash: the accent at this opacity (`registry/tokens.json` `selection.pointerHoverAlpha*`, #851). */");
   lines.push("object RegistryPointerHover {");
   lines.push(`    const val ALPHA_LIGHT: Float = ${Number(tokens.selection.pointerHoverAlphaLight)}f`);
   lines.push(`    const val ALPHA_DARK: Float = ${Number(tokens.selection.pointerHoverAlphaDark)}f`);
+  lines.push("}");
+  lines.push("");
+  lines.push("/** The insertion mark: the Magic Plus color at this opacity (`registry/tokens.json` `insertionMark`). */");
+  lines.push("object RegistryInsertionMark {");
+  lines.push(`    const val ALPHA_LIGHT: Float = ${Number(tokens.insertionMark.alphaLight)}f`);
+  lines.push(`    const val ALPHA_DARK: Float = ${Number(tokens.insertionMark.alphaDark)}f`);
   lines.push("}");
   lines.push("");
   lines.push("/** Standard task-completion settle and checkbox motion (`registry/tokens.json` `motion.completion`). */");
@@ -496,6 +509,8 @@ export function generateKotlinCore(bundle) {
     destinations: bundle.dests,
     actions: bundle.actions,
     surfaces: bundle.surfaces,
+    // The shape tour with its `sample` keys resolved from the cast (ADR 0087), so no client reads registry/cast.
+    firstRunTour: bundle.firstRunTour,
     plans: bundle.plans,
     beta: bundle.beta,
     signIn: bundle.signIn,

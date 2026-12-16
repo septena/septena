@@ -283,9 +283,7 @@ func noteTagDeletion(id: String) { _ = routeToTaskBackend(.tag, id) }
   private var blocksTaskApplies: Bool { TaskStoreMode.current == .backend }
 
   /// The swap point. In backend mode, hands the change to `TaskSyncEngine`
-  /// (Septena) or drops it (Septena Life, which never syncs tasks to the backend;
-  /// Septena's reconcile picks the row up from the shared store) and returns
-  /// true. In CloudKit mode returns false and the caller queues as before.
+  /// and returns true. In CloudKit mode returns false and the caller queues as before.
   private func routeToTaskBackend(_ entity: BackendEntity, _ id: String) -> Bool {
     guard TaskStoreMode.current == .backend else { return false }
     TaskSyncEngine.shared.captureLocalChange(entity, id: id)

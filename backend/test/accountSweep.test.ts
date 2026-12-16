@@ -217,7 +217,7 @@ describe("Account sweep scaling (#1173)", () => {
 
     await runScheduled(SWEEP_CRON, env);
 
-    assert.deepEqual(calledMethods, ["needsSeed", "seedAccounts", "accountCount", "accountsToRefresh", "saveSummaries"]);
+    assert.deepEqual(calledMethods, ["needsSeed", "seedAccounts", "accountCount", "accountsToRefresh", "listIdentitiesForUser", "saveSummaries"]);
     assert.equal(metricsPut, false, "10-minute cron only runs sweepAccounts");
 
     calledMethods.length = 0;

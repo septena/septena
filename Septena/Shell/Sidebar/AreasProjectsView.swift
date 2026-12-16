@@ -17,8 +17,7 @@ import SwiftData
 ///     `previewLines` lines. Longer notes get a "Show more" toggle; expanding
 ///     pushes the tasks below down. A tap on a clamped preview expands it; a
 ///     tap on a full preview starts editing.
-/// `selection` lets the project view drop the cursor under the first heading
-/// of a freshly inserted notes template (`ContainerNotes.template`).
+/// `selection` lets a caller place the cursor.
 func notesField(_ text: Binding<String>,
                 placeholder: String,
                 selection: Binding<TextSelection?> = .constant(nil),
@@ -27,6 +26,43 @@ func notesField(_ text: Binding<String>,
   ContainerNotesField(text: text, placeholder: placeholder,
                       selection: selection, focused: focused,
                       onShowHistory: onShowHistory)
+}
+
+#if os(iOS)
+/// The area or project notes field that holds the keyboard right now, so a tap
+/// anywhere else can end the edit (#1682). A tap on a task row ends the edit
+/// and does nothing more: it must not also open the row it landed on.
+@MainActor
+enum ContainerNotesEditing {
+  private static var end: (() -> Void)?
+
+  static func began(end: @escaping () -> Void) { self.end = end }
+
+  static func finished() { end = nil }
+
+  /// Ends the edit in progress. True when there was one, so the caller can
+  /// drop the tap that ended it.
+  static func endIfActive() -> Bool {
+    guard let end else { return false }
+    self.end = nil
+    end()
+    return true
+  }
+}
+#endif
+
+extension View {
+  /// iPhone and iPad: a tap on the page header outside the notes field ends
+  /// the notes edit (#1682). Taps on the title, the glyph and the field keep
+  /// their own handling.
+  func endsNotesEditOnTap(_ focused: FocusState<Bool>.Binding) -> some View {
+    #if os(iOS)
+    contentShape(Rectangle())
+      .onTapGesture { focused.wrappedValue = false }
+    #else
+    self
+    #endif
+  }
 }
 
 struct ContainerNotesField: View {
@@ -55,6 +91,18 @@ struct ContainerNotesField: View {
           .foregroundStyle(Theme.inkSecondary)
           .focused(focused)
           .lineLimit(1...12)
+          #if os(iOS)
+          // The task editor has a Done above the keyboard; the notes field
+          // had none (#1682). Blurring saves: the page watches the focus.
+          .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+              Spacer()
+              // The same label as the task editor's keyboard Done.
+              Button("Done") { focused.wrappedValue = false } // septena-lint:allow english-copy
+                .fontWeight(.semibold)
+            }
+          }
+          #endif
           // Hidden field must not hold the header open at its own height
           // while the (shorter) clamped preview shows.
           .frame(height: showRender ? 0 : nil, alignment: .top)
@@ -120,6 +168,16 @@ struct ContainerNotesField: View {
         }
       }
     }
+    #if os(iOS)
+    .onChange(of: focused.wrappedValue) { _, isFocused in
+      if isFocused {
+        ContainerNotesEditing.began { focused.wrappedValue = false }
+      } else {
+        ContainerNotesEditing.finished()
+      }
+    }
+    .onDisappear { ContainerNotesEditing.finished() }
+    #endif
   }
 }
 
@@ -290,6 +348,7 @@ struct AreaDetailView: View {
         .padding(.trailing, TaskCardMetrics.margin)
         .padding(.top, 12)
         .padding(.bottom, 16)
+        .endsNotesEditOnTap($notesFocused)
         // Observe focus from a stable parent — if `.onChange` lives on the
         // TextField, blurring removes the field, the observer is torn down
         // before its closure can fire.
@@ -820,17 +879,11 @@ struct ProjectDetailView: View {
         .padding(.trailing, TaskCardMetrics.margin)
         .padding(.top, 12)
         .padding(.bottom, 16)
+        .endsNotesEditOnTap($notesFocused)
         .onChange(of: notesFocused) { _, focused in
-          if focused {
-            // Empty notes start from the template headings, cursor under
-            // the first one (docs/PROJECT_NOTES_SPEC.md §6).
-            if draftNotes.isEmpty {
-              draftNotes = ContainerNotes.template
-              notesSelection = TextSelection(
-                insertionPoint: ContainerNotes.templateCursorIndex(in: draftNotes))
-            }
-          } else {
-            // A template nobody typed into is not notes: keep them empty.
+          if !focused {
+            // Empty notes stay blank (#1683). A template that an older app
+            // version left untouched is not notes: keep them empty.
             if ContainerNotes.isUntouchedTemplate(draftNotes) { draftNotes = "" }
             commitNotes()
           }
@@ -917,10 +970,7 @@ struct ProjectDetailView: View {
     }
   }
 
-  /// Project actions overflow. On Septena Life's iPad regular canvas the
-  /// window-level chrome owns the trailing buttons (a detail-page nav-bar "···"
-  /// would float behind the global "+"), so the overflow renders only in the
-  /// iPhone compact nav bar there. Septena has no window-level overlay bar, so
+  /// Project actions overflow. Septena has no window-level overlay bar, so
   /// it keeps the overflow in the detail nav bar on iPad and unfolded iPhone Duo
   /// just like macOS.
   @ToolbarContentBuilder

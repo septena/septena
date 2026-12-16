@@ -248,6 +248,11 @@ struct TaskListRowContextMenu: View {
   /// Waiting On… (one task) and Got It Back (docs/REVIEW_SPEC.md §6). Nil hides them.
   var onWaitingOn: ((SeptenaTask) -> Void)? = nil
   var onGotItBack: (([String]) -> Void)? = nil
+  /// Answers a Questions row's option (#1773), the same answer its button gives.
+  /// Nil hides the answers.
+  var onQuickAnswer: ((SeptenaTask, ConvoTurn, String) -> Void)? = nil
+  /// Resume on a Stopped row (#1773). Nil hides it.
+  var onResumeAgent: ((SeptenaTask) -> Void)? = nil
 
   private var count: Int { target.count }
   private var single: SeptenaTask? {
@@ -352,9 +357,43 @@ struct TaskListRowContextMenu: View {
     switch id {
     case "moveDestinations": return moveDestinations
     case "sectionDestinations": return sectionDestinations
+    case "reviewActions": return reviewActionNodes
     case "filingSuggestion": return filingSuggestionNodes
     case "assignees": return SeptenaSharing.assigneeNodes(target.tasks)
     default: return []
+    }
+  }
+
+  /// The buttons a Review row shows, as menu entries (#1773): a Questions row's
+  /// answers and Other…, or Answer… for a question that needs the page, and
+  /// Resume on a Stopped row. Accept, Send Back and Got It Back are registry
+  /// actions above this slot.
+  private var reviewActionNodes: [RegistryMenuNode] {
+    guard let task = single, let group = task.reviewGroup else { return [] }
+    switch group {
+    case .questions:
+      if let quick = task.reviewQuickQuestion, let onQuickAnswer {
+        var nodes: [RegistryMenuNode] = quick.question.options.enumerated().map { index, option in
+          RegistryMenuEntry.slot(id: "answer.\(index)", title: option.label) {
+            onQuickAnswer(task, quick.turn, option.label)
+          }
+        }
+        if let other = RegistryPrompts.text[.conversationOther]?.title {
+          nodes.append(RegistryMenuEntry.slot(id: "answer.other", title: other) { onOpenDetail(task) })
+        }
+        return nodes + [.divider(id: "answers.divider")]
+      }
+      return [RegistryMenuEntry.slot(id: "answer.open", title: RegistrySurfaces.agentPromptSubmitTitle) {
+        onOpenDetail(task)
+      }, .divider(id: "answers.divider")]
+    case .stopped:
+      guard let onResumeAgent else { return [] }
+      return [RegistryMenuEntry.slot(id: "resume",
+                                     title: RegistryActions.title(.taskConversationStop, .active)) {
+        onResumeAgent(task)
+      }, .divider(id: "answers.divider")]
+    default:
+      return []
     }
   }
 

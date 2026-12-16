@@ -104,6 +104,7 @@ struct TodayView: View {
       let inbox = rows.filter(\.isInbox)
       let rest = rows.filter { !$0.isInbox }
       List {
+        noticeSection
         if !inbox.isEmpty {
           Section {
             ForEach(inbox) { row($0) }
@@ -133,6 +134,7 @@ struct TodayView: View {
   private func grouped(_ rows: [WatchTask]) -> some View {
     let split = TodayGroups.split(rows, structure: store.structure)
     return List {
+      noticeSection
       if !split.inbox.isEmpty {
         Section {
           ForEach(split.inbox) { row($0) }
@@ -152,6 +154,13 @@ struct TodayView: View {
         SyncFooter()
       }
       .listRowBackground(Color.clear)
+    }
+  }
+
+  @ViewBuilder
+  private var noticeSection: some View {
+    if store.notice != nil {
+      Section { NoticeRow() }
     }
   }
 
@@ -178,6 +187,24 @@ struct SectionHeader: View {
       if let count { Text("\(count)").foregroundStyle(.secondary) }
     }
     .accessibilityElement(children: .combine)
+  }
+}
+
+/// The refused change or the last error, above Today. A tap dismisses it.
+struct NoticeRow: View {
+  private var store: WatchStore { .shared }
+
+  var body: some View {
+    if let notice = store.notice {
+      Button { store.dismissNotice() } label: {
+        Text(notice)
+          .font(.footnote)
+          .foregroundStyle(OverdueRed.color)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+    }
   }
 }
 
@@ -217,6 +244,7 @@ struct AllClearView: View {
         Text("Nothing left for today.")
           .font(.footnote)
           .foregroundStyle(.secondary)
+        NoticeRow().multilineTextAlignment(.center)
         SyncFooter().padding(.top, 6)
       }
       .frame(maxWidth: .infinity)

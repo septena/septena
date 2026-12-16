@@ -72,7 +72,6 @@ import java.util.Locale
 internal object DesktopProjectSharing {
     private val RAW_TOKEN = Regex("^sp_[A-Za-z0-9_-]{32}\\.[A-Za-z0-9_-]{32}$")
     const val MAX_MEMBER_NAME = 80
-    const val SHARE_CREATE_UPSELL_ID = "share_create"
 
     fun sharingTitle(languageTag: String): String {
         val sharing = RegistryCatalog.document("surfaces").fields["sharing"] as? JsonValue.ObjectValue
@@ -104,9 +103,12 @@ internal object DesktopProjectSharing {
     fun errorMessage(failure: Throwable, languageTag: String): String {
         val http = failure as? AccessHttpException
         return when {
-            http?.statusCode == 402 -> planUpsell(http.upsell ?: SHARE_CREATE_UPSELL_ID, languageTag)
+            // The server names `share_people_full` (Pro) for Free and Plus; a Pro
+            // account at its limit gets no upsell, only the server's message.
+            http?.statusCode == 402 -> http.upsell?.let { planUpsell(it, languageTag) }
                 ?.let { "${it.first}\n${it.second}" }
-                ?: sharingCopyText("failed", languageTag)
+                ?: http.serverMessage
+                ?: sharingCopyText("full", languageTag)
             http?.errorCode == "share_full" -> sharingCopyText("full", languageTag)
             http?.statusCode == 404 -> sharingCopyText("invalid", languageTag)
             else -> sharingCopyText("failed", languageTag)
@@ -255,8 +257,8 @@ internal fun DesktopShareProjectDialog(
                 throw cancelled
             } catch (failure: Exception) {
                 val http = failure as? AccessHttpException
-                if (http?.statusCode == 402) {
-                    limitUpsellId = http.upsell ?: DesktopProjectSharing.SHARE_CREATE_UPSELL_ID
+                if (http?.statusCode == 402 && http.upsell != null) {
+                    limitUpsellId = http.upsell
                 } else {
                     error = DesktopProjectSharing.errorMessage(failure, languageTag)
                 }

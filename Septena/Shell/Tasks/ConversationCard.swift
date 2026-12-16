@@ -12,6 +12,7 @@ import SwiftUI
 struct ConversationCard: View {
   let taskID: String
   let accent: Color
+  var onReviewDecision: (() -> Void)? = nil
 
   @State private var convo: TaskConvo
   @State private var isTaskOpen: Bool = true
@@ -23,9 +24,11 @@ struct ConversationCard: View {
   /// Seed `convo` from the already-loaded task so the card paints on the FIRST
   /// frame (no fetch-on-open lag); `onAppear`/`.septenaTasksChanged` then refresh
   /// it (a single by-id read) to pick up turns appended after open.
-  init(taskID: String, initial: TaskConvo = TaskConvo(), isTaskOpen: Bool = true, accent: Color = .accentColor) {
+  init(taskID: String, initial: TaskConvo = TaskConvo(), isTaskOpen: Bool = true, accent: Color = .accentColor,
+       onReviewDecision: (() -> Void)? = nil) {
     self.taskID = taskID
     self.accent = accent
+    self.onReviewDecision = onReviewDecision
     _convo = State(initialValue: initial)
     _isTaskOpen = State(initialValue: isTaskOpen)
   }
@@ -39,13 +42,6 @@ struct ConversationCard: View {
         VStack(alignment: .leading, spacing: 12) {
           // Resolved turns sit above as a compact history; the current open
           // question is promoted to a prominent title over its option pills.
-          // Turns past the plan's memory edge are hidden (ADR 0075): one
-          // quiet line says so.
-          if hidesOlderTurns, let edge = PlanStatus.conversationEdgeTitle {
-            Text(edge)
-              .font(.caption2)
-              .foregroundStyle(.secondary)
-          }
           ForEach(historyTurns, id: \.seq) { turn in
             VStack(alignment: .leading, spacing: 2) {
               transcriptRow(turn)
@@ -120,14 +116,8 @@ struct ConversationCard: View {
 
   /// Everything except the current open question (which renders as the title).
   private var historyTurns: [ConvoTurn] {
-    let kept = convo.thread.filter { !PlanStatus.shared.forgets(turnAt: $0.ts) }
-    guard let q = openQuestion else { return kept }
-    return kept.filter { $0.seq != q.seq }
-  }
-
-  /// The plan's memory window hid at least one turn (ADR 0075).
-  private var hidesOlderTurns: Bool {
-    convo.thread.contains { $0.seq != openQuestion?.seq && PlanStatus.shared.forgets(turnAt: $0.ts) }
+    guard let q = openQuestion else { return convo.thread }
+    return convo.thread.filter { $0.seq != q.seq }
   }
 
   // MARK: Transcript (resolved history)
@@ -192,7 +182,15 @@ struct ConversationCard: View {
     VStack(alignment: .leading, spacing: 8) {
       // Which model raised this question.
       providerCaption(q)
-      AgentQuestionCard(taskID: taskID, turn: q, onWrite: reload)
+      AgentQuestionCard(taskID: taskID, turn: q, onWrite: {
+        reload()
+        onReviewDecision?()
+      }, onHold: onReviewDecision != nil ? {
+        Task { @MainActor in
+          try? await Task.sleep(for: .milliseconds(350))
+          onReviewDecision?()
+        }
+      } : nil)
         // A new question starts a new card: no picks carry over.
         .id(q.seq)
     }
@@ -396,6 +394,7 @@ struct ConversationCard: View {
     Haptics.success()
     showSendBack = false
     reload()
+    onReviewDecision?()
   }
 
   private func submitSendBack(_ text: String) {
@@ -407,6 +406,7 @@ struct ConversationCard: View {
     Haptics.commit()
     showSendBack = false
     reload()
+    onReviewDecision?()
   }
 
   private func submitReply(_ text: String) {
@@ -450,9 +450,11 @@ extension ConvoTurn {
 struct ConversationSection: View {
   let task: SeptenaTask
   let accent: Color
+  var onReviewDecision: (() -> Void)? = nil
 
   var body: some View {
-    ConversationCard(taskID: task.id, initial: task.conversation, isTaskOpen: task.status == .open, accent: accent)
+    ConversationCard(taskID: task.id, initial: task.conversation, isTaskOpen: task.status == .open,
+                     accent: accent, onReviewDecision: onReviewDecision)
   }
 }
 

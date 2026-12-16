@@ -51,29 +51,19 @@ struct TaskNotice: Identifiable, Equatable {
     /// The first-run checklist (Septena): steps drawn like task rows that
     /// tick off as the user does them.
     case getStarted
-    /// Upsell (spec §3.2): the free account's trial ran out.
-    case trialEnd
-    /// Upsell (spec §3.2): the free account syncs another device, not this one.
-    case secondDevice
     /// The beta welcome card (docs/BETA_ONBOARDING_SPEC.md §7). Testers
     /// only; its words come from `GET /v1/beta`, so it has no registry row.
     case beta
-    /// The memory edge on top of the Logbook (ADR 0075): the plan hides
-    /// older finished work. Its words are the `history_edge` upsell in
-    /// `registry/plans.json`, so it has no notice row.
-    case historyEdge
 
     /// The notice's row in `registry/surfaces.json`. Nil for the beta card.
     var registryID: RegistryNoticeID? {
       switch self {
-      case .beta, .historyEdge: return nil
+      case .beta: return nil
       case .signIn: return .signIn
       case .rolledIn: return .rolledIn
       case .weeklySweep: return .weeklySweep
       case .fadeIntro: return .fadeIntro
       case .getStarted: return .getStarted
-      case .trialEnd: return .trialEnd
-      case .secondDevice: return .secondDevice
       }
     }
   }
@@ -171,7 +161,6 @@ enum TaskNotices {
     // tester closes it (docs/BETA_ONBOARDING_SPEC.md §7.7).
     if let card = beta { out.append(card) }
     if requiresSignIn, !hasSeen(.signIn) { out.append(signIn) }
-    if let upsell = upsell(context: context) { out.append(upsell) }
     if let sweep = weeklySweep(context: context) { out.append(sweep) }
     // The "N tasks rolled into Today" banner is hidden (2026-11-23): the
     // carry-over is daily noise the user dismisses every morning. Today's
@@ -209,12 +198,8 @@ enum TaskNotices {
       TaskFade.dismissSweepForCurrentWeek(now: DayClock.appNow)
     case .fadeIntro:
       markSeen(id)
-    case .trialEnd, .secondDevice:
-      if let upsell = registry(id).upsellId { markUpsellSeen(upsell, context: context) }
     case .beta:
       BetaCenter.shared.dismissCard()
-    case .historyEdge:
-      break
     }
   }
 
@@ -322,33 +307,6 @@ enum TaskNotices {
       title: title ?? row.title ?? "",
       detail: row.detail(for: RegistryPlatform.current),
       primaryTitle: row.primaryTitle, dismissible: row.dismissible, steps: steps)
-  }
-
-  // MARK: - Upsell moments (docs/SYNC_SUBSCRIPTION_SPEC.md §3.2)
-  //
-  // A moment shows only when the user meets the limit, once per account,
-  // with one tap to the Plus sheet. The server judges the plan
-  // (`PlanStatus`, read from `GET /v1/entitlement`); this only reads its
-  // answer. At most one upsell at a time, so Today never opens under a
-  // stack of them. The words come from `registry/plans.json` `upsells`.
-
-  private static func upsell(context: ModelContext) -> TaskNotice? {
-    guard TaskBackendClient.hasSession else { return nil }
-    let status = PlanStatus.shared
-    let seen = SettingsMirror.upsellsSeen(context: context)
-    var candidates: [TaskNotice.ID] = []
-    if status.trialEnded, !status.isPlus { candidates.append(.trialEnd) }
-    if status.deviceNotSyncing { candidates.append(.secondDevice) }
-    for id in candidates {
-      let row = registry(id)
-      guard let upsellID = row.upsellId, !seen.contains(upsellID),
-            let moment = RegistryPlans.upsell(upsellID) else { continue }
-      return TaskNotice(
-        id: id, kind: TaskNoticeKind(registry: row.kind), symbol: row.sfSymbol,
-        title: moment.title, detail: moment.detail,
-        primaryTitle: row.primaryTitle, upsellID: upsellID, dismissible: row.dismissible)
-    }
-    return nil
   }
 
   private static var signIn: TaskNotice { notice(.signIn) }
@@ -509,21 +467,6 @@ enum TaskNotices {
       title: row.title ?? "",
       detail: row.detail(for: RegistryPlatform.current),
       primaryTitle: row.primaryTitle, dismissible: row.dismissible)
-  }
-
-  /// The memory edge line on top of the Logbook (ADR 0075), when the plan's
-  /// window hides older finished work. The detail shows until the account
-  /// has seen the moment; then the title and the button stay (spec §7.1).
-  /// Nil when nothing is hidden. Both shells draw it.
-  static func historyEdge(context: ModelContext) -> TaskNotice? {
-    guard LocalCache.logbookHidesOlder(in: context),
-          let moment = RegistryPlans.upsell("history_edge") else { return nil }
-    let seen = SettingsMirror.upsellsSeen(context: context).contains(moment.id)
-    return TaskNotice(
-      id: .historyEdge, kind: .info, symbol: RegistryIcons.sfSymbol(for: "plans.history"),
-      title: moment.title, detail: seen ? nil : moment.detail,
-      primaryTitle: moment.plan == "pro" ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus,
-      upsellID: moment.id, dismissible: false)
   }
 
   // MARK: - Explainers

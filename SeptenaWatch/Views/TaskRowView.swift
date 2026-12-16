@@ -20,6 +20,9 @@ struct TaskRowView: View {
   let onOpen: () -> Void
 
   @State private var checked = false
+  /// The 350 ms wait for the check to draw. Leaving the app ends it early.
+  @State private var completing: Task<Void, Never>?
+  @Environment(\.scenePhase) private var scenePhase
   private var store: WatchStore { .shared }
 
   // The app's box metrics, `Septena/Shell/Tasks/TaskCheckbox.swift`. The watch
@@ -35,10 +38,10 @@ struct TaskRowView: View {
         guard !checked else { return }
         withAnimation(.snappy(duration: 0.2)) { checked = true }
         // Let the check draw before the row leaves.
-        Task { @MainActor in
+        completing = Task { @MainActor in
           try? await Task.sleep(for: .milliseconds(350))
-          onComplete()
-          checked = false
+          guard !Task.isCancelled else { return }
+          finishCompleting()
         }
       } label: {
         ZStack {
@@ -67,11 +70,20 @@ struct TaskRowView: View {
 
       Button(action: onOpen) {
         VStack(alignment: .leading, spacing: 2) {
-          Text(task.title)
-            .font(.body)
-            .lineLimit(WatchStore.shared.taskTitleLines)
-            .strikethrough(checked)
-            .foregroundStyle(checked ? .secondary : .primary)
+          HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(task.title)
+              .font(.body)
+              .lineLimit(WatchStore.shared.taskTitleLines)
+              .strikethrough(checked)
+              .foregroundStyle(checked ? .secondary : .primary)
+            // row-mark: taskRow.starred
+            if task.isStarred {
+              Image(systemName: RegistryIcons.sfSymbol(for: "action.star", on: true))
+                .font(.caption2)
+                .foregroundStyle(WatchTaskStyle.todayAccent)
+                .accessibilityLabel(RegistryDestinations.byId[.starred]?.title ?? "")
+            }
+          }
           TaskMetaLine(task: task, today: today, inTodayList: inTodayList)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -82,6 +94,20 @@ struct TaskRowView: View {
     }
     .padding(.vertical, 2)
     .accessibilityElement(children: .contain)
+    .onChange(of: scenePhase) { _, phase in
+      // The wrist dropped while the check drew: complete now and send, so
+      // the tap is not lost when watchOS suspends the app.
+      guard phase != .active, let pending = completing else { return }
+      pending.cancel()
+      finishCompleting()
+      store.commitPending()
+    }
+  }
+
+  private func finishCompleting() {
+    completing = nil
+    onComplete()
+    checked = false
   }
 
   /// The open box: solid, or dashed for an agent proposal (`tokens.checkbox`).

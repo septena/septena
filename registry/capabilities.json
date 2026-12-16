@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Canonical capability parity ledger keyed by Feature ID (Starlings /product/feature-map-septena-task-app, ADR 0013, ADR 0015). Every registry entry references an ID here. `agent` lists the MCP tools at api.septena.app/mcp that reach the capability, or \"none\" (ADR 0050, AS7). scripts/gen-registries.mjs checks each name against the tools the backend registers. `docs` names the septena.app guide slugs that explain the capability, or {\"pending\": \"<septena/site issue URL>\"} while the help is not written; every capability that ships or is partial on a platform needs it (ADR 0065). `surfaces` names each platform for features.json: its id, name, job and the code paths of its shell (the factory feature-map standard). `areas` maps the ID prefix to the group in FEATURES.md. `gaps` maps each partial or planned platform cell to the open issues that build it, for example {\"windows\": [\"septena#1512\"]}; a ships or not_applicable cell has no entry. `refs` lists exactly the issues `gaps` names (features.json carries it). features.json and FEATURES.md are generated from this file; never edit them.",
+  "description": "Canonical capability parity ledger keyed by Feature ID (Starlings /product/feature-map-septena-task-app, ADR 0013, ADR 0015). Every registry entry references an ID here. `agent` lists the MCP tools at api.septena.app/mcp that reach the capability, or \"none\" (ADR 0050, AS7). scripts/gen-registries.mjs checks each name against the tools the backend registers. `docs` names the septena.app guide slugs that explain the capability, or {\"pending\": \"<septena/site issue URL>\", \"since\": \"YYYY-MM-DD\"} while the help is not written; every capability that ships or is partial on a platform needs it (ADR 0065). `mini` names the site scene (lib/task-ui/model.ts SceneId) that shows the capability, \"none\" when no task screen shows it, or the same pending form while the mini is not built (septena#926). The site build fails on a pending entry older than 7 days. `surfaces` names each platform for features.json: its id, name, job and the code paths of its shell (the factory feature-map standard). `areas` maps the ID prefix to the group in FEATURES.md. `gaps` maps each partial or planned platform cell to the open issues that build it, for example {\"windows\": [\"septena#1512\"]}; a ships or not_applicable cell has no entry. `refs` lists exactly the issues `gaps` names (features.json carries it). features.json and FEATURES.md are generated from this file; never edit them.",
   "platforms": [
     "ios",
     "ipados",
@@ -126,6 +126,7 @@
       "docs": [
         "capture"
       ],
+      "mini": "capture",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -153,6 +154,7 @@
       "docs": [
         "today"
       ],
+      "mini": "today",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -171,15 +173,17 @@
       ]
     },
     "lists.review": {
-      "title": "Review (questions, finished work, agent work in progress, faded tasks)",
+      "title": "Review (agent questions, finished work and decision history)",
       "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_list",
+        "tasks_notes_log",
         "tasks_set_endstate"
       ],
       "docs": [
         "agent-delegation"
       ],
+      "mini": "review",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -187,7 +191,7 @@
       "android": "ships",
       "windows": "partial",
       "linux": "partial",
-      "watchos": "not_applicable",
+      "watchos": "ships",
       "gaps": {
         "windows": [
           "septena#1519"
@@ -211,6 +215,7 @@
         "waiting",
         "review"
       ],
+      "mini": "waiting",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -226,6 +231,7 @@
       "docs": [
         "review"
       ],
+      "mini": "tracked",
       "agent": [
         "tasks_set_endstate",
         "tasks_list"
@@ -264,6 +270,7 @@
         "agent-delegation",
         "review"
       ],
+      "mini": "agentStages",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -283,6 +290,10 @@
       "docs": [
         "lists"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -301,6 +312,10 @@
       "docs": [
         "lists"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -318,6 +333,10 @@
         "questions",
         "lists"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -334,6 +353,10 @@
       "docs": [
         "lists"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -350,6 +373,10 @@
       "docs": [
         "lists"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -369,6 +396,7 @@
       "docs": [
         "lists"
       ],
+      "mini": "logbook",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -387,6 +415,7 @@
       "docs": [
         "fade"
       ],
+      "mini": "faded",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -406,6 +435,7 @@
       "docs": [
         "tags-and-checklists"
       ],
+      "mini": "starred",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -423,6 +453,10 @@
         "undo-and-history",
         "what-to-expect"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -445,6 +479,7 @@
       "docs": [
         "projects"
       ],
+      "mini": "area",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -470,6 +505,7 @@
       "docs": [
         "projects"
       ],
+      "mini": "project",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -489,6 +525,7 @@
       "docs": [
         "projects"
       ],
+      "mini": "sections",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -507,6 +544,7 @@
       "docs": [
         "checklist-projects"
       ],
+      "mini": "checklist",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -527,6 +565,7 @@
       "docs": [
         "dates"
       ],
+      "mini": "dates",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -548,6 +587,7 @@
         "repeating-tasks",
         "what-to-expect"
       ],
+      "mini": "repeat",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -568,6 +608,7 @@
       "docs": [
         "notes-and-files"
       ],
+      "mini": "notes",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -587,6 +628,7 @@
       "docs": [
         "notes-and-files"
       ],
+      "mini": "notes",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -603,6 +645,7 @@
       "docs": [
         "do"
       ],
+      "mini": "do",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -631,6 +674,7 @@
       "docs": [
         "references"
       ],
+      "mini": "notes",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -650,6 +694,10 @@
       "docs": [
         "undo-and-history"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -670,6 +718,10 @@
         "undo-and-history",
         "task-page"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -687,6 +739,7 @@
         "fade",
         "what-to-expect"
       ],
+      "mini": "faded",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -707,6 +760,7 @@
       "docs": [
         "tags-and-checklists"
       ],
+      "mini": "steps",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -727,6 +781,7 @@
       "docs": [
         "tags-and-checklists"
       ],
+      "mini": "tags",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -743,6 +798,7 @@
       "docs": [
         "task-page"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -773,6 +829,10 @@
       "docs": [
         "dates"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -800,6 +860,7 @@
       "docs": [
         "fade"
       ],
+      "mini": "faded",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -816,6 +877,7 @@
       "docs": [
         "capture"
       ],
+      "mini": "capture",
       "ios": "ships",
       "ipados": "ships",
       "macos": "not_applicable",
@@ -833,6 +895,7 @@
         "questions",
         "shared-projects"
       ],
+      "mini": "shared",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -849,6 +912,7 @@
       "docs": [
         "shared-projects"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -876,6 +940,7 @@
       "docs": [
         "capture"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "not_applicable",
@@ -904,6 +969,10 @@
       "docs": [
         "capture"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "not_applicable",
       "ipados": "not_applicable",
       "macos": "ships",
@@ -931,6 +1000,7 @@
       "docs": [
         "capture"
       ],
+      "mini": "suggestion",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -958,6 +1028,7 @@
       "docs": [
         "undo-and-history"
       ],
+      "mini": "undo",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -974,6 +1045,7 @@
       "docs": [
         "undo-and-history"
       ],
+      "mini": "select",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -990,6 +1062,10 @@
       "docs": [
         "undo-and-history"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1019,6 +1095,7 @@
       "docs": [
         "find"
       ],
+      "mini": "quickFind",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1038,6 +1115,7 @@
       "docs": [
         "task-page"
       ],
+      "mini": "notes",
       "ios": "partial",
       "ipados": "partial",
       "macos": "partial",
@@ -1092,6 +1170,7 @@
         "keyboard-shortcuts",
         "mac"
       ],
+      "mini": "none",
       "ios": "not_applicable",
       "ipados": "ships",
       "macos": "ships",
@@ -1108,6 +1187,7 @@
       "docs": [
         "mac"
       ],
+      "mini": "none",
       "ios": "not_applicable",
       "ipados": "not_applicable",
       "macos": "ships",
@@ -1135,6 +1215,7 @@
       "docs": [
         "calendar"
       ],
+      "mini": "events",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1166,8 +1247,10 @@
       "owner": "SeptenaCore/RemindersBridge.swift",
       "agent": "none",
       "docs": {
-        "pending": "https://github.com/septena/site/issues/340"
+        "pending": "https://github.com/septena/site/issues/340",
+        "since": "2026-12-09"
       },
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1182,8 +1265,10 @@
       "owner": "SeptenaCore/RemindersSync.swift, core/crates/septena-core",
       "agent": "none",
       "docs": {
-        "pending": "https://github.com/septena/site/issues/287"
+        "pending": "https://github.com/septena/site/issues/287",
+        "since": "2026-12-05"
       },
+      "mini": "none",
       "ios": "partial",
       "ipados": "partial",
       "macos": "partial",
@@ -1215,6 +1300,7 @@
         "import-and-export",
         "fix-import"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1231,6 +1317,7 @@
       "docs": [
         "import-and-export"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1259,6 +1346,42 @@
         "septena#1541"
       ]
     },
+    "import.microsoft-todo": {
+      "title": "One-time Microsoft To Do import",
+      "owner": "SeptenaCore/Import/Adapters/MicrosoftToDoImportSource.swift, registry/import-sources.json",
+      "agent": "none",
+      "docs": [
+        "import-and-export"
+      ],
+      "mini": "none",
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "planned",
+      "android": "planned",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "not_applicable",
+      "gaps": {
+        "web": [
+          "septena#1757"
+        ],
+        "android": [
+          "septena#1758"
+        ],
+        "windows": [
+          "septena#1759"
+        ],
+        "linux": [
+          "septena#1759"
+        ]
+      },
+      "refs": [
+        "septena#1759",
+        "septena#1757",
+        "septena#1758"
+      ]
+    },
     "ai.discuss": {
       "title": "Discuss: conversation on one task",
       "owner": "core/crates/septena-core, backend/src/shadow/mcp.ts",
@@ -1272,6 +1395,7 @@
       "docs": [
         "discuss"
       ],
+      "mini": "thinking",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1303,6 +1427,7 @@
       "docs": [
         "discuss"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1333,6 +1458,7 @@
         "agent-delegation",
         "what-to-expect"
       ],
+      "mini": "agents",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1364,6 +1490,10 @@
       "docs": [
         "ask-your-agent"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1383,6 +1513,10 @@
       "docs": [
         "agent-sources"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1399,6 +1533,24 @@
       "docs": [
         "getting-started"
       ],
+      "mini": "none",
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "ships",
+      "android": "ships",
+      "windows": "ships",
+      "linux": "ships",
+      "watchos": "not_applicable"
+    },
+    "onboarding.shape-tour": {
+      "title": "Welcome tour: four cards on how Septena works, with dots, Back and Skip, once on every device (ADR 0087)",
+      "owner": "registry/surfaces.json",
+      "agent": "none",
+      "docs": [
+        "getting-started"
+      ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1409,36 +1561,6 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1533"
-        ],
-        "linux": [
-          "septena#1533"
-        ]
-      },
-      "refs": [
-        "septena#1533"
-      ]
-    },
-    "onboarding.shape-tour": {
-      "title": "Welcome tour: four cards on how Septena works, with dots, Back and Skip, once on every device (ADR 0087)",
-      "owner": "registry/surfaces.json",
-      "agent": "none",
-      "docs": [
-        "getting-started"
-      ],
-      "ios": "ships",
-      "ipados": "ships",
-      "macos": "ships",
-      "web": "ships",
-      "android": "planned",
-      "windows": "planned",
-      "linux": "planned",
-      "watchos": "not_applicable",
-      "gaps": {
-        "android": [
-          "septena#1418"
-        ],
-        "windows": [
           "septena#1419"
         ],
         "linux": [
@@ -1446,7 +1568,6 @@
         ]
       },
       "refs": [
-        "septena#1418",
         "septena#1419"
       ]
     },
@@ -1459,6 +1580,7 @@
       "docs": [
         "agent-delegation"
       ],
+      "mini": "agentPage",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1475,6 +1597,7 @@
       "docs": [
         "what-to-expect"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1494,43 +1617,13 @@
     },
     "account.local-mode": {
       "title": "Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077)",
-      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/StarterOnSignIn.swift, Septena/App/SeptenaLocalMode.swift",
+      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/StarterOnSignIn.swift, Septena/App/SeptenaLocalMode.swift, android/app/src/main/kotlin/app/septena/android/StarterOnSignIn.kt, android/app/src/main/kotlin/app/septena/android/ui/LocalModeCard.kt",
       "agent": "none",
       "docs": [
         "getting-started",
         "sync"
       ],
-      "ios": "ships",
-      "ipados": "ships",
-      "macos": "ships",
-      "web": "ships",
-      "android": "planned",
-      "windows": "planned",
-      "linux": "planned",
-      "watchos": "not_applicable",
-      "gaps": {
-        "android": [
-          "septena#1228"
-        ],
-        "windows": [
-          "septena#1229"
-        ],
-        "linux": [
-          "septena#1229"
-        ]
-      },
-      "refs": [
-        "septena#1228",
-        "septena#1229"
-      ]
-    },
-    "account.delete": {
-      "title": "Delete account",
-      "owner": "backend/src/store/AccountStore.ts, registry/settings.json",
-      "agent": "none",
-      "docs": [
-        "sync"
-      ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1541,15 +1634,32 @@
       "watchos": "not_applicable",
       "gaps": {
         "windows": [
-          "septena#1534"
+          "septena#1229"
         ],
         "linux": [
-          "septena#1534"
+          "septena#1229"
         ]
       },
       "refs": [
-        "septena#1534"
+        "septena#1229"
       ]
+    },
+    "account.delete": {
+      "title": "Delete account",
+      "owner": "backend/src/store/AccountStore.ts, registry/settings.json",
+      "agent": "none",
+      "docs": [
+        "sync"
+      ],
+      "mini": "none",
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "ships",
+      "android": "ships",
+      "windows": "ships",
+      "linux": "ships",
+      "watchos": "not_applicable"
     },
     "account.avatar": {
       "title": "Edit your avatar: a photo, an emoji, or initials with a color",
@@ -1558,6 +1668,7 @@
       "docs": [
         "sync"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1585,6 +1696,7 @@
       "docs": [
         "sync"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1602,6 +1714,7 @@
         "web",
         "sync"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1616,8 +1729,10 @@
       "owner": "registry/sign-in.json, backend/src/api/oidc.ts",
       "agent": "none",
       "docs": {
-        "pending": "https://github.com/septena/site/issues/299"
+        "pending": "https://github.com/septena/site/issues/299",
+        "since": "2026-12-06"
       },
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1634,6 +1749,7 @@
       "docs": [
         "sync"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1650,6 +1766,7 @@
       "docs": [
         "sync"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1666,6 +1783,7 @@
       "docs": [
         "sync"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1682,6 +1800,7 @@
       "docs": [
         "billing"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1716,6 +1835,7 @@
       "docs": [
         "dates"
       ],
+      "mini": "time",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1732,6 +1852,7 @@
       "docs": [
         "calendar"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1748,6 +1869,10 @@
       "docs": [
         "widgets-and-watch"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1774,7 +1899,12 @@
       "owner": "registry/widgets.json",
       "agent": "none",
       "docs": {
-        "pending": "https://github.com/septena/site/issues/218"
+        "pending": "https://github.com/septena/site/issues/218",
+        "since": "2026-12-01"
+      },
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
       },
       "ios": "ships",
       "ipados": "ships",
@@ -1805,7 +1935,12 @@
       "owner": "registry/widgets.json",
       "agent": "none",
       "docs": {
-        "pending": "https://github.com/septena/site/issues/218"
+        "pending": "https://github.com/septena/site/issues/218",
+        "since": "2026-12-01"
+      },
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
       },
       "ios": "ships",
       "ipados": "ships",
@@ -1833,7 +1968,12 @@
       "owner": "registry/widgets.json",
       "agent": "none",
       "docs": {
-        "pending": "https://github.com/septena/site/issues/218"
+        "pending": "https://github.com/septena/site/issues/218",
+        "since": "2026-12-01"
+      },
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
       },
       "ios": "ships",
       "ipados": "ships",
@@ -1863,6 +2003,10 @@
       "docs": [
         "widgets-and-watch"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "not_applicable",
       "ipados": "not_applicable",
       "macos": "not_applicable",
@@ -1879,6 +2023,7 @@
       "docs": [
         "siri-and-shortcuts"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1895,6 +2040,7 @@
       "docs": [
         "siri-and-shortcuts"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1927,6 +2073,10 @@
       "docs": [
         "widgets-and-watch"
       ],
+      "mini": {
+        "pending": "https://github.com/septena/site/issues/364",
+        "since": "2026-12-12"
+      },
       "ios": "not_applicable",
       "ipados": "not_applicable",
       "macos": "not_applicable",
@@ -1944,6 +2094,7 @@
         "import-and-export",
         "fix-import"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1960,6 +2111,7 @@
       "docs": [
         "import-and-export"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1991,6 +2143,7 @@
       "docs": [
         "agent-controls"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -2007,6 +2160,7 @@
       "docs": [
         "settings"
       ],
+      "mini": "privacy",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -2034,6 +2188,7 @@
       "docs": [
         "questions"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -2050,6 +2205,7 @@
       "docs": [
         "questions"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -2066,6 +2222,7 @@
       "docs": [
         "appearance"
       ],
+      "mini": "looks",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -2082,6 +2239,7 @@
       "docs": [
         "appearance"
       ],
+      "mini": "looks",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -2109,6 +2267,7 @@
       "docs": [
         "appearance"
       ],
+      "mini": "looks",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -2125,6 +2284,7 @@
       "docs": [
         "appearance"
       ],
+      "mini": "none",
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",

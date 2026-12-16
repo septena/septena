@@ -1,16 +1,20 @@
 import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
 import { storeFor } from "../api/session.js";
-import { PLAN_LIMITS, PLAN_TRIAL_DAYS, PLAN_UPSELLS } from "../generated/registries.js";
+import { PLAN_LIMITS, PLAN_UPSELLS } from "../generated/registries.js";
 
 // Plan and entitlement (docs/SYNC_SUBSCRIPTION_SPEC.md §5–§6, ADR 0010,
-// ADR 0023, ADR 0075).
+// ADR 0075, ADR 0091, ADR 0092). Everything one person needs is free: no plan
+// caps devices or hides history (ADR 0091 §1). Plus adds synced files; Pro
+// adds sharing with more people.
 //
 // Rows live in the user's TaskStore Durable Object (`entitlements` table).
 // One row per source of access: `apple:<originalTransactionId>` for an App
 // Store subscription, `grant:<name>` for a hand-made grant (mz, testers,
-// press), `trial` for the 14-day reverse trial (it gives Pro, ADR 0075). The
-// user is on Pro when any
+// press), `trial` for the old 14-day reverse trial. ADR 0091 §4 removed the
+// trial: no new account gets one, and the rows from before lapse within 14
+// days of that deploy. Until then such a row still gives its plan. The user is on Pro
+// when any
 // active row gives Pro, else on Plus when any row is active, else on the free
 // account.
 //
@@ -113,27 +117,15 @@ export function isEnforcing(env: Env): boolean {
 
 // ---- plans and limits ----
 
-/// The plans the server knows. The 14-day reverse trial (spec §3) is a
-/// `trial` entitlement row that gives Pro (ADR 0075), so a trial account
-/// gets the Pro limits with no plan of its own.
+/// The plans the server knows. A paid plan comes from a store purchase, web
+/// checkout or a grant. There is no reverse trial (ADR 0091 §4).
 export type PaidPlanId = "plus" | "pro";
 export type PlanId = "free" | PaidPlanId;
 
-/// The reverse trial's row id. One per account, kept after it expires: its
-/// presence is the record that the account had its trial.
-export const TRIAL_ROW_ID = "trial";
-
-/// The reverse trial row a new account gets (spec §3, ADR 0010).
-export function trialRow(now = Date.now()): Omit<EntitlementRow, "updatedAt"> {
-  return {
-    id: TRIAL_ROW_ID, source: "trial", productId: null,
-    expiresAt: now + PLAN_TRIAL_DAYS * 24 * HOUR_MS, originalTransactionId: null,
-    status: "active", plan: "pro", environment: null, note: "reverse trial", signedAt: now,
-  };
-}
-
-/// When the reverse trial ends, while it is the account's only active row;
-/// else null. Apps show "Pro trial until {date}" from it.
+/// When a legacy reverse-trial row ends, while it is the account's only
+/// active row; else null. Older app versions show "Pro trial until {date}"
+/// from it. No new account gets a trial (ADR 0091 §4), so this is null for
+/// every account once the last such row lapses.
 export function trialEndsAt(rows: EntitlementRow[], now = Date.now()): number | null {
   const active = rows.filter((r) => isRowActive(r, now));
   if (active.length !== 1 || active[0].source !== "trial") return null;
@@ -141,13 +133,14 @@ export function trialEndsAt(rows: EntitlementRow[], now = Date.now()): number | 
 }
 
 export interface PlanLimits {
-  /// Devices that sync to the server; null = no cap.
+  /// Devices that sync to the server; null = no cap. null on every plan
+  /// since ADR 0091 §1; the device-slot code stays for a capped row.
   devices: number | null;
   /// The live socket (`/v1/sync/ws`). Without it the app polls.
   liveSync: boolean;
-  /// Memory (ADR 0075): how far back reads go. It hides finished tasks and
-  /// projects, change history, conversation turns and note revisions older
-  /// than this many days. null = everything the store keeps.
+  /// The old memory window (ADR 0075). null on every plan since ADR 0091 §1:
+  /// every read shows everything the store keeps. The key stays in the
+  /// entitlement answer so app versions that read it see no window.
   memoryDays: number | null;
   /// Recently Deleted window. Read by the apps; the server has no Recently
   /// Deleted read.
@@ -159,9 +152,14 @@ export interface PlanLimits {
   /// states the number and the reset.
   connectorWritesPerDay: number | null;
   /// Different people the account shares its projects with, across every
-  /// project it owns; open invites hold a place. 0 = join only (ADR 0075).
+  /// project it owns; open invites hold a place. 0 = join only. Free and
+  /// Plus share with 1, Pro with 10 (ADR 0091 §1, §3).
   sharePeople: number;
   linkedProjects: number | null;
+  /// Tasks the account holds, deleted ones not counted (ADR 0092). An abuse
+  /// ceiling: the TaskStore refuses a new task past it on every plan, always,
+  /// not through `decide`.
+  tasks: number | null;
 }
 
 /// The plan table. Values come only from registry/plans.json.
@@ -173,8 +171,8 @@ export const PLAN_TABLE: Record<PlanId, PlanLimits> = {
 
 export function resolvePlan(rows: EntitlementRow[], now = Date.now()): PlanId {
   let active = rows.filter((r) => isRowActive(r, now));
-  // A purchase or a grant ends the Pro trial (ADR 0075): the account gets
-  // the plan it chose, not the trial's Pro, from that moment.
+  // A purchase or a grant ends a legacy trial row (ADR 0075): the account
+  // gets the plan it chose, not the trial's Pro, from that moment.
   if (active.some((r) => r.source !== "trial")) active = active.filter((r) => r.source !== "trial");
   return active.some((r) => r.plan === "pro") ? "pro" : active.length ? "plus" : "free";
 }
@@ -258,29 +256,6 @@ export function atCap(used: number, cap: number | null): boolean {
   return cap !== null && used >= cap;
 }
 
-const DAY_MS = 24 * HOUR_MS;
-
-/// The memory edge (ADR 0075): the oldest moment the plan remembers, or null
-/// when it remembers everything. Use `memoryCutoff` to filter reads.
-export function memoryEdge(limits: PlanLimits | null, now = Date.now()): string | null {
-  if (!limits || limits.memoryDays === null) return null;
-  return new Date(now - limits.memoryDays * DAY_MS).toISOString();
-}
-
-/// The oldest moment a read may show, or null for no window. Applied only
-/// when enforcing, so log-only mode reads exactly as before.
-export function memoryCutoff(env: Env, limits: PlanLimits | null, now = Date.now()): string | null {
-  return isEnforcing(env) ? memoryEdge(limits, now) : null;
-}
-
-/// The `history_edge` upsell (spec §3.2) when the memory window hid at least
-/// one item. `hidden` is the count, or null while more pages follow. Pro
-/// remembers everything, so it never gets one.
-export function historyEdgeUpsell(state: PlanState | null, hidden: number | null): UpsellId | null {
-  if (!state || state.plan === "pro" || hidden === null || hidden <= 0) return null;
-  return "history_edge";
-}
-
 export function attachmentQuotaBytes(limits: PlanLimits): number | null {
   return limits.attachmentsGB === null ? null : limits.attachmentsGB * 1024 ** 3;
 }
@@ -321,33 +296,6 @@ export async function appAccountTokenFor(userId: string): Promise<string> {
 
 const otxKey = (originalTransactionId: string) => `ent-otx:${originalTransactionId}`;
 const aatKey = (appAccountToken: string) => `ent-aat:${appAccountToken.toLowerCase()}`;
-/// Persistent marker written when an account starts its reverse trial. Account
-/// deletion does not remove it, so deleting and re-signing up with the same
-/// Apple id never grants a second trial (spec §6.4 finding 4).
-export const trialUsedKey = (userId: string) => `trial-used:${userId}`;
-
-export async function hasUsedTrial(env: Env, userId: string): Promise<boolean> {
-  return (await env.TOKENS.get(trialUsedKey(userId))) !== null;
-}
-
-export async function markTrialUsed(env: Env, userId: string): Promise<void> {
-  if ((await env.TOKENS.get(trialUsedKey(userId))) !== "1") {
-    await env.TOKENS.put(trialUsedKey(userId), "1");
-  }
-}
-
-/// Starts the 14-day reverse trial once per user id (spec §3, §6.4 finding 4).
-/// Checks the KV marker `trial-used:<userId>` first, then writes the trial row
-/// in the user's Durable Object and records the marker.
-export async function startTrialOnce(env: Env, userId: string, now = Date.now()): Promise<boolean> {
-  if (await hasUsedTrial(env, userId)) return false;
-  const started = await storeFor(env, userId).startTrialOnce(trialRow(now));
-  // Whether this call created the trial row or found an older one from before
-  // the KV marker existed, this user id has now used its trial.
-  await markTrialUsed(env, userId);
-  return started;
-}
-
 export async function rememberAppAccountToken(env: Env, userId: string, token: string): Promise<void> {
   if ((await env.TOKENS.get(aatKey(token))) !== userId) await env.TOKENS.put(aatKey(token), userId);
 }

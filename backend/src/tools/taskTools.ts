@@ -33,7 +33,7 @@ export const listTasksJsonSchema = {
       enum: ["today", "inbox", "review", "anytime", "upcoming", "completed", "faded"],
       default: "today",
       description:
-        "Which task list to read. 'today' = the whole Today page as the app shows it: the Inbox section first, then every task on Today. 'inbox' = only the Inbox section: tasks the user has not filed yet (no area or project) and your proposals they have not accepted. 'review' = open tasks awaiting the user's verification (`endState = needs_verify`). 'anytime' is the single home for open, dateless tasks. 'faded' = the Faded pile: open tasks nobody touched for the fade window, which no other list shows (an agent edit does not bring one back, except a deadline: the user keeps or drops it in the app). Rows carry `inbox: true` when they sit in the Inbox, and `daysOnToday: N` when they have carried over on Today undone for N days (7+ is long overdue for a decision).",
+        "Which task list to read. 'today' = the whole Today page as the app shows it: the Inbox section first, then every task on Today. 'inbox' = only the Inbox section: tasks the user has not filed yet (no area or project) and your proposals they have not accepted. 'review' = open tasks awaiting the user's verification (`endState = needs_verify`). 'questions' = open tasks waiting on the user's answer to an agent question. 'tracked' = open tasks whose work goes on elsewhere (`endState = decomposed`). 'waiting' = open tasks waiting on a person. 'anytime' is the single home for open, dateless tasks. 'faded' = the Faded pile: open tasks nobody touched for the fade window, which no other list shows (an agent edit does not bring one back, except a deadline: the user keeps or drops it in the app). Rows carry `inbox: true` when they sit in the Inbox, and `daysOnToday: N` when they have carried over on Today undone for N days (7+ is long overdue for a decision).",
     },
     limit: {
       type: "integer",
@@ -105,7 +105,7 @@ export const TASK_TOOLS: Tool[] = [
   {
     name: "tasks_orientation",
     title: "How to work here",
-    description: "Call this first when you connect. Returns how to work in Septena: the workflow and house rules, every tool grouped by family with when to use it, and the user's areas with whether each has a brief. Some hosts show the server instructions late or never; this tool returns the same text on demand.",
+    description: "Call this first when you connect. Returns the user's account-level personalBrief (focus, values and ground rules, when set), how to work in Septena (the workflow and house rules), every tool grouped by family with when to use it, and the user's areas with whether each has a brief. Some hosts show the server instructions late or never; this tool returns the same text on demand.",
     inputSchema: { type: "object", properties: {} },
     annotations: { title: "How to work here", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },

@@ -7,6 +7,7 @@ import Testing
 
   private static let samples: [String: BackendJSON] = [
     "welcomeName": .string("Sam"),
+    "personalBrief": .string("Focus: ship Septena."),
     "telemetryLevel": .string("minimal"),
     "calendarHiddenTitles": .array([.string("Work")]),
     "rolledInDismissedOn": .string("2026-11-25"),
@@ -19,7 +20,7 @@ import Testing
     "fadeSweepDismissedOn": .string("2026-11-22"),
     "getStartedDismissed": .bool(true),
     "getStartedSteps": .array([.string("connectAI")]),
-    "upsellsSeen": .array([.string("second_device")]),
+    "upsellsSeen": .array([.string("file_sync")]),
     "onboardedAt": .string("2026-11-25T06:00:00Z"),
     "accentColor": .string("persimmon"),
     "canvasTexture": .string("topography"),

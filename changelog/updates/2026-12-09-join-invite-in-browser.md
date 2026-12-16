@@ -4,6 +4,7 @@ date: 2026-12-09
 kind: fixed
 platforms: [web]
 refs: [septena#1583, septena#1297]
+version: 0.9.3
 feature: sharing.projects
 ---
 

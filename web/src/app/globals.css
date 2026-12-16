@@ -17,6 +17,8 @@
   --checkbox-stroke: rgba(60, 60, 67, 0.50);
   --accent: #007aff;
   --accent-check: #ffffff;
+  /* The drag insertion mark. The app sets the soft light-mode tint over this. */
+  --insertion-mark: var(--accent);
   --today-gold: #f5c721;
   --overdue-red: #de5b55;
   --convo-needs-you: #eab308;
@@ -63,6 +65,8 @@
   --checkbox-stroke: rgba(235, 235, 245, 0.48);
   --accent: #0a84ff;
   --accent-check: #ffffff;
+  /* The drag insertion mark. The app sets the soft light-mode tint over this. */
+  --insertion-mark: var(--accent);
   --today-gold: #f5c721;
   --overdue-red: #ff7a73;
   --convo-needs-you: #facc15;

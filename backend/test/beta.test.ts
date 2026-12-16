@@ -6,7 +6,7 @@ installWorkerTestHooks();
 
 // The beta by invite code (ADR 0064, docs/BETA_ONBOARDING_SPEC.md).
 
-const { BETA_OPEN_SINCE, betaOpenUntil, betaJoin, grantBetaAtSignIn, setBetaLaunch, sweepBeta, refreshBetaUsage, afterJoin, betaState, betaProgress, betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave, publicTestimonials, zBetaProgressBody, STORY_SUBJECT } = await import("../src/api/beta.ts");
+const { BETA_OPEN_SINCE, betaOpenUntil, betaJoin, grantBetaAtSignIn, setBetaLaunch, sweepBeta, refreshBetaUsage, afterJoin, betaState, betaProgress, betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave, publicTestimonials, zBetaProgressBody, STORY_SUBJECT, betaUnsubscribePage, betaUnsubscribeSave } = await import("../src/api/beta.ts");
 const { shownName } = await import("../src/store/betaInvites.ts");
 const { BETA_CHECKLIST } = await import("../src/generated/registries.ts");
 const { testerStats } = await import("../src/store/AccountStore.ts");
@@ -61,11 +61,12 @@ async function harness() {
     if (!tasks.has(id)) tasks.set(id, (await createTestTaskStore()).store);
     return tasks.get(id)!;
   };
-  const mails: { to: string; subject: string; text: string; html: string }[] = [];
+  const mails: { to: string; subject: string; text: string; html: string; headers?: Record<string, string> }[] = [];
+  const failFor = new Set<string>();
   const env = {
-    API_PUBLIC_URL: ORIGIN, STATE: kv, TOKENS: kv, CLIENTS: kv,
+    API_PUBLIC_URL: ORIGIN, STATE: kv, TOKENS: kv, CLIENTS: kv, SESSION_SIGNING_KEY: Buffer.alloc(32, 9).toString("base64"),
     TASK_STORE: ns(taskStore), ACCOUNT_STORE: ns(async () => accounts),
-    EMAIL: { async send(m: { to: string; subject: string; text: string; html: string }) { mails.push(m); } },
+    EMAIL: { async send(m: (typeof mails)[number]) { if (failFor.has(m.to)) throw new Error("provider down"); mails.push(m); } },
     ASC_KEY_P8: await pem(), ASC_KEY_ID: "KEY1", ASC_ISSUER_ID: "issuer", ASC_APP_ID: "app-1", ASC_BETA_GROUP_ID: "group-1",
   } as never;
   const pending: Promise<unknown>[] = [];
@@ -80,7 +81,7 @@ async function harness() {
     await Promise.all(pending.splice(0));
     return { status: res.status, json: await res.json() as Record<string, string>, cors: res.headers.get("Access-Control-Allow-Origin") };
   };
-  return { env, accounts, taskStore, mails, join };
+  return { env, accounts, taskStore, mails, join, failFor };
 }
 
 describe("Beta codes", () => {
@@ -219,6 +220,48 @@ describe("The Pro year follows the email", () => {
     await grantBetaAtSignIn(h.env, userId(3), "cy@example.com", true);
     assert.equal((await h.taskStore(userId(3))).entitlements()[0].expiresAt, betaGrantEnd(launch));
     assert.ok(cy);
+  });
+
+  it("goes on with the launch after a mail fails, one stamp per tester (#1569)", async () => {
+    const h = await harness();
+    h.accounts.createBetaCode({ code: "FIRSTWAVE", label: "Friends", maxUses: 5, endsAt: null });
+    fakeApple();
+    await h.join({ email: "ana@example.com", code: "FIRSTWAVE" });
+    await h.join({ email: "cy@example.com", code: "FIRSTWAVE" });
+    h.failFor.add("cy@example.com");
+    const launch = Date.UTC(2027, 2, 1);
+    assert.equal(await setBetaLaunch(h.env, launch), true);
+    const subject = "Your year of Pro has started";
+    assert.deepEqual(h.mails.filter((m) => m.subject === subject).map((m) => m.to), ["ana@example.com"]);
+    assert.equal(h.accounts.betaTester("cy@example.com")!.launchMailAt, null);
+    h.failFor.clear();
+    await sweepBeta(h.env, launch + 3_600_000);
+    await sweepBeta(h.env, launch + 7_200_000);
+    assert.deepEqual(h.mails.filter((m) => m.subject === subject).map((m) => m.to).sort(), ["ana@example.com", "cy@example.com"], "each tester once");
+  });
+
+  it("stops the nudges after an unsubscribe, and keeps the service mails (#1569)", async () => {
+    const h = await harness();
+    h.accounts.createBetaCode({ code: "FIRSTWAVE", label: "Friends", maxUses: 5, endsAt: null });
+    fakeApple();
+    await h.join({ email: "ana@example.com", code: "FIRSTWAVE" });
+    const welcome = h.mails.find((m) => m.subject.includes("in the Septena beta"))!;
+    assert.doesNotMatch(welcome.text, /unsubscribe/i, "the welcome is a service mail");
+    await sweepBeta(h.env, Date.now() + 5 * 86_400_000);
+    const checkin = h.mails.find((m) => m.subject === "How is Septena so far?")!;
+    const url = checkin.headers!["List-Unsubscribe"].slice(1, -1);
+    assert.ok(checkin.text.includes(url));
+    const app = new Hono();
+    app.get("/mail/beta-unsubscribe/:token", betaUnsubscribePage as never);
+    app.post("/mail/beta-unsubscribe/:token", betaUnsubscribeSave as never);
+    assert.equal((await app.fetch(new Request(url), h.env)).status, 200);
+    assert.equal(h.accounts.betaTester("ana@example.com")!.mailOptOutAt, null, "a GET stores nothing");
+    assert.equal((await app.fetch(new Request(url, { method: "POST" }), h.env)).status, 200);
+    assert.ok(h.accounts.betaTester("ana@example.com")!.mailOptOutAt);
+    assert.equal((await app.fetch(new Request(`${ORIGIN}/mail/beta-unsubscribe/bu1.nope`, { method: "POST" }), h.env)).status, 404);
+    const before = h.mails.length;
+    await sweepBeta(h.env, Date.now() + 20 * 86_400_000);
+    assert.equal(h.mails.length, before, "no question and no story mail");
   });
 
   it("sends the day-4 check-in once", async () => {

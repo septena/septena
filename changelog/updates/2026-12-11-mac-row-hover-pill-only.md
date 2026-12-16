@@ -3,6 +3,7 @@ id: 2026-12-11-mac-row-hover-pill-only
 date: 2026-12-11
 kind: fixed
 platforms: [mac]
+version: 0.9.3
 feature: lists.today
 ---
 

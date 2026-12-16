@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-10
+verified: 2026-12-15
 owns:
   - backend/src/api/tasksRest.ts
   - Septena/App/WatchBridge.swift
@@ -40,7 +40,11 @@ api.septena.app  ◀────────────────────
 - **Offline.** Every change applies on screen first, then waits in a
   persisted queue (`WatchStore.queue`, `Application Support/Watch/`).
   Removals wait out a 3.5 s Undo window before they're queued, so Undo
-  needs no server call. 404 drops a change; 422 drops it and shows the reason.
+  needs no server call. The waiting removal is on disk too
+  (`undoable.json`), and leaving the app queues and sends it at once, also
+  inside the 350 ms the row's check takes to draw. A sent
+  completion stays hidden until Today's fetch stops listing it (60 s at
+  most). 404, 400, 402 and 422 drop a change and Today shows why.
 - Wire types: `SeptenaCore/TasksWatchWire.swift` (Foundation only).
 
 ## UX / IA
@@ -65,9 +69,10 @@ api.septena.app  ◀────────────────────
   in `WatchStore`. Binding code: `SeptenaWatch/WatchRegistry.swift`.
 - **Row.** Drawn from the registry `taskRow` (ADR 0068): the box (solid,
   dashed for an agent proposal with the wire's `proposal`, the Today sun on
-  other lists with `onToday`), then the title and a mono meta line with the
-  registry icons (deadline, When, time, checklist, repeat). No list name. No
-  unread dot (the wire has no read state) and no faded box (no Faded list).
+  other lists with `onToday`), then the title (with the star after it on a
+  starred task) and a mono meta line with the registry icons (deadline, When,
+  time, checklist, repeat). No list name. No unread dot (the wire has no read
+  state) and no faded box (no Faded list).
 - **Detail.** Title, due / scheduled / time / repeat / checklist, notes.
   Complete (big, double-tap gesture), Tomorrow, Remove from Today (or Today,
   from other lists), Cancel Task (confirmed).
@@ -136,3 +141,11 @@ reordering, notes editing, checklists.
   a few seconds (Lists ▸ Sync shows "Connected").
 - Backend: `cd backend && npm test` (`test/tasksRest.test.ts`). The REST
   surface needs a deploy before the watch can use it.
+
+## Review
+
+The Watch asks for the [decision inbox](DECISION_INBOX_SPEC.md) with
+`GET /v1/tasks?view=review&decisions=1`. Its Lists count includes open
+questions and finished work. Open a row to answer the whole set, accept a
+handoff or send it back. The Watch sends the original sequence or handoff
+time and refreshes the queue after the server responds.

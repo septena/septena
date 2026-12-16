@@ -10,6 +10,8 @@ import app.septena.desktop.workspace.DesktopWorkspaces
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -82,6 +84,8 @@ class DesktopAccountShell(
     fun start() {
         if (watcher != null) return
         watcher = scope.launch {
+            // A delete that stopped half way (#1534): finish it before any workspace opens.
+            finishPendingWipes()
             session.state.collect { account ->
                 when (account) {
                     is AccountState.SignedIn -> lock.withLock {
@@ -153,6 +157,41 @@ class DesktopAccountShell(
         openLocked(asked.adopted.userId)
     }
 
+    /**
+     * Delete Account (#1534). Sync pauses first, so that no push in flight writes rows back after the server
+     * emptied the account. [deleteOnServer] is `DELETE /v1/account`. When it throws, nothing local changes,
+     * sync runs again, and this throws the same error: the person stays signed in. Once it returns, the
+     * account is gone and this never throws: the workspace closes, the account is marked for removal on
+     * disk, the session goes, the sign-in screen shows, and the account's data goes. A removal that fails
+     * stays marked, and the next launch finishes it ([finishPendingWipes]).
+     */
+    suspend fun deleteAccount(deleteOnServer: suspend () -> Unit) = lock.withLock {
+        val open = (_state.value as? ShellState.Open)?.workspace ?: throw IllegalStateException("No account is open")
+        open.sync.pause()
+        try {
+            deleteOnServer()
+        } catch (error: Throwable) {
+            open.sync.resume()
+            throw error
+        }
+        withContext(NonCancellable) {
+            val accountId = open.accountId
+            try {
+                workspaces.markWipePending(accountId)
+            } catch (error: Exception) {
+                logWipeFailure(error)
+            }
+            workspaces.close()
+            _state.value = ShellState.SignIn()
+            try {
+                session.forgetDeletedAccount()
+            } catch (error: Exception) {
+                logWipeFailure(error)
+            }
+            finishPendingWipes()
+        }
+    }
+
     /** The backup file of [accountId]'s tasks (Export a Backup First), or null when it has no data on this device. */
     suspend fun exportBackup(accountId: String, format: BackupFormat, now: Instant, appVersion: String): String? =
         workspaces.exportBackup(accountId, format, now, appVersion)
@@ -189,6 +228,21 @@ class DesktopAccountShell(
         } catch (_: Exception) {
             ShellState.SignIn(ShellFailure.OpenFailed)
         }
+    }
+
+    /** Removes the data of every account marked for removal. A failure is logged and the mark stays. */
+    private suspend fun finishPendingWipes() {
+        try {
+            workspaces.finishPendingWipes()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            logWipeFailure(error)
+        }
+    }
+
+    private fun logWipeFailure(error: Exception) {
+        System.err.println("Septena could not remove the local data of a deleted account: ${error::class.java.simpleName}")
     }
 
     /** Removes a revoked account's local data. A failure is logged (no token, no account id) and never blocks sign-in. */

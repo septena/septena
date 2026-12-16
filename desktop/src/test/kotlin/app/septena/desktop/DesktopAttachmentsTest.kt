@@ -2,6 +2,16 @@ package app.septena.desktop
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import app.septena.core.DayClock
+import app.septena.core.EntityTextLimits
+import app.septena.core.RefusedWriteNotice
+import app.septena.core.SyncOperation
+import app.septena.core.SyncOperationResult
+import app.septena.core.SyncPushResponse
+import app.septena.core.SyncResultStatus
+import app.septena.core.SyncTransport
+import app.septena.core.TaskSyncEngine
+import app.septena.core.WriteRefusals
+import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.RegistryEntityMutator
@@ -11,6 +21,7 @@ import app.septena.core.TaskMutator
 import app.septena.core.TaskPageBlockKinds
 import app.septena.core.TaskPageDepths
 import app.septena.core.UuidTaskIdGenerator
+import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityLimits
 import app.septena.core.generated.RegistryEntityNames
@@ -251,5 +262,101 @@ class DesktopAttachmentsTest {
         assertFalse(attachmentStore.afterSync())
         assertTrue(attachmentStore.isPlanRefused(second.id))
         assertNull(store.record(RegistryEntityNames.ATTACHMENT, second.id)?.fields?.get(RegistryEntityFields.Attachment.UPLOADED_AT)?.stringValue())
+    }
+
+    /** A push answer: [reasonFor] names the refusal of an op, or null to apply it. */
+    private class RefusingTransport(private val reasonFor: (SyncOperation) -> Pair<String, Long?>?) : SyncTransport {
+        override suspend fun push(operations: List<SyncOperation>): SyncPushResponse = SyncPushResponse(
+            appliedThrough = 1L,
+            results = operations.map { op ->
+                val refusal = reasonFor(op)
+                if (refusal == null) {
+                    SyncOperationResult(op.clientOpId, SyncResultStatus.APPLIED, revision = 1L, sequence = 1L)
+                } else {
+                    SyncOperationResult(op.clientOpId, SyncResultStatus.REJECTED, reason = refusal.first, limit = refusal.second)
+                }
+            },
+        )
+
+        override suspend fun pull(
+            since: Long, limit: Int, includeSettings: Boolean, includeChecklists: Boolean,
+            includeTags: Boolean, includeRefs: Boolean, includeDoSessions: Boolean,
+        ): SyncPullPage = SyncPullPage(changes = emptyList(), nextSince = since, hasMore = false)
+    }
+
+    private fun SyncOperation.entityName(): String? = (this as? SyncOperation.Upsert)?.entity
+
+    @Test
+    fun attachmentRefusedForPlanStaysOnDeviceWithoutNotice() = runBlocking {
+        val store = openInMemoryStore()
+        val clock = FixedClock()
+        val ids = UuidTaskIdGenerator()
+        val tasks = TaskMutator(store, clock, ids, sourceClient = "Septena Desktop")
+        val attachmentStore = DesktopTaskAttachmentStore(tempDir.resolve("plan-refused"), store, RegistryEntityMutator(store, clock, ids), clock)
+        val task = tasks.create("Scan receipts")
+        val source = tempDir.resolve("receipt.txt")
+        Files.writeString(source, "receipt")
+        val record = attachmentStore.attachFile(task.id, source)
+
+        val transport = RefusingTransport { op ->
+            if (op.entityName() == RegistryEntityNames.ATTACHMENT) WriteRefusals.ATTACHMENTS_NOT_IN_PLAN to null else null
+        }
+        val summary = TaskSyncEngine(store, transport, clock).sync()
+
+        assertEquals(1, summary.rejectedOperations)
+        assertNull(summary.refusal)
+        assertNotNull(store.record(RegistryEntityNames.ATTACHMENT, record.id))
+        assertTrue(attachmentStore.items(task.id).single().isLocalOnly)
+    }
+
+    @Test
+    fun ceilingRefusalsRaiseTheirOwnPrompt() = runBlocking {
+        val store = openInMemoryStore()
+        val clock = FixedClock()
+        val tasks = TaskMutator(store, clock, UuidTaskIdGenerator(), sourceClient = "Septena Desktop")
+        tasks.create("One task too many")
+        val summary = TaskSyncEngine(store, RefusingTransport { WriteRefusals.TASK_LIMIT_EXCEEDED to 10_000L }, clock).sync()
+        val notice = summary.refusal
+        assertEquals(RefusedWriteNotice(RegistryPromptIds.TASK_LIMIT, 10_000L), notice)
+        assertTrue(WriteRefusals.prompt(notice!!, "en").message.contains("10,000"))
+        assertFalse(WriteRefusals.prompt(notice, "en").message.contains("{limit}"))
+
+        assertEquals(RegistryPromptIds.CEILING_REACHED, WriteRefusals.notice("project_limit_exceeded", 5_000L)?.promptId)
+        assertEquals(RegistryPromptIds.CHANGE_NOT_SAVED, WriteRefusals.notice("shared_project", null)?.promptId)
+        assertNull(WriteRefusals.notice(WriteRefusals.ATTACHMENTS_NOT_IN_PLAN, null))
+    }
+
+    @Test
+    fun titlesAndNotesAreClampedAtTheWriteBoundary() = runBlocking {
+        val store = openInMemoryStore()
+        val clock = FixedClock()
+        val ids = UuidTaskIdGenerator()
+        val tasks = TaskMutator(store, clock, ids, sourceClient = "Septena Desktop")
+        val entities = RegistryEntityMutator(store, clock, ids)
+        val titleMax = RegistryEntityLimits.TITLE_MAX.toInt()
+        val notesMax = RegistryEntityLimits.NOTES_MAX.toInt()
+        val longTitle = "t".repeat(titleMax + 500)
+        val longNotes = "n".repeat(notesMax + 10)
+
+        val task = tasks.create(longTitle, notes = longNotes)
+        assertEquals(titleMax, task.fields[RegistryEntityFields.Task.TITLE].stringValue()?.length)
+        assertEquals(notesMax, task.fields[RegistryEntityFields.Task.NOTES].stringValue()?.length)
+        val renamed = tasks.rename(task.id, longTitle)
+        assertEquals(titleMax, renamed?.fields?.get(RegistryEntityFields.Task.TITLE).stringValue()?.length)
+
+        val project = entities.create(
+            RegistryEntityNames.PROJECT,
+            mapOf(
+                RegistryEntityFields.Project.TITLE to JsonValue.StringValue(longTitle),
+                RegistryEntityFields.Project.NOTES to JsonValue.StringValue(longNotes),
+                RegistryEntityFields.Project.STATUS to JsonValue.StringValue(RegistryEntityEnums.ProjectStatus.ACTIVE),
+            ),
+        )
+        assertEquals(titleMax, project.fields[RegistryEntityFields.Project.TITLE].stringValue()?.length)
+        assertEquals(notesMax, project.fields[RegistryEntityFields.Project.NOTES].stringValue()?.length)
+
+        // A surrogate pair at the cut is never split.
+        val emoji = "a".repeat(titleMax - 1) + "\uD83D\uDE00"
+        assertEquals(titleMax - 1, EntityTextLimits.clampTitle(emoji).length)
     }
 }

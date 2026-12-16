@@ -4,7 +4,7 @@ name: CI
 # truth) and compile all three schemes. This is what catches the repo's most
 # common breakage — target-membership drift across iOS / macOS / watchOS, where
 # a single-sourced file (NextBlocks, NextWire, DayBucket) stops compiling on one
-# platform. It does NOT run tests; there's no unit-test target yet.
+# platform. The standalone SeptenaCoreTests bundle runs after the builds.
 
 # The Apple build reads none of the paths below (project.yml sources, the
 # generated registry Swift and core/release are not in the list), so a change

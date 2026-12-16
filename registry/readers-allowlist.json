@@ -49,10 +49,6 @@
       "reason": "Swift model enums (TaskStatus, ...) are hand-written; nothing compares them with the registry yet.",
       "issue": "#259"
     },
-    "RegistryPlans.trialDays": {
-      "reason": "The reverse trial is not built; the Plus pane shows trial copy only.",
-      "issue": "#46"
-    },
     "RegistryRules.fadeGraceDays": {
       "reason": "The fade grace period is read by the shared Rust core (ADR 0025); Swift calls the core for fadeFill.",
       "issue": "#250"
@@ -101,13 +97,13 @@
     }
   },
   "kotlin": {
-    "RegistrySettingKeys.WELCOME_SEEN_AT": {
-      "reason": "The per-device welcome flag of ADR 0087 ships on web first; Android reads it when it ports the shape tour.",
-      "issue": "#1418"
+    "RegistrySurfaceIds.TODAY_CALLS_BAND": {
+      "reason": "Today Needs your call band ships on Web and Apple first; Android follows in #1747.",
+      "issue": "#1747"
     },
-    "RegistryFirstRunStepIds.TOUR": {
-      "reason": "The tour step of ADR 0087 is web only (platforms: web) until Android ports it.",
-      "issue": "#1418"
+    "RegistrySettingKeys.PERSONAL_BRIEF": {
+      "reason": "Personal Brief (Compass) backend + MCP orientation ships first; Android/desktop UI editor follows in #1751.",
+      "issue": "#1751"
     },
     "RegistrySymbolMotion.SYNC_ACTIVE": {
       "reason": "Android and Windows show sync state as text, with no sync symbol to breathe yet.",
@@ -211,14 +207,6 @@
     },
     "RegistryNoticeIds.ROLLED_IN": {
       "reason": "Today rolled-in notice on Android is not rendered yet.",
-      "issue": "#682"
-    },
-    "RegistryNoticeIds.TRIAL_END": {
-      "reason": "Today trial-end notice on Android is tracked in #682.",
-      "issue": "#682"
-    },
-    "RegistryNoticeIds.SECOND_DEVICE": {
-      "reason": "Today second-device notice on Android is tracked in #682.",
       "issue": "#682"
     },
     "RegistryNoticeIds.FADE_INTRO": {
@@ -520,6 +508,10 @@
     "RegistryEntityEnums.ListSort.TOUCHED": {
       "reason": "Android and Windows pass the stored Sort By value to the core as a string and pass touchedAt in each snapshot; no Kotlin code needs to name the Last touched value.",
       "issue": "#908"
+    },
+    "RegistryMovePicker.ROW_HEIGHT": {
+      "reason": "The Windows picker (desktop/src/main, a pointer screen) reads it; the reader scan covers android/ only. Android's touch picker reads TOUCH_TARGET.",
+      "issue": "#1665"
     }
   },
   "ships": {
@@ -534,14 +526,6 @@
     "linux:review.tracked": {
       "reason": "The Tracked group comes from the shared core (TaskViewRules.reviewGroup); Bring back (task.bringBack) is not built on the desktop yet.",
       "issue": "#1512"
-    },
-    "windows:lists.agent": {
-      "reason": "The Working, Queued and Stopped groups come from the shared core (TaskViewRules.reviewGroup); the desktop does not read the agent destination.",
-      "issue": "#1517"
-    },
-    "linux:lists.agent": {
-      "reason": "The Working, Queued and Stopped groups come from the shared core (TaskViewRules.reviewGroup); the desktop does not read the agent destination.",
-      "issue": "#1517"
     },
     "windows:task.provenance": {
       "reason": "The desktop task editor renders the provenance block by kind (TaskPageBlockKinds.PROVENANCE), not by its ID.",

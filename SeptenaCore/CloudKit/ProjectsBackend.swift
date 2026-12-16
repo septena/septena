@@ -55,16 +55,17 @@ final class ProjectsMutator: ProjectsBackend {
   }
 
   func create(title: String, area: String? = nil, checklistMode: ProjectChecklistMode? = nil) async throws -> Project {
-    try await requireBackend().create(title: title, area: area, checklistMode: checklistMode)
+    // The ceilings of ADR 0092: cut before the op is queued, never refused.
+    try await requireBackend().create(title: EntityTextLimit.title(title), area: area, checklistMode: checklistMode)
   }
   func useAsChecklist(id: String, mode: ProjectChecklistMode = .plain) async throws {
     try await requireBackend().useAsChecklist(id: id, mode: mode)
   }
   func rename(id: String, to title: String) async throws {
-    try await requireBackend().rename(id: id, to: title)
+    try await requireBackend().rename(id: id, to: EntityTextLimit.title(title))
   }
   func setNotes(id: String, notes: String?, from: String? = nil) async throws {
-    try await requireBackend().setNotes(id: id, notes: notes, from: from)
+    try await requireBackend().setNotes(id: id, notes: EntityTextLimit.notes(notes), from: from)
   }
   func acceptNotesProposal(id: String) async throws {
     try await requireBackend().acceptNotesProposal(id: id)
@@ -170,7 +171,7 @@ final class ProjectsMutator: ProjectsBackend {
   /// Forensic — create a record with a specific id.
   @discardableResult
   func createWithExplicitID(id: String, title: String, area: String? = nil) async throws -> Project {
-    try await requireBackend().createWithExplicitID(id: id, title: title, area: area)
+    try await requireBackend().createWithExplicitID(id: id, title: EntityTextLimit.title(title), area: area)
   }
 }
 

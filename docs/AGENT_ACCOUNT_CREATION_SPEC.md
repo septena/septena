@@ -21,8 +21,8 @@ ready for the user to sign in later on iPhone, iPad, Mac, Android, or
 | Headless / CLI / script agent (Claude Code, Codex, Gemini CLI, OpenClaw) | `POST /v1/agent/signup/start` → email confirmation page → `POST /v1/agent/signup/poll` | Explicit click on the single-use email confirmation link (`/agent/confirm/:token`) | `sk1.` agent key (`tasks:read` or `tasks:read tasks:write`) |
 
 In both paths:
-- The account is a normal `email:<normalized>` identity in `AccountStore` with
-  the standard one-time 14-day Pro trial per email address.
+- The account is a normal `email:<normalized>` identity in `AccountStore`. It
+  is a free account: there is no reverse trial (ADR 0091 §4).
 - The agent never receives an `sa1`/`sr2` app session. It cannot mint keys,
   manage devices, delete the account, or bypass Stop/Pause.
 - The agent appears in Settings ▸ Agents under its name and can be
@@ -98,7 +98,7 @@ Errors:
   connects to an existing one, and links to Terms of Use and Privacy Policy.
 - `POST` verifies same-origin (`Origin === API_PUBLIC_URL` when sent) and
   handles `decision=approve` or `decision=decline`. Approval resolves or
-  creates the email account (starting the trial once per address) and marks the
+  creates the email account and marks the
   request approved. Both outcomes are one-shot.
 
 ### `POST /v1/agent/signup/poll`

@@ -61,7 +61,7 @@ enum KitSidebarDestination: Equatable {
   init?(route: Route) {
     switch route {
     case .filter(let f):   self = .filter(f, title: route.title)
-    // Septena has no Next destination; Septena Life's `Route.next` maps to nothing.
+    // Septena has no Next destination, so `Route.next` maps to nothing.
     case .next, .area, .project:  return nil
     }
   }
@@ -334,7 +334,8 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     // the same signal, so re-reading here is always fresh. Tasks-changed is
     // in the list for the counts.
     for name in [Notification.Name.septenaStructureChanged, .septenaDataChanged,
-                 .septenaTasksChanged, .septenaSmartListsChanged, .septenaSettingsPulled] {
+                 .septenaTasksChanged, .septenaSmartListsChanged, .septenaSettingsPulled,
+                 .septenaAnswerHoldChanged] {
       observers.append(NotificationCenter.default.addObserver(
         forName: name, object: nil, queue: .main
       ) { [weak self] _ in
@@ -534,6 +535,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     let now = Date()
     let nowInstant = SharedCoreValues.instant(now)
     let shares = StructureCache.projectShares(in: context)
+    let held = AgentAnswerHold.shared.heldTaskIDs
 
     var fadedCount = 0
     var starredCount = 0
@@ -556,7 +558,9 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       let waiting = task.isWaiting(projectShares: shares)
       if task.conversationJSON != nil || waiting {
         let convo = task.conversationJSON == nil ? TaskConvo() : task.conversation
-        if let group = convo.reviewGroup(at: now, waiting: waiting) {
+        if var group = convo.reviewGroup(at: now, waiting: waiting) {
+          // A tapped answer waiting in the undo window counts as answered (spec §4).
+          if group == .questions, held.contains(task.id) { group = .queued }
           if group.countsInBadge { reviewCount += 1 } else { agentCount += 1 }
         }
       }
@@ -655,6 +659,11 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     if let firstBottom = bottomViews.first { gapKeys.insert(firstBottom.key) }
     topLevelAreaOrProjectKeys = gapKeys
     bottomSmartListKeys = Set(bottomViews.map(\.key))
+    // Preserve scroll position across reloadData() + restoreExpansion():
+    // reloadData() momentarily collapses all children, which shrinks the
+    // document and clamps the clipView's origin upward before restoreExpansion()
+    // puts the children back.
+    let savedScrollOrigin = outlineView.enclosingScrollView?.contentView.bounds.origin
     outlineView.reloadData()
     restoreExpansion()
 
@@ -662,6 +671,15 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       isRestoringSelection = true
       outlineView.selectRowIndexes([row], byExtendingSelection: false)
       isRestoringSelection = false
+    }
+    if let origin = savedScrollOrigin,
+       let scrollView = outlineView.enclosingScrollView {
+      let clip = scrollView.contentView
+      let docHeight = scrollView.documentView?.frame.height ?? 0
+      let maxY = max(0, docHeight - clip.bounds.height)
+      let clamped = NSPoint(x: origin.x, y: min(max(0, origin.y), maxY))
+      clip.scroll(to: clamped)
+      scrollView.reflectScrolledClipView(clip)
     }
   }
 

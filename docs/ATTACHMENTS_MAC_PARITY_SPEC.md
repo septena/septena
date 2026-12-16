@@ -19,7 +19,7 @@ Per `docs/SYNC_SUBSCRIPTION_SPEC.md` §3.2 and `docs/adr/0010-free-server-tier-w
 - **Free / no-account:**
   - Users can still attach files locally on the device they're using ("the device is free").
   - Attachment metadata row syncs (or stays marked `localOnlyDeviceName`) without uploading bytes to R2, so another device sees a calm, one-line placeholder: `"1 file on your iPhone — Plus syncs files everywhere"` with a single non-nagging upgrade action.
-- **Paid (Plus / reverse trial):**
+- **Paid (Plus / Pro):**
   - Automatic background R2 upload on attach + lazy on-demand download + local cache on other devices, enforcing the 25 MB per-file and 10 GB per-account limits with clear inline error copy if exceeded.
 
 ## 3. Mac UI parity (`Septena/App/SeptenaKit*.swift`)

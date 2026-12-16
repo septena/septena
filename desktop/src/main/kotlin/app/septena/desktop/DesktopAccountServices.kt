@@ -224,16 +224,9 @@ internal fun DesktopConnectedAccessSection(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 if (access != null) {
-                    val deviceLimit = access.deviceLimit
-                    val syncingCount = access.devices.count { it.syncing }
-                    val slotSummary = when {
-                        deviceLimit != null -> settingsCopy("access_devices", "slotsUsed", languageTag)
-                            .replace("{used}", syncingCount.toString())
-                            .replace("{limit}", deviceLimit.toString())
-                        else -> countPhrase(RegistryCountPhraseIds.DEVICES, access.devices.size, languageTag)
-                    }
+                    // No plan limits devices (ADR 0091 §1): the header counts them, with no slots.
                     Text(
-                        slotSummary,
+                        countPhrase(RegistryCountPhraseIds.DEVICES, access.devices.size, languageTag),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -875,7 +868,7 @@ private fun desktopDeviceName(client: String?, languageTag: String): String {
 }
 
 private fun desktopDeviceActiveLine(device: AccessDevice, languageTag: String): String =
-    settingsCopy("access_devices", if (device.syncing) "active" else "activeNotSyncing", languageTag)
+    settingsCopy("access_devices", "active", languageTag)
         .replace("{time}", desktopRelativeOrFormattedTime(device.lastSeenMs))
 
 private fun desktopAgentDetailLine(agent: AgentConnection, languageTag: String): String {

@@ -746,7 +746,8 @@ struct MagicPlusRowDropModifier: ViewModifier {
 /// task goes here" and never as "this row is the target". The AppKit list
 /// draws the same bar (`KitCardRowView.dropLine`).
 ///
-/// It is a thin tinted glass bar drawn over the row edge, and the list does
+/// It is a thin bar in `insertionMarkSwiftUIColor` drawn over the row edge
+/// (tinted glass in dark mode on iOS, flat elsewhere), and the list does
 /// NOT part around it (decided 2026-11-23). A parting gap moved every row
 /// under the finger, and every hit-test model built on top of that motion
 /// (live frames, rest frames, display-space gaps) still felt flaky. With a
@@ -754,6 +755,10 @@ struct MagicPlusRowDropModifier: ViewModifier {
 /// The row animates in on drop.
 struct TaskInsertionMark: View {
   static let height: CGFloat = 6
+
+  #if os(iOS)
+  @Environment(\.colorScheme) private var colorScheme
+  #endif
 
   var body: some View {
     bar
@@ -763,12 +768,19 @@ struct TaskInsertionMark: View {
   }
 
   @ViewBuilder private var bar: some View {
-    let tint = AppearancePreferences.shared.magicPlusSwiftUIColor
+    let tint = AppearancePreferences.shared.insertionMarkSwiftUIColor
+    let flat = RoundedRectangle(cornerRadius: Self.height / 2, style: .continuous).fill(tint)
     #if os(iOS)
-    Color.clear.glassCard(cornerRadius: Self.height / 2, tint: tint)
+    // Glass thins its tint to a fraction, so the light-mode opacity would
+    // nearly vanish on it. Light mode draws the token flat.
+    if colorScheme == .dark {
+      Color.clear.glassCard(cornerRadius: Self.height / 2, tint: tint)
+    } else {
+      flat
+    }
     #else
     // Cards are flat on macOS (`glassCard` has no glass there).
-    RoundedRectangle(cornerRadius: Self.height / 2, style: .continuous).fill(tint)
+    flat
     #endif
   }
 }
@@ -982,9 +994,11 @@ extension View {
 /// Floating circular Magic Plus orb shared by the iPhone root stack and the
 /// iPad split sidebar:
 /// - Solid accent circle with a centred `+`.
-/// - Tap makes a task on a task list, opens `New Task` / `New Section` on a
-///   Project, `New Task` / `New Project` on an Area, or `New Project` /
-///   `New Area` / `Join a Shared Project…` on the homepage/sidebar.
+/// - Tap makes a new task on every list. From the homepage it lands in the
+///   Inbox (the band on Today).
+/// - Long press opens the quick menu: `New Task` / `New Section` on a Project,
+///   `New Task` / `New Project` on an Area, `New Project` / `New Area` /
+///   `Join a Shared Project…` everywhere else.
 /// - Instant drag (no hold delay) hides the orb, reveals a cancel socket (`×`),
 ///   and shows the insertion line (with live `New Area` / `New Project` badge
 ///   on the homepage/sidebar).
@@ -1006,15 +1020,23 @@ struct MagicPlusOrb: View {
 
   let isViewingProject: Bool
   var isViewingArea: Bool = false
-  let isViewingHome: Bool
   let onNewTask: () -> Void
   let onNewSection: () -> Void
   let onNewProject: () -> Void
   let onNewArea: () -> Void
   var onJoinShared: (() -> Void)? = nil
 
-  private var opensQuickMenuOnTap: Bool {
-    isViewingHome || isViewingProject || isViewingArea
+  private func pressNewTask() {
+    guard !drag.isDragging else { return }
+    Haptics.press()
+    if !reduceMotion { popTick += 1 }
+    onNewTask()
+  }
+
+  private func openQuickMenu() {
+    guard !drag.isDragging else { return }
+    Haptics.threshold()
+    showingMenu = true
   }
 
   var body: some View {
@@ -1067,12 +1089,13 @@ struct MagicPlusOrb: View {
     .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { rect in
       drag.homeCenter = CGPoint(x: rect.midX, y: rect.midY)
     }
-    .onTapGesture {
-      guard !drag.isDragging else { return }
-      Haptics.press()
-      if !reduceMotion { popTick += 1 }
-      if opensQuickMenuOnTap { showingMenu = true } else { onNewTask() }
-    }
+    // The long press gives up after the same 8 pt that starts a drag, so it
+    // never delays the drag below (docs/RAMBLE_MODE_SPEC.md).
+    .gesture(
+      LongPressGesture(maximumDistance: 8)
+        .onEnded { _ in openQuickMenu() }
+        .exclusively(before: TapGesture().onEnded { pressNewTask() })
+    )
     .simultaneousGesture(
       DragGesture(minimumDistance: 0)
         .updating($isPressed) { _, pressed, _ in pressed = true }
@@ -1093,13 +1116,22 @@ struct MagicPlusOrb: View {
     )
     .accessibilityAddTraits(.isButton)
     .accessibilityLabel("New")
-    .accessibilityHint(isViewingHome
-      ? Text("Tap for a new project or area, or drag onto a list position.")
-      : isViewingProject
-        ? Text("Tap for a new task or section, or drag onto a list position.")
-        : isViewingArea
-          ? Text("Tap for a new task or project, or drag onto a list position.")
-          : Text("Tap for a new task, or drag onto a list position."))
+    .accessibilityHint(Text(RegistrySurfaces.magicPlusHint))
+    // VoiceOver: activate makes a task; the menu rows are custom actions.
+    .accessibilityAction { pressNewTask() }
+    .accessibilityActions {
+      if isViewingProject {
+        Button(RegistryActions.title(.sectionNew)) { onNewSection() }
+      } else if isViewingArea {
+        Button(RegistryActions.title(.areaNewProject)) { onNewProject() }
+      } else {
+        Button(RegistryActions.title(.sidebarNewProject)) { onNewProject() }
+        Button(RegistryActions.title(.sidebarNewArea)) { onNewArea() }
+        if let onJoinShared {
+          Button(RegistryActions.title(.sidebarJoinShared)) { onJoinShared() }
+        }
+      }
+    }
     .popover(isPresented: $showingMenu, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
       quickMenu
         .presentationCompactAdaptation(.popover)
@@ -1117,7 +1149,23 @@ struct MagicPlusOrb: View {
 
   private var quickMenu: some View {
     VStack(alignment: .leading, spacing: 2) {
-      if isViewingHome {
+      if isViewingProject || isViewingArea {
+        menuRow(title: RegistryActions.title(.appNewTask), icon: "checkmark.circle") {
+          newTaskAfterMenu = true
+          showingMenu = false
+        }
+        if isViewingProject {
+          menuRow(title: RegistryActions.title(.sectionNew), icon: "rectangle.split.1x2") {
+            showingMenu = false
+            onNewSection()
+          }
+        } else {
+          menuRow(title: RegistryActions.title(.areaNewProject), icon: "number") {
+            showingMenu = false
+            onNewProject()
+          }
+        }
+      } else {
         menuRow(title: RegistryActions.title(.sidebarNewProject), icon: "number") {
           showingMenu = false
           onNewProject()
@@ -1131,22 +1179,6 @@ struct MagicPlusOrb: View {
                   icon: RegistryIcons.sfSymbol(for: "action.share_project")) {
             joinAfterMenu = true
             showingMenu = false
-          }
-        }
-      } else {
-        menuRow(title: RegistryActions.title(.appNewTask), icon: "checkmark.circle") {
-          newTaskAfterMenu = true
-          showingMenu = false
-        }
-        if isViewingProject {
-          menuRow(title: RegistryActions.title(.sectionNew), icon: "rectangle.split.1x2") {
-            showingMenu = false
-            onNewSection()
-          }
-        } else if isViewingArea {
-          menuRow(title: RegistryActions.title(.areaNewProject), icon: "number") {
-            showingMenu = false
-            onNewProject()
           }
         }
       }

@@ -594,8 +594,11 @@ targets:
       # client of the backend's /v1/tasks views and compiles no task model.
       # The registry constants draw the row (`taskRow`, ADR 0068), like the widgets.
       - path: SeptenaCore/TasksWatchWire.swift
+      - path: Septena/Shell/Tasks/ReviewDecisionHistory.swift
       - path: SeptenaCore/OverdueRed.swift
       - path: SeptenaCore/Generated/RegistryConstants.swift
+      # The title ceiling (ADR 0092): a capture is cut before it is sent.
+      - path: SeptenaCore/EntityTextLimit.swift
       - path: Septena/Localizable.xcstrings
       # The complication's session (WV7, docs/WIDGETS_V2_SPEC.md §4.1): the
       # app mints it and stores it in the app-group Keychain item. The widget
@@ -777,6 +780,10 @@ targets:
       - path: SeptenaUITests
         excludes:
           - "**/.DS_Store"
+      # The local StoreKit products, for SKTestSession in
+      # ReviewScreenshotTests (the review screenshots need store prices).
+      - path: Config/Septena.storekit
+        buildPhase: resources
     dependencies:
       - target: Septena
     configFiles:

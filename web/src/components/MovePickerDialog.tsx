@@ -1,8 +1,12 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, Inbox } from "lucide-react";
+import { DESIGN_TOKENS } from "@/lib/generated/registries";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
+
+/** The rows' size, gap and hold (registry `tokens.json` `movePicker`, #1665). */
+const MOVE_PICKER = DESIGN_TOKENS.movePicker;
 
 export interface MovePickerTarget {
   /** Null is the "no container" row (No Area, or the Inbox for a task). */
@@ -27,9 +31,10 @@ interface MovePickerDialogProps {
  * The Move… picker: a type-to-filter list of destinations. Project ▸ Move…
  * (`project.move`) opens it with No Area and the areas, like the Move sheet on
  * the other platforms. A task's Move… (`task.move`, the last row of the row
- * menu's Move submenu and ⇧⌘M) opens it with the Inbox, every area and every
- * project. Arrows move the selection, Return picks, Escape closes.
- * It mounts when it opens.
+ * menu's Move submenu, first in it, and ⇧⌘M) opens it with the Inbox, every
+ * area and every project. Arrows move the selection, Return picks, Escape
+ * closes. A pick runs at once, shows the row as selected for
+ * `movePicker.selectedHoldMs`, then closes. It mounts when it opens.
  */
 export function MovePickerDialog({
   title,
@@ -50,11 +55,26 @@ export function MovePickerDialog({
   const activeIndex = Math.min(active, Math.max(rows.length - 1, 0));
   useEscapeToClose(true, onClose);
 
+  // The row just picked (undefined: none yet; null is the "no container" row).
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(closeTimer.current), []);
+
   const choose = (target: MovePickerTarget | undefined) => {
-    if (!target) return;
-    if (target.id !== currentId) onPick(target.id);
-    onClose();
+    if (!target || picked !== undefined) return;
+    if (target.id === currentId) {
+      onClose();
+      return;
+    }
+    setPicked(target.id);
+    onPick(target.id);
+    closeTimer.current = setTimeout(onClose, MOVE_PICKER.selectedHoldMs);
   };
+  const isMarked = (target: MovePickerTarget) => (picked !== undefined ? target.id === picked : target.id === currentId);
+  const rowStyle = {
+    "--row-h": `${MOVE_PICKER.rowHeight}px`,
+    "--touch-h": `${MOVE_PICKER.touchTarget}px`,
+  } as CSSProperties;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
@@ -91,24 +111,25 @@ export function MovePickerDialog({
             className="mt-3 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
           />
         </div>
-        <ul className="max-h-80 overflow-y-auto py-1.5 text-sm">
+        <ul className="max-h-80 overflow-y-auto py-1.5 text-sm" style={{ rowGap: MOVE_PICKER.rowGap }}>
           {rows.map((target, idx) => (
             <li key={target.id ?? "none"}>
               <button
                 type="button"
                 onMouseEnter={() => setActive(idx)}
                 onClick={() => choose(target)}
-                className={`flex w-full items-center gap-2.5 px-5 py-2 text-left text-[var(--text-primary)] ${
+                style={rowStyle}
+                className={`flex min-h-[var(--row-h)] w-full items-center gap-2.5 px-5 text-left text-[var(--text-primary)] [@media(pointer:coarse)]:min-h-[var(--touch-h)] ${
                   idx === activeIndex ? "bg-[var(--bg-hover)]" : ""
                 }`}
               >
                 <span className="flex w-5 justify-center text-[var(--text-secondary)]">
                   {target.glyph ?? (target.id === null ? <Inbox className="h-3.5 w-3.5" /> : (target.emoji || "•"))}
                 </span>
-                <span className={`flex-1 truncate ${target.id === currentId ? "font-semibold" : ""}`}>
+                <span className={`flex-1 truncate ${isMarked(target) ? "font-semibold" : ""}`}>
                   {target.title}
                 </span>
-                {target.id === currentId && <Check className="h-3.5 w-3.5 text-[var(--accent)]" />}
+                {isMarked(target) && <Check className="h-3.5 w-3.5 text-[var(--accent)]" />}
               </button>
             </li>
           ))}

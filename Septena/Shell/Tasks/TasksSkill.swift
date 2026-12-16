@@ -1,6 +1,5 @@
-// The tasks MCP skill brief — relocated from TasksPlugin so both shells can
-// surface it (Septena Life's Skills pane via the plugin; Septena's task-only
-// skills pane directly — docs/SEPTENA.md). Keep in sync with the gateway's
+// The tasks MCP skill brief, shown in Septena's task-only skills pane
+// (docs/SEPTENA.md). Keep in sync with the gateway's
 // skill.md, which is generated from SectionRegistry.fullSkillMarkdown().
 
 enum TasksSkill {
@@ -83,7 +82,7 @@ enum TasksSkill {
               inputs: "required: id, acceptance"),
         SectionSkill.Tool("tasks_set_artifact",  "Attach what you PRODUCED (comparison/draft/summary) — renders as a block (agent_assisted)",
               inputs: "required: id, artifact{title} · optional in artifact: kind, body, refs[]"),
-        SectionSkill.Tool("tasks_attachment_add", "Attach a file of up to 10 MB to a task. For a file on disk, pass neither text nor base64 and run the returned upload command. You cannot read or remove files",
+        SectionSkill.Tool("tasks_attachment_add", "Attach a file of up to 10 MB to a task. For a file on disk, pass neither text nor base64 and run the returned upload command. You cannot read or remove files. A free account adds no file",
               inputs: "required: task_id, filename, content_type · optional: text or base64"),
         SectionSkill.Tool("tasks_set_handoff",   "The human's last-mile action, rendered as a tappable button (open_url|compose|call|none)",
               inputs: "required: id, handoff{instruction} · optional in handoff: actionType, payload"),
@@ -158,8 +157,8 @@ enum TasksSkill {
       tasks_list(view: "anytime")
       ```
 
-      ### Memory
-      The plan sets how far back reads go: 30 days on Free, a year on Plus, everything on Pro. Older finished tasks, changes and conversation turns are hidden, never deleted; open tasks never are. A read that hid something carries `hiddenOlder` and a `memory` line: tell the person once, in their words. `memory_window` on `tasks_get` means the task exists but is outside the window. Any number of agents may connect. Writes have a daily count that resets at 00:00 UTC (numbers: https://septena.app/spec.md, Plans).
+      ### History
+      Every plan reads all history: finished tasks, changes and conversation turns. Any number of agents may connect. Writes have a daily count that resets at 00:00 UTC (numbers: https://septena.app/spec.md, Plans).
 
       ### Refusals and retries
       A refused call returns `isError` with `{ error: { code, message, hint, retryable } }` (also in `structuredContent`). `code` names the rule (`paused`, `held`, `human_accepts`, `stale`, `idempotency_conflict`, …). Follow the `hint`. Send the same call again only when `retryable` is true (`held`, `rate_limited`, `unavailable`).

@@ -1,4 +1,5 @@
 {
+  "This task is no longer on the server.": "Questa attività non è più sul server.",
   "“{title}” deleted": "«{title}» eliminata",
   "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.": "I server di {app} non eseguono mai l’IA sulle tue attività. L’IA viene eseguita sul tuo dispositivo o nel tuo Claude quando lo connetti. Disattiva l’IA e l’app continuerà a funzionare allo stesso modo, senza conversazioni.",
   "{client} can read and change your tasks. You can pause it in Agents.": "{client} può leggere e modificare le tue attività. Puoi metterlo in pausa in Agenti.",
@@ -225,7 +226,7 @@
   "Cleared items move to Recently Deleted. You can undo this.": "Gli elementi cancellati vengono spostati in Eliminati di recente. Puoi annullare l’operazione.",
   "Click": "Clic",
   "Click + or double-click below to add a task.": "Fai clic su + o doppio clic qui sotto per aggiungere un’attività.",
-  "Click for a new project. Drag onto an area or a gap for a new area or project.": "Fai clic per un nuovo progetto. Trascina su un’area o uno spazio per una nuova area o un nuovo progetto.",
+  "Tap for a new task. Hold for more. Drag onto a place in the list.": "Tocca per una nuova attività. Tieni premuto per altro. Trascina in un punto dell’elenco.",
   "Close": "Chiudi",
   "Colorful": "Colorato",
   "Command": "Comando",
@@ -435,7 +436,6 @@
   "How AI helps with your tasks": "Come l’IA ti aiuta con le attività",
   "If this agent takes the place of one you connected before, pick it. That agent stops working.": "Se questo agente sostituisce uno che avevi già connesso, selezionalo. L’altro agente smetterà di funzionare.",
   "If you skip this, your tasks stay on this device until you sign in.": "Se salti questo passaggio, le tue attività resteranno su questo dispositivo finché non effettui l’accesso.",
-  "If you subscribe during the trial, billing starts on the day you subscribe.": "Se sottoscrivi l’abbonamento durante la prova, l’addebito inizia il giorno della sottoscrizione.",
   "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself.": "Se il browser ha mostrato un codice di 8 caratteri, inseriscilo qui. Inserisci solo un codice da una finestra che hai aperto tu.",
   "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": "Se il browser mostra un codice, inseriscilo in Impostazioni ▸ Agenti. Lì puoi anche collegarlo più tardi.",
   "Ignore": "Ignora",
@@ -1063,5 +1063,9 @@
   "Your turn: a question is waiting": "È il tuo turno: c’è una domanda in attesa",
   "Yuzu": "Yuzu",
   "Last touched": "Ultima attività",
-  "Support replied": "Il supporto ha risposto"
+  "Support replied": "Il supporto ha risposto",
+  "€49 a year": "49 € all’anno",
+  "{price} a year": "{price} all’anno",
+  "{price} a month": "{price} al mese",
+  "{price} a year, first week free": "{price} all’anno, prima settimana gratis"
 }

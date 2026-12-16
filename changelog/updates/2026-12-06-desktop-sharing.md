@@ -4,6 +4,7 @@ date: 2026-12-06
 kind: new
 platforms: [windows, linux]
 refs: [septena#136, septena#773]
+version: 0.9.3
 feature: sharing.projects
 ---
 

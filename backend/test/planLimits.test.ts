@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { Hono } from "hono";
-import { createTestPairingStore, createTestTaskStore, ensureSession, installWorkerTestHooks } from "./taskStoreHarness.ts";
+import { createTestPairingStore, createTestTaskStore, ensureSession, installWorkerTestHooks, legacyTrialRow } from "./taskStoreHarness.ts";
 
 installWorkerTestHooks();
 
@@ -205,13 +205,20 @@ describe("plan table", () => {
   it("reads its values from registry/plans.json", () => {
     assert.deepEqual(ent.PLAN_TABLE.free, PLAN_LIMITS.account);
     assert.deepEqual(ent.PLAN_TABLE.plus, PLAN_LIMITS.plus);
-    assert.equal(ent.PLAN_TABLE.free.devices, 2);
-    assert.equal(ent.PLAN_TABLE.free.connectorWritesPerDay, 500);
-    assert.equal(ent.PLAN_TABLE.free.memoryDays, 30);
+    // ADR 0091: every plan syncs all devices and remembers everything. ADR
+    // 0093: Plus has Pro's limits (Free shares with one person, Plus and Pro
+    // with 10; agent caps 5,000 / 20,000 / 20,000), and Pro equals Plus.
+    assert.deepEqual(ent.PLAN_TABLE.pro, ent.PLAN_TABLE.plus);
+    for (const plan of ["free", "plus", "pro"] as const) {
+      assert.equal(ent.PLAN_TABLE[plan].devices, null, `${plan} devices`);
+      assert.equal(ent.PLAN_TABLE[plan].memoryDays, null, `${plan} memoryDays`);
+    }
+    assert.equal(ent.PLAN_TABLE.free.connectorWritesPerDay, 5000);
+    assert.equal(ent.PLAN_TABLE.plus.connectorWritesPerDay, 20000);
+    assert.equal(ent.PLAN_TABLE.pro.connectorWritesPerDay, 20000);
+    assert.deepEqual([ent.PLAN_TABLE.free.sharePeople, ent.PLAN_TABLE.plus.sharePeople, ent.PLAN_TABLE.pro.sharePeople], [1, 10, 10]);
+    assert.deepEqual([ent.PLAN_TABLE.free.attachmentsGB, ent.PLAN_TABLE.plus.attachmentsGB, ent.PLAN_TABLE.pro.attachmentsGB], [0, 50, 50]);
     assert.equal(ent.PLAN_TABLE.free.liveSync, true);
-    assert.equal(ent.PLAN_TABLE.plus.memoryDays, 365);
-    assert.equal(ent.PLAN_TABLE.pro.memoryDays, null);
-    assert.equal(ent.PLAN_TABLE.plus.devices, null);
     assert.ok(!("connectedAgents" in ent.PLAN_TABLE.free), "no plan limits agents (ADR 0075)");
   });
 
@@ -232,15 +239,12 @@ describe("plan table", () => {
     assert.equal(ent.planCheckFailed(enforcing, "u_1", "t", new Error("x")), "block");
   });
 
-  it("caps counts and windows from limits", () => {
+  it("caps counts from limits", () => {
     assert.equal(ent.atCap(24, 25), false);
     assert.equal(ent.atCap(25, 25), true);
     assert.equal(ent.atCap(10_000, null), false);
-    assert.equal(ent.memoryCutoff(logOnly, ent.PLAN_TABLE.free), null);
-    const now = Date.parse("2026-11-22T00:00:00Z");
-    assert.equal(ent.memoryCutoff(enforcing, ent.PLAN_TABLE.free, now), "2026-10-23T00:00:00.000Z");
     assert.equal(ent.attachmentQuotaBytes(ent.PLAN_TABLE.free), 0);
-    assert.equal(ent.attachmentQuotaBytes(ent.PLAN_TABLE.plus), 10 * 1024 ** 3);
+    assert.equal(ent.attachmentQuotaBytes(ent.PLAN_TABLE.plus), 50 * 1024 ** 3);
     assert.equal(ent.usageKeys.connectorWrites(new Date("2026-11-22T23:59:00Z")), "cw:2026-11-22");
     assert.equal(ent.usageKeys.agentRuns(new Date("2026-11-22T23:59:00Z")), "ar:2026-11");
   });
@@ -318,101 +322,30 @@ describe("usage and history", () => {
     assert.equal(store.historyHidden("task", "window-task", since), 1);
   });
 
-  it("offers the history_edge upsell below Pro when changes were hidden", () => {
-    const free = { plan: "free" as const, limits: ent.PLAN_TABLE.free, rows: [], usage: {} };
-    const plus = { plan: "plus" as const, limits: ent.PLAN_TABLE.plus, rows: [], usage: {} };
-    const pro = { plan: "pro" as const, limits: ent.PLAN_TABLE.pro, rows: [], usage: {} };
-    assert.equal(ent.historyEdgeUpsell(free, 3), "history_edge");
-    assert.equal(ent.historyEdgeUpsell(free, 0), null, "nothing hidden");
-    assert.equal(ent.historyEdgeUpsell(free, null), null, "more pages follow");
-    assert.equal(ent.historyEdgeUpsell(plus, 3), "history_edge", "Plus remembers a year; Pro remembers more");
-    assert.equal(ent.historyEdgeUpsell(pro, 3), null, "Pro remembers everything");
-    assert.equal(ent.historyEdgeUpsell(null, 3), null, "no plan");
-  });
-
   it("sums stored attachment bytes", async () => {
     const { store } = await createTestTaskStore();
     assert.equal(store.attachmentBytes(), 0);
   });
 });
 
-describe("reverse trial", () => {
+describe("legacy reverse-trial rows (ADR 0091 §4)", () => {
   const DAY = 86_400_000;
 
-  it("gives Pro for 14 days, then the free account", () => {
+  it("still give Pro until they lapse, then the free account", () => {
     const now = Date.UTC(2026, 10, 22);
-    const row = { ...ent.trialRow(now), updatedAt: now };
-    assert.equal(row.expiresAt, now + 14 * DAY);
+    const row = { ...legacyTrialRow(now), updatedAt: now };
     assert.equal(ent.resolvePlan([row], now + 13 * DAY), "pro");
     assert.equal(ent.trialEndsAt([row], now), now + 14 * DAY);
-    // No renewal leeway: the trial ends on the hour it says.
+    // No renewal leeway: the row ends on the hour it says.
     assert.equal(ent.resolvePlan([row], now + 14 * DAY), "free");
     assert.equal(ent.trialEndsAt([row], now + 14 * DAY), null);
   });
 
-  it("reports no trial end once a paid row is active too", () => {
+  it("report no end once a paid row is active too", () => {
     const now = Date.UTC(2026, 10, 22);
-    const row = { ...ent.trialRow(now), updatedAt: now };
+    const row = { ...legacyTrialRow(now), updatedAt: now };
     assert.equal(ent.trialEndsAt([row, grant()], now), null);
     assert.equal(ent.resolvePlan([row, grant()], now), "plus");
-  });
-
-  it("starts once per account", async () => {
-    const { store } = await createTestTaskStore();
-    const first = Date.UTC(2026, 10, 22);
-    assert.equal(store.startTrialOnce(ent.trialRow(first)), true);
-    assert.equal(store.startTrialOnce(ent.trialRow(first + 30 * DAY)), false);
-    const rows = store.entitlements();
-    assert.equal(rows.length, 1);
-    assert.equal(rows[0].expiresAt, first + 14 * DAY);
-  });
-
-  it("preserves trial-used:<userId> across account deletion so re-signup gets no second trial", async () => {
-    const h = await makeRouteHarness({ enforce: true });
-    const userId = "u_trial_delete_re_signup_12345";
-    const t0 = Date.UTC(2026, 10, 1);
-
-    assert.equal(await ent.startTrialOnce(h.env, userId, t0), true);
-    assert.equal(h.tokens.map.get(ent.trialUsedKey(userId)), "1");
-    assert.equal(await ent.startTrialOnce(h.env, userId, t0 + DAY), false);
-
-    // Delete the account through the real DELETE /v1/account route.
-    const sid = "11111111-1111-4111-8111-111111111111";
-    const res = await api.fetch(new Request("https://api.septena.app/account", {
-      method: "DELETE",
-      headers: { Authorization: await h.authHeader(userId, sid) },
-    }), h.env, EXEC_CTX);
-    assert.equal(res.status, 204);
-    assert.equal(h.tokens.map.get(ent.trialUsedKey(userId)), "1", "KV marker survives account deletion");
-
-    // Re-signing up with the same userId against a freshly emptied DO starts no second trial.
-    assert.equal(await ent.startTrialOnce(h.env, userId, t0 + 30 * DAY), false);
-    const freshStore = await h.ensureStore(userId);
-    assert.deepEqual(freshStore.entitlements(), []);
-    assert.equal((await ent.planFor(h.env, userId)).plan, "free");
-  });
-
-  it("backfills trial-used:<userId> on account deletion for pre-existing trial accounts", async () => {
-    const h = await makeRouteHarness({ enforce: true });
-    const userId = "u_legacy_trial_account_12345";
-    const t0 = Date.UTC(2026, 10, 1);
-
-    // Simulate an older account that wrote the DO trial row before the KV marker existed.
-    const store = await h.ensureStore(userId);
-    assert.equal(store.startTrialOnce(ent.trialRow(t0)), true);
-    assert.equal(h.tokens.map.has(ent.trialUsedKey(userId)), false);
-
-    const sid = "22222222-2222-4222-8222-222222222222";
-    const res = await api.fetch(new Request("https://api.septena.app/account", {
-      method: "DELETE",
-      headers: { Authorization: await h.authHeader(userId, sid) },
-    }), h.env, EXEC_CTX);
-    assert.equal(res.status, 204);
-    assert.equal(h.tokens.map.get(ent.trialUsedKey(userId)), "1");
-
-    // Re-signup gets no second trial.
-    assert.equal(await ent.startTrialOnce(h.env, userId, t0 + 20 * DAY), false);
-    assert.deepEqual((await h.ensureStore(userId)).entitlements(), []);
   });
 });
 
@@ -441,27 +374,24 @@ describe("free-limit hardening (spec §6.4)", () => {
     assert.equal(store.deviceAccess(newPhone, "ios", 1, t0 + DEVICE_SLOT_INACTIVE_MS + 3000).syncing, false);
   });
 
-  it("reports a free slot in deviceSummary and GET /v1/entitlement after 14 days of inactivity", async () => {
+  it("syncs every device of a free account in GET /v1/entitlement (ADR 0091 §1)", async () => {
     const h = await makeRouteHarness({ enforce: true });
-    const userId = "u_stale_holder_summary_12345";
-    const oldSid = "33333333-3333-4333-8333-333333333333";
-    const newSid = "44444444-4444-4444-8444-444444444444";
+    const userId = "u_free_every_device_12345";
+    const sids = ["33333333-3333-4333-8333-333333333333", "44444444-4444-4444-8444-444444444444", "88888888-8888-4888-8888-888888888888"];
     const store = await h.ensureStore(userId);
     const now = Date.now();
-    store.createSession("h-old", now + 30 * DAY, oldSid);
-    store.createSession("h-new", now + 30 * DAY, newSid);
-    store.deviceAccess(oldSid, "ios", 1, now - DEVICE_SLOT_INACTIVE_MS - HOUR);
-
-    const summary = store.deviceSummary(1, now);
-    assert.equal(summary.find((d) => d.sid === oldSid)?.syncing, false);
+    sids.forEach((sid, i) => store.createSession(`h-${i}`, now + 30 * DAY, sid));
+    for (const sid of sids) assert.equal(store.deviceAccess(sid, "ios", ent.PLAN_TABLE.free.devices, now).syncing, true);
 
     const res = await api.fetch(new Request("https://api.septena.app/entitlement", {
-      headers: { Authorization: await h.authHeader(userId, newSid) },
+      headers: { Authorization: await h.authHeader(userId, sids[2]) },
     }), h.env, EXEC_CTX);
     assert.equal(res.status, 200);
-    const body = await res.json() as { device: { syncing: boolean; syncingDevices: number } };
+    const body = await res.json() as { device: { syncing: boolean; syncingDevices: number }; limits: { devices: number | null; memoryDays: number | null } };
     assert.equal(body.device.syncing, true);
-    assert.equal(body.device.syncingDevices, 0);
+    assert.equal(body.device.syncingDevices, 3);
+    assert.equal(body.limits.devices, null);
+    assert.equal(body.limits.memoryDays, null);
   });
 
   it("limits manual device slot moves to once per 24 hours on a capped plan", async () => {
@@ -486,61 +416,22 @@ describe("free-limit hardening (spec §6.4)", () => {
     assert.equal(store.deviceAccess(phone, "ios", 1, t0 + HOUR + DEVICE_SLOT_MOVE_COOLDOWN_MS + 1).syncing, true);
   });
 
-  it("returns 402 with second_device upsell body on a second POST /v1/entitlement/device within 24h", async () => {
+  it("lets POST /v1/entitlement/device through on a free account: no plan caps devices (ADR 0091 §1)", async () => {
     const h = await makeRouteHarness({ enforce: true });
-    const userId = "u_move_rate_limit_http_12345";
+    const userId = "u_move_no_cap_http_12345";
     const phoneSid = "55555555-5555-4555-8555-555555555555";
     const macSid = "66666666-6666-4666-8666-666666666666";
-    // A free account syncs two devices (ADR 0077): the phone and the tablet hold both slots.
-    const tabletSid = "77777777-7777-4777-8777-777777777777";
     const store = await h.ensureStore(userId);
     store.createSession("h-phone", Date.now() + DAY, phoneSid);
-    store.createSession("h-tablet", Date.now() + DAY, tabletSid);
     store.createSession("h-mac", Date.now() + DAY, macSid);
-    store.deviceAccess(phoneSid, "ios", 2);
-    store.deviceAccess(tabletSid, "ios", 2);
-
-    // Move 1: phone -> mac succeeds.
-    const first = await api.fetch(new Request("https://api.septena.app/entitlement/device", {
-      method: "POST",
-      headers: { Authorization: await h.authHeader(userId, macSid), "X-Septena-Client": "macos" },
-    }), h.env, EXEC_CTX);
-    assert.equal(first.status, 200);
-    assert.deepEqual(await first.json(), { syncing: true });
-
-    // Move 2 within 24h: mac -> phone returns 402 with second_device upsell words.
-    const second = await api.fetch(new Request("https://api.septena.app/entitlement/device", {
-      method: "POST",
-      headers: { Authorization: await h.authHeader(userId, phoneSid), "X-Septena-Client": "ios" },
-    }), h.env, EXEC_CTX);
-    assert.equal(second.status, 402);
-    assert.deepEqual(await second.json(), {
-      error: "device_move_rate_limited",
-      limit: "devices",
-      upsell: "second_device",
-      message: ent.upsellLine("second_device"),
-    });
-
-    // In log-only mode, a second move within 24h logs entitlement_would_block and succeeds.
-    const hLog = await makeRouteHarness({ enforce: false });
-    const logStore = await hLog.ensureStore(userId);
-    logStore.createSession("h-phone", Date.now() + DAY, phoneSid);
-    logStore.createSession("h-tablet", Date.now() + DAY, tabletSid);
-    logStore.createSession("h-mac", Date.now() + DAY, macSid);
-    logStore.deviceAccess(phoneSid, "ios", 2);
-    logStore.deviceAccess(tabletSid, "ios", 2);
-    assert.equal((await api.fetch(new Request("https://api.septena.app/entitlement/device", {
-      method: "POST",
-      headers: { Authorization: await hLog.authHeader(userId, macSid), "X-Septena-Client": "macos" },
-    }), hLog.env, EXEC_CTX)).status, 200);
-    const { result: logSecond, events: logEvents } = await captureLogs(async () =>
-      api.fetch(new Request("https://api.septena.app/entitlement/device", {
+    for (const sid of [macSid, phoneSid, macSid]) {
+      const res = await api.fetch(new Request("https://api.septena.app/entitlement/device", {
         method: "POST",
-        headers: { Authorization: await hLog.authHeader(userId, phoneSid), "X-Septena-Client": "ios" },
-      }), hLog.env, EXEC_CTX),
-    );
-    assert.equal(logSecond.status, 200);
-    assert.ok(logEvents.some((e) => e.evt === "entitlement_would_block" && e.surface === "device_slot_move" && e.limit === "devices"));
+        headers: { Authorization: await h.authHeader(userId, sid), "X-Septena-Client": "ios" },
+      }), h.env, EXEC_CTX);
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), { syncing: true });
+    }
   });
 
   it("allows sync on plan read failure (logged as plan_check_failed) while attachments and agent claims stay fail-closed", async () => {
@@ -735,7 +626,7 @@ describe("agents have no plan limit (ADR 0075) & access summary", () => {
     }
   });
 
-  it("reports deviceLimit in GET /access (2 on Free, null on Plus/Pro)", async () => {
+  it("reports deviceLimit null in GET /access on every plan (ADR 0091 §1)", async () => {
     const h = await makeRouteHarness({ enforce: true });
     const userId = "u_access_device_limit_12345";
     const sid = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -744,7 +635,7 @@ describe("agents have no plan limit (ADR 0075) & access summary", () => {
     const freeAccess = await (await api.fetch(new Request("https://api.septena.app/access", {
       headers: { Authorization: auth },
     }), h.env, EXEC_CTX)).json() as { deviceLimit: number | null; agents: { limit: number | null } };
-    assert.equal(freeAccess.deviceLimit, 2);
+    assert.equal(freeAccess.deviceLimit, null);
     assert.equal(freeAccess.agents.limit, null);
 
     const store = await h.ensureStore(userId);

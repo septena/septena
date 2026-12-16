@@ -7,8 +7,8 @@
     "cohort": "dailyAI"
   },
   "people": [
-    "Lena",
-    "Arjun"
+    "my sister",
+    "the bookkeeper"
   ],
   "look": {
     "accent": "persimmon",
@@ -75,7 +75,7 @@
           "group": "Year-end close",
           "today": true,
           "unread": true,
-          "notes": "Arjun sent the November statements twice. Use the second set."
+          "notes": "The bookkeeper sent the November statements twice. Use the second set."
         },
         {
           "id": "audit-pack",
@@ -90,7 +90,7 @@
         },
         {
           "id": "close-plan",
-          "title": "Agree the close calendar with Arjun",
+          "title": "Agree the close calendar with the bookkeeper",
           "group": "Year-end close",
           "done": true
         },
@@ -122,13 +122,13 @@
         },
         {
           "id": "windows",
-          "title": "Choose the window frames with Lena",
+          "title": "Choose the window frames with my sister",
           "group": "House build",
           "today": true
         }
       ],
       "capture": {
-        "title": "Remind Arjun about the petty cash",
+        "title": "Remind the bookkeeper about the petty cash",
         "group": "Year-end close"
       },
       "anytime": [
@@ -148,7 +148,7 @@
       ],
       "file": {
         "title": "Ask the builder about the deposit date",
-        "notes": "Lena thinks it is due on signing. The contract says first delivery.",
+        "notes": "My sister thinks it is due on signing. The contract says first delivery.",
         "with": [
           "windows",
           "scenarios"
@@ -185,7 +185,7 @@
           "tasks": [
             {
               "id": "site-visit",
-              "title": "Site visit with Lena and the builder",
+              "title": "Site visit with my sister and the builder",
               "group": "House build"
             }
           ]
@@ -248,7 +248,7 @@
         "ask": {"header": "Low case", "descriptions": ["The taproom opens in June, not March. Cash gets tight in May.", "One pub in ten stops ordering after the March price rise."], "next": {"header": "Pages", "question": "What should each forecast page show?", "options": [{"label": "Cash by month", "description": "The line the bank asks about first."}, {"label": "Taproom on its own", "description": "Its sales apart from the pubs."}, {"label": "Before and after March", "description": "Sales on each side of the price rise."}]}}
       },
       "discuss": {
-        "title": "Answer Lena about the window budget",
+        "title": "Answer my sister about the window budget",
         "group": "House build",
         "notes": "She wants the wooden frames. They cost a third more than we planned.",
         "question": "What do you want to suggest?",
@@ -256,7 +256,7 @@
           "Wood at the front only",
           "Wood, and skip the shutters"
         ],
-        "artifact": "Message to Lena",
+        "artifact": "Message to my sister",
         "bodies": [
           "Wooden frames at the front, where people see them, and the plain ones at the back. That keeps us inside the budget.",
           "Wooden frames all round, and we leave the shutters for next year. It comes to the same total."
@@ -264,8 +264,8 @@
         "otherBody": "Here is what I think we can do: {answer}",
         "otherAnswer": "Ask the builder for a second price",
         "draftHandoff": "Read the message",
-        "handoff": "Your next step: send it to Lena tonight",
-        "acceptance": "Lena and I agree on the frames.",
+        "handoff": "Your next step: send it to my sister tonight",
+        "acceptance": "My sister and I agree on the frames.",
         "with": [
           "accruals",
           "scenarios",

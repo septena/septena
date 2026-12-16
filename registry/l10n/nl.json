@@ -1,4 +1,5 @@
 {
+  "This task is no longer on the server.": "Deze taak staat niet meer op de server.",
   "“{title}” deleted": "‘{title}’ verwijderd",
   "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.": "De servers van {app} voeren nooit AI uit op je taken. AI draait op je apparaat of in je eigen Claude wanneer je die verbindt. Schakel AI uit en de app blijft hetzelfde werken, zonder gesprekken.",
   "{client} can read and change your tasks. You can pause it in Agents.": "{client} kan je taken lezen en wijzigen. Je kunt de verbinding pauzeren bij Agents.",
@@ -229,7 +230,7 @@
   "Cleared items move to Recently Deleted. You can undo this.": "Gewiste items worden naar Recent verwijderd verplaatst. Je kunt dit ongedaan maken.",
   "Click": "Klik",
   "Click + or double-click below to add a task.": "Klik op + of dubbelklik hieronder om een taak toe te voegen.",
-  "Click for a new project. Drag onto an area or a gap for a new area or project.": "Klik voor een nieuw project. Sleep naar een gebied of een opening voor een nieuw gebied of project.",
+  "Tap for a new task. Hold for more. Drag onto a place in the list.": "Tik voor een nieuwe taak. Houd vast voor meer. Sleep naar een plek in de lijst.",
   "Close": "Sluiten",
   "Colorful": "Kleurrijk",
   "Command": "Opdracht",
@@ -439,7 +440,6 @@
   "How AI helps with your tasks": "Hoe AI je helpt met je taken",
   "If this agent takes the place of one you connected before, pick it. That agent stops working.": "Als deze agent een eerder verbonden agent vervangt, kies die dan. Die andere agent wordt gedeactiveerd.",
   "If you skip this, your tasks stay on this device until you sign in.": "Als je dit overslaat, blijven je taken op dit apparaat staan totdat je je aanmeldt.",
-  "If you subscribe during the trial, billing starts on the day you subscribe.": "Als je je tijdens de proefperiode abonneert, begint de facturering op de dag waarop je je abonneert.",
   "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself.": "Als je browser een code van 8 tekens heeft getoond, vul die dan hier in. Vul alleen een code in uit een venster dat je zelf hebt geopend.",
   "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": "Toont je browser een code, voer die dan in bij Instellingen ▸ Agents. Daar kun je ook later koppelen.",
   "Ignore": "Negeer",
@@ -1067,5 +1067,9 @@
   "Your turn: a question is waiting": "Jij bent aan zet: er wacht een vraag",
   "Yuzu": "Yuzu",
   "Last touched": "Laatst bewerkt",
-  "Support replied": "Support heeft gereageerd"
+  "Support replied": "Support heeft gereageerd",
+  "€49 a year": "€49 per jaar",
+  "{price} a year": "{price} per jaar",
+  "{price} a month": "{price} per maand",
+  "{price} a year, first week free": "{price} per jaar, eerste week gratis"
 }

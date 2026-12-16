@@ -182,9 +182,9 @@ export function validateCast(people, { tokens, caps, inboxTitle }, assert) {
         assert(!CLICHES.test(text), `${where}: sample-data cliché "${text.match(CLICHES)?.[0]}" in "${text}"`);
         assert(text === moment.plot || !/\b(mon|tues|wednes|thurs|fri|satur|sun)days?\b/i.test(text), `${where}: name a day with {weekday+n} in "${text}"`);
       }
-      // Connected: each recurring name shows up on three or more screens' worth of text.
+      // Connected: each recurring person (a role, such as "the bookkeeper"; any case) shows up on three or more screens' worth of text.
       for (const name of person.people) {
-        const hits = strings.filter((text) => new RegExp(`(^|[^\\p{L}])${name}([^\\p{L}]|$)`, "u").test(text)).length;
+        const hits = strings.filter((text) => new RegExp(`(^|[^\\p{L}])${name}([^\\p{L}]|$)`, "iu").test(text)).length;
         assert(hits >= 3, `${where}: ${name} appears ${hits} times; a person in their life appears three times or more`);
       }
       // Uneven: short and long titles together, as a real list has.

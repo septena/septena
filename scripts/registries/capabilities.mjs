@@ -2,6 +2,16 @@ import { assert } from "./lib/common.mjs";
 import { swiftStr } from "./lib/swift.mjs";
 import { validateFeaturesSource } from "./emit/features.mjs";
 
+const PENDING_FORM = `{ "pending": "https://github.com/septena/site/issues/<n>", "since": "YYYY-MM-DD" }`;
+
+/** `{ pending, since }`: the open septena/site issue that does the work, and the day it was set. */
+function isPending(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value)
+    && Object.keys(value).sort().join(",") === "pending,since"
+    && typeof value.pending === "string" && /^https:\/\/github\.com\/septena\/site\/issues\/\d+$/.test(value.pending)
+    && typeof value.since === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.since) && !Number.isNaN(Date.parse(value.since));
+}
+
 export function validateCapabilities(caps, mcpTools) {
   assert(caps.version === 1, "capabilities.json: version must be 1");
   assert(Array.isArray(caps.platforms) && caps.platforms.length > 0, "capabilities.json: missing platforms");
@@ -26,17 +36,28 @@ export function validateCapabilities(caps, mcpTools) {
     const docs = entry.docs;
     const live = caps.platforms.some((p) => entry[p] === "ships" || entry[p] === "partial");
     if (docs === undefined) {
-      assert(!live, `capabilities.json: ${id} ships, so it needs "docs": the septena.app guide slugs that explain it, or { "pending": "https://github.com/septena/site/issues/<n>" } (ADR 0065)`);
+      assert(!live, `capabilities.json: ${id} ships, so it needs "docs": the septena.app guide slugs that explain it, or ${PENDING_FORM} (ADR 0065)`);
     } else if (Array.isArray(docs)) {
-      assert(docs.length > 0, `capabilities.json: ${id}.docs is empty; name a guide slug or use { "pending": "<septena/site issue URL>" }`);
+      assert(docs.length > 0, `capabilities.json: ${id}.docs is empty; name a guide slug or use ${PENDING_FORM}`);
       assert(new Set(docs).size === docs.length, `capabilities.json: ${id}.docs names a slug twice`);
       for (const slug of docs) assert(typeof slug === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug), `capabilities.json: ${id}.docs has "${slug}", which is not a guide slug (lowercase words joined by hyphens)`);
     } else {
-      assert(docs && typeof docs === "object" && Object.keys(docs).length === 1 && typeof docs.pending === "string" && /^https:\/\/github\.com\/septena\/site\/issues\/\d+$/.test(docs.pending),
-        `capabilities.json: ${id}.docs must be a list of guide slugs or { "pending": "https://github.com/septena/site/issues/<n>" }`);
+      assert(isPending(docs), `capabilities.json: ${id}.docs must be a list of guide slugs or ${PENDING_FORM}`);
+    }
+    // A feature is done when its mini ships too (septena#926): the site scene
+    // that shows it (lib/task-ui/model.ts SceneId), "none" when no task screen
+    // shows it, or the pending form. The site build checks that the scene
+    // exists and fails a pending entry after 7 days.
+    const mini = entry.mini;
+    if (mini === undefined) {
+      assert(!live, `capabilities.json: ${id} ships, so it needs "mini": the site scene id that shows it, "none", or ${PENDING_FORM} (septena#926)`);
+    } else if (typeof mini === "string") {
+      assert(mini === "none" || /^[a-z][A-Za-z]*$/.test(mini), `capabilities.json: ${id}.mini has "${mini}", which is not a scene id (camelCase) or "none"`);
+    } else {
+      assert(isPending(mini), `capabilities.json: ${id}.mini must be a scene id, "none" or ${PENDING_FORM}`);
     }
     validateGaps(caps, id, entry);
-    const known = new Set(["title", "agent", "docs", "refs", "gaps", "owner", "notes", ...caps.platforms]);
+    const known = new Set(["title", "agent", "docs", "mini", "refs", "gaps", "owner", "notes", ...caps.platforms]);
     for (const key of Object.keys(entry)) assert(known.has(key), `capabilities.json: ${id} has unknown field "${key}"`);
   }
   validateFeaturesSource(caps, assert);

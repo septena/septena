@@ -7,9 +7,9 @@ import os
 //
 // Where the values live on the device: a JSON `AppSettings` blob in Septena's
 // own defaults (`storeKey`), holding ONLY the keys below. It is NOT the shared
-// `SettingsEntity` row. Septena Life and Septena open the same SwiftData store, and
-// Septena Life still syncs that row through CloudKit: if Septena synced it too,
-// each app's sync would keep writing the other's older value back.
+// `SettingsEntity` row. Septena's CloudKit path still reads that row once, to seed
+// the synced settings (`SettingsMirror.loadCloudKitSettingsRow`), so the blob
+// stays separate from it.
 //
 // In Septena, `SettingsMirror.loadSettings` reads this blob and
 // `SettingsMirror.upsert` writes it, so `SettingsStore`
@@ -82,6 +82,7 @@ enum SeptenaSyncedSettings {
   static func value(_ key: String, in s: AppSettings) -> BackendJSON {
     switch key {
     case "welcomeName": return .from(s.welcomeName)
+    case "personalBrief": return .from(s.personalBrief)
     case "telemetryLevel": return .from(s.telemetryLevel)
     case "calendarHiddenTitles": return s.calendarHiddenTitles.map { .array($0.map { .string($0) }) } ?? .null
     case "rolledInDismissedOn": return .from(s.rolledInDismissedOn)
@@ -141,6 +142,9 @@ enum SeptenaSyncedSettings {
     case "welcomeName":
       guard let x = string() else { return false }
       s.welcomeName = x
+    case "personalBrief":
+      guard let x = string() else { return false }
+      s.personalBrief = x
     case "telemetryLevel":
       guard let x = string() else { return false }
       s.telemetryLevel = x

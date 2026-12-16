@@ -4,6 +4,7 @@ date: 2026-12-10
 kind: new
 platforms: [ios, ipad, mac, android]
 refs: [septena#1627]
+version: 0.9.3
 feature: calendar.events
 ---
 

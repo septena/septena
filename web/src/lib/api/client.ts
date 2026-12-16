@@ -106,7 +106,7 @@ export interface SupportConversation {
   unread: number;
 }
 /// `X-Septena-Client` and `X-Septena-Version` (docs/ADMIN_CONSOLE_SPEC.md §4).
-/// The version is "<package.json version> (<git commit count>)", set at build
+/// The version is "<VERSION> (<git commit count>)", the app version, set at build
 /// time in next.config.ts, the same form as the other clients.
 export const CLIENT_HEADER = "septena-web";
 export const CLIENT_VERSION = process.env.NEXT_PUBLIC_SEPTENA_VERSION ?? "0.0.0 (0)";
@@ -143,6 +143,14 @@ export class ApiError extends Error {
 }
 
 export class SeptenaApiClient {
+  async decisionHistory(before?: number) {
+    const res = await this.authedFetch(`/v1/changes/decisions${before ? "?before=" + before : ""}`, { method: "GET" });
+    if (!res.ok) throw new Error("history");
+    const { z } = await import("zod");
+    return z.array(z.object({ rev: z.number(), id: z.string(), title: z.string(), at: z.string(),
+      actor: z.string(), kind: z.enum(["accepted", "returned", "answer"]), request: z.string(), outcome: z.string() })).parse(await res.json());
+  }
+
   readonly apiBase: string;
   private accessToken: string | null = null;
   private userId: string | null = null;
@@ -685,21 +693,6 @@ export class SeptenaApiClient {
       const err = parseErr(raw);
       throw new ApiError(res.status, err.error ?? "purchase_sync_failed", err.message, raw);
     }
-  }
-
-  /** Moves the free account's sync slot to this browser (`POST /v1/entitlement/device`). */
-  async claimSyncDevice(): Promise<{ syncing: boolean }> {
-    const res = await this.authedFetch("/v1/entitlement/device", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: "{}",
-    });
-    if (!res.ok) {
-      const raw = await res.text().catch(() => "");
-      const err = parseErr(raw);
-      throw new ApiError(res.status, err.error ?? "claim_sync_device_failed", err.message, raw);
-    }
-    return (await res.json()) as { syncing: boolean };
   }
 
   /** The tester state behind the Today card (GET /v1/beta, docs/BETA_ONBOARDING_SPEC.md §7). */

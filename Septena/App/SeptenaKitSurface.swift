@@ -351,6 +351,10 @@ final class KitFilterSurface: NSObject, NSSearchFieldDelegate, NSTableViewDataSo
   var rowView: (Int) -> NSView? = { _ in nil }
   var onQueryChanged: () -> Void = {}
   var onChoose: (Int) -> Void = { _ in }
+  /// More than 0: a choice runs `onChoose` first, shows the chosen row for this
+  /// many ms, then closes the surface (the Move picker, #1665). 0 closes at once.
+  var holdBeforeCloseMs = 0
+  private var isHolding = false
 
   private let body = NSView()
   private let scroll = NSScrollView()
@@ -495,7 +499,16 @@ final class KitFilterSurface: NSObject, NSSearchFieldDelegate, NSTableViewDataSo
 
   private func choose() {
     let row = tableView.selectedRow
-    guard row >= 0, row < rowCount() else { return }
+    guard row >= 0, row < rowCount(), !isHolding else { return }
+    if holdBeforeCloseMs > 0 {
+      isHolding = true
+      onChoose(row)
+      DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(holdBeforeCloseMs)) { [weak self] in
+        self?.isHolding = false
+        self?.dismiss()
+      }
+      return
+    }
     dismiss()
     onChoose(row)
   }

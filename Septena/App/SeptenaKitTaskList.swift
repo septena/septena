@@ -290,10 +290,6 @@ final class SeptenaKitTaskListController: NSViewController {
   /// per reload (like `TaskListModel.filingSuggestions`) rather than read live
   /// off the engine, so a row and its capsule always agree.
   private var filingSuggestions: [String: SuggestionEngine.Suggestion] = [:]
-  /// The capsule glyph per suggested list, snapshotted with
-  /// `filingSuggestions`: a project's progress ring, an area's emoji or dot,
-  /// the same glyphs as the SwiftUI capsule (`TaskListView.suggestionCapsule`).
-  private var filingSuggestionGlyphs: [String: NSImage] = [:]
   /// Live notes-band height while the composer is open (`nil` = notes folded).
   /// The open composer row's live height (wrapping title + notes + rail),
   /// cached from `KitComposerCell.expandedHeight` so `heightOfRow` never has
@@ -603,6 +599,7 @@ final class SeptenaKitTaskListController: NSViewController {
     tableView.onReminder = { [weak self] in self?.presentReminderPopover() }
     tableView.onToggleStar = { [weak self] in self?.toggleStarSelection() }
     tableView.onEditTags = { [weak self] in self?.presentTagPopover() }
+    tableView.onReviewChord = { [weak self] key in self?.handleReviewShortcut(key) ?? false }
     tableView.onAddChecklistItem = { [weak self] in self?.addChecklistItemToSelection() }
     tableView.onClearTagFilter = { [weak self] in self?.clearTagFilterIfActive() ?? false }
     tableView.onPasteAttachment = { [weak self] in self?.pasteAttachmentToSelection() ?? false }
@@ -1366,12 +1363,8 @@ final class SeptenaKitTaskListController: NSViewController {
                            detailsOpen: rhythmDetailsOpen)]
       } ?? []
       : []
-    // The memory edge (ADR 0075) under the reflection, as on iPhone and iPad.
-    let edgeRows: [Row] = filter == .logbook && !showingRecentlyDeleted
-      ? TaskNotices.historyEdge(context: context).map { [.notice($0)] } ?? []
-      : []
     let titleRows: [Row] = (screenTitleRow().map { [$0] } ?? []) + sortRows + doRows + logbookBarRows
-      + reflectionRows + edgeRows + tagBarRows
+      + reflectionRows + tagBarRows
     var newRows: [Row]
     loggedClearIDs = []
     switch filter {
@@ -1420,7 +1413,8 @@ final class SeptenaKitTaskListController: NSViewController {
     case .upcoming:
       newRows = titleRows + upcomingBuckets(pool)
     case .review:
-      newRows = titleRows + reviewGroupRows(pool)
+      newRows = titleRows + [.header(id: "review-history", title: RegistryReviewRow.historyTitle,
+                                     icon: .titleOnly, count: 0)] + reviewGroupRows(pool)
     case .unscheduled, .starred:
       newRows = titleRows + groupedByList(pool)
     case .project, .area:
@@ -2012,15 +2006,6 @@ final class SeptenaKitTaskListController: NSViewController {
     case .signIn: return { SeptenaSignInWindow.present() }
     case .weeklySweep: return { [weak self] in self?.presentWeeklySweepSheet() }
     case .beta: return { [weak self] in self?.toggleBetaChecklist() }
-    case .trialEnd, .secondDevice:
-      guard let upsell = id.registryID.flatMap({ RegistryNotices.byId[$0] })?.upsellId else { return nil }
-      return { [weak self] in self?.presentPlusSheet(upsellID: upsell) }
-    case .historyEdge:
-      // Opening the sheet marks the moment seen, as in the task history.
-      return { [weak self] in
-        TaskNotices.markUpsellSeen("history_edge", context: self?.context)
-        self?.presentPlusSheet(upsellID: "history_edge")
-      }
     default: return nil
     }
   }
@@ -2094,12 +2079,6 @@ final class SeptenaKitTaskListController: NSViewController {
           rows[row] != .doNotice(notice) else { return }
     rows[row] = .doNotice(notice)
     tableView.reloadData(forRowIndexes: [row], columnIndexes: [0])
-  }
-
-  /// The Plus sheet for an upsell moment (spec §3.2, §7.1). Opening it from
-  /// the notice marks the moment seen, so the notice leaves Today.
-  private func presentPlusSheet(upsellID: String) {
-    SeptenaPlusSheet.present(upsellID: upsellID, from: self)
   }
 
   // MARK: - Reminders inbox
@@ -2658,15 +2637,13 @@ final class SeptenaKitTaskListController: NSViewController {
     .task(task, suggestion: filingSuggestions[task.id])
   }
 
-  /// Per-row top filing pick for the inline capsule, snapshotted each reload
-  /// so the capsule paints on the same frame as the row. The GATE is
-  /// `TaskFilingSuggestions.capsuleTop`, shared with the SwiftUI list — inline
-  /// pills appear strictly on Inbox while `prime` keeps the model warm for the
-  /// context menu's Move submenu on Area pages too.
+  /// Per-row top filing pick, snapshotted each reload for the row's context
+  /// menu ("Move to <list>"). The row draws no pill (#1672). The GATE is
+  /// `TaskFilingSuggestions.capsuleTop`, shared with the SwiftUI list; `prime`
+  /// keeps the model warm for the context menu's Move submenu on Area pages too.
   private func refreshFilingSuggestions(pool: [SeptenaTask], inbox: [SeptenaTask]? = nil) {
     guard TaskRowFlags.filingSuggestionsEnabled else {
       if !filingSuggestions.isEmpty { filingSuggestions = [:] }
-      filingSuggestionGlyphs = [:]
       return
     }
     let structure = StructureCache.snapshot(in: context)
@@ -2684,23 +2661,9 @@ final class SeptenaKitTaskListController: NSViewController {
       }
     }
     filingSuggestions = fresh
-    let progress = fresh.values.contains { $0.kind == .project } ? projectProgress() : [:]
-    var glyphs: [String: NSImage] = [:]
-    for suggestion in fresh.values where glyphs[suggestion.id] == nil {
-      switch suggestion.kind {
-      case .project:
-        glyphs[suggestion.id] = KitGlyph.project(
-          ProjectGlyph(projectId: suggestion.id, projects: structure.projects, ratios: progress),
-          diameter: 10)
-      case .area:
-        let emoji = structure.areas.first { $0.id == suggestion.id }?.emoji
-        glyphs[suggestion.id] = KitGlyph.area(emoji: emoji, diameter: 13)
-      }
-    }
-    filingSuggestionGlyphs = glyphs
   }
 
-  /// One-tap filing from the capsule — always the TOP pick.
+  /// One-tap filing from the context menu — always the TOP pick.
   private func applyFilingSuggestion(taskID: String) {
     guard let suggestion = filingSuggestions[taskID] else { return }
     applyFilingSuggestion(taskID: taskID, suggestion: suggestion)
@@ -2757,35 +2720,96 @@ final class SeptenaKitTaskListController: NSViewController {
     playPendingPromoteFlashes()
   }
 
-  /// Review (docs/REVIEW_SPEC.md §1): one header per non-empty `ReviewGroup`,
-  /// in registry order: what waits on the user, then agent work in progress
-  /// (ADR 0046). Tracked and Faded are last, each behind its toggle; both
-  /// start closed. A header is the group's title and its subtitle, no icon;
-  /// Faded has no header, so its toggle carries the subtitle (§2, "Group
-  /// headers"). The AppKit twin of `TaskListView.reviewGroupRows`.
+  /// Review (docs/REVIEW_SPEC.md §1, ADR 0094): three turns in one list —
+  /// Your turn (Questions, Finished work, Faded), Agent’s turn (Working,
+  /// Queued, Stopped), and Others & elsewhere (Waiting, Tracked). Tracked and
+  /// Faded sit behind toggles that start closed. The AppKit twin of
+  /// `TaskListView.reviewGroupRows`.
   private func reviewGroupRows(_ pool: [SeptenaTask]) -> [Row] {
-    let byGroup = ReviewGroup.grouped(pool)
+    let byGroup = ReviewGroup.grouped(pool, answered: AgentAnswerHold.shared.heldTaskIDs)
+    let needsYouGroups: [ReviewGroup] = [.questions, .finished]
+    let faded = byGroup[.faded] ?? []
+    let agentTurnGroups: [ReviewGroup] = [.working, .queued, .stopped]
+    let othersTurnGroups: [ReviewGroup] = [.waiting, .tracked]
+    let hasNeedsYou = needsYouGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+    let hasFaded = !faded.isEmpty
+    let hasAgentTurn = agentTurnGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+    let hasOthersTurn = othersTurnGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+
     var result: [Row] = []
-    for group in ReviewGroup.allCases where group != .faded {
-      guard let tasks = byGroup[group], !tasks.isEmpty else { continue }
-      result.append(.header(id: "review-\(group.rawValue)",
-                            title: group.group?.title ?? group.rawValue,
+    if hasNeedsYou || hasFaded || hasAgentTurn || hasOthersTurn {
+      result.append(.header(id: "review-turn-yours",
+                            title: RegistryReviewRow.turnYoursTitle,
                             icon: .titleOnly,
-                            count: tasks.count,
-                            detail: group.group?.detail))
-      if group == .tracked {
-        let expanded = UserDefaults.standard.bool(forKey: ReviewGroup.trackedExpandedKey)
-        result.append(.trackedFooter(count: tasks.count, expanded: expanded))
-        if expanded { result += tasks.map(taskRow) }
-        continue
-      }
-      result += tasks.map(taskRow)
+                            count: 0,
+                            detail: nil))
     }
-    guard let faded = byGroup[.faded], !faded.isEmpty else { return result }
-    let expanded = UserDefaults.standard.bool(forKey: ReviewGroup.fadedExpandedKey)
-    result.append(.fadedFooter(count: faded.count, expanded: expanded,
-                               detail: ReviewGroup.faded.group?.detail))
-    if expanded { result += [.notice(TaskNotices.fadedPile)] + faded.map(taskRow) }
+
+    if !hasNeedsYou && (hasFaded || hasAgentTurn || hasOthersTurn) {
+      result.append(.header(id: "review-clear-state",
+                            title: RegistryReviewRow.clearStateTitle,
+                            icon: .titleOnly,
+                            count: 0,
+                            detail: nil))
+    } else {
+      for group in needsYouGroups {
+        guard let tasks = byGroup[group], !tasks.isEmpty else { continue }
+        result.append(.header(id: "review-\(group.rawValue)",
+                              title: group.group?.title ?? group.rawValue,
+                              icon: .titleOnly,
+                              count: tasks.count,
+                              detail: group.group?.detail))
+        result += tasks.map(taskRow)
+      }
+    }
+
+    if hasFaded {
+      let expanded = UserDefaults.standard.bool(forKey: ReviewGroup.fadedExpandedKey)
+      result.append(.fadedFooter(count: faded.count, expanded: expanded,
+                                 detail: ReviewGroup.faded.group?.detail))
+      if expanded { result += [.notice(TaskNotices.fadedPile)] + faded.map(taskRow) }
+    }
+
+    if hasAgentTurn {
+      result.append(.header(id: "review-turn-agent",
+                            title: RegistryReviewRow.turnAgentTitle,
+                            icon: .titleOnly,
+                            count: 0,
+                            detail: nil))
+      for group in agentTurnGroups {
+        guard let tasks = byGroup[group], !tasks.isEmpty else { continue }
+        result.append(.header(id: "review-\(group.rawValue)",
+                              title: group.group?.title ?? group.rawValue,
+                              icon: .titleOnly,
+                              count: tasks.count,
+                              detail: group.group?.detail))
+        result += tasks.map(taskRow)
+      }
+    }
+
+    if hasOthersTurn {
+      result.append(.header(id: "review-turn-others",
+                            title: RegistryReviewRow.turnOthersTitle,
+                            icon: .titleOnly,
+                            count: 0,
+                            detail: nil))
+      for group in othersTurnGroups {
+        guard let tasks = byGroup[group], !tasks.isEmpty else { continue }
+        result.append(.header(id: "review-\(group.rawValue)",
+                              title: group.group?.title ?? group.rawValue,
+                              icon: .titleOnly,
+                              count: tasks.count,
+                              detail: group.group?.detail))
+        if group == .tracked {
+          let expanded = UserDefaults.standard.bool(forKey: ReviewGroup.trackedExpandedKey)
+          result.append(.trackedFooter(count: tasks.count, expanded: expanded))
+          if expanded { result += tasks.map(taskRow) }
+          continue
+        }
+        result += tasks.map(taskRow)
+      }
+    }
+
     return result
   }
 
@@ -3567,7 +3591,7 @@ final class SeptenaKitTaskListController: NSViewController {
     case .area(let areaId): structure.areas.first { $0.id == areaId }?.title ?? TaskFilter.triage.title
     case .project(let projectId): structure.projects.first { $0.id == projectId }?.title ?? TaskFilter.triage.title
     }
-    toastStore.show(RegistryToasts.moved(destination: destinationName)) { [weak self, mutator] in
+    toastStore.show(RegistryToasts.movedBulk(count: selection.count, destination: destinationName)) { [weak self, mutator] in
       ticket.undo { TaskUndo.restore(previous, using: mutator) }
       self?.reload()
     }
@@ -5727,11 +5751,70 @@ final class SeptenaKitTaskListController: NSViewController {
       switch id {
       case "moveDestinations": return self.moveDestinationNodes(selection: selection)
       case "sectionDestinations": return self.sectionDestinationNodes(selection: selection)
+      case "reviewActions": return self.reviewActionNodes(selection: selection)
       case "filingSuggestion": return self.filingSuggestionNodes(selection: selection)
       case "assignees": return SeptenaSharing.assigneeNodes(selection)
       default: return []
       }
     })
+  }
+
+  /// A Questions row's quick answer: the row leaves Questions at once, and the
+  /// answer is held for the undo window, then written. "Answered" with Undo
+  /// shows in the snackbar. The row button and the row menu both call this.
+  private func quickAnswerReview(id: String, turn: ConvoTurn, label: String) {
+    let answer = turn.answerTurn([ConvoAnswer(chosen: [label])])
+    AgentAnswerHold.shared.hold(answer, taskID: id)
+    showToast(RegistrySurfaces.agentPromptAnsweredToast,
+              undo: { [weak self] in
+                AgentAnswerHold.shared.undo(answer, taskID: id)
+                self?.reload()
+              },
+              duration: Double(RegistryRules.answerUndoSeconds))
+    reload()
+  }
+
+  /// Resume on a Stopped Review row.
+  private func resumeStoppedAgent(id: String) {
+    SeptenaServices.shared.taskMutator.setConvoStopped(id: id, false)
+    reload()
+  }
+
+  /// The buttons a Review row shows, as menu entries (#1773): a Questions row's
+  /// answers and Other…, or Answer… for a question that needs the page, and
+  /// Resume on a Stopped row. Accept, Send Back and Got It Back are registry
+  /// actions above this slot.
+  private func reviewActionNodes(selection: [SeptenaTask]) -> [RegistryMenuNode] {
+    guard filter == .review, selection.count == 1, let task = selection.first,
+          let group = reviewRowGroup(task) else { return [] }
+    switch group {
+    case .questions:
+      if let quick = task.reviewQuickQuestion {
+        var nodes: [RegistryMenuNode] = quick.question.options.enumerated().map { index, option in
+          RegistryMenuEntry.slot(id: "answer.\(index)", title: option.label, sfSymbol: nil) { [weak self] in
+            self?.quickAnswerReview(id: task.id, turn: quick.turn, label: option.label)
+          }
+        }
+        if let other = RegistryPrompts.text[.conversationOther]?.title {
+          nodes.append(RegistryMenuEntry.slot(id: "answer.other", title: other, sfSymbol: nil) { [weak self] in
+            self?.onOpenInspector?()
+          })
+        }
+        return nodes + [.divider(id: "answers.divider")]
+      }
+      return [RegistryMenuEntry.slot(id: "answer.open", title: RegistrySurfaces.agentPromptSubmitTitle,
+                                     sfSymbol: nil) { [weak self] in
+        self?.onOpenInspector?()
+      }, .divider(id: "answers.divider")]
+    case .stopped:
+      return [RegistryMenuEntry.slot(id: "resume",
+                                     title: RegistryActions.title(.taskConversationStop, .active),
+                                     sfSymbol: nil) { [weak self] in
+        self?.resumeStoppedAgent(id: task.id)
+      }, .divider(id: "answers.divider")]
+    default:
+      return []
+    }
   }
 
   /// "Move to <list>" — the row capsule's pick, first in the menu for an
@@ -7279,10 +7362,19 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       let keepCheckmark = (id == "inbox" && inboxZeroTracker.phase == .checkmark)
       cell.configure(title: title, icon: icon, count: count,
                      detail: detail,
-                     isNavigable: target != nil,
+                     isNavigable: target != nil || id == "review-history",
                      collapsed: fold?.collapsed,
                      keepAnimatedCheckmark: keepCheckmark)
-      if let fold {
+      if id == "review-history" {
+        cell.onTap = { [weak self] in
+          let history = ReviewDecisionHistory { [weak self] taskID in
+            guard let self, let task = LocalCache.task(id: taskID, in: self.context) else { return }
+            self.onSelectionChange?(task)
+            self.onOpenInspector?()
+          }
+          self?.presentAsSheet(NSHostingController(rootView: history.frame(width: 520, height: 560)))
+        }
+      } else if let fold {
         cell.onTap = { [weak self] in self?.toggleHeaderFold(fold.key) }
       } else {
         cell.onTap = target.map { filter in
@@ -7487,7 +7579,7 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       cell.onTap = { [weak self] in self?.importReminder(item.id) }
       return cell
 
-    case .task(let task, let suggestion):
+    case .task(let task, _):
       if task.id == composingTaskId {
         let identifier = NSUserInterfaceItemIdentifier("composerCell")
         let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitComposerCell
@@ -7502,18 +7594,17 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
         cell.configure(with: task, group: group,
                        contextText: KitListPath.text(for: task, in: context) ?? TaskFilter.triage.title,
                        link: trackedLinks[task.id])
-        // The box is the row menu's Complete; on Finished work, Accept. On
-        // Tracked it does nothing: a tracked task never completes by
-        // surprise (Complete is in its row menu).
-        if group == .finished {
-          cell.onToggle = { [weak self] id in self?.acceptReviewTask(id: id) }
-        } else if group == .tracked {
-          cell.onToggle = nil
-        } else {
-          cell.onToggle = { [weak self] id in self?.toggle(id: id) }
-        }
         cell.onAccept = { [weak self] id in self?.acceptReviewTask(id: id) }
         cell.onSendBack = { [weak self] id in self?.openSendBack(taskID: id) }
+        cell.onQuickAnswer = { [weak self] id, turn, label in
+          self?.quickAnswerReview(id: id, turn: turn, label: label)
+        }
+        cell.onGotItBack = { [weak self] id in self?.gotItBackSelection(ids: [id]) }
+        cell.onResume = { [weak self] id in self?.resumeStoppedAgent(id: id) }
+        cell.onOpen = { [weak self] id in
+          guard let self, self.select(taskId: id) else { return }
+          self.onOpenInspector?()
+        }
         return cell
       }
       let identifier = NSUserInterfaceItemIdentifier("taskCell")
@@ -7525,10 +7616,6 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
                      checklistSummary: checklistCounts[task.id],
                      attachmentCount: attachmentCounts[task.id] ?? 0,
                      tags: LocalCache.resolvedTags(for: task, tagsByID: tagsByID))
-      cell.configureSuggestion(suggestion,
-                               glyph: suggestion.flatMap { filingSuggestionGlyphs[$0.id] }) { [weak self] in
-        self?.applyFilingSuggestion(taskID: task.id)
-      }
       if showingRecentlyDeleted {
         cell.configureActions(restore: { [weak self] in self?.restoreTasks([task.id]) }, keep: nil, letGo: nil)
       } else if filter == .review && task.isFaded {
@@ -7613,6 +7700,29 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     guard select(taskId: taskID) else { return }
     onOpenSendBack?()
   }
+
+  /// Keyboard-first Review triage chords (docs/REVIEW_SPEC.md §2.2, RV3):
+  /// ⌘⇧A Accept, ⌘⇧B Send Back…, ⌘⇧G Got It Back, ⌘⇧R Resume.
+  private func handleReviewShortcut(_ key: String) -> Bool {
+    guard filter == .review, let task = actionableSelection.first else { return false }
+    switch (key, task.reviewGroup) {
+    case ("a", .finished):
+      acceptReviewTask(id: task.id)
+      return true
+    case ("b", .finished):
+      openSendBack(taskID: task.id)
+      return true
+    case ("g", .waiting):
+      gotItBackSelection(ids: [task.id])
+      return true
+    case ("r", .stopped):
+      SeptenaServices.shared.taskMutator.setConvoStopped(id: task.id, false)
+      reload()
+      return true
+    default:
+      return false
+    }
+  }
 }
 
 // MARK: - Motion
@@ -7669,7 +7779,6 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   private let assigneeChip = KitChipView()
   /// "Waiting on Anna · 5 days" (docs/REVIEW_SPEC.md §6).
   private let waitingChip = KitChipView()
-  private let suggestionChip = KitSuggestionChipView()
   /// `taskRow.restore`: Recently Deleted puts the task back.
   private let restoreButton = KitRowActionButton()
   /// `taskRow.fadedActions`: Keep and Let go, on a row of Review's Faded group.
@@ -7856,6 +7965,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     tagStack.alignment = .centerY
     tagStack.spacing = 4
     tagStack.translatesAutoresizingMaskIntoConstraints = false
+    tagStack.setHuggingPriority(.required, for: .horizontal)
     tagStack.setContentHuggingPriority(.required, for: .horizontal)
     tagStack.setContentCompressionResistancePriority(.required, for: .horizontal)
     tagStack.isHidden = true
@@ -7896,8 +8006,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
         registryViews.append(view)
       }
     }
-    // row-mark: taskRow.filingSuggestion
-    let cluster = LeaveInertStackView(views: [trailingShove, suggestionChip] + registryViews)
+    let cluster = LeaveInertStackView(views: [trailingShove] + registryViews)
     trailingCluster = cluster
     cluster.orientation = .horizontal
     cluster.alignment = .centerY
@@ -8220,21 +8329,6 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     checkbox.playPulse(color: SeptenaKitTheme.checkboxFill)
   }
 
-  /// Show (or hide) the one-tap filing capsule. Separate from `configure` so
-  /// the controller owns the suggestion snapshot and the cell stays a renderer.
-  func configureSuggestion(_ suggestion: SuggestionEngine.Suggestion?,
-                           glyph: NSImage? = nil,
-                           onApply: (() -> Void)?) {
-    guard let suggestion else {
-      suggestionChip.isHidden = true
-      suggestionChip.onApply = nil
-      return
-    }
-    suggestionChip.isHidden = false
-    suggestionChip.configure(title: suggestion.title, glyph: glyph)
-    suggestionChip.onApply = onApply
-  }
-
   /// The one-tap buttons at the row's end: Restore in Recently Deleted
   /// (`taskRow.restore`), Keep and Let go in Review's Faded group
   /// (`taskRow.fadedActions`). Separate from `configure`, like the suggestion.
@@ -8346,14 +8440,14 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     }
     // The whole row fades, checkbox included: same curve as `CheckableRow`.
     let fade = CGFloat(TaskFade.rowOpacity(checkbox.tenureFill))
-    for view in [checkbox, title, subtitle, waitingChip, assigneeChip, suggestionChip,
+    for view in [checkbox, title, subtitle, waitingChip, assigneeChip,
                  restoreButton, keepButton, letGoButton,
                  tagStack, attachmentGlyph, attachmentLabel, checklistGlyph, checklistLabel,
                  reminderGlyph, reminderLabel, scheduleGlyph, detail, timeGlyph, timeLabel,
                  repeatGlyph, starGlyph] as [NSView] {
       view.alphaValue = fade
     }
-    checkbox.cornerDot = !done && !isProposal && task.conversation.hasStarted && deriveConvo(task.conversation).badge != nil
+    checkbox.cornerDot = !done && !isProposal && TaskCheckboxModel.showsCornerDot(task)
 
     var titleAttributes: [NSAttributedString.Key: Any] = [
       .font: SeptenaKitTheme.taskTitle,
@@ -9125,7 +9219,8 @@ final class KitScreenTitleCell: NSTableCellView {
       moreButton.heightAnchor.constraint(equalToConstant: 28),
       button.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -8),
       trailingConstraint,
-      titleLabel.leadingAnchor.constraint(equalTo: button.leadingAnchor),
+      titleLabel.leadingAnchor.constraint(equalTo: button.leadingAnchor,
+                                          constant: SeptenaKitLayout.screenTitleButtonInset),
       titleLabel.firstBaselineAnchor.constraint(equalTo: button.firstBaselineAnchor),
       labelTrailingConstraint,
     ])
@@ -9291,7 +9386,7 @@ final class KitSortIndicatorCell: NSTableCellView {
       constant: KitCardRowView.horizontalInset + SeptenaKitLayout.leadingGlyphCenterX)
     labelConstraint = label.leadingAnchor.constraint(
       equalTo: leadingAnchor,
-      constant: KitCardRowView.horizontalInset + SeptenaKitLayout.screenTitleLeading)
+      constant: KitCardRowView.horizontalInset + SeptenaKitLayout.taskTitleLeading)
     NSLayoutConstraint.activate([
       glyphConstraint,
       labelConstraint,
@@ -9308,7 +9403,7 @@ final class KitSortIndicatorCell: NSTableCellView {
   override func layout() {
     let inset = SeptenaKitLayout.inset(for: bounds.width)
     glyphConstraint.constant = inset + SeptenaKitLayout.leadingGlyphCenterX
-    labelConstraint.constant = inset + SeptenaKitLayout.screenTitleLeading
+    labelConstraint.constant = inset + SeptenaKitLayout.taskTitleLeading
     super.layout()
   }
 
@@ -10422,6 +10517,7 @@ final class SeptenaKitTableView: NSTableView {
   var onReminder: (() -> Void)?
   var onToggleStar: (() -> Void)?
   var onEditTags: (() -> Void)?
+  var onReviewChord: ((String) -> Bool)?
   var onAddChecklistItem: (() -> Void)?
   var onClearTagFilter: (() -> Bool)?
   var onPasteAttachment: (() -> Bool)?
@@ -10585,6 +10681,10 @@ final class SeptenaKitTableView: NSTableView {
       case "c": onAddChecklistItem?(); return true
       // ⇧⌘T — open type-to-assign/create Tag popover (docs/TAGS_SPEC.md §4).
       case "t": onEditTags?(); return true
+      // ⇧⌘A / ⇧⌘B / ⇧⌘G / ⇧⌘R — Review keyboard triage (docs/REVIEW_SPEC.md §2.2).
+      case "a", "b", "g", "r":
+        if onReviewChord?(key) == true { return true }
+        return super.performKeyEquivalent(with: event)
       default: return super.performKeyEquivalent(with: event)
       }
     }
@@ -10695,6 +10795,8 @@ private final class KitTagChipView: NSView {
     stack.alignment = .centerY
     stack.spacing = 4
     stack.translatesAutoresizingMaskIntoConstraints = false
+    stack.setHuggingPriority(.required, for: .horizontal)
+    stack.setContentHuggingPriority(.required, for: .horizontal)
 
     if colorToken != nil {
       let dot = NSView()
@@ -10712,6 +10814,7 @@ private final class KitTagChipView: NSView {
     label.textColor = SeptenaKitTheme.inkSecondary
     label.lineBreakMode = .byTruncatingTail
     label.maximumNumberOfLines = 1
+    label.setContentHuggingPriority(.required, for: .horizontal)
     stack.addArrangedSubview(label)
 
     addSubview(stack)

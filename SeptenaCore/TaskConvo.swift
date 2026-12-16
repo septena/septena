@@ -20,6 +20,8 @@ struct ConvoTurn: Codable, Hashable {
   var role: Role                 // who authored this turn
   var step: Step                 // which loop step it belongs to
   var provider: Provider?        // nil = deterministic `compute` (no model ran)
+  /// The MCP client / agent name that authored this provider turn (e.g. "Claude Code").
+  var sourceClient: String? = nil
   var confidence: Double?        // provider turns; the escalation trigger
   var question: String?          // provider turns: the prompt shown on the card
   var options: [String]?         // the buttons offered
@@ -218,6 +220,7 @@ struct TaskConvo: Codable, Hashable {
   /// The user stopped agent work on this task. Only the app writes it; the
   /// backend refuses every agent write while it is set (ADR 0008).
   var stoppedAt: Date?
+  var convoSeenSeq: Int?
   /// The agent claim (docs/TASK_FACTORY_SPEC.md §5). Server-owned: pulled
   /// from the backend, never pushed. A claim past `claimUntil` is dead.
   var claimedBy: String?

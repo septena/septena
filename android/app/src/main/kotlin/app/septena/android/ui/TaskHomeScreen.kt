@@ -112,6 +112,7 @@ import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
+import app.septena.core.generated.RegistryMovePicker
 import app.septena.core.generated.RegistryNoticeIds
 import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistryPromptIds
@@ -437,8 +438,9 @@ fun TaskHomeScreen(
         graph.taskUndoHistory.state.collect { undoState ->
             if (undoState.latestEditId == lastEditId) return@collect
             lastEditId = undoState.latestEditId
+            val toastText = homeViewModel.pendingUndoLine.take(System.currentTimeMillis())
             val result = undoSnackbarHostState.showToast(
-                message = undoMessage,
+                message = toastText ?: undoMessage,
                 actionLabel = undoTitle,
                 withDismissAction = true,
             )
@@ -837,7 +839,7 @@ fun TaskHomeScreen(
         }
     }
     // The row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md): Inbox, areas, then top-level projects.
-    val taskMoveMenu = remember(state.areas, state.projects, state.inboxTasks, state.tasks, state.location, inboxTitle) {
+    val taskMoveMenu = remember(state.areas, state.projects, state.inboxTasks, state.tasks, state.location, inboxTitle, languageTag) {
         val areaIds = state.areas.mapNotNull { (it.location as? TaskHomeLocation.Area)?.id }.toSet()
         val onInbox = (state.location as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.INBOX
         val inboxIds = (state.inboxTasks + if (onInbox) state.tasks else emptyList()).map(TaskListItem::id).toSet()
@@ -852,6 +854,7 @@ fun TaskHomeScreen(
             },
             isInInbox = { it in inboxIds },
             onMove = { taskId, target ->
+                homeViewModel.armMovedLine(movedToastMessage(1, target.title, languageTag))
                 when (target.kind) {
                     TaskMoveTarget.Kind.Inbox -> homeViewModel.moveTask(taskId, null, null)
                     TaskMoveTarget.Kind.Area -> homeViewModel.moveTask(taskId, target.id, null)
@@ -898,7 +901,13 @@ fun TaskHomeScreen(
                             state = state,
                             languageTag = languageTag,
                             settingsTitle = settingsTitle,
-                            quickAddTitle = quickAddTitle,
+                            onNewTask = {
+                                settingsOpen = false
+                                quickFindOpen = false
+                                openedTaskId = null
+                                expandedTaskId = null
+                                newTaskFromHere()
+                            },
                             isDark = isDark,
                             hasActiveTexture = appearance.hasActiveTexture,
                             onSelect = selectHomeLocation,
@@ -977,6 +986,10 @@ fun TaskHomeScreen(
                         inlineDraftIds = inlineDraftIds,
                         onStartInlineDraft = startInlineDraft,
                         onNewTaskHere = newTaskFromHere,
+                        onJoinShared = {
+                            joinToken = null
+                            joinOpen = true
+                        },
                         onOpenFullPage = { openTaskWithAttribute(it, null) },
                         onSendBackReview = openTaskSendBack,
                         onTaskAction = onTaskAction,
@@ -1025,7 +1038,11 @@ fun TaskHomeScreen(
                     languageTag = languageTag,
                     quickFindTitle = quickFindTitle,
                     settingsTitle = settingsTitle,
-                    quickAddTitle = quickAddTitle,
+                    onNewTask = {
+                        // The home list has no task context: the new task goes to the Inbox on Today.
+                        pendingTodayNewTask = true
+                        selectHomeLocation(TaskHomeLocation.SmartList(RegistryDestinationIds.TODAY))
+                    },
                     onSelectLocation = selectHomeLocation,
                     onSetAreaEmoji = homeViewModel::setAreaEmoji,
                     onQuickFind = { quickFindOpen = true },
@@ -1088,6 +1105,10 @@ fun TaskHomeScreen(
                     inlineDraftIds = inlineDraftIds,
                     onStartInlineDraft = startInlineDraft,
                     onNewTaskHere = newTaskFromHere,
+                    onJoinShared = {
+                        joinToken = null
+                        joinOpen = true
+                    },
                     onOpenFullPage = { openTaskWithAttribute(it, null) },
                     onSendBackReview = openTaskSendBack,
                     onTaskAction = onTaskAction,
@@ -1473,6 +1494,8 @@ private fun TaskHomeScaffold(
     onStartInlineDraft: (QuickAddDraft) -> Unit = {},
     /** Magic Plus tap: the new task this list makes (`newTaskTarget`). */
     onNewTaskHere: () -> Unit = {},
+    /** Join a Shared Project, from the Magic Plus menu. */
+    onJoinShared: () -> Unit = {},
 ) {
     // Keyed on the place, so a count from another page never opens a prompt here.
     var newSectionTrigger by remember(state.location) { mutableIntStateOf(0) }
@@ -1517,15 +1540,6 @@ private fun TaskHomeScaffold(
     // The beta card (ADR 0064) reads the beta state each time Today opens.
     LaunchedEffect(destinationId == RegistryDestinationIds.TODAY, betaSignedIn) {
         if (destinationId == RegistryDestinationIds.TODAY) graph.beta.refresh(betaSignedIn)
-    }
-    // The plan's memory window (ADR 0075), read each time the Logbook opens: the Logbook
-    // hides finished work older than it and shows the memory edge line.
-    val memoryPlans = remember(graph) { PlanSettingsModel(graph) }
-    LaunchedEffect(destinationId == RegistryDestinationIds.LOGBOOK, betaSignedIn) {
-        if (destinationId == RegistryDestinationIds.LOGBOOK) {
-            memoryPlans.refresh(betaSignedIn)
-            homeViewModel.setMemoryDays(memoryPlans.memoryDays)
-        }
     }
     // A list with `showsFilterBar: false` (Review) draws no Starred toggle (docs/REVIEW_SPEC.md §2).
     val showStarFilterButton = destinationId != RegistryDestinationIds.STARRED &&
@@ -1666,6 +1680,42 @@ private fun TaskHomeScaffold(
     // A Magic Plus drop on no target makes the same task as a tap (Apple `fallbackDrop`).
     val newTaskHere: () -> Unit = onNewTaskHere
     magicPlusDrag.fallbackDrop = { newTaskHere() }
+    // Magic Plus long press on a project or an area: New Task, and what that place adds.
+    val placeMenu: (String, () -> Unit) -> List<MagicPlusMenuItem> = { extraId, onExtra ->
+        listOf(RegistryActionIds.APP_NEW_TASK to newTaskHere, extraId to onExtra).mapNotNull { (id, action) ->
+            RegistryCatalog.actionTitle(id, languageTag = languageTag)?.let { MagicPlusMenuItem(it, action) }
+        }
+    }
+    var newAreaDialogOpen by remember { mutableStateOf(false) }
+    var newProjectDialogOpen by remember { mutableStateOf(false) }
+    if (newAreaDialogOpen) {
+        HomeNameEntryDialog(
+            promptId = RegistryPromptIds.NEW_AREA,
+            languageTag = languageTag,
+            onDismiss = { newAreaDialogOpen = false },
+            onConfirm = { name ->
+                newAreaDialogOpen = false
+                homeViewModel.createArea(name, insertIndex = null) { onSelectHomeLocation(it) }
+            },
+        )
+    }
+    if (newProjectDialogOpen) {
+        NewProjectDialog(
+            areas = state.areas.mapNotNull { item ->
+                val area = item.location as? TaskHomeLocation.Area ?: return@mapNotNull null
+                PlaceAreaOption(id = area.id, title = item.title.orEmpty(), emoji = item.emoji)
+            },
+            initialAreaId = null,
+            languageTag = languageTag,
+            onDismiss = { newProjectDialogOpen = false },
+            onConfirm = { name, areaId, checklistMode ->
+                newProjectDialogOpen = false
+                homeViewModel.createProject(name, areaId = areaId, insertIndex = null, checklistMode = checklistMode) {
+                    onSelectHomeLocation(it)
+                }
+            },
+        )
+    }
 
     val openGroupTarget: (String) -> Unit = { targetKey ->
         when {
@@ -1736,9 +1786,18 @@ private fun TaskHomeScaffold(
             areas = state.areas,
             projects = state.projects,
             labels = formLabels,
+            // Shows the picked row, closes after the hold; the toast with Undo follows (#1665).
+            holdMs = RegistryMovePicker.SELECTED_HOLD_MS,
             onDismiss = { selectionPicker = null },
             onPick = { areaId, projectId ->
-                selectionPicker = null
+                val destination = when {
+                    projectId != null -> state.projects.firstOrNull { (it.location as? TaskHomeLocation.Project)?.id == projectId }?.title
+                    areaId != null -> state.areas.firstOrNull { (it.location as? TaskHomeLocation.Area)?.id == areaId }?.title
+                    else -> inboxTitle
+                }
+                if (destination != null) {
+                    homeViewModel.armMovedLine(movedToastMessage(state.selectedIds.size, destination, languageTag))
+                }
                 homeViewModel.moveSelection(areaId, projectId)
             },
         )
@@ -1838,13 +1897,6 @@ private fun TaskHomeScaffold(
                     modifier = Modifier.padding(start = TaskCardMetrics.HeaderLeading, end = TaskCardMetrics.Margin, bottom = 10.dp),
                 )
             }
-            TodayPlanNoticeCard(
-                graph = graph,
-                languageTag = languageTag,
-                isDark = isDark,
-                hasActiveTexture = appearance.hasActiveTexture,
-                modifier = Modifier.padding(bottom = 10.dp),
-            )
         }
         val noticedDo = doing.current?.takeIf { doing.showsNotice }
         val needsYou = doing.endedSince?.let { since -> state.agentRequestTimes.count { !it.isBefore(since) } } ?: 0
@@ -1942,19 +1994,6 @@ private fun TaskHomeScaffold(
         // The Weekly Reflection leads the Logbook (docs/USER_STATS_SPEC.md §6), never the Deleted tab.
         // A tap opens it into the Logbook Rhythm (§6.2).
         if (destinationId == RegistryDestinationIds.LOGBOOK && !logbookShowingDeleted) {
-            if (state.logbookHiddenOlder > 0) {
-                LogbookMemoryEdgeCard(
-                    graph = graph,
-                    languageTag = languageTag,
-                    isDark = isDark,
-                    hasActiveTexture = appearance.hasActiveTexture,
-                    modifier = Modifier.padding(
-                        start = TaskCardMetrics.HeaderLeading,
-                        end = TaskCardMetrics.Margin,
-                        bottom = 12.dp,
-                    ),
-                )
-            }
             weeklyReflection?.let {
                 LogbookRhythmCard(
                     graph = graph,
@@ -2237,6 +2276,8 @@ private fun TaskHomeScaffold(
                             val inboxPositions = state.inboxTasks.map { it.position }
                             val taskPositions = displayedTasks.map { it.position }
                             TaskHomeContent(
+                                decisionLanguage = languageTag,
+                                decisionHistory = if (isReviewList) graph.taskBackend::decisions else null,
                                 completeTitle = completeTitle,
                                 emptyTitle = emptyTitle,
                                 emptyDescription = emptyDescription,
@@ -2247,7 +2288,12 @@ private fun TaskHomeScaffold(
                                 showFadedIndicator = !isReviewList && !showingDeletedTab,
                                 isDarkTheme = isDark,
                                 hasActiveTexture = appearance.hasActiveTexture,
-                                headerContent = sectionHeader,
+                                headerContent = if (isReviewList) {
+                                    {
+                                        sectionHeader?.invoke()
+                                        ReviewNotificationAccess(graph, languageTag)
+                                    }
+                                } else sectionHeader,
                                 hasLoaded = listReady,
                                 isToday = isTodayList,
                                 isUpcoming = isUpcomingList,
@@ -2429,7 +2475,6 @@ private fun TaskHomeScaffold(
                                     }
                                 }
                             } else null,
-                            onApplyFilingSuggestion = homeViewModel::applyFilingSuggestion,
                             reviewAcceptTitle = reviewAcceptTitle,
                             reviewSendBackTitle = reviewSendBackTitle,
                             onAcceptReview = if (isReviewList) homeViewModel::acceptReview else null,
@@ -2478,17 +2523,19 @@ private fun TaskHomeScaffold(
             if (!selecting && expandedTaskId == null && !snackbarVisible && !imeVisible && !reorderDrag.isDragging) {
                 MagicPlusOrb(
                     drag = magicPlusDrag,
-                    isViewingProject = state.location is TaskHomeLocation.Project,
-                    // The orb makes a new task in place (app.newTask), not Quick Add.
-                    accessibilityLabel = RegistryCatalog.actionTitle(
-                        RegistryActionIds.APP_NEW_TASK,
-                        languageTag = languageTag,
-                    ).orEmpty(),
                     languageTag = languageTag,
+                    // The orb makes a new task in place (app.newTask), not Quick Add.
                     onNewTask = newTaskHere,
-                    onNewSection = { newSectionTrigger += 1 },
-                    isViewingArea = state.location is TaskHomeLocation.Area,
-                    onNewProjectInArea = { newProjectTrigger += 1 },
+                    menu = when (state.location) {
+                        is TaskHomeLocation.Project -> placeMenu(RegistryActionIds.SECTION_NEW) { newSectionTrigger += 1 }
+                        is TaskHomeLocation.Area -> placeMenu(RegistryActionIds.AREA_NEW_PROJECT) { newProjectTrigger += 1 }
+                        else -> homeCreateMenu(
+                            languageTag = languageTag,
+                            onNewProject = { newProjectDialogOpen = true },
+                            onNewArea = { newAreaDialogOpen = true },
+                            onJoinShared = onJoinShared,
+                        )
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .navigationBarsPadding()
@@ -2881,6 +2928,20 @@ private fun purgePromptCopy(promptId: String, count: Int, languageTag: String): 
     return PurgePromptCopy(title = title, message = message, confirmTitle = confirmTitle, cancelTitle = cancelTitle)
 }
 
+/**
+ * The toast after a move (registry `toasts.templates.movedBulk`): "Moved to <list>" for one
+ * task, "Moved N tasks to <list>" for several. Apple and the web use the same template.
+ */
+internal fun movedToastMessage(count: Int, destination: String, languageTag: String): String {
+    val format = ((RegistryCatalog.document("surfaces").fields["toasts"] as? JsonValue.ObjectValue)
+        ?.fields?.get("templates") as? JsonValue.ObjectValue)
+        ?.fields?.get("movedBulk").let { it as? JsonValue.ObjectValue }
+        ?.fields?.get("format") as? JsonValue.ObjectValue
+    val one = format?.fields?.get("one").stringValue() ?: "Moved to {destination}"
+    val other = format?.fields?.get("other").stringValue() ?: "Moved {count} tasks to {destination}"
+    return localizedPlural(other, one, other, count, languageTag).replace("{destination}", destination)
+}
+
 internal fun localizedPlural(
     key: String,
     oneFallback: String,
@@ -2990,3 +3051,28 @@ private const val INBOX_ZERO_SETTLE_MS = 350L
  * takes a few milliseconds). A slower read lets the rows show; the agenda then animates in.
  */
 private const val CALENDAR_FIRST_READ_WAIT_MS = 400L
+
+@Composable
+private fun ReviewNotificationAccess(graph: AndroidAppGraph, languageTag: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var enabled by remember { mutableStateOf(graph.reminders.notificationsEnabled()) }
+    var requested by remember { mutableStateOf(false) }
+    val request = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { enabled = it }
+    androidx.lifecycle.compose.LifecycleResumeEffect(graph) {
+        enabled = graph.reminders.notificationsEnabled()
+        onPauseOrDispose { }
+    }
+    if (!enabled) {
+        androidx.compose.material3.TextButton(onClick = {
+            if (android.os.Build.VERSION.SDK_INT >= 33 && !requested) {
+                requested = true
+                request.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
+            }
+        }) { androidx.compose.material3.Text(RegistryCatalog.decisionHistoryText("notify", languageTag)) }
+    }
+}

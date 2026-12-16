@@ -1,4 +1,5 @@
 {
+  "This task is no longer on the server.": "Esta tarea ya no está en el servidor.",
   "“{title}” deleted": "Se ha eliminado «{title}»",
   "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.": "Los servidores de {app} nunca ejecutan IA en tus tareas. La IA se ejecuta en tu dispositivo o en tu Claude cuando lo conectas. Desactívala y la app seguirá funcionando igual, sin conversaciones.",
   "{client} can read and change your tasks. You can pause it in Agents.": "{client} puede leer y modificar tus tareas. Puedes pausarlo en Agentes.",
@@ -229,7 +230,7 @@
   "Cleared items move to Recently Deleted. You can undo this.": "Los elementos borrados pasan a Eliminados recientemente. Puedes deshacerlo.",
   "Click": "Clic",
   "Click + or double-click below to add a task.": "Haz clic en + o doble clic abajo para añadir una tarea.",
-  "Click for a new project. Drag onto an area or a gap for a new area or project.": "Haz clic para crear un proyecto. Arrastra sobre un área o un hueco para crear un área o un proyecto.",
+  "Tap for a new task. Hold for more. Drag onto a place in the list.": "Toca para crear una tarea. Mantén pulsado para ver más. Arrastra a un lugar de la lista.",
   "Close": "Cerrar",
   "Colorful": "Colorido",
   "Command": "Comando",
@@ -439,7 +440,6 @@
   "How AI helps with your tasks": "Cómo te ayuda la IA con tus tareas",
   "If this agent takes the place of one you connected before, pick it. That agent stops working.": "Si este agente sustituye a uno que ya habías conectado, selecciónalo. El otro agente dejará de trabajar.",
   "If you skip this, your tasks stay on this device until you sign in.": "Si omites este paso, tus tareas permanecerán en este dispositivo hasta que inicies sesión.",
-  "If you subscribe during the trial, billing starts on the day you subscribe.": "Si te suscribes durante la prueba, el cobro empezará el día de la suscripción.",
   "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself.": "Si tu navegador mostró un código de 8 caracteres, introdúcelo aquí. Introduce solo un código de una ventana que hayas abierto tú.",
   "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": "Si tu navegador muestra un código, introdúcelo en Ajustes ▸ Agentes. Allí también puedes conectar más tarde.",
   "Ignore": "Ignorar",
@@ -1067,5 +1067,9 @@
   "Your turn: a question is waiting": "Te toca: hay una pregunta esperando",
   "Yuzu": "Yuzu",
   "Last touched": "Última actividad",
-  "Support replied": "Soporte ha respondido"
+  "Support replied": "Soporte ha respondido",
+  "€49 a year": "49 € al año",
+  "{price} a year": "{price} al año",
+  "{price} a month": "{price} al mes",
+  "{price} a year, first week free": "{price} al año, primera semana gratis"
 }

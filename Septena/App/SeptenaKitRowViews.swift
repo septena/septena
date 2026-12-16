@@ -651,130 +651,6 @@ final class KitRowActionButton: NSButton {
   @objc private func fire() { onPress?() }
 }
 
-/// The "move here" capsule — one tap moves the row where the classifier
-/// thinks it belongs (`TaskFilingSuggestions`). A flat `chipFill` capsule:
-/// arrow, the list's glyph, its name, 1:1 with the SwiftUI capsule
-/// (`TaskListView.suggestionCapsule`): it names a list, so it takes no glass.
-@MainActor
-final class KitSuggestionChipView: NSButton {
-  var onApply: (() -> Void)?
-  /// Own subviews, not the button cell's image + title: the cell draws them
-  /// with no inset and no gap, so the text ran into the glyph and the edge.
-  /// Insets and gap match the SwiftUI capsule (8pt sides, 4pt gap).
-  /// The leading arrow: the capsule moves the task, it is not a label.
-  private let arrowView = NSImageView()
-  private let glyphView = NSImageView()
-  private let label = NSTextField(labelWithString: "")
-
-  init() {
-    super.init(frame: .zero)
-    wantsLayer = true
-    layer?.cornerRadius = 9
-    isBordered = false
-    setButtonType(.momentaryChange)
-    // Keyboard focus stays on the table, same contract as the checkbox — this
-    // must never become a Space-activated control on the selected row.
-    refusesFirstResponder = true
-    title = ""
-    target = self
-    action = #selector(fire)
-
-    // An NSButton has no natural width in a `.fill` NSStackView — it absorbs
-    // every spare point and the capsule stretched the whole row. `KitChipView`
-    // never showed this because it is a plain NSView whose width falls out of
-    // its label constraints; a control has to say it wants to hug.
-    setContentHuggingPriority(.required, for: .horizontal)
-    setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-    arrowView.translatesAutoresizingMaskIntoConstraints = false
-    arrowView.imageScaling = .scaleNone
-    arrowView.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.move_to"), accessibilityDescription: nil)?
-      .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
-        .applying(.init(paletteColors: [SeptenaKitTheme.inkSecondary])))
-    arrowView.setContentHuggingPriority(.required, for: .horizontal)
-    arrowView.setContentCompressionResistancePriority(.required, for: .horizontal)
-    glyphView.translatesAutoresizingMaskIntoConstraints = false
-    glyphView.imageScaling = .scaleNone
-    glyphView.setContentHuggingPriority(.required, for: .horizontal)
-    glyphView.setContentCompressionResistancePriority(.required, for: .horizontal)
-    label.translatesAutoresizingMaskIntoConstraints = false
-    label.font = SeptenaKitTheme.chip
-    label.textColor = SeptenaKitTheme.inkSecondary
-    label.lineBreakMode = .byTruncatingTail
-    label.maximumNumberOfLines = 1
-    label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-    addSubview(arrowView)
-    addSubview(glyphView)
-    addSubview(label)
-    NSLayoutConstraint.activate([
-      arrowView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
-      arrowView.centerYAnchor.constraint(equalTo: centerYAnchor),
-      glyphView.leadingAnchor.constraint(equalTo: arrowView.trailingAnchor, constant: 4),
-      glyphView.centerYAnchor.constraint(equalTo: centerYAnchor),
-      label.leadingAnchor.constraint(equalTo: glyphView.trailingAnchor, constant: 4),
-      label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-      label.centerYAnchor.constraint(equalTo: centerYAnchor),
-      heightAnchor.constraint(equalToConstant: 20),
-      // A long area name truncates rather than shoving the task title out of
-      // the row — same contract as `KitChipView`'s truncating label.
-      widthAnchor.constraint(lessThanOrEqualToConstant: 140),
-    ])
-    syncFill()
-  }
-
-  required init?(coder: NSCoder) { fatalError("KitSuggestionChipView is code-only") }
-
-  /// `glyph`: the suggested list's glyph (project ring, checklist ring, area
-  /// emoji or dot), after the arrow.
-  func configure(title: String, glyph: NSImage? = nil) {
-    glyphView.image = glyph
-    label.stringValue = title
-    invalidateIntrinsicContentSize()
-    setAccessibilityLabel(String(localized: "Move to \(title)",
-                                 comment: "SeptenaKit: filing suggestion capsule"))
-    syncFill()
-    window?.invalidateCursorRects(for: self)
-  }
-
-  override var wantsUpdateLayer: Bool { true }
-
-  override func updateLayer() {
-    syncFill()
-  }
-
-  /// A CGColor is a resolved snapshot: re-resolve on an appearance flip.
-  private func syncFill() {
-    effectiveAppearance.performAsCurrentDrawingAppearance {
-      layer?.backgroundColor = SeptenaKitTheme.chipFill.cgColor
-    }
-  }
-
-  override func resetCursorRects() {
-    addCursorRect(bounds, cursor: .pointingHand)
-  }
-
-  /// The width the subviews need. The button cell's own size counts only its
-  /// (empty) title, and with `.required` hugging the capsule shrank to that
-  /// and squeezed the label to nothing. The 140pt cap still truncates it.
-  override var intrinsicContentSize: NSSize {
-    let arrow = arrowView.image?.size.width ?? 0
-    let glyph = glyphView.image?.size.width ?? 0
-    let text = ceil(label.intrinsicContentSize.width)
-    return NSSize(width: 8 + arrow + 4 + glyph + 4 + text + 8, height: 20)
-  }
-
-  /// The glyph and label never take the click: the whole capsule is the button.
-  override func hitTest(_ point: NSPoint) -> NSView? {
-    !isHidden && frame.contains(point) ? self : nil
-  }
-
-  override func accessibilityPerformPress() -> Bool {
-    onApply?()
-    return true
-  }
-
-  @objc private func fire() { onApply?() }
-}
-
 // MARK: - Borderless search field
 
 /// A borderless `NSSearchField` that still lays its parts out correctly.
@@ -1783,7 +1659,7 @@ final class KitDropLineView: NSView {
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func draw(_ dirtyRect: NSRect) {
-    AppearancePreferences.shared.magicPlusNSColor.setFill()
+    AppearancePreferences.shared.insertionMarkNSColor.setFill()
     NSBezierPath(roundedRect: bounds, xRadius: Self.height / 2, yRadius: Self.height / 2).fill()
   }
 }

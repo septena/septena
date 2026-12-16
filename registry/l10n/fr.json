@@ -1,4 +1,5 @@
 {
+  "This task is no longer on the server.": "Cette tâche n’est plus sur le serveur.",
   "“{title}” deleted": "« {title} » supprimé",
   "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.": "Les serveurs de {app} n’exécutent jamais d’IA sur vos tâches. L’IA s’exécute sur votre appareil ou dans votre propre Claude si vous le connectez. Désactivez l’IA et l’application fonctionnera de la même façon, sans conversations.",
   "{client} can read and change your tasks. You can pause it in Agents.": "{client} peut lire et modifier vos tâches. Vous pouvez le mettre en pause dans Agents.",
@@ -229,7 +230,7 @@
   "Cleared items move to Recently Deleted. You can undo this.": "Les éléments effacés sont déplacés dans Supprimés récemment. Vous pouvez annuler cette action.",
   "Click": "Clic",
   "Click + or double-click below to add a task.": "Cliquez sur + ou double-cliquez ci-dessous pour ajouter une tâche.",
-  "Click for a new project. Drag onto an area or a gap for a new area or project.": "Cliquez pour un nouveau projet. Faites glisser sur un domaine ou un espace pour un nouveau domaine ou projet.",
+  "Tap for a new task. Hold for more. Drag onto a place in the list.": "Touchez pour une nouvelle tâche. Maintenez pour en voir plus. Faites glisser vers un emplacement de la liste.",
   "Close": "Fermer",
   "Colorful": "Coloré",
   "Command": "Commande",
@@ -439,7 +440,6 @@
   "How AI helps with your tasks": "Comment l’IA vous aide avec vos tâches",
   "If this agent takes the place of one you connected before, pick it. That agent stops working.": "Si cet agent remplace un agent déjà connecté, sélectionnez-le. L’ancien agent cessera de fonctionner.",
   "If you skip this, your tasks stay on this device until you sign in.": "Si vous ignorez cette étape, vos tâches resteront sur cet appareil jusqu’à votre connexion.",
-  "If you subscribe during the trial, billing starts on the day you subscribe.": "Si vous vous abonnez pendant l’essai, la facturation commence le jour de votre abonnement.",
   "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself.": "Si votre navigateur a affiché un code de 8 caractères, saisissez-le ici. Ne saisissez un code que depuis une fenêtre que vous avez ouverte vous-même.",
   "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": "Si votre navigateur affiche un code, saisissez-le dans Réglages ▸ Agents. Vous pourrez aussi connecter l’agent plus tard à cet endroit.",
   "Ignore": "Ignorer",
@@ -1067,5 +1067,9 @@
   "Your turn: a question is waiting": "À vous : une question attend votre réponse",
   "Yuzu": "Yuzu",
   "Last touched": "Dernière activité",
-  "Support replied": "Le support a répondu"
+  "Support replied": "Le support a répondu",
+  "€49 a year": "49 € par an",
+  "{price} a year": "{price} par an",
+  "{price} a month": "{price} par mois",
+  "{price} a year, first week free": "{price} par an, première semaine offerte"
 }

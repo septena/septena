@@ -12,7 +12,8 @@ import StoreKit
 /// Wire shape of `GET /v1/entitlement` (backend/src/api/routes.ts).
 struct BackendEntitlement: Decodable, Sendable {
   struct Row: Decodable, Sendable {
-    /// `apple` / `stripe` / `google` / `grant` / `trial` (ADR 0026).
+    /// `apple` / `stripe` / `google` / `grant` (ADR 0026). A legacy `trial`
+    /// row (the reverse trial ADR 0091 §4 removed) reads as a grant until it lapses.
     let source: String
     let productId: String?
     /// ms since 1970; nil means no expiry (a grant).
@@ -32,35 +33,25 @@ struct BackendEntitlement: Decodable, Sendable {
   /// The token every App Store purchase carries (spec §5). Optional so an
   /// older server answer still decodes.
   let appAccountToken: String?
-  /// ms since 1970: the reverse trial's end while it is the only active row.
-  let trialEndsAt: Double?
+  /// Not read: the reverse trial is gone (ADR 0091 §4). An older server
+  /// may still send `trialEndsAt`; the decoder ignores unknown keys.
   /// True when the server refuses calls past a limit. In log-only mode it
   /// reports limits (a device as not syncing) but still serves the call.
   /// Optional so an older server answer still decodes.
   let enforced: Bool?
   /// The plan table row the server applies (spec §6.3). Optional for an older server.
+  /// No plan limits devices or history (ADR 0091 §1): an older server's
+  /// `device` and `limits.memoryDays` are not read.
   let limits: Limits?
-  /// The calling device's sync slot (spec §6.3). Optional for an older server.
-  let device: Device?
 
   struct Limits: Decodable, Sendable, Equatable {
     let devices: Int?
     let liveSync: Bool?
-    /// Memory (ADR 0075): how many days back finished work goes; nil means
-    /// everything.
-    let memoryDays: Int?
     let recentlyDeletedDays: Int?
     let attachmentsGB: Double?
     let connectorWritesPerDay: Int?
     /// People to share projects with (ADR 0075); 0 means join only.
     let sharePeople: Int?
-  }
-
-  struct Device: Decodable, Sendable {
-    /// This device holds a sync slot.
-    let syncing: Bool
-    let syncingDevices: Int
-    let knownDevices: Int
   }
 }
 
@@ -73,10 +64,8 @@ final class PlanStatus {
     /// No account on this device: the full app, local only.
     case device
     /// Signed in, no active entitlement: the free account. `lapsed` when
-    /// the account paid before (any expired row that is not the trial).
+    /// the account paid before (any expired row that is not a legacy trial).
     case free(lapsed: Bool)
-    /// The 14-day reverse trial (spec §3): Pro limits, nothing paid (ADR 0075).
-    case trial(endsAt: Date)
     /// An active entitlement. `paidThrough` is nil for a grant with no
     /// expiry. The server does not report auto-renew, so the app says
     /// "through", never "renews". `source` says where it was bought, so no
@@ -88,8 +77,7 @@ final class PlanStatus {
   /// unknown plan rather than guess.
   private(set) var plan: Plan?
   /// The account is on Pro (ADR 0045). Pro has every Plus limit or more, so
-  /// `plan` is `.plus` (or `.trial`: the reverse trial gives Pro, ADR 0075)
-  /// and `isPlus` is true too. Only the words differ.
+  /// `plan` is `.plus` and `isPlus` is true too. Only the words differ.
   private(set) var isPro = false
   private(set) var lastError: String?
   /// Signed-in Septena user id (`u_...`) used to identify the account in RevenueCat.
@@ -100,19 +88,6 @@ final class PlanStatus {
   private(set) var enforced = false
   /// The server's plan limits from the last `GET /v1/entitlement` read.
   private(set) var limits: BackendEntitlement.Limits?
-  /// This device holds a sync slot. nil until the server says so; true on
-  /// an older server that does not report it.
-  private(set) var deviceSyncing: Bool?
-  /// Set immediately when a sync/API call answers HTTP 402 `device_not_syncing`,
-  /// before the follow-up `GET /v1/entitlement` returns. Cleared on the next
-  /// successful `refresh()` or sign-out.
-  private(set) var serverBlockedDevice = false
-  /// Clean server/registry message when `POST /v1/entitlement/device` returned
-  /// 402 (e.g. the 24-hour move cooldown in spec §6.4 finding 2).
-  private(set) var syncThisDeviceLimitMessage: String?
-  /// The reverse trial ran out and the account never paid: a `trial` row
-  /// exists, none is active, and no other row ever existed.
-  private(set) var trialEnded = false
   @ObservationIgnored private var lastLimitRefreshAt: Date = .distantPast
   /// This Apple ID holds a verified Plus entitlement whose `appAccountToken`
   /// belongs to another Septena account (spec §6.4 finding 7).
@@ -128,10 +103,10 @@ final class PlanStatus {
 
   private init() {}
 
-  /// The account has the Plus limits now: paid, granted or in the trial.
+  /// The account has the Plus limits now: paid or granted.
   var isPlus: Bool {
     switch plan {
-    case .plus, .trial: return true
+    case .plus: return true
     default: return false
     }
   }
@@ -144,9 +119,10 @@ final class PlanStatus {
 
   /// The plan pane shows its button: the account is on a plan that was
   /// bought, it still pays for an App Store subscription under a grant, or a
-  /// Plus grant can move up to Pro (ADR 0059).
+  /// Plus grant can move up to a plan on sale above it (none while only
+  /// Plus is on sale, ADR 0093).
   var showsPlanButton: Bool {
-    plan != nil && (!isGranted || hasAppleSubscription || !isPro)
+    plan != nil && (!isGranted || hasAppleSubscription || (!isPro && RegistryPlans.proOnSale))
   }
 
   /// The account pays an active auto-renewing App Store subscription.
@@ -159,7 +135,7 @@ final class PlanStatus {
     answer.entitlements.contains { $0.active && $0.productId == RegistryPlans.pass.productId }
   }
 
-  /// The account has file sync in its plan: Plus, Pro, the trial, or a server
+  /// The account has file sync in its plan: Plus, Pro, or a server
   /// limit that gives storage. Unknown (nil plan) counts as no answer yet.
   var fileSyncInPlan: Bool? {
     guard plan != nil else { return nil }
@@ -171,26 +147,35 @@ final class PlanStatus {
   /// The file-sync Plus upsell applies: the plan is known and has no file sync.
   var showsFileSyncUpsell: Bool { fileSyncInPlan == false }
 
+  /// A free account adds no file (ADR 0092 §1): the server's plan limit
+  /// `attachmentsGB` is 0. Always on, enforced or log-only, because the
+  /// server refuses the file either way. Files already on the account stay
+  /// readable. No account (local mode, ADR 0077) keeps device-only files,
+  /// and an unknown plan adds as before: the server still decides.
+  var blocksNewFiles: Bool {
+    guard let plan, plan != .device else { return false }
+    return limits?.attachmentsGB == 0
+  }
+
+  /// What an add-file control shows in place of adding, when
+  /// `blocksNewFiles`: the `file_sync` moment ("Files need Plus"), or the
+  /// file moment an older registry carries.
+  static var newFileUpsell: RegistryPlanNote? {
+    RegistryPlans.upsell("file_sync") ?? RegistryPlans.upsell("file_elsewhere")
+  }
+
   /// The name of the plan page and its Settings row: Plus is the offer, and an
   /// account on Pro sees its own plan.
   var title: String { isPro ? RegistryPlans.proCard.title : RegistryPlans.name }
 
   /// The account may buy Plus here: signed in, not already paying from
   /// any source, and this Apple ID does not already hold Plus for another
-  /// Septena account. The trial may buy; billing then starts that day.
+  /// Septena account.
   var canPurchase: Bool {
     switch plan {
-    case .free, .trial: return appAccountToken != nil && !plusOwnedByAnotherAccount
+    case .free: return appAccountToken != nil && !plusOwnedByAnotherAccount
     default: return false
     }
-  }
-
-  /// The server stops sync on this device: the free account's one slot is
-  /// on another device. False in log-only mode, where the server reports
-  /// `syncing: false` but still syncs (spec §6.3). The server judges; this
-  /// only reads its answer (or a live 402 `device_not_syncing` refusal).
-  var deviceNotSyncing: Bool {
-    serverBlockedDevice || (enforced && deviceSyncing == false && !isPlus)
   }
 
   /// Whether the plan allows the live WebSocket nudge (`/v1/sync/ws`).
@@ -205,54 +190,11 @@ final class PlanStatus {
     !(enforced && limits?.attachmentsGB == 0)
   }
 
-  /// The memory edge (ADR 0075): finished work older than this moment is
-  /// hidden from view, never deleted. Nil when the plan remembers everything
-  /// or the server only logs its limits, so the app and the agents agree.
-  var memoryEdge: Date? {
-    Self.memoryEdge(enforced: enforced, memoryDays: limits?.memoryDays, now: Date())
-  }
-
-  /// `memoryEdge` in the app's zone-less local stamp, the shape of
-  /// `completedAt`, so a plain string compare finds hidden rows. List reads
-  /// ask once per row, so the stamp is kept for the minute.
-  var memoryEdgeStamp: String? {
-    guard let edge = memoryEdge else { return nil }
-    let minute = Int(edge.timeIntervalSince1970 / 60)
-    if let cached = edgeStampCache, cached.minute == minute { return cached.stamp }
-    let stamp = TaskSyncEngine.localStamp(edge)
-    edgeStampCache = (minute, stamp)
-    return stamp
-  }
-  @ObservationIgnored private var edgeStampCache: (minute: Int, stamp: String)?
-
-  /// True when a conversation turn written at `date` lies past the memory
-  /// edge, so the app hides it (ADR 0075).
-  func forgets(turnAt date: Date) -> Bool {
-    guard let edge = memoryEdge else { return false }
-    return date < edge
-  }
-
-  /// The `history_edge` line for a conversation that hid older turns.
-  static var conversationEdgeTitle: String? { RegistryPlans.upsell("history_edge")?.title }
-
-  /// True when a finished item done at `completedAt` (a local stamp or ISO
-  /// text) lies past the memory edge, so the app hides it.
-  func forgets(completedAt: String?) -> Bool {
-    guard let edge = memoryEdgeStamp, let completedAt, !completedAt.isEmpty else { return false }
-    return completedAt < edge
-  }
-
-  nonisolated static func memoryEdge(enforced: Bool, memoryDays: Int?, now: Date) -> Date? {
-    guard enforced, let memoryDays else { return nil }
-    return now.addingTimeInterval(-Double(memoryDays) * 86_400)
-  }
-
   /// One status line for Settings, from the registry copy.
   var statusLine: String? {
     switch plan {
     case .device: return RegistryPlans.Status.device
     case .free: return RegistryPlans.Status.free
-    case .trial(let end): return RegistryPlans.Status.trialEnds(date: Self.day(end))
     case .plus(let through?, _):
       let date = Self.day(through)
       return isPro ? RegistryPlans.Status.proThrough(date: date) : RegistryPlans.Status.paidThrough(date: date)
@@ -264,12 +206,23 @@ final class PlanStatus {
   /// Reads the plan from the server. Signed out, the plan is `.device`. A
   /// failed read keeps the last known plan and records the error.
   ///
-  /// When a value Today's notices read changes (the plan, the device slot,
-  /// the trial end), it posts `.septenaTasksChanged` so both task lists
+  /// When a value Today's notices read changes (the plan), it posts `.septenaTasksChanged` so both task lists
   /// read their notices again.
   func refresh() async {
     let before = noticeInputs
     defer { if noticeInputs != before { NotificationCenter.default.post(name: .septenaTasksChanged, object: nil) } }
+    // App Store review screenshots: a free account that can buy, with no
+    // session and no server (DemoSeedMode.planReview, debug builds only).
+    if DemoSeedMode.planReview != nil {
+      plan = .free(lapsed: false)
+      isPro = false
+      appAccountToken = appAccountToken ?? UUID()
+      plusOwnedByAnotherAccount = false
+      hasAppleSubscription = false
+      hasPlusPass = false
+      lastError = nil
+      return
+    }
     guard TaskBackendClient.hasSession else {
       plan = .device
       isPro = false
@@ -278,10 +231,6 @@ final class PlanStatus {
       lastError = nil
       enforced = false
       limits = nil
-      deviceSyncing = nil
-      serverBlockedDevice = false
-      syncThisDeviceLimitMessage = nil
-      trialEnded = false
       plusOwnedByAnotherAccount = false
       hasAppleSubscription = false
       hasPlusPass = false
@@ -296,15 +245,11 @@ final class PlanStatus {
       appAccountToken = answer.appAccountToken.flatMap(UUID.init(uuidString:))
       enforced = answer.enforced ?? false
       limits = answer.limits
-      deviceSyncing = answer.device?.syncing ?? true
-      serverBlockedDevice = false
-      trialEnded = Self.trialEnded(answer)
       hasAppleSubscription = Self.hasAppleSubscription(answer)
       hasPlusPass = Self.hasPlusPass(answer)
       lastError = nil
       await PlusStore.shared.identify(userID: answer.userId)
       TaskSyncEngine.shared.applyPlanStatus(
-        deviceNotSyncing: deviceNotSyncing,
         liveSyncAllowed: liveSyncAllowed,
         attachmentsAllowed: attachmentsAllowed
       )
@@ -332,23 +277,9 @@ final class PlanStatus {
   }
 
   /// Records a live HTTP 402 plan-limit refusal from any backend call
-  /// (spec §6.3). Updates local state immediately so Today's notices and
-  /// Settings reflect the limit without waiting, then refreshes `/v1/entitlement`
-  /// (throttled) so the full plan state stays current.
+  /// (spec §6.3): refreshes `/v1/entitlement` (throttled) so the plan state
+  /// Settings and Today read stays current.
   func noteLimitReached(_ limit: BackendLimitError) {
-    let before = noticeInputs
-    switch limit.kind {
-    case .deviceNotSyncing:
-      enforced = true
-      deviceSyncing = false
-      serverBlockedDevice = true
-    case .liveSyncNotInPlan, .attachmentsNotInPlan, .attachmentQuota,
-         .historyEdge, .connectorCap, .shareCreate, .sharePeopleFull, .other:
-      break
-    }
-    if noticeInputs != before {
-      NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
-    }
     let now = Date()
     if now.timeIntervalSince(lastLimitRefreshAt) > 15 {
       lastLimitRefreshAt = now
@@ -356,49 +287,11 @@ final class PlanStatus {
     }
   }
 
-  /// Moves the free account's sync slot to this device
-  /// (`POST /v1/entitlement/device`). The other device stops syncing and
-  /// keeps its local data. Reads the plan again after, and starts a sync.
-  /// False when the server did not take the move.
-  @discardableResult
-  func syncThisDevice() async -> Bool {
-    syncThisDeviceLimitMessage = nil
-    do {
-      try await TaskBackendClient.shared.claimSyncDevice()
-    } catch TaskBackendError.limitReached(let limit) {
-      syncThisDeviceLimitMessage = limit.userMessage
-      lastError = nil
-      noteLimitReached(limit)
-      return false
-    } catch {
-      lastError = error.localizedDescription
-      return false
-    }
-    await refresh()
-    TaskSyncEngine.shared.activate()
-    return true
-  }
-
   private struct NoticeInputs: Equatable {
     let plan: Plan?
-    let deviceNotSyncing: Bool
-    let trialEnded: Bool
-    /// The memory window the Logbook applies (ADR 0075).
-    let memoryDays: Int?
   }
 
-  private var noticeInputs: NoticeInputs {
-    NoticeInputs(plan: plan, deviceNotSyncing: deviceNotSyncing, trialEnded: trialEnded,
-                 memoryDays: enforced ? limits?.memoryDays : nil)
-  }
-
-  /// The trial ran out and nothing was ever bought or granted.
-  nonisolated static func trialEnded(_ answer: BackendEntitlement) -> Bool {
-    guard !answer.active else { return false }
-    let rows = answer.entitlements
-    return rows.contains { $0.source == "trial" && !$0.active }
-      && !rows.contains { $0.source != "trial" }
-  }
+  private var noticeInputs: NoticeInputs { NoticeInputs(plan: plan) }
 
   nonisolated static func plan(from answer: BackendEntitlement) -> Plan {
     let live = answer.entitlements.filter(\.active)
@@ -406,19 +299,15 @@ final class PlanStatus {
       return .free(lapsed: answer.entitlements.contains { $0.source != "trial" })
     }
     // The words name the plan the account is on, so its rows give the date.
-    // The reverse trial gives Pro (ADR 0075): a trial row is never paid,
-    // so an account with only the trial stays `.trial` with `isPro` true.
-    let paid = live.filter { $0.source != "trial" && (answer.plan != "pro" || $0.plan == "pro") }
-    guard let first = paid.first else {
-      // Only the trial is active. The server reports its end; fall back to
-      // the row's expiry for an older server.
-      let end = answer.trialEndsAt ?? live.compactMap(\.expiresAt).max() ?? 0
-      return .trial(endsAt: date(end))
-    }
+    // A legacy `trial` row (ADR 0091 §4 removed the reverse trial; old rows
+    // lapse on their own) reads as a grant: nothing was paid, nothing to manage.
+    let onPlan = live.filter { answer.plan != "pro" || $0.plan == "pro" }
+    let rows = onPlan.isEmpty ? live : onPlan
+    func source(_ row: BackendEntitlement.Row) -> String { row.source == "trial" ? "grant" : row.source }
     // A grant with no expiry never renews; otherwise show the latest expiry.
-    if let open = paid.first(where: { $0.expiresAt == nil }) { return .plus(paidThrough: nil, source: open.source) }
-    let latest = paid.max { ($0.expiresAt ?? 0) < ($1.expiresAt ?? 0) } ?? first
-    return .plus(paidThrough: latest.expiresAt.map(date), source: latest.source)
+    if let open = rows.first(where: { $0.expiresAt == nil }) { return .plus(paidThrough: nil, source: source(open)) }
+    let latest = rows.max { ($0.expiresAt ?? 0) < ($1.expiresAt ?? 0) } ?? rows[0]
+    return .plus(paidThrough: latest.expiresAt.map(date), source: source(latest))
   }
 
   private nonisolated static func date(_ ms: Double) -> Date { Date(timeIntervalSince1970: ms / 1000) }

@@ -3,6 +3,7 @@ id: 2026-12-12-starter-agent-task-button
 date: 2026-12-12
 kind: improved
 platforms: [ios, ipad, mac, android, web, windows, linux]
+version: 0.9.3
 feature: onboarding.first-run
 ---
 

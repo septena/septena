@@ -3,7 +3,6 @@ package app.septena.desktop.workspace
 import app.septena.core.SyncTransport
 import app.septena.transport.ClientIdentity
 import app.septena.transport.LiveSocketOutcome
-import app.septena.transport.SeptenaAccessClient
 import app.septena.transport.SyncCredentials
 import app.septena.transport.SyncLiveSocket
 import app.septena.transport.UrlConnectionSyncTransport
@@ -18,8 +17,6 @@ typealias LiveSocketConnector = suspend (onConnected: () -> Unit, onRevNudge: (L
 class SyncLink(
     val transport: SyncTransport,
     val connectSocket: LiveSocketConnector? = null,
-    /** Moves the free account's sync slot to this device (`POST /v1/entitlement/device`), or null with no backend. */
-    val claimSyncDevice: (suspend () -> Unit)? = null,
 )
 
 /** The live backend through `android/transport`, with the host's client identity (#802). */
@@ -31,11 +28,9 @@ object LiveSyncLink {
         baseUrl: String = UrlConnectionSyncTransport.DEFAULT_BASE_URL,
     ): SyncLink {
         val socket = SyncLiveSocket(credentials, clientVersion, identity = identity, baseUrl = baseUrl)
-        val access = SeptenaAccessClient(credentials, clientVersion, baseUrl, identity)
         return SyncLink(
             transport = UrlConnectionSyncTransport(credentials, clientVersion, baseUrl = baseUrl, identity = identity),
             connectSocket = socket::connectAndListen,
-            claimSyncDevice = access::claimSyncDevice,
         )
     }
 }

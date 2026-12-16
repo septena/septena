@@ -14,6 +14,7 @@
     { "name": "Beta join", "about": "A person asks to join the beta.", "props": [{ "name": "state", "kind": "label" }, { "name": "device", "kind": "label" }] },
     { "name": "Ask agent", "about": "A person copies a prompt for their agent.", "props": [{ "name": "prompt", "kind": "label" }, { "name": "target", "kind": "label" }, { "name": "placement", "kind": "label" }] },
     { "name": "Help answered", "about": "A person answers whether a help page helped.", "props": [{ "name": "page", "kind": "page" }, { "name": "answer", "kind": "label" }] },
-    { "name": "Social click", "about": "A click on a social account link.", "props": [{ "name": "account", "kind": "label" }, { "name": "page", "kind": "page" }] }
+    { "name": "Social click", "about": "A click on a social account link.", "props": [{ "name": "account", "kind": "label" }, { "name": "page", "kind": "page" }] },
+    { "name": "FAQ open", "about": "A person opens a question in a page's FAQ; the question is its slug.", "props": [{ "name": "question", "kind": "label" }, { "name": "page", "kind": "page" }] }
   ]
 }

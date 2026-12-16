@@ -81,8 +81,10 @@ Rules that apply on every platform:
   Google Play Developer API plus real-time developer notifications (P4).
   Both write the same entitlement table, and the gates do not change.
 - mz carries tax work for Stripe sales. Stripe Tax calculates VAT at
-  checkout. Envisioning Technology registers for the EU VAT One Stop Shop
-  and files it every quarter with the existing bookkeeping. Countries
+  checkout. Centaur Labs OÜ, the web seller, registers for the EU VAT One
+  Stop Shop and files it every quarter. *(Amended 2026-12-13, #1569: this
+  line named Envisioning Technology. The live terms, App Store Connect and
+  Stripe name Centaur Labs OÜ.)* Countries
   outside the EU need their own registration only above their thresholds.
   Apple and Google stay the seller for their own sales and handle tax there.
 - A Stripe sale keeps about 97% of the price before VAT. An App Store or Play
@@ -98,6 +100,11 @@ Rules that apply on every platform:
   second channel on GitHub Releases. It sells nothing, honors a Plus bought
   anywhere, and signs in with a code (ADR 0016), because Apple grants Sign in
   with Apple to no Developer ID build.
+  **Amended by mz, 2026-12-09:** the Mac App Store build is the macOS
+  platform of the one App Store record `com.septena.tasks` (universal
+  purchase), with one subscription group for iPhone, iPad and Mac. The
+  store build is the `SeptenaMacStore` target
+  (`docs/MAC_APP_STORE_SPEC.md`).
 - The app shows "manage" text by source. A user who paid on the web and
   opens the iOS app sees where to manage it, and no Apple button.
 - A user can still pay twice by buying on two stores while signed in to two

@@ -54,7 +54,7 @@ type Entities = {
 const entities = JSON.parse(fs.readFileSync(path.join(REPO, "registry/entities.json"), "utf8")) as Entities;
 const rules = JSON.parse(fs.readFileSync(path.join(REPO, "registry/rules.json"), "utf8")) as Record<string, number>;
 const plans = JSON.parse(fs.readFileSync(path.join(REPO, "registry/plans.json"), "utf8")) as {
-  limits: Record<"account" | "plus" | "pro", { memoryDays: number | null; connectorWritesPerDay: number | null }>;
+  limits: Record<"account" | "plus" | "pro", { connectorWritesPerDay: number | null; sharePeople: number; tasks: number | null; attachmentsGB: number | null }>;
 };
 
 // ---- JSON Schema of the records ----
@@ -204,15 +204,33 @@ function duration(seconds: number): string {
   return `${seconds / 60} minutes`;
 }
 
-/// What each plan gives an agent (ADR 0075), from registry/plans.json.
+/// What each plan gives an agent (ADR 0091), from registry/plans.json.
 function plansSection(): string {
   const n = (v: number | null, none: string) => (v === null ? none : v.toLocaleString("en-US"));
   const rows = (["account", "plus", "pro"] as const).map((p) => {
     const l = plans.limits[p];
     const name = p === "account" ? "Free" : p === "plus" ? "Plus" : "Pro";
-    return `| ${name} | No limit | ${l.memoryDays === null ? "Everything" : `${l.memoryDays} days`} | ${n(l.connectorWritesPerDay, "No limit")} |`;
+    return `| ${name} | No limit | ${n(l.connectorWritesPerDay, "No limit")} | ${n(l.tasks, "No limit")} | ${l.attachmentsGB ? `${l.attachmentsGB} GB` : "None"} | ${l.sharePeople} |`;
   });
-  return ["| Plan | Agents | Memory | Agent changes a day |", "|---|---|---|---|", ...rows].join("\n");
+  return ["| Plan | Agents | Agent changes a day | Tasks | Files | People a project is shared with |", "|---|---|---|---|---|---|", ...rows].join("\n");
+}
+
+/// The abuse ceilings on every plan (ADR 0092), from registry/entities.json.
+function ceilingsSection(): string {
+  const n = (v: number) => v.toLocaleString("en-US");
+  const L = entities.limits;
+  return [
+    "| What | At most |", "|---|---|",
+    `| Characters in a title | ${n(L.titleMax)} |`,
+    `| Characters in notes | ${n(L.notesMax)} |`,
+    `| Projects in an account | ${n(L.maxProjectsPerAccount)} |`,
+    `| Areas in an account | ${n(L.maxAreasPerAccount)} |`,
+    `| Tags in an account | ${n(L.maxTagsPerAccount)} |`,
+    `| Checklist items on a task | ${n(L.maxChecklistItemsPerTask)} |`,
+    `| Tags on a task | ${n(L.maxTagsPerTask)} |`,
+    `| Conversation turns on a task | ${n(L.maxTurnsPerTask)} |`,
+    `| Files on a task | ${n(L.maxAttachmentsPerTask)} |`,
+  ].join("\n");
 }
 
 function buildSpec(): string {
@@ -222,6 +240,7 @@ function buildSpec(): string {
     enums: enumsSection(),
     refusals: refusalsSection(),
     plans: plansSection(),
+    ceilings: ceilingsSection(),
     conformance: conformanceSection(),
     idPattern: entities.patterns.id,
     claimDefault: duration(rules.claimTtlDefaultSeconds),

@@ -4,6 +4,7 @@ date: 2026-12-10
 kind: fixed
 platforms: [ios, ipad, mac, web]
 refs: [septena#1092]
+version: 0.9.3
 feature: lists.today
 ---
 

@@ -322,7 +322,10 @@ fun positionAbove(top: Double?): Double? = top?.let { if (it - 1.0 == 0.0) it - 
 /** Active Magic Plus drag coordinator, or null on hosts that do not use it. */
 val LocalMagicPlusDrag = compositionLocalOf<MagicPlusDragState?> { null }
 
-/** Brand tint for the insertion mark (Persimmon under Colorful, else the chosen accent). */
+/**
+ * Color of the insertion mark: the Magic Plus color (Persimmon under Colorful, else the chosen
+ * accent) at the `insertionMark` token opacity for the current mode.
+ */
 val LocalMagicPlusColor = compositionLocalOf { Color.Unspecified }
 
 /** Registers a task row as a Magic Plus drop target and draws the insertion mark over its edge. */
@@ -467,7 +470,7 @@ internal fun Modifier.drawInsertionMark(
     val y = if (atTop) -heightPx else size.height - heightPx
     val radius = heightPx / 2f
     drawRoundRect(
-        color = tint.copy(alpha = alpha),
+        color = tint.copy(alpha = tint.alpha * alpha),
         topLeft = Offset(marginPx, y),
         size = Size(widthPx, heightPx),
         cornerRadius = CornerRadius(radius, radius),

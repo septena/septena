@@ -65,10 +65,12 @@ Review row, in the task page and in the Mac inspector.
 
 ## Review row
 
-The row shows the title, the list (area › project), the full review note,
-"asked {ago}", then Accept and Send back on their own line. Send back on the
-row does not open a field in the row: it opens the task page with the Send
-back field already open and focused. A tap anywhere else opens the task page.
+The row follows [REVIEW_SPEC.md](REVIEW_SPEC.md) §2.1: the standard task
+checkbox, the title, the review note (`endStateNote`, up to 2 lines), the meta
+line (`Area › Project · handed over {ago}`), then Accept and Send back on their
+own line. Send back on the row does not open a field in the row: it opens the
+task page with the Send back field already open and focused. A tap anywhere
+else opens the task page.
 
 ## Review page
 

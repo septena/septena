@@ -164,6 +164,24 @@ export function agentMix(rows: AccountIndexRow[]): Tally[] {
 }
 
 /// Sign-in providers per account.
+/// The country of an account: the one its most recently seen device reported
+/// (request.cf.country). Null until a device syncs on a build after #1738.
+export function accountCountry(summary: AccountIndexRow["summary"]): string | null {
+  const seen = [...(summary?.devices ?? [])].filter((d) => d.country).sort((a, b) => b.lastSeen - a.lastSeen);
+  return seen[0]?.country ?? null;
+}
+
+/// Accounts per country, by English country name.
+export function countryMix(rows: AccountIndexRow[]): Tally[] {
+  return tally(rows.map((r) => countryName(accountCountry(r.summary))));
+}
+
+const REGION_NAMES = new Intl.DisplayNames(["en"], { type: "region" });
+export function countryName(code: string | null): string {
+  if (!code) return "not seen yet";
+  try { return REGION_NAMES.of(code) ?? code; } catch { return code; }
+}
+
 export function providerMix(rows: AccountIndexRow[]): Tally[] {
   return tally(rows.flatMap((r) => (r.providers.length ? r.providers : ["not seen yet"])));
 }

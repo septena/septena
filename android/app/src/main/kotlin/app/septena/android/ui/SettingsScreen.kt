@@ -19,7 +19,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -518,9 +517,8 @@ private fun SettingsRegistryRow(
         "customSurface" -> {
             when (item.surface) {
                 "sync_account_status" -> {
-                    val syncScope = rememberCoroutineScope()
                     if (signedIn) {
-                        val blocked = surfaceEnv.plans.deviceNotSyncing || surfaceEnv.syncState == SyncState.NotSyncing
+                        val blocked = surfaceEnv.syncState == SyncState.NotSyncing
                         ListItem(
                             headlineContent = { Text(settingsSectionHeader(ACCOUNT_PAGE, SYNC_SECTION, languageTag)) },
                             trailingContent = {
@@ -539,37 +537,6 @@ private fun SettingsRegistryRow(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        if (blocked) {
-                            planUpsell(SECOND_DEVICE_UPSELL_ID, languageTag)?.let { (title, detail) ->
-                                ListItem(
-                                    leadingContent = { PlanMark(planUpsellTier(SECOND_DEVICE_UPSELL_ID), 28.dp) },
-                                    headlineContent = { Text(title) },
-                                    supportingContent = {
-                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(detail)
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                OutlinedButton(
-                                                    enabled = !surfaceEnv.plans.claimingDevice,
-                                                    onClick = { syncScope.launch { surfaceEnv.plans.claimSyncDevice(languageTag) } },
-                                                ) {
-                                                    Text(plansText(languageTag, "actions", "syncThisDevice"))
-                                                }
-                                                PlanTextButton(onClick = { onPage(PlanSettingsModel.PAGE) }) {
-                                                    Text(planUpsellAction(SECOND_DEVICE_UPSELL_ID, languageTag))
-                                                }
-                                            }
-                                            surfaceEnv.plans.claimError?.let { msg ->
-                                                Text(
-                                                    msg,
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                )
-                                            }
-                                        }
-                                    },
-                                )
-                            }
-                        }
                         val accountId by surfaceEnv.graph.credentials.userId.collectAsStateWithLifecycle()
                         accountId?.takeIf(String::isNotBlank)?.let { id ->
                             AccountIdRow(accountId = id, languageTag = languageTag)
@@ -583,17 +550,25 @@ private fun SettingsRegistryRow(
                     } else {
                         // Signed out on a device that opened Today without an account (#814): every way in,
                         // as on Apple's Settings ▸ Account.
+                        // Local mode (ADR 0077): what this device has, what an account adds, and that sign-in
+                        // moves the tasks here into the account.
+                        if (rememberLocalModeOn(surfaceEnv.graph)) {
+                            LocalModeCard(surfaceEnv.graph, languageTag, momentId = null)
+                        }
                         SignInMethodsPanel(surfaceEnv.graph, languageTag)
                     }
                 }
-                "access_devices" -> AccessDevicesList(
-                    accessModel,
-                    signedIn,
-                    languageTag,
-                    surfaceEnv.plans,
-                    onOpenPlans = { onPage(PlanSettingsModel.PAGE) },
-                )
-                "access_agents" -> {
+                // Local mode (ADR 0077): devices and agents reach the list through the server, so these
+                // pages offer a free account in place of their server content.
+                "access_devices" ->
+                    if (!signedIn && rememberLocalModeOn(surfaceEnv.graph)) {
+                        LocalModeCard(surfaceEnv.graph, languageTag, momentId = "local_device")
+                    } else {
+                        AccessDevicesList(accessModel, signedIn, languageTag)
+                    }
+                "access_agents" -> if (!signedIn && rememberLocalModeOn(surfaceEnv.graph)) {
+                    LocalModeCard(surfaceEnv.graph, languageTag, momentId = "local_agent")
+                } else {
                     val overrides = (values[RegistrySettingKeys.AGENT_COMMENT_NOTIFICATIONS_BY_AGENT]
                         as? JsonValue.ObjectValue)?.fields.orEmpty()
                         .mapNotNull { (k, v) -> v.stringValue()?.let { k to it } }

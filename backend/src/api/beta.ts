@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import type { Env } from "../env.js";
 import { escapeHtml, logEvent, randomId, sha256Base64Url } from "../util.js";
-import { BETA_CHECKLIST } from "../generated/registries.js";
+import { BETA_CHECKLIST, BETA_MAILS } from "../generated/registries.js";
 import { accountStoreFor } from "../store/AccountStore.js";
 import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { BETA_ANSWERS, BETA_NAME_STYLES, type BetaAnswer, type BetaNameStyle, type BetaOpen, type BetaStory, type BetaTester, type BetaUsage, parseUsage } from "../store/betaInvites.js";
@@ -16,10 +16,10 @@ import { PAGE_CSS } from "../shadow/oauth.js";
 import { grantRow } from "../entitlement/entitlement.js";
 import { plusLinkGrantId } from "../store/plusLinks.js";
 import { betaGrantEnd, createPlusLink } from "./plusLinks.js";
-import { storeFor } from "./session.js";
+import { signClaims, storeFor, verifyClaims } from "./session.js";
 import { STORE_REVIEWER_ACCOUNT_ID } from "./storeReviewer.js";
 import { FAVICON_LINK } from "../generated/brand.js";
-import { MAIL_BRAND, renderMail, type Mail } from "./mailRender.js";
+import { MAIL_BRAND, renderMail, type Block, type Mail } from "./mailRender.js";
 
 // The beta by invite code (ADR 0064, docs/BETA_ONBOARDING_SPEC.md).
 //
@@ -219,23 +219,50 @@ export { grantBetaAtSignIn };
 
 // ---- launch and the check-in ----
 
-/// Sets the launch date (the App Store 1.0 release day, ADR 0064 amendment 7) once, writes the end date on every beta grant and
-/// mails every tester. Answers false when the date was set before.
+/// Sets the launch date (the App Store 1.0 release day, ADR 0064 amendment 7)
+/// once, then writes the end date on each beta grant and mails each tester.
+/// Answers false when the date was set before. Each grant and each mail is
+/// stamped per tester when it is done (#1569), so a launch that stops partway
+/// goes on at the next hourly sweep.
 export async function setBetaLaunch(env: Env, at: number): Promise<boolean> {
   const accounts = accountStoreFor(env);
   if (!accounts) return false;
-  const holders = await accounts.betaSetLaunch(at);
-  if (!holders) return false;
-  const expiresAt = betaGrantEnd(at);
-  for (const h of holders) {
-    await storeFor(env, h.userId).putEntitlement(grantRow(plusLinkGrantId(h.linkId), "pro", expiresAt, "beta"), "admin");
-  }
-  for (const t of await accounts.betaInvited()) {
-    const story = t.storySentAt !== null ? (await accounts.betaStoryForToken(t.storyTokenHash ?? ""))?.story : null;
-    await sendMail(env, t.email, launchMail(expiresAt, t.grantedUserId === null, t.storySentAt !== null && !story));
-  }
-  logEvent("beta_launch_set", { accounts: holders.length });
+  if (!(await accounts.betaSetLaunch(at))) return false;
+  logEvent("beta_launch_set", {});
+  await runBetaLaunch(env);
   return true;
+}
+
+/// The launch grants and mails that are not done yet. Nothing before the
+/// launch date is set.
+export async function runBetaLaunch(env: Env, now = Date.now()): Promise<{ grants: number; mails: number }> {
+  const accounts = accountStoreFor(env);
+  const at = accounts ? await accounts.betaLaunchAt() : null;
+  if (!accounts || at === null) return { grants: 0, mails: 0 };
+  const expiresAt = betaGrantEnd(at);
+  let grants = 0;
+  for (const g of await accounts.betaLaunchGrantsDue()) {
+    try {
+      // No account holds the link yet: the claim writes the end date itself.
+      if (g.userId) await storeFor(env, g.userId).putEntitlement(grantRow(plusLinkGrantId(g.linkId), "pro", expiresAt, "beta"), "admin");
+      await accounts.betaNoteLaunch(g.email, "launchGrantAt", now);
+      grants++;
+    } catch (e) {
+      logEvent("beta_launch_failed", { step: "grant", error: String(e) });
+    }
+  }
+  let mails = 0;
+  if (env.EMAIL) {
+    for (const t of await accounts.betaLaunchMailsDue()) {
+      const story = t.storySentAt !== null ? (await accounts.betaStoryForToken(t.storyTokenHash ?? ""))?.story : null;
+      if (await sendMail(env, t.email, launchMail(expiresAt, t.grantedUserId === null, t.storySentAt !== null && !story))) {
+        await accounts.betaNoteLaunch(t.email, "launchMailAt", now);
+        mails++;
+      }
+    }
+  }
+  if (grants || mails) logEvent("beta_launch_sent", { grants, mails });
+  return { grants, mails };
 }
 
 /// How old a tester's measurement may get before the sweep reads it again.
@@ -251,12 +278,14 @@ export async function sweepBeta(env: Env, now = Date.now()): Promise<void> {
   for (const t of await accounts.betaStaleUsage(now - USAGE_REFRESH_MS)) {
     await refreshBetaUsage(env, t, now).catch((e) => logEvent("beta_usage_failed", { error: String(e) }));
   }
+  await runBetaLaunch(env, now).catch((e) => logEvent("beta_launch_failed", { error: String(e) }));
   if (!env.EMAIL) return;
   const due = await accounts.betaTakeCheckinsDue(now - CHECKIN_AFTER_MS, now);
   for (const t of due) {
     // The plan link URL is not stored (only its hash), so the reminder
     // points at the welcome mail, which holds it.
-    await sendMail(env, t.email, checkinMail(t.grantedUserId === null));
+    const url = await betaUnsubscribeUrl(env, t.email, now);
+    await sendMail(env, t.email, checkinMail(t.grantedUserId === null, url), url);
   }
   await sendQuestions(env, now);
   await sendStories(env, now);
@@ -264,70 +293,128 @@ export async function sweepBeta(env: Env, now = Date.now()): Promise<void> {
 
 // ---- the mails ----
 
-async function sendMail(env: Env, to: string, mail: Mail): Promise<void> {
-  if (!env.EMAIL) return;
+/// Sends one beta mail. True when the provider took it. A nudge carries the
+/// List-Unsubscribe header (RFC 8058) with its unsubscribe link.
+async function sendMail(env: Env, to: string, mail: Mail, unsubscribeUrl?: string): Promise<boolean> {
+  if (!env.EMAIL) return false;
   try {
-    await env.EMAIL.send({ from: FROM, to, subject: mail.subject, text: mail.text, html: mail.html });
+    await env.EMAIL.send({
+      from: FROM, to, subject: mail.subject, text: mail.text, html: mail.html,
+      ...(unsubscribeUrl ? { headers: { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
+    });
+    return true;
   } catch (e) {
     logEvent("beta_mail_failed", { subject: mail.subject, error: String(e) });
+    return false;
   }
 }
 
 const FEEDBACK = `${SITE}/support?from=beta&page=%2Fbeta#contact`;
-const MAC = `${SITE}/mac/download`;
-const AGENTS = `${SITE}/agents`;
 
 const date = (ms: number) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(ms);
+
+// The text of every beta mail is registry/beta-mails.json (#1569).
+type BetaMailId = keyof typeof BETA_MAILS.mails;
+type BetaSlot = "install" | "checklist" | "answers" | "questions";
+type BlockSpec = { p?: string; slot?: BetaSlot; button?: string; href?: string; when?: "unclaimed" | "storyOpen" };
+
+const fill = (text: string, vars: Record<string, string>) => text.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
+
+/// One beta mail from the registry. A nudge (`transactional: false`) needs
+/// its unsubscribe link and gets the unsubscribe line.
+export function betaMail(id: BetaMailId, opts: {
+  vars?: Record<string, string>;
+  when?: Partial<Record<"unclaimed" | "storyOpen", boolean>>;
+  slots?: Partial<Record<BetaSlot, Block[]>>;
+  unsubscribeUrl?: string;
+} = {}): Mail {
+  const spec = BETA_MAILS.mails[id];
+  const vars = { storySubject: BETA_MAILS.mails.story.subject, ...opts.vars };
+  const blocks: Block[] = [];
+  for (const b of spec.blocks as readonly BlockSpec[]) {
+    if (b.when && !opts.when?.[b.when]) continue;
+    if (b.slot) {
+      const filled = opts.slots?.[b.slot];
+      if (!filled) throw new Error(`${id} needs the ${b.slot} slot`);
+      blocks.push(...filled);
+    } else if (b.button) {
+      blocks.push({ button: b.button, href: fill(b.href!, vars) });
+    } else {
+      blocks.push({ p: fill(b.p!, vars) });
+    }
+  }
+  if (!spec.transactional) {
+    if (!opts.unsubscribeUrl) throw new Error(`${id} needs an unsubscribe link`);
+    blocks.push({ small: fill(BETA_MAILS.unsubscribe.line, { url: opts.unsubscribeUrl }) });
+  }
+  return render(fill(spec.subject, vars), blocks);
+}
 
 /// How a tester installs. Apple mails the TestFlight invite itself. Google
 /// sends nothing: the tester opens the Play opt-in link with the Google
 /// account of the phone, taps Become a tester, then installs from Play.
-const installSteps = (platform: "apple" | "android" | "both", optInUrl: string | undefined) => {
-  const apple = `Apple sends its own mail from TestFlight. Open it on your phone or tablet to install. On a Mac, [download the app here](${MAC}).`;
-  const android = optInUrl
-    ? `On Android, [open this link](${optInUrl}) on your phone while signed in to Google Play with this address. Tap Become a tester, then install Septena from Play. Google sends no mail of its own.`
-    : "On Android, I will send the Google Play link in a second mail.";
-  return platform === "android" ? [android] : platform === "both" ? [apple, android] : [apple];
+const installSteps = (platform: "apple" | "android" | "both", optInUrl: string | undefined): Block[] => {
+  const apple = BETA_MAILS.install.apple;
+  const android = optInUrl ? fill(BETA_MAILS.install.android, { optInUrl }) : BETA_MAILS.install.androidLater;
+  return (platform === "android" ? [android] : platform === "both" ? [apple, android] : [apple]).map((p) => ({ p }));
 };
 
 export function addedPlatformMail(platform: "apple" | "android", optInUrl: string | undefined): Mail {
-  return render("Your Septena beta install link", [
-    ...installSteps(platform, optInUrl).map((p) => ({ p })),
-    { p: "Michell" },
-  ]);
+  return betaMail("addedPlatform", { slots: { install: installSteps(platform, optInUrl) } });
 }
 
 export function welcomeMail(email: string, linkUrl: string, platform: "apple" | "android" | "both" = "apple", optInUrl?: string): Mail {
-  return render("You’re in the Septena beta", [
-    { p: "Thanks for testing Septena." },
-    ...installSteps(platform, optInUrl).map((p) => ({ p })),
-    { p: "These are the parts I most want your notes on. Once you sign in with this address, the same list is a project called Septena beta in your list, and you tick what you tried." },
-    { ol: BETA_CHECKLIST.items.map((i) => `**${absoluteLinks(i.title)}.** ${i.try}`) },
-    { p: `For the agent items, [the agents page](${AGENTS}) shows how to connect yours.` },
-    { p: "The beta notes which of these parts you used and when, never what you wrote." },
-    { p: "When something breaks, confuses you or works well, tell me. Say what you tried and what you expected. If an agent was involved, add the prompt." },
-    { button: "Send a note", href: FEEDBACK },
-    { p: `Your year of Pro starts the day Septena 1.0 comes out on the App Store. Until then, your Pro has no end date. It goes to any account you make with **${email}**. If you sign in with another address, or with Hide My Email, [open this link once to claim it](${linkUrl}).` },
-    { p: "Michell" },
-  ]);
+  return betaMail("welcome", {
+    vars: { email, claimUrl: linkUrl },
+    slots: {
+      install: installSteps(platform, optInUrl),
+      checklist: [{ ol: BETA_CHECKLIST.items.map((i) => `**${absoluteLinks(i.title)}.** ${i.try}`) }],
+    },
+  });
 }
 
-export function checkinMail(unclaimed: boolean): Mail {
-  return render("How is Septena so far?", [
-    { p: "You joined the beta four days ago. What has got in your way? One line is enough." },
-    { button: "Send a note", href: FEEDBACK },
-    ...(unclaimed ? [{ p: "Your Pro year isn’t on an account yet. Sign in to Septena, then open the claim link in my first mail, “You’re in the Septena beta”." }] : []),
-    { p: "Michell" },
-  ]);
+export function checkinMail(unclaimed: boolean, unsubscribeUrl: string): Mail {
+  return betaMail("checkin", { when: { unclaimed }, unsubscribeUrl });
 }
 
 export function launchMail(expiresAt: number, unclaimed: boolean, storyOpen = false): Mail {
-  return render("Your year of Pro has started", [
-    { p: `Septena 1.0 is on the App Store today, and your year of Pro runs until ${date(expiresAt)}. Thank you for testing it with me.` },
-    ...(unclaimed ? [{ p: "It isn’t on an account yet. Sign in to Septena, then open the claim link in my first mail, “You’re in the Septena beta”." }] : []),
-    ...(storyOpen ? [{ p: `If you have a minute, the four questions in my mail “${STORY_SUBJECT}” are still open. The link in that mail still works.` }] : []),
-    { p: "Michell" },
-  ]);
+  return betaMail("launch", { vars: { endDate: date(expiresAt) }, when: { unclaimed, storyOpen } });
+}
+
+// ---- the beta unsubscribe (#1569): GET shows a button, POST stores ----
+
+const UNSUB_PREFIX = "bu1";
+const UNSUB_TTL_S = 365 * 86_400;
+const BU = BETA_MAILS.unsubscribe;
+
+export async function betaUnsubscribeUrl(env: Env, email: string, now = Date.now()): Promise<string> {
+  const token = await signClaims(env, UNSUB_PREFIX, { sub: email, exp: Math.floor(now / 1000) + UNSUB_TTL_S });
+  return `${env.API_PUBLIC_URL}/mail/beta-unsubscribe/${token}`;
+}
+
+async function unsubscribeEmail(c: Ctx): Promise<string | null> {
+  const claims = await verifyClaims(c.env, UNSUB_PREFIX, c.req.param("token") ?? "");
+  return typeof claims?.sub === "string" ? claims.sub : null;
+}
+
+const unsubscribeGone = () => answerPage("Septena", `<h1>${escapeHtml(BU.goneTitle)}</h1><p>${escapeHtml(BU.goneBody)}</p>`, 404);
+
+/// GET /mail/beta-unsubscribe/:token. Nothing is stored, so a mail scanner
+/// that opens the link changes nothing.
+export async function betaUnsubscribePage(c: Ctx): Promise<Response> {
+  if (!(await unsubscribeEmail(c))) return unsubscribeGone();
+  return answerPage("Septena", `<h1>${escapeHtml(BU.askTitle)}</h1><p>${escapeHtml(BU.askBody)}</p>
+  <form method="post" action="/mail/beta-unsubscribe/${escapeHtml(c.req.param("token") ?? "")}"><button type="submit">${escapeHtml(BU.askButton)}</button></form>`);
+}
+
+/// POST /mail/beta-unsubscribe/:token: the button, and the one-click
+/// unsubscribe of mail apps (RFC 8058).
+export async function betaUnsubscribeSave(c: Ctx): Promise<Response> {
+  const email = await unsubscribeEmail(c);
+  const accounts = accountStoreFor(c.env);
+  if (!email || !accounts) return unsubscribeGone();
+  if (await accounts.betaOptOut(email)) logEvent("beta_unsubscribed", {});
+  return answerPage("Septena", `<h1>${escapeHtml(BU.doneTitle)}</h1><p>${escapeHtml(BU.doneBody)}</p>`);
 }
 
 // ---- the checklist in the app (registry/beta.json, spec §7) ----
@@ -668,14 +755,11 @@ const ANSWER_LABEL: Record<BetaAnswer, string> = {
 };
 export const BETA_QUESTION_AFTER_MS = 7 * 86_400_000;
 
-export function questionMail(answerUrl: (a: BetaAnswer) => string): Mail {
-  return render("One question about Septena", [
-    { p: "You have had Septena for a week now. I have one question, and one tap answers it." },
-    { p: "**How would you feel if you could no longer use Septena?**" },
-    ...BETA_ANSWERS.map((a) => ({ button: ANSWER_LABEL[a], href: answerUrl(a) })),
-    { p: "You can change your answer later with the same buttons." },
-    { p: "Michell" },
-  ]);
+export function questionMail(answerUrl: (a: BetaAnswer) => string, unsubscribeUrl: string): Mail {
+  return betaMail("question", {
+    slots: { answers: BETA_ANSWERS.map((a) => ({ button: ANSWER_LABEL[a], href: answerUrl(a) })) },
+    unsubscribeUrl,
+  });
 }
 
 /// Mails the question to the testers who joined a week ago, once each.
@@ -685,7 +769,8 @@ async function sendQuestions(env: Env, now: number): Promise<void> {
   for (const t of await accounts.betaQuestionsDue(now - BETA_QUESTION_AFTER_MS)) {
     const token = `ba_${randomId(24)}`;
     if (!(await accounts.betaTakeQuestion(t.email, await sha256Base64Url(token), now))) continue;
-    await sendMail(env, t.email, questionMail((a) => `${env.API_PUBLIC_URL}/beta/answer/${token}?a=${a}`));
+    const url = await betaUnsubscribeUrl(env, t.email, now);
+    await sendMail(env, t.email, questionMail((a) => `${env.API_PUBLIC_URL}/beta/answer/${token}?a=${a}`, url), url);
   }
 }
 
@@ -743,7 +828,7 @@ export async function betaAnswerSave(c: Ctx): Promise<Response> {
 
 const STORY_TOKEN_RE = /^bs_[A-Za-z0-9_-]{32}$/;
 export const BETA_STORY_AFTER_MS = 14 * 86_400_000;
-export const STORY_SUBJECT = "Four questions about your two weeks";
+export const STORY_SUBJECT = BETA_MAILS.mails.story.subject;
 const TEXT_MAX = 600;
 const QUOTE_MAX = 400;
 const NAME_MAX = 80;
@@ -763,15 +848,12 @@ const NAME_STYLE_LABEL: Record<BetaNameStyle, string> = {
   anonymous: "No name: “A beta tester”",
 };
 
-export function storyMail(url: string): Mail {
-  return render(STORY_SUBJECT, [
-    { p: "You have had Septena for two weeks. I ask everyone in the beta the same four questions now, so I can compare what people found." },
-    { ol: STORY_QUESTIONS.map((q) => q.label) },
-    { p: "Answer as many as you like. The last one is the only one I may show anyone, and only if you say yes. I may shorten it. Your year of Pro is yours either way." },
-    { button: "Answer the questions", href: url },
-    { p: "You can change or take back your answers later with the same link." },
-    { p: "Michell" },
-  ]);
+export function storyMail(url: string, unsubscribeUrl: string): Mail {
+  return betaMail("story", {
+    vars: { url },
+    slots: { questions: [{ ol: STORY_QUESTIONS.map((q) => q.label) }] },
+    unsubscribeUrl,
+  });
 }
 
 /// Mails the questions to the testers who joined two weeks ago, once each.
@@ -781,7 +863,8 @@ async function sendStories(env: Env, now: number): Promise<void> {
   for (const t of await accounts.betaStoriesDue(now - BETA_STORY_AFTER_MS)) {
     const token = `bs_${randomId(24)}`;
     if (!(await accounts.betaTakeStory(t.email, await sha256Base64Url(token), now))) continue;
-    await sendMail(env, t.email, storyMail(`${env.API_PUBLIC_URL}/beta/story/${token}`));
+    const unsubscribe = await betaUnsubscribeUrl(env, t.email, now);
+    await sendMail(env, t.email, storyMail(`${env.API_PUBLIC_URL}/beta/story/${token}`, unsubscribe), unsubscribe);
   }
 }
 

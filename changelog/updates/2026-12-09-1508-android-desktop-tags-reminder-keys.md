@@ -4,6 +4,7 @@ date: 2026-12-09
 kind: improved
 platforms: [android, windows, linux]
 refs: [septena#1508]
+version: 0.9.3
 feature: mac.keyboard
 ---
 

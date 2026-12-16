@@ -4,9 +4,9 @@ import Foundation
 //
 // The backend enforces every plan limit from one table (`registry/plans.json`
 // `limits`) and answers HTTP 402 with `{ error, limit, upsell, message }`:
-//   - `error`: machine code (`device_not_syncing`, `live_sync_not_in_plan`,
-//     `attachments_not_in_plan`, `attachment_quota`, …)
-//   - `limit`: plan table key (`devices`, `liveSync`, `attachmentsGB`, …)
+//   - `error`: machine code (`live_sync_not_in_plan`,
+//     `attachments_not_in_plan`, `attachment_quota`, `share_people_full`, …)
+//   - `limit`: plan table key (`liveSync`, `attachmentsGB`, `sharePeople`, …)
 //   - `upsell`: moment id from `registry/plans.json` `upsells`, or null when
 //     the app falls back quietly (live sync → poll)
 //   - `message`: registry upsell copy, or null when `upsell` is null
@@ -18,9 +18,6 @@ import Foundation
 struct BackendLimitError: Decodable, Equatable, Sendable {
   /// Known plan-limit refusal kinds (spec §6.3, §6.4).
   enum Kind: Equatable, Sendable {
-    /// This device does not hold a sync slot (`limit: "devices"`, `upsell: "second_device"`),
-    /// or `POST /v1/entitlement/device` hit the 24-hour move cooldown (finding 2).
-    case deviceNotSyncing
     /// Live WebSocket nudge is not in the plan (`limit: "liveSync"`, `upsell: null`).
     /// The app falls back to polling `/v1/sync/pull` at most every 2 minutes.
     case liveSyncNotInPlan
@@ -28,15 +25,12 @@ struct BackendLimitError: Decodable, Equatable, Sendable {
     case attachmentsNotInPlan
     /// Account exceeded its attachment storage quota (`limit: "attachmentsGB"`, `upsell: "file_elsewhere"`).
     case attachmentQuota
-    /// The plan's memory window hid older items (`limit: "memoryDays"`, `upsell: "history_edge"`, ADR 0075).
-    case historyEdge
     /// Daily connector write cap (`limit: "connectorWritesPerDay"`, `upsell: "connector_cap"`).
     case connectorCap
-    /// Sharing a project needs a plan that shares (`limit: "sharePeople"` at 0, `upsell: "share_create"`).
-    case shareCreate
     /// The owner already shares with the plan's number of people
-    /// (`error: "share_people_full"`, `limit: "sharePeople"`, `upsell: "share_people"`,
-    /// or null on Pro, ADR 0075).
+    /// (`error: "share_people_full"`, `limit: "sharePeople"`, `upsell: "share_people_full"`,
+    /// or null on Pro, ADR 0091). No plan limits devices or history, so
+    /// there is no device or memory refusal (ADR 0091 §1).
     case sharePeopleFull
     /// A future 402 code this build does not know by name yet.
     case other(String)
@@ -55,44 +49,32 @@ struct BackendLimitError: Decodable, Equatable, Sendable {
   }
 
   /// Classified limit kind. Matches `error` first, then falls back to `limit`
-  /// and `upsell` so minor server code additions (like a move-cooldown code
-  /// carrying `limit: "devices"` / `upsell: "second_device"`) still route to
-  /// the right handler.
+  /// and `upsell` so minor server code additions still route to the right
+  /// handler.
   var kind: Kind {
     switch error {
-    case "device_not_syncing", "device_move_limited", "device_move_cooldown":
-      return .deviceNotSyncing
     case "live_sync_not_in_plan":
       return .liveSyncNotInPlan
     case "attachments_not_in_plan":
       return .attachmentsNotInPlan
     case "attachment_quota":
       return .attachmentQuota
-    case "history_edge", "history_not_in_plan", "memory_window":
-      return .historyEdge
     case "connector_cap", "connector_writes_exceeded", "connector_writes_limit":
       return .connectorCap
-    case "share_create", "shares_not_in_plan":
-      return .shareCreate
-    case "share_people_full":
+    case "share_people_full", "shares_not_in_plan":
       return .sharePeopleFull
     default:
       switch limit {
-      case "devices": return .deviceNotSyncing
       case "liveSync": return .liveSyncNotInPlan
       case "attachmentsGB": return .attachmentsNotInPlan
-      case "memoryDays": return .historyEdge
       case "connectorWritesPerDay": return .connectorCap
-      case "sharePeople": return .shareCreate
+      case "sharePeople": return .sharePeopleFull
       default: break
       }
       switch upsell {
-      case "second_device": return .deviceNotSyncing
       case "file_elsewhere": return .attachmentsNotInPlan
-      case "history_edge": return .historyEdge
       case "connector_cap": return .connectorCap
-      case "share_create": return .shareCreate
-      case "share_people": return .sharePeopleFull
+      case "share_people", "share_people_full": return .sharePeopleFull
       default: return .other(error)
       }
     }
@@ -112,12 +94,9 @@ struct BackendLimitError: Decodable, Equatable, Sendable {
   var resolvedUpsellID: String? {
     if let upsell, !upsell.isEmpty { return upsell }
     switch kind {
-    case .deviceNotSyncing: return "second_device"
     case .liveSyncNotInPlan: return nil
     case .attachmentsNotInPlan, .attachmentQuota: return "file_elsewhere"
-    case .historyEdge: return "history_edge"
     case .connectorCap: return "connector_cap"
-    case .shareCreate: return "share_create"
     // Pro has no next plan: the server sends no moment, only its message.
     case .sharePeopleFull: return nil
     case .other: return nil
@@ -170,16 +149,14 @@ enum TaskSyncPollPolicy {
   static let pollMax: TimeInterval = 900
 
   /// Whether the engine may open `/v1/sync/ws`. False when live sync was
-  /// refused by the plan (`live_sync_not_in_plan`) or this device does not hold
-  /// a sync slot (`device_not_syncing`).
+  /// refused by the plan (`live_sync_not_in_plan`).
   static func shouldConnectSocket(
     isRunning: Bool,
     appActive: Bool,
     signedIn: Bool,
-    deviceNotSyncing: Bool,
     liveSyncBlocked: Bool
   ) -> Bool {
-    isRunning && appActive && signedIn && !deviceNotSyncing && !liveSyncBlocked
+    isRunning && appActive && signedIn && !liveSyncBlocked
   }
 
   /// Base pull interval before transient-error backoff.

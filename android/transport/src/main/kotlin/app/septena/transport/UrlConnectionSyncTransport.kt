@@ -28,7 +28,8 @@ class SyncAuthenticationException : IOException("Sign in to sync this device")
 
 /**
  * HTTP 402 from the sync routes: the server does not sync this device under the account's plan
- * (`device_not_syncing`). The app shows the registry `second_device` notice, never this message.
+ * (`device_not_syncing`). No plan caps devices since ADR 0091, so a current server never sends it;
+ * the app shows its sync status line, never this message.
  */
 class SyncSubscriptionRequiredException : IOException("This device is not syncing")
 

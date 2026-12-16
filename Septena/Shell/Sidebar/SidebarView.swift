@@ -67,7 +67,7 @@ struct SidebarRootView: View {
     _projects = State(initialValue: structure.projects)
     let agg = SidebarSeed.aggregate ?? {
       let token = StoreHealth.readToken()
-      let agg = Self.computeAggregate(in: ctx, today: SeptenaDate.today, now: Date())
+      let agg = Self.computeAggregate(in: ctx, today: SeptenaDate.today, now: Date(), held: [])
       // Only memoize a pass in which every read succeeded — see `load()`. A
       // failed pass paints this frame from empty values, then `load()` fixes
       // it; memoizing it would make the zeros permanent.
@@ -420,8 +420,7 @@ struct SidebarRootView: View {
         drag: sidebarMagicPlusDrag,
         isViewingProject: false,
         isViewingArea: false,
-        isViewingHome: true,
-        onNewTask: {},
+        onNewTask: { nav.startNewTaskHere() },
         onNewSection: {},
         onNewProject: { newProjectRequest = NewProjectRequest(initialAreaId: activeAreaId) },
         onNewArea: { newAreaName = ""; showingNewArea = true },
@@ -717,9 +716,7 @@ struct SidebarRootView: View {
   }
   #endif
 
-  /// Septena Life's iPad split view publishes "+" from the sidebar into the
-  /// window-level overlay (`RootTabView.iPadTopBar`). Septena has no overlay
-  /// bar — its detail column owns "+" in its own nav bar so it stays visible
+  /// Septena has no window-level overlay bar. Its detail column owns "+" in its own nav bar so it stays visible
   /// even when the sidebar collapses on unfolded iPhone Duo / iPad.
   private var sidebarAddAction: PageAdd? {
     return nil
@@ -1540,7 +1537,8 @@ struct SidebarRootView: View {
     // the next pass tries again.
     let token = StoreHealth.readToken()
     let structure = StructureCache.snapshot(in: modelContext)
-    let agg = Self.computeAggregate(in: modelContext, today: clock.today, now: clock.now)
+    let agg = Self.computeAggregate(in: modelContext, today: clock.today, now: clock.now,
+                                    held: AgentAnswerHold.shared.heldTaskIDs)
     guard !StoreHealth.readsFailed(since: token) else {
       SeptenaLog.error("[Sidebar] load aborted — a store read failed; keeping the last good counts")
       return
@@ -1568,7 +1566,10 @@ struct SidebarRootView: View {
   /// Single-pass roll-up over open tasks + memoized project ratios + today's
   /// done count. Skips completed logbook history and evaluates `listMembership`
   /// at most once per open task.
-  private static func computeAggregate(in context: ModelContext, today: String, now: Date) -> Aggregate {
+  /// `held` holds the task whose tapped answer waits in the undo window: it
+  /// counts as answered at once, as the Review list shows it (spec §4).
+  private static func computeAggregate(in context: ModelContext, today: String, now: Date,
+                                       held: Set<String>) -> Aggregate {
     let openRows = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>(
       predicate: #Predicate { e in
         e.deletedAt == nil && !e.pendingDeletion && e.statusRaw == "open"
@@ -1598,7 +1599,8 @@ struct SidebarRootView: View {
         let convo = t.conversationJSON == nil ? TaskConvo() : t.conversation
         // Review shows both; only what waits on the user counts in its badge.
         // Waiting (docs/REVIEW_SPEC.md §6) shows but does not count.
-        if let group = convo.reviewGroup(at: now, waiting: waiting) {
+        if var group = convo.reviewGroup(at: now, waiting: waiting) {
+          if group == .questions, held.contains(t.id) { group = .queued }
           if group.countsInBadge { review += 1 } else { agent += 1 }
         }
       }
@@ -1817,6 +1819,10 @@ private struct SidebarBehaviorModifier: ViewModifier {
       }
       .onReceive(NotificationCenter.default.publisher(for: .septenaStructureChanged)
         .debounce(for: .seconds(0.3), scheduler: RunLoop.main)) { _ in
+        reloadIfVisible()
+      }
+      // A held Review answer counts as answered at once (spec §4).
+      .onReceive(NotificationCenter.default.publisher(for: .septenaAnswerHoldChanged)) { _ in
         reloadIfVisible()
       }
   }

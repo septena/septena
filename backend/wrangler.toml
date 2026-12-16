@@ -75,10 +75,11 @@ REVENUECAT_WEB_PURCHASE_URL = "https://pay.rev.cat/pnmzydwzdtdurhxq"
 # Allowed browser origins for the web client (docs/WEB_CLIENT_SPEC.md §4–§5).
 WEB_ALLOWED_ORIGINS = "https://web.septena.app"
 # The Android half of the beta (ADR 0064, Amendment 4). The Google Group that is
-# the Internal testing track's tester list, and the track's opt-in link. The
-# service account key that manages the group is the secret PLAY_GROUPS_SA_JSON.
+# the Internal testing track's tester list, and the opt-in link of the Open
+# testing track (#1670), which the beta mail sends. The service account key that
+# manages the group is the secret PLAY_GROUPS_SA_JSON.
 PLAY_GROUP_NAME = "groups/03s49zyc2e478hx"
-PLAY_OPTIN_URL = "https://play.google.com/apps/internaltest/4699225329240755336"
+PLAY_OPTIN_URL = "https://play.google.com/apps/testing/app.septena.android"
 # App links (src/api/appLinks.ts, #560): an invite link opens the installed
 # app. The Apple team of com.septena.tasks, and the SHA-256 fingerprints of the
 # Android signing certificates: the release key (Play App Signing key and the
@@ -98,10 +99,16 @@ EMAIL_SIGNIN = "true"
 # version the same day, so "true" lists Google to the apps as well (#1293).
 # "false" hides it again from every client that sends no web Origin.
 GOOGLE_SIGNIN_APPS = "true"
-# The lifecycle mails of a new account (ADR 0076 decision 6, #1232): the
-# welcome, the trial end in three days, the move to Free. The kill switch:
+# The lifecycle mails (ADR 0076 decision 6, #1232): the welcome, and the
+# warnings before a deletion. ADR 0091 §4 removed the trial mails. The kill switch:
 # any value but "true" sends none (src/api/lifecycleMails.ts).
 LIFECYCLE_MAILS = "true"
+# Lapse retention and inactive-account deletion (#263, src/api/retention.ts):
+# warning mails, then deletion of synced file bytes 12 months after a paid
+# plan ended, and of the account after 24 months with no activity. "dry"
+# only logs what it would do: no mail, no stamp, no deletion. "on" acts.
+# Anything else does nothing. Turning it "on" is mz's call.
+RETENTION = "dry"
 # The beta by invite code (ADR 0064). The app and its external TestFlight
 # group ("Public beta"). The key is three secrets: ASC_KEY_P8, ASC_KEY_ID,
 # ASC_ISSUER_ID (scripts/setup-beta-secrets.sh).

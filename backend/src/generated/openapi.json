@@ -94,6 +94,14 @@
             }
           },
           {
+            "name": "decisions",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "const": "1"
+            }
+          },
+          {
             "name": "area",
             "in": "query",
             "required": false,
@@ -885,6 +893,44 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "answers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "chosen": {
+                          "anyOf": [
+                            {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "maxItems": 4
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "otherText": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 10000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 4
+                  },
                   "chosen": {
                     "type": "string",
                     "minLength": 1,
@@ -4045,7 +4091,7 @@
                                   "anyOf": [
                                     {
                                       "type": "string",
-                                      "maxLength": 2000
+                                      "maxLength": 1000
                                     },
                                     {
                                       "type": "null"
@@ -4650,7 +4696,7 @@
                                   "anyOf": [
                                     {
                                       "type": "string",
-                                      "maxLength": 2000
+                                      "maxLength": 1000
                                     },
                                     {
                                       "type": "null"
@@ -4780,7 +4826,7 @@
                                   "anyOf": [
                                     {
                                       "type": "string",
-                                      "maxLength": 2000
+                                      "maxLength": 1000
                                     },
                                     {
                                       "type": "null"
@@ -5088,7 +5134,7 @@
                                 },
                                 "title": {
                                   "type": "string",
-                                  "maxLength": 2000
+                                  "maxLength": 1000
                                 },
                                 "checked": {
                                   "type": "boolean"
@@ -5588,6 +5634,12 @@
                                     }
                                   ]
                                 },
+                                "convoSeenSeq": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
                                 "stoppedAt": {
                                   "anyOf": [
                                     {
@@ -5637,6 +5689,52 @@
                                     {
                                       "type": "string",
                                       "maxLength": 200
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "clientOpId",
+                            "op",
+                            "entity",
+                            "id",
+                            "fields"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "clientOpId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{8,64}$"
+                            },
+                            "op": {
+                              "const": "upsert"
+                            },
+                            "entity": {
+                              "const": "setting"
+                            },
+                            "id": {
+                              "const": "personalBrief"
+                            },
+                            "fields": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 8000
                                     },
                                     {
                                       "type": "null"
@@ -6977,6 +7075,17 @@
                                     }
                                   ]
                                 },
+                                "sourceClient": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 64
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
                                 "confidence": {
                                   "anyOf": [
                                     {
@@ -7510,6 +7619,89 @@
         "responses": {
           "101": {
             "description": "Switching to WebSocket."
+          },
+          "401": {
+            "description": "The credential is missing, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/changes/decisions": {
+      "get": {
+        "operationId": "get_changes_decisions",
+        "tags": [
+          "sync"
+        ],
+        "summary": "Review answers and handoff outcomes, newest first.",
+        "security": [
+          {
+            "appSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ErrorFormat"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decisions with task id, title, rev, actor, at, kind, request and outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
             "description": "The credential is missing, expired or revoked.",
@@ -10779,13 +10971,19 @@
               "ref_limit_exceeded",
               "checklist_limit_exceeded",
               "tag_limit_exceeded",
+              "task_limit_exceeded",
+              "project_limit_exceeded",
+              "area_limit_exceeded",
+              "account_tag_limit_exceeded",
+              "turn_limit_exceeded",
+              "attachment_limit_exceeded",
+              "attachments_not_in_plan",
               "quota_exceeded",
               "shared_project",
               "shared_move_out",
               "read_only",
               "plan_limit",
               "plan_check_failed",
-              "memory_window",
               "rate_limited",
               "unavailable",
               "maintenance",

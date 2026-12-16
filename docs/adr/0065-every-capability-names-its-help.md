@@ -1,6 +1,10 @@
 # 0065. Every capability names its help, and the site build checks it
 
-- Status: accepted (2026-11-28)
+- Status: accepted (2026-11-28); amended by #926 (2026-12-12): a `pending`
+  entry carries `since`, each shipping capability names its `mini`, and the
+  site build fails a `pending` entry after 7 days and a shipping capability
+  with no updates entry, except a grandfathered list that only shrinks
+  (AGENTS.md, "Help follows the feature").
 - Date: 2026-11-28
 - Deciders: mz (product), agent (mechanism)
 - Extends: [ADR 0015](0015-shared-registries-for-cross-platform-clients.md) (shared registries, feature IDs),

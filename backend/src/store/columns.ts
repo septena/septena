@@ -27,6 +27,8 @@ const bool = (dflt = 0): Column => ({ kind: "bool", zod: z.boolean(), dflt });
 const json = (schema: z.ZodTypeAny): Column => ({ kind: "json", zod: schema.nullable() });
 
 const NOTES_MAX = ENTITY_LIMITS.notesMax;
+/// Task, project, area and checklist titles (ADR 0092).
+const TITLE_MAX = ENTITY_LIMITS.titleMax;
 const zDay = z.string().regex(new RegExp(ENTITY_PATTERNS.day), "expected YYYY-MM-DD").nullable();
 const day = (): Column => ({ kind: "text", zod: zDay });
 const zTime24 = z.string().regex(new RegExp(ENTITY_PATTERNS.time24), "expected HH:MM").nullable();
@@ -89,6 +91,8 @@ export type AgentCommentNotificationMode = (typeof AGENT_COMMENT_NOTIFICATION_MO
 export const SETTING_VALUES = {
   /// Profile name (Settings ▸ Account).
   welcomeName: z.string().max(200),
+  /// Account-level Personal Brief ("Compass") served to agents on orientation (ADR 0094, #1751).
+  personalBrief: z.string().max(8000),
   /// Analytics level (`TelemetryClient.TelemetryLevel`).
   telemetryLevel: z.enum(ENTITY_ENUMS.telemetryLevel),
   /// Calendars hidden from Today / Upcoming, by `EKCalendar.title`.
@@ -207,7 +211,7 @@ export const ENTITIES = {
   task: {
     table: "tasks",
     columns: {
-      title: text(),
+      title: text(TITLE_MAX),
       status: text(32),
       kind: text(32),
       heading: { kind: "text", zod: zId.nullable() },
@@ -293,7 +297,7 @@ export const ENTITIES = {
   area: {
     table: "areas",
     columns: {
-      title: text(),
+      title: text(TITLE_MAX),
       // The area's notes (shown as "notes"; the wire name stays). ADR 0012.
       context: text(NOTES_MAX),
       // Notes revision, bumped by the store on every notes change. Agents
@@ -310,7 +314,7 @@ export const ENTITIES = {
   project: {
     table: "projects",
     columns: {
-      title: text(),
+      title: text(TITLE_MAX),
       status: text(32),
       checklistMode: { kind: "text", zod: z.enum(ENTITY_ENUMS.checklistMode).nullable() },
       area: { kind: "text", zod: zId.nullable() },
@@ -355,7 +359,7 @@ export const ENTITIES = {
     table: "checklist_items",
     columns: {
       taskId: { kind: "text", zod: zId },
-      title: { kind: "text", zod: z.string().max(ENTITY_LIMITS.textMax) },
+      title: { kind: "text", zod: z.string().max(TITLE_MAX) },
       checked: bool(),
       checkedAt: stamp(),
       position: real(),
@@ -441,6 +445,7 @@ export const ENTITIES = {
       // The human's stop on agent work for this task. Only an app actor may
       // set or clear it (TaskStore.apply refuses an agent write), so an agent
       // cannot restart itself. While set, agent writes to the task fail.
+      convoSeenSeq: { kind: "int", zod: z.number().int().positive().safe() },
       stoppedAt: stamp(),
       // The agent claim (docs/TASK_FACTORY_SPEC.md §5). Server-owned: set
       // only by TaskStore.claim / release, never by a push.

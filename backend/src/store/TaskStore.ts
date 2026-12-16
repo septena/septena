@@ -23,7 +23,8 @@ import {
 import { CoreInputError, checklistOccurrenceId, doEndWins, findIssueRefs, occurrenceId, parseRef, resolveDoSessions, taskRefId, type CoreDoSession, type CoreRef } from "../core/index.js";
 import type { Op, OpResult, PullResult, PushResult, Turn } from "./ops.js";
 import { answersIssue, askedQuestions, legacyAnswer, legacyAsk, turnQuestionIssues, zodMessage, zTurnAnswers, zTurnQuestions } from "./turnQuestions.js";
-import type { EntitlementRow } from "../entitlement/entitlement.js";
+import { PLAN_TABLE, resolvePlan, type EntitlementRow, type PlanLimits } from "../entitlement/entitlement.js";
+import { CEILINGS, ceilingRule, noFilesRule, type CeilingReason } from "../limits/ceilings.js";
 import type { IcalTask } from "../ical.js";
 import { DOMAIN_RULES, ENTITY_ENUMS, ENTITY_LIMITS, SETTINGS_REGISTRY, TURN_FIELDS } from "../generated/registries.js";
 import { MCP_REFRESH_TTL_S } from "../shadow/tokens.js";
@@ -84,6 +85,7 @@ import type { StatClock, StatRow, StatTask } from "../core/index.js";
 import type { BetaUsage } from "./betaInvites.js";
 import { defaultAvatar, type StoredAvatar } from "./avatar.js";
 import { AGENT_KEY_CLIENT, AGENT_KEY_CLIENT_NAME, AGENT_KEY_EXPIRES_AT, SESSION_HEADER, SessionBook, isWidgetClient, type CompanionKind, type RenewResult, type SessionGrant } from "./sessions.js";
+import { NO_RETENTION_STAMPS, RETENTION_META, type RetentionStamps } from "./retentionRules.js";
 
 /// Task fields only the app writes (docs/TASK_FADE_SPEC.md §3): the fade
 /// clock and its outcome. An agent cannot keep a task alive by touching it.
@@ -96,12 +98,10 @@ export type ChangeDiff = Record<string, [unknown, unknown]>;
 /// stamps per mail and the opt-out, in ms.
 export const LIFECYCLE_META = {
   welcome: "mail.welcomeSentAt",
-  trialEnding: "mail.trialEndingSentAt",
-  trialEnded: "mail.trialEndedSentAt",
   optOut: "mail.optOutAt",
 } as const;
 
-export interface LifecycleStamps { welcome: number | null; trialEnding: number | null; trialEnded: number | null; optOut: number | null }
+export interface LifecycleStamps { welcome: number | null; optOut: number | null }
 
 /// What the admin page knows about one account (ADR 0043): counts, dates and
 /// plan rows, never content.
@@ -116,7 +116,11 @@ export interface AccountSummary {
   sharedProjects: number;
   files: number;
   fileBytes: number;
-  devices: { client: string | null; version: string | null; firstSeen: number; lastSeen: number }[];
+  devices: { client: string | null; version: string | null; firstSeen: number; lastSeen: number; country?: string | null }[];
+  /// The account's verified address. The account index adds it when it
+  /// refreshes the summary (src/admin/accounts.ts accountEmail); the store
+  /// itself leaves it out.
+  email?: string | null;
   /// Each version a device ran in the last 90 days, one row per device and
   /// version (`device_versions`). Optional: summaries from before it lack it.
   versions?: { client: string | null; version: string; firstSeen: number; lastSeen: number }[];
@@ -535,6 +539,7 @@ export class TaskStore extends DurableObject<Env> {
     const convoCols = new Set(
       this.sql.exec<{ name: string }>("PRAGMA table_info(convos)").toArray().map((r) => r.name),
     );
+    if (!convoCols.has("convoSeenSeq")) this.sql.exec("ALTER TABLE convos ADD COLUMN convoSeenSeq INTEGER");
     if (!convoCols.has("agentWorkAt")) this.sql.exec("ALTER TABLE convos ADD COLUMN agentWorkAt TEXT");
     // Structured agent questions and their answers (ADR 0071), JSON text.
     const turnCols = new Set(
@@ -542,6 +547,7 @@ export class TaskStore extends DurableObject<Env> {
     );
     if (!turnCols.has("questions")) this.sql.exec("ALTER TABLE turns ADD COLUMN questions TEXT");
     if (!turnCols.has("answers")) this.sql.exec("ALTER TABLE turns ADD COLUMN answers TEXT");
+    if (!turnCols.has("sourceClient")) this.sql.exec("ALTER TABLE turns ADD COLUMN sourceClient TEXT");
     // Widget push tokens share the table with alert tokens (docs/WIDGETS_V2_SPEC.md §5.3).
     const pushCols = new Set(
       this.sql.exec<{ name: string }>("PRAGMA table_info(push_tokens)").toArray().map((r) => r.name),
@@ -867,7 +873,7 @@ export class TaskStore extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS turns (
         taskId TEXT NOT NULL, seq INTEGER NOT NULL,
-        role TEXT NOT NULL, step TEXT NOT NULL, provider TEXT, confidence REAL,
+        role TEXT NOT NULL, step TEXT NOT NULL, provider TEXT, sourceClient TEXT, confidence REAL,
         question TEXT, options TEXT, chosen TEXT, otherText TEXT,
         questions TEXT, answers TEXT,
         inReplyTo INTEGER, note TEXT, ts TEXT NOT NULL,
@@ -963,6 +969,10 @@ export class TaskStore extends DurableObject<Env> {
       );
       CREATE INDEX IF NOT EXISTS agent_webhook_outbox_due ON agent_webhook_outbox(nextAt, id);
       CREATE INDEX IF NOT EXISTS agent_webhook_outbox_hook ON agent_webhook_outbox(webhookId);
+      CREATE TABLE IF NOT EXISTS review_alerts (
+        taskId TEXT PRIMARY KEY, rev INTEGER NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS review_alerts_rev ON review_alerts(rev);
       CREATE TABLE IF NOT EXISTS agent_notification_digest (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         taskId TEXT NOT NULL,
@@ -1007,6 +1017,9 @@ export class TaskStore extends DurableObject<Env> {
     const deviceCols = this.sql.exec<{ name: string }>("PRAGMA table_info(devices)").toArray().map((r) => r.name);
     if (!deviceCols.includes("version")) this.sql.exec("ALTER TABLE devices ADD COLUMN version TEXT");
     if (!deviceCols.includes("companion")) this.sql.exec("ALTER TABLE devices ADD COLUMN companion INTEGER NOT NULL DEFAULT 0");
+    // The country Cloudflare saw on the device's last request (ISO 3166-1
+    // alpha-2, from request.cf.country). Never an IP or a city (/privacy).
+    if (!deviceCols.includes("country")) this.sql.exec("ALTER TABLE devices ADD COLUMN country TEXT");
     if (!connectionCols.includes("label")) this.sql.exec("ALTER TABLE connections ADD COLUMN label TEXT");
   }
 
@@ -1029,6 +1042,12 @@ export class TaskStore extends DurableObject<Env> {
 
   /// The writer's stated reason for the push in progress (push sets it).
   private reason: string | null = null;
+  /// Live row counts for the abuse ceilings (ADR 0092), read once per push
+  /// and kept current while it runs, so a 500-op import counts each table
+  /// once. Keys: a table, or `table:taskId` for a per-task count.
+  private ceilingCounts = new Map<string, number>();
+  /// The account's plan limits for this push (read from `entitlements`).
+  private pushPlanLimits: PlanLimits | null = null;
 
   private log(
     rev: number, entity: string, id: string, op: string, fields: string[] | null,
@@ -1055,6 +1074,40 @@ export class TaskStore extends DurableObject<Env> {
       out[name] = [keep(prev), keep(next ?? null)];
     }
     return out;
+  }
+
+  /// Derive the timeline from committed answers and actual handoff transitions.
+  /// Join current rows so deleted tasks and conversations disappear immediately.
+  decisionHistory(before: number | null, limit: number) {
+    return this.sql.exec<{ rev: number; id: string; title: string; at: string; actor: string; kind: string; request: string; outcome: string; questions: string | null; answers: string | null }>(`
+      SELECT h.rev, t.id, t.title, h.at, h.actor, q.questions, u.answers,
+        CASE WHEN h.entity = 'turn' THEN 'answer'
+          WHEN json_extract(h.diff, '$.endState[1]') = 'open' THEN 'returned' ELSE 'accepted' END AS kind,
+        substr(COALESCE(q.question, json_extract(h.diff, '$.endStateNote[0]'), t.title), 1, 1000) AS request,
+        substr(COALESCE(NULLIF(u.otherText, ''), NULLIF(u.chosen, ''), u.note, ''), 1, 1000) AS outcome
+      FROM changes h
+      LEFT JOIN turns u ON h.entity = 'turn' AND u.taskId = substr(h.id, 1, instr(h.id, ':') - 1)
+        AND u.seq = CAST(substr(h.id, instr(h.id, ':') + 1) AS INTEGER)
+      LEFT JOIN turns q ON q.taskId = u.taskId AND q.seq = u.inReplyTo AND q.role = 'provider'
+      JOIN tasks t ON t.id = COALESCE(u.taskId, h.id) AND t.deletedAt IS NULL
+      LEFT JOIN convos c ON c.id = t.id
+      WHERE c.deletedAt IS NULL AND h.rev < ? AND h.entity IN ('turn', 'convo') AND (
+        (u.role = 'user' AND q.options IS NOT NULL AND q.options != '[]'
+          AND (u.chosen IS NOT NULL OR u.otherText IS NOT NULL OR u.answers IS NOT NULL))
+        OR (h.entity = 'convo' AND json_extract(h.diff, '$.endState[0]') = 'needs_verify'
+          AND json_extract(h.diff, '$.endState[1]') IN ('open', 'agent_assisted_done', 'human_done')))
+      ORDER BY h.rev DESC LIMIT ?`, before ?? Number.MAX_SAFE_INTEGER, limit).toArray().map(({ questions, answers, ...row }) => {
+        if (!answers) return row;
+        const replies = zTurnAnswers.safeParse(JSON.parse(answers));
+        const asked = questions ? zTurnQuestions.safeParse(JSON.parse(questions)) : null;
+        if (!replies.success) return row;
+        const outcome = replies.data.map((reply, index) => {
+          const label = asked?.success && replies.data.length > 1 ? asked.data[index]?.header : null;
+          const text = [...(reply.chosen ?? []), reply.otherText].filter(Boolean).join(", ");
+          return label ? label + ": " + text : text;
+        }).join("\n");
+        return { ...row, outcome: outcome.slice(0, 4000) };
+      });
   }
 
   /// History of one row (newest first), or of the whole store when `id` is
@@ -1101,6 +1154,8 @@ export class TaskStore extends DurableObject<Env> {
     const agentPushes: AgentPush[] = [];
     const prevRev = this.meta("rev");
     this.reason = reason;
+    this.ceilingCounts.clear();
+    this.pushPlanLimits = null;
     const sharing = this.shares.any();
     this.doomedShares = new Set(sharing
       ? ops.flatMap((op) => (op.op === "delete" && op.entity === "project" && this.shares.forProject(op.id) ? [op.id] : []))
@@ -1184,12 +1239,18 @@ export class TaskStore extends DurableObject<Env> {
       // A stale offline expiry cannot overwrite a completion or a newer policy.
       const staleExpiry = fields.status === "repeatExpired" &&
         (row?.status !== "open" || row.recurrenceMissed !== "startFresh" || row.recurrencePaused === 1);
-      // A different device may have created and closed this slot while the
-      // writer was offline. An explicit reopen patches status without createdAt.
+      // A device that has not pulled yet writes a full creation row for an
+      // occurrence the server already holds, and the server has closed it
+      // (done, cancelled, expired). The write must not reopen it. The id is not
+      // checked against occurrenceId(series, anchor): the Apple catch-up
+      // derives it from the head occurrence (occurrenceID(sourceTaskID:)), so
+      // the server cannot rebuild it. The shape is enough: a creation row
+      // (status open, createdAt set) for a scheduled repeat with an anchor date,
+      // aimed at an existing closed row. An explicit reopen patches status
+      // without createdAt, so it passes.
       const staleCreation = row && row.status !== "open" && fields.status === "open" &&
-        typeof fields.createdAt === "string" && advancesBySchedule(fields) &&
-        typeof fields.recurrenceSeriesID === "string" && typeof fields.recurrenceAnchorDate === "string" &&
-        op.id === occurrenceId(fields.recurrenceSeriesID, fields.recurrenceAnchorDate);
+        typeof fields.createdAt === "string" && fields.recurrenceAfterCompletion !== true &&
+        typeof fields.recurrenceSeriesID === "string" && typeof fields.recurrenceAnchorDate === "string";
       if (staleExpiry || staleCreation) {
         if (row) this.sql.exec("UPDATE tasks SET rev = ? WHERE id = ?", this.nextRev(), op.id);
         return { clientOpId: op.clientOpId, status: "noop" };
@@ -1237,6 +1298,10 @@ export class TaskStore extends DurableObject<Env> {
     }
 
     const noteContainer = isNoteContainer(op.entity) ? op.entity : null;
+    if (op.reviewRequest && (!noteContainer || !row || row.deletedAt || !isAgentActor(actor)
+        || this.isShared(op.entity, op.id) || this.sql.exec("SELECT 1 FROM tasks WHERE id = ?", op.reviewRequest.taskId).toArray().length)) {
+      return { clientOpId: op.clientOpId, status: "rejected", reason: "invalid_arguments" };
+    }
     if (noteContainer && isAgentActor(actor) && !row?.deletedAt) {
       const refusal = this.agentNotesRefusal(op, noteContainer, row as Record<string, unknown> | undefined);
       if (refusal) {
@@ -1262,6 +1327,19 @@ export class TaskStore extends DurableObject<Env> {
       this.log(rev, op.entity, op.id, "dropped", names, op.clientOpId, actor, now, this.diffFor(null, op.fields));
       return { clientOpId: op.clientOpId, status: "dropped", rev, reason: "deleted" };
     }
+    // A delayed receipt cannot undo a later read or hide a future message.
+    if (op.entity === "convo" && "convoSeenSeq" in op.fields) {
+      const seq = op.fields.convoSeenSeq;
+      if (typeof seq !== "number" || !Number.isSafeInteger(seq) || seq < 1) {
+        return { clientOpId: op.clientOpId, status: "rejected", reason: "invalid_arguments" };
+      }
+      if (seq <= Number(row?.convoSeenSeq ?? 0)) {
+        delete op.fields.convoSeenSeq;
+        names.splice(names.indexOf("convoSeenSeq"), 1);
+      } else if (!this.sql.exec("SELECT 1 FROM turns WHERE taskId = ? AND seq = ? AND role = 'provider'", op.id, seq).toArray().length) {
+        return { clientOpId: op.clientOpId, status: "rejected", reason: "stale" };
+      }
+    }
     if (names.length === 0) return { clientOpId: op.clientOpId, status: "noop" };
     if (op.entity === "doSession") {
       const settled = this.settleDoFields(op.fields, row as Record<string, unknown> | undefined, now);
@@ -1272,6 +1350,8 @@ export class TaskStore extends DurableObject<Env> {
       const missing = spec.requiredOnInsert.filter((f) => op.fields[f] === undefined || op.fields[f] === null);
       if (missing.length) return { clientOpId: op.clientOpId, status: "rejected", reason: `missing_required:${missing.join(",")}` };
       if (op.entity === "convo" && !this.liveTask(op.id)) return { clientOpId: op.clientOpId, status: "rejected", reason: "unknown_task" };
+      const ceiling = this.ceilingRefusal(op.entity, op.fields);
+      if (ceiling) return { clientOpId: op.clientOpId, status: "rejected", ...ceiling };
       if (op.entity === "attachment") {
         const quota = this.checkQuota(op.id, op.fields.byteCount as number);
         if (quota) return { clientOpId: op.clientOpId, status: "rejected", reason: quota };
@@ -1401,6 +1481,22 @@ export class TaskStore extends DurableObject<Env> {
       const next = (op.fields[field] as string | null | undefined) ?? null;
       if (field in op.fields && next !== ((before?.[field] as string | null | undefined) ?? null)) {
         this.recordNoteRevision(noteContainer, op.id, next, actor, now, (row?.noteRev as number | null) ?? 0, this.reason);
+        if (op.reviewRequest) {
+          // A refusal must roll back the note too. push() owns the transaction.
+          const { taskId, turn, day } = op.reviewRequest;
+          const title = (turn.question ?? turn.note ?? "").split("\n")[0].slice(0, 240);
+          const operations: Op[] = [
+            { op: "upsert", entity: "task", id: taskId, clientOpId: op.clientOpId + "-task",
+              fields: { title, status: "open", [noteContainer]: op.id, source: "mcp", addedVia: "agent", created: day, createdAt: now } },
+            { op: "upsert", entity: "convo", id: taskId, clientOpId: op.clientOpId + "-thread",
+              fields: { endState: "open" } },
+            { op: "appendTurn", taskId, turn, clientOpId: op.clientOpId + "-request" },
+          ];
+          for (const child of operations) {
+            const result = this.apply(child, actor, purgedAttachmentIds, agentPushes);
+            if (result.status !== "applied") throw new Error("Could not save the linked Review request.");
+          }
+        }
       }
     }
     if (isAgentActor(actor) && op.entity === "convo") {
@@ -1917,6 +2013,7 @@ export class TaskStore extends DurableObject<Env> {
   private agentRefusal(op: Op): string | null {
     if (op.op !== "appendTurn" && op.entity === "doSession") return "human_only_do";
     if (op.op === "upsert" && op.entity === "task" && op.restore) return "human_only:restore";
+    if (op.op === "upsert" && op.entity === "convo" && "convoSeenSeq" in op.fields) return "human_only:convoSeenSeq";
     if (op.op === "upsert" && op.entity === "convo" && "stoppedAt" in op.fields) return "human_only:stoppedAt";
     if (op.op === "upsert" && op.entity === "setting" && op.id === "agentsPaused") return "human_only:agentsPaused";
     if (this.readSetting("agentsPaused") === true) return "paused";
@@ -2478,6 +2575,64 @@ export class TaskStore extends DurableObject<Env> {
     return true;
   }
 
+  // ---- abuse ceilings (ADR 0092) ----
+
+  /// The plan limits of this account, from its own entitlement rows. Read
+  /// once per push.
+  private planLimitsNow(): PlanLimits {
+    this.pushPlanLimits ??= PLAN_TABLE[resolvePlan(this.entitlements())];
+    return this.pushPlanLimits;
+  }
+
+  /// Live rows of a table, or of one task's rows in it (`taskId`).
+  private ceilingCount(table: string, taskId?: string): number {
+    const key = taskId === undefined ? table : `${table}:${taskId}`;
+    const cached = this.ceilingCounts.get(key);
+    if (cached !== undefined) return cached;
+    const n = table === "turns"
+      ? this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM turns WHERE taskId = ?", taskId ?? "").one().n
+      : taskId === undefined
+        ? this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE deletedAt IS NULL`).one().n
+        : this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE taskId = ? AND deletedAt IS NULL`, taskId).one().n;
+    this.ceilingCounts.set(key, n);
+    return n;
+  }
+
+  private ceiling(reason: CeilingReason, limit: number): { reason: CeilingReason; rule: string; limit: number } {
+    return { reason, rule: ceilingRule(reason, limit), limit };
+  }
+
+  /// A new row past a ceiling, or a file on a plan with no file room. These
+  /// hold on every plan, always: they do not wait for ENTITLEMENT_ENFORCE.
+  /// The count goes up when the row passes.
+  private ceilingRefusal(
+    entity: string, fields: Record<string, unknown>,
+  ): { reason: string; rule: string; limit?: number } | null {
+    let key: string;
+    let cap: number | null;
+    let reason: CeilingReason;
+    switch (entity) {
+      case "task": key = "tasks"; cap = this.planLimitsNow().tasks; reason = "task_limit_exceeded"; break;
+      case "project": key = "projects"; cap = CEILINGS.projects; reason = "project_limit_exceeded"; break;
+      case "area": key = "areas"; cap = CEILINGS.areas; reason = "area_limit_exceeded"; break;
+      case "tag": key = "tags"; cap = CEILINGS.tags; reason = "account_tag_limit_exceeded"; break;
+      case "attachment": {
+        if (this.planLimitsNow().attachmentsGB === 0) return { reason: "attachments_not_in_plan", rule: noFilesRule() };
+        const taskId = fields.taskId as string;
+        const n = this.ceilingCount("attachments", taskId);
+        if (n >= CEILINGS.attachmentsPerTask) return this.ceiling("attachment_limit_exceeded", CEILINGS.attachmentsPerTask);
+        this.ceilingCounts.set(`attachments:${taskId}`, n + 1);
+        return null;
+      }
+      default: return null;
+    }
+    if (cap === null) return null;
+    const n = this.ceilingCount(key);
+    if (n >= cap) return this.ceiling(reason, cap);
+    this.ceilingCounts.set(key, n + 1);
+    return null;
+  }
+
   /// Returns a rejection reason, or null when the new attachment fits.
   private checkQuota(id: string, byteCount: number): string | null {
     const used = this.sql.exec<{ total: number | null }>(
@@ -2504,8 +2659,25 @@ export class TaskStore extends DurableObject<Env> {
       this.log(rev, "turn", taskId, "dropped", null, clientOpId, actor, now);
       return { clientOpId, status: "dropped", rev, reason: "deleted" };
     }
+    // A reply to a question must still target the latest turn when we
+    // commit it. Plain conversation (including a stopped task) stays writable.
+    if (turn.role === "user" && turn.inReplyTo != null && turn.inReplyTo > 0 &&
+        (turn.chosen != null || turn.answers != null || turn.otherText != null)) {
+      const superseded = this.sql.exec(
+        `SELECT 1 FROM turns q WHERE q.taskId = ? AND q.seq = ? AND q.role = 'provider'
+         AND q.options IS NOT NULL AND q.options != '[]'
+         AND EXISTS (SELECT 1 FROM turns newer WHERE newer.taskId = q.taskId AND newer.seq > q.seq)`,
+        taskId, turn.inReplyTo,
+      ).toArray()[0];
+      if (superseded) return { clientOpId, status: "rejected", reason: "stale" };
+    }
     const shaped = this.shapeQuestionTurn(taskId, turn);
     if (typeof shaped === "string") return { clientOpId, status: "rejected", reason: "invalid_arguments", rule: shaped };
+    const turns = this.ceilingCount("turns", taskId);
+    if (turns >= CEILINGS.turnsPerTask) {
+      return { clientOpId, status: "rejected", ...this.ceiling("turn_limit_exceeded", CEILINGS.turnsPerTask) };
+    }
+    this.ceilingCounts.set(`turns:${taskId}`, turns + 1);
     turn = shaped;
     const seq = (this.sql.exec<{ m: number | null }>("SELECT MAX(seq) AS m FROM turns WHERE taskId = ?", taskId).one().m ?? 0) + 1;
     const rev = this.nextRev();
@@ -2540,6 +2712,7 @@ export class TaskStore extends DurableObject<Env> {
           question: turn.question ?? null,
           note: turn.note ?? null,
           options: turn.options,
+          requiresForm: (turn.questions?.length ?? 0) > 1 || turn.questions?.[0]?.multiSelect === true,
         },
         taskId,
         task.title ?? "",
@@ -2885,7 +3058,22 @@ export class TaskStore extends DurableObject<Env> {
     const page = merged.slice(0, n);
     const head = this.meta("rev");
     const nextSince = page.length ? page[page.length - 1].rev : Math.max(since, head);
+    // Send only current requests. A receipt, answer, stop or closure between
+    // the push and this pull prevents an obsolete alert.
+    const alerts = since > 0 && nextSince > since ? this.sql.exec<{ id: string; title: string; kind: string }>(`
+      SELECT a.taskId AS id, COALESCE(t.title, '') AS title, a.kind AS kind
+      FROM review_alerts a
+      LEFT JOIN tasks t ON t.id = a.taskId
+      LEFT JOIN convos c ON c.id = a.taskId
+      LEFT JOIN turns q ON q.taskId = a.taskId AND q.seq = (SELECT MAX(seq) FROM turns WHERE taskId = a.taskId)
+      WHERE a.rev > ? AND a.rev <= ? AND a.at >= ?
+        AND (a.kind = 'digest' OR (t.deletedAt IS NULL AND t.status = 'open' AND c.deletedAt IS NULL
+          AND ((a.kind = 'review' AND c.endState = 'needs_verify') OR
+            (a.kind IN ('question', 'note') AND c.stoppedAt IS NULL AND q.role = 'provider'
+             AND q.seq > COALESCE(c.convoSeenSeq, 0) AND q.rev <= a.rev))))
+      ORDER BY a.rev DESC LIMIT 10`, since, nextSince, Date.now() - 86400000).toArray() : [];
     return {
+      ...(alerts.length ? { alerts } : {}),
       changes: page.map(({ entity, row }) => ({
         entity,
         // Older builds fall back to open for unknown status values.
@@ -2928,6 +3116,65 @@ export class TaskStore extends DurableObject<Env> {
     const where =
       "t.deletedAt IS NULL AND t.status = 'open' AND (t.kind IS NULL OR t.kind != 'heading') " +
       "AND c.deletedAt IS NULL AND c.endState = 'needs_verify'";
+    const total = this.sql.exec<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM tasks t JOIN convos c ON c.id = t.id WHERE ${where}`,
+    ).one().n;
+    const raw = this.sql.exec(
+      `SELECT t.*, c.endStateNote AS _reviewNote, c.endStateAt AS _reviewAt FROM tasks t JOIN convos c ON c.id = t.id WHERE ${where} ORDER BY c.updatedAt DESC, c.rev DESC LIMIT ?`,
+      n,
+    ).toArray();
+    const ats: Record<string, string | null> = {};
+    const notes: Record<string, string | null> = {};
+    const rows: Row[] = raw.map((r) => {
+      const id = r.id as string;
+      notes[id] = (r._reviewNote as string | null | undefined) ?? null;
+      ats[id] = (r._reviewAt as string | null | undefined) ?? null;
+      return decodeRow(spec, r) as Row;
+    });
+    return { rows, notes, ats, total };
+  }
+
+  // One snapshot for the Review count and rows. Rank questions first even
+  // when a task also has a handoff. Limit only after deduplication.
+  readDecisions(limit: number) {
+    const rows = this.sql.exec(`
+      SELECT t.*, c.endStateAt AS _at, c.endStateNote AS _note,
+        q.seq AS _seq, q.question AS _question, q.note AS _fallback,
+        q.options AS _options, q.questions AS _questions, COUNT(*) OVER () AS _total
+      FROM tasks t
+      LEFT JOIN convos c ON c.id = t.id AND c.deletedAt IS NULL
+      LEFT JOIN turns q ON q.taskId = t.id AND c.stoppedAt IS NULL
+        AND q.seq = (SELECT MAX(seq) FROM turns WHERE taskId = t.id)
+        AND q.role = 'provider' AND q.options IS NOT NULL AND q.options != '[]'
+      WHERE t.deletedAt IS NULL AND t.status = 'open' AND (t.kind IS NULL OR t.kind != 'heading')
+        AND (q.seq IS NOT NULL OR c.endState = 'needs_verify')
+      ORDER BY q.seq IS NULL, q.rev DESC, c.endStateAt DESC, t.id LIMIT ?
+    `, Math.max(1, Math.min(500, limit))).toArray();
+    return {
+      total: Number(rows[0]?._total ?? 0),
+      items: rows.map(r => ({
+        task: decodeRow(ENTITIES.task, r) as Row,
+        detail: r._seq != null ? {
+          turnSeq: Number(r._seq),
+          question: String(r._question ?? r._fallback ?? ""),
+          options: JSON.parse(String(r._options)) as string[],
+          questions: r._questions ? JSON.parse(String(r._questions)) as unknown[] : undefined,
+        } : {
+          reviewAt: typeof r._at === "string" ? r._at : undefined,
+          reviewNote: typeof r._note === "string" ? r._note : undefined,
+        },
+      })),
+    };
+  }
+
+  /// Open non-heading tasks whose work goes on elsewhere (`endState = decomposed`,
+  /// Review ▸ Tracked, ADR 0066), newest first.
+  readTrackedTasks(limit: number): { rows: Row[]; notes: Record<string, string | null>; ats: Record<string, string | null>; total: number } {
+    const spec: EntitySpec = ENTITIES.task;
+    const n = Math.min(Math.max(limit, 1), 500);
+    const where =
+      "t.deletedAt IS NULL AND t.status = 'open' AND (t.kind IS NULL OR t.kind != 'heading') " +
+      "AND c.deletedAt IS NULL AND c.endState = 'decomposed'";
     const total = this.sql.exec<{ n: number }>(
       `SELECT COUNT(*) AS n FROM tasks t JOIN convos c ON c.id = t.id WHERE ${where}`,
     ).one().n;
@@ -3724,6 +3971,14 @@ export class TaskStore extends DurableObject<Env> {
   ): void {
     const mode = this.resolveAgentNotificationMode(actor);
     if (mode === "off") return;
+    if (mode === "needs_input" || mode === "every_comment") {
+      const doing = this.readDoing();
+      if ((!doing || doing.isStale) && (kind !== "note" || mode === "every_comment")) {
+        this.sql.exec("DELETE FROM review_alerts WHERE at < ?", Date.now() - 86400000);
+        this.sql.exec("INSERT OR REPLACE INTO review_alerts (taskId, rev, kind, at) VALUES (?, ?, ?, ?)",
+          taskId, this.meta("rev"), kind, Date.now());
+      }
+    }
     if (mode === "needs_input") {
       if (kind === "question" || kind === "review") agentPushes.push(push);
       return;
@@ -3768,6 +4023,9 @@ export class TaskStore extends DurableObject<Env> {
         summary,
       }], tokens);
     }
+    const digestRev = this.nextRev();
+    this.sql.exec("INSERT OR REPLACE INTO review_alerts (taskId, rev, kind, at) VALUES ('', ?, 'digest', ?)", digestRev, Date.now());
+    this.broadcast(digestRev);
     this.sql.exec("DELETE FROM agent_notification_digest WHERE id <= ?", maxId);
     return rows.length;
   }
@@ -3903,9 +4161,9 @@ export class TaskStore extends DurableObject<Env> {
   /// has not synced for 14 days (spec §6.4 finding 1). It never pushes out an
   /// active holder (that is `claimDeviceSlot`), and an automatic take never
   /// counts against the 24-hour manual move cooldown.
-  deviceAccess(sid: string, client: string | null, cap: number | null, now = Date.now(), version: string | null = null): { syncing: boolean } {
+  deviceAccess(sid: string, client: string | null, cap: number | null, now = Date.now(), version: string | null = null, country: string | null = null): { syncing: boolean } {
     return this.ctx.storage.transactionSync(() => {
-      this.touchDevice(sid, client, now, version);
+      this.touchDevice(sid, client, now, version, country);
       const holders = cap === null ? null : this.slotHolders(cap, now);
       const syncing = holders === null || holders.includes(sid) || holders.length < cap!;
       if (syncing) this.sql.exec("UPDATE devices SET slotAt = ? WHERE sid = ?", this.nextSlotAt(now), sid);
@@ -3967,12 +4225,12 @@ export class TaskStore extends DurableObject<Env> {
 
   /// Records a companion device (Orb, Watch) without allocating a sync slot (`slotAt` stays NULL).
   /// On conflict, preserves `devices.companion` so a full app calling companion routes remains non-companion.
-  touchCompanionDevice(sid: string, client: string | null, now = Date.now(), version: string | null = null): void {
-    this.upsertDevice(sid, client, now, version, 1, false);
+  touchCompanionDevice(sid: string, client: string | null, now = Date.now(), version: string | null = null, country: string | null = null): void {
+    this.upsertDevice(sid, client, now, version, 1, false, country);
   }
 
-  private touchDevice(sid: string, client: string | null, now: number, version: string | null = null): void {
-    this.upsertDevice(sid, client, now, version, 0, true);
+  private touchDevice(sid: string, client: string | null, now: number, version: string | null = null, country: string | null = null): void {
+    this.upsertDevice(sid, client, now, version, 0, true, country);
   }
 
   private upsertDevice(
@@ -3982,11 +4240,12 @@ export class TaskStore extends DurableObject<Env> {
     version: string | null,
     companion: 0 | 1,
     overwriteCompanion: boolean,
+    country: string | null = null,
   ): void {
     const companionUpdate = overwriteCompanion ? ", companion = excluded.companion" : "";
     this.sql.exec(
-      `INSERT INTO devices (sid, client, firstSeen, lastSeen, version, companion) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(sid) DO UPDATE SET lastSeen = excluded.lastSeen, client = COALESCE(excluded.client, devices.client), version = COALESCE(excluded.version, devices.version)${companionUpdate}`,
-      sid, client, now, now, version, companion,
+      `INSERT INTO devices (sid, client, firstSeen, lastSeen, version, companion, country) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(sid) DO UPDATE SET lastSeen = excluded.lastSeen, client = COALESCE(excluded.client, devices.client), version = COALESCE(excluded.version, devices.version), country = COALESCE(excluded.country, devices.country)${companionUpdate}`,
+      sid, client, now, now, version, companion, country,
     );
     // Every version a device ran, for release adoption on the admin page.
     if (version !== null) {
@@ -4074,18 +4333,6 @@ export class TaskStore extends DurableObject<Env> {
     });
   }
 
-  /// Starts the reverse trial if this account never had one (spec §3).
-  /// Idempotent: the row stays after it expires, so a second sign-in never
-  /// starts a second trial. Returns whether a trial started.
-  startTrialOnce(row: Omit<EntitlementRow, "updatedAt">): boolean {
-    return this.sql.exec(
-      `INSERT OR IGNORE INTO entitlements (id, source, productId, expiresAt, originalTransactionId, status, plan, environment, note, signedAt, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      row.id, row.source, row.productId, row.expiresAt, row.originalTransactionId, row.status,
-      row.plan ?? null, row.environment, row.note, row.signedAt, Date.now(),
-    ).rowsWritten > 0;
-  }
-
   deleteEntitlement(id: string): boolean {
     return this.sql.exec("DELETE FROM entitlements WHERE id = ?", id).rowsWritten > 0;
   }
@@ -4093,8 +4340,8 @@ export class TaskStore extends DurableObject<Env> {
   // ---- lifecycle mails (ADR 0076 decision 6, src/api/lifecycleMails.ts) ----
   // The sent-at stamps and the opt-out live with the account, in `meta`.
 
-  /// The entitlement rows and the mail stamps: what the
-  /// cron decides from. A stamp is null when the mail was never sent.
+  /// The entitlement rows and the mail stamps: what the welcome decides
+  /// from. A stamp is null when the mail was never sent.
   lifecycleState(): { entitlements: EntitlementRow[]; stamps: LifecycleStamps } {
     const at = (key: string) => {
       const row = this.sql.exec<{ value: number }>("SELECT value FROM meta WHERE key = ?", key).toArray()[0];
@@ -4104,8 +4351,6 @@ export class TaskStore extends DurableObject<Env> {
       entitlements: this.entitlements(),
       stamps: {
         welcome: at(LIFECYCLE_META.welcome),
-        trialEnding: at(LIFECYCLE_META.trialEnding),
-        trialEnded: at(LIFECYCLE_META.trialEnded),
         optOut: at(LIFECYCLE_META.optOut),
       },
     };
@@ -4132,9 +4377,31 @@ export class TaskStore extends DurableObject<Env> {
     return this.sql.exec<{ email: string }>("SELECT email FROM mail_address WHERE id = 1").toArray()[0]?.email ?? null;
   }
 
-  /// The one-line unsubscribe: no more trial mails for this account.
+  /// The one-line unsubscribe from mails about the plan. No mail reads it
+  /// since the trial mails went (ADR 0091 §4); links in older mails still
+  /// work.
   optOutOfLifecycleMails(now = Date.now()): void {
     this.sql.exec("INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)", LIFECYCLE_META.optOut, now);
+  }
+
+  // ---- retention (#263, src/store/retentionRules.ts, src/api/retention.ts) ----
+
+  /// The warning and deletion stamps of the retention sweep, in ms.
+  retentionStamps(): RetentionStamps {
+    const out = { ...NO_RETENTION_STAMPS };
+    for (const [field, key] of Object.entries(RETENTION_META) as [keyof RetentionStamps, string][]) {
+      const row = this.sql.exec<{ value: number }>("SELECT value FROM meta WHERE key = ?", key).toArray()[0];
+      out[field] = row ? row.value : null;
+    }
+    return out;
+  }
+
+  /// Writes the given stamps; null removes one.
+  setRetentionStamps(stamps: Partial<RetentionStamps>): void {
+    for (const [field, value] of Object.entries(stamps) as [keyof RetentionStamps, number | null][]) {
+      if (value === null) this.sql.exec("DELETE FROM meta WHERE key = ?", RETENTION_META[field]);
+      else this.setMeta(RETENTION_META[field], value);
+    }
   }
 
   // ---- admin summary (ADR 0043, src/admin/accounts.ts) ----
@@ -4145,8 +4412,8 @@ export class TaskStore extends DurableObject<Env> {
   accountSummary(now = Date.now()): AccountSummary | null {
     const count = (query: string, ...args: SqlStorageValue[]) => this.sql.exec<{ n: number }>(query, ...args).one().n;
     const tasks = "SELECT COUNT(*) AS n FROM tasks WHERE deletedAt IS NULL AND COALESCE(kind, '') != 'heading' AND status";
-    const devices = this.sql.exec<{ client: string | null; version: string | null; firstSeen: number; lastSeen: number }>(
-      "SELECT client, version, firstSeen, lastSeen FROM devices d WHERE EXISTS (SELECT 1 FROM sessions s WHERE s.sid = d.sid) ORDER BY lastSeen DESC",
+    const devices = this.sql.exec<{ client: string | null; version: string | null; firstSeen: number; lastSeen: number; country: string | null }>(
+      "SELECT client, version, firstSeen, lastSeen, country FROM devices d WHERE EXISTS (SELECT 1 FROM sessions s WHERE s.sid = d.sid) ORDER BY lastSeen DESC",
     ).toArray().map((r) => ({ ...r }));
     const agents = this.sql.exec<{ client: string; since: number; lastUsed: number }>(
       "SELECT clientName AS client, createdAt AS since, lastUsed FROM connections WHERE lastUsed > ? OR clientId = ? ORDER BY lastUsed DESC", now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT,

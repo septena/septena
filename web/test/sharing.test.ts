@@ -74,14 +74,18 @@ describe("share member and project helpers", () => {
   it("maps API errors to localized messages and upsell ids", () => {
     const upsellErr = new ApiError(
       402,
-      "shares_not_in_plan",
-      "Plus lets you share",
-      JSON.stringify({ error: "shares_not_in_plan", upsell: "share_create", message: "Plus lets you share" }),
+      "share_people_full",
+      "You already share with one person",
+      JSON.stringify({ error: "share_people_full", upsell: "share_people_full", message: "You already share with one person" }),
     );
     assert.deepEqual(parseShareError(upsellErr, "en"), {
-      message: "Plus lets you share",
-      upsellId: "share_create",
+      message: "You already share with one person",
+      upsellId: "share_people_full",
     });
+
+    // A 402 body that names no moment still opens Pro, the plan that shares with more people.
+    const bareErr = new ApiError(402, "share_people_full", "", "{}");
+    assert.equal(parseShareError(bareErr, "en").upsellId, "share_people_full");
 
     const proFullErr = new ApiError(
       402,
@@ -211,10 +215,10 @@ describe("SeptenaApiClient /v1/shares/* methods", () => {
     const originalFetch = globalThis.fetch;
     let nextStatus = 402;
     let nextPayload: unknown = {
-      error: "shares_not_in_plan",
+      error: "share_people_full",
       limit: "sharePeople",
-      upsell: "share_create",
-      message: "Sharing needs Plus",
+      upsell: "share_people_full",
+      message: "You already share with one person",
     };
 
     globalThis.fetch = (async (input: RequestInfo | URL) => {
@@ -239,8 +243,8 @@ describe("SeptenaApiClient /v1/shares/* methods", () => {
         (err: unknown) =>
           err instanceof ApiError &&
           err.status === 402 &&
-          err.code === "shares_not_in_plan" &&
-          err.rawBody.includes("share_create"),
+          err.code === "share_people_full" &&
+          err.rawBody.includes("share_people_full"),
       );
 
       nextStatus = 409;

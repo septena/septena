@@ -18,7 +18,8 @@ class RegistryEntityMutator(
             "Use the entity-specific mutator for '$entity'"
         }
         val id = ids.nextTaskId()
-        val completeFields = defaultFields(entity) + fields
+        // Titles and notes past their ceiling are cut here, before the op is queued (ADR 0092).
+        val completeFields = EntityTextLimits.clampFields(entity, defaultFields(entity) + fields)
         RegistryValidator.requireValidUpsert(entity, id, completeFields, insert = true)
         val record = SyncRecord(entity = entity, id = id, fields = completeFields)
         store.writeLocalAndEnqueue(
@@ -34,6 +35,13 @@ class RegistryEntityMutator(
         id: String,
         changes: Map<String, JsonValue>,
         notesBase: NotesBase? = null,
+    ): SyncRecord? = updateClamped(entity, id, EntityTextLimits.clampFields(entity, changes), notesBase)
+
+    private suspend fun updateClamped(
+        entity: String,
+        id: String,
+        changes: Map<String, JsonValue>,
+        notesBase: NotesBase?,
     ): SyncRecord? {
         require(entity in RegistryEntityNames.all) { "Unknown registry entity '$entity'" }
         require(entity != RegistryEntityNames.TASK && entity != RegistryEntityNames.SETTING && entity != RegistryEntityNames.CONVO) {

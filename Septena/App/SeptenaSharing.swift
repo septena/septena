@@ -135,14 +135,14 @@ private struct ShareProjectView: View {
         if let moment = limitUpsell {
           Section {
             HStack(alignment: .top, spacing: 12) {
-              PlanMark(tier: moment.plan == "pro" ? .pro : .plus, size: 30)
+              PlanMark(tier: moment.tier, size: 30)
               VStack(alignment: .leading, spacing: 2) {
                 Text(moment.title).font(.body.weight(.semibold))
                 Text(moment.detail).font(.subheadline).foregroundStyle(.secondary)
               }
               .fixedSize(horizontal: false, vertical: true)
             }
-            Button(moment.plan == "pro" ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus) {
+            Button(moment.tier.seeTitle) {
               showingPlans = true
             }
             .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)
@@ -170,7 +170,7 @@ private struct ShareProjectView: View {
     // again, so a used invite leaves the list while the sheet is open (#1586).
     .task(id: detailsKey) { await load() }
     .sheet(isPresented: $showingPlans) {
-      SeptenaPlusSheet(upsellID: limitUpsell?.id ?? "share_create")
+      SeptenaPlusSheet(upsellID: limitUpsell?.id ?? "share_people_full")
     }
   }
 
@@ -299,12 +299,13 @@ private struct ShareProjectView: View {
       do {
         try await work()
       } catch TaskBackendError.limitReached(let limit) {
-        // An invite past the plan's people (ADR 0075) shows `share_people`;
-        // on Pro the server sends no moment, only its message.
-        if limit.kind == .sharePeopleFull, limit.upsellNote == nil {
-          message = limit.userMessage
+        // An invite past a free account's one person shows
+        // `share_people_full`, which offers Plus (ADR 0093); on Plus or a
+        // Pro grant the server sends no moment, only its message.
+        if let note = limit.upsellNote {
+          limitUpsell = note
         } else {
-          limitUpsell = limit.upsellNote ?? RegistryPlans.upsell("share_create")
+          message = limit.userMessage
         }
       } catch {
         message = SeptenaSharing.message(for: error)

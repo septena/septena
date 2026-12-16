@@ -4,7 +4,7 @@ import type { PlusLink, PlusLinkUse } from "../store/plusLinks.js";
 import { deviceLabel, lastSeen, overview, planView } from "./accounts.js";
 import type { SignupRow, SignupView } from "./signups.js";
 import {
-  CLOSER_MIN_DAYS, SERIES_DAYS, agentMix, appearanceMix, change, clientMix, closersSeries, connectedTotals, loopSeries, releaseAdoption, cumulative, lastDays, perDay, providerMix, snapshotSeries, weeklyCohorts, windowChange,
+  CLOSER_MIN_DAYS, SERIES_DAYS, accountCountry, agentMix, appearanceMix, change, countryMix, countryName, clientMix, closersSeries, connectedTotals, loopSeries, releaseAdoption, cumulative, lastDays, perDay, providerMix, snapshotSeries, weeklyCohorts, windowChange,
   type MetricDay, type Tally,
 } from "./metrics.js";
 import type { Row as TrafficRow, TrafficResult } from "./plausible.js";
@@ -61,6 +61,8 @@ export interface AdminView {
   uses: PlusLinkUse[];
   signups: SignupView | null;
   query: string;
+  /// The Accounts list shows the excluded accounts too (`?mine=show`).
+  showExcluded?: boolean;
   emailSignups: SignupRow[];
   emailUserId: string | null;
   /// Daily snapshots, oldest first (ADR 0059).
@@ -160,6 +162,12 @@ const CSS = `
   .chart svg { width: 100%; height: 90px; color: var(--accent); display: block; margin-top: 6px; }
   .chart rect:hover { opacity: .7; }
   .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  table.accounts { min-width: 1160px; } table.accounts td { white-space: nowrap; }
+  table.accounts details.act { margin-top: 2px; font-size: 12px; } table.accounts details.act form { white-space: normal; margin-top: 6px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--field); border: 1px solid var(--line); }
+  .pill.ok { background: var(--accent-soft); border-color: transparent; } .pill.warn { color: var(--bad); }
+  .tags { display: flex; gap: 4px; margin-top: 4px; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--line); margin-right: 6px; vertical-align: 1px; } .dot.on { background: var(--accent); }
 `;
 
 const when = (ms: number | null, now: number): string => {
@@ -172,8 +180,8 @@ const size = (bytes: number) => bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFi
   : bytes >= 1024 ** 2 ? `${(bytes / 1024 ** 2).toFixed(1)} MB` : `${Math.ceil(bytes / 1024)} KB`;
 const short = (userId: string) => userId.slice(0, 10);
 const tile = (n: number | string, label: string) => `<div class="tile"><b>${esc(String(n))}</b><span class="dim">${esc(label)}</span></div>`;
-const table = (head: string[], rows: string[], empty: string) =>
-  rows.length ? `<div class="scroll"><table><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`
+const table = (head: string[], rows: string[], empty: string, cls = "") =>
+  rows.length ? `<div class="scroll"><table${cls ? ` class="${cls}"` : ""}><thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`
     : `<p class="dim">${esc(empty)}</p>`;
 
 const lasts = (selected: string) =>
@@ -185,8 +193,9 @@ const PLAN = { plus: "Plus", pro: "Pro" };
 
 function matches(r: AccountIndexRow, v: AdminView): boolean {
   if (!v.query) return true;
-  if (v.query.includes("@")) return r.userId === v.emailUserId;
   const q = v.query.toLowerCase();
+  if (r.summary?.email?.toLowerCase().includes(q)) return true;
+  if (v.query.includes("@")) return r.userId === v.emailUserId;
   return r.userId.toLowerCase().startsWith(q)
     || planView(r.summary, v.now).word === q
     || planView(r.summary, v.now).plan === q
@@ -194,27 +203,35 @@ function matches(r: AccountIndexRow, v: AdminView): boolean {
     || r.plusLinks.some((l) => l.label.toLowerCase().includes(q));
 }
 
+/// One account on one line where it can: the table scrolls sideways in a narrow
+/// pane instead of wrapping every cell (mz, 2026-12-14). Fresh activity gets a dot.
 function accountRow(r: AccountIndexRow, now: number, excluded = false): string {
   const s = r.summary;
   const plan = planView(s, now);
   const seen = lastSeen(s);
+  const country = accountCountry(s);
+  const fresh = seen !== null && seen !== 0 && now - seen < 7 * 86_400_000;
   const devices = (s?.devices ?? []).map((d) => `<div>${esc(deviceLabel(d))} <span class="dim">${esc(when(d.lastSeen, now))}</span></div>`).join("");
   const agents = (s?.agents ?? []).map((a) => `<div>${esc(a.client)} <span class="dim">${esc(when(a.lastUsed, now))}</span></div>`).join("");
   const hooks = s && s.webhooks > 0 ? `<div class="${s.failingWebhooks ? "warn" : "dim"}">${s.webhooks} webhooks, ${s.failingWebhooks} failing</div>` : "";
-  const give = `<details><summary class="dim">Give a plan</summary><form method="post" action="/admin/accounts/${esc(r.userId)}/plan">${planSelect("pro")}${lasts("forever")}<button class="primary">Give</button></form>${
+  const give = `<details class="act"><summary class="dim">Give a plan</summary><form method="post" action="/admin/accounts/${esc(r.userId)}/plan">${planSelect("plus")}${lasts("forever")}<button class="primary">Give</button></form>${
     plan.adminGrant ? ` <form method="post" action="/admin/accounts/${esc(r.userId)}/plan/end"><button>Take back</button></form>` : ""}</details>`;
-  const planText = `${plan.plan ? `${PLAN[plan.plan]}, ` : ""}${plan.word}${plan.period ? `, ${plan.period}` : ""}`;
-  const until = plan.word === "paid" || plan.word === "granted" || plan.word === "trial" ? `<div class="dim">${plan.until === null ? "no end" : `until ${day(plan.until)}`}</div>` : "";
+  const planName = plan.plan ? PLAN[plan.plan] : "Free";
+  const planTone = plan.word === "paid" ? "pill ok" : plan.word === "lapsed" ? "pill warn" : plan.plan ? "pill" : "pill dim";
+  const until = plan.word === "paid" || plan.word === "granted" || plan.word === "trial"
+    ? (plan.until === null ? "no end" : `until ${day(plan.until)}`) : "";
+  const planLine = [plan.plan ? plan.word : "", plan.period ?? "", until].filter(Boolean).join(", ");
+  const tags = [...(excluded ? [`<span class="pill warn">Excluded from counts</span>`] : []), ...r.plusLinks.map((l) => `<span class="pill">${esc(l.label)}</span>`)].join(" ");
   return `<tr>
-    <td><details><summary><code>${esc(short(r.userId))}</code></summary><code>${esc(r.userId)}</code></details>${excluded ? `<div class="warn">Excluded from counts</div>` : ""}${r.plusLinks.map((l) => `<div class="dim">${esc(l.label)}</div>`).join("")}</td>
+    <td>${s?.email ? `<div>${esc(s.email)}</div>` : `<div class="dim">no email</div>`}<details><summary><code>${esc(short(r.userId))}</code></summary><code>${esc(r.userId)}</code></details>${tags ? `<div class="tags">${tags}</div>` : ""}</td>
+    <td><span class="${planTone}">${esc(planName)}</span> <span class="dim">${esc(planLine)}</span>${give}</td>
+    <td><span class="dot${fresh ? " on" : ""}" aria-hidden="true"></span>${esc(when(seen, now))}<div class="dim">joined ${esc(when(r.createdAt, now))}${s?.signedIn ? "" : ", signed out"}</div></td>
+    <td class="n">${s ? `${s.openTasks} open<div class="dim">${s.closedTasks} done</div>` : ""}</td>
+    <td>${devices || `<span class="dim">none</span>`}</td>
+    <td>${agents || `<span class="dim">none</span>`}${hooks}${s?.agentChangesWeek ? `<div class="dim">${s.agentChangesWeek} changes this week</div>` : ""}</td>
+    <td class="n">${s && s.files ? `${s.files}<div class="dim">${esc(size(s.fileBytes))}</div>` : `<span class="dim">0</span>`}</td>
+    <td>${country ? esc(countryName(country)) : `<span class="dim">not seen yet</span>`}</td>
     <td>${esc(r.providers.join(", ") || "not seen yet")}</td>
-    <td><span class="${plan.word === "paid" ? "ok" : plan.word === "lapsed" ? "warn" : ""}">${esc(planText)}</span>${until}${give}</td>
-    <td>${esc(when(r.createdAt, now))}</td>
-    <td>${esc(when(seen, now))}<div class="dim">${s?.signedIn ? "signed in" : "signed out"}</div></td>
-    <td class="n">${s ? `${s.openTasks}<div class="dim">${s.closedTasks} closed</div>` : ""}</td>
-    <td class="n">${s ? `${s.files}<div class="dim">${esc(size(s.fileBytes))}</div>` : ""}</td>
-    <td>${devices}</td>
-    <td>${agents}${hooks}${s?.agentChangesWeek ? `<div class="dim">${s.agentChangesWeek} changes this week</div>` : ""}</td>
     <td class="dim">${r.refreshedAt ? esc(when(r.refreshedAt, now)) : "waiting"}</td>
   </tr>`;
 }
@@ -438,7 +455,7 @@ function clientsSection(v: AdminView): string {
     : tallyList("Mac downloads by release", v.releases.map((r) => ({ name: r.tag, n: r.installs })));
   const releases = releaseAdoption(v.accounts).slice(0, 12).map((r) =>
     `<tr><td>${esc(r.name)}</td><td class="n">${fmt(r.devices)}</td><td>${esc(day(r.firstSeen))}</td><td class="dim">${esc(when(r.lastSeen, v.now))}</td></tr>`);
-  return `<div class="cols">${tallyList("Devices, 30 days", mix.platforms)}${tallyList("Versions, 30 days", mix.versions)}${tallyList("Builds, 30 days", mix.builds)}${tallyList("Agents, accounts using each", agentMix(v.accounts))}${tallyList("Sign-in, accounts", providerMix(v.accounts))}${mac}</div>
+  return `<div class="cols">${tallyList("Devices, 30 days", mix.platforms)}${tallyList("Versions, 30 days", mix.versions)}${tallyList("Builds, 30 days", mix.builds)}${tallyList("Agents, accounts using each", agentMix(v.accounts))}${tallyList("Sign-in, accounts", providerMix(v.accounts))}${tallyList("Country, accounts", countryMix(v.accounts))}${mac}</div>
   <h3>Releases, last 90 days</h3>
   ${table(["Release", "Devices that ran it", "First seen", "Last seen"], releases, "No versions reported yet.")}
   <p class="dim">A device with no version runs a build from before the version header. Store installs and revenue come with RevenueCat (#644, #645).</p>`;
@@ -721,12 +738,16 @@ function betaLookup(l: NonNullable<NonNullable<AdminView["beta"]>["lookup"]>, no
 }
 
 function accountsPage(v: AdminView): string {
-  const all = v.allAccounts ?? v.accounts;
+  // The excluded accounts (mz's own, the reviewer demo) stay out of the list
+  // unless the toggle shows them or a search asks for them (mz, 2026-12-14).
+  const all = v.query || v.showExcluded ? v.allAccounts ?? v.accounts : v.accounts;
+  const toggle = v.excluded?.size && !v.query
+    ? ` <a href="/admin/accounts${v.showExcluded ? "" : "?mine=show"}">${v.showExcluded ? "Hide excluded accounts" : `Show excluded accounts (${v.excluded.size})`}</a>` : "";
   const shown = all.filter((r) => matches(r, v));
   const search = `<div class="bar"><form method="post" action="/admin/search"><label>Account id, link label, plan, sign-in or email<input name="q" value="${esc(v.query)}" maxlength="200"></label><button class="primary">Search</button>${v.query ? ` <a href="/admin/accounts">Show all</a>` : ""}</form>
-  <span class="dim">${shown.length} of ${all.length}</span></div>`;
-  return card("Accounts", `${search}<div style="margin-top:14px">${table(["Account", "Sign-in", "Plan", "Since", "Last seen", "Tasks", "Files", "Devices", "Agents", "Counted"], shown.map((r) => accountRow(r, v.now, v.excluded?.has(r.userId) ?? false)), v.query ? "No account matches." : "No accounts counted yet. Press Refresh counts.")}</div>`,
-    `An account has no email unless its owner signed in with one.${v.excluded?.size ? ` ${v.excluded.size === 1 ? "One account is" : `${v.excluded.size} accounts are`} excluded from every count on these pages (ADMIN_EXCLUDED_ACCOUNTS).` : ""}`)
+  <span class="dim">${shown.length} of ${all.length}</span>${toggle}</div>`;
+  return card("Accounts", `${search}<div style="margin-top:14px">${table(["Account", "Plan", "Last seen", "Tasks", "Devices", "Agents", "Files", "Country", "Sign-in", "Counted"], [...shown].sort((a, b) => (lastSeen(b.summary) ?? 0) - (lastSeen(a.summary) ?? 0)).map((r) => accountRow(r, v.now, v.excluded?.has(r.userId) ?? false)), v.query ? "No account matches." : "No accounts counted yet. Press Refresh counts.", "accounts")}</div>`,
+    `An account shows the email its owner signed in with, or the one an Apple, Google or Microsoft sign-in gave.${v.excluded?.size ? ` ${v.excluded.size === 1 ? "One account is" : `${v.excluded.size} accounts are`} excluded from every count on these pages (ADMIN_EXCLUDED_ACCOUNTS). The list hides them unless you show them or search for them.` : ""}`)
     + (v.query.includes("@") ? card("Signups with this email", signupTable(v.emailSignups)) : "");
 }
 

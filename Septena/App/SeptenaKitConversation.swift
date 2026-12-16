@@ -40,6 +40,10 @@ final class KitConversationView: NSView {
 
   /// Called after a turn is appended, so the host can re-read and redraw.
   var onAppend: (() -> Void)?
+  /// Called when the card changes on its own (a step, an answer, Cancel, a
+  /// new turn, a reply field that grew), so a host with a fixed height
+  /// measures again. `configure` does not call it: the host asked for that.
+  var onContentChanged: (() -> Void)?
   /// Called when a reply is sent or cancelled, so the host can hand the
   /// keyboard back (the inspector gives it to the list).
   var onEndReply: (() -> Void)?
@@ -69,6 +73,10 @@ final class KitConversationView: NSView {
     replyBox.translatesAutoresizingMaskIntoConstraints = false
     replyBox.onSend = { [weak self] text in self?.submitReply(text) }
     replyBox.onCancel = { [weak self] in self?.cancelReply() }
+    // A tick later: the field also sizes itself from inside a layout pass.
+    replyBox.onHeightChange = { [weak self] in
+      DispatchQueue.main.async { self?.onContentChanged?() }
+    }
   }
 
   required init?(coder: NSCoder) { fatalError("KitConversationView is code-only") }
@@ -113,7 +121,7 @@ final class KitConversationView: NSView {
     // which ends the edit and drops the keyboard mid-sentence. The new turns
     // land on the next refresh after the reply is sent or abandoned.
     if sameTask, isEditingReply { return true }
-    rebuild()
+    buildContent()
     return true
   }
 
@@ -149,6 +157,11 @@ final class KitConversationView: NSView {
   /// non-goal for v1, and a transcript is short enough that a full rebuild is
   /// cheaper to reason about than a diff.
   private func rebuild() {
+    buildContent()
+    onContentChanged?()
+  }
+
+  private func buildContent() {
     for view in stack.arrangedSubviews {
       stack.removeArrangedSubview(view)
       view.removeFromSuperview()
@@ -157,13 +170,7 @@ final class KitConversationView: NSView {
     let open = openQuestion
     // Everything except the current open question, which renders as the title.
     let earlier = open.map { q in convo.thread.filter { $0.seq != q.seq } } ?? convo.thread
-    // Turns past the plan's memory edge are hidden (ADR 0075): one quiet
-    // line says so, as on iPhone and iPad.
-    let history = earlier.filter { !PlanStatus.shared.forgets(turnAt: $0.ts) }
-    if history.count < earlier.count, let edge = PlanStatus.conversationEdgeTitle {
-      stack.addArrangedSubview(caption(edge))
-    }
-    for turn in history {
+    for turn in earlier {
       guard let row = transcriptRow(turn) else { continue }
       if let line = turn.providerLine {
         let pair = column([row, caption(line)], spacing: 2)
@@ -1078,6 +1085,7 @@ final class KitPromptReplyBox: NSView, NSTextViewDelegate {
 
   var onSend: ((String) -> Void)?
   var onCancel: (() -> Void)?
+  var onHeightChange: (() -> Void)?
 
   override init(frame frameRect: NSRect) {
     scroll = NSTextView.scrollableTextView()
@@ -1188,6 +1196,7 @@ final class KitPromptReplyBox: NSView, NSTextViewDelegate {
     let height = ceil(min(max(used, line * Self.minLines), line * Self.maxLines) + chrome)
     if abs(scrollHeight.constant - height) > 0.5 {
       scrollHeight.constant = height
+      onHeightChange?()
     }
   }
 

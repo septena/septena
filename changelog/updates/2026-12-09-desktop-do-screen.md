@@ -3,6 +3,7 @@ id: 2026-12-09-desktop-do-screen
 date: 2026-12-09
 kind: improved
 platforms: [windows, linux]
+version: 0.9.3
 feature: task.do
 ---
 

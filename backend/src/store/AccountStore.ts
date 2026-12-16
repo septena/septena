@@ -8,6 +8,7 @@ import { BetaInvites, parseUsage, type BetaAnswer, type BetaCode, type BetaOpen,
 import { defaultAvatar, type StoredAvatar } from "./avatar.js";
 import type { AgentSignupLimitRow, EmailCodeRow, LegacyEmailState } from "./IdentityStore.js";
 import { NO_REF, SIGNUP_REF_RE, funnelUpdate, type FunnelCount } from "./funnel.js";
+import { retentionCandidate } from "./retentionRules.js";
 
 // AccountStore — global Durable Object (SQLite) holding the identity table
 // (ADR 0016, issue #168). Maps `provider:subject` (e.g. `apple:<sub>`,
@@ -34,12 +35,6 @@ const PROVIDER_RE = /^[a-z][a-z0-9_-]{0,31}$/;
 
 /// Single global instance name for the identity table DO.
 export const GLOBAL_ACCOUNT_STORE_NAME = "global";
-
-/// The day-11 mail goes from three days before the trial ends (ADR 0076).
-export const LIFECYCLE_ENDING_LEAD_MS = 3 * 86_400_000;
-/// The day-14 mail goes within three days after the end, never later: an
-/// account whose trial ended long ago gets nothing.
-export const LIFECYCLE_ENDED_GRACE_MS = 3 * 86_400_000;
 
 export type IdentityProvider = "apple" | "email" | (string & {});
 
@@ -217,12 +212,10 @@ export class AccountStore extends DurableObject<Env> {
         day  TEXT PRIMARY KEY,
         data TEXT NOT NULL
       );
-      CREATE TABLE IF NOT EXISTS lifecycle_due (
-        userId      TEXT PRIMARY KEY,
-        trialEndsAt INTEGER NOT NULL,
-        stage       INTEGER NOT NULL DEFAULT 0
-      );
-      CREATE INDEX IF NOT EXISTS idx_lifecycle_due ON lifecycle_due(stage, trialEndsAt);
+      -- The schedule of the two trial mails. ADR 0091 §4 removed the reverse
+      -- trial and its mails, so the schedule goes.
+      DROP INDEX IF EXISTS idx_lifecycle_due;
+      DROP TABLE IF EXISTS lifecycle_due;
       CREATE TABLE IF NOT EXISTS lifecycle_sent (
         day  TEXT NOT NULL,
         kind TEXT NOT NULL,
@@ -577,7 +570,6 @@ export class AccountStore extends DurableObject<Env> {
   deleteIdentitiesForUser(userId: string): number {
     return this.ctx.storage.transactionSync(() => {
       this.sql.exec("DELETE FROM account_index WHERE userId = ?", userId);
-      this.sql.exec("DELETE FROM lifecycle_due WHERE userId = ?", userId);
       this.sql.exec("DELETE FROM avatars WHERE userId = ?", userId);
       this.links.forgetUser(userId);
       this.beta.forgetUser(userId);
@@ -680,10 +672,7 @@ export class AccountStore extends DurableObject<Env> {
         );
         if (summary === null) {
           this.sql.exec("DELETE FROM account_index WHERE userId = ? AND userId NOT IN (SELECT userId FROM identities)", userId);
-          this.sql.exec("DELETE FROM lifecycle_due WHERE userId = ?", userId);
         }
-        const trialEndsAt = summary?.entitlements.find((e) => e.source === "trial")?.expiresAt ?? null;
-        if (trialEndsAt !== null) this.scheduleLifecycle(userId, trialEndsAt, now);
         this.countFunnel(userId, summary, now, !skip.has(userId));
       }
     });
@@ -723,56 +712,8 @@ export class AccountStore extends DurableObject<Env> {
   }
 
   // ---- lifecycle mails (ADR 0076 decision 6, src/api/lifecycleMails.ts) ----
-  // A schedule only: which accounts to open when. The sent-at stamps live in
-  // each account's TaskStore. Stage 0: the day-11 mail is next; 1: the day-14
-  // mail is next; 2: done.
-
-  /// Puts the account's trial end in the schedule. The summary sweep calls it
-  /// for every account with a trial, so a moved end follows within a day. A
-  /// new row whose day-14 window has passed starts done, so old accounts get
-  /// nothing.
-  scheduleLifecycle(userId: string, trialEndsAt: number, now = Date.now()): void {
-    const stage = trialEndsAt + LIFECYCLE_ENDED_GRACE_MS <= now ? 2 : trialEndsAt <= now ? 1 : 0;
-    this.sql.exec(
-      `INSERT INTO lifecycle_due (userId, trialEndsAt, stage) VALUES (?, ?, ?)
-       ON CONFLICT(userId) DO UPDATE SET trialEndsAt = excluded.trialEndsAt WHERE lifecycle_due.stage < 2`,
-      userId, trialEndsAt, stage,
-    );
-  }
-
-  /// Sets the account's trial end and starts its schedule again at stage 0.
-  /// Only the admin test hook calls it (`moveTrialForTest`): the sent-at
-  /// stamps in the TaskStore still keep each mail to once.
-  resetLifecycle(userId: string, trialEndsAt: number): void {
-    this.sql.exec(
-      `INSERT INTO lifecycle_due (userId, trialEndsAt, stage) VALUES (?, ?, 0)
-       ON CONFLICT(userId) DO UPDATE SET trialEndsAt = excluded.trialEndsAt, stage = 0`,
-      userId, trialEndsAt,
-    );
-  }
-
-  /// The accounts with a trial mail due: the day-11 mail from three days
-  /// before the end, the day-14 mail from the end. Soonest end first.
-  lifecycleDue(now: number, limit: number): { userId: string; trialEndsAt: number; stage: number }[] {
-    return this.sql.exec<{ userId: string; trialEndsAt: number; stage: number }>(
-      `SELECT userId, trialEndsAt, stage FROM lifecycle_due
-       WHERE (stage = 0 AND trialEndsAt <= ?) OR (stage = 1 AND trialEndsAt <= ?)
-       ORDER BY trialEndsAt, userId LIMIT ?`,
-      now + LIFECYCLE_ENDING_LEAD_MS, now, limit,
-    ).toArray().map((r) => ({ ...r }));
-  }
-
-  /// Moves the account on in the schedule; never back. `trialEndsAt` corrects
-  /// a stale end the account itself reported.
-  advanceLifecycle(userId: string, stage: number, trialEndsAt?: number): void {
-    this.sql.exec("UPDATE lifecycle_due SET stage = MAX(stage, ?) WHERE userId = ?", stage, userId);
-    if (trialEndsAt !== undefined) this.sql.exec("UPDATE lifecycle_due SET trialEndsAt = ? WHERE userId = ?", trialEndsAt, userId);
-  }
-
-  lifecycleStage(userId: string): { trialEndsAt: number; stage: number } | null {
-    const r = this.sql.exec<{ trialEndsAt: number; stage: number }>("SELECT trialEndsAt, stage FROM lifecycle_due WHERE userId = ?", userId).toArray()[0];
-    return r ? { trialEndsAt: r.trialEndsAt, stage: r.stage } : null;
-  }
+  // The sent-at stamps live in each account's TaskStore; this keeps only the
+  // admin counts.
 
   /// One sent mail on the admin count of its UTC day (`YYYY-MM-DD`).
   countLifecycleMail(day: string, kind: string): void {
@@ -784,6 +725,24 @@ export class AccountStore extends DurableObject<Env> {
     return this.sql.exec<{ day: string; kind: string; n: number }>(
       "SELECT day, kind, n FROM lifecycle_sent WHERE day >= ? ORDER BY day, kind", since,
     ).toArray().map((r) => ({ ...r }));
+  }
+
+  /// The accounts that may need a retention warning or deletion (#263), from
+  /// the index summaries. The sweep decides again on fresh data. Oldest
+  /// account first.
+  retentionCandidates(now: number, limit: number): { userId: string; createdAt: number }[] {
+    const out: { userId: string; createdAt: number }[] = [];
+    for (const r of this.sql.exec<{ userId: string; createdAt: number; summary: string | null }>(
+      "SELECT userId, createdAt, summary FROM account_index WHERE summary IS NOT NULL ORDER BY createdAt, userId",
+    )) {
+      if (out.length >= limit) break;
+      if (retentionCandidate(r.createdAt, JSON.parse(r.summary!) as AccountSummary, now)) out.push({ userId: r.userId, createdAt: r.createdAt });
+    }
+    return out;
+  }
+
+  createdAtOf(userId: string): number | null {
+    return this.sql.exec<{ createdAt: number }>("SELECT createdAt FROM account_index WHERE userId = ?", userId).toArray()[0]?.createdAt ?? null;
   }
 
   hasAccount(userId: string): boolean {
@@ -1062,16 +1021,39 @@ export class AccountStore extends DurableObject<Env> {
     return this.beta.invited();
   }
 
-  /// Sets the launch date once. Answers the accounts that hold a tester's
-  /// link, so the caller can write the end date on each grant. Null when it
-  /// was set before.
-  betaSetLaunch(at: number): { linkId: string; userId: string }[] | null {
+  /// Sets the launch date once. False when it was set before. The grants
+  /// and mails follow per tester (`betaLaunchGrantsDue`, `betaLaunchMailsDue`).
+  betaSetLaunch(at: number): boolean {
     return this.ctx.storage.transactionSync(() => {
-      if (this.beta.launchAt() !== null) return null;
+      if (this.beta.launchAt() !== null) return false;
       this.beta.setLaunchAt(at);
-      const ids = new Set(this.beta.planLinkIds());
-      return this.links.uses().filter((u) => ids.has(u.linkId) && u.revokedAt === null).map((u) => ({ linkId: u.linkId, userId: u.userId }));
+      return true;
     });
+  }
+
+  betaLaunchAt(): number | null {
+    return this.beta.launchAt();
+  }
+
+  /// The grants that still need the launch end date: the tester and the
+  /// account that holds the tester's link (null when no account claimed it
+  /// yet; the claim writes the end date itself).
+  betaLaunchGrantsDue(limit = 100): { email: string; linkId: string; userId: string | null }[] {
+    const uses = new Map(this.links.uses().filter((u) => u.revokedAt === null).map((u) => [u.linkId, u.userId]));
+    return this.beta.launchGrantsDue(limit).map((t) => ({ email: t.email, linkId: t.planLinkId!, userId: uses.get(t.planLinkId!) ?? null }));
+  }
+
+  betaLaunchMailsDue(limit = 100): BetaTester[] {
+    return this.beta.launchMailsDue(limit);
+  }
+
+  betaNoteLaunch(email: string, field: "launchGrantAt" | "launchMailAt", now = Date.now()): void {
+    this.beta.noteLaunch(email, field, now);
+  }
+
+  /// The beta unsubscribe (#1569). False when the address is no tester's.
+  betaOptOut(email: string, now = Date.now()): boolean {
+    return this.beta.optOut(email, now);
   }
 
   // ---- backup and restore (#1197, docs/backups.md, src/backups/) ----

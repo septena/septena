@@ -132,7 +132,8 @@ Alongside the features:
   To Do closes 30 June 2027)
 - Works with the apps people already use (ADR 0081, order §8): #1343 interop
   registry → #1344 open export on web → #1354 the other platforms after mz
-  approves web → #52 Microsoft To Do (with #1355, a real test account) →
+  approves web → #52 Microsoft To Do (shipped on the Apple apps 2026-12-15 with no
+  real-account test, mz's call; web, Android, Windows and Linux: #1757 to #1759) →
   #1352 two-way Apple Reminders lists. M3 holds #1353 Google Tasks (spec
   first), #255 CalDAV server, #1345 open-format importers; AS holds #1346
   the open MCP profile; M4 holds #1347.

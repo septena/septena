@@ -78,6 +78,7 @@ export const zStatRow = z.object({
 export type StatRow = z.infer<typeof zStatRow>;
 
 export const zPullResponse = z.object({
+  alerts: z.array(z.object({ id: z.string(), title: z.string(), kind: z.string() })).optional(),
   resetRequired: z.literal(true).optional(),
   changes: z.array(
     z.object({
@@ -100,6 +101,8 @@ export const zOpResult = z.discriminatedUnion("status", [
     clientOpId: z.string(),
     status: z.literal("rejected"),
     reason: z.string(),
+    // The ceiling's number on a ceiling refusal (ADR 0092).
+    limit: z.number().optional(),
     rule: z.string().optional(),
   }),
 ]);
@@ -166,11 +169,9 @@ export const zEntitlement = z.object({
   limits: z
     .object({
       devices: z.number().nullable().optional(),
-      // People to share with (ADR 0075): 0 = join only.
+      // People to share with (ADR 0091): 1 on Free, 10 on Plus (and on a Pro grant).
       sharePeople: z.number().optional(),
       attachmentsGB: z.number().nullable().optional(),
-      // Memory (ADR 0075): days back the list goes; null = everything.
-      memoryDays: z.number().nullable().optional(),
     })
     .optional(),
   device: z
@@ -213,9 +214,6 @@ export type ChangeEntry = z.infer<typeof zChangeEntry>;
 
 export const zChangesResponse = z.object({
   changes: z.array(zChangeEntry),
-  windowDays: z.number().optional(),
-  hiddenOlder: z.number().optional(),
-  upsell: z.string().nullable().optional(),
 });
 export type ChangesPage = z.infer<typeof zChangesResponse>;
 
@@ -548,6 +546,7 @@ export interface ConvoRow {
   endState?: string | null;
   endStateNote?: string | null;
   assignee?: "me" | "local" | "claude" | string | null;
+  convoSeenSeq?: number | null;
   stoppedAt?: string | null;
   claimedBy?: string | null;
   claimUntil?: string | null;
@@ -670,6 +669,8 @@ export interface NotSyncedItem {
   entity: string;
   id: string;
   reason: string;
+  /** The ceiling's number when the server refused past a ceiling (ADR 0092). */
+  limit?: number;
   at: number;
 }
 

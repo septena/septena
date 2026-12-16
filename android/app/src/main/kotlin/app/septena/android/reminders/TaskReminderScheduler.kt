@@ -127,6 +127,23 @@ class TaskReminderScheduler(
         notifications.notify(TAG_PREFIX + taskId, NOTIFICATION_ID, notification)
     }
 
+    fun notifyReview(alert: app.septena.core.ReviewAlert) {
+        if (!notificationsEnabled()) return
+        val channel = "septena.review"
+        val review = app.septena.core.generated.RegistryDestinationIds.REVIEW
+        val title = RegistryCatalog.destinationTitle(review, context.resources.configuration.locales[0].toLanguageTag()).orEmpty()
+        notifications.createNotificationChannel(NotificationChannel(channel, title, NotificationManager.IMPORTANCE_DEFAULT))
+        val intent = Intent(context, MainActivity::class.java)
+            .putExtra(app.septena.android.widgets.SeptenaWidgetIntents.EXTRA_DESTINATION_ID, review)
+            .putExtra(app.septena.android.widgets.SeptenaWidgetIntents.EXTRA_TASK_ID, alert.id)
+            .setData(Uri.Builder().scheme("septena-review").authority("task").appendPath(alert.id).build())
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val open = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        notifications.notify("review:" + alert.id, NOTIFICATION_ID, Notification.Builder(context, channel)
+            .setSmallIcon(R.drawable.ic_notification).setContentTitle(title).setContentText(alert.title)
+            .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(open).build())
+    }
+
     fun cancelNotification(taskId: String) {
         notifications.cancel(TAG_PREFIX + taskId, NOTIFICATION_ID)
     }

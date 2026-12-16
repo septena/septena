@@ -23,6 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,12 +36,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -47,6 +53,8 @@ import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryActionIds
 import app.septena.ui.MagicPlusDragState
 import kotlin.math.hypot
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import app.septena.core.generated.RegistrySymbolMotion
 import app.septena.ui.symbolMotion
 
@@ -55,8 +63,8 @@ import app.septena.ui.symbolMotion
  * `MagicPlusOrb` (`SeptenaRootView.swift`):
  * - Solid 58 dp circle in Persimmon under Colorful (else the user's fruit accent)
  *   with a centred `+`.
- * - Tap creates a task; on a Project page it opens a two-row menu (New Task,
- *   New Section).
+ * - Tap creates a task on every list.
+ * - Long press (the platform timeout) opens the [menu] the screen gives.
  * - Instant drag (8 dp slop, no hold delay) hides the orb, reveals a circular
  *   cancel socket (`×`) in its resting spot, and draws the insertion mark over
  *   the nearest row gap or section header.
@@ -64,21 +72,19 @@ import app.septena.ui.symbolMotion
 @Composable
 internal fun MagicPlusOrb(
     drag: MagicPlusDragState,
-    isViewingProject: Boolean,
-    accessibilityLabel: String,
     languageTag: String,
     onNewTask: () -> Unit,
-    onNewSection: () -> Unit,
+    /** The rows a long press opens. */
+    menu: List<MagicPlusMenuItem>,
     modifier: Modifier = Modifier,
-    /** On an area page a tap opens New Task / New Project in Area (iPhone `opensQuickMenuOnTap`). */
-    isViewingArea: Boolean = false,
-    onNewProjectInArea: () -> Unit = {},
 ) {
-    val opensMenuOnTap = isViewingProject || isViewingArea
     val colors = LocalMagicPlusColors.current
     val fill = if (colors.fill != Color.Unspecified) colors.fill else MaterialTheme.colorScheme.primary
     val ink = if (colors.ink != Color.Unspecified) colors.ink else MaterialTheme.colorScheme.onPrimary
     val haptics = rememberSeptenaHaptics()
+    val platformHaptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val currentOnNewTask by rememberUpdatedState(onNewTask)
     val density = LocalDensity.current.density
     val dragSlopPx = with(LocalDensity.current) { DRAG_SLOP_DP.dp.toPx() }
 
@@ -86,6 +92,16 @@ internal fun MagicPlusOrb(
     var isPressed by remember { mutableStateOf(false) }
     var popTick by remember { mutableIntStateOf(0) }
     var orbRootOrigin by remember { mutableStateOf(Offset.Zero) }
+
+    val pressNewTask = {
+        haptics.press()
+        popTick += 1
+        currentOnNewTask()
+    }
+    val openMenu = {
+        platformHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        showingMenu = true
+    }
 
     val popScale = remember { Animatable(1f) }
     LaunchedEffect(popTick) {
@@ -135,12 +151,6 @@ internal fun MagicPlusOrb(
     val newTaskTitle = remember(languageTag) {
         RegistryCatalog.actionTitle(RegistryActionIds.APP_NEW_TASK, languageTag = languageTag).orEmpty()
     }
-    val newSectionTitle = remember(languageTag) {
-        RegistryCatalog.actionTitle(RegistryActionIds.SECTION_NEW, languageTag = languageTag).orEmpty()
-    }
-    val newProjectInAreaTitle = remember(languageTag) {
-        RegistryCatalog.actionTitle(RegistryActionIds.AREA_NEW_PROJECT, languageTag = languageTag).orEmpty()
-    }
 
     Box(
         modifier = modifier
@@ -154,15 +164,26 @@ internal fun MagicPlusOrb(
                 )
             }
             .semantics {
-                contentDescription = accessibilityLabel
+                contentDescription = newTaskTitle
                 role = Role.Button
+                onClick { pressNewTask(); true }
+                onLongClick { openMenu(); true }
             }
-            .pointerInput(drag, opensMenuOnTap, onNewTask) {
+            .pointerInput(drag) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val downPos = down.position
                     var dragging = false
+                    var longPressed = false
                     isPressed = true
+                    // A still finger held for the platform's long-press timeout opens the
+                    // menu. Moving past the slop cancels it, so a drag starts at once.
+                    val timeoutMillis = viewConfiguration.longPressTimeoutMillis
+                    val longPress = scope.launch {
+                        delay(timeoutMillis)
+                        longPressed = true
+                        openMenu()
+                    }
                     try {
                         while (true) {
                             val event = awaitPointerEvent()
@@ -171,16 +192,15 @@ internal fun MagicPlusOrb(
                                 if (dragging) {
                                     change.consume()
                                     drag.endDrag(orbRootOrigin + change.position, density)
-                                } else {
-                                    haptics.press()
-                                    popTick += 1
-                                    if (opensMenuOnTap) showingMenu = true else onNewTask()
+                                } else if (!longPressed) {
+                                    pressNewTask()
                                 }
                                 break
                             }
                             val moved = hypot(change.position.x - downPos.x, change.position.y - downPos.y)
                             if (!dragging && moved >= dragSlopPx) {
                                 dragging = true
+                                longPress.cancel()
                                 showingMenu = false
                                 drag.beginDrag(orbRootOrigin + change.position, density, hapticTick)
                             }
@@ -190,6 +210,7 @@ internal fun MagicPlusOrb(
                             }
                         }
                     } finally {
+                        longPress.cancel()
                         isPressed = false
                         if (dragging && drag.isDragging) drag.cancel()
                     }
@@ -254,28 +275,38 @@ internal fun MagicPlusOrb(
             CancelGlyph(ink = cancelInk)
         }
 
-        if (opensMenuOnTap) {
-            DropdownMenu(
-                expanded = showingMenu,
-                onDismissRequest = { showingMenu = false },
-            ) {
+        DropdownMenu(
+            expanded = showingMenu,
+            onDismissRequest = { showingMenu = false },
+        ) {
+            menu.forEach { item ->
                 DropdownMenuItem(
-                    text = { Text(newTaskTitle) },
+                    text = { Text(item.title) },
                     onClick = {
                         showingMenu = false
-                        onNewTask()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(if (isViewingProject) newSectionTitle else newProjectInAreaTitle) },
-                    onClick = {
-                        showingMenu = false
-                        if (isViewingProject) onNewSection() else onNewProjectInArea()
+                        item.onClick()
                     },
                 )
             }
         }
     }
+}
+
+/** One row of the long-press menu. */
+internal data class MagicPlusMenuItem(val title: String, val onClick: () -> Unit)
+
+/** The menu everywhere but a project or an area: New Project, New Area, Join. */
+internal fun homeCreateMenu(
+    languageTag: String,
+    onNewProject: () -> Unit,
+    onNewArea: () -> Unit,
+    onJoinShared: () -> Unit,
+): List<MagicPlusMenuItem> = listOf(
+    RegistryActionIds.SIDEBAR_NEW_PROJECT to onNewProject,
+    RegistryActionIds.SIDEBAR_NEW_AREA to onNewArea,
+    RegistryActionIds.SIDEBAR_JOIN_SHARED to onJoinShared,
+).mapNotNull { (id, action) ->
+    RegistryCatalog.actionTitle(id, languageTag = languageTag)?.let { MagicPlusMenuItem(it, action) }
 }
 
 /** Bold centred `+` (matches iPhone `MagicPlusOrb`). */

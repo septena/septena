@@ -321,9 +321,8 @@ the pulled server state overwrites local fields that have no pending op.
 - **Status (2026-11-19): Septena is CloudKit-free.** Septena never starts
   `CKEngine` (no zone fetch, no push registration, no `CKContainer`), has no
   iCloud or push entitlement, and has no iCloud/backend switch. In Septena
-  `TaskStoreMode.current` is always `backend`; Septena writes `backend` into
-  the shared `septena.taskStore.mode` key at every launch so Septena Life keeps its
-  freeze. Signed out, Septena edits the local store and queues every change
+  `TaskStoreMode.current` is always `backend`. (Septena once wrote the shared
+  `septena.taskStore.mode` key for Septena Life; it no longer does, #1611.) Signed out, Septena edits the local store and queues every change
   in the outbox; the welcome, Today and Settings ▸ Account ask for Sign in
   with Apple. The `.tasks` section color is no longer read in Septena (it
   uses the platform accent).

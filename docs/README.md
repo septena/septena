@@ -49,6 +49,16 @@ This repo is the task app, ***Septena**, with a paid sync
 subscription. The life OS left on 2026-11-21 ([ADR 0017](adr/0017-move-septena-life-out-of-repo.md)).
 See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 
+**Septena Life is retired.** It no longer ships (mz, 2026-12-09, #1611). Any
+mention of "Septena Life", a shared store with it, or a second app on the same
+device in `docs/` is history, not a constraint. The docs that still mention it
+are `DATA_EXPORT_SPEC`, `DRAG_AND_DROP`, `DesignSpec`, `INBOX_ZERO_MOTION_SPEC`,
+`LAUNCH_PERF`, `MAC_APP_STORE_SPEC`, `MAKER_IDENTITY`, `PROJECT_NOTES_SPEC`,
+`REGISTRY_AUDIT`, `REPO_SPLIT_PLAN`, `ROADMAP`, `SEPTENA`, `SEPTENA_BACKEND`,
+`SETTINGS_UX_SPEC`, `SPOTLIGHT_READABILITY_PLAN`, `SPOTLIGHT_SPEC`,
+`SYNC_SUBSCRIPTION_SPEC`, `TASK_FADE_SPEC` and `TASK_WIDGETS_SPEC`. Read them as
+historical on that point. The CloudKit paths that were kept for it go in #435.
+
 ## Index
 
 ### Planning
@@ -70,7 +80,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [SUPPORT_SPEC.md](SUPPORT_SPEC.md) | accepted (ADR 0054; SUP1 to SUP5) |
 | [LIST_SORT_SPEC.md](LIST_SORT_SPEC.md) | building (#779) |
 | [ADMIN_CONSOLE_SPEC.md](ADMIN_CONSOLE_SPEC.md) | building (ADR 0043, 0058; phase 1 shipped) |
-| [MAC_APP_STORE_SPEC.md](MAC_APP_STORE_SPEC.md) | building (ADR 0007, 0026; #266, phase 1) |
+| [MAC_APP_STORE_SPEC.md](MAC_APP_STORE_SPEC.md) | built; App Store submission is mz's (ADR 0007, 0026; #266) |
 | [PLATFORM_DIFFERENCES.md](PLATFORM_DIFFERENCES.md) | current — deliberate `no` / `not_applicable` cells and OS adaptations across surfaces |
 | [IDENTIFIERS.md](IDENTIFIERS.md) | current |
 | [CloudKitSchema.md](CloudKitSchema.md) | current until the iCloud exit, then historical |

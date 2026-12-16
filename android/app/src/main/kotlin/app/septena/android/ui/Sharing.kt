@@ -108,25 +108,18 @@ internal enum class SharingCopy(private val key: String? = null) {
 /** One line of surfaces.json `sharing.copy`, localized. */
 internal fun sharingCopy(id: SharingCopy, languageTag: String): String = sharingCopyText(id.id, languageTag)
 
-/** What to tell the user about a failed sharing call. A plan limit shows its upsell (registry/plans.json). */
+/**
+ * What to tell the user about a failed sharing call. A plan limit with an upsell shows the upsell
+ * instead (see [ShareProjectDialog]); a limit without one (Pro at its people limit) shows the server's line.
+ */
 private fun sharingError(failure: Throwable, languageTag: String): String {
     val http = failure as? AccessHttpException
     return when {
-        http?.statusCode == 402 -> upsellText("share_create", languageTag) ?: sharingCopy(SharingCopy.failed, languageTag)
+        http?.statusCode == 402 -> http.serverMessage ?: sharingCopy(SharingCopy.failed, languageTag)
         http?.errorCode == "share_full" -> sharingCopy(SharingCopy.full, languageTag)
         http?.statusCode == 404 -> sharingCopy(SharingCopy.invalid, languageTag)
         else -> sharingCopy(SharingCopy.failed, languageTag)
     }
-}
-
-private fun upsellText(id: String, languageTag: String): String? {
-    val upsells = (RegistryCatalog.document("plans").fields["upsells"] as? JsonValue.ArrayValue)?.values.orEmpty()
-    val upsell = upsells.firstOrNull { (it as? JsonValue.ObjectValue)?.fields?.get("id").stringValue() == id }
-        as? JsonValue.ObjectValue ?: return null
-    return listOf("title", "detail")
-        .map { registryText(upsell.fields[it].stringValue(), languageTag) }
-        .filter(String::isNotBlank)
-        .joinToString("\n")
 }
 
 private fun shareLink(context: Context, url: String, title: String) {
@@ -160,6 +153,7 @@ internal fun ShareProjectDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
+    val localMode = rememberLocalModeOn(graph)
     val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
     var loaded by remember { mutableStateOf(false) }
     var share by remember { mutableStateOf<ProjectShare?>(null) }
@@ -199,8 +193,10 @@ internal fun ShareProjectDialog(
             } catch (failure: Exception) {
                 if (failure is CancellationException) throw failure
                 val http = failure as? AccessHttpException
-                if (http?.statusCode == 402) {
-                    limitUpsellId = http.upsell ?: SHARE_CREATE_UPSELL_ID
+                // Inviting past the plan's people limit answers `share_people_full`, which offers Plus (ADR 0093).
+                val upsell = http?.upsell?.takeIf { http.statusCode == 402 && hasPlanUpsell(it) }
+                if (upsell != null) {
+                    limitUpsellId = upsell
                 } else {
                     error = sharingError(failure, languageTag)
                 }
@@ -234,6 +230,8 @@ internal fun ShareProjectDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when {
+                    // Local mode (ADR 0077): sharing starts with a free account.
+                    !signedIn && localMode -> LocalModeCard(graph, languageTag, momentId = "local_share")
                     !signedIn -> Text(copy(SharingCopy.signInFirst))
                     !loaded -> CircularProgressIndicator()
                     current == null -> {
@@ -320,7 +318,7 @@ internal fun ShareProjectDialog(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.Top,
                         ) {
-                            // The tier comes from the moment: share_people answers with Pro (Apple `SeptenaSharing`).
+                            // The tier comes from the moment: share_people_full answers with Plus (Apple `SeptenaSharing`).
                             PlanMark(planUpsellTier(id), 30.dp)
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
@@ -353,7 +351,7 @@ internal fun ShareProjectDialog(
         PlusOfferSheet(
             graph = graph,
             languageTag = languageTag,
-            upsellId = limitUpsellId ?: SHARE_CREATE_UPSELL_ID,
+            upsellId = limitUpsellId,
             onDismiss = { showingPlus = false },
         )
     }
@@ -403,6 +401,7 @@ internal fun JoinSharedProjectDialog(
 ) {
     val scope = rememberCoroutineScope()
     val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
+    val localMode = rememberLocalModeOn(graph)
     var link by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var preview by remember { mutableStateOf<SharePreview?>(null) }
@@ -433,7 +432,9 @@ internal fun JoinSharedProjectDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (!signedIn) {
+                if (!signedIn && localMode) {
+                    LocalModeCard(graph, languageTag, momentId = "local_share")
+                } else if (!signedIn) {
                     Text(copy(SharingCopy.signInFirst))
                 } else {
                     if (initialToken == null) {
@@ -633,4 +634,3 @@ private val MEMBER_AVATAR_SIZE = 28.dp
 
 /** The server's limit on a member's name. */
 private const val MAX_MEMBER_NAME = 80
-private const val SHARE_CREATE_UPSELL_ID = "share_create"

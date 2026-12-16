@@ -1,6 +1,6 @@
 # 0059. Pro sells like Plus
 
-- Status: accepted (2026-11-26)
+- Status: accepted (2026-11-26); amended by [ADR 0091](0091-free-for-individuals-paid-for-files-and-teams.md) (2026-12-13)
 - Date: 2026-11-26
 - Deciders: mz
 - Amends: [ADR 0045](0045-pro-is-a-real-plan-that-is-only-given.md) (Pro is

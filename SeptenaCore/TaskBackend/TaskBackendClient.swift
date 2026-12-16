@@ -423,6 +423,13 @@ actor TaskBackendClient {
     return request
   }
 
+  func decisionHistory(before: Int?) async throws -> [ReviewDecisionRecord] {
+    let path = "/v1/changes/decisions" + (before.map { "?before=\($0)" } ?? "")
+    let (data, status) = try await authed(path: path, method: "GET", body: nil)
+    guard status == 200 else { throw Self.httpError(status, data) }
+    return try JSONDecoder().decode([ReviewDecisionRecord].self, from: data)
+  }
+
   // MARK: - History
 
   /// One task's change log, newest first (`GET /v1/changes?entity=task&id=`).
@@ -509,13 +516,6 @@ actor TaskBackendClient {
     let (data, status) = try await authed(path: "/v1/entitlement", method: "GET", body: nil)
     guard status == 200 else { throw Self.httpError(status, data) }
     return try decode(BackendEntitlement.self, from: data, what: "entitlement")
-  }
-
-  /// Moves the free account's sync slot to this device
-  /// (`POST /v1/entitlement/device`, spec §6.3). Free on every plan.
-  func claimSyncDevice() async throws {
-    let (data, status) = try await authed(path: "/v1/entitlement/device", method: "POST", body: Data("{}".utf8))
-    guard status == 200 else { throw Self.httpError(status, data) }
   }
 
   /// Hands one StoreKit 2 transaction to the server

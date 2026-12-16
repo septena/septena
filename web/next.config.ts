@@ -1,22 +1,28 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
-import { execSync } from "node:child_process";
-import pkg from "./package.json";
+import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
 
-// X-Septena-Version: "<version> (<build>)". The build is the git commit
-// count, as on the Apple and Android apps; 0 when git is not there.
-const build = (() => {
+// X-Septena-Version and the About page: "<version> (<build>)", the same as
+// the Apple and Android apps. The version is the repo's VERSION file and the
+// build is the git commit count, both read by vendor/factory/version.mjs
+// (standards/versioning.md). "0.0.0 (0)" when git or the file is not there.
+const version = (() => {
   try {
-    return execSync("git rev-list --count HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+    // `next build` and `next dev` run in web/.
+    const tool = resolve(process.cwd(), "../vendor/factory/version.mjs");
+    const out = execFileSync(process.execPath, [tool, "--json"], { stdio: ["ignore", "pipe", "ignore"] }).toString();
+    const { version: v, build } = JSON.parse(out) as { version: string; build: number };
+    return `${v} (${build})`;
   } catch {
-    return "0";
+    return "0.0.0 (0)";
   }
 })();
 
 export default function nextConfig(phase: string): NextConfig {
   const isDev = phase === PHASE_DEVELOPMENT_SERVER;
   return {
-    env: { NEXT_PUBLIC_SEPTENA_VERSION: `${pkg.version} (${build})` },
+    env: { NEXT_PUBLIC_SEPTENA_VERSION: version },
     ...(isDev
       ? {
           // Mirror Cloudflare Workers' `not_found_handling: "single-page-application"`

@@ -379,6 +379,16 @@ final class AppearancePreferences {
     return Self.dynamicColor(light: RGBTriple.fromHex(f.lightHex), dark: RGBTriple.fromHex(f.darkHex))
   }
 
+  /// The insertion mark of a task or Magic Plus drag: the Magic Plus color at
+  /// `RegistryTokens.InsertionMark` opacity, a soft tint in light mode.
+  var insertionMarkSwiftUIColor: Color {
+    let f = brandFruit
+    return Self.dynamicColor(
+      light: RGBTriple.fromHex(f.lightHex), lightAlpha: RegistryTokens.InsertionMark.alphaLight,
+      dark: RGBTriple.fromHex(f.darkHex), darkAlpha: RegistryTokens.InsertionMark.alphaDark
+    )
+  }
+
   /// Glyph ink on the Magic Plus orb, paired with `magicPlusSwiftUIColor`.
   var magicPlusInkSwiftUIColor: Color {
     let f = brandFruit
@@ -446,6 +456,19 @@ final class AppearancePreferences {
       let isDark = appearance.bestMatch(from: [.darkAqua, .vibrantDark]) != nil
       let c = isDark ? dark : light
       return NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 1)
+    }
+  }
+
+  /// AppKit twin of `insertionMarkSwiftUIColor`.
+  var insertionMarkNSColor: NSColor {
+    let f = brandFruit
+    let light = RGBTriple.fromHex(f.lightHex)
+    let dark = RGBTriple.fromHex(f.darkHex)
+    return NSColor(name: nil) { appearance in
+      let isDark = appearance.bestMatch(from: [.darkAqua, .vibrantDark]) != nil
+      let c = isDark ? dark : light
+      let alpha = isDark ? RegistryTokens.InsertionMark.alphaDark : RegistryTokens.InsertionMark.alphaLight
+      return NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: CGFloat(alpha))
     }
   }
 

@@ -26,18 +26,13 @@ const row = (n: number, s: Record<string, unknown> | null = summary()) => ({
   userId: userId(n), createdAt: NOW - 40 * DAY, refreshedAt: NOW, providers: ["apple"], plusLinks: [], summary: s as never,
 });
 
-describe("admin Free limits (ADR 0075)", () => {
+describe("admin Free limits (ADR 0075, ADR 0091)", () => {
   const dev = { client: "septena-ios", version: "1", firstSeen: NOW, lastSeen: NOW };
-  it("counts devices past the free account's two", () => {
-    assert.equal(pastFreeDevices(summary({ devices: [dev, dev] }) as never), false);
-    assert.equal(pastFreeDevices(summary({ devices: [dev, dev, dev] }) as never), true);
+  it("counts no account past a device limit: Free syncs every device (ADR 0091 §1)", () => {
+    assert.equal(pastFreeDevices(summary({ devices: [dev, dev, dev] }) as never), false);
   });
-  it("a free account older than the memory window with finished work is at the edge", () => {
-    assert.equal(atMemoryEdge(row(1, summary({ closedTasks: 3, firstSeen: NOW - 40 * DAY })), NOW), true);
-    assert.equal(atMemoryEdge(row(2, summary({ closedTasks: 3, firstSeen: NOW - 10 * DAY })), NOW), false, "younger than 30 days");
-    assert.equal(atMemoryEdge(row(3, summary({ closedTasks: 0, firstSeen: NOW - 40 * DAY })), NOW), false, "nothing finished");
-    const paid = { id: "a", source: "apple", productId: "plus.annual", expiresAt: NOW + 9 * DAY, status: "active", plan: "plus", environment: "Production", signedAt: NOW };
-    assert.equal(atMemoryEdge(row(4, summary({ closedTasks: 3, firstSeen: NOW - 40 * DAY, entitlements: [paid] })), NOW), false, "paying");
+  it("puts no account at a memory edge: no plan has a memory window (ADR 0091 §1)", () => {
+    assert.equal(atMemoryEdge(row(1, summary({ closedTasks: 3, firstSeen: NOW - 400 * DAY })), NOW), false);
   });
 });
 
@@ -98,11 +93,32 @@ describe("admin closing the loop", () => {
       emailSignups: [], emailUserId: null, history: [], traffic: { state: "off" as const }, releases: [], now: NOW,
     };
     const table = renderAdmin("accounts", view as never);
-    assert.equal((table.match(/Excluded from counts/g) ?? []).length, 1);
-    assert.match(table, /2 of 2/);
+    assert.equal((table.match(/Excluded from counts/g) ?? []).length, 0);
+    assert.match(table, /1 of 1/);
+    const found = renderAdmin("accounts", { ...view, query: userId(1).slice(0, 8) } as never);
+    assert.equal((found.match(/Excluded from counts/g) ?? []).length, 1);
+    assert.match(found, /1 of 2/);
+    const shownAll = renderAdmin("accounts", { ...view, showExcluded: true } as never);
+    assert.equal((shownAll.match(/Excluded from counts/g) ?? []).length, 1);
+    assert.match(shownAll, /Hide excluded accounts/);
+    assert.match(table, /Show excluded accounts \(\d+\)/);
     const overview = renderAdmin("overview", view as never);
     assert.match(overview, /Closing the loop/);
     assert.match(overview, /finished tasks on 3 or more different days, or finished at least one agent task/);
+  });
+
+  it("shows each account's email and finds it by part of the address", () => {
+    const rows = [row(1, summary({ email: "ada@example.org" })), row(2, summary({}))];
+    const view = (query: string) => ({
+      admin: "admin", accounts: rows, allAccounts: rows, excluded: new Set(), links: [], uses: [], signups: null, query,
+      emailSignups: [], emailUserId: null, history: [], traffic: { state: "off" as const }, releases: [], now: NOW,
+    });
+    const all = renderAdmin("accounts", view("") as never);
+    assert.match(all, /ada@example\.org/);
+    assert.match(all, /no email/);
+    const found = renderAdmin("accounts", view("ada@") as never);
+    assert.match(found, /ada@example\.org/);
+    assert.doesNotMatch(found, /no email/);
   });
 
   it("puts the loop counts of the last days into the account summary, counts only", async () => {

@@ -37,7 +37,7 @@ Required on create: `title`, `status`. Can be deleted.
 | Field | Type | Notes |
 |---|---|---|
 | `id` | id | Set at create, never changes. |
-| `title` | text, ≤ 2000 | may be null |
+| `title` | text, ≤ 1000 | may be null |
 | `status` | text, ≤ 32 | may be null |
 | `kind` | text, ≤ 32 | may be null |
 | `heading` | id | may be null |
@@ -96,7 +96,7 @@ Required on create: `title`. Can be deleted.
 | Field | Type | Notes |
 |---|---|---|
 | `id` | id | Set at create, never changes. |
-| `title` | text, ≤ 2000 | may be null |
+| `title` | text, ≤ 1000 | may be null |
 | `context` | text, ≤ 100000 | may be null |
 | `noteRev` | integer | server-owned |
 | `notesProposal` | JSON | may be null |
@@ -111,7 +111,7 @@ Required on create: `title`, `status`. Can be deleted.
 | Field | Type | Notes |
 |---|---|---|
 | `id` | id | Set at create, never changes. |
-| `title` | text, ≤ 2000 | may be null |
+| `title` | text, ≤ 1000 | may be null |
 | `status` | text, ≤ 32 | may be null |
 | `checklistMode` | one of `checklistMode` | may be null |
 | `area` | id | may be null |
@@ -149,7 +149,7 @@ Required on create: `taskId`, `title`. Can be deleted.
 |---|---|---|
 | `id` | id | Set at create, never changes. |
 | `taskId` | id | set at create |
-| `title` | text, ≤ 2000 |  |
+| `title` | text, ≤ 1000 |  |
 | `checked` | boolean | default false |
 | `checkedAt` | stamp | may be null |
 | `position` | number | may be null |
@@ -215,6 +215,7 @@ Required on create: nothing. Not deleted on its own.
 | `endState` | text, ≤ 32 | may be null |
 | `endStateNote` | text, ≤ 100000 | may be null |
 | `assignee` | one of `convoAssignee` | may be null |
+| `convoSeenSeq` | integer |  |
 | `stoppedAt` | stamp | may be null |
 | `claimedBy` | text | server-owned |
 | `claimUntil` | text | server-owned |
@@ -239,6 +240,7 @@ One step of a task's conversation, in its `thread`. Turns are appended, never ch
 | `role` | `user`, `provider`, required |
 | `step` | `confirm`, `ground`, `scope`, `decide`, `work`, required |
 | `provider` | text, ≤ 32 |
+| `sourceClient` | text, ≤ 64 |
 | `confidence` | number, 0 to 1 |
 | `question` | text, ≤ 10000 |
 | `options` | list of text, ≤ 20 items |
@@ -335,17 +337,34 @@ An agent gets 5 runs on a task since the person last wrote on it. Then it must a
 
 ## Plans
 
-No plan limits how many agents connect. Plans differ in memory: how far back reads go (ADR 0075).
+No plan limits how many agents connect, and every plan reads all history (ADR 0091). Plans differ in synced files and in how many people a project is shared with.
 
-| Plan | Agents | Memory | Agent changes a day |
-|---|---|---|---|
-| Free | No limit | 30 days | 500 |
-| Plus | No limit | 365 days | 5,000 |
-| Pro | No limit | Everything | 20,000 |
+| Plan | Agents | Agent changes a day | Tasks | Files | People a project is shared with |
+|---|---|---|---|---|---|
+| Free | No limit | 5,000 | 10,000 | None | 1 |
+| Plus | No limit | 20,000 | 100,000 | 50 GB | 10 |
+| Pro | No limit | 20,000 | 100,000 | 50 GB | 10 |
 
-- Memory hides finished tasks and projects, change history, conversation turns and note versions older than the window. It never hides an open task, and it deletes nothing: an upgrade shows the items again.
-- A read that hid something adds `hiddenOlder` (the count), `memoryDays` and, below Pro, `memory` (one line to tell the person). `tasks_get` or `tasks_thread_get` on a hidden task is refused with `memory_window`.
 - The daily change count protects the server. It resets at 00:00 UTC. Past it, a write is refused with `plan_limit`, and the message states the number. Reads still work.
+- A plan with no file room (the free account) adds no file: `tasks_attachment_add` and an attachment row are refused with `attachments_not_in_plan`. Files the account already has stay readable.
+
+### Ceilings
+
+High ceilings keep one account from wearing out the server (ADR 0092). They hold on every plan, always. The task ceiling is in the plan table above; the rest are the same on every plan:
+
+| What | At most |
+|---|---|
+| Characters in a title | 1,000 |
+| Characters in notes | 100,000 |
+| Projects in an account | 5,000 |
+| Areas in an account | 1,000 |
+| Tags in an account | 1,000 |
+| Checklist items on a task | 200 |
+| Tags on a task | 20 |
+| Conversation turns on a task | 1,000 |
+| Files on a task | 100 |
+
+A new item past a ceiling is refused with `task_limit_exceeded`, `project_limit_exceeded`, `area_limit_exceeded`, `account_tag_limit_exceeded`, `turn_limit_exceeded`, `attachment_limit_exceeded`, `checklist_limit_exceeded` or `tag_limit_exceeded`. The message states the number. Deleted items do not count. A longer title or longer notes are refused as `invalid_arguments`. Edits of items that exist still work.
 
 ## Errors
 
@@ -394,14 +413,20 @@ The table comes from `backend/src/errors.ts`, the one table of codes. A code wit
 | `duplicate_tag_name` | no | A tag with this name exists. Use that tag. |
 | `ref_limit_exceeded` | no | The task has the most references it can hold. Remove one first. |
 | `checklist_limit_exceeded` | no | The task has the most checklist items it can hold. |
-| `tag_limit_exceeded` | no | The account has the most tags it can hold. |
+| `tag_limit_exceeded` | no | The task has the most tags it can hold. Remove one first. |
+| `task_limit_exceeded` | no | The account holds the most tasks it can. The person deletes tasks they no longer need, then you try again. |
+| `project_limit_exceeded` | no | The account holds the most projects it can. Use a project that exists. |
+| `area_limit_exceeded` | no | The account holds the most areas it can. Use an area that exists. |
+| `account_tag_limit_exceeded` | no | The account holds the most tags it can. Use a tag that exists. |
+| `turn_limit_exceeded` | no | The task's conversation is full. Make a new task to go on. |
+| `attachment_limit_exceeded` | no | The task holds the most files it can. |
+| `attachments_not_in_plan` | no | The account's plan adds no files. Put the content in the notes, or link it with refs. |
 | `quota_exceeded` | no | The account's attachment storage is full. |
 | `shared_project` | no | This project is shared. Only its owner deletes it or moves its tasks out. |
 | `shared_move_out` | no | Only the owner of a shared project moves its tasks out. |
 | `read_only` | no | This connection can only read. The user removes the connector and adds it again to let it write. |
 | `plan_limit` | no | The account's plan does not allow this now. Reading tasks still works. |
 | `plan_check_failed` | yes | Septena could not check the account's plan. Try again in a minute. |
-| `memory_window` | no | The item is older than the plan's memory window (ADR 0075). It is hidden, not deleted. Tell the person; an upgrade shows it again. |
 | `rate_limited` | yes | Too many attempts. Wait, then try again. |
 | `unavailable` | yes | Septena could not finish the call. Try again; with an idempotency_key a retry is safe. |
 | `maintenance` | yes | Septena is in maintenance. Try again in a few minutes. |

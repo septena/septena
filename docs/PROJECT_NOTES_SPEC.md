@@ -58,7 +58,7 @@ Three requirements from mz:
 | A guard against an agent overwriting the user's edit | §4 |
 | A rule for who may change what | §4 |
 | Full, permanent history with restore | §4, §6 |
-| Notes first in the app, with a template | §6 |
+| Notes first in the app, blank by default | §6 |
 | A setup flow that starts with notes | §7 |
 
 ## 3. Data
@@ -154,16 +154,18 @@ them before acting on a task.
 ## 6. App (Septena Life and Septena, iOS and Mac)
 
 - **Notes first.** The project and area detail views open with the notes
-  field above the task list. Empty notes show the template as placeholder
-  text, not as content.
+  field above the task list. Empty notes start blank, with a short
+  placeholder (`surfaces.webMessages.notesPlaceholder`).
 - **Folded.** While nobody edits them, the notes show
   `placeNotes.previewLines` lines (`registry/surfaces.json`) and a Show more
   line, on every platform. A tap on cut-off notes unfolds them; a tap on whole
   notes edits them. `ContainerNotes.previewLines` reads the lines (Kotlin:
   `PlaceNotes`): headings, list items, quotes and inline markdown.
-- **Template** *(default)*: `Goal`, `Current state`, `People`, `Decisions`,
-  `Constraints`, then `## Log`. A new project created in the app gets the
-  headings inserted when the user first focuses the field.
+- **No template** (#1683, 2026-12-15). The app inserts no headings. Older
+  app versions inserted `Goal`, `Current state`, `People`, `Decisions`,
+  `Constraints` and `## Log`; the app still never saves such an untouched
+  template as notes. The agent tool text and onboarding still suggest those
+  headings.
 - **Log rendering.** Under `## Log`, entries render with the agent name and
   date as a small header. The user can edit or delete any entry.
 - **Proposal card.** When `notesProposal` is set, a card above the notes

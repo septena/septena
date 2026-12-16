@@ -1,14 +1,12 @@
-package app.septena.android.ui
-
-import app.septena.transport.SignInQr
+package app.septena.transport
 
 /**
  * A small QR encoder for short links, with no library: byte mode, error correction M, versions 1 to 3 (up to
- * 42 bytes, one block). The first run draws the link to every app with it (`firstRun.getUrl`, ADR 0076). The
+ * 42 bytes, one block). The first run draws the link to every app with it (`firstRun.getUrl`, ADR 0076), on Android and on the desktop app. The
  * backend (`pairQr.ts`) and the web (`qrcode-generator`) encode the same way, so the matrix matches theirs
  * module for module. Returns null for text that does not fit; the caller then shows the link alone.
  */
-internal object QrEncoder {
+object QrEncoder {
     private class Version(val dataWords: Int, val ecWords: Int, val alignment: Int)
 
     private val versions = listOf(

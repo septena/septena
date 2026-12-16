@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-06
+verified: 2026-12-15
 owns:
   - registry/actions.json
   - Septena/Shell/Tasks/TaskListContextMenu.swift
@@ -24,6 +24,15 @@ render it: SwiftUI (`Septena/Shell/Tasks/TaskListContextMenu.swift`),
 AppKit (`Septena/App/SeptenaKitTaskList.swift`) and the web
 (`web/src/components/SeptenaApp.tsx`, the same Move submenu in the same
 order; the web's Move… opens its type-to-filter picker).
+
+> **Changed 2026-12-15 (#1672, #1773).** The Inbox filing suggestion lives in
+> this menu only (slot `filingSuggestion`); the row draws no pill. The slot
+> `reviewActions` lists what a Review row shows as buttons and the registry
+> actions do not cover: the options of a single-select question and Other…
+> (or Answer… when the question needs the page), and Resume on a Stopped row.
+> Accept, Send Back and Got It Back are registry actions. Apple and web fill
+> the slot. Android draws no option buttons or Resume on its Review row, so it
+> has no entry to add.
 
 ## The rule
 
@@ -64,10 +73,16 @@ Then, for every open task:
 | Close | Complete (two or more tasks only) |
 | Destructive | Delete |
 
-Move ▸ lists, in order: the sections of the current project (project pages
+Move ▸ lists, in order: Move… for the full picker (first, so it stays one tap
+away however long the list is; #1665), then the sections of the current project (project pages
 only), the filing suggestion ("Suggested: <list>", only when the top group does not already show
-it; an Inbox task or an area's own task, as on every platform), Inbox, areas and top-level projects, then Move… for the full picker.
-It replaces the two old submenus, Move and Move to Section.
+it; an Inbox task or an area's own task, as on every platform), Inbox, areas and top-level projects.
+On iOS the submenu keeps this order when it opens upward (`menuOrder(.fixed)`).
+The Move… picker draws rows `movePicker.rowHeight` tall with no gap
+(`registry/tokens.json`), keeps a touch target of `movePicker.touchTarget` on touch
+screens, shows the tapped row selected for `movePicker.selectedHoldMs`, then closes.
+The "Moved to <list>" toast with Undo follows (`toasts.templates.movedBulk`: "Moved N tasks to
+<list>" for several). It replaces the two old submenus, Move and Move to Section.
 
 Assign To ▸ is the one exception to rule 1 *(default)*: it shows only for tasks
 in a shared project, and lists its members (docs/PROJECT_SHARING_SPEC.md §8).

@@ -133,7 +133,7 @@ Every store in `backend/wrangler.toml`.
 | DO `AccountStore` (one) | Identities written before the shards and a copy of each newer one (provider to userId), the account index, Plus links, beta invites, avatars, metric days |
 | DO `IdentityStore` (64 shards) | Identities (provider to userId), email sign-in codes, agent-signup limits (ADR 0074, #1170) |
 | DO `SupportStore` (one) | Support conversations and the queue to Starlings |
-| KV `TOKENS`, prefixes `trial-used:`, `ent-aat:`, `ical:` | Trial markers, App Store purchase token to userId, calendar feed token hash to userId |
+| KV `TOKENS`, prefixes `trial-used:`, `ent-aat:`, `ical:` | Trial markers from before ADR 0091 §4 (the admin account index reads them), App Store purchase token to userId, calendar feed token hash to userId |
 | KV `CLIENTS` | OAuth client registrations of the MCP connector |
 | R2 `septena-attachments` | Attachment bytes (copied whole each day) |
 

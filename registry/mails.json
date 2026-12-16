@@ -1,14 +1,13 @@
 {
   "version": 1,
-  "description": "The lifecycle mails every new account gets (ADR 0076 decision 6, #1232): the welcome on day 0, the trial end in three days on day 11, the move to Free on day 14. English. The backend renders them (backend/src/api/lifecycleMails.ts). A block is { p } (a paragraph), { ul } (a list) or { button, href }. A block with plan (trial, free or paid) shows only to an account on that plan when the mail is sent: the welcome says what the account has, so a re-made account that gets no trial is never promised one (#1585). `[label](url)` is a link. Placeholders: {trialDays} and {endDate} from the trial; {devices} and {memory} from plans.json limits.account, written out by the backend; {checkoutNotice} is plans.json checkout.notice while checkout.open is false, else the block is left out. Beta-code members get none of these (they have their own mails). Text went through the humanizer: no dashes, no platform names, no address, no price.",
+  "description": "The mails a new account gets (ADR 0076 decision 6, #1232): the welcome on day 0. ADR 0091 §4 removed the reverse trial and its two mails (trial ends in three days, on Free now). Also the two warnings before the server deletes data (#734, spec SYNC_SUBSCRIPTION_SPEC.md §6.4 finding 3): lapseWarning (the synced file bytes, ADR 0091: Free keeps files on the device) and inactiveWarning (the account). Both are service mails: transactional, no unsubscribe line, sent to unsubscribed accounts and beta-code members too. English. The backend renders them (backend/src/api/lifecycleMails.ts). A block is { p } (a paragraph), { ul } (a list) or { button, href }. A block with plan (free or paid) shows only to an account on that plan when the mail is sent: the welcome says what the account has (#1585). `[label](url)` is a link. Placeholders: {checkoutNotice} is plans.json checkout.notice while checkout.open is false, else the block is left out; {date} is the day the data goes, as YYYY-MM-DD. A subject can hold placeholders too. The unsubscribe page stays for links in mails sent before. Beta-code members get no welcome mail (they have their own mails). Text went through the humanizer: no dashes, no platform names, no address, no price.",
   "fromName": "Michell from Septena",
   "mails": {
     "welcome": {
       "transactional": true,
       "subject": "Welcome to Septena",
       "blocks": [
-        { "plan": "trial", "p": "Thanks for making a Septena account. You have Pro for the next {trialDays} days, and you don't need a card for it. While the trial runs, your list is the same on all your devices." },
-        { "plan": "free", "p": "Thanks for making a Septena account. Your account is on Free: your list syncs on {devices}, and you and your agents see the last {memory} of finished work." },
+        { "plan": "free", "p": "Thanks for making a Septena account. Your account is on Free: your list syncs on all your devices, and every agent you connect sees all of it." },
         { "plan": "paid", "p": "Thanks for making a Septena account." },
         { "p": "A few places to start:" },
         { "ul": [
@@ -20,29 +19,26 @@
         { "p": "Michell" }
       ]
     },
-    "trialEnding": {
-      "transactional": false,
-      "subject": "Your Pro trial ends in three days",
+    "lapseWarning": {
+      "transactional": true,
+      "subject": "Your attached files will be deleted on {date}",
       "blocks": [
-        { "p": "Your {trialDays} days of Pro end on {endDate}. After that your account is on Free, and your tasks stay where they are." },
-        { "p": "On Free you keep:" },
-        { "ul": [
-          "the full task app on {devices}",
-          "every agent you connect",
-          "{memory} of memory for you and your agents",
-          "a backup on our server"
-        ] },
+        { "p": "Your paid plan ended a while ago, and your account is on Free now. Free keeps your files on your devices, not on our server. On {date} we will delete the files attached to your tasks from our server." },
+        { "p": "Your tasks and their history stay where they are." },
+        { "p": "To keep the files on our server, subscribe again before {date}. You can also download them before then." },
+        { "button": "Compare the plans", "href": "https://septena.app/pricing" },
+        { "p": "{checkoutNotice}" },
+        { "p": "Questions? [Send me a note](https://septena.app/support)." },
         { "p": "Michell" }
       ]
     },
-    "trialEnded": {
-      "transactional": false,
-      "subject": "Your account is on Free now",
+    "inactiveWarning": {
+      "transactional": true,
+      "subject": "Your Septena account will be deleted on {date}",
       "blocks": [
-        { "p": "Your Pro trial is over, so your account is on Free. All your tasks are still there." },
-        { "p": "Free covers {devices}. You and your agents now see the last {memory} of finished work. Older work is hidden, never deleted, and an upgrade brings it back. Your agents connect the same as before." },
-        { "button": "Compare the plans", "href": "https://septena.app/pricing" },
-        { "p": "{checkoutNotice}" },
+        { "p": "Nobody has signed in to your Septena account for a long time. On {date} we will delete the account and its tasks from our server." },
+        { "p": "To keep it, open Septena and sign in with this account before then. If you no longer have the app, you can [get Septena here](https://septena.app/get)." },
+        { "p": "If you don't want the account anymore, you don't need to do anything." },
         { "p": "Michell" }
       ]
     }

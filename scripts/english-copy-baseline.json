@@ -1902,26 +1902,6 @@
       "count": 1
     },
     {
-      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
-      "literal": "Tap for a new project or area, or drag onto a list position.",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
-      "literal": "Tap for a new task or project, or drag onto a list position.",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
-      "literal": "Tap for a new task or section, or drag onto a list position.",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
-      "literal": "Tap for a new task, or drag onto a list position.",
-      "count": 1
-    },
-    {
       "file": "Septena/Shell/Tasks/TaskListContextMenu.swift",
       "literal": "Move to \\(chip.title)",
       "count": 1

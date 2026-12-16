@@ -6,7 +6,7 @@ import { checklistOccurrenceID, nextScheduledDate, occurrenceID } from "../recur
 import { applyDateAction, callCore, nextOccurrenceDates, normalizeTaskDates, taskRefId, taskViewMembership, type CoreDateAction, type CoreTask } from "../core/index.js";
 import { advancesBySchedule } from "../store/repeatWindows.js";
 import { storeFor } from "../api/session.js";
-import { MAX_REFS_PER_TASK, MAX_TAGS_PER_TASK, TAG_NAME_MAX, zId } from "../store/columns.js";
+import { MAX_CHECKLIST_ITEMS_PER_TASK, MAX_REFS_PER_TASK, MAX_TAGS_PER_TASK, TAG_NAME_MAX, zId } from "../store/columns.js";
 import { zPushBody, type Op, type OpResult } from "../store/ops.js";
 import { refineTurnQuestions, zTurnAnswers, zTurnQuestions } from "../store/turnQuestions.js";
 import { AGENT_WRITE_RULES, isAgentActor, type Row, type TaskStore } from "../store/TaskStore.js";
@@ -27,7 +27,7 @@ import {
 } from "../tools/writeTasks.js";
 import { type ConvoTurn, appendNotes, notesRev, replaceNotesSection } from "../tools/taskShared.js";
 import { type ResolvedRef, parseRefArg, resolveRefs, snapshotFor, zRefKeys, zRefs } from "./refs.js";
-import { SURFACES_CATALOG } from "../generated/registries.js";
+import { ENTITY_LIMITS, SURFACES_CATALOG } from "../generated/registries.js";
 
 // Task WRITE tools for the connector on api.septena.app (src/shadow/mcp.ts),
 // executed as TaskStore pushes. Same names, arguments, result shapes and error
@@ -62,7 +62,7 @@ const ORDER_GAP = 1024;
 /// The DO's methods as plain async calls. Typed from TaskStore's own
 /// declarations: the generated RPC stub type recurses too deep on JSON rows.
 type StoreMethod =
-  | "readTasks" | "readReviewTasks" | "readOpenQuestions" | "readTask" | "readAreas" | "readProjects" | "readConvoCandidates" | "readTaskLinks"
+  | "readTasks" | "readDecisions" | "readReviewTasks" | "readOpenQuestions" | "readTrackedTasks" | "readTask" | "readAreas" | "readProjects" | "readConvoCandidates" | "readTaskLinks"
   | "readAttachments" | "hasAttachment" | "attachmentBytes" | "finishUpload"
   | "readTaskRefs" | "findByRef" | "findItemsOf" | "isDismissed" | "newRefId"
   | "readChecklistItems" | "readChecklistItem" | "readChecklistCounts"
@@ -103,7 +103,7 @@ const zRecurrence = z.object({
 
 export const zWriteArgs = {
   tasks_create: z.object({
-    title: z.string().min(1),
+    title: z.string().min(1).max(ENTITY_LIMITS.titleMax),
     today: z.boolean().optional(),
     starred: z.boolean().optional(),
     scheduled: zDay.optional(),
@@ -118,13 +118,13 @@ export const zWriteArgs = {
     area: z.string().optional(),
     project: z.string().optional(),
     heading: zId.optional(),
-    notes: z.string().optional(),
+    notes: z.string().max(ENTITY_LIMITS.notesMax).optional(),
     recurrence: zRecurrence.optional(),
     reminder_at: z.string().nullable().optional(),
     reminderAt: z.string().nullable().optional(),
     reminder_mode: z.enum(["floating", "fixed"]).nullable().optional(),
     reminderMode: z.enum(["floating", "fixed"]).nullable().optional(),
-    checklist: z.array(z.string().min(1).max(2000)).max(200).optional(),
+    checklist: z.array(z.string().min(1).max(ENTITY_LIMITS.titleMax)).max(MAX_CHECKLIST_ITEMS_PER_TASK).optional(),
     tags: z.array(z.string().trim().min(1).max(TAG_NAME_MAX)).max(MAX_TAGS_PER_TASK).optional(),
     refs: zRefs.optional(),
     allow_duplicate: z.boolean().optional(),
@@ -133,7 +133,7 @@ export const zWriteArgs = {
   tasks_complete: z.object({ id: zId }),
   tasks_update: z.object({
     id: zId,
-    title: z.string().optional(),
+    title: z.string().max(ENTITY_LIMITS.titleMax).optional(),
     today: z.boolean().optional(),
     starred: z.boolean().optional(),
     scheduled: zDayOrClear.optional(),
@@ -149,8 +149,8 @@ export const zWriteArgs = {
     project: z.string().nullable().optional(),
     heading: z.union([zId, z.literal("")]).nullable().optional(),
     status: z.enum(["open", "cancelled"]).optional(),
-    notes: z.string().nullable().optional(),
-    notes_append: z.string().min(1).optional(),
+    notes: z.string().max(ENTITY_LIMITS.notesMax).nullable().optional(),
+    notes_append: z.string().min(1).max(ENTITY_LIMITS.notesMax).optional(),
     notes_section: z.object({ heading: z.string().min(1), body: z.string() }).optional(),
     notes_rev: z.string().min(1).max(64).optional(),
     recurrence: zRecurrence.optional(),
@@ -216,11 +216,11 @@ export const zWriteArgs = {
   }),
   tasks_checklist_add: z.object({
     task_id: zId,
-    items: z.array(z.string().min(1).max(2000)).min(1).max(200),
+    items: z.array(z.string().min(1).max(ENTITY_LIMITS.titleMax)).min(1).max(MAX_CHECKLIST_ITEMS_PER_TASK),
   }),
   tasks_checklist_update: z.object({
     id: zId,
-    title: z.string().min(1).max(2000).optional(),
+    title: z.string().min(1).max(ENTITY_LIMITS.titleMax).optional(),
     checked: z.boolean().optional(),
     position: z.number().finite().optional(),
   }),
@@ -383,6 +383,8 @@ export function requireApplied(r: OpResult | undefined, id: string): void {
   if (r?.status === "rejected" && r.reason === "invalid_arguments") {
     throw new Refusal("invalid_arguments", `Task ${id} was not changed: ${r.rule ?? r.reason}`);
   }
+  // A ceiling (ADR 0092) or another refusal that carries its own sentence.
+  if (r?.status === "rejected" && r.rule) throw new Refusal(r.reason, r.rule);
   if (r?.status === "rejected") throw new Refusal(r.reason, `Task ${id} was not changed: ${r.reason}`);
   throw new Error(`Task ${id} was not changed: no result`);
 }
@@ -1195,6 +1197,7 @@ async function threadAppend(
     answers: t.answers,
     inReplyTo: t.inReplyTo,
     note: t.note,
+    sourceClient: t.role === "provider" ? (ctx.source?.sourceClient ?? agentSourceClient(ctx.agentName)) : undefined,
     ts: t.ts ?? new Date().toISOString(),
   });
   const ops: NewOp[] = [{ op: "appendTurn", taskId: input.id, turn }];

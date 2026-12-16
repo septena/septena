@@ -1,6 +1,6 @@
 # 0077. Start without an account; a free account syncs two devices
 
-- Status: accepted (2026-12-04)
+- Status: accepted (2026-12-04); amended by [ADR 0091](0091-free-for-individuals-paid-for-files-and-teams.md) (2026-12-13); files amended by [ADR 0092](0092-free-has-no-files-and-every-plan-has-ceilings.md) (local mode keeps device-only files, a free account adds none)
 - Date: 2026-12-04
 - Deciders: mz (product), agent (mechanism)
 - Supersedes: the first-run rule of 2026-11-29 "Septena needs an account; the
@@ -89,9 +89,9 @@ not change.
   after sign-in pulls before it pushes, reads the pulled `onboardedAt`,
   and removes the untouched rows and their queued changes before the
   outbox drains. Then it removes the mark. Apple carries the same rule
-  (`SeptenaCore/TaskBackend/StarterOnSignIn.swift`, #1227). Android seeds
-  the starter project only when signed in until it gets local mode (#1228),
-  and carries the same rule then.
+  (`SeptenaCore/TaskBackend/StarterOnSignIn.swift`, #1227). Android carries
+  the same rule (`StarterOnSignIn.kt`, #1228): it settles in the sign-in,
+  before the first push.
 - After a sign-out the device does not return to local mode with the
   account's tasks. The welcome shows again. iPhone, iPad, Mac, Android and
   the desktop app keep the account's tasks and unsent changes on the device:

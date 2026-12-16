@@ -115,14 +115,14 @@ struct SeptenaApproveSignInFlow: View {
         Section {
           VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 12) {
-              PlanMark(tier: moment.plan == "pro" ? .pro : .plus, size: 30)
+              PlanMark(tier: moment.tier, size: 30)
               VStack(alignment: .leading, spacing: 2) {
                 Text(moment.title).font(.body.weight(.semibold))
                 Text(moment.detail).font(.subheadline).foregroundStyle(.secondary)
               }
               .fixedSize(horizontal: false, vertical: true)
             }
-            Button(moment.plan == "pro" ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus) {
+            Button(moment.tier.seeTitle) {
               showingPlans = true
             }
             .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)

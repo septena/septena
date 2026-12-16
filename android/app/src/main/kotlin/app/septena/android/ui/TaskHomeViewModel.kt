@@ -160,11 +160,6 @@ data class TaskHomeUiState(
      * writes its order from these, so the bands never become stored positions.
      */
     val unbandedTasks: List<TaskListItem>? = null,
-    /**
-     * Finished tasks the plan's memory window hides from the Logbook (ADR 0075). The
-     * Logbook then shows the `history_edge` line (Apple `TaskNotices.historyEdge`).
-     */
-    val logbookHiddenOlder: Int = 0,
     val errorMessage: String? = null,
 ) {
     /** True on a list that bands its groups: Today first, faded last (ADR 0069). */
@@ -226,8 +221,6 @@ private data class LoadedTaskHome(
     val sortSnapshots: Map<String, TaskSnapshot> = emptyMap(),
     /** [tasks] before the bands, null when the list draws none (ADR 0069). */
     val unbandedTasks: List<TaskListItem>? = null,
-    /** Finished tasks the plan's memory window hides from the Logbook (ADR 0075). */
-    val logbookHiddenOlder: Int = 0,
 )
 
 /** Reads the store on IO and refreshes from the sync controller's data version flow. */
@@ -277,11 +270,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     private val pinnedTaskId = MutableStateFlow<String?>(null)
     /** Review ▸ Tracked starts collapsed, like Faded (docs/REVIEW_SPEC.md §2). */
     private val trackedGroupExpanded = MutableStateFlow(false)
-    /**
-     * The plan's memory window in days (ADR 0075), null when the plan remembers everything
-     * or the server only logs its limits. The Logbook hides finished tasks older than it.
-     */
-    private val memoryDays = MutableStateFlow<Int?>(null)
     /** The list key and row order the list showed last, for [pinnedTaskId]. */
     @Volatile private var lastShownOrder: Pair<String?, List<String>> = null to emptyList()
     @Volatile private var filingSuggestionsByTask: Map<String, FilingSuggestion> = emptyMap()
@@ -296,11 +284,10 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         graph.sync.dataVersion,
         graph.deviceSettings.changes,
         graph.taskLeave.state,
-        memoryDays,
-    ) { selected, _, _, leaves, days ->
-        Triple(selected, leaves, days)
-    }.mapLatest { (selected, leaves, days) ->
-        withContext(Dispatchers.IO) { load(selected, leaves, days) }
+    ) { selected, _, _, leaves ->
+        selected to leaves
+    }.mapLatest { (selected, leaves) ->
+        withContext(Dispatchers.IO) { load(selected, leaves) }
     }.onStart {
         // Back from the background: changes made meanwhile do not replay (spec §5.3).
         leaveTracker.reset()
@@ -359,7 +346,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             weeklySweepItems = home.weeklySweepItems,
             showWeeklySweepBanner = home.showWeeklySweepBanner,
             listSort = home.listSort.takeIf { home.listSortKey != null },
-            logbookHiddenOlder = home.logbookHiddenOlder,
             errorMessage = error,
         )
     }.stateIn(
@@ -367,11 +353,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
         initialValue = TaskHomeUiState(),
     )
-
-    /** The plan's memory window from the entitlement answer (`PlanSettingsModel.memoryDays`). */
-    fun setMemoryDays(days: Int?) {
-        memoryDays.value = days
-    }
 
     /**
      * Faded (ADR 0044) and agent work (ADR 0046) are groups of Review: opening either opens Review,
@@ -1066,6 +1047,21 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         runGesture(ids) { graph.captureTaskEdits(it) { id -> graph.taskMutator.setDeadline(id, day) } }
     }
 
+    /** The line the next undo toast shows in place of the generic one (#1665). */
+    val pendingUndoLine = PendingUndoLine()
+
+    /**
+     * Arms the "Moved to <list>" line for the move that starts now. It stays only if the move
+     * records an undo entry: a move that writes nothing is settled away after the write window.
+     */
+    fun armMovedLine(text: String) {
+        pendingUndoLine.arm(text, System.currentTimeMillis(), graph.taskUndoHistory.state.value.latestEditId)
+        viewModelScope.launch {
+            delay(MOVED_LINE_SETTLE_MS)
+            pendingUndoLine.settle(graph.taskUndoHistory.state.value.latestEditId)
+        }
+    }
+
     /** Move the whole selection to an area, a project, or (both null) the Inbox. */
     /** Files one task from the row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md). Both null = Inbox. */
     fun moveTask(id: String, areaId: String?, projectId: String?) {
@@ -1626,7 +1622,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     private suspend fun load(
         selected: TaskHomeLocation,
         leaves: TaskLeaveState = TaskLeaveState(),
-        memoryDays: Int? = null,
     ): LoadedTaskHome {
         // The completion settle keeps a checked row in its own list; other leaves pin below.
         val settle = leaves.entries.filterValues(TaskLeaveEntry::settles)
@@ -1953,12 +1948,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         val visible = mutableListOf<PositionedTask>()
         val deleted = mutableListOf<PositionedTask>()
         val currentDestinationId = (resolvedLocation as? TaskHomeLocation.SmartList)?.destinationId
-        // The plan's memory edge (ADR 0075): the Logbook hides finished tasks older than it.
-        // Nothing is deleted, and an upgrade shows them again (Apple `PlanStatus.forgets`).
-        val memoryEdge = memoryDays
-            ?.takeIf { currentDestinationId == RegistryDestinationIds.LOGBOOK }
-            ?.let { java.time.Instant.now().minusSeconds(it * 86_400L) }
-        var logbookHiddenOlder = 0
         val filingSuggestionsEnabled = graph.deviceSettings.bool(RegistrySettingKeys.TASKS_FILING_SUGGESTIONS)
         val shouldSuggestInline = filingSuggestionsEnabled && (
             currentDestinationId == RegistryDestinationIds.TODAY ||
@@ -2037,15 +2026,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                             areaId = snapshot.area,
                             projectId = snapshot.project,
                         )
-                        continue
-                    }
-                    if (memoryEdge != null &&
-                        snapshot.deletedAt == null &&
-                        (snapshot.status == RegistryEntityEnums.TaskStatus.DONE ||
-                            snapshot.status == RegistryEntityEnums.TaskStatus.CANCELLED) &&
-                        completedBefore(record.fields[RegistryEntityFields.Task.COMPLETED_AT].stringValue(), memoryEdge)
-                    ) {
-                        logbookHiddenOlder += 1
                         continue
                     }
                     val settleEntry = settle[snapshot.id]
@@ -2135,6 +2115,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                                             snapshot = snapshot,
                                             conversation = conversation,
                                             turns = turnsByTask[snapshot.id].orEmpty(),
+                                            refs = refsByTask[snapshot.id].orEmpty(),
                                             waitingName = snapshot.effectiveWaitingOn,
                                             listLabel = run {
                                                 val projTitle = snapshot.project?.let(projectTitles::get)
@@ -2379,7 +2360,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             tasks = shownTasks.filterNot { it.id in agendaIds },
             agendaTasks = agendaTasks,
             deletedTasks = shownDeleted,
-            logbookHiddenOlder = logbookHiddenOlder,
             trackedGroup = trackedGroup,
             trackedTasks = shownTracked,
             fadedGroup = fadedGroup,
@@ -2474,6 +2454,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         snapshot: TaskSnapshot,
         conversation: TaskConversation?,
         turns: List<SyncTurn>,
+        refs: List<TaskRefRecord>,
         waitingName: String?,
         listLabel: String,
         reviewFallback: String,
@@ -2508,11 +2489,54 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             }
         }
         val age = agoText?.let { ReviewRowCopy.age(groupId, it, languageTag) }
+        val refLink = TaskRefResolver.trackedLink(refs)
+        val decisionHeadline = when (groupId) {
+            ReviewGroupIds.QUESTIONS -> context
+            ReviewGroupIds.FINISHED -> conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty)
+            else -> null
+        }
+        val bareUrl = if (refLink == null && decisionHeadline != null) {
+            snapshot.title.trim().takeIf { it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true) }
+        } else {
+            null
+        }
+        val agentLabel = if (groupId != ReviewGroupIds.WAITING) {
+            provider?.fields?.get("sourceClient").stringValue()?.trim()?.takeIf(String::isNotEmpty)
+                ?: snapshot.sourceClient?.takeIf { snapshot.source == "mcp" && it.isNotBlank() }
+                ?: provider?.fields?.get("provider").stringValue()?.let { p ->
+                    val convoFields = RegistryCatalog.surface(RegistryTaskPageBlockIds.TASK_PAGE_CONVERSATION)?.fields
+                    val key = when (p) {
+                        "claude" -> convoFields?.get("turnFromClaude").stringValue()
+                        "onDevice" -> convoFields?.get("turnFromOnDevice").stringValue()
+                        "applePCC" -> convoFields?.get("turnFromCloud").stringValue()
+                        else -> null
+                    }
+                    key?.let { RegistryCatalog.localizedString(it, languageTag) ?: it }
+                }
+        } else {
+            null
+        }
+        val urgentDeadline = snapshot.deadline?.takeIf { it.isNotBlank() && it <= today.toString() }
+        val waitingCheckBack = if (groupId == ReviewGroupIds.WAITING) snapshot.scheduled?.takeIf(String::isNotBlank) else null
+        val singleAction = when (groupId) {
+            ReviewGroupIds.WAITING -> RegistryCatalog.actionTitle(RegistryActionIds.TASK_GOT_IT_BACK, languageTag)?.let {
+                Pair(it, RegistryActionIds.TASK_GOT_IT_BACK)
+            }
+            else -> null
+        }
         return ReviewRowContent(
             context = context,
-            meta = listOfNotNull(listLabel.takeIf(String::isNotBlank), age).joinToString(" · "),
+            meta = listOfNotNull(listLabel.takeIf(String::isNotBlank), age, waitingCheckBack).joinToString(" · "),
             contextMaxLines = ReviewRowCopy.contextMaxLines(),
             showsActions = groupId == ReviewGroupIds.FINISHED,
+            linkUrl = refLink?.second ?: bareUrl,
+            linkTitle = refLink?.let { (ref, url) -> ref.displayTitle(url) } ?: bareUrl,
+            headline = decisionHeadline,
+            agentLabel = agentLabel,
+            urgentDeadline = urgentDeadline,
+            starred = snapshot.starred,
+            singleActionLabel = singleAction?.first,
+            singleActionId = singleAction?.second,
         )
     }
 
@@ -2683,17 +2707,5 @@ private fun historyKey(location: TaskHomeLocation): String = when (location) {
     is TaskHomeLocation.Project -> "project:${location.id}"
 }
 
-/**
- * True when [completedAt] (an ISO instant, or a local date-time or day from an older
- * client) falls before [edge]. An unreadable stamp is kept, never hidden.
- */
-internal fun completedBefore(completedAt: String?, edge: java.time.Instant): Boolean {
-    if (completedAt.isNullOrEmpty()) return false
-    val zone = java.time.ZoneId.systemDefault()
-    val instant = runCatching { java.time.Instant.parse(completedAt) }.getOrNull()
-        ?: runCatching { java.time.OffsetDateTime.parse(completedAt).toInstant() }.getOrNull()
-        ?: runCatching { java.time.LocalDateTime.parse(completedAt).atZone(zone).toInstant() }.getOrNull()
-        ?: runCatching { java.time.LocalDate.parse(completedAt.take(10)).atStartOfDay(zone).toInstant() }.getOrNull()
-        ?: return false
-    return instant.isBefore(edge)
-}
+/** How long a move gets to write and record its undo entry before its toast line is dropped. */
+private const val MOVED_LINE_SETTLE_MS = 2_000L
