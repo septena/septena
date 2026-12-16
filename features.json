@@ -900,18 +900,15 @@
       "area": "Sync",
       "owner": "SeptenaCore/RemindersSync.swift, core/crates/septena-core",
       "surfaces": {
-        "ios": "partial",
-        "ipad": "partial",
-        "mac": "partial",
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
         "web": "no",
         "android": "no",
         "windows": "no",
         "linux": "no",
         "watch": "no"
-      },
-      "refs": [
-        "septena#588"
-      ]
+      }
     },
     {
       "id": "import-things",
