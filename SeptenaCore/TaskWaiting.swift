@@ -51,10 +51,16 @@ extension ReviewGroup {
   /// §1: FIFO oldest-first for Questions, Finished work, Waiting and Faded;
   /// newest activity first for Working, Queued, Stopped and Tracked. Ties keep
   /// the list's order. Both Apple shells read it.
-  static func grouped(_ tasks: [SeptenaTask]) -> [ReviewGroup: [SeptenaTask]] {
+  ///
+  /// `answered` holds the tasks whose tapped answer waits in the undo window
+  /// (docs/AGENT_QUESTIONS_SPEC.md §4). Such a task leaves Questions at once
+  /// and shows under Queued, where the written answer puts it, so the tap
+  /// reads as saved without waiting for the write.
+  static func grouped(_ tasks: [SeptenaTask], answered: Set<String> = []) -> [ReviewGroup: [SeptenaTask]] {
     var byGroup: [ReviewGroup: [SeptenaTask]] = [:]
     for task in tasks {
-      guard let group = task.reviewGroup else { continue }
+      guard var group = task.reviewGroup else { continue }
+      if group == .questions, answered.contains(task.id) { group = .queued }
       byGroup[group, default: []].append(task)
     }
 

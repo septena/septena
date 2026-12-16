@@ -72,8 +72,6 @@
   "€14 a month": "€14 por mês",
   "€140 a year": "€140 por ano",
   "€140 a year or €14 a month": "€140 por ano ou €14 por mês",
-  "€35 a year": "€35 por ano",
-  "€35 a year or €7 a month": "€35 por ano ou €7 por mês",
   "€7 a month": "€7 por mês",
   "€99 once": "€99 uma vez",
   "1 change sent": "1 alteração enviada",
@@ -81,7 +79,6 @@
   "1 person": "1 pessoa",
   "1 task is on this device.": "Há 1 tarefa neste dispositivo.",
   "1 task remaining": "1 tarefa restante",
-  "10 GB of synced files": "10 GB de arquivos sincronizados",
   "10 GB synced": "10 GB sincronizados",
   "10 people": "10 pessoas",
   "1st": "1º",
@@ -850,7 +847,6 @@
   "Settings ▸ Privacy & Data ▸ Import moves your tasks in.": "Ajustes ▸ Privacidade e dados ▸ Importar traz suas tarefas.",
   "Settings…": "Ajustes…",
   "Setup prompt": "Prompt de configuração",
-  "Seven months free. You save €49 against paying monthly.": "Sete meses grátis. Você economiza €49 em relação ao plano mensal.",
   "Share Project": "Compartilhar projeto",
   "Share Project…": "Compartilhar projeto…",
   "Share projects with a partner or a colleague. Joining is free for them.": "Compartilhe projetos com uma pessoa parceira ou colega. Participar é gratuito para ela.",
@@ -1141,5 +1137,11 @@
   "Done. Here’s the next one on Today.": "Concluído. Esta é a próxima de Hoje.",
   "Done. Today is clear.": "Concluído. Hoje não sobrou nada.",
   "Last touched": "Última atividade",
-  "Support replied": "O suporte respondeu"
+  "Support replied": "O suporte respondeu",
+  "€49 a year": "€49 por ano",
+  "€49 a year or €7 a month": "€49 por ano ou €7 por mês",
+  "{price} a year": "{price} por ano",
+  "{price} a month": "{price} por mês",
+  "{price} a year, first week free": "{price} por ano, primeira semana grátis",
+  "Five months free. You save €35 against paying monthly.": "Cinco meses grátis. Você economiza €35 em relação ao plano mensal."
 }

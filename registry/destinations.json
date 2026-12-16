@@ -56,7 +56,7 @@
       "icon": "list.review",
       "sidebarOrder": 1,
       "sidebarSection": "top",
-      "visibility": "whenNonEmpty",
+      "visibility": "always",
       "canHide": true,
       "canMoveSection": false,
       "countRule": "waitsOnUser",
@@ -80,7 +80,7 @@
         { "id": "tracked", "title": "Tracked", "detail": "The work goes on elsewhere, in an issue or smaller tasks." },
         { "id": "faded", "title": "Faded", "detail": "Nobody touched these in a while. Keep them or let them go." }
       ],
-      "emptyState": { "title": "Nothing to review", "detail": "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks." }
+      "emptyState": { "title": "Nothing to review", "detail": "Answer questions and check finished work here. The number beside Review counts what still needs your decision." }
     },
     {
       "id": "agent",

@@ -12,7 +12,8 @@ import AppKit
 //   question shows, the picks, the Submit step). Pure state.
 // - `AgentAnswerHold`: the held answer of a one-question card. A tap is the
 //   answer, held for `answerUndoSeconds` so Undo can take it back, then
-//   written. Leaving the page, the app or the task writes it at once.
+//   written. Leaving the page, the app or the task writes it at once. The
+//   Review lists show the task as answered from the tap on (`heldTaskIDs`).
 // - `AgentQuestionCard`: the SwiftUI card. The AppKit card is
 //   `KitConversationView.questionCard` (Septena/App/SeptenaKitConversation.swift).
 
@@ -93,6 +94,12 @@ final class AgentAnswerHold {
   }
 
   private(set) var held: Held?
+  /// The task whose answer waits in the undo window. Review lists read it so
+  /// that task leaves Questions at once, before the write (spec §4).
+  var heldTaskIDs: Set<String> {
+    guard let held else { return [] }
+    return [held.taskID]
+  }
   @ObservationIgnored private var timer: Task<Void, Never>?
   @ObservationIgnored private var observer: NSObjectProtocol?
 
@@ -112,6 +119,7 @@ final class AgentAnswerHold {
   func hold(_ turn: ConvoTurn, taskID: String) {
     flush()
     held = Held(taskID: taskID, turn: turn)
+    NotificationCenter.default.post(name: .septenaAnswerHoldChanged, object: nil)
     timer = Task { @MainActor [weak self] in
       try? await Task.sleep(for: .seconds(RegistryRules.answerUndoSeconds))
       guard !Task.isCancelled else { return }
@@ -132,6 +140,7 @@ final class AgentAnswerHold {
     timer?.cancel()
     timer = nil
     held = nil
+    NotificationCenter.default.post(name: .septenaAnswerHoldChanged, object: nil)
     Haptics.selection()
   }
 
@@ -141,6 +150,7 @@ final class AgentAnswerHold {
     timer = nil
     guard let pending = held else { return }
     held = nil
+    NotificationCenter.default.post(name: .septenaAnswerHoldChanged, object: nil)
     Self.write(pending.turn, taskID: pending.taskID)
   }
 

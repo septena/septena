@@ -12,9 +12,8 @@ import SwiftData
 //
 // Why a separate SwiftData store and not the main one or a JSON file:
 //   - Not the main store: adding model types to the shared `LocalStore`
-//     schema migrates the file Septena Life and Septena BOTH open. An older build
-//     of the other app then cannot open it (`LocalStore` fatalErrors rather
-//     than erase). This store belongs to Septena alone; deleting it loses no
+//     schema migrates a file an older build then cannot open (`LocalStore`
+//     fatalErrors rather than erase). This store has no other reader; deleting it loses no
 //     user data, only the queue and the shadow.
 //   - Not JSON: the shadow holds one entry per task, area, project and
 //     attachment (thousands). A JSON file would be rewritten whole on every

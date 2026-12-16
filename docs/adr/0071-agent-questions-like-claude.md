@@ -57,6 +57,8 @@ still works.
 - An agent that sends only `question` and `options` still works. Clients draw
   that turn as one question with label-only options.
 - The answer reaches the agent only after the undo window. When the person
-  leaves the page or the app, the client writes the held answer at once.
+  leaves the page or the app, the client writes the held answer at once. The
+  Review lists count a held answer as written from the tap, so the row does
+  not wait for the write (#1772).
 - The Do button is not shown on the Answer page. Do is for work the person
   does, not for a question an agent asks.

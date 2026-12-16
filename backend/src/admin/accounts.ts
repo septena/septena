@@ -2,6 +2,7 @@ import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
 import { isRowActive, type PaidPlanId } from "../entitlement/entitlement.js";
 import { storeFor } from "../api/session.js";
+import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { USER_ID_RE, accountStoreFor, type AccountIndexRow } from "../store/AccountStore.js";
 import type { AccountSummary } from "../store/TaskStore.js";
 import { PLAN_LIMITS } from "../generated/registries.js";
@@ -49,12 +50,28 @@ async function knownUserIds(env: Env): Promise<string[]> {
   return [...ids];
 }
 
+/// The account's verified address: its email-code identity first, else the
+/// address its last provider sign-in gave, else null. The lifecycle mails go
+/// to it, and the admin accounts table shows it (ADR 0043, amended 2026-12-14).
+export async function accountEmail(env: Env, userId: string): Promise<string | null> {
+  const rows = (await identityDirectoryFor(env)?.listIdentitiesForUser(userId)) ?? [];
+  return rows.find((r) => r.provider === "email")?.subject ?? (await storeFor(env, userId).mailAddress());
+}
+
+/// The summary the index keeps: the account's own counts plus its address.
+async function indexSummary(env: Env, userId: string): Promise<AccountSummary | null> {
+  const summary = (await storeFor(env, userId).accountSummary()) as AccountSummary | null;
+  if (!summary) return null;
+  const email = await accountEmail(env, userId).catch(() => null);
+  return { ...summary, email };
+}
+
 export async function refreshAccounts(env: Env, userIds: string[], now = Date.now()): Promise<void> {
   const accounts = accountStoreFor(env);
   if (!accounts) return;
   for (let i = 0; i < userIds.length; i += PARALLEL) {
     const batch = userIds.slice(i, i + PARALLEL);
-    const results = await Promise.allSettled(batch.map((id) => storeFor(env, id).accountSummary()));
+    const results = await Promise.allSettled(batch.map((id) => indexSummary(env, id)));
     const rows: { userId: string; summary: AccountSummary | null }[] = [];
     results.forEach((r, n) => {
       if (r.status === "fulfilled") rows.push({ userId: batch[n], summary: r.value as AccountSummary | null });

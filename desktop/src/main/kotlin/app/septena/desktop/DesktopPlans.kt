@@ -40,7 +40,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import app.septena.android.sync.SyncState
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.booleanValue
@@ -176,9 +175,19 @@ internal object DesktopPlanRegistry {
         }
     }
 
+    /** The ids plans.json `onSale` lists (ADR 0093): the plans and the pass a surface may sell. */
+    fun onSale(): Set<String> =
+        ((plansDoc().fields["onSale"] as? JsonValue.ArrayValue)?.values.orEmpty()).mapNotNull { it.stringValue() }.toSet()
+
+    /** The plans on sale: Plus, and Pro only when `onSale` lists it (ADR 0093). */
+    fun tiersOnSale(): List<DesktopPlanTier> =
+        DesktopPlanTier.values().filter { it == DesktopPlanTier.PLUS || it.id in onSale() }
+
+    /** The one-time Plus pass, or null while it is not on sale (ADR 0088, off since ADR 0093). */
     fun payOncePass(languageTag: String): DesktopPlanPass? {
         val pass = plansDoc().fields["pass"] as? JsonValue.ObjectValue ?: return null
         val id = pass.fields["id"].stringValue() ?: return null
+        if (id !in onSale()) return null
         val productId = pass.fields["productId"].stringValue() ?: return null
         return DesktopPlanPass(
             id = id,
@@ -233,17 +242,19 @@ internal object DesktopPlanRegistry {
         privacyLabel = signInText(languageTag, "copy", "privacyLabel"),
     )
 
+    /** The plans on sale above the account's (ADR 0093): none on Plus or a Pro grant while only Plus is on sale. */
     fun tiersAbove(plan: DesktopAccountPlan?): List<DesktopPlanTier> = when (plan) {
-        is DesktopAccountPlan.Plus -> if (plan.isPro) emptyList() else listOf(DesktopPlanTier.PRO)
-        else -> listOf(DesktopPlanTier.PLUS, DesktopPlanTier.PRO)
+        is DesktopAccountPlan.Plus -> if (plan.isPro) emptyList() else tiersOnSale().filter { it == DesktopPlanTier.PRO }
+        else -> tiersOnSale()
     }
 
+    /** The plan the sheet opens on: the moment's plan when it is on sale for this account, else the first plan on sale. */
     fun recommendedTier(upsellId: String?, plan: DesktopAccountPlan?): DesktopPlanTier {
-        if (plan is DesktopAccountPlan.Plus && !plan.isPro) return DesktopPlanTier.PRO
+        val allowed = tiersAbove(plan)
         val momentPlan = upsellId?.let { id ->
             plansDoc().objects("upsells").firstOrNull { it.fields["id"].stringValue() == id }?.fields?.get("plan")?.stringValue()
         }
-        return if (momentPlan == DesktopPlanTier.PRO.id) DesktopPlanTier.PRO else DesktopPlanTier.PLUS
+        return allowed.firstOrNull { it.id == momentPlan } ?: allowed.firstOrNull() ?: DesktopPlanTier.PLUS
     }
 }
 
@@ -254,10 +265,6 @@ internal class DesktopPlanModel(
     var plan by mutableStateOf<DesktopAccountPlan?>(null)
         private set
     var rows by mutableStateOf<List<EntitlementRow>>(emptyList())
-        private set
-    var deviceLimit by mutableStateOf<Int?>(null)
-        private set
-    var deviceNotSyncing by mutableStateOf(false)
         private set
     var enforced by mutableStateOf(false)
         private set
@@ -296,8 +303,6 @@ internal class DesktopPlanModel(
         if (!signedIn || access == null) {
             plan = DesktopAccountPlan.Device
             rows = emptyList()
-            deviceLimit = null
-            deviceNotSyncing = false
             enforced = false
             attachmentsGb = null
             return
@@ -436,8 +441,6 @@ internal class DesktopPlanModel(
     internal fun applyEntitlement(answer: AccountEntitlement) {
         plan = accountPlan(answer)
         rows = answer.rows
-        deviceLimit = answer.deviceLimit
-        deviceNotSyncing = answer.enforced && answer.deviceSyncing == false && plan is DesktopAccountPlan.Free
         enforced = answer.enforced
         attachmentsGb = answer.attachmentsGb
     }
@@ -477,8 +480,6 @@ internal class DesktopPlanModel(
 internal fun DesktopPlanSettingsSection(
     model: DesktopPlanModel,
     languageTag: String,
-    syncState: SyncState?,
-    onSyncThisDevice: (suspend () -> Unit)?,
     onOpenSheet: (upsellId: String?, initialTier: DesktopPlanTier?) -> Unit,
     onOpenUrl: (String) -> Boolean,
 ) {
@@ -540,49 +541,6 @@ internal fun DesktopPlanSettingsSection(
                 }
             }
           }
-        }
-
-        if ((syncState == SyncState.NotSyncing || model.deviceNotSyncing) && onSyncThisDevice != null) {
-            val secondDevice = DesktopPlanRegistry.upsell("second_device", languageTag)
-            if (secondDevice != null) {
-                var claiming by remember { mutableStateOf(false) }
-                var claimError by remember { mutableStateOf<String?>(null) }
-                PlanNoticeCard(
-                    tier = secondDevice.tier(),
-                    title = secondDevice.title,
-                    detail = secondDevice.detail,
-                ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                enabled = !claiming,
-                                onClick = {
-                                    scope.launch {
-                                        claiming = true
-                                        claimError = null
-                                        try {
-                                            onSyncThisDevice()
-                                            model.refresh()
-                                        } catch (cancelled: CancellationException) {
-                                            throw cancelled
-                                        } catch (failure: Exception) {
-                                            claimError = syncThisDeviceFailure(failure, languageTag)
-                                        } finally {
-                                            claiming = false
-                                        }
-                                    }
-                                },
-                            ) {
-                                Text(plansText(languageTag, "actions", "syncThisDevice"))
-                            }
-                            SeePlanButton(secondDevice.tier(), languageTag) {
-                                onOpenSheet("second_device", secondDevice.tier())
-                            }
-                        }
-                        claimError?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                        }
-                }
-            }
         }
 
         if (currentTier != null) {
@@ -724,7 +682,7 @@ internal fun DesktopPlanSettingsSection(
     }
 }
 
-/** Modal Plan Sheet (#1320) with tier switcher, benefits, price buttons, Pay once pass under Plus, and Terms/Privacy links. */
+/** Modal Plan Sheet (#1320): benefits, price buttons and Terms/Privacy links. It sells the plans on sale (ADR 0093: Plus only, so no tier switcher and no pass). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DesktopPlanSheet(
@@ -733,7 +691,6 @@ internal fun DesktopPlanSheet(
     initialTier: DesktopPlanTier?,
     languageTag: String,
     onOpenUrl: (String) -> Boolean,
-    onSyncThisDevice: (suspend () -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -742,8 +699,6 @@ internal fun DesktopPlanSheet(
     var selectedTier by remember(upsellId, initialTier) {
         mutableStateOf(if (defaultTier in tiers) defaultTier else tiers.firstOrNull() ?: DesktopPlanTier.PLUS)
     }
-    var syncingDevice by remember { mutableStateOf(false) }
-    var syncDeviceError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(upsellId, initialTier) {
         model?.clearNotes()
@@ -793,33 +748,6 @@ internal fun DesktopPlanSheet(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (upsellId == "second_device" && model?.deviceNotSyncing == true && onSyncThisDevice != null) {
-                        OutlinedButton(
-                            enabled = !syncingDevice,
-                            onClick = {
-                                scope.launch {
-                                    syncingDevice = true
-                                    syncDeviceError = null
-                                    try {
-                                        onSyncThisDevice()
-                                        model.refresh()
-                                        onDismiss()
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (failure: Exception) {
-                                        syncDeviceError = syncThisDeviceFailure(failure, languageTag)
-                                    } finally {
-                                        syncingDevice = false
-                                    }
-                                }
-                            },
-                        ) {
-                            Text(plansText(languageTag, "actions", "syncThisDevice"))
-                        }
-                        syncDeviceError?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                        }
-                    }
                 } else {
                     Text(
                         text = plansText(languageTag, "headline"),

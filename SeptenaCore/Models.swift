@@ -215,6 +215,19 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
     return conversation.reviewGroup(waiting: isWaiting) ?? (isFaded ? .faded : nil)
   }
 
+  /// The one question a Questions row answers in place: a single, single-select
+  /// question with options (docs/REVIEW_SPEC.md §2.1). The row's buttons and the
+  /// row menu's answers both read it, so the two cannot drift (#1773).
+  var reviewQuickQuestion: (turn: ConvoTurn, question: ConvoQuestion)? {
+    guard reviewGroup == .questions,
+          let turn = conversation.thread.max(by: { $0.seq < $1.seq }),
+          turn.role == .provider else { return nil }
+    let questions = turn.askedQuestions
+    guard questions.count == 1, let question = questions.first, !question.multiSelect,
+          !question.options.isEmpty else { return nil }
+    return (turn, question)
+  }
+
   /// True when this shared task is assigned to another member (`assignedTo != share.me`).
   var isAssignedToOther: Bool {
     guard let assignedTo, !assignedTo.isEmpty, let share = projectShare else { return false }

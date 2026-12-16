@@ -152,7 +152,7 @@ final class KitWeeklyReflectionCell: NSTableCellView {
     body.translatesAutoresizingMaskIntoConstraints = false
     addSubview(body)
 
-    let column = KitCardRowView.horizontalInset + SeptenaKitLayout.screenTitleLeading
+    let column = KitCardRowView.horizontalInset + SeptenaKitLayout.taskTitleLeading
     leadingConstraint = summaryStack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: column)
     trailingConstraint = chevron.trailingAnchor.constraint(equalTo: trailingAnchor,
                                                           constant: -(KitCardRowView.horizontalInset + 8))
@@ -298,7 +298,7 @@ final class KitWeeklyReflectionCell: NSTableCellView {
   /// Same width-dependent centered-column margin as the page title.
   override func layout() {
     let inset = SeptenaKitLayout.inset(for: bounds.width)
-    leadingConstraint.constant = inset + SeptenaKitLayout.screenTitleLeading
+    leadingConstraint.constant = inset + SeptenaKitLayout.taskTitleLeading
     trailingConstraint.constant = -(inset + 8)
     hitPin.update(width: bounds.width)
     super.layout()

@@ -91,6 +91,8 @@ export type AgentCommentNotificationMode = (typeof AGENT_COMMENT_NOTIFICATION_MO
 export const SETTING_VALUES = {
   /// Profile name (Settings ▸ Account).
   welcomeName: z.string().max(200),
+  /// Account-level Personal Brief ("Compass") served to agents on orientation (ADR 0094, #1751).
+  personalBrief: z.string().max(8000),
   /// Analytics level (`TelemetryClient.TelemetryLevel`).
   telemetryLevel: z.enum(ENTITY_ENUMS.telemetryLevel),
   /// Calendars hidden from Today / Upcoming, by `EKCalendar.title`.
@@ -443,6 +445,7 @@ export const ENTITIES = {
       // The human's stop on agent work for this task. Only an app actor may
       // set or clear it (TaskStore.apply refuses an agent write), so an agent
       // cannot restart itself. While set, agent writes to the task fail.
+      convoSeenSeq: { kind: "int", zod: z.number().int().positive().safe() },
       stoppedAt: stamp(),
       // The agent claim (docs/TASK_FACTORY_SPEC.md §5). Server-owned: set
       // only by TaskStore.claim / release, never by a push.

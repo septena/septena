@@ -21,7 +21,6 @@ final class KitHistoryView: NSStackView {
   private var taskID: String?
   private var expanded = false
   private var loaded: String?
-  private var edgeUpsellID: String?
   private var loadTask: Task<Void, Never>?
 
   init() {
@@ -100,15 +99,10 @@ final class KitHistoryView: NSStackView {
       guard let self, !Task.isCancelled, self.taskID == id, self.expanded else { return }
       switch result {
       case .success(let page):
-        self.render(TaskHistory.rows(page.changes, listTitle: self.listTitle),
-                    edge: TaskHistory.edgeUpsell(page))
+        self.render(TaskHistory.rows(page.changes, listTitle: self.listTitle))
       case .failure(let error):
         if case TaskBackendError.limitReached(let limit) = error {
           PlanStatus.shared.noteLimitReached(limit)
-          if let note = limit.upsellNote {
-            self.render([], edge: note)
-            return
-          }
         }
         self.render([])
         self.status.stringValue = String(localized: "Couldn’t load history.", comment: "SeptenaKit: history error")
@@ -117,14 +111,13 @@ final class KitHistoryView: NSStackView {
     }
   }
 
-  /// nil clears the rows (collapsed, or a load in flight). `edge` is the
-  /// `history_edge` upsell the server sent for the free plan (spec §3.2).
-  private func render(_ items: [TaskHistoryRow]?, edge: RegistryPlanNote? = nil) {
+  /// nil clears the rows (collapsed, or a load in flight).
+  private func render(_ items: [TaskHistoryRow]?) {
     rows.arrangedSubviews.forEach { $0.removeFromSuperview() }
     status.isHidden = !expanded || items == nil
     rows.isHidden = !expanded
     guard let items else { return }
-    if items.isEmpty, edge == nil {
+    if items.isEmpty {
       status.stringValue = String(localized: "No changes yet.", comment: "SeptenaKit: history empty")
       return
     }
@@ -135,62 +128,6 @@ final class KitHistoryView: NSStackView {
       rows.addArrangedSubview(row)
       row.widthAnchor.constraint(equalTo: rows.widthAnchor).isActive = true
     }
-    if let edge {
-      edgeUpsellID = edge.id
-      let line = edgeView(edge)
-      rows.addArrangedSubview(line)
-      line.widthAnchor.constraint(equalTo: rows.widthAnchor).isActive = true
-    } else {
-      edgeUpsellID = nil
-    }
-  }
-
-  /// A quiet last line: older changes are hidden, one click to Plus. The
-  /// detail shows until the account has seen this moment; after that only
-  /// the title and the button stay (spec §7.1).
-  private func edgeView(_ moment: RegistryPlanNote) -> NSView {
-    let row = NSStackView()
-    row.orientation = .horizontal
-    row.alignment = .top
-    row.spacing = 6
-    let mark = NSHostingView(rootView: PlanMark(tier: moment.tier, size: 20))
-    mark.translatesAutoresizingMaskIntoConstraints = false
-    mark.kitA11yIgnore()
-    NSLayoutConstraint.activate([
-      mark.widthAnchor.constraint(equalToConstant: 20),
-      mark.heightAnchor.constraint(equalToConstant: 20),
-    ])
-    let stack = NSStackView()
-    stack.orientation = .vertical
-    stack.alignment = .leading
-    stack.spacing = 2
-    let seen = SettingsMirror.upsellsSeen(context: LocalStore.shared.container.mainContext).contains(moment.id)
-    for text in seen ? [moment.title] : [moment.title, moment.detail] {
-      let label = NSTextField(wrappingLabelWithString: text)
-      label.font = SeptenaKitTheme.meta
-      label.textColor = SeptenaKitTheme.inkSecondary
-      stack.addArrangedSubview(label)
-      label.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
-    }
-    let title = moment.tier == .pro ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus
-    let button = NSButton(title: title, target: self, action: #selector(seePlus))
-    button.bezelStyle = .inline
-    button.font = SeptenaKitTheme.meta
-    button.contentTintColor = AppearancePreferences.shared.magicPlusNSColor
-    button.refusesFirstResponder = true
-    stack.addArrangedSubview(button)
-    // The text column takes the rest of the width, so its lines wrap there.
-    row.distribution = .fill
-    mark.setContentHuggingPriority(.required, for: .horizontal)
-    stack.setContentHuggingPriority(.defaultLow, for: .horizontal)
-    row.addArrangedSubview(mark)
-    row.addArrangedSubview(stack)
-    return row
-  }
-
-  @objc private func seePlus() {
-    guard let presenter = window?.contentViewController else { return }
-    SeptenaPlusSheet.present(upsellID: edgeUpsellID ?? "history_edge", from: presenter)
   }
 
   /// One row per Do session: how it ended, the note, and "day · length". A

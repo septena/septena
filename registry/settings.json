@@ -23,6 +23,23 @@
       ],
       "featureId": "sync.backend"
     },
+    "personalBrief": {
+      "scope": "synced",
+      "storageKey": "septena.agent.personalBrief",
+      "type": "string",
+      "maxLength": 8000,
+      "default": "",
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
+      "featureId": "agents.connector"
+    },
     "telemetryLevel": {
       "scope": "synced",
       "storageKey": "septena.privacy.telemetryLevel",
@@ -999,7 +1016,7 @@
       },
       {
         "id": "freeSyncFooter",
-        "label": "Your free account syncs two devices. Plus syncs all of your devices."
+        "label": "Your free account syncs all your devices."
       }
     ],
     "syncStatus": [
@@ -1074,16 +1091,8 @@
         "label": "Sign out widgets"
       },
       {
-        "id": "slotsUsed",
-        "label": "{used} of {limit} syncing"
-      },
-      {
-        "id": "slotsUnlimited",
-        "label": "All devices syncing"
-      },
-      {
         "id": "addDeviceFreeFooter",
-        "label": "You can sign in on another device at any time. A free account syncs two devices at a time."
+        "label": "You can sign in on another device at any time. A free account syncs all your devices."
       }
     ],
     "access_agents": [
@@ -2466,6 +2475,28 @@
           ]
         },
         {
+          "id": "personal_brief",
+          "header": "Personal Brief",
+          "footer": "Sent to every connected agent when it orients. Hold your current focus, preferences, and ground rules here so they travel across models.",
+          "visibility": "signedIn",
+          "platforms": [
+            "ios",
+            "ipados",
+            "macos",
+            "web"
+          ],
+          "platformsReason": "mobile follow-up editor tracked in #1751",
+          "items": [
+            {
+              "kind": "setting",
+              "key": "personalBrief",
+              "label": "Personal Brief",
+              "detail": "What your agents should know before they act: your current focus, preferences, and ground rules.",
+              "visibility": "signedIn"
+            }
+          ]
+        },
+        {
           "id": "pause",
           "footer": "While paused, no agent can pick up or work on a task. Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back.",
           "items": [
@@ -2829,7 +2860,7 @@
             {
               "kind": "customSurface",
               "surface": "about_header",
-              "label": "Tasks for you and your agents",
+              "label": "Home for you and your agents",
               "detail": "Version {version}"
             }
           ]

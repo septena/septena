@@ -259,10 +259,20 @@ enum SeptenaKitLayout {
   /// move when their glyphs re-center.
   static let headerTitleLeading: CGFloat = 32
 
-  /// Content inset → the page title's dropdown button. The borderless
-  /// `NSButton` carries its own content inset, so its frame sits left of
-  /// `headerTitleLeading` to keep its text where it read before (4 + 18 + 6).
-  static let screenTitleLeading: CGFloat = 28
+  /// Content inset → a task's title text: checkbox pad + tap column + gap, the
+  /// arithmetic every task row lays out (`SeptenaKitTaskCell`). The page title
+  /// and the lines under it (notes, sort line, reflection) start here too, so
+  /// one left edge runs from the title down through the task titles.
+  static var taskTitleLeading: CGFloat { rowLeadingPad + KitCheckboxView.tapSize + 7 }
+
+  /// The borderless page-title `NSButton` draws its text this far inside its
+  /// own frame.
+  static let screenTitleButtonInset: CGFloat = 4
+
+  /// Content inset → the page title's dropdown button. Its frame sits left of
+  /// the task title edge by the button's own content inset, so the text lands
+  /// on `taskTitleLeading`.
+  static var screenTitleLeading: CGFloat { taskTitleLeading - screenTitleButtonInset }
 
   /// The left/right margin for a row or header at the given container width.
   static func inset(for width: CGFloat) -> CGFloat {

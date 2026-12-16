@@ -4,6 +4,7 @@ date: 2026-12-12
 kind: improved
 platforms: [windows, linux]
 refs: [septena#1647]
+version: 0.9.3
 feature: lists.review
 ---
 

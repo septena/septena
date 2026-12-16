@@ -1,7 +1,7 @@
 # 0043. Plus is given by link, and the admin page sees counts only
 
-- Status: accepted (2026-11-25), amended 2026-12-09 (a verified sign-in
-  address is kept for the lifecycle mails)
+- Status: accepted (2026-11-25), amended 2026-12-09 and 2026-12-14 (a verified sign-in
+  address is kept for the lifecycle mails, and the admin accounts table shows it)
 - Date: 2026-11-25
 - Deciders: mz (product), agent (mechanism)
 - Amended by: [ADR 0045](0045-pro-is-a-real-plan-that-is-only-given.md) (a link
@@ -71,10 +71,25 @@ moved to Free): Apple, Google and Microsoft sign-in stored only hashes.
   (Hide My Email) included.
 - **Stored at sign-in.** A new account stores it at creation. An older account
   stores it at its next provider sign-in. The newest sign-in replaces it.
-- **Used only for the lifecycle mails.** No admin view, no lookup, no other
-  mail. The welcome goes once on account creation through any provider, with
+- **Used for the lifecycle mails and, since 2026-12-14, the admin accounts
+  table** (see the next amendment). No other mail. The welcome goes once on account creation through any provider, with
   the same sent-once guard as email sign-in.
 - **Deleted with the account.** Account deletion empties the `TaskStore`.
 - **The warnings before a deletion use it too** (#734): the service mails
   `lapseWarning` and `inactiveWarning`.
+- The privacy page says so (septena/site).
+
+## Amendment (2026-12-14): the accounts table shows the email
+
+mz decided 2026-12-14: in the beta, mz needs to know who uses Septena. The
+admin accounts table shows each account's verified address.
+
+- **The same address as the lifecycle mails.** The email-code identity
+  first, else the `mail_address` of the last provider sign-in, else none
+  (`accountEmail` in `backend/src/admin/accounts.ts`).
+- **Kept in the account index.** The hourly sweep writes it into the
+  summary with the counts. Account deletion removes the index row.
+- **Search finds it.** A search matches any part of the address.
+- **Only behind Cloudflare Access.** The page stays the only view. The
+  identity index still stores provider subjects hashed.
 - The privacy page says so (septena/site).

@@ -160,8 +160,29 @@ actor WatchAPI {
 
   // MARK: - Tasks
 
+  func markRead(_ id: String, sequence: Int) async throws {
+    struct Receipt: Encodable {
+      let clientOpId = UUID().uuidString
+      let op = "upsert"
+      let entity = "convo"
+      let id: String
+      let fields: [String: Int]
+    }
+    let body = ["ops": [Receipt(id: id, fields: ["convoSeenSeq": sequence])]]
+    let (data, status) = try await authed(path: "/v1/sync/push", method: "POST", body: JSONEncoder().encode(body))
+    try Self.check(status, data)
+  }
+
+  func decisionHistory(before: Int?) async throws -> [ReviewDecisionRecord] {
+    let path = "/v1/changes/decisions" + (before.map { "?before=\($0)" } ?? "")
+    let (data, status) = try await authed(path: path, method: "GET", body: nil)
+    try Self.check(status, data)
+    return try JSONDecoder().decode([ReviewDecisionRecord].self, from: data)
+  }
+
   func list(_ view: WatchTaskList.View) async throws -> WatchTaskList {
-    let (data, status) = try await authed(path: "/v1/tasks?view=\(view.rawValue)", method: "GET", body: nil)
+    let query = view == .review ? "review&decisions=1" : view.rawValue
+    let (data, status) = try await authed(path: "/v1/tasks?view=\(query)", method: "GET", body: nil)
     try Self.check(status, data)
     guard var list = try? JSONDecoder.watchWire.decode(WatchTaskList.self, from: data) else {
       throw WatchAPIError.badResponse
@@ -229,6 +250,33 @@ actor WatchAPI {
     let encoded = taskID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? taskID
     let body = try JSONEncoder().encode(Body(chosen: chosen, inReplyTo: turnSeq, step: step))
     let (data, status) = try await authed(path: "/v1/tasks/\(encoded)/answer", method: "POST", body: body)
+    try Self.check(status, data)
+  }
+
+  func decide(_ task: WatchTask, answers: [WatchTask.Answer], sendBack: Bool) async throws {
+    struct Body: Encodable {
+      var reviewAt: String?
+      var inReplyTo: Int?
+      var chosen: String?
+      var answers: [WatchTask.Answer]?
+    }
+    let verb: String
+    let body: Body
+    if let seq = task.turnSeq {
+      guard !answers.isEmpty, answers.allSatisfy(\.ready) else { throw WatchAPIError.badResponse }
+      verb = "answer"
+      if task.questions?.isEmpty == false {
+        body = Body(inReplyTo: seq, answers: answers)
+      } else {
+        body = Body(inReplyTo: seq, chosen: answers[0].chosen.first ?? answers[0].otherText)
+      }
+    } else {
+      guard let at = task.reviewAt else { throw WatchAPIError.badResponse }
+      verb = sendBack ? "send_back" : "accept"
+      body = Body(reviewAt: at)
+    }
+    guard let id = task.id.addingPercentEncoding(withAllowedCharacters: .alphanumerics) else { throw WatchAPIError.badResponse }
+    let (data, status) = try await authed(path: "/v1/tasks/\(id)/\(verb)", method: "POST", body: JSONEncoder().encode(body))
     try Self.check(status, data)
   }
 

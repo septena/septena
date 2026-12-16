@@ -145,12 +145,22 @@ Run workflow** and select:
 
 ### The Android beta (ADR 0064 amendment 4)
 
-Beta testers on Android install from the Play **internal testing** track.
-Play lists testers only as a Google Group, so the track's tester list is one
-group on the Centaur Labs Google account, and the beta join adds each email to
-it. The Worker needs `PLAY_GROUP_NAME`, `PLAY_GROUPS_SA_JSON` (a service
-account that manages the group) and `PLAY_OPTIN_URL` (the track's opt-in
-link). A tester opens that link with the Google account of the phone.
+Beta testers on Android install from the Play **open testing** track (since
+2026-12-13, #1670). Its opt-in page,
+`https://play.google.com/apps/testing/app.septena.android`, is `PLAY_OPTIN_URL`
+in `backend/wrangler.toml`: the beta mail sends it, and the tester taps
+Become a tester, then installs from Play. Open testing needs no tester list.
+The site's install buttons and septena.app/get link the store listing,
+`https://play.google.com/store/apps/details?id=app.septena.android`.
+In the Play API, open testing is the track `beta`: an Android Release run with
+`play_track: beta` uploads there; `internal` stays the internal testing track.
+
+Before open testing, testers installed from the **internal testing** track.
+Play lists those testers only as a Google Group, so the track's tester list is
+one group on the Centaur Labs Google account, and the beta join still adds each
+email to it. The Worker needs `PLAY_GROUP_NAME`, `PLAY_GROUPS_SA_JSON` (a
+service account that manages the group) and `PLAY_OPTIN_URL`. A tester opens
+the opt-in link with the Google account of the phone.
 The first `.aab` goes into Play Console by hand, signed with the upload key.
 
 As set up on 2026-12-02:

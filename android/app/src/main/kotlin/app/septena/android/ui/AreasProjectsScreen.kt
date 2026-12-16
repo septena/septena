@@ -1,6 +1,7 @@
 package app.septena.android.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +47,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -243,9 +246,13 @@ fun AreasProjectsScreen(
         } else {
             // A new place starts with fresh row positions (see TaskHomeContent).
             val listState = key(destination.key) { rememberLazyListState() }
+            val focusManager = LocalFocusManager.current
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                // A tap on empty page ends a notes edit, which saves it (#1682).
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } },
                 contentPadding = PaddingValues(bottom = 96.dp),
             ) {
                 if (headerContent != null) {

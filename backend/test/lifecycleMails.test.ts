@@ -10,7 +10,7 @@ const { resolveProviderLogin } = await import("../src/api/authLink.ts");
 const { sendWelcomeMail, providerMailAddress, lifecycleMail, unsubscribePage, unsubscribeSave, sendRetentionWarning } = await import("../src/api/lifecycleMails.ts");
 const { grantRow } = await import("../src/entitlement/entitlement.ts");
 const { signClaims } = await import("../src/api/session.ts");
-const { LIFECYCLE_MAILS, PLAN_LIMITS, PLAN_UI } = await import("../src/generated/registries.ts");
+const { LIFECYCLE_MAILS, PLAN_UI } = await import("../src/generated/registries.ts");
 const { lifecycleMailsSection } = await import("../src/admin/page.ts");
 const { Hono } = await import("hono");
 
@@ -47,10 +47,9 @@ async function harness(opts: { on?: string; excluded?: string } = {}) {
 }
 
 describe("lifecycle mail text", () => {
-  it("fills the plan limits from the registry and writes no dashes", () => {
+  it("says Free syncs every device (ADR 0091 §1) and writes no dashes", () => {
     const free = lifecycleMail("welcome", { plan: "free" });
-    assert.match(free.text, new RegExp(`last ${PLAN_LIMITS.account.memoryDays} days`));
-    assert.match(free.text, PLAN_LIMITS.account.devices === 1 ? /one device/ : new RegExp(`${PLAN_LIMITS.account.devices} devices`));
+    assert.match(free.text, /all your devices/);
     for (const plan of ["free", "paid"] as const) {
       const m = lifecycleMail("welcome", { plan });
       assert.doesNotMatch(m.text + m.subject, /[–—]|\{\w+\}|@|trial/i, plan);

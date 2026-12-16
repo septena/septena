@@ -4,7 +4,9 @@ import { storeFor } from "../api/session.js";
 import { PLAN_LIMITS, PLAN_UPSELLS } from "../generated/registries.js";
 
 // Plan and entitlement (docs/SYNC_SUBSCRIPTION_SPEC.md §5–§6, ADR 0010,
-// ADR 0023, ADR 0075).
+// ADR 0075, ADR 0091, ADR 0092). Everything one person needs is free: no plan
+// caps devices or hides history (ADR 0091 §1). Plus adds synced files; Pro
+// adds sharing with more people.
 //
 // Rows live in the user's TaskStore Durable Object (`entitlements` table).
 // One row per source of access: `apple:<originalTransactionId>` for an App
@@ -131,13 +133,14 @@ export function trialEndsAt(rows: EntitlementRow[], now = Date.now()): number | 
 }
 
 export interface PlanLimits {
-  /// Devices that sync to the server; null = no cap.
+  /// Devices that sync to the server; null = no cap. null on every plan
+  /// since ADR 0091 §1; the device-slot code stays for a capped row.
   devices: number | null;
   /// The live socket (`/v1/sync/ws`). Without it the app polls.
   liveSync: boolean;
-  /// Memory (ADR 0075): how far back reads go. It hides finished tasks and
-  /// projects, change history, conversation turns and note revisions older
-  /// than this many days. null = everything the store keeps.
+  /// The old memory window (ADR 0075). null on every plan since ADR 0091 §1:
+  /// every read shows everything the store keeps. The key stays in the
+  /// entitlement answer so app versions that read it see no window.
   memoryDays: number | null;
   /// Recently Deleted window. Read by the apps; the server has no Recently
   /// Deleted read.
@@ -149,7 +152,8 @@ export interface PlanLimits {
   /// states the number and the reset.
   connectorWritesPerDay: number | null;
   /// Different people the account shares its projects with, across every
-  /// project it owns; open invites hold a place. 0 = join only (ADR 0075).
+  /// project it owns; open invites hold a place. 0 = join only. Free and
+  /// Plus share with 1, Pro with 10 (ADR 0091 §1, §3).
   sharePeople: number;
   linkedProjects: number | null;
   /// Tasks the account holds, deleted ones not counted (ADR 0092). An abuse
@@ -250,29 +254,6 @@ export const usageKeys = {
 /// A count against a cap: over when the next call would pass the cap.
 export function atCap(used: number, cap: number | null): boolean {
   return cap !== null && used >= cap;
-}
-
-const DAY_MS = 24 * HOUR_MS;
-
-/// The memory edge (ADR 0075): the oldest moment the plan remembers, or null
-/// when it remembers everything. Use `memoryCutoff` to filter reads.
-export function memoryEdge(limits: PlanLimits | null, now = Date.now()): string | null {
-  if (!limits || limits.memoryDays === null) return null;
-  return new Date(now - limits.memoryDays * DAY_MS).toISOString();
-}
-
-/// The oldest moment a read may show, or null for no window. Applied only
-/// when enforcing, so log-only mode reads exactly as before.
-export function memoryCutoff(env: Env, limits: PlanLimits | null, now = Date.now()): string | null {
-  return isEnforcing(env) ? memoryEdge(limits, now) : null;
-}
-
-/// The `history_edge` upsell (spec §3.2) when the memory window hid at least
-/// one item. `hidden` is the count, or null while more pages follow. Pro
-/// remembers everything, so it never gets one.
-export function historyEdgeUpsell(state: PlanState | null, hidden: number | null): UpsellId | null {
-  if (!state || state.plan === "pro" || hidden === null || hidden <= 0) return null;
-  return "history_edge";
 }
 
 export function attachmentQuotaBytes(limits: PlanLimits): number | null {

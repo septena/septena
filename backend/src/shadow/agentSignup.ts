@@ -8,7 +8,7 @@ import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { emailSignInEnabled, resolveOrCreateEmailAccount, zEmailAddress } from "../api/emailSignIn.js";
 import { storeFor } from "../api/session.js";
 import { refreshAccounts } from "../admin/accounts.js";
-import { FIRST_RUN, PLAN_LIMITS, SIGN_IN } from "../generated/registries.js";
+import { FIRST_RUN, SIGN_IN } from "../generated/registries.js";
 import { PAGE_CSS, PAIR_MAX_FAILURES, PAIR_TTL_MS, zAgentName } from "./oauth.js";
 import { MCP_READ_SCOPE, MCP_WRITE_SCOPE, createAgentKey } from "./tokens.js";
 import { FAVICON_LINK } from "../generated/brand.js";
@@ -442,7 +442,7 @@ export async function confirmSubmit(c: Context<{ Bindings: Env }>): Promise<Resp
     created ? "Your Septena account is ready" : `${pending.agentName} is connected`,
     `<h1>${created ? "Your Septena account is ready" : `${name} is connected`}</h1>
     <p><strong>${name}</strong> is now connected to <strong>${email}</strong>. You can go back to your agent.</p>
-    <p>To see your tasks, get Septena at <a href="${FIRST_RUN.getUrl}">${FIRST_RUN.getUrl.replace(/^https:\/\//, "")}</a> and sign in with <strong>${email}</strong>. A free account syncs ${PLAN_LIMITS.account.devices} devices.</p>
+    <p>To see your tasks, get Septena at <a href="${FIRST_RUN.getUrl}">${FIRST_RUN.getUrl.replace(/^https:\/\//, "")}</a> and sign in with <strong>${email}</strong>. A free account syncs all your devices.</p>
     <p class="small">You can pause, rename or disconnect ${name} anytime in Settings &#9656; Agents.</p>`,
   );
 }

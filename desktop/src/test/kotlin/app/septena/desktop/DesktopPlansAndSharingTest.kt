@@ -115,13 +115,13 @@ class DesktopPlansAndSharingTest {
         assertEquals(listOf("annual", "monthly"), plusPrices.map { it.id })
         assertTrue(plusPrices.first().highlighted)
 
+        // Pro's prices stay in the registry, dormant (ADR 0093).
         val proPrices = DesktopPlanRegistry.prices(DesktopPlanTier.PRO, "en")
         assertEquals(listOf("pro_annual", "pro_monthly"), proPrices.map { it.id })
 
-        val pass = DesktopPlanRegistry.payOncePass("en")
-        assertNotNull(pass)
-        assertEquals("plus_once", pass!!.id)
-        assertTrue(pass.action.isNotBlank())
+        // One paid plan is on sale (ADR 0093): no Pro, no pay-once pass.
+        assertEquals(listOf(DesktopPlanTier.PLUS), DesktopPlanRegistry.tiersOnSale())
+        assertNull(DesktopPlanRegistry.payOncePass("en"))
 
         val legal = DesktopPlanRegistry.legalLinks("en")
         assertEquals("https://septena.app/terms", legal.termsUrl)
@@ -129,18 +129,19 @@ class DesktopPlansAndSharingTest {
         assertTrue(legal.termsLabel.isNotBlank())
         assertTrue(legal.privacyLabel.isNotBlank())
 
-        val shareUpsell = DesktopPlanRegistry.upsell("share_create", "en")
+        val shareUpsell = DesktopPlanRegistry.upsell("share_people_full", "en")
         assertNotNull(shareUpsell)
         assertEquals("plus", shareUpsell!!.plan)
 
         assertEquals(
-            listOf(DesktopPlanTier.PLUS, DesktopPlanTier.PRO),
+            listOf(DesktopPlanTier.PLUS),
             DesktopPlanRegistry.tiersAbove(DesktopAccountPlan.Free(lapsed = false)),
         )
         assertEquals(
-            listOf(DesktopPlanTier.PRO),
+            emptyList<DesktopPlanTier>(),
             DesktopPlanRegistry.tiersAbove(DesktopAccountPlan.Plus(paidThroughMs = null, source = "stripe", isPro = false)),
         )
+        assertEquals(DesktopPlanTier.PLUS, DesktopPlanRegistry.recommendedTier("share_people_full", DesktopAccountPlan.Free(lapsed = false)))
         assertEquals(
             emptyList<DesktopPlanTier>(),
             DesktopPlanRegistry.tiersAbove(DesktopAccountPlan.Plus(paidThroughMs = null, source = "stripe", isPro = true)),
@@ -159,14 +160,13 @@ class DesktopPlansAndSharingTest {
         assertEquals("plans.pro", planGlyph("plans.pro").name)
 
         // A moment's tier is its own plan (plans.json `upsells[].plan`).
-        assertEquals(DesktopPlanTier.PRO, DesktopPlanRegistry.upsell("share_people", "en")!!.tier())
+        assertEquals(DesktopPlanTier.PLUS, DesktopPlanRegistry.upsell("share_people_full", "en")!!.tier())
         assertEquals(DesktopPlanTier.PLUS, DesktopPlanRegistry.upsell("file_elsewhere", "en")!!.tier())
         assertEquals("See Pro", seePlanLabel(DesktopPlanTier.PRO, "en"))
 
-        // The history edge shows only when the server sent `history_edge`.
-        assertEquals("history_edge", historyEdgeUpsell("history_edge", "en")?.id)
-        assertNull(historyEdgeUpsell(null, "en"))
-        assertNull(historyEdgeUpsell("file_elsewhere", "en"))
+        // No plan has a memory window or a device limit (ADR 0091 §1): those moments are gone.
+        assertNull(DesktopPlanRegistry.upsell("history_edge", "en"))
+        assertNull(DesktopPlanRegistry.upsell("devices_full", "en"))
 
         // The brand is Persimmon under Colorful and the chosen fruit otherwise (Magic Plus color).
         val persimmon = app.septena.ui.FruitAccents.persimmon
@@ -205,12 +205,12 @@ class DesktopPlansAndSharingTest {
 
         // 2. HTTP 409 owned_elsewhere shows paywall.upgradeElsewhere copy
         checkoutReply = { 409 to """{"error":"owned_elsewhere"}""" }
-        assertEquals(DesktopCheckoutOutcome.OWNED_ELSEWHERE, model.checkout("pro_annual", "en", openUrl))
+        assertEquals(DesktopCheckoutOutcome.OWNED_ELSEWHERE, model.checkout("annual", "en", openUrl))
         assertEquals(plansText("en", "paywall", "upgradeElsewhere"), model.buyNote)
 
         // 3. owned_web calls manageSubscriptionUrl() and opens portal
         checkoutReply = { 409 to """{"error":"owned_web"}""" }
-        assertEquals(DesktopCheckoutOutcome.OPENED, model.checkout("pro_annual", "en", openUrl))
+        assertEquals(DesktopCheckoutOutcome.OPENED, model.checkout("annual", "en", openUrl))
         assertEquals("https://billing.septena.app/manage", openedUrls.last())
 
         // 4. Window activation runs syncPurchases() then entitlement()
@@ -280,8 +280,11 @@ class DesktopPlansAndSharingTest {
         shareClient.join(token, "Bob")
         assertTrue(calls.any { it.startsWith("POST /v1/shares/join") })
 
-        val error402 = AccessHttpException(402, """{"error":"plan_limit","upsell":"share_create"}""")
+        val error402 = AccessHttpException(402, """{"error":"share_people_full","upsell":"share_people_full"}""")
         assertTrue(DesktopProjectSharing.errorMessage(error402, "en").contains("Plus"))
+        // A paid account at its limit gets no upsell: the server's message shows, with no plan pitch.
+        val pro402 = AccessHttpException(402, """{"error":"share_people_full","upsell":null,"message":"This plan shares your projects with up to 10 people."}""")
+        assertEquals("This plan shares your projects with up to 10 people.", DesktopProjectSharing.errorMessage(pro402, "en"))
     }
 
     @Test

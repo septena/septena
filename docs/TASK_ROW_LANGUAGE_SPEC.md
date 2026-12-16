@@ -16,17 +16,15 @@
 > cancelled task keeps the open box. The fresh "agent cue" has no mark on any
 > platform. `scripts/lint-row-anatomy.mjs` enforces it.
 >
-> **2026-12-01, #1092.** The Inbox sort pill (the "file here" capsule, §3.2)
-> is the trailing item `taskRow.filingSuggestion`, after Accept. Every
-> platform draws it the same way: a flat capsule with no glass, in the
-> neutral chip fill, height 20, inner padding 8, gaps 4, at most 140 wide
-> with the name truncated. It holds the `action.move_to` arrow, the list's
-> glyph (a project's progress ring, a checklist project's dashed ring, an
-> area's emoji or the area glyph) and the list name in secondary text. Its
-> accessible label is "Move to <list>". It shows only on Inbox rows of Today
-> (an agent proposal, or a loose capture with no date and no list), takes no
-> destination tint, and one tap files the task. The web computes the pick on
-> the device (`web/src/lib/filingSuggestions.ts`), like Apple and Android.
+> **2026-12-15, #1672.** The Inbox sort pill (the "file here" capsule, §3.2,
+> `taskRow.filingSuggestion`) is gone from the row on every platform. The
+> filing suggestion lives in the task's context menu only: "Move to <list>"
+> for an Inbox task on Today, from the same pick as before (the registry
+> slot `filingSuggestion` in `contextMenus.task.row`). The setting
+> `tasksFilingSuggestions` turns the menu entry on and off. It showed only
+> on Inbox rows of Today (an agent proposal, or a loose capture with no date
+> and no list), and one tap filed the task. The web computes the pick on the
+> device (`web/src/lib/filingSuggestions.ts`), like Apple and Android.
 >
 > **2026-12-05.** `taskRow.addedByAgent` was removed from `taskRow.titleEnd` to
 > keep list rows quiet. Provenance stays inside the task page under `Added by`
@@ -46,8 +44,7 @@ committed; gateway default = proposal) returning `placement`, and the gateway
 `skill.md` doctrine. Verified via local MCP: `origin: agent_suggestion` →
 `inbox_proposal` (lands in `triage`); omitted → `committed` (Anytime, not inbox).
 Gateway **deployed** (`wrangler`); `acknowledgedAt` confirmed in the prod CK
-schema so committed gateway writes stick. **Deferred:** the unread-context dot's
-production trigger (§3.5), the sort-pill `↗`, the per-connection "tasks arrive
+schema so committed gateway writes stick. **Deferred:** the sort-pill `↗`, the per-connection "tasks arrive
 as" settings UI, the awaiting/dimmed state. Box tap always completes (§5);
 row tap opens the conversation.
 
@@ -311,15 +308,10 @@ wire up a third-party watcher that calls `tasks_create` naively. Two tracks:
 Defense in depth: connection default = floor, `origin` = refinement, description
 + skill = teaching, result = reinforcement.
 
-### 3.5 The dot trigger (out of scope here, render contract defined)
+### 3.5 The dot trigger
 
-The dotted state = **committed task with unread inbound conversation content.**
-This spec defines the *render contract* (dot iff committed AND unread inbound)
-and a derived flag to drive it — e.g. `TaskConvo.hasUnreadInbound` (an inbound
-turn newer than the user's last view/ack). **What makes Claude enrich a
-committed task and post that inbound turn is the separate trigger work** (a task
-pulled into Today with no next-step, a `blocked` mark, an aging untouched task,
-or on-demand when the project is opened).
+Use the [decision inbox read rule](DECISION_INBOX_SPEC.md#reading).
+The checkbox never reports a claim, queued work or the Review count.
 
 The rule lives in the shared core: `has_unread_inbound(thread, convoSeenSeq)` is
 true when a provider turn has a `seq` above `convoSeenSeq`, the highest turn
@@ -390,8 +382,7 @@ Ship behind a feature flag; one green build via `scripts/build.sh`.
    gateway `skill.md`); echo `placement` in the tool result; add the
    per-connection "tasks arrive as" default with **new connections =
    proposal**, first-party/local auto-trusted.
-5. (Deferred-trigger-dependent) wire the committed-unread dot to
-   `TaskConvo.hasUnreadInbound`.
+5. Use the device read receipt for the unread dot (§3.5).
 
 ---
 
@@ -424,6 +415,5 @@ Ship behind a feature flag; one green build via `scripts/build.sh`.
 - Area-identity color on the checkbox (rejected: color = identity, but the box
   must stay form-only for phase).
 - A left "sorter" or "discuss" control (rejected: §1.1).
-- The dot's production trigger (§3.5).
 - Watch/compact collapse rules for the right slot (collapse the pill to the left
   signal when there's no room) — to be specified with the watch pass.

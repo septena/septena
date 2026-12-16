@@ -79,8 +79,8 @@ export interface SyncState {
   lastError: string | null;
   notSynced: NotSyncedItem[];
   /**
-   * The upsell moment the server named when it refused this device (HTTP 402,
-   * `upsell` in the body, e.g. `second_device`), or null. The app shows its
+   * The upsell moment the server named when it refused a sync (HTTP 402,
+   * `upsell` in the body), or null. The app shows its
    * registry line and opens the plan sheet from it (#681).
    */
   upsell: string | null;
@@ -187,6 +187,8 @@ export class WebSyncEngine {
   getState(): SyncState {
     return this.state;
   }
+
+  onReviewAlert?: (id: string, title: string) => void;
 
   subscribe(fn: (s: SyncState) => void): () => void {
     this.listeners.add(fn);
@@ -2014,6 +2016,16 @@ export class WebSyncEngine {
     );
   }
 
+  async markConversationRead(taskId: string, sequence: number): Promise<void> {
+    const convo = this.existingConvo(taskId);
+    if (sequence <= (convo.convoSeenSeq ?? 0)) return;
+    const fields = { convoSeenSeq: sequence };
+    await this.commit(
+      [{ entity: "convo", action: "put", id: taskId, row: { ...convo, ...fields } }],
+      [{ clientOpId: newClientOpId(), op: "upsert", entity: "convo", id: taskId, fields, queuedAt: Date.now() }],
+    );
+  }
+
   async stopAgentOnTask(taskId: string): Promise<void> {
     const convo = this.existingConvo(taskId);
     const fields = { stoppedAt: new Date().toISOString() };
@@ -2219,9 +2231,9 @@ export class WebSyncEngine {
             const body = JSON.parse(err.rawBody) as { upsell?: unknown };
             if (typeof body.upsell === "string") upsell = body.upsell;
           } catch {
-            // No body: fall back to the device moment, the one sync answers with.
+            // No body: no plan names a moment, so the app shows none.
           }
-          this.emit({ lastError: null, upsell: upsell ?? "second_device" });
+          this.emit({ lastError: null, upsell });
         } else if (err instanceof ApiError && err.status === 401 && err.code === "session_ended") {
           // The account was deleted elsewhere or this session was revoked:
           // the app signs out and wipes this device (#1593).
@@ -2383,11 +2395,13 @@ export class WebSyncEngine {
       if (first.statDays) await this.store.replaceStatDays(first.statDays);
     }
 
+    let notify = cursor > 0;
     while (!this.stopped) {
       const page = await this.api.pull(cursor);
       const check = checkPullPage(cursor, page, resets);
       if (check.decision === "reset") {
         resets += 1;
+        notify = false;
         await this.store.resetRowsKeepOutbox();
         snap = await this.store.loadSnapshot();
         cursor = 0;
@@ -2495,6 +2509,9 @@ export class WebSyncEngine {
       }
 
       await this.store.applyPulledBatch(mutations, page.nextSince, Date.now(), page.statDays);
+      if (notify && !this.stopped) {
+        for (const alert of page.alerts ?? []) this.onReviewAlert?.(alert.id, alert.title);
+      }
       snap = await this.store.loadSnapshot();
       cursor = page.nextSince;
 

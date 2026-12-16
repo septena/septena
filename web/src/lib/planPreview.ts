@@ -5,7 +5,6 @@ import type { AccessSummary, Entitlement } from "./types.ts";
 
 export type PlanPreviewPreset =
   | "free"
-  | "free_blocked"
   | "plus"
   | "pro";
 
@@ -14,14 +13,9 @@ export const PLAN_PREVIEW_PRESETS: ReadonlyArray<{
   label: string;
   detail: string;
 }> = [
-  { id: "free", label: "Free (1/1 slot)", detail: "Free account using its 1 sync slot, with 30 days of memory." },
-  {
-    id: "free_blocked",
-    label: "Free (2nd device blocked)",
-    detail: "This browser is not the syncing device under the Free slot limit.",
-  },
-  { id: "plus", label: "Plus", detail: "Active Plus subscription with Pro upgrade visible." },
-  { id: "pro", label: "Pro", detail: "Top tier: memory with no limit and sharing with 10 people." },
+  { id: "free", label: "Free", detail: "Free account: all devices, all history, sharing with 1 person, no files." },
+  { id: "plus", label: "Plus", detail: "Active Plus subscription: nothing more to buy." },
+  { id: "pro", label: "Pro", detail: "A Pro grant (not on sale): same limits as Plus." },
 ];
 
 const PREVIEW_STORAGE_KEY = "septena.planPreview";
@@ -64,22 +58,19 @@ export function previewEntitlement(
 ): Entitlement | null {
   if (!preset) return real;
   const freeLimits = {
-    devices: 1,
-    sharePeople: 0,
+    devices: null,
+    sharePeople: 1,
     attachmentsGB: 0,
-    memoryDays: 30,
   };
   const plusLimits = {
     devices: null,
     sharePeople: 1,
     attachmentsGB: 10,
-    memoryDays: 365,
   };
   const proLimits = {
     devices: null,
     sharePeople: 10,
     attachmentsGB: 50,
-    memoryDays: null,
   };
 
   switch (preset) {
@@ -91,16 +82,6 @@ export function previewEntitlement(
         enforced: true,
         limits: freeLimits,
         device: { syncing: true, syncingDevices: 1, knownDevices: 1 },
-        entitlements: [],
-      };
-    case "free_blocked":
-      return {
-        active: false,
-        plan: "free",
-        trialEndsAt: null,
-        enforced: true,
-        limits: freeLimits,
-        device: { syncing: false, syncingDevices: 1, knownDevices: 2 },
         entitlements: [],
       };
     case "plus": {
@@ -206,35 +187,7 @@ export function previewAccess(
     case "free":
       return {
         devices: singleSyncingWeb,
-        deviceLimit: 1,
-        connections: oneAgent,
-        agents: { count: 1, limit: null },
-      };
-    case "free_blocked":
-      return {
-        devices: [
-          {
-            sid: "preview-dev-iphone",
-            client: "ios",
-            firstSeen: twoDaysAgo,
-            lastSeen: yesterday,
-            createdAt: twoDaysAgo,
-            lastUsedAt: yesterday,
-            current: false,
-            syncing: true,
-          },
-          {
-            sid: "preview-dev-web",
-            client: "web",
-            firstSeen: recent,
-            lastSeen: recent,
-            createdAt: recent,
-            lastUsedAt: recent,
-            current: true,
-            syncing: false,
-          },
-        ],
-        deviceLimit: 1,
+        deviceLimit: null,
         connections: oneAgent,
         agents: { count: 1, limit: null },
       };
@@ -253,9 +206,4 @@ export function previewAccess(
         agents: { count: 3, limit: null },
       };
   }
-}
-
-/** Returns the sync-blocking upsell moment id triggered by `preset`, if any. */
-export function previewSyncUpsell(preset: PlanPreviewPreset | null): string | null {
-  return preset === "free_blocked" ? "second_device" : null;
 }

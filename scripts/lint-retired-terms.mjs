@@ -38,6 +38,7 @@ const RULES = file.terms.map((t) => ({ ...t, re: new RegExp(`(?<![\\w/.-])${esca
 
 const ALLOW = [
   { file: "registry/settings.json", path: "copy.ai_explainer[19].label", reason: "Whose turn it is in one conversation, not a list name." },
+  { file: "registry/surfaces.json", path: "reviewRow.turns.yours.title", reason: "ADR 0094 (#1752) turn divider in Review, not a list or group name (Questions stays the group name)." },
 ];
 
 const hits = lintCopy({

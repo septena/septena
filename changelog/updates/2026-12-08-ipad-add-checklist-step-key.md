@@ -3,6 +3,7 @@ id: 2026-12-08-ipad-add-checklist-step-key
 date: 2026-12-08
 kind: improved
 platforms: [ios, ipad]
+version: 0.9.3
 feature: task.checklists
 ---
 

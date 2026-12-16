@@ -3,6 +3,7 @@ id: 2026-12-11-hover-accent-wash
 date: 2026-12-11
 kind: improved
 platforms: [ios, ipad, mac, android, web]
+version: 0.9.3
 feature: lists.today
 ---
 

@@ -191,11 +191,6 @@ export interface TaskRowItemProps {
     paused?: boolean;
   }) => void;
   onMoveTask: (target: { area: string | null; project: string | null }) => void;
-  /**
-   * The Inbox filing pill (surfaces.json `taskRow.filingSuggestion`): the pick's
-   * label ("Move to <list>"), its list glyph and name. One click files the task there.
-   */
-  filingSuggestion?: { title: string; label: string; glyph: React.ReactNode; onApply: () => void } | null;
   onAddChecklistItem: (title: string) => void;
   onToggleChecklistItem: (item: ChecklistItemRow) => void;
   onDeleteChecklistItem: (item: ChecklistItemRow) => void;
@@ -231,6 +226,7 @@ export interface TaskRowItemProps {
   onSendBackReview: (note: string) => void;
   /** Review ▸ Send back on a row opens the task page with the note field open (docs/REVIEW_SPEC.md §2). */
   sendBackOpenInitially?: boolean;
+  onReadAgentReply: (sequence: number) => void;
   onStopAgent: () => void;
   onResumeAgent: () => void;
   onLoadHistory: () => Promise<ChangesPage>;
@@ -807,8 +803,16 @@ export function TaskDetailEditor({
 
   const todayColor = isColorfulAccent ? "var(--today-gold)" : "var(--accent)";
   const isProposal = isProposalBox(task, membership);
-  const hasCornerDot =
-    !isProposal && !isDone && !isCancelled && props.convoProjection?.badge != null;
+  const last = turns.at(-1);
+  useEffect(() => {
+    if (last?.role !== "provider") return;
+    if (last.seq > (convo?.convoSeenSeq ?? 0)) props.onReadAgentReply(last.seq);
+    const key = "agentRead." + task.id;
+    try {
+      if (last.seq > Number(localStorage.getItem(key))) localStorage.setItem(key, String(last.seq));
+    } catch { /* Storage can be disabled. Keep the decision visible. */ }
+  }, [task.id, last?.role, last?.seq]);
+  const hasCornerDot = false;
 
   // The registry decides the blocks, their order and the attribute row (#952).
   const lang = props.lang;
@@ -1884,37 +1888,21 @@ export function TaskDetailEditor({
       case "history": {
         if (!showHistory) return null;
         const historyRows = historyPage?.changes ?? null;
-        const historyEdge = historyPage?.upsell ? upsellMoment(historyPage.upsell) : null;
         return (
           <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] p-2.5 text-[11px] text-[var(--text-secondary)]">
             {historyRows === null ? (
               <span>{registryText("Loading history…", lang)}</span>
-            ) : historyRows.length === 0 && !historyEdge ? (
+            ) : historyRows.length === 0 ? (
               <span>{registryText("No recorded history.", lang)}</span>
             ) : (
-              <>
-                {historyRows.length > 0 && (
-                  <div className="max-h-36 space-y-1 overflow-y-auto">
-                    {historyRows.map((h) => (
-                      <div key={h.rev} className="font-mono-tabular flex justify-between gap-2">
-                        <span className="truncate">{h.actor} · {h.op ?? "edit"}</span>
-                        <span className="shrink-0">{new Date(h.at).toLocaleString()}</span>
-                      </div>
-                    ))}
+              <div className="max-h-36 space-y-1 overflow-y-auto">
+                {historyRows.map((h) => (
+                  <div key={h.rev} className="font-mono-tabular flex justify-between gap-2">
+                    <span className="truncate">{h.actor} · {h.op ?? "edit"}</span>
+                    <span className="shrink-0">{new Date(h.at).toLocaleString()}</span>
                   </div>
-                )}
-                {historyEdge && (
-                  <InlinePlanUpsell
-                    moment={historyEdge}
-                    seen={Boolean(props.upsellsSeen?.includes(historyEdge.id))}
-                    lang={lang}
-                    onSeePlus={() => {
-                      props.onMarkUpsellSeen?.(historyEdge.id);
-                      props.onOpenPlanSheet?.(historyEdge.id);
-                    }}
-                  />
-                )}
-              </>
+                ))}
+              </div>
             )}
           </div>
         );
@@ -2159,7 +2147,6 @@ export function TaskRowItem(props: TaskRowItemProps) {
     attachments,
     taskRefs,
     convo,
-    convoProjection,
     convoState,
   } = props;
 
@@ -2174,7 +2161,10 @@ export function TaskRowItem(props: TaskRowItemProps) {
   const isInactive = isDone || isCancelled;
   const isToday = membership.isOnToday;
   const isProposal = isProposalBox(task, membership);
-  const hasCornerDot = !isProposal && !isInactive && convoProjection?.badge != null;
+  const last = props.turns.at(-1);
+  let read = 0;
+  try { read = Number(localStorage.getItem("agentRead." + task.id)); } catch { /* No device storage. */ }
+  const hasCornerDot = !isProposal && !isInactive && last?.role === "provider" && last.seq > Math.max(read, props.convo?.convoSeenSeq ?? 0);
   const hasNotes = Boolean(task.notes && task.notes.trim().length > 0);
   const tagMap = new Map(allTags.map((t) => [t.id, t]));
   const resolvedTags = (Array.isArray(task.tags) ? task.tags : [])
@@ -2282,27 +2272,6 @@ export function TaskRowItem(props: TaskRowItemProps) {
             className="rounded-full bg-[var(--bg-hover)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             {registryText("Accept", props.lang)}
-          </button>
-        )}
-      </>
-    ),
-    "taskRow.filingSuggestion": (
-      <>
-        {props.filingSuggestion && !isInactive && (
-          // A flat capsule in the neutral chip fill: arrow, list glyph, list name (truncated).
-          <button
-            type="button"
-            aria-label={props.filingSuggestion.label}
-            title={props.filingSuggestion.label}
-            onClick={(e) => {
-              e.stopPropagation();
-              props.filingSuggestion!.onApply();
-            }}
-            className="inline-flex h-5 min-w-0 max-w-[140px] items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-selected)]"
-          >
-            <RegistryIcon token="action.move_to" aria-hidden className="h-[9px] w-[9px] shrink-0" strokeWidth={2.75} />
-            <span aria-hidden className="flex shrink-0 items-center">{props.filingSuggestion.glyph}</span>
-            <span aria-hidden className="min-w-0 truncate">{props.filingSuggestion.title}</span>
           </button>
         )}
       </>

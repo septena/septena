@@ -14,6 +14,10 @@ extension Notification.Name {
   /// that update those records. Lets task-centric views avoid reloading
   /// when only navigation structure changed.
   static let septenaStructureChanged = Notification.Name("septena.structureChanged")
+  /// Posted on MainActor when the held answer of a Review question changes
+  /// (held, undone or written). Sidebar counts read `AgentAnswerHold` and
+  /// recount on it (docs/AGENT_QUESTIONS_SPEC.md §4).
+  static let septenaAnswerHoldChanged = Notification.Name("septena.answerHoldChanged")
   /// Posted on MainActor after `SuggestionEngine` finishes training in the
   /// background so open Inbox/Today lists refresh their suggestion pills.
   static let septenaSuggestionsReady = Notification.Name("septena.suggestionsReady")

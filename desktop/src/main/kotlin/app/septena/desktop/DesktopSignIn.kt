@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -96,6 +97,13 @@ internal fun DesktopSignInScreen(
     languageTag: String,
     openUrl: (String) -> Unit,
     openProvider: (String) -> Unit,
+    /** The first run's own title and line for this screen (#1533); null shows the sign-in heading and subheading. */
+    heading: String? = null,
+    subheading: String? = null,
+    /** A new account leaves out device approval, as on Android (`forNewAccount`). */
+    newAccount: Boolean = false,
+    /** Quiet buttons under the Terms line: the other way in, and Back to the welcome. */
+    footer: @Composable ColumnScope.() -> Unit = {},
     onSignedIn: (AdoptedAccount) -> Unit,
 ) {
     val providerState by provider.state.collectAsState()
@@ -112,7 +120,7 @@ internal fun DesktopSignInScreen(
             Modifier.widthIn(max = 440.dp).fillMaxWidth().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(signInText(languageTag, "copy", "heading"), style = MaterialTheme.typography.headlineSmall)
+            Text(heading ?: signInText(languageTag, "copy", "heading"), style = MaterialTheme.typography.headlineSmall)
             failure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (methods == null || providerState.busy) {
                 CircularProgressIndicator()
@@ -123,10 +131,11 @@ internal fun DesktopSignInScreen(
                 ExistingAccountPanel(provider, existing, providerState.error, languageTag)
                 return@Column
             }
-            val hasPrimary = methods.any { it != RegistrySignInMethodIds.DEVICE }
-            if (hasPrimary) Text(signInText(languageTag, "copy", "subheading"))
+            val shown = if (newAccount) methods.filter { it != RegistrySignInMethodIds.DEVICE } else methods
+            val hasPrimary = shown.any { it != RegistrySignInMethodIds.DEVICE }
+            if (hasPrimary) Text(subheading ?: signInText(languageTag, "copy", "subheading"))
             providerState.error?.let { Text(signInErrorText(it, languageTag), color = MaterialTheme.colorScheme.error) }
-            for (id in methods) {
+            for (id in shown) {
                 when (id) {
                     in PROVIDER_METHOD_IDS -> OutlinedButton(
                         onClick = { provider.start(id, openProvider) },
@@ -148,6 +157,7 @@ internal fun DesktopSignInScreen(
             }
             // Any account-creating method shows the Terms line under it (ADR 0047, #564).
             if (hasPrimary) SignInTermsLine(languageTag, openUrl)
+            footer()
         }
     }
 }
@@ -300,7 +310,7 @@ private fun secondsLeft(deadlineMs: Long) = ((deadlineMs - System.currentTimeMil
  * quiet zone in both themes, since not every scanner reads an inverted QR. The code below it is the same.
  */
 @Composable
-private fun SignInQrImage(qr: SignInQr) {
+internal fun SignInQrImage(qr: SignInQr) {
     Canvas(modifier = Modifier.size(220.dp)) {
         val quiet = 4
         val module = size.minDimension / (qr.size + quiet * 2)

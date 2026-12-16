@@ -1541,15 +1541,6 @@ private fun TaskHomeScaffold(
     LaunchedEffect(destinationId == RegistryDestinationIds.TODAY, betaSignedIn) {
         if (destinationId == RegistryDestinationIds.TODAY) graph.beta.refresh(betaSignedIn)
     }
-    // The plan's memory window (ADR 0075), read each time the Logbook opens: the Logbook
-    // hides finished work older than it and shows the memory edge line.
-    val memoryPlans = remember(graph) { PlanSettingsModel(graph) }
-    LaunchedEffect(destinationId == RegistryDestinationIds.LOGBOOK, betaSignedIn) {
-        if (destinationId == RegistryDestinationIds.LOGBOOK) {
-            memoryPlans.refresh(betaSignedIn)
-            homeViewModel.setMemoryDays(memoryPlans.memoryDays)
-        }
-    }
     // A list with `showsFilterBar: false` (Review) draws no Starred toggle (docs/REVIEW_SPEC.md §2).
     val showStarFilterButton = destinationId != RegistryDestinationIds.STARRED &&
         destinationId?.let(RegistryCatalog::destinationShowsFilterBar) != false &&
@@ -1906,13 +1897,6 @@ private fun TaskHomeScaffold(
                     modifier = Modifier.padding(start = TaskCardMetrics.HeaderLeading, end = TaskCardMetrics.Margin, bottom = 10.dp),
                 )
             }
-            TodayPlanNoticeCard(
-                graph = graph,
-                languageTag = languageTag,
-                isDark = isDark,
-                hasActiveTexture = appearance.hasActiveTexture,
-                modifier = Modifier.padding(bottom = 10.dp),
-            )
         }
         val noticedDo = doing.current?.takeIf { doing.showsNotice }
         val needsYou = doing.endedSince?.let { since -> state.agentRequestTimes.count { !it.isBefore(since) } } ?: 0
@@ -2010,19 +1994,6 @@ private fun TaskHomeScaffold(
         // The Weekly Reflection leads the Logbook (docs/USER_STATS_SPEC.md §6), never the Deleted tab.
         // A tap opens it into the Logbook Rhythm (§6.2).
         if (destinationId == RegistryDestinationIds.LOGBOOK && !logbookShowingDeleted) {
-            if (state.logbookHiddenOlder > 0) {
-                LogbookMemoryEdgeCard(
-                    graph = graph,
-                    languageTag = languageTag,
-                    isDark = isDark,
-                    hasActiveTexture = appearance.hasActiveTexture,
-                    modifier = Modifier.padding(
-                        start = TaskCardMetrics.HeaderLeading,
-                        end = TaskCardMetrics.Margin,
-                        bottom = 12.dp,
-                    ),
-                )
-            }
             weeklyReflection?.let {
                 LogbookRhythmCard(
                     graph = graph,
@@ -2305,6 +2276,8 @@ private fun TaskHomeScaffold(
                             val inboxPositions = state.inboxTasks.map { it.position }
                             val taskPositions = displayedTasks.map { it.position }
                             TaskHomeContent(
+                                decisionLanguage = languageTag,
+                                decisionHistory = if (isReviewList) graph.taskBackend::decisions else null,
                                 completeTitle = completeTitle,
                                 emptyTitle = emptyTitle,
                                 emptyDescription = emptyDescription,
@@ -2315,7 +2288,12 @@ private fun TaskHomeScaffold(
                                 showFadedIndicator = !isReviewList && !showingDeletedTab,
                                 isDarkTheme = isDark,
                                 hasActiveTexture = appearance.hasActiveTexture,
-                                headerContent = sectionHeader,
+                                headerContent = if (isReviewList) {
+                                    {
+                                        sectionHeader?.invoke()
+                                        ReviewNotificationAccess(graph, languageTag)
+                                    }
+                                } else sectionHeader,
                                 hasLoaded = listReady,
                                 isToday = isTodayList,
                                 isUpcoming = isUpcomingList,
@@ -2497,7 +2475,6 @@ private fun TaskHomeScaffold(
                                     }
                                 }
                             } else null,
-                            onApplyFilingSuggestion = homeViewModel::applyFilingSuggestion,
                             reviewAcceptTitle = reviewAcceptTitle,
                             reviewSendBackTitle = reviewSendBackTitle,
                             onAcceptReview = if (isReviewList) homeViewModel::acceptReview else null,
@@ -3074,3 +3051,28 @@ private const val INBOX_ZERO_SETTLE_MS = 350L
  * takes a few milliseconds). A slower read lets the rows show; the agenda then animates in.
  */
 private const val CALENDAR_FIRST_READ_WAIT_MS = 400L
+
+@Composable
+private fun ReviewNotificationAccess(graph: AndroidAppGraph, languageTag: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var enabled by remember { mutableStateOf(graph.reminders.notificationsEnabled()) }
+    var requested by remember { mutableStateOf(false) }
+    val request = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { enabled = it }
+    androidx.lifecycle.compose.LifecycleResumeEffect(graph) {
+        enabled = graph.reminders.notificationsEnabled()
+        onPauseOrDispose { }
+    }
+    if (!enabled) {
+        androidx.compose.material3.TextButton(onClick = {
+            if (android.os.Build.VERSION.SDK_INT >= 33 && !requested) {
+                requested = true
+                request.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
+            }
+        }) { androidx.compose.material3.Text(RegistryCatalog.decisionHistoryText("notify", languageTag)) }
+    }
+}

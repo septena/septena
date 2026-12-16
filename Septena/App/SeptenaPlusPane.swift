@@ -3,17 +3,15 @@
 // Renders `registry/plans.json` through `RegistryPlans`, the same source as
 // the site's /pricing page, so the two never disagree. The pane shows the
 // account's plan as the server reports it (`PlanStatus`) and what it
-// includes, then each plan above it, in the premium language
-// (docs/PREMIUM_LANGUAGE.md). It sells nothing itself: each plan's button
-// opens the plan sheet (`SeptenaPlusSheet`, spec §7.1) on that plan.
+// includes, then the plan on sale above it (Plus, ADR 0093), in the premium
+// language (docs/PREMIUM_LANGUAGE.md). It sells nothing itself: the plan's
+// button opens the plan sheet (`SeptenaPlusSheet`, spec §7.1).
 
 import SwiftUI
 
 struct SeptenaPlusPane: View {
   private var status: PlanStatus { .shared }
   @State private var showingSheet = false
-  /// The plan the sheet opens on, from the card whose button opened it.
-  @State private var sheetTier: PlanTier?
 
   var body: some View {
     Form {
@@ -38,14 +36,6 @@ struct SeptenaPlusPane: View {
         if currentTier == nil, let line = status.statusLine {
           LabeledContent(RegistryPlans.Copy.yourPlan) { Text(line).foregroundStyle(.secondary) }
         }
-        // The second-device moment's quiet line (spec §3.2, §7.1): it stays
-        // here, where the limit is, after the Today notice was seen.
-        if status.deviceNotSyncing, let moment = RegistryPlans.upsell("second_device") {
-          VStack(alignment: .leading, spacing: 8) {
-            Text(moment.title).foregroundStyle(.secondary)
-            SyncThisDeviceButton()
-          }
-        }
         if status.hasAppleSubscription {
           ManageSubscriptionButton()
         }
@@ -59,8 +49,9 @@ struct SeptenaPlusPane: View {
         }
       }
 
-      // Each plan above the account's: Plus and Pro, or only Pro on Plus
-      // (ADR 0059). Head, benefits, price, one button into the sheet.
+      // The plan on sale above the account's: Plus on a free account,
+      // nothing on Plus or a Pro grant (ADR 0093). Head, benefits, price,
+      // one button into the sheet.
       ForEach(tiersAbove) { tier in
         Section {
           ZStack(alignment: .topLeading) {
@@ -71,10 +62,7 @@ struct SeptenaPlusPane: View {
           .listRowInsets(EdgeInsets())
           ForEach(tier.benefits) { PlanBenefitRow(benefit: $0).padding(.vertical, 2) }
           PlanPriceLine(tier: tier)
-          Button(tier == .pro ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus) {
-            sheetTier = tier
-            showingSheet = true
-          }
+          Button(RegistryPlans.Paywall.seePlus) { showingSheet = true }
           .fontWeight(.semibold)
           .tint(AppearancePreferences.shared.magicPlusSwiftUIColor)
         } footer: {
@@ -117,7 +105,7 @@ struct SeptenaPlusPane: View {
     .navigationBarTitleDisplayMode(.inline)
     #endif
     .task { await PlanStatus.shared.refresh() }
-    .sheet(isPresented: $showingSheet) { SeptenaPlusSheet(initialTier: sheetTier) }
+    .sheet(isPresented: $showingSheet) { SeptenaPlusSheet() }
   }
 
   /// The line under the account's wordmark: its date ("Pro through …"), or the plan's card line when the status would
@@ -136,12 +124,8 @@ struct SeptenaPlusPane: View {
     }
   }
 
-  /// The plans above the account's: none on Pro, Pro on Plus, else both.
-  private var tiersAbove: [PlanTier] {
-    if status.isPro { return [] }
-    if case .plus = status.plan { return [.pro] }
-    return PlanTier.allCases
-  }
+  /// The plans on sale above the account's (`PlanTier.forSale`).
+  private var tiersAbove: [PlanTier] { PlanTier.forSale(to: status) }
 }
 
 /// The plan's price in one line: the highlighted price strong, the other
@@ -158,11 +142,6 @@ private struct PlanPriceLine: View {
       }
       ForEach(tier.prices.filter { $0.id != main?.id }) { other in
         Text(other.label).font(.subheadline).foregroundStyle(.secondary)
-      }
-      if tier == .plus {
-        Text(RegistryPlans.pass.label).font(.subheadline).foregroundStyle(.secondary)
-          .padding(.top, 2)
-        Text(RegistryPlans.pass.rateDetail).font(.footnote).foregroundStyle(.secondary)
       }
     }
     .fixedSize(horizontal: false, vertical: true)

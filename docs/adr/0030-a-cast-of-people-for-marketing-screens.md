@@ -22,8 +22,8 @@ that. Generated text reads fake, so the variety cannot come from a generator.
 Marketing screens show **a cast**: fictional people whose lists are written by
 hand. Four layers stay apart:
 
-1. **Person** (`registry/cast/<id>.json`): areas, projects, the two names that
-   recur in their life, and their look (accent, texture, light or dark).
+1. **Person** (`registry/cast/<id>.json`): areas, projects, the two people who
+   recur in their life (named by role, such as "the bookkeeper" or "my sister"), and their look (accent, texture, light or dark).
 2. **Moment** (inside the person): what happens this week, with the tasks,
    drafts and answers every scene needs. Dates are day offsets and
    `{weekday+n}`, so a moment has no fixed date.
@@ -45,9 +45,11 @@ Rules for the content:
   the core people.
 
 - People are unnamed and faceless. The list is the portrait, and no screen may
-  read as a testimonial. Names in a list belong to the people around them.
+  read as a testimonial. The people around them are named by role, never by an
+  invented first name (mz, 2026-12-15: a role tells the viewer who the person
+  is; a name tells them nothing and points at one culture).
 - A person carries several areas, whatever their job is.
-- A list is connected (a recurring name appears three times or more), uneven
+- A list is connected (a recurring person appears three times or more), uneven
   (short and long titles), and has no sample-data cliché, real company, illness
   or debt.
 - A person shows only what ships. The schema has no field for tags, checklists

@@ -53,7 +53,7 @@ mz runs the checklist in §6 by hand. A journey ships when every row passes.
 
 | # | Screen | What the person sees and does | Done when |
 |---|---|---|---|
-| A1 | Welcome | "Welcome to Septena", Create account (primary), Sign in, and the quiet Start without an account link (ADR 0077; not yet on Android and the desktop app). | One tap moves on. |
+| A1 | Welcome | "Welcome to Septena", Create account (primary), Sign in, and the quiet Start without an account link (ADR 0077; the Start without an account link is not yet on the desktop app). | One tap moves on. |
 | A2 | Create account | Sign in with Apple, Google (#137), or email. Email sends a code. | The code mail is in the inbox (#1253). |
 | A3 | Email code | One field with the one-time-code type, so the system offers the code from Mail. Send a new code, Use a different email and Cancel each on their own line at any text size. | Code fills or pastes in one tap (#1254). |
 | A4 | Your name | New, skippable. Prefilled from Apple or Google when they give one, with their photo as the avatar when they give one. | The Account page never says "Your name" empty after sign-up (#1256). |
@@ -215,9 +215,9 @@ Today with tasks 3 and 4.
   mode); `key: "agent"` is still dropped when an agent is connected.
 
 Every seeder reads `inbox`: web, Apple (`TaskNotices.swift`) and Android
-(`StarterProject.kt`). Web and Apple read `requires`: Android has no local
-mode yet, so every seed there has an account. The desktop app has
-no seeder yet (#1419). Local mode's sign-in
+(`StarterProject.kt`). Web, Apple and Android read `requires`. The desktop
+app seeds the same set (`DesktopStarterProject` in `DesktopFirstRun.kt`),
+before it stamps `onboardedAt`. Local mode's sign-in
 drop (#943) treats the Inbox task as part of the starter set.
 
 **The words** (registry, after the humanizer pass):
@@ -357,8 +357,8 @@ Each row is pass or fail.
    it serves every platform at once.
 3. Connected confirmation (B5, #1281): web first.
 4. First-run copy and name step (A3 to A5): web first.
-5. The shape tour (ADR 0087, §3.1 to §3.8): web first, then Apple (#1417).
-   Android (#1418) and the desktop app (#1419) follow.
+5. The shape tour (ADR 0087, §3.1 to §3.8): web first, then Apple (#1417),
+   then Android (#1418). The desktop app (#1419) follows.
 6. mz approves web, then Apple, Android, Windows (#1271, #1276 to #1278, the
    ADR 0087 port issues and the issues from steps 2 to 4).
 7. mz runs §6.

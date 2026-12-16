@@ -99,6 +99,25 @@ export function openQuestionTurn(turns: readonly TurnRow[], hasOpenQuestion: boo
   return null;
 }
 
+/**
+ * The one question a Questions row answers in place (REVIEW_SPEC §2.1): the newest
+ * provider turn when it asks a single, single-select question with options. The
+ * row's buttons and the row menu's answers both read it, so the two cannot drift.
+ */
+export function quickQuestionOf(
+  turns: readonly TurnRow[],
+): { turn: TurnRow; question: AgentQuestion } | null {
+  let turn: TurnRow | null = null;
+  for (const t of turns) {
+    if (t.role === "provider" && (!turn || t.seq > turn.seq)) turn = t;
+  }
+  if (!turn) return null;
+  const questions = turnQuestions(turn);
+  const question = questions[0];
+  if (questions.length !== 1 || question.multiSelect || question.options.length === 0) return null;
+  return { turn, question };
+}
+
 /** An answer counts when it has a picked label or typed text. */
 export function isAnswered(answer: AgentAnswer | null | undefined): answer is AgentAnswer {
   return Boolean(answer && (answer.chosen.length > 0 || (answer.otherText ?? "").trim().length > 0));
@@ -168,6 +187,31 @@ export const ANSWER_UNDO_MS = DOMAIN_RULES.answerUndoSeconds * 1000;
 export interface HeldAnswer {
   taskId: string;
   input: AnswerTurnInput;
+}
+
+/**
+ * The turns of a task as the Review lists read them while its tapped answer waits for Undo
+ * (spec §4): the held answer counts as written, so the task leaves Questions at once. Only
+ * the list state reads this. The held answer is still written after the window, and Undo
+ * drops it. A held answer that no longer targets the last turn (the agent moved on) adds nothing.
+ */
+export function turnsWithHeldAnswer(turns: TurnRow[], held: HeldAnswer, now: string): TurnRow[] {
+  const last = turns.length > 0 ? turns[turns.length - 1] : null;
+  if (!last || last.seq !== held.input.inReplyTo) return turns;
+  const seq = last.seq + 1;
+  const turn: TurnRow = {
+    id: `${held.taskId}:${seq}`,
+    taskId: held.taskId,
+    seq,
+    role: "user",
+    step: "decide",
+    inReplyTo: held.input.inReplyTo,
+    ...(held.input.chosen ? { chosen: held.input.chosen } : {}),
+    ...(held.input.otherText ? { otherText: held.input.otherText } : {}),
+    ...(held.input.answers ? { answers: held.input.answers } : {}),
+    ts: now,
+  };
+  return [...turns, turn];
 }
 
 /**

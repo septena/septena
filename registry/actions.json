@@ -1478,6 +1478,10 @@
       },
       {
         "kind": "slot",
+        "slot": "reviewActions"
+      },
+      {
+        "kind": "slot",
         "slot": "filingSuggestion"
       },
       {

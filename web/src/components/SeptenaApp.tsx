@@ -208,13 +208,12 @@ import {
   PLAN_PREVIEW_PRESETS,
   parsePlanPreviewPreset,
   previewEntitlement,
-  previewSyncUpsell,
   readStoredPlanPreview,
   writeStoredPlanPreview,
   type PlanPreviewPreset,
 } from "@/lib/planPreview";
 import { ceilingNotice } from "@/lib/ceilings";
-import { accountPlan, addsNoFiles, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, memoryEdge, planBrandHex, planColors, upsellMoment } from "@/lib/plans";
+import { accountPlan, addsNoFiles, attachmentsAllowed, fileSyncInPlan, planBrandHex, planColors, upsellMoment } from "@/lib/plans";
 import { BootSplash } from "./BootSplash";
 import { SignInScreen, oidcReturnCard } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
@@ -240,7 +239,7 @@ import { reflectionShown, weeklyReflection, type WeeklyReflection } from "@/lib/
 import { LogbookRhythmCard } from "./LogbookRhythmCard";
 import { claudeConnected, taskPageBlockText } from "@/lib/taskPage";
 import type { InlineReveal } from "./TaskRowItem";
-import { AnswerHold, answerTurnInput, tapAnswers, turnQuestions, type HeldAnswer } from "@/lib/agentQuestions";
+import { AnswerHold, answerTurnInput, quickQuestionOf, tapAnswers, turnQuestions, turnsWithHeldAnswer, type HeldAnswer } from "@/lib/agentQuestions";
 
 interface EvaluatedTask {
   task: TaskRow;
@@ -526,7 +525,6 @@ export function SeptenaApp() {
   const selectPlanPreview = useCallback((next: PlanPreviewPreset | null) => {
     setPlanPreview(next);
     setPreviewDismissedUpsells([]);
-    setSyncDeviceError(null);
     writeStoredPlanPreview(next);
   }, []);
   useEffect(() => {
@@ -550,10 +548,8 @@ export function SeptenaApp() {
     setPlanPreview(readStoredPlanPreview());
   }, []);
   const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
-  const [syncDeviceBusy, setSyncDeviceBusy] = useState(false);
-  const [syncDeviceError, setSyncDeviceError] = useState<string | null>(null);
   const effectiveEntitlement = previewEntitlement(planPreview, entitlement);
-  const effectiveSyncUpsell = planPreview ? previewSyncUpsell(planPreview) : syncState.upsell;
+  const effectiveSyncUpsell = planPreview ? null : syncState.upsell;
   const refreshEntitlement = useCallback(() => {
     if (bootPhase !== "signed_in") return Promise.resolve(null);
     return api
@@ -572,35 +568,6 @@ export function SeptenaApp() {
       setEntitlement(null);
     }
   }, [api, bootPhase, refreshEntitlement]);
-  const handleSyncThisDevice = useCallback(async () => {
-    if (planPreview) {
-      selectPlanPreview("free");
-      return;
-    }
-    if (syncDeviceBusy) return;
-    setSyncDeviceBusy(true);
-    setSyncDeviceError(null);
-    try {
-      await api.claimSyncDevice();
-      await refreshEntitlement();
-      void engine.syncNow();
-    } catch (err) {
-      let msg: string | null = null;
-      if (err instanceof ApiError && err.status === 402) {
-        try {
-          const parsed = JSON.parse(err.rawBody) as { message?: unknown };
-          if (typeof parsed.message === "string" && parsed.message) msg = parsed.message;
-        } catch {
-          // Ignore malformed body.
-        }
-      }
-      const resolved = msg ?? registryText(PLAN_UI.paywall.syncThisDeviceFailed, prefs.language);
-      setSyncDeviceError(resolved);
-      throw new Error(resolved);
-    } finally {
-      setSyncDeviceBusy(false);
-    }
-  }, [api, engine, planPreview, prefs.language, refreshEntitlement, selectPlanPreview, syncDeviceBusy]);
   const upsellsSeen = useMemo(
     () => (Array.isArray(syncState.snapshot.settings.upsellsSeen) ? (syncState.snapshot.settings.upsellsSeen as string[]) : []),
     [syncState.snapshot.settings.upsellsSeen],
@@ -1375,7 +1342,9 @@ export function SeptenaApp() {
         nowIso,
       );
       const convo = convoByTask.get(task.id) ?? null;
-      const turns = turnsByTask.get(task.id) ?? [];
+      const storedTurns = turnsByTask.get(task.id) ?? [];
+      // A tapped answer waiting for Undo counts as written, so the row leaves Questions at once.
+      const turns = heldAnswer?.taskId === task.id ? turnsWithHeldAnswer(storedTurns, heldAnswer, nowIso) : storedTurns;
 
       const conversation = evaluateConversation(convo, turns, nowIso);
       const fill = fade.enabled
@@ -1392,7 +1361,7 @@ export function SeptenaApp() {
         convoState: conversation?.state ?? null,
       };
     },
-    [convoByTask, fade.enabled, nowIso, settleSnap, shareForTask, todayYMD, turnsByTask, utcOffsetSeconds],
+    [convoByTask, fade.enabled, heldAnswer, nowIso, settleSnap, shareForTask, todayYMD, turnsByTask, utcOffsetSeconds],
   );
   const evaluatedTasks = useMemo((): EvaluatedTask[] => {
     if (!appOpen) return [];
@@ -1767,21 +1736,6 @@ export function SeptenaApp() {
       .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
   }, [destination, syncState.snapshot.tasks]);
 
-  // The plan's memory window (ADR 0075): the Logbook hides finished tasks
-  // older than the edge. Nothing is deleted; an upgrade shows them again.
-  const memoryEdgeIso = useMemo(() => memoryEdge(effectiveEntitlement), [effectiveEntitlement]);
-  const forgotten = useCallback(
-    (task: { completedAt?: string | null }) =>
-      memoryEdgeIso !== null && typeof task.completedAt === "string" && task.completedAt !== "" && task.completedAt < memoryEdgeIso,
-    [memoryEdgeIso],
-  );
-  const logbookHiddenOlder = useMemo(() => {
-    if (memoryEdgeIso === null) return 0;
-    return syncState.snapshot.tasks.filter(
-      (t) => !t.deletedAt && (t.status === "done" || t.status === "cancelled") && forgotten(t),
-    ).length;
-  }, [forgotten, memoryEdgeIso, syncState.snapshot.tasks]);
-
   const destinationTasks = useMemo(() => {
     return listEvaluatedTasks.filter(({ task, membership, convoState }) => {
       const settleEntry = settleSnap.entries.get(task.id);
@@ -1789,7 +1743,7 @@ export function SeptenaApp() {
       if (destination.kind === "smart") {
         if (destination.id === "logbook") {
           if (logbookTab === "deleted") return Boolean(task.deletedAt);
-          return !task.deletedAt && (task.status === "done" || task.status === "cancelled") && !forgotten(task);
+          return !task.deletedAt && (task.status === "done" || task.status === "cancelled");
         }
         if (task.deletedAt || (task.status !== "open" && !isSettling)) return false;
         switch (destination.id) {
@@ -1818,7 +1772,7 @@ export function SeptenaApp() {
       if (destination.kind === "area") return !task.project && task.area === destination.id;
       return task.project === destination.id;
     });
-  }, [destination, forgotten, listEvaluatedTasks, logbookTab, prefs.tasksShowFaded, settleSnap, shareForTask]);
+  }, [destination, listEvaluatedTasks, logbookTab, prefs.tasksShowFaded, settleSnap, shareForTask]);
 
   // Progressive disclosure (matching iOS TaskListView.swift): only surface tags
   // that actually appear on tasks in the current list; empty → zero chrome.
@@ -2138,6 +2092,53 @@ export function SeptenaApp() {
   useEffect(() => {
     if (selectedTaskId) setSelectedNavRowId(null);
   }, [selectedTaskId]);
+
+  // On Today: compact "Needs your call" band above Inbox for live Questions
+  // and Finished work (docs/TODAY_CALLS_BAND_SPEC.md, ADR 0094, #1747).
+  const todayCallEntries = useMemo(() => {
+    if (!(destination.kind === "smart" && destination.id === "today")) return [];
+    const groupsById = new Map(destinationGroups("review").map((g) => [g.id, g]));
+    const questionsGroup = groupsById.get("questions");
+    const finishedGroup = groupsById.get("finished");
+    const providerStamp = (item: EvaluatedTask): number => {
+      const turns = turnsByTask.get(item.task.id) ?? [];
+      let best = 0;
+      for (const t of turns) {
+        if (t.role === "provider" && t.ts) {
+          const ms = Date.parse(t.ts);
+          if (Number.isFinite(ms) && ms > best) best = ms;
+        }
+      }
+      return best;
+    };
+    const stampOf = (iso: string | null | undefined): number => {
+      const ms = iso ? Date.parse(iso) : NaN;
+      return Number.isFinite(ms) ? ms : 0;
+    };
+    const questions: EvaluatedTask[] = [];
+    const finished: EvaluatedTask[] = [];
+    for (const item of evaluatedTasks) {
+      if (item.task.status !== "open" || item.task.deletedAt || item.task.isHeading) continue;
+      const held = settleSnap.entries.get(item.task.id)?.reviewGroup;
+      const group = held ?? reviewGroupOf(item.task, item.convoState, shareForTask(item.task));
+      if (group === "questions") questions.push(item);
+      else if (group === "finished") finished.push(item);
+    }
+    questions.sort((a, b) => providerStamp(b) - providerStamp(a));
+    finished.sort(
+      (a, b) =>
+        stampOf(convoByTask.get(b.task.id)?.endStateAt) -
+        stampOf(convoByTask.get(a.task.id)?.endStateAt),
+    );
+    const out: { item: EvaluatedTask; group: ReturnType<typeof destinationGroups>[number] }[] = [];
+    if (questionsGroup) {
+      for (const item of questions) out.push({ item, group: questionsGroup });
+    }
+    if (finishedGroup) {
+      for (const item of finished) out.push({ item, group: finishedGroup });
+    }
+    return out;
+  }, [convoByTask, destination, evaluatedTasks, settleSnap.entries, shareForTask, turnsByTask]);
 
   // On Today: foldable Inbox band at top (matching iOS/Mac, docs/TRIAGE_BAND_SPEC.md).
   const { todayInboxTasks, todayCommittedTasks } = useMemo(() => {
@@ -2618,6 +2619,26 @@ export function SeptenaApp() {
     },
     [destination, evaluateTask, keepFaded],
   );
+
+  useEffect(() => {
+    if (!engine) return;
+    let active = true;
+    const review = registryText(DESTINATIONS.find(d => d.id === "review")!.title, prefs.language);
+    engine.onReviewAlert = (id, title) => {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      try {
+        const alert = new Notification(review, { body: title, tag: "review-" + id });
+        alert.onclick = () => {
+          alert.close();
+          if (!active) return;
+          window.focus();
+          setDestination({ kind: "smart", id: "review" });
+          if (id) setTaskPageId(id);
+        };
+      } catch { /* Notification support varies by browser. Review keeps the item. */ }
+    };
+    return () => { active = false; engine.onReviewAlert = undefined; };
+  }, [engine, prefs.language]);
 
   const toggleExpanded = useCallback(
     (task: TaskRow) => {
@@ -3150,7 +3171,7 @@ export function SeptenaApp() {
     () => new Map(evaluatedTasks.map((item) => [item.task.id, item])),
     [evaluatedTasks],
   );
-  /** The Inbox pill's pick (surfaces.json taskRow.filingSuggestion): Inbox rows on Today only. */
+  /** The filing pick for an Inbox row on Today. The row draws no pill (#1672); the row menu offers it. */
   const filingPillOf = useCallback(
     (item: EvaluatedTask): FilingSuggestion | null => {
       const onToday = destination.kind === "smart" && destination.id === "today";
@@ -4435,6 +4456,16 @@ export function SeptenaApp() {
     };
   };
 
+  /** A Review row's answer, from its button or its menu: one write, the same for both. */
+  const answerQuickQuestion = (taskId: string, inReplyTo: number, label: string) => {
+    void engine.appendUserTurn(taskId, {
+      step: "decide",
+      chosen: label,
+      answers: [{ chosen: [label] }],
+      inReplyTo,
+    });
+  };
+
   const buildTaskRowProps = (item: EvaluatedTask, hideContainerLabel = false): TaskRowItemProps => {
     const { task, membership, opacity, convoProjection, convoState } = item;
     const filingPill = filingPillOf(item);
@@ -4715,8 +4746,55 @@ export function SeptenaApp() {
             },
           },
         };
-        // Registry slot `filingSuggestion`: the row pill's pick, one Inbox task only.
+        // Registry slot `reviewActions`: the buttons a Review row shows (#1773), one task only.
+        const reviewGroup = single ? reviewGroupOf(task, convoState, shareForTask(task)) : null;
+        const quickQuestion = reviewGroup === "questions" ? quickQuestionOf(turnsByTask.get(task.id) ?? []) : null;
+        const reviewActionEntries: ContextMenuEntry[] = (() => {
+          if (reviewGroup === "questions") {
+            const open = () => openTask(task, "page");
+            if (quickQuestion) {
+              return [
+                ...quickQuestion.question.options.map(
+                  (opt): ContextMenuEntry => ({
+                    kind: "item",
+                    label: opt.label,
+                    onSelect: () => answerQuickQuestion(task.id, quickQuestion.turn.seq, opt.label),
+                  }),
+                ),
+                {
+                  kind: "item",
+                  label: registryText(
+                    SURFACES_CATALOG.prompts.text.find((p) => p.id === "conversationOther")?.title ?? "Other…",
+                    lang,
+                  ),
+                  onSelect: open,
+                },
+                { kind: "divider" },
+              ];
+            }
+            const submit = (SURFACES_CATALOG.taskPage.blocks.find((b) => b.kind === "conversation") as
+              | Record<string, unknown>
+              | undefined)?.submitTitle;
+            return [
+              { kind: "item", label: registryText(typeof submit === "string" ? submit : "Submit", lang), onSelect: open },
+              { kind: "divider" },
+            ];
+          }
+          if (reviewGroup === "stopped") {
+            return [
+              {
+                kind: "item",
+                label: registryText(ACTIONS_CATALOG.actions["task.conversation.stop"].activeTitle ?? "Resume", lang),
+                onSelect: () => void engine.resumeAgentOnTask(task.id),
+              },
+              { kind: "divider" },
+            ];
+          }
+          return [];
+        })();
+        // Registry slot `filingSuggestion`: the filing pick, one Inbox task only.
         const rowSlots: Record<string, ContextMenuEntry[]> = {
+          reviewActions: reviewActionEntries,
           filingSuggestion:
             filingPill && single
               ? [
@@ -4829,14 +4907,6 @@ export function SeptenaApp() {
         noteInboxGesture([task.id]);
         void engine.moveTask(task, target);
       },
-      filingSuggestion: filingPill
-        ? {
-            title: filingPill.title,
-            label: moveToLabel(filingPill.title),
-            glyph: placeGlyph(filingPill.kind, filingPill.id, 11),
-            onApply: () => void applyFilingPick(task, filingPill),
-          }
-        : null,
       onAddChecklistItem: (title) => void engine.addChecklistItem(task.id, title),
       onToggleChecklistItem: (c) => void engine.toggleChecklistItem(c),
       onDeleteChecklistItem: (c) => void engine.deleteChecklistItem(c),
@@ -4895,6 +4965,7 @@ export function SeptenaApp() {
       onAcceptReview: () => void acceptReview(task),
       onSendBackReview: (note) => void sendBackReview(task, note),
       sendBackOpenInitially: sendBackTaskId === task.id,
+      onReadAgentReply: (seq) => void engine.markConversationRead(task.id, seq),
       onStopAgent: () => void engine.stopAgentOnTask(task.id),
       onResumeAgent: () => void engine.resumeAgentOnTask(task.id),
       onLoadHistory: () => api.getChanges("task", task.id),
@@ -5082,14 +5153,7 @@ export function SeptenaApp() {
                   label: opt.label,
                   description: opt.description ?? null,
                   recommended: Boolean(opt.recommended),
-                  onSelect: () => {
-                    void engine.appendUserTurn(task.id, {
-                      step: "decide",
-                      chosen: opt.label,
-                      answers: [{ chosen: [opt.label] }],
-                      inReplyTo: newestProvider.seq,
-                    });
-                  },
+                  onSelect: () => answerQuickQuestion(task.id, newestProvider.seq, opt.label),
                 })),
                 onOther: openRow,
               }
@@ -5639,8 +5703,6 @@ export function SeptenaApp() {
       plan={accountPlan(effectiveEntitlement, bootPhase === "signed_in")}
       upsellId={upsellSheet}
       lang={prefs.language}
-      deviceNotSyncing={isDeviceNotSyncing(effectiveEntitlement) || effectiveSyncUpsell === "second_device"}
-      onSyncThisDevice={handleSyncThisDevice}
       onCheckout={planPreview ? undefined : (priceId) => startWebCheckout(api, priceId)}
       isDark={isDark}
       brandHex={planBrandHex(activeFruit, isDark)}
@@ -5674,7 +5736,6 @@ export function SeptenaApp() {
       onOpenBetaFeedback={() => setSupportMode("beta")}
       accountAvatar={accountAvatar}
       planPreview={planPreview}
-      onPreviewSyncThisDevice={() => selectPlanPreview("free")}
       localMode={bootPhase === "local"}
       onOpenAccount={(card) => {
         setSettingsOpen(false);
@@ -7086,16 +7147,6 @@ export function SeptenaApp() {
               <LogbookRhythmCard reflection={reflection} statDays={statDays} today={todayYMD} language={lang} />
             )}
 
-            {/* The memory edge (ADR 0075): a quiet line, with the plan sheet one click away. */}
-            {destination.kind === "smart" && destination.id === "logbook" && logbookTab === "completed" &&
-              logbookHiddenOlder > 0 && upsellMoment("history_edge") && (
-              <PlanUpsellBanner
-                moment={upsellMoment("history_edge")!}
-                lang={lang}
-                onSeePlan={() => setUpsellSheet("history_edge")}
-              />
-            )}
-
             {/* The beta card (docs/BETA_ONBOARDING_SPEC.md §7.7): at the top of
                 Today with the checklist inside, until Not now closes it. */}
             {destination.kind === "smart" && destination.id === "today" && beta && beta.cardDismissedAt == null && (
@@ -7205,6 +7256,10 @@ export function SeptenaApp() {
             {/* The Get started checklist is retired (#812): the starter project's real tasks teach the same
                 steps. The synced getStartedDismissed key stays for older clients. */}
 
+            {destination.kind === "smart" && destination.id === "review" && (
+              <ReviewHistory lang={lang} api={api} open={setTaskPageId} />
+            )}
+
             {agentsPaused &&
               destination.kind === "smart" &&
               destination.id === "review" && (
@@ -7239,10 +7294,6 @@ export function SeptenaApp() {
                 <PlanUpsellBanner
                   moment={upsellMoment(effectiveSyncUpsell)!}
                   lang={lang}
-                  showSyncAction={effectiveSyncUpsell === "second_device"}
-                  syncDeviceBusy={syncDeviceBusy}
-                  syncDeviceError={syncDeviceError}
-                  onSyncThisDevice={() => void handleSyncThisDevice().catch(() => {})}
                   onSeePlan={() => setUpsellSheet(effectiveSyncUpsell)}
                 />
               </Arrival>
@@ -7565,6 +7616,7 @@ export function SeptenaApp() {
             {listedTasks.length === 0 && areaPageProjects.length > 0 ? null
               : listedTasks.length === 0 && projectHeadings.length === 0
               && completedTodayTasks.length === 0 && savedCheckedItems.length === 0
+              && todayCallEntries.length === 0
               && inboxZeroPhase === "idle" ? (
               <div className="py-16 text-center">
                 <p className="text-sm font-medium text-[var(--text-secondary)]">{pageMeta.emptyTitle}</p>
@@ -7572,6 +7624,45 @@ export function SeptenaApp() {
               </div>
             ) : destination.kind === "smart" && destination.id === "today" ? (
               <div className="space-y-6">
+                {todayCallEntries.length > 0 && (() => {
+                  const band = SURFACES_CATALOG.todayCallsBand;
+                  const visibleCalls = todayCallEntries.slice(0, band.maxRows);
+                  const overflowCount = todayCallEntries.length;
+                  return (
+                    <section aria-label={registryText(band.title, lang)}>
+                      <div className="mb-2 flex items-center justify-between gap-2 px-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[13px] font-semibold text-[var(--text-primary)]">
+                            {registryText(band.title, lang)}
+                          </span>
+                          <span className="rounded-full bg-[var(--accent)]/12 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-[var(--accent)]">
+                            {todayCallEntries.length}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setDestination({ kind: "smart", id: "review" })}
+                          className="text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        >
+                          {registryText(band.openReview.label, lang)}
+                        </button>
+                      </div>
+                      <div className={taskCardClass}>
+                        {visibleCalls.map(({ item, group }) => renderReviewRow(item, group))}
+                      </div>
+                      {overflowCount > band.maxRows && (
+                        <button
+                          type="button"
+                          onClick={() => setDestination({ kind: "smart", id: "review" })}
+                          className="mt-1.5 px-1 text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                        >
+                          {registryText(band.overflow.format, lang, { count: overflowCount })}
+                        </button>
+                      )}
+                    </section>
+                  );
+                })()}
+
                 {(todayInboxTasks.length > 0 || inboxZeroPhase !== "idle") && (
                   <section aria-label={registryText("Inbox", lang)}>
                     {renderSectionHeader({
@@ -7684,7 +7775,20 @@ export function SeptenaApp() {
               <div className="space-y-6">
                 {(() => {
                   const needsYou = reviewGroups.filter((g) => g.id === "questions" || g.id === "finished");
-                  const inFlight = reviewGroups.filter((g) => g.id !== "questions" && g.id !== "finished");
+                  const fadedGroup = reviewGroups.filter((g) => g.id === "faded");
+                  const agentTurn = reviewGroups.filter(
+                    (g) => g.id === "working" || g.id === "queued" || g.id === "stopped",
+                  );
+                  const othersTurn = reviewGroups.filter((g) => g.id === "waiting" || g.id === "tracked");
+                  const hasOtherTurns = fadedGroup.length > 0 || agentTurn.length > 0 || othersTurn.length > 0;
+                  const renderTurnDivider = (title: string, first = false) => (
+                    <div className={`flex items-center gap-2.5 ${first ? "" : "pt-2"}`}>
+                      <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)] opacity-80">
+                        {registryText(title, lang)}
+                      </span>
+                      <div className="h-px flex-1 bg-[var(--border-subtle)]" />
+                    </div>
+                  );
                   const renderGroup = (group: (typeof reviewGroups)[number]) => {
                     if (group.id === "tracked") {
                       return (
@@ -7749,22 +7853,26 @@ export function SeptenaApp() {
                   };
                   return (
                     <>
-                      {needsYou.length === 0 && inFlight.length > 0 ? (
+                      {(needsYou.length > 0 || hasOtherTurns) &&
+                        renderTurnDivider(SURFACES_CATALOG.reviewRow.turns.yours.title, true)}
+                      {needsYou.length === 0 && hasOtherTurns ? (
                         <div className="flex items-center gap-2 px-1 py-2 text-[13px] text-[var(--text-secondary)]">
                           <span>{registryText(SURFACES_CATALOG.reviewRow.clearState.title, lang)}</span>
                         </div>
                       ) : (
                         needsYou.map(renderGroup)
                       )}
-                      {inFlight.length > 0 && (
+                      {fadedGroup.map(renderGroup)}
+                      {agentTurn.length > 0 && (
                         <>
-                          <div className="flex items-center gap-2.5 pt-2">
-                            <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-secondary)] opacity-80">
-                              {registryText(SURFACES_CATALOG.reviewRow.inFlight.title, lang)}
-                            </span>
-                            <div className="h-px flex-1 bg-[var(--border-subtle)]" />
-                          </div>
-                          {inFlight.map(renderGroup)}
+                          {renderTurnDivider(SURFACES_CATALOG.reviewRow.turns.agent.title)}
+                          {agentTurn.map(renderGroup)}
+                        </>
+                      )}
+                      {othersTurn.length > 0 && (
+                        <>
+                          {renderTurnDivider(SURFACES_CATALOG.reviewRow.turns.others.title)}
+                          {othersTurn.map(renderGroup)}
                         </>
                       )}
                     </>
@@ -8554,4 +8662,29 @@ export function SeptenaApp() {
       {settingsModal}
     </div>
   );
+}
+
+function ReviewHistory({ api, open, lang }: { lang: string; api: SeptenaApiClient; open: (id: string) => void }) {
+  const copy = SURFACES_CATALOG.reviewRow.history;
+  const [rows, setRows] = useState<Awaited<ReturnType<SeptenaApiClient["decisionHistory"]>>>([]);
+  const [state, setState] = useState<"idle" | "loading" | "more" | "end" | "failed">("idle");
+  async function load() {
+    setState("loading");
+    try {
+      const page = await api.decisionHistory(rows.at(-1)?.rev);
+      setRows([...rows, ...page]);
+      setState(page.length === 50 ? "more" : "end");
+    } catch { setState("failed"); }
+  }
+  return <details onToggle={e => { if (e.currentTarget.open && state === "idle") void load(); }}>
+    <summary className="cursor-pointer py-2 text-sm font-medium">{registryText(copy.title.title, lang)}</summary>
+    {rows.map(row => <button key={row.rev} type="button" className="block w-full py-2 text-left text-sm" onClick={() => open(row.id)}>
+      <span className="block text-xs text-[var(--text-secondary)]">{row.at.slice(0, 10)} · {row.title}</span>
+      {row.request !== row.title && <span className="block">{row.request}</span>}
+      <strong className="whitespace-pre-line">{row.kind === "answer" ? row.outcome : registryText(copy[row.kind].title, lang)}</strong>
+    </button>)}
+    {state === "loading" && <span role="status">…</span>}
+    {state === "end" && !rows.length && <span>{registryText(copy.empty.title, lang)}</span>}
+    {(state === "more" || state === "failed") && <button type="button" onClick={load}>{registryText(state === "more" ? copy.more.title : copy.retry.title, lang)}</button>}
+  </details>;
 }

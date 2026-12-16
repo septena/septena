@@ -106,9 +106,6 @@ struct TaskListView: View {
   }
   @State private var logbookTab: LogbookTab = .completed
   @State private var logbookDeletedCount: Int = 0
-  /// The memory edge line on top of the Logbook (ADR 0075); nil when the
-  /// plan hides nothing.
-  @State private var historyEdgeNotice: TaskNotice?
 
   /// True when the list is displaying soft-deleted tasks — either inside
   /// Logbook's Deleted sub-view or via a direct `.recentlyDeleted` route.
@@ -1212,7 +1209,6 @@ struct TaskListView: View {
         logbookRevealAll = false
         logbookTab = .completed
         logbookDeletedCount = 0
-        historyEdgeNotice = nil
       }
       model.resetSession()
       selectedAssigneeFilter = nil
@@ -1540,7 +1536,6 @@ struct TaskListView: View {
     triageStorage = preHydrationTriage()
     fadedScopeStorage = (showFadedInLists && scopeLoggedFilterId != nil) ? preHydrationFaded() : []
     logbookDeletedCount = filter == .logbook ? LocalCache.recentlyDeletedCount(in: modelContext) : 0
-    historyEdgeNotice = filter == .logbook ? TaskNotices.historyEdge(context: modelContext) : nil
     storageFilter = filter
   }
 
@@ -1815,8 +1810,8 @@ struct TaskListView: View {
     true
   }
 
-  /// Inbox foot quick-add: in Septena it mounts only while an Inbox inline
-  /// draft is actively open; Septena Life keeps the idle trigger row.
+  /// Inbox foot quick-add: it mounts only while an Inbox inline
+  /// draft is actively open.
   private var showsQuickAddInInbox: Bool {
     guard filter == .today && allowsInlineCreate else { return false }
     if usesMagicPlusInsteadOfInboxTrigger {
@@ -2282,7 +2277,6 @@ struct TaskListView: View {
     }
     AnyView(logbookSubViewBar)
     AnyView(weeklyReflectionRow)
-    AnyView(historyEdgeRow)
     AnyView(noticesRow)
     AnyView(todayCalendarRow)
     AnyView(remindersRow)
@@ -2298,6 +2292,12 @@ struct TaskListView: View {
   /// row, clearing it from the Inbox). See docs/TRIAGE_BAND_SPEC.md.
   @ViewBuilder
   private var triageSection: some View {
+    // Compact "Needs your call" band at the top of Today for live agent
+    // questions and finished work (docs/TODAY_CALLS_BAND_SPEC.md, ADR 0094, #1747).
+    if filter == .today {
+      todayCallsBandSection
+    }
+
     // "Inbox" on Today = agent proposals (triageItems, today==false) + loose
     // manually-added tasks (today==true, no project/area). Both are unclassified
     // work — the Inbox header should appear for either source. An empty Inbox
@@ -2312,7 +2312,6 @@ struct TaskListView: View {
         AnyView(inboxHeader(count: allInbox.count))
         if !inboxCollapsed {
           cardedRows(allInbox,
-                     quickMenu: { model.filingSuggestions[$0.id] != nil },
                      appendQuickAdd: showsQuickAddInInboxBand,
                      quickAddShowsEditor: quickAddInInboxShowsEditor,
                      moveDropTarget: .inbox,
@@ -2320,6 +2319,79 @@ struct TaskListView: View {
         }
       }
     }
+  }
+
+  /// Compact "Needs your call" band at the top of Today for live agent
+  /// questions and finished work (docs/TODAY_CALLS_BAND_SPEC.md, ADR 0094).
+  /// Hidden when empty; capped at `RegistryTodayCallsBand.maxRows` rows.
+  @ViewBuilder
+  private var todayCallsBandSection: some View {
+    let reviewTasks = LocalCache.tasks(in: modelContext, filter: .review)
+    let byGroup = ReviewGroup.grouped(reviewTasks, answered: AgentAnswerHold.shared.heldTaskIDs)
+    let questions = byGroup[.questions] ?? []
+    let finished = byGroup[.finished] ?? []
+    let total = questions.count + finished.count
+    if total > 0 {
+      let maxRows = RegistryTodayCallsBand.maxRows
+      let visibleQuestions = Array(questions.prefix(maxRows))
+      let remainingSlots = max(0, maxRows - visibleQuestions.count)
+      let visibleFinished = Array(finished.prefix(remainingSlots))
+
+      todayCallsHeader(total: total)
+
+      if !visibleQuestions.isEmpty {
+        reviewRows(visibleQuestions, group: .questions)
+      }
+      if !visibleFinished.isEmpty {
+        reviewRows(visibleFinished, group: .finished)
+      }
+
+      if total > maxRows {
+        todayCallsOverflowRow(total: total)
+      }
+    }
+  }
+
+  private func todayCallsHeader(total: Int) -> some View {
+    HStack(spacing: 8) {
+      Text(RegistryTodayCallsBand.title)
+        .font(.septenaSectionTitle)
+        .foregroundStyle(Theme.inkPrimary)
+      Text("\(total)")
+        .font(.septenaBadge)
+        .foregroundStyle(theme.accent)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 1)
+        .background(theme.accent.opacity(0.12), in: Capsule())
+      Spacer(minLength: 0)
+      Button(RegistryTodayCallsBand.openReviewLabel) {
+        nav.go(to: .filter(.review))
+      }
+      .font(.septenaMeta)
+      .foregroundStyle(Theme.inkSecondary)
+      .buttonStyle(.plain)
+    }
+    .padding(.horizontal, TaskCardMetrics.headerLeading)
+    .padding(.top, 10)
+    .padding(.bottom, 4)
+    .asListRow()
+    .selectionDisabled()
+  }
+
+  private func todayCallsOverflowRow(total: Int) -> some View {
+    Button {
+      nav.go(to: .filter(.review))
+    } label: {
+      Text(RegistryTodayCallsBand.overflow(count: total))
+        .font(.septenaMeta)
+        .foregroundStyle(Theme.inkSecondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, TaskCardMetrics.headerLeading)
+        .padding(.vertical, 6)
+    }
+    .buttonStyle(.plain)
+    .asListRow()
+    .selectionDisabled()
   }
 
   /// Foldable Inbox header — see `foldableSectionHeader`.
@@ -2743,6 +2815,9 @@ struct TaskListView: View {
     case .review:
       return AnyView(Group {
         AnyView(starFilterBar)
+        AnyView(ReviewHistoryButton { id in
+          if let task = LocalCache.task(id: id, in: modelContext) { openPage(task) }
+        })
         AnyView(reviewGroupRows)
       })
     default:
@@ -2882,26 +2957,6 @@ struct TaskListView: View {
         .padding(.bottom, 12)
         .plainListChrome()
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
-    }
-  }
-
-  /// The memory edge (ADR 0075) on top of the Logbook's Completed view: the
-  /// plan hides older finished work, with the plan sheet one tap away. The
-  /// Mac draws the same notice in the same place.
-  @ViewBuilder
-  private var historyEdgeRow: some View {
-    if filter == .logbook, logbookTab == .completed, let notice = historyEdgeNotice {
-      TaskListNotice(
-        kind: notice.kind,
-        symbol: notice.symbol,
-        planTier: notice.planTier,
-        title: Text(notice.title),
-        detail: notice.detail.map { Text($0) }
-      ) {
-        noticeAction(notice)
-      }
-      .plainListChrome()
-      .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
     }
   }
 
@@ -3193,25 +3248,34 @@ struct TaskListView: View {
 
   private var visibleRows: some View {
     cardedRows(visibleItems,
-               quickMenu: { model.filingSuggestions[$0.id] != nil },
                appendQuickAdd: attachesQuickAddToVisibleCard,
                reorderable: isManuallyOrderedList)
   }
 
-  /// Review (docs/REVIEW_SPEC.md §1–§2): two zones in one list. Zone 1
-  /// ("Needs you": Questions, Finished work) sits on top with a quiet clear
-  /// state when empty; Zone 2 ("In flight & elsewhere": Waiting, Working,
-  /// Queued, Stopped, Tracked, Faded) sits below a subtle divider with quieter
-  /// headers. Tracked and Faded start closed behind their toggles.
+  /// Review (docs/REVIEW_SPEC.md §1–§2, ADR 0094): three turns in one list.
+  /// 1. Your turn (Questions, Finished work, Faded) — with a quiet clear state
+  ///    when Questions and Finished work are empty while other groups have items.
+  /// 2. Agent’s turn (Working, Queued, Stopped) — quieter shelf.
+  /// 3. Others & elsewhere (Waiting, Tracked) — quieter shelf.
+  /// Tracked and Faded start closed behind their toggles.
   @ViewBuilder
   private var reviewGroupRows: some View {
-    let byGroup = ReviewGroup.grouped(visibleItems)
+    let byGroup = ReviewGroup.grouped(visibleItems, answered: AgentAnswerHold.shared.heldTaskIDs)
     let needsYouGroups: [ReviewGroup] = [.questions, .finished]
-    let inFlightGroups: [ReviewGroup] = [.waiting, .working, .queued, .stopped, .tracked, .faded]
+    let fadedTasks = byGroup[.faded] ?? []
+    let agentTurnGroups: [ReviewGroup] = [.working, .queued, .stopped]
+    let othersTurnGroups: [ReviewGroup] = [.waiting, .tracked]
     let hasNeedsYou = needsYouGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
-    let hasInFlight = inFlightGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+    let hasFaded = !fadedTasks.isEmpty
+    let hasAgentTurn = agentTurnGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+    let hasOthersTurn = othersTurnGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
+    let hasYourTurn = hasNeedsYou || hasFaded
 
-    if !hasNeedsYou && hasInFlight {
+    if hasYourTurn || hasAgentTurn || hasOthersTurn {
+      reviewTurnDivider(RegistryReviewRow.turnYoursTitle, topPadding: 8)
+    }
+
+    if !hasNeedsYou && (hasFaded || hasAgentTurn || hasOthersTurn) {
       reviewNeedsYouClearState
     } else {
       ForEach(needsYouGroups, id: \.self) { group in
@@ -3222,20 +3286,32 @@ struct TaskListView: View {
       }
     }
 
-    if hasInFlight {
-      reviewInFlightDivider(topPadding: hasNeedsYou ? 26 : 16)
-      ForEach(inFlightGroups, id: \.self) { group in
+    if hasFaded {
+      fadedToggleRow(count: fadedTasks.count, isExpanded: reviewFadedExpanded,
+                     detail: ReviewGroup.faded.group?.detail) {
+        reviewFadedExpanded.toggle()
+      }
+      if reviewFadedExpanded {
+        fadedPileNotice(fadedTasks)
+        cardedRows(fadedTasks)
+      }
+    }
+
+    if hasAgentTurn {
+      reviewTurnDivider(RegistryReviewRow.turnAgentTitle, topPadding: hasYourTurn ? 26 : 16)
+      ForEach(agentTurnGroups, id: \.self) { group in
         if let tasks = byGroup[group], !tasks.isEmpty {
-          if group == .faded {
-            fadedToggleRow(count: tasks.count, isExpanded: reviewFadedExpanded,
-                           detail: group.group?.detail) {
-              reviewFadedExpanded.toggle()
-            }
-            if reviewFadedExpanded {
-              fadedPileNotice(tasks)
-              cardedRows(tasks)
-            }
-          } else if group == .tracked {
+          reviewGroupHeader(group, isQuiet: true)
+          reviewRows(tasks, group: group)
+        }
+      }
+    }
+
+    if hasOthersTurn {
+      reviewTurnDivider(RegistryReviewRow.turnOthersTitle, topPadding: (hasYourTurn || hasAgentTurn) ? 26 : 16)
+      ForEach(othersTurnGroups, id: \.self) { group in
+        if let tasks = byGroup[group], !tasks.isEmpty {
+          if group == .tracked {
             reviewGroupHeader(group, isQuiet: true)
             trackedToggleRow(count: tasks.count, isExpanded: reviewTrackedExpanded) {
               reviewTrackedExpanded.toggle()
@@ -3252,8 +3328,8 @@ struct TaskListView: View {
     }
   }
 
-  /// Quiet clear state when Zone 1 ("Needs you") is empty while Zone 2 still
-  /// has items (docs/REVIEW_SPEC.md §2, RV1).
+  /// Quiet clear state when Zone 1 ("Needs you") is empty while other turns still
+  /// have items (docs/REVIEW_SPEC.md §2, RV1).
   private var reviewNeedsYouClearState: some View {
     HStack(spacing: 8) {
       Image(systemName: RegistryIcons.sfSymbol(for: "action.accept"))
@@ -3271,11 +3347,11 @@ struct TaskListView: View {
     .selectionDisabled()
   }
 
-  /// Subtle section divider introducing Zone 2 ("In flight & elsewhere",
-  /// docs/REVIEW_SPEC.md §2, RV1).
-  private func reviewInFlightDivider(topPadding: CGFloat) -> some View {
+  /// Subtle section divider introducing each turn in Review
+  /// (docs/REVIEW_SPEC.md §1, ADR 0094).
+  private func reviewTurnDivider(_ title: String, topPadding: CGFloat) -> some View {
     HStack(spacing: 10) {
-      Text(RegistryReviewRow.inFlightTitle)
+      Text(title)
         .font(.septenaMetaMicro)
         .fontWeight(.medium)
         .textCase(.uppercase)
@@ -3705,7 +3781,6 @@ struct TaskListView: View {
   private var projectGroupedRows: some View {
     let layout = projectLayout
     cardedRows(layout.unheaded,
-               quickMenu: { model.filingSuggestions[$0.id] != nil },
                appendQuickAdd: attachesQuickAddToVisibleCard,
                reorderable: true,
                grouped: true)
@@ -4251,7 +4326,7 @@ struct TaskListView: View {
     case .unscheduled, .starred:
       return orderedFromGroupedOpen(pool: items) + quickAddOrderedIds
     case .review:
-      let byGroup = ReviewGroup.grouped(visibleItems)
+      let byGroup = ReviewGroup.grouped(visibleItems, answered: AgentAnswerHold.shared.heldTaskIDs)
       return ReviewGroup.allCases.flatMap { group in
         (group == .faded && !reviewFadedExpanded) || (group == .tracked && !reviewTrackedExpanded)
           ? [] : (byGroup[group] ?? []).map(\.id)
@@ -4957,11 +5032,11 @@ struct TaskListView: View {
   /// intercept them); it's still `.id`-tagged so `ScrollViewReader` can keep it
   /// on-screen as it grows.
   @ViewBuilder
-  private func taskRow(_ task: SeptenaTask, quickMenu: Bool = false) -> some View {
+  private func taskRow(_ task: SeptenaTask) -> some View {
     if expandedEditId == task.id {
       expandedEditorRow(task)
     } else {
-      row(task, quickMenu: quickMenu)
+      row(task)
         .asTaskRow(id: task.id,
                    isSelected: selection.contains(task.id),
                    isComplete: task.status == .done || task.status == .checklistChecked)
@@ -5066,17 +5141,15 @@ struct TaskListView: View {
   }
 
   @ViewBuilder
-  private func row(_ task: SeptenaTask, quickMenu: Bool = false) -> some View {
+  private func row(_ task: SeptenaTask) -> some View {
     // No inline "⋯" button and no swipe on task rows: completion is the
     // checkbox, and long-press / right-click `.contextMenu` carries the full
-    // menu, Select included (touch multi-select starts there). `quickMenu`
-    // still gates the one-tap "file here" suggestion capsule, now threaded into
-    // the row as the inboard-most trailing accessory (left of the date).
+    // menu, Select included (touch multi-select starts there). The filing
+    // suggestion ("Move to <list>") lives in that menu only (#1672); the
+    // accessory is the Recently Deleted and Faded capsules.
     staticRow(task, accessory: showingRecentlyDeleted
               ? restoreDeletedCapsule(for: task)
-              : (isInFadedPile(task)
-                 ? keepFadedCapsule(for: task)
-                 : (quickMenu ? suggestionCapsule(for: task) : nil)))
+              : (isInFadedPile(task) ? keepFadedCapsule(for: task) : nil))
     // Drag a row (or the whole selection) to a sidebar area/project to re-home
     // it, onto an Area's project card, or between rows of a manually-ordered
     // list to reorder. `.draggable` pairs with `SidebarTaskDrop`, `TaskMoveDrop`,
@@ -5091,49 +5164,6 @@ struct TaskListView: View {
         accent: theme.color(for: "tasks")
       )
     }
-  }
-
-  /// The one-tap "file here" capsule — same top pick as the context menu's
-  /// "Suggested" section (snapshotted in `load()`). Nil when the classifier
-  /// has nothing to offer. Tapping files the task + acknowledges.
-  private func suggestionCapsule(for task: SeptenaTask) -> AnyView? {
-    guard let suggestion = filingChipSuggestion(for: task) else { return nil }
-    return AnyView(
-      Button {
-        applySuggestion(task: task, suggestion: suggestion)
-      } label: {
-        HStack(spacing: 4) {
-          // The arrow says the capsule moves the task; it is not a label.
-          Image(systemName: RegistryIcons.sfSymbol(for: "action.move_to"))
-            .scaledFont(size: 9, weight: .semibold)
-          switch suggestion.kind {
-          case .project:
-            ProjectGlyphIcon(
-              glyph: ProjectGlyph(projectId: suggestion.id, projects: projects,
-                                  ratios: model.progressByProject),
-              tint: Theme.inkSecondary,
-              diameter: 10,
-              lineWidth: 1.8
-            )
-          case .area:
-            let emoji = areas.first(where: { $0.id == suggestion.id })?.emoji
-            AreaIcon(tint: Theme.inkSecondary, diameter: 13, emoji: emoji)
-          }
-          Text(suggestion.title)
-            .scaledFont(size: 12, weight: .medium)
-            .lineLimit(1)
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(Capsule().fill(Theme.mutedSurface))
-        .foregroundStyle(Theme.inkSecondary)
-        .contentShape(Capsule())
-      }
-      .buttonStyle(.plain)
-      .inlineHover(capsule: true)
-      .fixedSize()
-      .accessibilityLabel("Move to \(suggestion.title)")
-    )
   }
 
   /// One-tap "Restore" capsule shown on each row in Recently Deleted
@@ -5638,7 +5668,9 @@ struct TaskListView: View {
       onGotItBack: { ids in
         TaskWaitingActions.gotItBack(ids: ids)
         Task { await load() }
-      }
+      },
+      onQuickAnswer: { task, turn, label in quickAnswerReview(task: task, turn: turn, label: label) },
+      onResumeAgent: { task in resumeStoppedAgent(task) }
     )
   }
 
@@ -5861,7 +5893,7 @@ struct TaskListView: View {
     }
   }
 
-  /// The one-tap row chip — same top pick as the context menu (snapshotted in `load()`).
+  /// The filing pick for the context menu (snapshotted in `load()`).
   private func filingChipSuggestion(for task: SeptenaTask) -> SuggestionEngine.Suggestion? {
     model.filingSuggestions[task.id]
   }
@@ -6049,7 +6081,6 @@ struct TaskListView: View {
   /// in place inside the card rather than floating as a separate box.
   @ViewBuilder
   private func cardedRows(_ tasks: [SeptenaTask],
-                          quickMenu: ((SeptenaTask) -> Bool)? = nil,
                           appendQuickAdd: Bool = false,
                           quickAddShowsEditor: Bool = true,
                           reorderable: Bool = false,
@@ -6083,7 +6114,7 @@ struct TaskListView: View {
       // one level deeper until swift_getTypeByMangledName overflowed the iOS
       // main-thread stack (launch and opening a project with sections both
       // crashed, 2026-11-23). The row stays a direct child of the ForEach.
-      AnyView(taskRow(task, quickMenu: quickMenu?(task) ?? false)
+      AnyView(taskRow(task)
         .taskCardChrome(position,
                         // An open inline editor keeps the clean card surface
                         // and its grouped card corners instead of painting the
@@ -7047,7 +7078,6 @@ struct TaskListView: View {
     logbookDeletedCount = filter == .logbook
       ? LocalCache.recentlyDeletedCount(in: modelContext)
       : 0
-    historyEdgeNotice = filter == .logbook ? TaskNotices.historyEdge(context: modelContext) : nil
     // Prune stale selection IDs (e.g. tasks moved out of this list via
     // SidebarTaskDrop or AreaDetailView project drop) so selection chrome
     // never lingers over vanished rows.
@@ -7187,10 +7217,10 @@ struct TaskListView: View {
     if animated { motion.run(Theme.Motion.expand, apply) } else { apply() }
   }
 
-  /// Rebuild the per-row filing-suggestion snapshot (the Inbox "→ Suggested"
-  /// capsule). Owned by `TaskListModel`; primes the engine for every creatable
-  /// list (so Area context menus still rank child projects on demand) while
-  /// snapshotting inline capsules strictly on Inbox via `capsuleTop`.
+  /// Rebuild the per-row filing-suggestion snapshot (the context menu's
+  /// "Move to <list>"). Owned by `TaskListModel`; primes the engine for every
+  /// creatable list (so Area context menus still rank child projects on demand)
+  /// while snapshotting the pick strictly on Inbox via `capsuleTop`.
   private func refreshFilingSuggestions() {
     var seen = Set<String>()
     let candidates = (triageItems + items).filter {

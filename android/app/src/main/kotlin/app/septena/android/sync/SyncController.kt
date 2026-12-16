@@ -25,8 +25,8 @@ sealed interface SyncState {
     data class Failed(val message: String) : SyncState
 
     /**
-     * HTTP 402 from sync: the server does not sync this device (a free account's one sync slot is on
-     * another device). Not a failure: Settings shows the `second_device` plan notice, as iOS does.
+     * HTTP 402 from sync: the server does not sync this device. No plan caps devices since
+     * ADR 0091, so a current server never sends it; Settings shows the status line only.
      */
     data object NotSyncing : SyncState
     data object NeedsSignIn : SyncState
@@ -127,6 +127,18 @@ class SyncController(
 
     fun acknowledgeRefusedWrite() {
         _refusedWrite.value = null
+    }
+
+    /**
+     * One pull with no push, for the first sign-in from local mode (#943). The caller holds the sync paused,
+     * so it never runs next to a sync.
+     */
+    suspend fun pullOnly() {
+        try {
+            engine.pullOnly()
+        } finally {
+            _dataVersion.value += 1
+        }
     }
 
     /** Local writes change the store without a sync; screens reload on this too. */

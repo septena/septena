@@ -37,7 +37,7 @@ struct OverflowMenu<Content: View>: View {
 }
 
 /// Opens the app-global Quick Find palette (`nav.showQuickFind`). Shared by
-/// Tasks chrome on iPhone (nav-bar trailing on Septena, leading on Septena Life)
+/// Tasks chrome on iPhone (nav-bar trailing)
 /// and iPad (overlay leading cluster).
 struct QuickFindToolbarButton: View {
   @Environment(NavigationState.self) private var nav

@@ -1,4 +1,5 @@
 import { Hono, type Context, type Next } from "hono";
+import { requestCountry } from "./country.js";
 import { z } from "zod";
 import type { Env } from "../env.js";
 import { support } from "../support/routes.js";
@@ -72,9 +73,6 @@ import {
   appAccountTokenFor,
   decide,
   grantRow,
-  memoryCutoff,
-  memoryEdge,
-  historyEdgeUpsell,
   isEnforcing,
   isRowActive,
   planCheckFailed,
@@ -582,8 +580,10 @@ async function requireSyncDevice(c: Ctx, next: Next) {
   // A token from before session ids names no device; it refreshes within
   // the hour and carries one from then on.
   if (plan && sid) {
-    const { syncing } = await storeFor(c.env, c.get("userId")).deviceAccess(sid, c.get("client"), plan.limits.devices, Date.now(), clientVersion(c.req.header("X-Septena-Version"), c.req.header("X-Septena-Client")));
-    const breach: LimitBreach | null = syncing ? null : { limit: "devices", upsell: "second_device" };
+    const { syncing } = await storeFor(c.env, c.get("userId")).deviceAccess(sid, c.get("client"), plan.limits.devices, Date.now(), clientVersion(c.req.header("X-Septena-Version"), c.req.header("X-Septena-Client")), requestCountry(c.req.raw));
+    // No plan caps devices (ADR 0091 §1), so `syncing` is false only for a
+    // capped table row a later plan might add. No upsell answers it.
+    const breach: LimitBreach | null = syncing ? null : { limit: "devices", upsell: null };
     if (decide(c.env, c.get("userId"), "sync_device", plan, breach) === "block") return limitRefusal(c, "device_not_syncing", breach!);
   }
   await next();
@@ -598,6 +598,7 @@ async function recordCompanionDevice(c: Ctx, next: Next) {
       c.get("client"),
       Date.now(),
       clientVersion(c.req.header("X-Septena-Version"), c.req.header("X-Septena-Client")),
+      requestCountry(c.req.raw),
     );
   }
   await next();
@@ -651,6 +652,7 @@ api.use("/account/*", requireUser);
 api.use("/devices/*", requireUser);
 api.use("/ical/settings", requireUser);
 api.use("/changes", requireUser, loadPlan("open", "changes"), requireSyncDevice);
+api.use("/changes/decisions", requireUser, loadPlan("open", "changes"), requireSyncDevice);
 api.use("/notes/*", requireUser);
 api.use("/pair/*", requireUser);
 api.use("/auth/device", requireUser);
@@ -774,6 +776,18 @@ api.post("/sync/ws-ticket", async (c) => {
 
 api.get("/sync/ws", liveSocket);
 
+export const zDecisionPage = z.object({
+  before: z.coerce.number().int().positive().safe().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+api.get("/changes/decisions", async (c) => {
+  const page = zDecisionPage.safeParse(c.req.query());
+  if (!page.success) return c.json({ error: "invalid_request" }, 400);
+  const store = storeFor(c.env, c.get("userId"));
+  return c.json(await store.decisionHistory(page.data.before ?? null, page.data.limit), 200, { "Cache-Control": "no-store" });
+});
+
 // ---- change history (who changed what, with before/after values) ----
 
 export const zChangesQuery = z.object({
@@ -786,24 +800,13 @@ export const zChangesQuery = z.object({
 api.get("/changes", async (c) => {
   const q = zChangesQuery.safeParse(c.req.query());
   if (!q.success) return c.json({ error: "invalid_request" }, 400);
-  const plan = c.get("plan");
   const store = storeFor(c.env, c.get("userId"));
   const entity = q.data.entity ?? null;
   const id = q.data.id ?? null;
-  // The plan's memory window hides older changes; it never deletes them.
-  const since = memoryCutoff(c.env, plan?.limits ?? null);
-  const changes = (await store.history(entity, id, q.data.before ?? null, q.data.limit, since)) as unknown as ChangeEntry[];
-  if (since === null) {
-    const edge = plan ? memoryEdge(plan.limits) : null;
-    if (plan && edge !== null && changes.some((e) => e.at < edge)) {
-      decide(c.env, c.get("userId"), "history", plan, { limit: "memoryDays", upsell: "history_edge" });
-    }
-    return c.json({ changes });
-  }
-  const hidden = changes.length < q.data.limit ? await store.historyHidden(entity, id, since) : null;
-  // `upsell` names the moment the app shows at the end of the list: set
-  // only on the free plan when older changes were hidden.
-  return c.json({ changes, windowDays: plan!.limits.memoryDays, hiddenOlder: hidden, upsell: historyEdgeUpsell(plan ?? null, hidden) });
+  // Every plan reads all history (ADR 0091 §1: no memory window). The store
+  // keeps changes for `changeLogTtlDays` on every plan.
+  const changes = (await store.history(entity, id, q.data.before ?? null, q.data.limit, null)) as unknown as ChangeEntry[];
+  return c.json({ changes });
 });
 
 // ---- project & area notes history (docs/PROJECT_NOTES_SPEC.md §6, #123) ----
@@ -1226,7 +1229,7 @@ api.post("/entitlement/device", async (c) => {
   const enforce = isEnforcing(c.env);
   const res = await store.claimDeviceSlot(sid, c.get("client"), plan?.limits.devices ?? null, enforce);
   if (!res.ok || res.wouldBlock) {
-    const breach: LimitBreach = { limit: "devices", upsell: "second_device" };
+    const breach: LimitBreach = { limit: "devices", upsell: null };
     if (plan && decide(c.env, userId, "device_slot_move", plan, breach) === "block") {
       return limitRefusal(c, "device_move_rate_limited", breach);
     }

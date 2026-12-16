@@ -113,7 +113,7 @@
     },
     {
       "id": "lists-review",
-      "name": "Review (questions, finished work, agent work in progress, faded tasks)",
+      "name": "Review (agent questions, finished work and decision history)",
       "area": "Lists",
       "owner": "core/crates/septena-core, registry/destinations.json",
       "surfaces": {
@@ -124,7 +124,7 @@
         "android": "ships",
         "windows": "partial",
         "linux": "partial",
-        "watch": "no"
+        "watch": "ships"
       },
       "refs": [
         "septena#1519"
@@ -951,6 +951,27 @@
       ]
     },
     {
+      "id": "import-microsoft-todo",
+      "name": "One-time Microsoft To Do import",
+      "area": "Import",
+      "owner": "SeptenaCore/Import/Adapters/MicrosoftToDoImportSource.swift, registry/import-sources.json",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "planned",
+        "android": "planned",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#1759",
+        "septena#1757",
+        "septena#1758"
+      ]
+    },
+    {
       "id": "ai-discuss",
       "name": "Discuss: conversation on one task",
       "area": "AI",
@@ -1051,13 +1072,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#1533"
-      ]
+      }
     },
     {
       "id": "onboarding-shape-tour",
@@ -1069,13 +1087,12 @@
         "ipad": "ships",
         "mac": "ships",
         "web": "ships",
-        "android": "planned",
+        "android": "ships",
         "windows": "planned",
         "linux": "planned",
         "watch": "no"
       },
       "refs": [
-        "septena#1418",
         "septena#1419"
       ]
     },
@@ -1118,19 +1135,18 @@
       "id": "account-local-mode",
       "name": "Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077)",
       "area": "Account",
-      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/StarterOnSignIn.swift, Septena/App/SeptenaLocalMode.swift",
+      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/StarterOnSignIn.swift, Septena/App/SeptenaLocalMode.swift, android/app/src/main/kotlin/app/septena/android/StarterOnSignIn.kt, android/app/src/main/kotlin/app/septena/android/ui/LocalModeCard.kt",
       "surfaces": {
         "ios": "ships",
         "ipad": "ships",
         "mac": "ships",
         "web": "ships",
-        "android": "planned",
+        "android": "ships",
         "windows": "planned",
         "linux": "planned",
         "watch": "no"
       },
       "refs": [
-        "septena#1228",
         "septena#1229"
       ]
     },
@@ -1145,13 +1161,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#1534"
-      ]
+      }
     },
     {
       "id": "account-avatar",

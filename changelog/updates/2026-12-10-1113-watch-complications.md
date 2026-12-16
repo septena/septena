@@ -4,6 +4,7 @@ date: 2026-12-10
 kind: improved
 platforms: [watch]
 refs: [septena#1113]
+version: 0.9.3
 feature: widgets.watchComplications
 ---
 

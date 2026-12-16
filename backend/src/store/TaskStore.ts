@@ -116,7 +116,11 @@ export interface AccountSummary {
   sharedProjects: number;
   files: number;
   fileBytes: number;
-  devices: { client: string | null; version: string | null; firstSeen: number; lastSeen: number }[];
+  devices: { client: string | null; version: string | null; firstSeen: number; lastSeen: number; country?: string | null }[];
+  /// The account's verified address. The account index adds it when it
+  /// refreshes the summary (src/admin/accounts.ts accountEmail); the store
+  /// itself leaves it out.
+  email?: string | null;
   /// Each version a device ran in the last 90 days, one row per device and
   /// version (`device_versions`). Optional: summaries from before it lack it.
   versions?: { client: string | null; version: string; firstSeen: number; lastSeen: number }[];
@@ -535,6 +539,7 @@ export class TaskStore extends DurableObject<Env> {
     const convoCols = new Set(
       this.sql.exec<{ name: string }>("PRAGMA table_info(convos)").toArray().map((r) => r.name),
     );
+    if (!convoCols.has("convoSeenSeq")) this.sql.exec("ALTER TABLE convos ADD COLUMN convoSeenSeq INTEGER");
     if (!convoCols.has("agentWorkAt")) this.sql.exec("ALTER TABLE convos ADD COLUMN agentWorkAt TEXT");
     // Structured agent questions and their answers (ADR 0071), JSON text.
     const turnCols = new Set(
@@ -964,6 +969,10 @@ export class TaskStore extends DurableObject<Env> {
       );
       CREATE INDEX IF NOT EXISTS agent_webhook_outbox_due ON agent_webhook_outbox(nextAt, id);
       CREATE INDEX IF NOT EXISTS agent_webhook_outbox_hook ON agent_webhook_outbox(webhookId);
+      CREATE TABLE IF NOT EXISTS review_alerts (
+        taskId TEXT PRIMARY KEY, rev INTEGER NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS review_alerts_rev ON review_alerts(rev);
       CREATE TABLE IF NOT EXISTS agent_notification_digest (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         taskId TEXT NOT NULL,
@@ -1008,6 +1017,9 @@ export class TaskStore extends DurableObject<Env> {
     const deviceCols = this.sql.exec<{ name: string }>("PRAGMA table_info(devices)").toArray().map((r) => r.name);
     if (!deviceCols.includes("version")) this.sql.exec("ALTER TABLE devices ADD COLUMN version TEXT");
     if (!deviceCols.includes("companion")) this.sql.exec("ALTER TABLE devices ADD COLUMN companion INTEGER NOT NULL DEFAULT 0");
+    // The country Cloudflare saw on the device's last request (ISO 3166-1
+    // alpha-2, from request.cf.country). Never an IP or a city (/privacy).
+    if (!deviceCols.includes("country")) this.sql.exec("ALTER TABLE devices ADD COLUMN country TEXT");
     if (!connectionCols.includes("label")) this.sql.exec("ALTER TABLE connections ADD COLUMN label TEXT");
   }
 
@@ -1062,6 +1074,40 @@ export class TaskStore extends DurableObject<Env> {
       out[name] = [keep(prev), keep(next ?? null)];
     }
     return out;
+  }
+
+  /// Derive the timeline from committed answers and actual handoff transitions.
+  /// Join current rows so deleted tasks and conversations disappear immediately.
+  decisionHistory(before: number | null, limit: number) {
+    return this.sql.exec<{ rev: number; id: string; title: string; at: string; actor: string; kind: string; request: string; outcome: string; questions: string | null; answers: string | null }>(`
+      SELECT h.rev, t.id, t.title, h.at, h.actor, q.questions, u.answers,
+        CASE WHEN h.entity = 'turn' THEN 'answer'
+          WHEN json_extract(h.diff, '$.endState[1]') = 'open' THEN 'returned' ELSE 'accepted' END AS kind,
+        substr(COALESCE(q.question, json_extract(h.diff, '$.endStateNote[0]'), t.title), 1, 1000) AS request,
+        substr(COALESCE(NULLIF(u.otherText, ''), NULLIF(u.chosen, ''), u.note, ''), 1, 1000) AS outcome
+      FROM changes h
+      LEFT JOIN turns u ON h.entity = 'turn' AND u.taskId = substr(h.id, 1, instr(h.id, ':') - 1)
+        AND u.seq = CAST(substr(h.id, instr(h.id, ':') + 1) AS INTEGER)
+      LEFT JOIN turns q ON q.taskId = u.taskId AND q.seq = u.inReplyTo AND q.role = 'provider'
+      JOIN tasks t ON t.id = COALESCE(u.taskId, h.id) AND t.deletedAt IS NULL
+      LEFT JOIN convos c ON c.id = t.id
+      WHERE c.deletedAt IS NULL AND h.rev < ? AND h.entity IN ('turn', 'convo') AND (
+        (u.role = 'user' AND q.options IS NOT NULL AND q.options != '[]'
+          AND (u.chosen IS NOT NULL OR u.otherText IS NOT NULL OR u.answers IS NOT NULL))
+        OR (h.entity = 'convo' AND json_extract(h.diff, '$.endState[0]') = 'needs_verify'
+          AND json_extract(h.diff, '$.endState[1]') IN ('open', 'agent_assisted_done', 'human_done')))
+      ORDER BY h.rev DESC LIMIT ?`, before ?? Number.MAX_SAFE_INTEGER, limit).toArray().map(({ questions, answers, ...row }) => {
+        if (!answers) return row;
+        const replies = zTurnAnswers.safeParse(JSON.parse(answers));
+        const asked = questions ? zTurnQuestions.safeParse(JSON.parse(questions)) : null;
+        if (!replies.success) return row;
+        const outcome = replies.data.map((reply, index) => {
+          const label = asked?.success && replies.data.length > 1 ? asked.data[index]?.header : null;
+          const text = [...(reply.chosen ?? []), reply.otherText].filter(Boolean).join(", ");
+          return label ? label + ": " + text : text;
+        }).join("\n");
+        return { ...row, outcome: outcome.slice(0, 4000) };
+      });
   }
 
   /// History of one row (newest first), or of the whole store when `id` is
@@ -1193,12 +1239,18 @@ export class TaskStore extends DurableObject<Env> {
       // A stale offline expiry cannot overwrite a completion or a newer policy.
       const staleExpiry = fields.status === "repeatExpired" &&
         (row?.status !== "open" || row.recurrenceMissed !== "startFresh" || row.recurrencePaused === 1);
-      // A different device may have created and closed this slot while the
-      // writer was offline. An explicit reopen patches status without createdAt.
+      // A device that has not pulled yet writes a full creation row for an
+      // occurrence the server already holds, and the server has closed it
+      // (done, cancelled, expired). The write must not reopen it. The id is not
+      // checked against occurrenceId(series, anchor): the Apple catch-up
+      // derives it from the head occurrence (occurrenceID(sourceTaskID:)), so
+      // the server cannot rebuild it. The shape is enough: a creation row
+      // (status open, createdAt set) for a scheduled repeat with an anchor date,
+      // aimed at an existing closed row. An explicit reopen patches status
+      // without createdAt, so it passes.
       const staleCreation = row && row.status !== "open" && fields.status === "open" &&
-        typeof fields.createdAt === "string" && advancesBySchedule(fields) &&
-        typeof fields.recurrenceSeriesID === "string" && typeof fields.recurrenceAnchorDate === "string" &&
-        op.id === occurrenceId(fields.recurrenceSeriesID, fields.recurrenceAnchorDate);
+        typeof fields.createdAt === "string" && fields.recurrenceAfterCompletion !== true &&
+        typeof fields.recurrenceSeriesID === "string" && typeof fields.recurrenceAnchorDate === "string";
       if (staleExpiry || staleCreation) {
         if (row) this.sql.exec("UPDATE tasks SET rev = ? WHERE id = ?", this.nextRev(), op.id);
         return { clientOpId: op.clientOpId, status: "noop" };
@@ -1246,6 +1298,10 @@ export class TaskStore extends DurableObject<Env> {
     }
 
     const noteContainer = isNoteContainer(op.entity) ? op.entity : null;
+    if (op.reviewRequest && (!noteContainer || !row || row.deletedAt || !isAgentActor(actor)
+        || this.isShared(op.entity, op.id) || this.sql.exec("SELECT 1 FROM tasks WHERE id = ?", op.reviewRequest.taskId).toArray().length)) {
+      return { clientOpId: op.clientOpId, status: "rejected", reason: "invalid_arguments" };
+    }
     if (noteContainer && isAgentActor(actor) && !row?.deletedAt) {
       const refusal = this.agentNotesRefusal(op, noteContainer, row as Record<string, unknown> | undefined);
       if (refusal) {
@@ -1270,6 +1326,19 @@ export class TaskStore extends DurableObject<Env> {
       const rev = this.nextRev();
       this.log(rev, op.entity, op.id, "dropped", names, op.clientOpId, actor, now, this.diffFor(null, op.fields));
       return { clientOpId: op.clientOpId, status: "dropped", rev, reason: "deleted" };
+    }
+    // A delayed receipt cannot undo a later read or hide a future message.
+    if (op.entity === "convo" && "convoSeenSeq" in op.fields) {
+      const seq = op.fields.convoSeenSeq;
+      if (typeof seq !== "number" || !Number.isSafeInteger(seq) || seq < 1) {
+        return { clientOpId: op.clientOpId, status: "rejected", reason: "invalid_arguments" };
+      }
+      if (seq <= Number(row?.convoSeenSeq ?? 0)) {
+        delete op.fields.convoSeenSeq;
+        names.splice(names.indexOf("convoSeenSeq"), 1);
+      } else if (!this.sql.exec("SELECT 1 FROM turns WHERE taskId = ? AND seq = ? AND role = 'provider'", op.id, seq).toArray().length) {
+        return { clientOpId: op.clientOpId, status: "rejected", reason: "stale" };
+      }
     }
     if (names.length === 0) return { clientOpId: op.clientOpId, status: "noop" };
     if (op.entity === "doSession") {
@@ -1412,6 +1481,22 @@ export class TaskStore extends DurableObject<Env> {
       const next = (op.fields[field] as string | null | undefined) ?? null;
       if (field in op.fields && next !== ((before?.[field] as string | null | undefined) ?? null)) {
         this.recordNoteRevision(noteContainer, op.id, next, actor, now, (row?.noteRev as number | null) ?? 0, this.reason);
+        if (op.reviewRequest) {
+          // A refusal must roll back the note too. push() owns the transaction.
+          const { taskId, turn, day } = op.reviewRequest;
+          const title = (turn.question ?? turn.note ?? "").split("\n")[0].slice(0, 240);
+          const operations: Op[] = [
+            { op: "upsert", entity: "task", id: taskId, clientOpId: op.clientOpId + "-task",
+              fields: { title, status: "open", [noteContainer]: op.id, source: "mcp", addedVia: "agent", created: day, createdAt: now } },
+            { op: "upsert", entity: "convo", id: taskId, clientOpId: op.clientOpId + "-thread",
+              fields: { endState: "open" } },
+            { op: "appendTurn", taskId, turn, clientOpId: op.clientOpId + "-request" },
+          ];
+          for (const child of operations) {
+            const result = this.apply(child, actor, purgedAttachmentIds, agentPushes);
+            if (result.status !== "applied") throw new Error("Could not save the linked Review request.");
+          }
+        }
       }
     }
     if (isAgentActor(actor) && op.entity === "convo") {
@@ -1928,6 +2013,7 @@ export class TaskStore extends DurableObject<Env> {
   private agentRefusal(op: Op): string | null {
     if (op.op !== "appendTurn" && op.entity === "doSession") return "human_only_do";
     if (op.op === "upsert" && op.entity === "task" && op.restore) return "human_only:restore";
+    if (op.op === "upsert" && op.entity === "convo" && "convoSeenSeq" in op.fields) return "human_only:convoSeenSeq";
     if (op.op === "upsert" && op.entity === "convo" && "stoppedAt" in op.fields) return "human_only:stoppedAt";
     if (op.op === "upsert" && op.entity === "setting" && op.id === "agentsPaused") return "human_only:agentsPaused";
     if (this.readSetting("agentsPaused") === true) return "paused";
@@ -2573,6 +2659,18 @@ export class TaskStore extends DurableObject<Env> {
       this.log(rev, "turn", taskId, "dropped", null, clientOpId, actor, now);
       return { clientOpId, status: "dropped", rev, reason: "deleted" };
     }
+    // A reply to a question must still target the latest turn when we
+    // commit it. Plain conversation (including a stopped task) stays writable.
+    if (turn.role === "user" && turn.inReplyTo != null && turn.inReplyTo > 0 &&
+        (turn.chosen != null || turn.answers != null || turn.otherText != null)) {
+      const superseded = this.sql.exec(
+        `SELECT 1 FROM turns q WHERE q.taskId = ? AND q.seq = ? AND q.role = 'provider'
+         AND q.options IS NOT NULL AND q.options != '[]'
+         AND EXISTS (SELECT 1 FROM turns newer WHERE newer.taskId = q.taskId AND newer.seq > q.seq)`,
+        taskId, turn.inReplyTo,
+      ).toArray()[0];
+      if (superseded) return { clientOpId, status: "rejected", reason: "stale" };
+    }
     const shaped = this.shapeQuestionTurn(taskId, turn);
     if (typeof shaped === "string") return { clientOpId, status: "rejected", reason: "invalid_arguments", rule: shaped };
     const turns = this.ceilingCount("turns", taskId);
@@ -2614,6 +2712,7 @@ export class TaskStore extends DurableObject<Env> {
           question: turn.question ?? null,
           note: turn.note ?? null,
           options: turn.options,
+          requiresForm: (turn.questions?.length ?? 0) > 1 || turn.questions?.[0]?.multiSelect === true,
         },
         taskId,
         task.title ?? "",
@@ -2959,7 +3058,22 @@ export class TaskStore extends DurableObject<Env> {
     const page = merged.slice(0, n);
     const head = this.meta("rev");
     const nextSince = page.length ? page[page.length - 1].rev : Math.max(since, head);
+    // Send only current requests. A receipt, answer, stop or closure between
+    // the push and this pull prevents an obsolete alert.
+    const alerts = since > 0 && nextSince > since ? this.sql.exec<{ id: string; title: string; kind: string }>(`
+      SELECT a.taskId AS id, COALESCE(t.title, '') AS title, a.kind AS kind
+      FROM review_alerts a
+      LEFT JOIN tasks t ON t.id = a.taskId
+      LEFT JOIN convos c ON c.id = a.taskId
+      LEFT JOIN turns q ON q.taskId = a.taskId AND q.seq = (SELECT MAX(seq) FROM turns WHERE taskId = a.taskId)
+      WHERE a.rev > ? AND a.rev <= ? AND a.at >= ?
+        AND (a.kind = 'digest' OR (t.deletedAt IS NULL AND t.status = 'open' AND c.deletedAt IS NULL
+          AND ((a.kind = 'review' AND c.endState = 'needs_verify') OR
+            (a.kind IN ('question', 'note') AND c.stoppedAt IS NULL AND q.role = 'provider'
+             AND q.seq > COALESCE(c.convoSeenSeq, 0) AND q.rev <= a.rev))))
+      ORDER BY a.rev DESC LIMIT 10`, since, nextSince, Date.now() - 86400000).toArray() : [];
     return {
+      ...(alerts.length ? { alerts } : {}),
       changes: page.map(({ entity, row }) => ({
         entity,
         // Older builds fall back to open for unknown status values.
@@ -3018,6 +3132,39 @@ export class TaskStore extends DurableObject<Env> {
       return decodeRow(spec, r) as Row;
     });
     return { rows, notes, ats, total };
+  }
+
+  // One snapshot for the Review count and rows. Rank questions first even
+  // when a task also has a handoff. Limit only after deduplication.
+  readDecisions(limit: number) {
+    const rows = this.sql.exec(`
+      SELECT t.*, c.endStateAt AS _at, c.endStateNote AS _note,
+        q.seq AS _seq, q.question AS _question, q.note AS _fallback,
+        q.options AS _options, q.questions AS _questions, COUNT(*) OVER () AS _total
+      FROM tasks t
+      LEFT JOIN convos c ON c.id = t.id AND c.deletedAt IS NULL
+      LEFT JOIN turns q ON q.taskId = t.id AND c.stoppedAt IS NULL
+        AND q.seq = (SELECT MAX(seq) FROM turns WHERE taskId = t.id)
+        AND q.role = 'provider' AND q.options IS NOT NULL AND q.options != '[]'
+      WHERE t.deletedAt IS NULL AND t.status = 'open' AND (t.kind IS NULL OR t.kind != 'heading')
+        AND (q.seq IS NOT NULL OR c.endState = 'needs_verify')
+      ORDER BY q.seq IS NULL, q.rev DESC, c.endStateAt DESC, t.id LIMIT ?
+    `, Math.max(1, Math.min(500, limit))).toArray();
+    return {
+      total: Number(rows[0]?._total ?? 0),
+      items: rows.map(r => ({
+        task: decodeRow(ENTITIES.task, r) as Row,
+        detail: r._seq != null ? {
+          turnSeq: Number(r._seq),
+          question: String(r._question ?? r._fallback ?? ""),
+          options: JSON.parse(String(r._options)) as string[],
+          questions: r._questions ? JSON.parse(String(r._questions)) as unknown[] : undefined,
+        } : {
+          reviewAt: typeof r._at === "string" ? r._at : undefined,
+          reviewNote: typeof r._note === "string" ? r._note : undefined,
+        },
+      })),
+    };
   }
 
   /// Open non-heading tasks whose work goes on elsewhere (`endState = decomposed`,
@@ -3824,6 +3971,14 @@ export class TaskStore extends DurableObject<Env> {
   ): void {
     const mode = this.resolveAgentNotificationMode(actor);
     if (mode === "off") return;
+    if (mode === "needs_input" || mode === "every_comment") {
+      const doing = this.readDoing();
+      if ((!doing || doing.isStale) && (kind !== "note" || mode === "every_comment")) {
+        this.sql.exec("DELETE FROM review_alerts WHERE at < ?", Date.now() - 86400000);
+        this.sql.exec("INSERT OR REPLACE INTO review_alerts (taskId, rev, kind, at) VALUES (?, ?, ?, ?)",
+          taskId, this.meta("rev"), kind, Date.now());
+      }
+    }
     if (mode === "needs_input") {
       if (kind === "question" || kind === "review") agentPushes.push(push);
       return;
@@ -3868,6 +4023,9 @@ export class TaskStore extends DurableObject<Env> {
         summary,
       }], tokens);
     }
+    const digestRev = this.nextRev();
+    this.sql.exec("INSERT OR REPLACE INTO review_alerts (taskId, rev, kind, at) VALUES ('', ?, 'digest', ?)", digestRev, Date.now());
+    this.broadcast(digestRev);
     this.sql.exec("DELETE FROM agent_notification_digest WHERE id <= ?", maxId);
     return rows.length;
   }
@@ -4003,9 +4161,9 @@ export class TaskStore extends DurableObject<Env> {
   /// has not synced for 14 days (spec §6.4 finding 1). It never pushes out an
   /// active holder (that is `claimDeviceSlot`), and an automatic take never
   /// counts against the 24-hour manual move cooldown.
-  deviceAccess(sid: string, client: string | null, cap: number | null, now = Date.now(), version: string | null = null): { syncing: boolean } {
+  deviceAccess(sid: string, client: string | null, cap: number | null, now = Date.now(), version: string | null = null, country: string | null = null): { syncing: boolean } {
     return this.ctx.storage.transactionSync(() => {
-      this.touchDevice(sid, client, now, version);
+      this.touchDevice(sid, client, now, version, country);
       const holders = cap === null ? null : this.slotHolders(cap, now);
       const syncing = holders === null || holders.includes(sid) || holders.length < cap!;
       if (syncing) this.sql.exec("UPDATE devices SET slotAt = ? WHERE sid = ?", this.nextSlotAt(now), sid);
@@ -4067,12 +4225,12 @@ export class TaskStore extends DurableObject<Env> {
 
   /// Records a companion device (Orb, Watch) without allocating a sync slot (`slotAt` stays NULL).
   /// On conflict, preserves `devices.companion` so a full app calling companion routes remains non-companion.
-  touchCompanionDevice(sid: string, client: string | null, now = Date.now(), version: string | null = null): void {
-    this.upsertDevice(sid, client, now, version, 1, false);
+  touchCompanionDevice(sid: string, client: string | null, now = Date.now(), version: string | null = null, country: string | null = null): void {
+    this.upsertDevice(sid, client, now, version, 1, false, country);
   }
 
-  private touchDevice(sid: string, client: string | null, now: number, version: string | null = null): void {
-    this.upsertDevice(sid, client, now, version, 0, true);
+  private touchDevice(sid: string, client: string | null, now: number, version: string | null = null, country: string | null = null): void {
+    this.upsertDevice(sid, client, now, version, 0, true, country);
   }
 
   private upsertDevice(
@@ -4082,11 +4240,12 @@ export class TaskStore extends DurableObject<Env> {
     version: string | null,
     companion: 0 | 1,
     overwriteCompanion: boolean,
+    country: string | null = null,
   ): void {
     const companionUpdate = overwriteCompanion ? ", companion = excluded.companion" : "";
     this.sql.exec(
-      `INSERT INTO devices (sid, client, firstSeen, lastSeen, version, companion) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(sid) DO UPDATE SET lastSeen = excluded.lastSeen, client = COALESCE(excluded.client, devices.client), version = COALESCE(excluded.version, devices.version)${companionUpdate}`,
-      sid, client, now, now, version, companion,
+      `INSERT INTO devices (sid, client, firstSeen, lastSeen, version, companion, country) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(sid) DO UPDATE SET lastSeen = excluded.lastSeen, client = COALESCE(excluded.client, devices.client), version = COALESCE(excluded.version, devices.version), country = COALESCE(excluded.country, devices.country)${companionUpdate}`,
+      sid, client, now, now, version, companion, country,
     );
     // Every version a device ran, for release adoption on the admin page.
     if (version !== null) {
@@ -4253,8 +4412,8 @@ export class TaskStore extends DurableObject<Env> {
   accountSummary(now = Date.now()): AccountSummary | null {
     const count = (query: string, ...args: SqlStorageValue[]) => this.sql.exec<{ n: number }>(query, ...args).one().n;
     const tasks = "SELECT COUNT(*) AS n FROM tasks WHERE deletedAt IS NULL AND COALESCE(kind, '') != 'heading' AND status";
-    const devices = this.sql.exec<{ client: string | null; version: string | null; firstSeen: number; lastSeen: number }>(
-      "SELECT client, version, firstSeen, lastSeen FROM devices d WHERE EXISTS (SELECT 1 FROM sessions s WHERE s.sid = d.sid) ORDER BY lastSeen DESC",
+    const devices = this.sql.exec<{ client: string | null; version: string | null; firstSeen: number; lastSeen: number; country: string | null }>(
+      "SELECT client, version, firstSeen, lastSeen, country FROM devices d WHERE EXISTS (SELECT 1 FROM sessions s WHERE s.sid = d.sid) ORDER BY lastSeen DESC",
     ).toArray().map((r) => ({ ...r }));
     const agents = this.sql.exec<{ client: string; since: number; lastUsed: number }>(
       "SELECT clientName AS client, createdAt AS since, lastUsed FROM connections WHERE lastUsed > ? OR clientId = ? ORDER BY lastUsed DESC", now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT,

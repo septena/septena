@@ -1,6 +1,5 @@
 package app.septena.ui
 
-import app.septena.core.ConversationRules
 import app.septena.core.JsonValue
 import app.septena.core.ProjectShare
 import app.septena.core.RegistryCatalog
@@ -356,15 +355,32 @@ fun formatCompactReminder(
     }
 }
 
-/**
- * The unread-context corner dot (docs/TASK_ROW_LANGUAGE_SPEC.md §3.1), as on iOS: an open,
- * committed task (not a proposal) whose conversation has started and carries a badge.
- * Review rows draw no dot: every Review row has a conversation.
- */
+/** Local receipts cover the interval before the next sync. */
+object AgentReads {
+    private val seen = androidx.compose.runtime.mutableStateMapOf<String, Long>()
+    var load: (String) -> Long = { 0L }
+    var save: (String, Long) -> Unit = { _, _ -> }
+
+    fun unread(id: String, sequence: Long): Boolean =
+        sequence > 0 && sequence > (seen[id] ?: load(id))
+
+    fun pending(conversation: TaskConversation): Long? =
+        conversation.thread.maxByOrNull { it.sequence }?.takeIf {
+            it.role == RegistryEntityEnums.ConvoTurnRole.PROVIDER && it.sequence > conversation.convoSeenSeq
+        }?.sequence
+
+    fun mark(id: String, conversation: TaskConversation) {
+        val turn = conversation.thread.maxByOrNull { it.sequence } ?: return
+        if (turn.role != RegistryEntityEnums.ConvoTurnRole.PROVIDER || !unread(id, turn.sequence)) return
+        seen[id] = turn.sequence
+        save(id, turn.sequence)
+    }
+}
+
+@Suppress("UNUSED_PARAMETER")
 fun TaskListItem.withUnreadContext(conversation: TaskConversation?, now: Instant): TaskListItem {
     if (conversation == null || reviewRow != null || isCompleted || isCancelled || isProposal) return this
-    val dot = runCatching {
-        conversation.hasStarted && ConversationRules.derive(conversation, now).badge != null
-    }.getOrDefault(false)
-    return if (dot) copy(hasUnreadContext = true) else this
+    val last = conversation.thread.maxByOrNull { it.sequence } ?: return this
+    if (last.role != RegistryEntityEnums.ConvoTurnRole.PROVIDER) return this
+    return copy(hasUnreadContext = last.sequence > conversation.convoSeenSeq && AgentReads.unread(id, last.sequence), providerSequence = last.sequence)
 }

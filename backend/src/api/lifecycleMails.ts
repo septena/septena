@@ -1,11 +1,10 @@
 import type { Context } from "hono";
 import type { Env } from "../env.js";
 import { escapeHtml, logEvent } from "../util.js";
-import { LIFECYCLE_MAILS, PLAN_LIMITS, PLAN_UI } from "../generated/registries.js";
+import { LIFECYCLE_MAILS, PLAN_UI } from "../generated/registries.js";
 import { accountStoreFor } from "../store/AccountStore.js";
-import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { isRowActive, type EntitlementRow } from "../entitlement/entitlement.js";
-import { excludedAccountIds } from "../admin/accounts.js";
+import { accountEmail, excludedAccountIds } from "../admin/accounts.js";
 import { dayKey } from "../admin/metrics.js";
 import { storeFor, verifyClaims } from "./session.js";
 import { renderMail, type Block, type Mail } from "./mailRender.js";
@@ -48,9 +47,6 @@ export const lifecycleMailsOn = (env: Env) => env.LIFECYCLE_MAILS === "true" && 
 
 // ---- the text (registry/mails.json) ----
 
-const devicesWords = (n: number | null) => (n === null ? "all your devices" : n === 1 ? "one device" : `${n} devices`);
-const memoryWords = (days: number | null) => (days === null ? "unlimited" : `${days} days`);
-
 function fill(text: string, vars: Record<string, string>): string {
   return text.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m);
 }
@@ -71,11 +67,8 @@ export function mailPlanOf(rows: readonly EntitlementRow[], now: number): MailPl
 /// needs `unsubscribeUrl`.
 export function lifecycleMail(kind: LifecycleKind | RetentionKind, opts: { deleteOn?: number; unsubscribeUrl?: string; plan?: MailPlan } = {}): Mail {
   const spec = LIFECYCLE_MAILS.mails[kind];
-  const free = PLAN_LIMITS.account;
   if ((kind === "lapseWarning" || kind === "inactiveWarning") && opts.deleteOn === undefined) throw new Error(`${kind} needs a date`);
   const vars: Record<string, string> = {
-    devices: devicesWords(free.devices),
-    memory: memoryWords(free.memoryDays),
     checkoutNotice: PLAN_UI.checkout.notice,
     date: opts.deleteOn === undefined ? "" : new Date(opts.deleteOn).toISOString().slice(0, 10),
   };
@@ -105,8 +98,7 @@ export function lifecycleMail(kind: LifecycleKind | RetentionKind, opts: { delet
 /// The account's verified address: its email-code identity first, else the
 /// address its last provider sign-in gave, else null.
 export async function lifecycleAddress(env: Env, userId: string): Promise<string | null> {
-  const rows = (await identityDirectoryFor(env)?.listIdentitiesForUser(userId)) ?? [];
-  return rows.find((r) => r.provider === "email")?.subject ?? (await storeFor(env, userId).mailAddress());
+  return accountEmail(env, userId);
 }
 
 /// The address a provider sign-in may keep: the token's email when the token

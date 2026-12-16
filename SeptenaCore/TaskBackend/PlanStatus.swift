@@ -40,28 +40,18 @@ struct BackendEntitlement: Decodable, Sendable {
   /// Optional so an older server answer still decodes.
   let enforced: Bool?
   /// The plan table row the server applies (spec §6.3). Optional for an older server.
+  /// No plan limits devices or history (ADR 0091 §1): an older server's
+  /// `device` and `limits.memoryDays` are not read.
   let limits: Limits?
-  /// The calling device's sync slot (spec §6.3). Optional for an older server.
-  let device: Device?
 
   struct Limits: Decodable, Sendable, Equatable {
     let devices: Int?
     let liveSync: Bool?
-    /// Memory (ADR 0075): how many days back finished work goes; nil means
-    /// everything.
-    let memoryDays: Int?
     let recentlyDeletedDays: Int?
     let attachmentsGB: Double?
     let connectorWritesPerDay: Int?
     /// People to share projects with (ADR 0075); 0 means join only.
     let sharePeople: Int?
-  }
-
-  struct Device: Decodable, Sendable {
-    /// This device holds a sync slot.
-    let syncing: Bool
-    let syncingDevices: Int
-    let knownDevices: Int
   }
 }
 
@@ -98,16 +88,6 @@ final class PlanStatus {
   private(set) var enforced = false
   /// The server's plan limits from the last `GET /v1/entitlement` read.
   private(set) var limits: BackendEntitlement.Limits?
-  /// This device holds a sync slot. nil until the server says so; true on
-  /// an older server that does not report it.
-  private(set) var deviceSyncing: Bool?
-  /// Set immediately when a sync/API call answers HTTP 402 `device_not_syncing`,
-  /// before the follow-up `GET /v1/entitlement` returns. Cleared on the next
-  /// successful `refresh()` or sign-out.
-  private(set) var serverBlockedDevice = false
-  /// Clean server/registry message when `POST /v1/entitlement/device` returned
-  /// 402 (e.g. the 24-hour move cooldown in spec §6.4 finding 2).
-  private(set) var syncThisDeviceLimitMessage: String?
   @ObservationIgnored private var lastLimitRefreshAt: Date = .distantPast
   /// This Apple ID holds a verified Plus entitlement whose `appAccountToken`
   /// belongs to another Septena account (spec §6.4 finding 7).
@@ -139,9 +119,10 @@ final class PlanStatus {
 
   /// The plan pane shows its button: the account is on a plan that was
   /// bought, it still pays for an App Store subscription under a grant, or a
-  /// Plus grant can move up to Pro (ADR 0059).
+  /// Plus grant can move up to a plan on sale above it (none while only
+  /// Plus is on sale, ADR 0093).
   var showsPlanButton: Bool {
-    plan != nil && (!isGranted || hasAppleSubscription || !isPro)
+    plan != nil && (!isGranted || hasAppleSubscription || (!isPro && RegistryPlans.proOnSale))
   }
 
   /// The account pays an active auto-renewing App Store subscription.
@@ -197,14 +178,6 @@ final class PlanStatus {
     }
   }
 
-  /// The server stops sync on this device: the free account's one slot is
-  /// on another device. False in log-only mode, where the server reports
-  /// `syncing: false` but still syncs (spec §6.3). The server judges; this
-  /// only reads its answer (or a live 402 `device_not_syncing` refusal).
-  var deviceNotSyncing: Bool {
-    serverBlockedDevice || (enforced && deviceSyncing == false && !isPlus)
-  }
-
   /// Whether the plan allows the live WebSocket nudge (`/v1/sync/ws`).
   /// Defaults to true until the server reports `enforced && limits.liveSync == false`.
   var liveSyncAllowed: Bool {
@@ -215,48 +188,6 @@ final class PlanStatus {
   /// Defaults to true until the server reports `enforced && limits.attachmentsGB == 0`.
   var attachmentsAllowed: Bool {
     !(enforced && limits?.attachmentsGB == 0)
-  }
-
-  /// The memory edge (ADR 0075): finished work older than this moment is
-  /// hidden from view, never deleted. Nil when the plan remembers everything
-  /// or the server only logs its limits, so the app and the agents agree.
-  var memoryEdge: Date? {
-    Self.memoryEdge(enforced: enforced, memoryDays: limits?.memoryDays, now: Date())
-  }
-
-  /// `memoryEdge` in the app's zone-less local stamp, the shape of
-  /// `completedAt`, so a plain string compare finds hidden rows. List reads
-  /// ask once per row, so the stamp is kept for the minute.
-  var memoryEdgeStamp: String? {
-    guard let edge = memoryEdge else { return nil }
-    let minute = Int(edge.timeIntervalSince1970 / 60)
-    if let cached = edgeStampCache, cached.minute == minute { return cached.stamp }
-    let stamp = TaskSyncEngine.localStamp(edge)
-    edgeStampCache = (minute, stamp)
-    return stamp
-  }
-  @ObservationIgnored private var edgeStampCache: (minute: Int, stamp: String)?
-
-  /// True when a conversation turn written at `date` lies past the memory
-  /// edge, so the app hides it (ADR 0075).
-  func forgets(turnAt date: Date) -> Bool {
-    guard let edge = memoryEdge else { return false }
-    return date < edge
-  }
-
-  /// The `history_edge` line for a conversation that hid older turns.
-  static var conversationEdgeTitle: String? { RegistryPlans.upsell("history_edge")?.title }
-
-  /// True when a finished item done at `completedAt` (a local stamp or ISO
-  /// text) lies past the memory edge, so the app hides it.
-  func forgets(completedAt: String?) -> Bool {
-    guard let edge = memoryEdgeStamp, let completedAt, !completedAt.isEmpty else { return false }
-    return completedAt < edge
-  }
-
-  nonisolated static func memoryEdge(enforced: Bool, memoryDays: Int?, now: Date) -> Date? {
-    guard enforced, let memoryDays else { return nil }
-    return now.addingTimeInterval(-Double(memoryDays) * 86_400)
   }
 
   /// One status line for Settings, from the registry copy.
@@ -275,12 +206,23 @@ final class PlanStatus {
   /// Reads the plan from the server. Signed out, the plan is `.device`. A
   /// failed read keeps the last known plan and records the error.
   ///
-  /// When a value Today's notices read changes (the plan, the device slot),
-  /// it posts `.septenaTasksChanged` so both task lists
+  /// When a value Today's notices read changes (the plan), it posts `.septenaTasksChanged` so both task lists
   /// read their notices again.
   func refresh() async {
     let before = noticeInputs
     defer { if noticeInputs != before { NotificationCenter.default.post(name: .septenaTasksChanged, object: nil) } }
+    // App Store review screenshots: a free account that can buy, with no
+    // session and no server (DemoSeedMode.planReview, debug builds only).
+    if DemoSeedMode.planReview != nil {
+      plan = .free(lapsed: false)
+      isPro = false
+      appAccountToken = appAccountToken ?? UUID()
+      plusOwnedByAnotherAccount = false
+      hasAppleSubscription = false
+      hasPlusPass = false
+      lastError = nil
+      return
+    }
     guard TaskBackendClient.hasSession else {
       plan = .device
       isPro = false
@@ -289,9 +231,6 @@ final class PlanStatus {
       lastError = nil
       enforced = false
       limits = nil
-      deviceSyncing = nil
-      serverBlockedDevice = false
-      syncThisDeviceLimitMessage = nil
       plusOwnedByAnotherAccount = false
       hasAppleSubscription = false
       hasPlusPass = false
@@ -306,14 +245,11 @@ final class PlanStatus {
       appAccountToken = answer.appAccountToken.flatMap(UUID.init(uuidString:))
       enforced = answer.enforced ?? false
       limits = answer.limits
-      deviceSyncing = answer.device?.syncing ?? true
-      serverBlockedDevice = false
       hasAppleSubscription = Self.hasAppleSubscription(answer)
       hasPlusPass = Self.hasPlusPass(answer)
       lastError = nil
       await PlusStore.shared.identify(userID: answer.userId)
       TaskSyncEngine.shared.applyPlanStatus(
-        deviceNotSyncing: deviceNotSyncing,
         liveSyncAllowed: liveSyncAllowed,
         attachmentsAllowed: attachmentsAllowed
       )
@@ -341,23 +277,9 @@ final class PlanStatus {
   }
 
   /// Records a live HTTP 402 plan-limit refusal from any backend call
-  /// (spec §6.3). Updates local state immediately so Today's notices and
-  /// Settings reflect the limit without waiting, then refreshes `/v1/entitlement`
-  /// (throttled) so the full plan state stays current.
+  /// (spec §6.3): refreshes `/v1/entitlement` (throttled) so the plan state
+  /// Settings and Today read stays current.
   func noteLimitReached(_ limit: BackendLimitError) {
-    let before = noticeInputs
-    switch limit.kind {
-    case .deviceNotSyncing:
-      enforced = true
-      deviceSyncing = false
-      serverBlockedDevice = true
-    case .liveSyncNotInPlan, .attachmentsNotInPlan, .attachmentQuota,
-         .historyEdge, .connectorCap, .shareCreate, .sharePeopleFull, .other:
-      break
-    }
-    if noticeInputs != before {
-      NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
-    }
     let now = Date()
     if now.timeIntervalSince(lastLimitRefreshAt) > 15 {
       lastLimitRefreshAt = now
@@ -365,40 +287,11 @@ final class PlanStatus {
     }
   }
 
-  /// Moves the free account's sync slot to this device
-  /// (`POST /v1/entitlement/device`). The other device stops syncing and
-  /// keeps its local data. Reads the plan again after, and starts a sync.
-  /// False when the server did not take the move.
-  @discardableResult
-  func syncThisDevice() async -> Bool {
-    syncThisDeviceLimitMessage = nil
-    do {
-      try await TaskBackendClient.shared.claimSyncDevice()
-    } catch TaskBackendError.limitReached(let limit) {
-      syncThisDeviceLimitMessage = limit.userMessage
-      lastError = nil
-      noteLimitReached(limit)
-      return false
-    } catch {
-      lastError = error.localizedDescription
-      return false
-    }
-    await refresh()
-    TaskSyncEngine.shared.activate()
-    return true
-  }
-
   private struct NoticeInputs: Equatable {
     let plan: Plan?
-    let deviceNotSyncing: Bool
-    /// The memory window the Logbook applies (ADR 0075).
-    let memoryDays: Int?
   }
 
-  private var noticeInputs: NoticeInputs {
-    NoticeInputs(plan: plan, deviceNotSyncing: deviceNotSyncing,
-                 memoryDays: enforced ? limits?.memoryDays : nil)
-  }
+  private var noticeInputs: NoticeInputs { NoticeInputs(plan: plan) }
 
   nonisolated static func plan(from answer: BackendEntitlement) -> Plan {
     let live = answer.entitlements.filter(\.active)

@@ -25,10 +25,6 @@ data class TaskChange(
 data class TaskChangesPage(
     /** Newest first. */
     val changes: List<TaskChange>,
-    /** Changes older than the plan's window that the server did not send. */
-    val hiddenOlder: Long?,
-    /** The upsell moment for the end of the list (`history_edge`), set only on the free plan. */
-    val upsell: String?,
 )
 
 class TaskBackendHttpException(val statusCode: Int, val responseBody: String) : IOException(
@@ -52,6 +48,20 @@ class SeptenaTaskBackendClient(
     private val clientVersion: String,
     private val baseUrl: String = JsonHttp.DEFAULT_BASE_URL,
 ) {
+    suspend fun decisions(before: Long?): List<app.septena.core.ReviewDecision> {
+        val path = "/v1/changes/decisions" + (before?.let { "?before=$it" } ?: "")
+        val body = authed { token -> JsonHttp.send(baseUrl, path, "GET", null, clientVersion, bearer = token) }
+        val rows = JsonValue.parse(body) as? JsonValue.ArrayValue ?: throw IOException("Expected decisions")
+        return rows.values.map { raw ->
+            val row = raw as? JsonValue.ObjectValue ?: throw IOException("Expected a decision")
+            fun value(key: String) = row.fields[key].stringValue() ?: throw IOException("Missing $key")
+            app.septena.core.ReviewDecision(
+                row.fields["rev"].longValue() ?: throw IOException("Missing revision"),
+                value("id"), value("title"), value("at"), value("request"), value("kind"), value("outcome"),
+            )
+        }
+    }
+
     /** One task's change log, newest first. */
     suspend fun history(taskId: String, limit: Int = HISTORY_PAGE_SIZE): TaskChangesPage {
         val path = "/v1/changes?entity=${RegistryEntityNames.TASK}&id=${taskId.encoded()}&limit=${limit.coerceIn(1, 500)}"
@@ -74,11 +84,7 @@ class SeptenaTaskBackendClient(
                 reason = row.fields["reason"].stringValue(),
             )
         }
-        return TaskChangesPage(
-            changes = changes,
-            hiddenOlder = json.fields["hiddenOlder"].longValue(),
-            upsell = json.fields["upsell"].stringValue(),
-        )
+        return TaskChangesPage(changes = changes)
     }
 
     /**

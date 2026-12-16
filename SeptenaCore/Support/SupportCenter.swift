@@ -300,7 +300,6 @@ final class SupportCenter {
   private static func extra(engine: TaskSyncEngine) -> [String: SupportWire.Diagnostics.Extra] {
     var extra: [String: SupportWire.Diagnostics.Extra] = [
       "liveSync": .bool(engine.wsConnected),
-      "deviceNotSyncing": .bool(engine.deviceNotSyncing),
       "betaTester": .bool(BetaCenter.shared.isMember),
       "lowPowerMode": .bool(ProcessInfo.processInfo.isLowPowerModeEnabled),
       "thermalState": .number(Double(ProcessInfo.processInfo.thermalState.rawValue)),

@@ -87,17 +87,6 @@
         ]
       },
       {
-        "id": "secondDevice",
-        "kind": "info",
-        "priority": 1,
-        "icon": "notice.second_device",
-        "dismissScope": "account",
-        "dismissible": true,
-        "upsell": "second_device",
-        "primaryTitle": "See Plus",
-        "featureId": "sync.backend"
-      },
-      {
         "id": "weeklySweep",
         "kind": "info",
         "priority": 3,
@@ -712,7 +701,7 @@
         "kind": "intro",
         "icon": "onboarding.welcome",
         "title": "Welcome to Septena",
-        "body": "Tasks for you and your agents.",
+        "body": "Home for you and your agents.",
         "primary": {
           "title": "Create account",
           "action": "createAccount"
@@ -725,7 +714,7 @@
           {
             "title": "Start without an account",
             "action": "startLocal",
-            "platforms": ["ios", "ipados", "macos", "web"]
+            "platforms": ["android", "ios", "ipados", "macos", "web"]
           }
         ]
       },
@@ -734,7 +723,7 @@
         "kind": "createAccount",
         "icon": "onboarding.account",
         "title": "Create your account",
-        "body": "Free on two devices. You don't need a card.",
+        "body": "Free on all your devices. You don't need a card.",
         "skipWhen": "signedIn",
         "links": [
           {
@@ -763,7 +752,7 @@
         "icon": "onboarding.welcome",
         "title": "The shape of Septena",
         "skipWhen": "welcomeSeen",
-        "platforms": ["web", "ios", "ipados", "macos"]
+        "platforms": ["web", "android", "ios", "ipados", "macos"]
       },
       {
         "id": "beta",
@@ -1001,7 +990,7 @@
             "project": "Brewery forecast",
             "tasks": ["scenarios"],
             "agent": true,
-            "notes": "Three cases for the bank: low, middle and high. Arjun has last year’s sales by month.",
+            "notes": "Three cases for the bank: low, middle and high. The bookkeeper has last year’s sales by month.",
             "say": "Read the project notes"
           }
         }
@@ -2526,7 +2515,7 @@
       ],
       "dot": {
         "id": "taskRow.box.unread",
-        "when": "An open, committed task (not a proposal) whose conversation has started and shows a status badge. A small dot in the app accent with a halo in the row background, on the box's top-right corner. It pops once when an agent replies (`motion.remoteMoment`) and never pulses or loops. A Review row draws no dot: every Review row has a conversation."
+        "when": "An open, committed task whose latest turn is an agent reply you have not opened on this device. Opening it clears the dot. Only a decision clears the Review count. A small dot in the app accent with a halo in the row background, on the box's top-right corner. It pops once when an agent replies (`motion.remoteMoment`) and never pulses or loops. Review rows omit the dot."
       },
       "marks": [
         {
@@ -2572,13 +2561,6 @@
         "form": "button",
         "face": "sans",
         "when": "An agent handed the task over for review."
-      },
-      {
-        "id": "taskRow.filingSuggestion",
-        "form": "pill",
-        "face": "sans",
-        "icon": "action.move_to",
-        "when": "An Inbox row on Today with a filing suggestion: the arrow, the list's glyph and its name. One tap moves the task to that list."
       },
       {
         "id": "taskRow.tracked",
@@ -2692,12 +2674,30 @@
     "id": "reviewRow",
     "featureId": "lists.review",
     "description": "One row design for every Review group but Faded (docs/REVIEW_SPEC.md §2.1): the standard task checkbox (no group icon), the title, a context line of at most contextMaxLines lines, and a meta line \"Area › Project · {age}\". {ago} is the full relative time (\"4 hours ago\", \"yesterday\").",
+    "history": {
+      "title": { "title": "Decision history" },
+      "notify": { "title": "Turn on Review alerts" },
+      "empty": { "title": "No decisions yet." },
+      "more": { "title": "Show more" },
+      "retry": { "title": "Retry" },
+      "done": { "title": "Done" },
+      "accepted": { "title": "Accepted" },
+      "returned": { "title": "Sent back" }
+    },
     "contextMaxLines": 2,
     "clearState": {
       "title": "Nothing waiting on you"
     },
-    "inFlight": {
-      "title": "In flight & elsewhere"
+    "turns": {
+      "yours": {
+        "title": "Your turn"
+      },
+      "agent": {
+        "title": "Agent’s turn"
+      },
+      "others": {
+        "title": "Others & elsewhere"
+      }
     },
     "queueProgress": {
       "format": "{position} of {total}",
@@ -2729,8 +2729,21 @@
       }
     }
   },
+  "todayCallsBand": {
+    "id": "todayCallsBand",
+    "featureId": "lists.review",
+    "description": "Compact band at the top of Today for live agent questions and finished work waiting on the user's call (docs/TODAY_CALLS_BAND_SPEC.md, ADR 0094, #1747). Hidden when empty. Shows up to maxRows items (Questions first, then Finished work), with an overflow link to Review.",
+    "maxRows": 3,
+    "title": "Needs your call",
+    "openReview": {
+      "label": "Open Review"
+    },
+    "overflow": {
+      "format": "Show all {count} in Review"
+    }
+  },
   "desktopSync": {
-    "description": "The sync line and its controls in the desktop app (#1222, #805). Go Offline and Go Online switch the built-in test server off and on (the --fixture window). The live sync line reuses settings.copy.syncStatus (Offline, Synced, Syncing, Sign in), sync_account_status.notSyncing and the plans.json second_device notice. openFailed is the line when the account's local database does not open.",
+    "description": "The sync line and its controls in the desktop app (#1222, #805). Go Offline and Go Online switch the built-in test server off and on (the --fixture window). The live sync line reuses settings.copy.syncStatus (Offline, Synced, Syncing, Sign in) and sync_account_status.notSyncing. openFailed is the line when the account's local database does not open.",
     "online": { "label": "Online" },
     "openFailed": { "label": "Could not open the tasks on this device." },
     "goOffline": { "label": "Go Offline" },

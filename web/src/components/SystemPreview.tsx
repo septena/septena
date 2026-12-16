@@ -27,6 +27,8 @@ import {
   tierBenefits,
   tierCard,
   tiersAbove,
+  momentTier,
+  seePlanLabel,
   upsellMoment,
   type PlanTier,
 } from "@/lib/plans";
@@ -40,7 +42,6 @@ import {
   PlanPriceLine,
   PlanSheet,
   PlanUpsellBanner,
-  PlanUpsellCard,
   PlanWash,
   PlanWordmark,
 } from "./PlanLanguage";
@@ -64,13 +65,10 @@ interface FirstRunStepDef {
 }
 
 const UPSELL_LOCATIONS: Record<string, string> = {
-  second_device: "Today banner · Settings ▸ Account · Settings ▸ Devices · Settings ▸ Septena Plus",
-  devices_full: "Settings ▸ Devices (Free 1 of 1 syncing)",
-  history_edge: "Logbook top · Open task ▸ History footer (Free 30 days, Plus 365 days of memory)",
+  file_sync: "Open task ▸ Attachments, where a free account adds a file",
   file_elsewhere: "Open task ▸ Attachments note (Free account)",
-  connector_cap: "Today sync banner (daily agent change count: 500 Free, 5,000 Plus, 20,000 Pro)",
-  share_create: "Project sharing sheet (Apple & Android)",
-  share_people: "Project sharing sheet, inviting a second person on Plus",
+  connector_cap: "Today sync banner (daily agent change count: 5,000 Free, 20,000 Plus)",
+  share_people_full: "Project sharing sheet, inviting past the plan's people (Free and Plus share with 1)",
 };
 
 function settingsCopy(
@@ -110,7 +108,6 @@ export function SystemPreview({
   const [accentId, setAccentId] = useState<string>(initialAccentId);
   const [lang, setLang] = useState<string>(initialLanguage);
   const [seenState, setSeenState] = useState<boolean>(false);
-  const [syncSimulated, setSyncSimulated] = useState<boolean>(false);
   const [previewHasEmail, setPreviewHasEmail] = useState<boolean>(false);
   const [modalSheet, setModalSheet] = useState<{ upsellId: string | null; tier: PlanTier | null; forceLowerPlan?: boolean } | null>(null);
   const [firstRunPreview, setFirstRunPreview] = useState<{ screens: WelcomeScreen[]; index: number } | null>(null);
@@ -159,11 +156,8 @@ export function SystemPreview({
   const liveStatusText = liveStatus ? registryText(liveStatus.text, lang, liveStatus.vars ?? {}) : null;
 
   const firstRunSteps = FIRST_RUN.steps as ReadonlyArray<FirstRunStepDef>;
-  const secondDeviceMoment = upsellMoment("second_device");
   const connectorCapMoment = upsellMoment("connector_cap");
-  const devicesFullMoment = upsellMoment("devices_full");
   const fileElsewhereMoment = upsellMoment("file_elsewhere");
-  const historyEdgeMoment = upsellMoment("history_edge");
 
   const openMomentSheet = (upsellId: string) => {
     setModalSheet({ upsellId, tier: null, forceLowerPlan: true });
@@ -173,7 +167,7 @@ export function SystemPreview({
     if (!modalSheet) return livePlan;
     if (modalSheet.forceLowerPlan && liveTier === "pro") {
       const targetMoment = upsellMoment(modalSheet.upsellId);
-      const fallbackPreset: PlanPreviewPreset = targetMoment?.plan === "pro" ? "plus" : "free";
+      const fallbackPreset: PlanPreviewPreset = momentTier(targetMoment) === "pro" ? "plus" : "free";
       return accountPlan(previewEntitlement(fallbackPreset, null), true);
     }
     return livePlan;
@@ -207,10 +201,7 @@ export function SystemPreview({
             <select
               aria-label="Plan preset"
               value={planPreset}
-              onChange={(e) => {
-                setPlanPreset(e.target.value as PlanPreviewPreset);
-                setSyncSimulated(false);
-              }}
+              onChange={(e) => setPlanPreset(e.target.value as PlanPreviewPreset)}
               className={selectClass}
             >
               {PLAN_PREVIEW_PRESETS.map((p) => (
@@ -616,24 +607,6 @@ export function SystemPreview({
             </p>
           </div>
           <div className={`${cardClass} space-y-3`}>
-            {secondDeviceMoment && (
-              <div>
-                <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-                  <span>Second device blocked (`second_device`)</span>
-                  {syncSimulated && (
-                    <span className="font-medium text-[var(--accent)]">Simulated: free sync slot moved here</span>
-                  )}
-                </div>
-                <PlanUpsellBanner
-                  moment={secondDeviceMoment}
-                  lang={lang}
-                  showSyncAction
-                  onSyncThisDevice={() => setSyncSimulated(true)}
-                  onSeePlan={() => openMomentSheet("second_device")}
-                  className="mb-0"
-                />
-              </div>
-            )}
             {connectorCapMoment && (
               <div>
                 <p className="mb-1 text-[11px] text-[var(--text-secondary)]">Daily agent change cap (`connector_cap`)</p>
@@ -653,46 +626,9 @@ export function SystemPreview({
           <div>
             <h2 className="text-lg font-bold tracking-tight">4. Settings surfaces</h2>
             <p className="text-xs text-[var(--text-secondary)]">
-              Settings ▸ Account / Devices, Settings ▸ Agents, and the live Settings ▸ Septena Plus view driven by the active Plan preset.
+              The live Settings ▸ Septena Plus view driven by the active Plan preset.
             </p>
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
-            {/* Account & Devices */}
-            <div className={`${cardClass} space-y-4`}>
-              <h3 className="text-sm font-semibold">Settings ▸ Account / Devices</h3>
-              {devicesFullMoment && (
-                <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] p-3">
-                  <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                    <span className="font-medium text-[var(--text-primary)]">Free (1/1 slot)</span>
-                    <span>{settingsCopy("access_devices", "slotsUsed", lang, { used: "1", limit: "1" })}</span>
-                  </div>
-                  <PlanUpsellCard
-                    moment={devicesFullMoment}
-                    lang={lang}
-                    onSeePlan={() => openMomentSheet("devices_full")}
-                  />
-                </div>
-              )}
-              {secondDeviceMoment && (
-                <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] p-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-[var(--text-primary)]">Free (2nd device blocked)</span>
-                    <span className="text-[var(--text-secondary)]">
-                      {settingsCopy("sync_account_status", "notSyncing", lang)}
-                    </span>
-                  </div>
-                  <PlanUpsellCard
-                    moment={secondDeviceMoment}
-                    lang={lang}
-                    showSyncAction
-                    onSyncThisDevice={() => setSyncSimulated(true)}
-                    onSeePlan={() => openMomentSheet("second_device")}
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-
           {/* Live plus_offer */}
           <div className={`${cardClass} space-y-4 text-xs`}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
@@ -758,7 +694,7 @@ export function SystemPreview({
                         className="rounded-lg px-3 py-1.5 text-sm font-semibold"
                         style={{ background: "var(--brand)", color: "var(--brand-ink)" }}
                       >
-                        {registryText(t === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
+                        {registryText(seePlanLabel(t), lang)}
                       </button>
                     </div>
                   </div>
@@ -792,23 +728,6 @@ export function SystemPreview({
                 />
               </div>
             )}
-            {historyEdgeMoment && (
-              <div className={`${cardClass} space-y-2.5 text-xs`}>
-                <p className="font-semibold text-[var(--text-primary)]">Task history footer (`history_edge`)</p>
-                <div className="space-y-1 rounded-lg border border-[var(--border-subtle)] p-2.5 text-[11px] text-[var(--text-secondary)]">
-                  <div className="font-mono-tabular flex justify-between">
-                    <span>Claude · edit</span>
-                    <span>30 days ago</span>
-                  </div>
-                  <InlinePlanUpsell
-                    moment={historyEdgeMoment}
-                    seen={seenState}
-                    lang={lang}
-                    onSeePlus={() => openMomentSheet("history_edge")}
-                  />
-                </div>
-              </div>
-            )}
           </div>
         </section>
 
@@ -829,7 +748,7 @@ export function SystemPreview({
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {PLAN_UI.upsells.map((moment) => {
-              const targetTier: PlanTier = moment.plan === "pro" ? "pro" : "plus";
+              const targetTier: PlanTier = momentTier(moment);
               return (
                 <div key={moment.id} className={`${cardClass} flex flex-col justify-between gap-3`}>
                   <div className="space-y-2">
@@ -869,10 +788,6 @@ export function SystemPreview({
         upsellId={modalSheet?.upsellId ?? null}
         initialTier={modalSheet?.tier ?? null}
         lang={lang}
-        deviceNotSyncing={modalSheet?.upsellId === "second_device"}
-        onSyncThisDevice={async () => {
-          setSyncSimulated(true);
-        }}
         isDark={isDark}
         brandHex={brandHex}
       />

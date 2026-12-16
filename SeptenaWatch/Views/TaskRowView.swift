@@ -70,11 +70,20 @@ struct TaskRowView: View {
 
       Button(action: onOpen) {
         VStack(alignment: .leading, spacing: 2) {
-          Text(task.title)
-            .font(.body)
-            .lineLimit(WatchStore.shared.taskTitleLines)
-            .strikethrough(checked)
-            .foregroundStyle(checked ? .secondary : .primary)
+          HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(task.title)
+              .font(.body)
+              .lineLimit(WatchStore.shared.taskTitleLines)
+              .strikethrough(checked)
+              .foregroundStyle(checked ? .secondary : .primary)
+            // row-mark: taskRow.starred
+            if task.isStarred {
+              Image(systemName: RegistryIcons.sfSymbol(for: "action.star", on: true))
+                .font(.caption2)
+                .foregroundStyle(WatchTaskStyle.todayAccent)
+                .accessibilityLabel(RegistryDestinations.byId[.starred]?.title ?? "")
+            }
+          }
           TaskMetaLine(task: task, today: today, inTodayList: inTodayList)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

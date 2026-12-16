@@ -8,6 +8,12 @@ import type { Entitlement } from "./types.ts";
 
 export type PlanTier = "plus" | "pro";
 export const PLAN_TIERS: readonly PlanTier[] = ["plus", "pro"];
+/** What a surface may sell (plans.json `onSale`, ADR 0093): plan ids and the pass id. */
+const ON_SALE: readonly string[] = PLAN_UI.onSale;
+/** The plans on sale: Plus, and Pro only when `onSale` lists it (ADR 0093). */
+export const PLAN_TIERS_ON_SALE: readonly PlanTier[] = PLAN_TIERS.filter((t) => t === "plus" || ON_SALE.includes(t));
+/** The one-time Plus pass is on sale (ADR 0088). Off since ADR 0093. */
+export const PASS_ON_SALE: boolean = ON_SALE.includes(PLAN_UI.pass.id);
 
 /** The plan as the account has it (Apple `PlanStatus.Plan`). */
 export type AccountPlan =
@@ -40,18 +46,23 @@ export function currentTier(plan: AccountPlan | null): PlanTier | null {
   return null;
 }
 
-/** The plans above the account's: none on Pro, Pro on Plus, else both. */
+/** The plans on sale above the account's (ADR 0093): none on Plus or a Pro grant while only Plus is on sale. */
 export function tiersAbove(plan: AccountPlan | null): PlanTier[] {
-  if (plan?.kind === "plus") return plan.pro ? [] : ["pro"];
-  return [...PLAN_TIERS];
+  if (plan?.kind === "plus") return plan.pro ? [] : PLAN_TIERS_ON_SALE.filter((t) => t === "pro");
+  return [...PLAN_TIERS_ON_SALE];
 }
 
-/** The plan a sheet opens on: Pro for a Plus account, else the moment's plan, else Plus. */
+/** The plan a sheet opens on: the moment's plan when it is on sale for this account, else the first plan on sale. */
 export function recommendedTier(upsellId: string | null, plan: AccountPlan | null): PlanTier {
-  if (plan?.kind === "plus" && !plan.pro) return "pro";
+  const allowed = tiersAbove(plan);
   const moment = upsellId ? PLAN_UI.upsells.find((u) => u.id === upsellId) : undefined;
-  return moment?.plan === "pro" ? "pro" : "plus";
+  return allowed.find((t) => t === moment?.plan) ?? allowed[0] ?? "plus";
 }
+
+/** The plan that answers an upsell moment (`upsells[].plan`, always on sale); Plus when it names none. */
+export const momentTier = (moment: { plan?: string } | null | undefined): PlanTier => (moment?.plan === "pro" ? "pro" : "plus");
+/** The button that opens the plan sheet on [tier] ("See Plus"), English; localize with registryText. */
+export const seePlanLabel = (tier: PlanTier): string => (tier === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus);
 
 export const tierName = (tier: PlanTier): string => (tier === "pro" ? PLAN_UI.proName : PLAN_UI.shortName);
 export const tierCard = (tier: PlanTier) => PLAN_UI.cards.find((c) => c.id === tier);
@@ -74,22 +85,6 @@ export function statusLine(plan: AccountPlan | null): { text: string; vars?: Rec
       }
       return { text: plan.pro ? PLAN_UI.proName : PLAN_UI.status.plus };
   }
-}
-
-/**
- * The memory edge (ADR 0075): finished items older than this ISO moment are
- * hidden from view, never deleted. Null when the plan remembers everything or
- * the server only logs its limits, so the app and the agents always agree.
- */
-export function memoryEdge(answer: Entitlement | null, now = Date.now()): string | null {
-  const days = answer?.limits?.memoryDays;
-  if (!answer?.enforced || typeof days !== "number") return null;
-  return new Date(now - days * 86_400_000).toISOString();
-}
-
-/** True when the backend is actively blocking sync on this browser under a Free slot limit. */
-export function isDeviceNotSyncing(answer: Entitlement | null): boolean {
-  return Boolean(answer?.enforced && answer.device?.syncing === false && answer.plan === "free");
 }
 
 /** Whether the account's plan includes file sync (`PlanStatus.fileSyncInPlan`); null while loading or signed out. */

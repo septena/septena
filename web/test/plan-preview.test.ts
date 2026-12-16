@@ -5,14 +5,12 @@ import {
   parsePlanPreviewPreset,
   previewAccess,
   previewEntitlement,
-  previewSyncUpsell,
 } from "../src/lib/planPreview.ts";
 import {
   accountPlan,
   attachmentsAllowed,
   currentTier,
   fileSyncInPlan,
-  isDeviceNotSyncing,
   tiersAbove,
 } from "../src/lib/plans.ts";
 import { zAccessSummary, zEntitlement } from "../src/lib/types.ts";
@@ -46,7 +44,6 @@ describe("web plan preview presets", () => {
 
     assert.equal(previewEntitlement(null, realEntitlement, fixedNow), realEntitlement);
     assert.equal(previewAccess(null, realAccess, fixedNow), realAccess);
-    assert.equal(previewSyncUpsell(null), null);
   });
 
   it("produces schema-valid entitlement and access payloads for every preset", () => {
@@ -64,18 +61,12 @@ describe("web plan preview presets", () => {
     const freePlan = accountPlan(freeEnt, true);
     assert.equal(freePlan?.kind, "free");
     assert.equal(currentTier(freePlan), null);
-    assert.equal(isDeviceNotSyncing(freeEnt), false);
     assert.equal(fileSyncInPlan(freeEnt, true), false);
     assert.equal(attachmentsAllowed(freeEnt), false);
-    assert.deepEqual(tiersAbove(freePlan), ["plus", "pro"]);
-    assert.equal(previewSyncUpsell("free"), null);
-
-    const blockedEnt = previewEntitlement("free_blocked", null, fixedNow)!;
-    const blockedAccess = previewAccess("free_blocked", null, fixedNow)!;
-    assert.equal(isDeviceNotSyncing(blockedEnt), true);
-    assert.equal(previewSyncUpsell("free_blocked"), "second_device");
-    assert.equal(blockedAccess.devices.length, 2);
-    assert.equal(blockedAccess.devices.find((d) => d.current)?.syncing, false);
+    assert.deepEqual(tiersAbove(freePlan), ["plus"], "only Plus is on sale (ADR 0093)");
+    // ADR 0091: a free account syncs every device and shares with one person.
+    assert.equal(freeEnt.limits?.devices, null);
+    assert.equal(freeEnt.limits?.sharePeople, 1);
 
     // A legacy reverse-trial row (ADR 0091 §4 removed the trial) reads like a grant.
     const legacyEnt = { ...previewEntitlement("pro", null, fixedNow)!, entitlements: [{ source: "trial", plan: "pro", expiresAt: fixedNow + 86_400_000, active: true }] };
@@ -86,7 +77,7 @@ describe("web plan preview presets", () => {
     const plusEnt = previewEntitlement("plus", null, fixedNow)!;
     const plusPlan = accountPlan(plusEnt, true);
     assert.deepEqual(plusPlan && plusPlan.kind === "plus" ? plusPlan.pro : null, false);
-    assert.deepEqual(tiersAbove(plusPlan), ["pro"]);
+    assert.deepEqual(tiersAbove(plusPlan), [], "Plus has everything on sale (ADR 0093)");
 
     assert.equal(previewAccess("plus", null, fixedNow)!.agents?.limit, null, "no plan limits agents (ADR 0075)");
 

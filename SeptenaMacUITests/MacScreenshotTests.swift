@@ -5,7 +5,7 @@ import XCTest
 ///   xcodebuild test -scheme SeptenaMac -destination 'platform=macOS' \
 ///     -only-testing:SeptenaMacUITests
 ///
-/// Like the iOS capture (`SeptenaUITests`), this is a small cousin of Septena Life's Mac test:
+/// Like the iOS capture (`SeptenaUITests`), this is a small Mac capture test:
 /// same demo seed, same window-capture mechanism, but sidebar-only task
 /// navigation. Snapshots the app window (not the whole screen) so the render
 /// pipeline (septena/studio appstore/) drops it into a Mac window frame at 2880×1800. Basenames

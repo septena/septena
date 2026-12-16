@@ -2,7 +2,7 @@
   "version": 1, "id": "ops",
   "who": "Runs operations at a twenty-person company that leases cargo bikes to bakeries and florists. Gives an agent the vendor comparisons and the first draft of every policy. Looking for a flat with a partner.",
   "icp": { "core": true, "cohort": "dailyAI" },
-  "people": ["Farah", "Bram"],
+  "people": ["the CEO", "my partner"],
   "look": { "accent": "colorful", "texture": "washiPaper", "appearance": "light" },
   "areas": [{ "title": "Operations", "emoji": "🛠️" }, { "title": "People", "emoji": "🧑‍🤝‍🧑" }, { "title": "Fleet", "emoji": "🚲" }, { "title": "Home", "emoji": "📦" }],
   "projects": [{ "title": "Office move", "area": "Operations" }, { "title": "Expense policy", "area": "People", "progress": 0.5 }, { "title": "Flat hunt", "area": "Home", "progress": 0.3 }],
@@ -10,7 +10,7 @@
     "id": "move", "plot": "The team moves into the new office in a week, and the flat by the canal has a second viewing.",
     "project": "Office move", "order": ["Office move", "Expense policy", "Flat hunt"], "rolledIn": 1,
     "tasks": [
-      { "id": "seats", "title": "Seat plan for the new floor", "group": "Office move", "today": true, "unread": true, "notes": "Support sits away from the kitchen. Farah wants the mechanics near the loading door." },
+      { "id": "seats", "title": "Seat plan for the new floor", "group": "Office move", "today": true, "unread": true, "notes": "Support sits away from the kitchen. The CEO wants the mechanics near the loading door." },
       { "id": "fibre", "title": "Get the fibre line in before the move", "group": "Office move", "today": true, "notes": "The installer needs two weeks and a signature from the building manager." },
       { "id": "movers", "title": "Book the movers", "group": "Office move", "today": true },
       { "id": "cards", "title": "Key cards for twenty people", "group": "Office move", "today": true },
@@ -19,19 +19,19 @@
       { "id": "plants", "title": "plants?", "group": "Inbox", "today": true, "muted": true },
       { "id": "receipts", "title": "Collect the receipts from sales", "group": "Expense policy", "today": true },
       { "id": "meals", "title": "Rules for meals with customers", "group": "Expense policy", "today": true, "muted": true },
-      { "id": "viewing", "title": "Viewing with Bram at six", "group": "Flat hunt", "today": true }
+      { "id": "viewing", "title": "Viewing with my partner at six", "group": "Flat hunt", "today": true }
     ],
-    "capture": { "title": "Ask Farah who gets a parking spot", "group": "Office move" },
+    "capture": { "title": "Ask the CEO who gets a parking spot", "group": "Office move" },
     "anytime": ["fibre", "movers", "receipts", "meals", "viewing"], "picked": ["movers", "viewing"],
     "open": ["seats", "fibre"],
-    "file": { "title": "Who pays to clean the old office?", "notes": "The contract says we leave it as we found it. Farah says that was eight years ago.", "with": ["pickup", "movers", "receipts"] },
-    "dated": { "title": "Moving day", "notes": "Everyone works from home. Bram helps with the van after lunch.", "when": 5, "due": 6 },
-    "repeating": { "title": "Fleet report to Farah", "group": "Fleet", "notes": "Bikes out, bikes in repair, and one thing that broke twice.", "repeat": "Every {weekday}", "with": ["fibre", "receipts"] },
-    "attachments": { "task": "cards", "notes": "Twenty cards, four of them for the mechanics on the late shift. Farah has the list of who starts in January.", "files": ["card-list.pdf", "door-plan.pdf"] },
+    "file": { "title": "Who pays to clean the old office?", "notes": "The contract says we leave it as we found it. The CEO says that was eight years ago.", "with": ["pickup", "movers", "receipts"] },
+    "dated": { "title": "Moving day", "notes": "Everyone works from home. My partner helps with the van after lunch.", "when": 5, "due": 6 },
+    "repeating": { "title": "Fleet report to the CEO", "group": "Fleet", "notes": "Bikes out, bikes in repair, and one thing that broke twice.", "repeat": "Every {weekday}", "with": ["fibre", "receipts"] },
+    "attachments": { "task": "cards", "notes": "Twenty cards, four of them for the mechanics on the late shift. The CEO has the list of who starts in January.", "files": ["card-list.pdf", "door-plan.pdf"] },
     "upcoming": [
       { "in": 1, "tasks": [{ "id": "bank", "title": "Change the address at the bank", "group": "Operations" }] },
       { "in": 2, "tasks": [{ "ref": "meals", "due": 5 }, { "id": "pension", "title": "Pension payments", "group": "People", "repeat": "Every month" }] },
-      { "in": 3, "tasks": [{ "id": "canal", "title": "Second viewing, the flat by the canal", "group": "Flat hunt", "notes": "Bram measures the hall for the bike." }] },
+      { "in": 3, "tasks": [{ "id": "canal", "title": "Second viewing, the flat by the canal", "group": "Flat hunt", "notes": "My partner measures the hall for the bike." }] },
       { "in": 5, "tasks": [{ "id": "farewell", "title": "Drinks in the old office", "group": "Operations" }] },
       { "in": 7, "tasks": ["repeating", { "id": "insure", "title": "Sign the new office insurance", "group": "Operations", "files": ["office-insurance.pdf"] }] }
     ],
@@ -57,8 +57,8 @@
     },
     "review": [
       { "title": "Compare four moving companies", "group": "Office move", "note": "Four firms by price, days and the server cabinet. One price had no VAT, so I added it.", "artifact": "Mover comparison" },
-      { "title": "Draft the new expense policy", "group": "Expense policy", "note": "Two pages on meals, travel and bikes. Farah asked for one line on tips.", "artifact": "Expense policy" }
+      { "title": "Draft the new expense policy", "group": "Expense policy", "note": "Two pages on meals, travel and bikes. The CEO asked for one line on tips.", "artifact": "Expense policy" }
     ],
-    "faded": ["Plant wall for the entrance", "Name the meeting rooms", "Try a four day week in August", "Write the onboarding guide", "Bike to work scheme", "Print the fleet map", "Visit the depot in Utrecht", "Swap the coffee machine", "Learn the new payroll screen", "Paint the bike room", "Ask Bram about the shelves", "Label every cable", "Lost and found box", "Read the book on leases"]
+    "faded": ["Plant wall for the entrance", "Name the meeting rooms", "Try a four day week in August", "Write the onboarding guide", "Bike to work scheme", "Print the fleet map", "Visit the depot in Utrecht", "Swap the coffee machine", "Learn the new payroll screen", "Paint the bike room", "Ask my partner about the shelves", "Label every cable", "Lost and found box", "Read the book on leases"]
   }]
 }

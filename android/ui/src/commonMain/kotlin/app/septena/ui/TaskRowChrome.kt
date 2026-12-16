@@ -329,7 +329,7 @@ fun TaskListItem.taskBoxMarks(
     return TaskBoxMarks(
         boxOpacity = mark?.boxOpacity ?: 1f,
         dashed = isProposal && !isCompleted && !isCancelled,
-        cornerDot = hasUnreadContext,
+        cornerDot = hasUnreadContext && AgentReads.unread(id, providerSequence),
         innerMark = mark.innerMarkOrNull(ink),
     )
 }
@@ -701,7 +701,6 @@ fun TaskCardRow(
     dropModifier: Modifier = Modifier,
     canReorder: Boolean = false,
     orderedDragIds: List<String> = emptyList(),
-    onApplyFilingSuggestion: ((String) -> Unit)? = null,
     /** Opens the list the subtitle names ([TaskListItem.subtitleTargetKey]). Null keeps it plain text. */
     onOpenSubtitle: ((String) -> Unit)? = null,
 ) {
@@ -719,7 +718,7 @@ fun TaskCardRow(
     val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.80f)
     val overdueRed = app.septena.ui.overdueRed(isDark)
     val ink = TaskRowInk(muted = mutedInk, todayAccent = todayTint, overdueRed = overdueRed)
-    val showSubtitleLine = task.subtitle != null || task.assigneeName != null || task.waitingText != null || task.trackedNote != null || task.trackedLinkUrl != null || task.tagNames.isNotEmpty() || task.filingSuggestion != null
+    val showSubtitleLine = task.subtitle != null || task.assigneeName != null || task.waitingText != null || task.trackedNote != null || task.trackedLinkUrl != null || task.tagNames.isNotEmpty()
     val hasLeadingSlot = selecting || canComplete || task.isCompleted
 
     val motion = LocalCompletionMotion.current
@@ -809,7 +808,7 @@ fun TaskCardRow(
                                     onToggle = { if (!task.isCompleted || task.isSettling) onComplete(task.id) },
                                     boxOpacity = boxMark?.boxOpacity ?: 1f,
                                     dashed = task.isProposal && !task.isCompleted && !task.isCancelled,
-                                    cornerDot = task.hasUnreadContext,
+                                    cornerDot = task.hasUnreadContext && AgentReads.unread(task.id, task.providerSequence),
                                     cornerDotPoppedAt = task.agentRepliedAt,
                                     proposalId = task.id.takeIf { task.leave == null },
                                     isOpen = !task.isCompleted && !task.isCancelled,
@@ -960,17 +959,6 @@ fun TaskCardRow(
                                             )
                                         }
                                     }
-                                    TaskRowPartKind.FilingSuggestion -> {
-                                        val filing = task.filingSuggestion
-                                        if (filing != null && onApplyFilingSuggestion != null && !selecting) {
-                                            FilingSuggestionPillView(
-                                                pill = filing,
-                                                arrowMaterial = part.material ?: filing.arrowMaterial,
-                                                isDark = isDark,
-                                                onClick = { onApplyFilingSuggestion(task.id) },
-                                            )
-                                        }
-                                    }
                                     // Every other part draws in the trailing cluster, not on this line.
                                     else -> Unit
                                 }
@@ -1090,47 +1078,6 @@ private fun Modifier.draggableTaskRow(
                 }
             }
         }
-}
-
-/**
- * The Inbox "Move to" pill (#368): a flat neutral capsule with the move-to arrow, the
- * suggested list's glyph and its name. One tap moves the task there. Mac and iOS draw
- * the same pill: muted fill, secondary ink, no accent and no glass.
- */
-@Composable
-private fun FilingSuggestionPillView(
-    pill: FilingSuggestionPill,
-    arrowMaterial: String?,
-    isDark: Boolean,
-    onClick: () -> Unit,
-) {
-    val fill = if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
-    val ink = MaterialTheme.colorScheme.onSurfaceVariant
-    val label = filingSuggestionLabel(pill.title)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(fill, CircleShape)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = label }
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-    ) {
-        RegistryIconGlyph(material = arrowMaterial, tint = ink, size = 10.dp)
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(12.dp)) {
-            PlaceGlyphView(glyph = pill.glyph, tint = ink, size = 12.dp)
-        }
-        Text(
-            text = pill.title,
-            fontSize = 12.sp,
-            lineHeight = 15.sp,
-            fontWeight = FontWeight.Medium,
-            color = ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
 }
 
 @Composable

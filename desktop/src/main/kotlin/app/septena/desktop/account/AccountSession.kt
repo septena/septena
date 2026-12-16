@@ -5,6 +5,7 @@ import app.septena.transport.SessionTokens
 import app.septena.transport.SyncCredentials
 import app.septena.desktop.platform.DesktopHost
 import app.septena.desktop.platform.StaleSessionWriteException
+import app.septena.desktop.workspace.PendingWipes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,9 @@ enum class SignOutReason {
      * or its session was revoked. The last account id is cleared and the shell removes the account's local data.
      */
     Revoked,
+
+    /** The person deleted the account here (Settings, Delete Account). Nothing is left to sign in to. */
+    Deleted,
 
     /** The stored session could not be read and was discarded. */
     Unreadable,
@@ -72,6 +76,8 @@ class AccountSession internal constructor(
     private val store: AccountStore,
     private val auth: SeptenaAuthClient,
     private val nowMs: () -> Long = System::currentTimeMillis,
+    /** True while the account's data is being removed from this device (#1534): no sign-in is stored for it. */
+    private val removalPending: (userId: String) -> Boolean = { false },
 ) : SyncCredentials {
     private class Cached(val userId: String, val accessToken: String, val expiresAtMs: Long)
 
@@ -102,6 +108,7 @@ class AccountSession internal constructor(
     suspend fun adopt(tokens: SessionTokens): AdoptedAccount {
         val valid = AccountValidation.session(tokens) ?: throw IllegalArgumentException("The server sent an invalid session")
         val userId = valid.userId
+        check(!removalPending(userId)) { "This account is still being removed from this device" }
         val before = lockFor(userId).withLock {
             val existing = store.load(userId)
             store.save(userId, existing?.generation, valid.refreshToken)
@@ -128,6 +135,21 @@ class AccountSession internal constructor(
             loaded?.session
         }
         session?.let { tellServer(it) }
+    }
+
+    /**
+     * The account was deleted on the server from this device. Its session and the pointer go, the last
+     * account id too (the data goes with the account), and the state becomes [SignOutReason.Deleted].
+     * The server has no session left to tell, so this makes no call.
+     */
+    suspend fun forgetDeletedAccount() {
+        val userId = signedInUserId ?: return
+        lockFor(userId).withLock {
+            store.delete(userId)
+            store.updatePointer { AccountPointer(activeUserId = null, lastUserId = null) }
+            if (cached?.userId == userId) cached = null
+            _state.value = AccountState.SignedOut(null, SignOutReason.Deleted)
+        }
     }
 
     private suspend fun refresh(userId: String, stale: String?): String? = lockFor(userId).withLock {
@@ -227,6 +249,9 @@ class AccountSession internal constructor(
         private const val EXPIRY_MARGIN_MS = 60_000L
 
         /** The session for [host]: its vault holds the tokens, its identity labels every request. */
-        fun create(host: DesktopHost, auth: SeptenaAuthClient): AccountSession = AccountSession(AccountStore(host.vault), auth)
+        fun create(host: DesktopHost, auth: SeptenaAuthClient): AccountSession {
+            val pending = PendingWipes(host.paths)
+            return AccountSession(AccountStore(host.vault), auth, removalPending = { it in pending })
+        }
     }
 }

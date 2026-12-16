@@ -173,10 +173,11 @@
       ]
     },
     "lists.review": {
-      "title": "Review (questions, finished work, agent work in progress, faded tasks)",
+      "title": "Review (agent questions, finished work and decision history)",
       "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_list",
+        "tasks_notes_log",
         "tasks_set_endstate"
       ],
       "docs": [
@@ -190,7 +191,7 @@
       "android": "ships",
       "windows": "partial",
       "linux": "partial",
-      "watchos": "not_applicable",
+      "watchos": "ships",
       "gaps": {
         "windows": [
           "septena#1519"
@@ -1345,6 +1346,42 @@
         "septena#1541"
       ]
     },
+    "import.microsoft-todo": {
+      "title": "One-time Microsoft To Do import",
+      "owner": "SeptenaCore/Import/Adapters/MicrosoftToDoImportSource.swift, registry/import-sources.json",
+      "agent": "none",
+      "docs": [
+        "import-and-export"
+      ],
+      "mini": "none",
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "planned",
+      "android": "planned",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "not_applicable",
+      "gaps": {
+        "web": [
+          "septena#1757"
+        ],
+        "android": [
+          "septena#1758"
+        ],
+        "windows": [
+          "septena#1759"
+        ],
+        "linux": [
+          "septena#1759"
+        ]
+      },
+      "refs": [
+        "septena#1759",
+        "septena#1757",
+        "septena#1758"
+      ]
+    },
     "ai.discuss": {
       "title": "Discuss: conversation on one task",
       "owner": "core/crates/septena-core, backend/src/shadow/mcp.ts",
@@ -1502,20 +1539,9 @@
       "macos": "ships",
       "web": "ships",
       "android": "ships",
-      "windows": "planned",
-      "linux": "planned",
-      "watchos": "not_applicable",
-      "gaps": {
-        "windows": [
-          "septena#1533"
-        ],
-        "linux": [
-          "septena#1533"
-        ]
-      },
-      "refs": [
-        "septena#1533"
-      ]
+      "windows": "ships",
+      "linux": "ships",
+      "watchos": "not_applicable"
     },
     "onboarding.shape-tour": {
       "title": "Welcome tour: four cards on how Septena works, with dots, Back and Skip, once on every device (ADR 0087)",
@@ -1529,14 +1555,11 @@
       "ipados": "ships",
       "macos": "ships",
       "web": "ships",
-      "android": "planned",
+      "android": "ships",
       "windows": "planned",
       "linux": "planned",
       "watchos": "not_applicable",
       "gaps": {
-        "android": [
-          "septena#1418"
-        ],
         "windows": [
           "septena#1419"
         ],
@@ -1545,7 +1568,6 @@
         ]
       },
       "refs": [
-        "septena#1418",
         "septena#1419"
       ]
     },
@@ -1595,7 +1617,7 @@
     },
     "account.local-mode": {
       "title": "Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077)",
-      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/StarterOnSignIn.swift, Septena/App/SeptenaLocalMode.swift",
+      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/StarterOnSignIn.swift, Septena/App/SeptenaLocalMode.swift, android/app/src/main/kotlin/app/septena/android/StarterOnSignIn.kt, android/app/src/main/kotlin/app/septena/android/ui/LocalModeCard.kt",
       "agent": "none",
       "docs": [
         "getting-started",
@@ -1606,14 +1628,11 @@
       "ipados": "ships",
       "macos": "ships",
       "web": "ships",
-      "android": "planned",
+      "android": "ships",
       "windows": "planned",
       "linux": "planned",
       "watchos": "not_applicable",
       "gaps": {
-        "android": [
-          "septena#1228"
-        ],
         "windows": [
           "septena#1229"
         ],
@@ -1622,7 +1641,6 @@
         ]
       },
       "refs": [
-        "septena#1228",
         "septena#1229"
       ]
     },
@@ -1639,20 +1657,9 @@
       "macos": "ships",
       "web": "ships",
       "android": "ships",
-      "windows": "planned",
-      "linux": "planned",
-      "watchos": "not_applicable",
-      "gaps": {
-        "windows": [
-          "septena#1534"
-        ],
-        "linux": [
-          "septena#1534"
-        ]
-      },
-      "refs": [
-        "septena#1534"
-      ]
+      "windows": "ships",
+      "linux": "ships",
+      "watchos": "not_applicable"
     },
     "account.avatar": {
       "title": "Edit your avatar: a photo, an emoji, or initials with a color",

@@ -180,6 +180,8 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// truncated line and nothing re-measures until `configure` opens the cell
   /// again.
   private var isFolding = false
+  /// The column width the conversation was last measured at; 0 until then.
+  private var conversationMeasuredWidth: CGFloat = 0
 
   // MARK: - Height
 
@@ -419,6 +421,8 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     // A reply appends a turn: re-read so it lands in the transcript, and the
     // row grows or shrinks with it.
     conversationView.onAppend = { [weak self] in self?.refreshConversation() }
+    // The card has a fixed height here: a step or an answer measures again.
+    conversationView.onContentChanged = { [weak self] in self?.refreshConversation() }
     column.addArrangedSubview(conversationView)
     checklistSuggestionsView.translatesAutoresizingMaskIntoConstraints = false
     checklistSuggestionsView.isHidden = true
@@ -563,10 +567,24 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     // layout via noteHeightOfRows.
     let changed = recomputeContentHeights(notify: false)
     super.layout()
+    remeasureConversationIfWidthChanged()
     if changed {
       DispatchQueue.main.async { [weak self] in
         self?.onContentHeightChanged?()
       }
+    }
+  }
+
+  /// The conversation's height is a constant, and a fresh dequeue has no
+  /// width to measure it at. Measure once for each new width, a tick later:
+  /// the measure rebuilds the card and lays it out.
+  private func remeasureConversationIfWidthChanged() {
+    guard !isFolding, !conversationView.isHidden, let width = textColumnWidth,
+          abs(width - conversationMeasuredWidth) > 0.5 else { return }
+    conversationMeasuredWidth = width
+    DispatchQueue.main.async { [weak self] in
+      guard let self, !self.isFolding else { return }
+      self.refreshConversation()
     }
   }
 
@@ -585,6 +603,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// Full load — title AND notes included. Call ONLY when the composer is
   /// first opened for a task; never on a mid-edit refresh (see `refreshPills`).
   func configure(with task: SeptenaTask, listName: String?) {
+    TaskCheckboxModel.markRead(task)
     textUndo.removeAllActions()
     isClosing = false
     // A pooled cell can come back from a fold: give the title its wrapping
@@ -633,6 +652,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     attachmentsView.configure(taskID: task.id)
     syncAttachmentsHeight(notify: false)
     refreshReferences(notify: false)
+    conversationMeasuredWidth = 0
     refreshConversation(notify: false)
     updateKeyChain()
     recomputeContentHeights(notify: false)
@@ -789,10 +809,13 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     conversationHeightConstraint.isActive = false
     let probe = conversationView.widthAnchor.constraint(equalToConstant: width)
     probe.isActive = true
+    // Lay out first, so the wrapping labels have their final height.
+    conversationView.needsLayout = true
     conversationView.layoutSubtreeIfNeeded()
     let h = conversationView.fittingSize.height
     probe.isActive = false
     conversationHeightConstraint.isActive = true
+    conversationMeasuredWidth = width
     return ceil(h)
   }
 
@@ -825,7 +848,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       id: task.id, isDashed: checkbox.isDashed, isOpen: !done && task.deletedAt == nil)
     checkbox.isToday = TaskRowMarks.showsTodaySun(task, listIsToday: listIsToday, today: DayClock.appToday)
     checkbox.tenureFill = TaskRowFlags.agingEnabled ? task.fadeFill() : nil
-    checkbox.cornerDot = !done && !isProposal && task.conversation.hasStarted && deriveConvo(task.conversation).badge != nil
+    checkbox.cornerDot = !done && !isProposal && TaskCheckboxModel.showsCornerDot(task)
 
     // Value pills only for attributes that have a value
     // (docs/TASK_DISCLOSURE_SPEC.md §1). "When" folds in Today: a task pinned
@@ -2601,7 +2624,7 @@ final class KitAttachmentsView: NSView {
     label.font = SeptenaKitTheme.meta
     label.textColor = SeptenaKitTheme.inkSecondary
     label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-    let title = moment.tier == .pro ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus
+    let title = moment.tier.seeTitle
     let button = NSButton(title: title, target: self, action: #selector(seePlus))
     button.bezelStyle = .inline
     button.font = SeptenaKitTheme.meta

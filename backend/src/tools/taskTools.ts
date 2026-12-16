@@ -105,7 +105,7 @@ export const TASK_TOOLS: Tool[] = [
   {
     name: "tasks_orientation",
     title: "How to work here",
-    description: "Call this first when you connect. Returns how to work in Septena: the workflow and house rules, every tool grouped by family with when to use it, and the user's areas with whether each has a brief. Some hosts show the server instructions late or never; this tool returns the same text on demand.",
+    description: "Call this first when you connect. Returns the user's account-level personalBrief (focus, values and ground rules, when set), how to work in Septena (the workflow and house rules), every tool grouped by family with when to use it, and the user's areas with whether each has a brief. Some hosts show the server instructions late or never; this tool returns the same text on demand.",
     inputSchema: { type: "object", properties: {} },
     annotations: { title: "How to work here", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },

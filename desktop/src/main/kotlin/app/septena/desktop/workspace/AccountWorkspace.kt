@@ -93,7 +93,8 @@ class AccountWorkspace internal constructor(
         .map { it == accountId }
         .stateIn(scope, SharingStarted.Eagerly, activeAccount.value == accountId)
 
-    val sync = SyncController(TaskSyncEngine(store, link.transport, clock), scope)
+    val reviewAlerts = kotlinx.coroutines.flow.MutableSharedFlow<app.septena.core.ReviewAlert>(extraBufferCapacity = 10)
+    val sync = SyncController(TaskSyncEngine(store, link.transport, clock) { reviewAlerts.tryEmit(it) }, scope)
 
     private val liveSync: SyncLiveCoordinator? = link.connectSocket?.let { connect ->
         SyncLiveCoordinator(
@@ -113,8 +114,6 @@ class AccountWorkspace internal constructor(
         )
     }
 
-    private val claimSyncDevice = link.claimSyncDevice
-
     val syncState: StateFlow<SyncState> get() = sync.state
     val isLiveConnected: StateFlow<Boolean>? get() = liveSync?.isLiveConnected
 
@@ -131,18 +130,6 @@ class AccountWorkspace internal constructor(
         ensureOpen()
         val live = liveSync
         if (live == null) sync.requestSync() else live.onActivityStarted()
-    }
-
-    /**
-     * Moves the free account's sync slot to this device (Android `PlanSettings.claimSyncDevice`), then syncs
-     * at once. The server answers HTTP 402 to a device that has no slot. Throws when the server refuses or
-     * cannot be reached, so the screen can show the reason.
-     */
-    suspend fun syncThisDevice() {
-        ensureOpen()
-        val claim = claimSyncDevice ?: error("This workspace has no backend")
-        claim()
-        sync.requestSync()
     }
 
     /** A local write landed: screens reload and the write goes up. */
@@ -191,9 +178,6 @@ class AccountWorkspace internal constructor(
 
 /** The database file in an account's folder. The folder comes from the host (`DesktopPaths.accountDirectory`). */
 internal const val ACCOUNT_DATABASE_FILE = "septena.db"
-
-/** SQLite's side files next to the database. All go when an account's data is removed. */
-internal val ACCOUNT_DATABASE_SIDE_FILES = listOf("-journal", "-wal", "-shm")
 
 /**
  * Opens (and creates, on first use) one account's database. The schema version lives in SQLite's

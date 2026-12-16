@@ -34,6 +34,7 @@ export interface AgentQuestionPush {
   question: string | null;
   note: string | null;
   options: string[];
+  requiresForm?: boolean;
 }
 
 /// An agent handed work over to Review. `note` says what to check.
@@ -183,7 +184,7 @@ export interface AgentQuestionApnsPayload {
       body: string;
     };
     sound: "default";
-    category: typeof AGENT_QUESTION_CATEGORY;
+    category: typeof AGENT_QUESTION_CATEGORY | typeof AGENT_REVIEW_CATEGORY;
     "thread-id": string;
     "mutable-content": 1;
     "interruption-level": "time-sensitive";
@@ -199,7 +200,7 @@ export interface AgentQuestionApnsPayload {
 /// lock-screen Option 1/2/3 buttons are unambiguous even without a service extension.
 export function buildAgentQuestionPayload(q: AgentQuestionPush): AgentQuestionApnsPayload {
   const title = clip(q.taskTitle || "Septena", 120) || "Septena";
-  const options = q.options
+  const options = (q.requiresForm ? [] : q.options)
     .map((o) => o.trim())
     .filter((o) => o.length > 0)
     .slice(0, MAX_NOTIFICATION_OPTIONS)
@@ -215,7 +216,8 @@ export function buildAgentQuestionPayload(q: AgentQuestionPush): AgentQuestionAp
     aps: {
       alert: { title, body },
       sound: "default",
-      category: AGENT_QUESTION_CATEGORY,
+      // The Review category opens the task without offering a partial answer.
+      category: q.requiresForm ? AGENT_REVIEW_CATEGORY : AGENT_QUESTION_CATEGORY,
       "thread-id": `agent-question:${q.taskId}`,
       "mutable-content": 1,
       "interruption-level": "time-sensitive",

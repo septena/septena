@@ -168,6 +168,16 @@ export function validateReviewRow(surfaces, dests, caps) {
   }
   for (const id of Object.keys(r.age ?? {})) assert(groups.includes(id), `surfaces.json: reviewRow.age.${id} is not a Review group`);
   for (const [p, v] of stringsOf(r, "reviewRow")) assert(!/[–—]/.test(v), `surfaces.json: ${p} contains an em or en dash`);
+
+  const tc = surfaces.todayCallsBand;
+  if (tc) {
+    assert(tc.featureId in caps.capabilities, "surfaces.json: todayCallsBand needs a known featureId");
+    assert(Number.isInteger(tc.maxRows) && tc.maxRows > 0, "surfaces.json: todayCallsBand.maxRows is not a positive integer");
+    assert(typeof tc.title === "string" && tc.title.length > 0, "surfaces.json: todayCallsBand.title is required");
+    assert(typeof tc.openReview?.label === "string" && tc.openReview.label.length > 0, "surfaces.json: todayCallsBand.openReview.label is required");
+    assert(typeof tc.overflow?.format === "string" && tc.overflow.format.includes("{count}"), "surfaces.json: todayCallsBand.overflow.format needs {count}");
+    for (const [p, v] of stringsOf(tc, "todayCallsBand")) assert(!/[–—]/.test(v), `surfaces.json: ${p} contains an em or en dash`);
+  }
 }
 
 // Waiting (docs/REVIEW_SPEC.md §6): the row label, the sheet copy and the
@@ -402,11 +412,21 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
   lines.push("enum RegistryReviewRow {");
   lines.push("  /// The context line shows at most this many lines, then truncates.");
   lines.push(`  static let contextMaxLines = ${reviewRow.contextMaxLines}`);
+  for (const [key, value] of Object.entries(reviewRow.history)) {
+    if (key === "notify") continue; // Android permission request
+    lines.push(`  static let history${key[0].toUpperCase()}${key.slice(1)}: String = ${L(value.title, value, "title")}`);
+  }
   if (reviewRow.clearState?.title) {
     lines.push(`  static let clearStateTitle: String = ${L(reviewRow.clearState.title, reviewRow.clearState, "title")}`);
   }
-  if (reviewRow.inFlight?.title) {
-    lines.push(`  static let inFlightTitle: String = ${L(reviewRow.inFlight.title, reviewRow.inFlight, "title")}`);
+  if (reviewRow.turns?.yours?.title) {
+    lines.push(`  static let turnYoursTitle: String = ${L(reviewRow.turns.yours.title, reviewRow.turns.yours, "title")}`);
+  }
+  if (reviewRow.turns?.agent?.title) {
+    lines.push(`  static let turnAgentTitle: String = ${L(reviewRow.turns.agent.title, reviewRow.turns.agent, "title")}`);
+  }
+  if (reviewRow.turns?.others?.title) {
+    lines.push(`  static let turnOthersTitle: String = ${L(reviewRow.turns.others.title, reviewRow.turns.others, "title")}`);
   }
   if (reviewRow.queueProgress?.format) {
     lines.push("  /// Queue position indicator (\"1 of 4\") while stepping through Needs you.");
@@ -423,6 +443,19 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
   lines.push("  }");
   lines.push("}");
   lines.push("");
+
+  // 8b. Today "Needs your call" band (surfaces.json `todayCallsBand`, docs/TODAY_CALLS_BAND_SPEC.md)
+  const todayCallsBand = surfaces.todayCallsBand;
+  if (todayCallsBand) {
+    lines.push("/// Compact \"Needs your call\" band at the top of Today (`registry/surfaces.json` `todayCallsBand`, docs/TODAY_CALLS_BAND_SPEC.md).");
+    lines.push("enum RegistryTodayCallsBand {");
+    lines.push(`  static let maxRows = ${todayCallsBand.maxRows}`);
+    lines.push(`  static let title: String = ${L(todayCallsBand.title, todayCallsBand, "title")}`);
+    lines.push(`  static let openReviewLabel: String = ${L(todayCallsBand.openReview.label, todayCallsBand.openReview, "label")}`);
+    lines.push(`  static func overflow(count: Int) -> String { ${L10N.swiftTemplate(BY_KEY, tmplKey(todayCallsBand.overflow.format, todayCallsBand.overflow, "format")).body.replace("count", "String(count)")} }`);
+    lines.push("}");
+    lines.push("");
+  }
 
   // 8a. Project and area notes (surfaces.json `placeNotes`)
   const placeNotes = surfaces.placeNotes;

@@ -95,6 +95,7 @@ async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUr
   const view: AdminView = {
     admin: c.get("email"), accounts: split.counted, allAccounts: split.all, excluded: split.excluded, links: plus.links, uses: plus.uses, signups, query, history, traffic, releases,
     emailSignups: found, emailUserId: identity?.userId ?? null, newUrl: opts.newUrl, error: opts.error, now, beta, lifecycleMails, funnel,
+    showExcluded: c.req.query("mine") === "show",
     feedback: page === "feedback" ? await feedbackView(c.env, zQueueStatus.safeParse(c.req.query("status")).data ?? null) : undefined,
   };
   return new Response(renderAdmin(page, view), { status: opts.error ? 400 : 200, headers: PAGE_HEADERS });

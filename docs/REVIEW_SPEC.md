@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-13
+verified: 2026-12-15
 owns:
   - registry/actions.json
   - registry/destinations.json
@@ -14,27 +14,34 @@ amended 2026-11-26 ([ADR 0046](adr/0046-agent-work-is-a-review-group.md),
 2026-11-28 ([ADR 0066](adr/0066-tracked-work-is-a-review-group.md): Tracked).
 v2 direction accepted 2026-12-13 (two-zone IA, FIFO/activity sorting, inline
 row actions, queue auto-advance, keyboard triage). Details marked *(default)*
-stand until mz overrules them. §7 tracks what is shipped vs. planned.
+stand until mz overrules them. The [decision inbox spec](DECISION_INBOX_SPEC.md) owns attention and resolution.
 
 Review is Septena's marquee loop: the one place for everything that waits on
 you, plus a quieter shelf below it for work in flight or elsewhere. Nothing
 else in the app is called Review. There is no separate Agent list (ADR 0046).
 
-## 1. Two zones, one list
+## 1. Three turns, one list (sorting, not prioritising)
 
-Review is split into two visual zones so active triage never blends into
-passive status monitoring:
+Review organizes its 8 groups around **whose turn it is** (ADR 0094, 2026-12-15),
+so active decisions never blend into passive status monitoring:
 
-1. **Needs you** — actionable items that wait on the user's decision. Only
-   these count in the Review badge.
-2. **In flight & elsewhere** — work currently held by an agent, a person, an
-   external tracker, or decay. Visually quieter, never counted in the badge.
+1. **Your turn** — items waiting on your call (`Questions`, `Finished work`) or
+   your weekly keep-or-let-go decision (`Faded`). Only `Questions` and
+   `Finished work` count in the Review badge (`waitsOnUser`).
+2. **Agent's turn** — work currently held by an agent (`Working`, `Queued`,
+   `Stopped`). Visually quieter, never counted in the badge.
+3. **Others / Elsewhere** — work held by another person (`Waiting`) or
+   continuing in an external tool (`Tracked`). Visually quieter, never counted
+   in the badge.
+
+*(v2 clients currently render Zone 1 `Needs you` and Zone 2 `In flight &
+elsewhere`; #1752 aligns the visual section headers to the three turns above.)*
 
 ### Zone 1: Needs you
 
 | Group | In when | Out when | Sort order | If ignored |
 |---|---|---|---|---|
-| **Questions** | The last turn is a provider turn with options, on an open task that is not stopped. | The user answers, stops the agent, or closes the task. | Newest question turn first. | Stays. Does not fade. |
+| **Questions** | The last turn is a provider turn with options, on an open task that is not stopped. | The user answers (the row leaves at once, even while the answer waits out its undo window), stops the agent, or closes the task. | Newest question turn first. | Stays. Does not fade. |
 | **Finished work** | `endState = needs_verify` on an open task. | The user accepts, sends back, or closes the task. | Newest `endStateAt` first. | Stays. Does not fade. |
 
 ### Zone 2: In flight & elsewhere
@@ -74,7 +81,7 @@ passive status monitoring:
 
 ## 2. The list & experience
 
-- **Sidebar:** right below Today, while any group has an item. Go ▸ Review and
+- **Sidebar:** right below Today by default, even when empty. Go ▸ Review and
   Quick Find always open it.
 - **Badge:** `Questions` + `Finished work` only. Zone 2 (`Waiting`, `Working`,
   `Queued`, `Stopped`, `Tracked`, `Faded`, `Projects`) never counts.
@@ -315,22 +322,17 @@ completes it, it closes for everyone with no Accept step.
   - `view = "waiting"` — returns `Waiting` (manual + shared), oldest first.
   - `view = "faded"` — returns `Faded`.
 
-## 7. Shipped vs. v2 roadmap
+## 7. Implementation boundaries
 
-### Shipped (v1)
+The shared core gives open questions precedence over finished work. Clients
+compose the remaining status groups. Apple and web render separate sections
+for decisions and activity. The Watch shows decisions only. The Watch uses
+`GET /v1/tasks?view=review&decisions=1`. The unqualified Review query remains
+the handoff list for existing integrations. REST and MCP both expose questions.
+Tracked is a separate MCP view.
 
-- Store enforcement (`TaskStore.agentRefusal`), `endStateAt`, and Accept /
-  Send back writes (§3, §4).
-- Review list with all 8 task groups, Review row design (#854), Tracked row
-  (#924), and hand-back arrival motion on Apple, Android, and Web.
-- Waiting on a person and Waiting on a shared-project member (#672, §5).
-
-### Planned (v2 phases & open items)
-
-| Phase | Content | Notes / Issues |
-|---|---|---|
-| **RV0** | **Core & drift fixes (no new UI):** fix `questions` > `finished` precedence in `convo.rs`; unify full `reviewGroup` composition and intra-group sort keys in the shared Rust core with conformance vectors; fix Web `reviewAge` provider-turn drift (`web/src/lib/reviewRow.ts`); unify `Tracked` checkbox-opens-page guard across AppKit, Web, and Android; add MCP/REST `view=questions` & `view=tracked`. | Clean foundation before UI changes |
-| **RV1** | **Two-zone IA, Clear state & FIFO sorting:** add "Needs you" vs. "In flight & elsewhere" visual separation, the "Nothing waiting on you" clear state when Zone 1 is empty, and per-group sort orders (§1) across Apple, Android, Web, and Desktop. | Registry copy in `surfaces.json` + `destinations.json` |
-| **RV2** | **Inline row actions:** add `Got It Back` on `Waiting`, `Resume` on `Stopped`, and compact quick-answer chips on simple single-select `Questions` (5s Undo) across all platforms. | `registry/surfaces.json` + `registry/actions.json` |
-| **RV3** | **Queue auto-advance & keyboard triage:** auto-advance through `Needs you` on Accept / Send back / Answer (`1 of N` bar on phone, auto-select next on Mac/iPad/Web); Web single-key triage (`J`/`K`/`A`/`S`/`G`/`R`/`1`-`4`) and Mac modifier shortcuts (`⌘⇧A`/`⌘⇧B`/`⌘⇧G`/`⌘⇧R`). | Respects `AGENTS.md` Mac/iPad shortcut rules |
-| **RV4** | **Notifications, parity & related specs:** push notification when an agent asks a question or hands work over (#590); Desktop `Tracked` / `Bring Back` parity (#1519); Fading projects group (#585); Daily review card (`DAILY_REVIEW_SPEC.md`, #618); Stuck question (#55); Today rollover (#185, #186). | Cross-spec follow-ups |
+The store routes questions and handoffs to Apple push by default. See
+[the decision inbox](DECISION_INBOX_SPEC.md) for notification modes, the
+difference between reading and deciding, and the remaining work. The queue
+and keyboard rules above describe the target for each client. The
+[feature map](../FEATURES.md) records platform coverage.

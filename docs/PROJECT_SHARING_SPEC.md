@@ -13,7 +13,8 @@ owns:
 [ADR 0004](adr/0004-shared-projects-own-store.md),
 [ADR 0036](adr/0036-plan-ladder-one-agent-then-three.md),
 [ADR 0042](adr/0042-members-keep-replicas-of-a-shared-project.md),
-[ADR 0075](adr/0075-plans-sell-memory-not-agents.md) (people to share with).
+[ADR 0075](adr/0075-plans-sell-memory-not-agents.md) (people to share with),
+[ADR 0091](adr/0091-free-for-individuals-paid-for-files-and-teams.md) (Free and Plus share with one person, Pro with 10).
 **Supersedes:** `docs/NATIVE_PROJECT_SHARING_SPEC.md` (CloudKit shares).
 **Owner of decisions:** mz. Defaults chosen by the agent are marked
 *(default)*; overrule them in §10.
@@ -25,8 +26,9 @@ owns:
   same store.
 - Personal scale: a household, a partner, a small team. At most 10 members,
   20 unused invites and 5,000 tasks at the start *(default)*.
-- **Paid to free** (mz, 2026-11-25): creating a share and inviting need Plus.
-  Joining is free. A free member edits on the one device the account syncs.
+- **Who shares** (ADR 0091, replacing mz's 2026-11-25 "paid to free"): a
+  free account and Plus share with one person, Pro with up to 10. Joining is
+  free on every plan, and every device of a member syncs the project.
 
 ## 2. Storage
 
@@ -105,8 +107,9 @@ therefore valid for its own account only.
 - **Never deleted:** the store refuses to delete a shared project, and the
   task deletes an older client sends with it. A member cannot move a task out;
   the owner can, which removes it for everyone.
-- **Owner's Plus ends** (mz, 2026-11-25): 30 days' notice, then members read
-  only. The owner keeps editing, nothing is deleted, and a Plus member can take
+- **Owner's Pro ends** (mz, 2026-11-25, narrowed by ADR 0091: a free owner
+  still shares with one person): 30 days' notice, then members past the
+  free count read only. The owner keeps editing, nothing is deleted, and a Plus member can take
   over. Not built yet: S1b. New shares and invites stop at once.
 
 ### 5a. Never lose data
@@ -150,8 +153,9 @@ therefore valid for its own account only.
 
 - The plan gate on create and invite is always on, apart from
   `ENTITLEMENT_ENFORCE`: sharing is new, so nobody loses anything. Free
-  joins only; Plus shares with 1 person and Pro with 10 (`sharePeople`,
-  ADR 0075). The count is different people across every project the owner
+  and Plus share with 1 person and Pro with 10 (`sharePeople`, ADR 0091).
+  An invite past the count is 402 `share_people_full`; below Pro it carries
+  the `share_people_full` upsell. The count is different people across every project the owner
   shares, plus open invites. After a downgrade every member stays; only new
   invites stop.
 - One shared project holds at most 10 members on every plan (`MAX_MEMBERS`).
@@ -213,7 +217,7 @@ therefore valid for its own account only.
 
 | Question | Answer |
 |---|---|
-| Owner's Plus ends | 30 days, then read only; take over (mz) |
+| Owner's Pro ends | 30 days, then members past the free count read only; take over (mz) |
 | When shared or personal | Personal, except the first day of a repeat (mz) |
 | Assign in the first release | Yes, no push (mz) |
 | Sign-in for invitees | Email code, #169 (mz) |

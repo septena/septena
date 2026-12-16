@@ -4,6 +4,7 @@ date: 2026-12-10
 kind: improved
 platforms: [ios, ipad, mac]
 refs: [septena#1630]
+version: 0.9.3
 feature: lists.review
 ---
 

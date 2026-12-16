@@ -1,0 +1,40 @@
+---
+verified: 2026-12-15
+owns:
+  - registry/entities.json
+  - backend/src/shadow/mcp.ts
+---
+
+# Personal Brief ("Compass") — spec
+
+**Status:** Accepted direction 2026-12-15 ([ADR 0094](adr/0094-personal-brief-and-turn-based-review.md)). Tracks #1751.
+
+## 1. What it is
+
+One plain-text document per account that sits above Area and Project notes. It holds the person's current focus, values, and ground rules for their agents (for example: how they want agents to ask questions, what matters this season, what to leave alone).
+
+- **One field, plain Markdown.** No structured sub-forms, no rule builder, no rigid methodology fields (ADR 0094 schema guardrail).
+- **Optional.** An empty brief adds zero chrome to `Today` or onboarding.
+- **Yours alone.** Stored in the user's private store, synced across devices, exported in JSON backup, and deleted with the account.
+
+## 2. How agents read it (MCP)
+
+- `tasks_orientation` includes `personalBrief` (string or `null`) at the top of its payload, ahead of areas and projects.
+- Agents treat the Personal Brief as read-only context by default. They may propose an edit only when the user asks, using the same human-gated proposal flow as Area/Project notes (`tasks_notes_propose`). Agents never overwrite the Personal Brief directly.
+- Every connected agent (Claude, ChatGPT, Codex, Gemini, CLI) receives the exact same brief on orientation, breaking per-vendor memory lock-in.
+
+## 3. Where it lives in the app
+
+- **Settings ▸ AI & Agents ▸ Personal Brief** (also reachable from the Weekly Review / Chapter reflection sheet).
+- Single clean text editor with a quiet hint: *"What your agents should know before they act: your current focus, preferences, and ground rules."*
+- Size ceiling: 8,000 characters (consistent with concise orientation payloads and `registry/entities.json`).
+
+## 4. Reflection lens for Weekly Chapters (ADR 0070)
+
+During the weekly review, if the user has a Personal Brief, the reflection summary may gently juxtapose what the week's completed/let-go chapters actually held against what the brief names — **reflecting before advising; imbalance is information, not failure.** Never score, grade, or shame.
+
+## 5. Rollout
+
+1. **Backend + MCP:** Add `personalBrief` field to account settings/store (`GET`/`PATCH`), include in `tasks_orientation`, and add `personalBrief` to JSON export/import.
+2. **Clients (Apple, Android, Web):** Add the Personal Brief editor in Settings ▸ AI & Agents.
+3. **Weekly Chapters:** Surface optional reflection link when a Personal Brief is present.

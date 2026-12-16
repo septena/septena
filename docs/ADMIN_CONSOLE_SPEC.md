@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-09
+verified: 2026-12-14
 owns:
   - backend/src/admin
   - registry/tokens.json
@@ -30,7 +30,7 @@ millions of accounts. It never shows what a user wrote (ADR 0043).
 | Funnels | Website: visitors → left an email → clicked a download (30 d). Product: accounts → activated → agent → reached a Free limit (more devices than Free syncs, or a free account older than the memory window with finished work; ADR 0075) → trial → paying. | Plausible, account index |
 | Website | Visitors (7 d with change, 30 d), bounce, visit length, visitors and signups per day, CTA goals with conversion, sources, pages, countries, download clicks by platform, entry pages, entries by page family (septena.app/page-families.json), web app clicks by page. Lists site events with no Plausible goal. "Sign-ups by source" counts, per sign-up ref, accounts, first agent, second device, trial ended, active on day 7 and upgraded (first production purchase, `isCustomerRow`; sandbox and admin grants excluded). | Plausible Stats API v2 (`PLAUSIBLE_API_KEY`; the site is in the Envisioning Plausible account, ADR 0058). Without a key: a shared dashboard, embedded (`PLAUSIBLE_SHARED_LINK`). |
 | Retention by week | Per start week: size, activated, active this week, more devices than Free syncs, paying. | Account index |
-| Clients and agents | Devices and versions seen in 30 d, agents per client, sign-in providers, Mac downloads per release. | Account index, GitHub releases |
+| Clients and agents | Devices and versions seen in 30 d, agents per client, sign-in providers, accounts per country, Mac downloads per release. | Account index, GitHub releases |
 | Appearance | Accent color, texture, and (for accounts with a texture) texture intensity and motion, as the share of active signed-in accounts (30 d). Kept in the daily snapshot as `appearance.<setting>.<value>`. Accounts without sign-in keep their settings on the device and are not counted (#859). | Account index (synced settings in `accountSummary`) + `metric_days` |
 | Plans and usage | Paid (year/month), granted, Pro, trial, lapsed, tasks, files. | Account index |
 | Plan links, Accounts, Signups | As in ADR 0043 and 0045. Signups add counts by page and people vs rows. | AccountStore, D1 `septena-signups` |
@@ -50,7 +50,7 @@ every account row.
 | Product | `/admin/product` | Retention by start week, devices and versions, agents, sign-in methods, Mac downloads, appearance mix, usage counts. |
 | Plans | `/admin/plans` | Plan counts, then plan links: make, close, take back. |
 | Beta | `/admin/beta` | Beta codes, the testers' activation and checklist, repeat use, the day-7 answers, one tester's lookup, the day-14 quotes (ADR 0064). |
-| Accounts | `/admin/accounts` | Search and the account table: give or take back a plan. |
+| Accounts | `/admin/accounts` | Search and the account table: give or take back a plan. Each account shows its country. |
 | Signups | `/admin/signups` | Signup counts by list, screen, task app, week and page; the latest 50; CSV. |
 | Feedback | `/admin/feedback` | The one support queue: every message from Contact Support, beta feedback and TestFlight, with screenshot, diagnostics and status (SUPPORT_SPEC §11.5). |
 
@@ -134,6 +134,23 @@ Each phase is a GitHub issue in the milestone "Admin console".
 - The page stays one HTML document with no script (CSP `default-src 'none'`).
   Charts are inline SVG; hover text is the SVG `title`.
 - Every count has a definition in §4. A new count adds its definition here.
+
+### 6.1 Country
+
+mz decided 2026-12-14. Each device row keeps the country Cloudflare saw on
+its last sync (`request.cf.country`, ISO 3166-1 alpha-2; `XX` and `T1`
+stay empty). The backend stores no IP address and no city. An account's
+country is the one of its most recently seen device. The privacy page says
+so (septena/site).
+
+### 6.2 Email
+
+mz decided 2026-12-14 (ADR 0043, amendment 2026-12-14). The Account cell
+shows the account's verified address above its id: the email-code sign-in,
+else the address the last Apple, Google or Microsoft sign-in gave. The
+account index keeps it in the summary; the search matches any part of it.
+The list hides the excluded accounts (mz's own, the reviewer demo) by
+default; "Show excluded accounts" (`?mine=show`) or a search shows them.
 
 ## 7. Operator routes
 
