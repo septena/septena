@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-07
+verified: 2026-12-16
 owns:
   - scripts/build.sh
   - vendor/factory/version.mjs

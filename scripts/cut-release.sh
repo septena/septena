@@ -8,7 +8,7 @@
 #     scripts/cut-release.sh --ship               # do it
 #     scripts/cut-release.sh --ship --version 1.0.0   # mz names a higher version (the launch)
 #     scripts/cut-release.sh --ship --allow-red   # emergency: ship a commit that is not green
-#     scripts/cut-release.sh --ship --only android      # retry one step: mac | android | testflight | linux
+#     scripts/cut-release.sh --ship --only android      # retry one step: mac | android | testflight | linux | windows
 #
 # Only mz runs this, on mz-mini (signing material). Never in CI, never an agent
 # unless mz says so in that conversation (AGENTS.md, Release).
@@ -27,6 +27,8 @@
 #      the release commit.
 #   5. Linux: dispatches linux-release.yml on the tag. It publishes linux-vX.Y.Z,
 #      moves linux-latest and pushes the AUR package (docs/RELEASING-LINUX.md).
+#   6. Windows: dispatches windows-release.yml on the tag. It publishes
+#      windows-vX.Y.Z and moves windows-latest (docs/RELEASING-WINDOWS.md).
 #
 # Rerunnable. A release commit with no tag ships on the next run. A tag with a
 # finished release and no waiting updates stops with exit 0. Exit 3: a
@@ -55,7 +57,7 @@ while [[ $# -gt 0 ]]; do
     --dry-run) SHIP=0 ;;
     --allow-red) ALLOW_RED=1 ;;
     --version) NAMED="${2:-}"; [[ -n "$NAMED" ]] || die "--version needs X.Y.Z"; shift ;;
-    --only) ONLY="${2:-}"; [[ "$ONLY" =~ ^(mac|android|testflight|linux)$ ]] || die "--only takes mac, android, testflight or linux"; shift ;;
+    --only) ONLY="${2:-}"; [[ "$ONLY" =~ ^(mac|android|testflight|linux|windows)$ ]] || die "--only takes mac, android, testflight, linux or windows"; shift ;;
     -h|--help) sed -n '2,35p' "$0"; exit 0 ;;
     *) die "unknown argument: $1" ;;
   esac
@@ -114,6 +116,7 @@ elif [[ "$WAITING" -eq 1 ]]; then
     echo "  3. android-release.yml on v$NEXT"
     echo "  4. testflight-ios.yml and testflight-macos.yml for the release commit"
     echo "  5. linux-release.yml on v$NEXT"
+    echo "  6. windows-release.yml on v$NEXT"
     echo "Nothing changed. Run with --ship to do it."
     exit 0
   fi
@@ -206,9 +209,14 @@ if [[ "$ONLY" == "" || "$ONLY" == "linux" ]]; then
   gh workflow run linux-release.yml --repo "$REPO" --ref "$TAG" || FAILED+=(linux)
 fi
 
+# Step 6. Windows: one workflow run on the tag publishes windows-vX.Y.Z and moves windows-latest.
+if [[ "$ONLY" == "" || "$ONLY" == "windows" ]]; then
+  gh workflow run windows-release.yml --repo "$REPO" --ref "$TAG" || FAILED+=(windows)
+fi
+
 if [[ "${#FAILED[@]}" -gt 0 ]]; then
-  echo "Shipped the Mac. These did not start: ${FAILED[*]}. Retry one: scripts/cut-release.sh --ship --only <android|testflight|linux>" >&2
+  echo "Shipped the Mac. These did not start: ${FAILED[*]}. Retry one: scripts/cut-release.sh --ship --only <android|testflight|linux|windows>" >&2
   exit 1
 fi
 echo "Shipped Septena $CURRENT: https://github.com/$REPO/releases/tag/$TAG"
-echo "Android, TestFlight and Linux run on GitHub now; check the Actions tab."
+echo "Android, TestFlight, Linux and Windows run on GitHub now; check the Actions tab."

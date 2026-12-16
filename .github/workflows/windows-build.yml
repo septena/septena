@@ -1,0 +1,86 @@
+name: Windows build
+
+# The Windows x64 build, in one place. Two callers:
+#   - desktop.yml: the check on desktop pull requests and its tester artifact.
+#   - windows-release.yml: the public download (docs/RELEASING-WINDOWS.md).
+# It runs the core, store and sync checks, builds the app image and the .msi installer, checks each, and uploads
+# them as the artifact `septena-windows-x64-live`:
+#   Septena-<version>.msi, septena-windows-x64.zip (the app image: extract it and open Septena\Septena.exe),
+#   README.txt, source-commit.txt, core-version.txt.
+# Neither file is signed yet (#808): Windows shows a SmartScreen warning before the first start.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "The full commit SHA to build. The job checks that it built exactly this commit."
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows x64
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      # The exact head commit, not the PR merge commit, so the tester image matches source-commit.txt.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          architecture: x64
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Run the core, store and offline sync checks
+        run: android\gradlew.bat -p desktop --no-daemon :core:test :store:test :transport:test :test smokeTest
+
+      - name: Build the app image and the installer
+        run: android\gradlew.bat -p desktop --no-daemon createDistributable packageMsi
+
+      - name: Check, record and bundle
+        run: |
+          $image = "desktop/build/compose/binaries/main/app/Septena"
+          if (!(Test-Path "$image/Septena.exe")) { throw "Desktop launcher missing" }
+          if (!(Test-Path "$image/runtime/bin/java.dll")) { throw "Bundled Java runtime missing" }
+          $coreJar = Get-ChildItem "$image/app" -Filter "*septena-core-jvm-natives*.jar" -File
+          if (@($coreJar).Count -ne 1) { throw "Expected one bundled shared core natives JAR" }
+          $entries = jar tf $coreJar.FullName
+          if ($LASTEXITCODE -ne 0 -or $entries -notcontains "win32-x86-64/septena_core.dll") {
+            throw "Windows x64 shared core DLL missing from the app image"
+          }
+          $msi = @(Get-ChildItem "desktop/build/compose/binaries/main/msi" -Filter "*.msi" -File)
+          if ($msi.Count -ne 1) { throw "Expected one .msi, found $($msi.Count)" }
+          if ($msi[0].Length -lt 50MB) { throw "The .msi is $($msi[0].Length) bytes: too small to hold the app and its runtime" }
+
+          $commit = git rev-parse HEAD
+          if ($commit -ne "${{ inputs.ref }}") { throw "Checked out $commit, not ${{ inputs.ref }}" }
+          $core = (Get-Content core/release/release.json -Raw | ConvertFrom-Json).version
+          if (!$core) { throw "Core version missing from core/release/release.json" }
+
+          New-Item -ItemType Directory -Force out | Out-Null
+          $commit | Set-Content -Encoding ascii "$image/source-commit.txt"
+          $core | Set-Content -Encoding ascii "$image/core-version.txt"
+          Compress-Archive -Path $image -DestinationPath out/septena-windows-x64.zip -CompressionLevel Optimal
+          Copy-Item $msi[0].FullName out/
+          $commit | Set-Content -Encoding ascii out/source-commit.txt
+          $core | Set-Content -Encoding ascii out/core-version.txt
+          @(
+            "Septena live tester build, Windows x64. Commit $commit, shared core $core.",
+            "Install: open the .msi. Portable: extract septena-windows-x64.zip and open Septena\Septena.exe.",
+            "Neither is signed yet, so Windows shows a SmartScreen warning: choose More info, then Run anyway.",
+            "To try the offline test server instead, run: Septena.exe --fixture"
+          ) | Set-Content -Encoding ascii out/README.txt
+          Get-ChildItem out | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: septena-windows-x64-live
+          path: out
+          if-no-files-found: error
+          retention-days: 14
