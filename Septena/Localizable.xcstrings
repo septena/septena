@@ -4464,6 +4464,10 @@
         }
       }
     },
+    "50 GB of attachments" : {
+      "comment" : "Generated from registry plans.benefits.plus.files.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "50 GB of synced files" : {
       "comment" : "Generated from registry plans.benefits.plus.files.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -8984,6 +8988,18 @@
           }
         }
       }
+    },
+    "Attachments are still syncing between your devices." : {
+      "comment" : "Generated from registry plans.status.filesSyncing. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Attachments need Plus" : {
+      "comment" : "Generated from registry plans.upsells.file_sync.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Attachments on every device, and sharing with up to 10 people." : {
+      "comment" : "Generated from registry plans.cards.plus.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "auth.email" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.letters.icon. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -19988,6 +20004,10 @@
           }
         }
       }
+    },
+    "Free on all your devices. Plus adds attachments and sharing." : {
+      "comment" : "Generated from registry plans.headline. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Free on all your devices. Plus adds files and your team." : {
       "comment" : "Generated from registry plans.headline. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -33288,6 +33308,10 @@
         }
       }
     },
+    "Plus adds attachments to your tasks and keeps them on all your devices." : {
+      "comment" : "Generated from registry plans.upsells.file_sync.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Plus adds files to your tasks and keeps them on all your devices." : {
       "comment" : "Generated from registry plans.upsells.file_sync.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -33334,8 +33358,16 @@
         }
       }
     },
+    "Plus is on. Your attachments sync to all your devices." : {
+      "comment" : "Generated from registry plans.paywall.success. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Plus is on. Your files sync to all your devices." : {
       "comment" : "Generated from registry plans.paywall.success. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Plus syncs attachments and images to all your devices." : {
+      "comment" : "Generated from registry plans.upsells.file_elsewhere.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Plus syncs files and images to all your devices." : {
@@ -42089,6 +42121,10 @@
         }
       }
     },
+    "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced attachments and sharing with up to 10 people." : {
+      "comment" : "Generated from registry plans.subhead. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files and sharing with up to 10 people." : {
       "comment" : "Generated from registry plans.subhead. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -45462,6 +45498,10 @@
           }
         }
       }
+    },
+    "This attachment is on another device" : {
+      "comment" : "Generated from registry plans.upsells.file_elsewhere.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "This code has expired. Get a new code and try again." : {
       "comment" : "Generated from registry signIn.errors.codeExpired. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
