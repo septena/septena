@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-13
+verified: 2026-12-16
 owns:
   - scripts/cut-release.sh
   - scripts/release-macos.sh
@@ -43,9 +43,10 @@ MZ decides when a release goes out. Then, on mz-mini, from any checkout:
    notes come from there. Nobody edits `VERSION`.
 2. `scripts/cut-release.sh` says what would ship and changes nothing. `scripts/cut-release.sh --ship` does the whole
    cut (`docs/VERSIONING.md`): the release commit and its PR, the green check,
-   this Mac release, the Android APK and TestFlight. Add `--version X.Y.Z` to
+   this Mac release, the Android APK, TestFlight and Linux
+   (`docs/RELEASING-LINUX.md`). Add `--version X.Y.Z` to
    name a higher version (the `1.0.0` launch).
-   `--ship --only mac|android|testflight` retries one step of a cut whose tag
+   `--ship --only mac|android|testflight|linux` retries one step of a cut whose tag
    exists. Without `--ship`, `--only` is a dry run too.
 
 Over SSH the login keychain is locked, and signing fails with
@@ -77,7 +78,7 @@ Installed copies read `https://septena.app/mac/appcast.xml`. The site redirects
 it (`septena-site/public/_redirects`) to `appcast.xml` on the newest GitHub
 release. So **the newest release must be a Mac release**: anything else
 published in this repo uses `gh release create --latest=false`
-(`core-release.yml` does).
+(`core-release.yml`, `android-release.yml` and `linux-release.yml` do).
 
 Two values are permanent, because every installed copy holds them: the feed
 address, and the public update key in `scripts/release-macos.sh`.
