@@ -87,7 +87,7 @@ val makeWindowsIcon = tasks.register("makeWindowsIcon") {
     outputs.file(windowsIcon)
     doLast {
         val source = javax.imageio.ImageIO.read(appIconPng)
-        val entries = listOf(256, 64, 48, 32, 24, 16).map { size ->
+        val entries: List<Pair<Int, ByteArray>> = listOf(256, 64, 48, 32, 24, 16).map { size: Int ->
             val scaled = java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
             val g = scaled.createGraphics()
             g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
@@ -96,15 +96,18 @@ val makeWindowsIcon = tasks.register("makeWindowsIcon") {
             g.dispose()
             val png = java.io.ByteArrayOutputStream()
             javax.imageio.ImageIO.write(scaled, "png", png)
-            size to png.toByteArray()
+            Pair(size, png.toByteArray())
         }
         val out = java.io.ByteArrayOutputStream()
         fun u16(v: Int) { out.write(v and 0xFF); out.write((v shr 8) and 0xFF) }
         fun u32(v: Int) { u16(v and 0xFFFF); u16((v shr 16) and 0xFFFF) }
         u16(0); u16(1); u16(entries.size) // ICONDIR: reserved, type 1 (icon), count
         var offset = 6 + 16 * entries.size
-        for ((size, png) in entries) {
-            out.write(if (size >= 256) 0 else size); out.write(if (size >= 256) 0 else size) // 0 means 256
+        for (entry in entries) {
+            val size: Int = entry.first
+            val png: ByteArray = entry.second
+            val dim: Int = if (size >= 256) 0 else size // 0 means 256
+            out.write(dim); out.write(dim)
             out.write(0); out.write(0) // no palette, reserved
             u16(1); u16(32) // planes, bits per pixel
             u32(png.size); u32(offset)
