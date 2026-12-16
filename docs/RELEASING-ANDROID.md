@@ -126,8 +126,10 @@ Bundle (`Septena-0.9.0.aab` + `mapping-0.9.0.txt`), verifies the APK signature
 and 16 KB ELF page alignment (`scripts/check-android-16kb.sh`), uploads all
 files as a 30-day workflow artifact, and adds the files to the tag's GitHub Release (the Mac release made it).
 On a run with no release for the tag it creates one with **`--latest=false`**.
-A run that uploads to Play open testing (`play_track: beta`,
-`play_status: completed`) also writes `android.json` to the prerelease
+A run on a release tag always uploads to Play open testing (track `beta`,
+status `completed`), whatever the inputs say, so every release reaches the
+public Play listing. A branch run uses the inputs. A run that uploads to Play
+open testing also writes `android.json` to the prerelease
 `release-status`, for the version line on septena.app/download
 (`docs/VERSIONING.md`). Other runs report nothing: the download page links the
 Play listing, not the APK.

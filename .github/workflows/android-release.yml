@@ -54,6 +54,11 @@ jobs:
     # ("workflow file issue"). Expose whether the Play key exists as env.
     env:
       HAS_PLAY_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
+      # A run on a release tag (scripts/cut-release.sh) always ships to Play open
+      # testing, the public listing that septena.app/download links. A branch run
+      # uses the inputs.
+      PLAY_TRACK: ${{ github.ref_type == 'tag' && 'beta' || inputs.play_track }}
+      PLAY_STATUS: ${{ github.ref_type == 'tag' && 'completed' || inputs.play_status }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -262,7 +267,7 @@ jobs:
       # after the cut still reaches back past its own tag), at most 500
       # characters. A release without an Android update stops here.
       - name: Write Play release notes
-        if: inputs.play_track != '' && inputs.play_track != 'none' && env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
+        if: env.PLAY_TRACK != '' && env.PLAY_TRACK != 'none' && env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
         run: |
           PREVIOUS="$(git describe --tags --match 'v*' --exclude "v$(tr -d '[:space:]' < VERSION)" --abbrev=0 HEAD^ 2>/dev/null || true)"
           SINCE=""
@@ -273,22 +278,22 @@ jobs:
           cat android/playstore/whatsnew/whatsnew-en-US
 
       - name: Upload .aab to Google Play Console
-        if: inputs.play_track != '' && inputs.play_track != 'none' && env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
+        if: env.PLAY_TRACK != '' && env.PLAY_TRACK != 'none' && env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: app.septena.android
           releaseFiles: dist/Septena-${{ steps.meta.outputs.version }}.aab
           mappingFile: dist/mapping-${{ steps.meta.outputs.version }}.txt
-          track: ${{ inputs.play_track }}
-          status: ${{ inputs.play_status }}
+          track: ${{ env.PLAY_TRACK }}
+          status: ${{ env.PLAY_STATUS }}
           whatsNewDirectory: android/playstore/whatsnew
 
       # Only open testing (the "beta" track, completed) reaches the public Play
       # listing that septena.app/download links. Internal and closed tracks and
       # drafts do not, so they report nothing.
       - name: Report the release status
-        if: inputs.play_track == 'beta' && inputs.play_status == 'completed' && env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
+        if: env.PLAY_TRACK == 'beta' && env.PLAY_STATUS == 'completed' && env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/report-release.sh "Google Play open testing" android || echo "::warning::The release is out, but release-status was not updated."
