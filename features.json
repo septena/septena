@@ -1664,9 +1664,12 @@
         "web": "ships",
         "android": "ships",
         "windows": "ships",
-        "linux": "ships",
+        "linux": "partial",
         "watch": "no"
-      }
+      },
+      "refs": [
+        "septena#1786"
+      ]
     },
     {
       "id": "appearance-text-size",

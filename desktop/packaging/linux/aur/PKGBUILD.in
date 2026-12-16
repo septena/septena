@@ -24,7 +24,7 @@ package() {
   cp -a "$srcdir/Septena" "$pkgdir/opt/septena"
   rm -f "$pkgdir/opt/septena/septena.desktop" "$pkgdir/opt/septena/septena.png" "$pkgdir/opt/septena/LICENSE"
 
-  install -Dm755 /dev/stdin "$pkgdir/usr/bin/septena" <<'LAUNCHER'
+  install -Dm755 /dev/stdin "$pkgdir/usr/bin/septena-desktop" <<'LAUNCHER'
 #!/bin/sh
 exec /opt/septena/bin/Septena "$@"
 LAUNCHER

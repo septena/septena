@@ -201,7 +201,7 @@ jobs:
             su builder -c "cd ~ && makepkg --printsrcinfo > .SRCINFO && makepkg --nodeps --noconfirm"
             pkg="$(ls /home/builder/septena-bin-*-x86_64.pkg.tar.zst)"
             files="$(pacman -Qlpq "$pkg")"
-            for f in /usr/bin/septena /opt/septena/bin/Septena /usr/share/applications/septena.desktop \
+            for f in /usr/bin/septena-desktop /opt/septena/bin/Septena /usr/share/applications/septena.desktop \
                      /usr/share/pixmaps/septena.png /usr/share/licenses/septena-bin/LICENSE; do
               printf "%s\n" "$files" | grep -qx "$f" || { echo "$f missing from $pkg"; exit 1; }
             done

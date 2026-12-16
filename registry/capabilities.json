@@ -2326,8 +2326,16 @@
       "web": "ships",
       "android": "ships",
       "windows": "ships",
-      "linux": "ships",
-      "watchos": "not_applicable"
+      "linux": "partial",
+      "watchos": "not_applicable",
+      "gaps": {
+        "linux": [
+          "septena#1786"
+        ]
+      },
+      "refs": [
+        "septena#1786"
+      ]
     },
     "appearance.text-size": {
       "title": "Text size",

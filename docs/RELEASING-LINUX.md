@@ -21,7 +21,7 @@ The Linux app is a public beta download (mz, 2026-12-16, #1783). It ships on thr
   `septena-linux-x86_64.deb`, `septena-linux-x86_64.rpm`, `septena-linux-x86_64.tar.gz`,
   `septena-linux-x86_64.AppImage` (plus `SHA256SUMS`).
 - **AUR package `septena-bin`** (`yay -S septena-bin`). Septena maintains it. It installs the versioned tar.gz
-  (SHA-256 pinned) to `/opt/septena`, a `/usr/bin/septena` launcher, `septena.desktop` and the icon under
+  (SHA-256 pinned) to `/opt/septena`, a `/usr/bin/septena-desktop` launcher (not `septena`, which is the terminal command), `septena.desktop` and the icon under
   `/usr/share`. It depends on `libsecret` (Arch's package ships `secret-tool`), `xdg-utils`, and the X11 and font
   libraries the bundled Java runtime loads. x86_64 only; aarch64 is #1787.
 
