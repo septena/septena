@@ -105,6 +105,7 @@ it for the version line on septena.app/download.
 
 - Mac download: `scripts/release-macos.sh --publish`, after the feed is live.
 - Linux: `linux-release.yml`, after `linux-latest` moved.
+- Windows: `windows-release.yml`, after `windows-latest` moved.
 - Android: `android-release.yml`, only for Play open testing (track `beta`,
   status `completed`). The APK on the tag and the internal track report
   nothing: the download page links the Play listing.

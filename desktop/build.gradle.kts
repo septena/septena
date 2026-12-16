@@ -76,6 +76,47 @@ val copyDesktopIcon = tasks.register<Copy>("copyDesktopIcon") {
     rename { "app-icon.png" }
 }
 sourceSets["main"].resources.srcDir(copyDesktopIcon)
+
+// The Windows icon (.ico) for Septena.exe, the Start menu and the installer, made from the same PNG at build
+// time: one source of truth, no checked-in .ico. Windows reads PNG-compressed ICO entries (Vista and later).
+val windowsIcon = layout.buildDirectory.file("generated-icon/septena.ico")
+val makeWindowsIcon = tasks.register("makeWindowsIcon") {
+    group = "distribution"
+    description = "Writes the Windows .ico from the app icon PNG."
+    inputs.file(appIconPng)
+    outputs.file(windowsIcon)
+    doLast {
+        val source = javax.imageio.ImageIO.read(appIconPng)
+        val entries = listOf(256, 64, 48, 32, 24, 16).map { size ->
+            val scaled = java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            val g = scaled.createGraphics()
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+            g.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY)
+            g.drawImage(source, 0, 0, size, size, null)
+            g.dispose()
+            val png = java.io.ByteArrayOutputStream()
+            javax.imageio.ImageIO.write(scaled, "png", png)
+            size to png.toByteArray()
+        }
+        val out = java.io.ByteArrayOutputStream()
+        fun u16(v: Int) { out.write(v and 0xFF); out.write((v shr 8) and 0xFF) }
+        fun u32(v: Int) { u16(v and 0xFFFF); u16((v shr 16) and 0xFFFF) }
+        u16(0); u16(1); u16(entries.size) // ICONDIR: reserved, type 1 (icon), count
+        var offset = 6 + 16 * entries.size
+        for ((size, png) in entries) {
+            out.write(if (size >= 256) 0 else size); out.write(if (size >= 256) 0 else size) // 0 means 256
+            out.write(0); out.write(0) // no palette, reserved
+            u16(1); u16(32) // planes, bits per pixel
+            u32(png.size); u32(offset)
+            offset += png.size
+        }
+        entries.forEach { out.write(it.second) }
+        windowsIcon.get().asFile.apply { parentFile.mkdirs(); writeBytes(out.toByteArray()) }
+    }
+}
+// Every task that bakes the icon into Septena.exe or the installer needs the .ico first.
+tasks.matching { it.name in setOf("createDistributable", "createReleaseDistributable", "packageMsi", "packageReleaseMsi") }
+    .configureEach { dependsOn(makeWindowsIcon) }
 val isLinuxHost = System.getProperty("os.name").startsWith("Linux", ignoreCase = true)
 
 compose.desktop.application {
@@ -84,7 +125,7 @@ compose.desktop.application {
     // LinuxWindowClass reaches into the X11 toolkit to set WM_CLASS (the JDK has no public API for it).
     if (isLinuxHost) jvmArgs += "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED"
     nativeDistributions {
-        targetFormats(TargetFormat.Deb, TargetFormat.Rpm)
+        targetFormats(TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.Msi)
         packageName = "Septena"
         packageVersion = packageNumericVersion
         description = linuxDescription
@@ -98,6 +139,17 @@ compose.desktop.application {
             menuGroup = linuxMenuGroup
             appCategory = linuxAppCategory
             rpmLicenseType = linuxLicense
+        }
+        // The Windows installer (packageMsi, docs/RELEASING-WINDOWS.md). Per user: it installs to
+        // %LOCALAPPDATA% with no administrator prompt, like the app's own data and its septena:// claim (HKCU).
+        // upgradeUuid is the MSI UpgradeCode: a newer version replaces the old one in place. Never change it.
+        windows {
+            iconFile.set(windowsIcon)
+            upgradeUuid = "6f1d8c2e-4b7a-4e39-9d0f-2c5a8b1e7f43"
+            menuGroup = "Septena"
+            shortcut = true
+            perUserInstall = true
+            dirChooser = false
         }
     }
 }
