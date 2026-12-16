@@ -1485,9 +1485,6 @@ internal fun DesktopTasks(
                 )
                 DesktopShortcutAction.TextSizeReset -> onPreferencesChange(preferences.copy(textSizeStep = 0))
                 DesktopShortcutAction.KeyboardShortcuts -> if (loaded && !busy) showShortcuts = true
-                DesktopShortcutAction.ToggleSidebarCounts -> onPreferencesChange(
-                    preferences.copy(sidebarCounts = !preferences.sidebarCounts),
-                )
                 DesktopShortcutAction.AddChecklistItem -> if (loaded && !busy) {
                     val targetId = selectedIds.singleOrNull()
                     if (targetId != null) {
@@ -1587,7 +1584,7 @@ internal fun DesktopTasks(
                             selected = target == destination,
                             onClick = { destination = target },
                             label = { Text(RegistryCatalog.destinationTitle(id, languageTag).orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            badge = if (preferences.sidebarCounts) count?.takeIf { it > 0 }?.let { { Text(it.toString()) } } else null,
+                            badge = count?.takeIf { it > 0 }?.let { { Text(it.toString()) } },
                             modifier = Modifier.height(40.dp),
                         )
                     }
@@ -1608,7 +1605,7 @@ internal fun DesktopTasks(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                                     ) {
-                                        if (preferences.sidebarCounts && count != null && count > 0) {
+                                        if (count != null && count > 0) {
                                             Text(count.toString())
                                         }
                                         TextButton(
@@ -1911,7 +1908,7 @@ internal fun DesktopTasks(
                     inboxBandTitle = RegistryCatalog.destinationTitle(RegistryDestinationIds.INBOX, languageTag).orEmpty(),
                     todayTitle = RegistryCatalog.destinationTitle(RegistryDestinationIds.TODAY, languageTag).orEmpty(),
                     todayTint = MaterialTheme.colorScheme.secondary,
-                    showFadedIndicator = preferences.tasksShowFaded,
+                    showFadedIndicator = true,
                     isDarkTheme = isDarkTheme,
                     hasLoaded = loaded,
                     isToday = isToday,
@@ -2304,16 +2301,6 @@ internal fun DesktopTasks(
             initialPage = settingsPage,
             onDeleteAccount = live?.deleteAccount,
             taskStore = workspace.taskStore,
-            onTasksShowAgingChange = { enabled ->
-                withContext(Dispatchers.IO) {
-                    workspace.setTasksShowAging(enabled)
-                    live?.account?.noteLocalChange()
-                    workspace.lists(languageTag)
-                }.let { refreshed ->
-                    lists = refreshed
-                    status = savedStatus
-                }
-            },
             onImportCompleted = {
                 work({ Unit }, writes = true) { status = savedStatus }
             },

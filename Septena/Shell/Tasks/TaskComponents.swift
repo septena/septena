@@ -287,9 +287,7 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
   /// same checkbox line with zero vertical jump. nil (non-task rows) keeps the
   /// intrinsic height. See `TaskComposerCard.titleField`.
   var titleBandHeight: CGFloat? = nil
-  /// How many lines the title may occupy before it truncates. Task rows pass
-  /// the user's Settings ▸ Tasks ▸ "Title lines" choice on iOS (see
-  /// `SettingsKey.tasksTitleLines`); everything else keeps the two-line default.
+  /// How many lines the title may occupy before it truncates.
   var titleLineLimit: Int = 2
   /// Neutral selection capsule while this row's detail/edit modal is open
   /// (drawer surfaces — the deep list paints via `listRowBackground` instead).
@@ -316,7 +314,6 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
   @Environment(\.rowVInset) private var rowVInset
   @Environment(\.a11yMotion) private var motion
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @AppStorage(SettingsKey.loggingAnimationsEnabled) private var animationsEnabled = true
   @State private var washOpacity: Double = 0
 
   private var titleInk: Color {
@@ -391,7 +388,7 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
     .contentShape(Rectangle())
     .modifier(OptionalTap(action: onTap))
     .onChange(of: promoteFlashTrigger) { old, new in
-      guard new > old, !reduceMotion, animationsEnabled else { return }
+      guard new > old, !reduceMotion else { return }
       playPromoteWash()
     }
   }
@@ -597,7 +594,7 @@ struct TaskCheckboxModel {
     if task.isFaded && showsFadedIndicator && !isDeleted {
       tenureFill = 1.0
     } else {
-      tenureFill = TaskRowFlags.agingEnabled && !isDeleted ? task.fadeFill() : nil
+      tenureFill = !isDeleted ? task.fadeFill() : nil
     }
   }
 }
@@ -816,18 +813,6 @@ struct TaskRow: View {
   @Environment(DayClock.self) private var clock
   @Environment(\.layoutDirection) private var layoutDirection
 
-  /// Settings ▸ Tasks ▸ Rows ▸ "Title lines". iPhone/iPad only — the macOS
-  /// AppKit list is a fixed-height table whose titles truncate by design, and
-  /// the SwiftUI Mac rows sit in the same dense list, so both stay at two.
-  @AppStorage(SettingsKey.tasksTitleLines) private var titleLinesSetting: Int = 2
-
-  private var titleLineLimit: Int {
-    #if os(iOS)
-    return min(3, max(1, titleLinesSetting))
-    #else
-    return 2
-    #endif
-  }
 
   private var todayAnchor: Date {
     SeptenaDate.startOfDay(for: clock.today) ?? Calendar.current.startOfDay(for: clock.now)
@@ -882,7 +867,6 @@ struct TaskRow: View {
       // field (closest reliable view↔edit match). Normal rows already stand at
       // this height (the checkbox sets it), so nothing visibly changes here.
       titleBandHeight: Theme.checkboxTap,
-      titleLineLimit: titleLineLimit,
       isSelected: isSelected,
       isListSelected: isListSelected,
       selectionMark: selectionMark,

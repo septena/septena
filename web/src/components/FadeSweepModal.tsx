@@ -13,7 +13,7 @@ interface FadeSweepModalProps {
   areas: AreaRow[];
   projects: ProjectRow[];
   language: string;
-  /** This week's Done and Let go, or null when showReflectionStats is off. */
+  /** This week's Done and Let go, or null when the stats fail to read. */
   reflection: WeeklyReflection | null;
   onClose: () => void;
   onKeep: (task: TaskRow) => Promise<void>;

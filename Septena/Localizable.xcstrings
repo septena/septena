@@ -12660,48 +12660,6 @@
         }
       }
     },
-    "Completion animations" : {
-      "comment" : "Generated from registry settings.pages.appearance.sections.appearance.items.3.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erledigungsanimationen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animaciones al completar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animations de fin"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animazioni al completamento"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voltooiingsanimaties"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animações ao concluir"
-          }
-        }
-      }
-    },
     "Confirm" : {
       "comment" : "Generated from registry settings.copy.ai_explainer.confirmTitle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -19311,48 +19269,6 @@
         }
       }
     },
-    "Fade inactive tasks" : {
-      "comment" : "Generated from registry settings.pages.general.sections.lists.items.3.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inaktive Aufgaben ausblenden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atenuar tareas inactivas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atténuer les tâches inactives"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attenua le attività inattive"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inactieve taken laten vervagen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diminuir o destaque das tarefas inativas"
-          }
-        }
-      }
-    },
     "Faded" : {
       "comment" : "Generated from registry destinations.destinations.review.groups.faded.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -21883,48 +21799,6 @@
         }
       }
     },
-    "Hide Sidebar Counts" : {
-      "comment" : "Generated from registry actions.actions.app.toggleSidebarCounts.activeTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anzahlen in der Seitenleiste ausblenden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar recuentos de la barra lateral"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Masquer les nombres de la barre latérale"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nascondi conteggi nella barra laterale"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aantallen in zijbalk verbergen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ocultar contagens da barra lateral"
-          }
-        }
-      }
-    },
     "Histogram" : {
       "localizations" : {
         "pt-BR" : {
@@ -23153,48 +23027,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A caixa de entrada está vazia"
-          }
-        }
-      }
-    },
-    "Inbox zero animation" : {
-      "comment" : "Generated from registry settings.pages.appearance.sections.appearance.items.4.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animation bei leerem Eingang"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animación al vaciar la bandeja"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animation de boîte de réception vide"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animazione di posta in arrivo vuota"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lege-inboxanimatie"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animação ao esvaziar a caixa de entrada"
           }
         }
       }
@@ -24668,7 +24500,7 @@
       }
     },
     "Learn where you usually file similar tasks." : {
-      "comment" : "Generated from registry settings.pages.general.sections.lists.items.6.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.pages.general.sections.lists.items.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -32696,48 +32528,6 @@
         }
       }
     },
-    "Overdue app icon badge" : {
-      "comment" : "Generated from registry settings.pages.general.sections.lists.items.7.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Symbolkennzeichen für überfällige Aufgaben"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Insignia de tareas atrasadas en el icono de la app"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Badge d’app pour les tâches en retard"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Badge attività in ritardo"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App-badge voor achterstallige taken"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indicador de atrasadas no ícone"
-          }
-        }
-      }
-    },
     "Owner" : {
       "comment" : "Generated from registry surfaces.sharing.copy.owner.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -33452,48 +33242,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Planejado"
-          }
-        }
-      }
-    },
-    "Play a short animation when you empty the Inbox." : {
-      "comment" : "Generated from registry settings.pages.appearance.sections.appearance.items.4.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beim Leeren des Eingangs eine kurze Animation abspielen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reproducir una animación breve al vaciar la bandeja de entrada."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jouer une courte animation lorsque vous videz la boîte de réception."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Riproduci una breve animazione quando svuoti la posta in arrivo."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speel een korte animatie af wanneer je de inbox leegt."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reproduz uma animação curta quando você esvazia a caixa de entrada."
           }
         }
       }
@@ -40645,48 +40393,6 @@
         }
       }
     },
-    "Show completed tasks" : {
-      "comment" : "Generated from registry settings.pages.general.sections.lists.items.2.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erledigte Aufgaben anzeigen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar tareas completadas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher les tâches terminées"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra attività completate"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voltooide taken tonen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar tarefas concluídas"
-          }
-        }
-      }
-    },
     "Show completed today" : {
       "comment" : "Generated from registry widgets.options.showCompleted.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -40694,90 +40400,6 @@
     "Show Details" : {
       "comment" : "Generated from registry actions.actions.do.toggleDetails.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
-    },
-    "Show faded tasks" : {
-      "comment" : "Generated from registry settings.pages.general.sections.lists.items.4.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ausgeblendete Aufgaben anzeigen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar tareas atenuadas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher les tâches estompées"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra le attività inattive"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vervaagde taken tonen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar tarefas inativas"
-          }
-        }
-      }
-    },
-    "Show faded tasks in projects and areas." : {
-      "comment" : "Generated from registry settings.pages.general.sections.lists.items.4.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ausgeblendete Aufgaben in Projekten und Bereichen anzeigen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar tareas atenuadas en proyectos y áreas."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher les tâches estompées dans les projets et domaines."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra le attività inattive nei progetti e nelle aree."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vervaagde taken in projecten en gebieden tonen."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar tarefas inativas em projetos e áreas."
-          }
-        }
-      }
     },
     "Show in sidebar" : {
       "comment" : "Generated from registry surfaces.webMessages.showInSidebar.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -41080,62 +40702,12 @@
         }
       }
     },
-    "Show sidebar counts" : {
-      "comment" : "Generated from registry settings.pages.general.sections.lists.items.8.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
-    "Show Sidebar Counts" : {
-      "comment" : "Generated from registry actions.actions.app.toggleSidebarCounts.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anzahlen in der Seitenleiste anzeigen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar recuentos en la barra lateral"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher les nombres dans la barre latérale"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra conteggi nella barra laterale"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aantallen in zijbalk tonen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostrar contagens da barra lateral"
-          }
-        }
-      }
-    },
     "Show tasks in Spotlight" : {
       "comment" : "Generated from registry settings.pages.shortcuts.sections.actions.items.1.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Show the feedback button" : {
       "comment" : "Generated from registry settings.pages.beta.sections.feedback.items.1.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
-    "Show weekly reflection" : {
-      "comment" : "Generated from registry settings.pages.general.sections.lists.items.5.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Show Welcome Again" : {
@@ -41221,10 +40793,6 @@
           }
         }
       }
-    },
-    "Shows what you finished and let go of each week, at the top of the weekly sweep and in the Logbook. When it is off, Septena keeps the counts but hides them." : {
-      "comment" : "Generated from registry settings.pages.general.sections.lists.items.5.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
     },
     "Shows where you were. Check it before you send: it can show your tasks." : {
       "comment" : "Generated from registry surfaces.support.copy.screenshotDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -43001,7 +42569,7 @@
       }
     },
     "Suggest where to file" : {
-      "comment" : "Generated from registry settings.pages.general.sections.lists.items.6.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.pages.general.sections.lists.items.2.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -44551,48 +44119,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "As tarefas sem atividade há 14 dias aparecem aqui até você mantê-las ou descartá-las."
-          }
-        }
-      }
-    },
-    "Tasks without activity for 14 days fade out and move to Review. This applies on all your devices." : {
-      "comment" : "Generated from registry settings.pages.general.sections.lists.items.3.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aufgaben ohne Aktivität verblassen nach 14 Tagen und wandern zu „Prüfen“. Das gilt auf allen deinen Geräten."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las tareas sin actividad durante 14 días se atenúan y pasan a Revisar. Se aplica en todos tus dispositivos."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les tâches sans activité depuis 14 jours s’estompent et passent dans Vérifier. Cela vaut pour tous vos appareils."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dopo 14 giorni senza attività, le attività perdono risalto e passano in Revisione. Vale su tutti i tuoi dispositivi."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Taken zonder activiteit gedurende 14 dagen vervagen en gaan naar Beoordelen. Dit geldt op al je apparaten."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Depois de 14 dias sem atividade, as tarefas perdem destaque e vão para Revisar. Vale em todos os seus dispositivos."
           }
         }
       }
@@ -46519,48 +46045,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Título"
-          }
-        }
-      }
-    },
-    "Title lines" : {
-      "comment" : "Generated from registry settings.pages.appearance.sections.appearance.items.2.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Titelzeilen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Líneas del título"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lignes du titre"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Righe del titolo"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Titelregels"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linhas do título"
           }
         }
       }

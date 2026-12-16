@@ -64,12 +64,10 @@ final class LogCommitCenter {
 struct LogCommitOverlay: View {
   @Environment(LogCommitCenter.self) private var center
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  /// User opt-out for logging animations (Settings ▸ Customize). Absent → on.
-  @AppStorage(SettingsKey.loggingAnimationsEnabled) private var animationsEnabled = true
 
   var body: some View {
     ZStack {
-      if !reduceMotion, animationsEnabled, let style = center.style {
+      if !reduceMotion, let style = center.style {
         LogCommitStyleView(style: style, trigger: center.trigger,
                            dialAnchor: center.dayDialAnchor)
       }

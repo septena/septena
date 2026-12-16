@@ -85,7 +85,6 @@ internal fun desktopTaskLists(
     catalog: TaskRowMetadataCatalog = TaskRowMetadataCatalog(),
     conversations: Map<String, TaskConversation> = emptyMap(),
     taskRefs: Map<String, List<TaskRefRecord>> = emptyMap(),
-    showAging: Boolean = true,
     archivedRecords: List<SyncRecord> = emptyList(),
     sortPreferences: ListSortPreferences = ListSortPreferences(),
     areaRecords: List<SyncRecord> = emptyList(),
@@ -182,7 +181,7 @@ internal fun desktopTaskLists(
             showTodayIndicator = showTodayIndicator,
             showsOwnAssignee = showsOwnAssignee,
             languageTag = languageTag,
-        ).withFade(task, conversation, now, today, showAging)
+        ).withFade(task, conversation, now, today)
             .withUnreadContext(conversation, now)
             .copy(position = position)
         val row = rowFor(showTodayIndicator = true)

@@ -277,12 +277,6 @@ struct SeptenaCommandMenus: Commands {
   /// Go ▸ Forward turn off at either end.
   @AppStorage(SeptenaKitStateKey.canGoBack) private var kitCanGoBack = false
   @AppStorage(SeptenaKitStateKey.canGoForward) private var kitCanGoForward = false
-
-  private var sidebarCountsHidden: Bool {
-    UserDefaults.standard.object(forKey: SettingsKey.septenaSidebarCounts) == nil
-      ? false
-      : !UserDefaults.standard.bool(forKey: SettingsKey.septenaSidebarCounts)
-  }
   #endif
 
   /// Settings opens its own window on macOS and needs no shell behind it,
@@ -442,11 +436,6 @@ struct SeptenaCommandMenus: Commands {
       return .init(variant: inspectorVisible ? .active : .base,
                    perform: actions == nil && SeptenaKitCommands.canHandle
                      ? { SeptenaKitCommands.showInspector() } : nil)
-
-    case .appToggleSidebarCounts:
-      // AppKit-shell-only (the SwiftUI sidebar has no count-hiding toggle).
-      return .init(variant: sidebarCountsHidden ? .base : .active,
-                   perform: SeptenaKitCommands.canHandle ? { SeptenaKitCommands.toggleSidebarCounts() } : nil)
     #endif
 
     case .appTextSizeIncrease:

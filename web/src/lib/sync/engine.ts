@@ -21,7 +21,7 @@ import {
 } from "../core/index.ts";
 import { evaluateConversation, groupTurnsByTask } from "../conversation.ts";
 import { resolveDo } from "../doing.ts";
-import { fadeInput, fadeSettings, isProposal, type FadeClock } from "../fade.ts";
+import { fadeInput, isProposal, type FadeClock } from "../fade.ts";
 import { nextStructurePosition } from "../listOrder.ts";
 import { ATTACHMENTS_NOT_IN_PLAN, clampCeilingFields, isQuietRejection } from "../ceilings.ts";
 import { FILE_UPSELL_ID } from "../plans.ts";
@@ -2524,14 +2524,12 @@ export class WebSyncEngine {
   /**
    * The daily fade pass (docs/TASK_FADE_SPEC.md §4), as Android's
    * TaskMutator.runFadePass. It runs after a full sync, so it sees the touches
-   * of other devices first, once per app day. A failed sync or a pass that the
-   * setting turned off leaves the day open. It never writes `touchedAt` and is
+   * of other devices first, once per app day. A failed sync leaves the day open. It never writes `touchedAt` and is
    * not on the undo stack.
    */
   private async runFadePassIfDue(): Promise<void> {
     if (this.stopped && !this.localOnly) return;
     const snap = await this.store.loadSnapshot();
-    if (!fadeSettings(snap.settings).enabled) return;
     const clock: FadeClock = {
       now: new Date().toISOString(),
       today: localTodayYMD(),

@@ -18,10 +18,6 @@ enum TaskRowFlags {
   static var languageV2: Bool {
     UserDefaults.standard.object(forKey: "taskRowLanguageV2") as? Bool ?? true
   }
-  /// Settings ▸ Tasks ▸ Today ▸ "Show aging on Today". Absent → on.
-  static var agingEnabled: Bool {
-    UserDefaults.standard.object(forKey: SettingsKey.tasksShowAging) as? Bool ?? true
-  }
   /// Settings ▸ Tasks ▸ "Suggest filing destinations". Absent → on.
   static var filingSuggestionsEnabled: Bool {
     UserDefaults.standard.object(forKey: SettingsKey.tasksFilingSuggestions) as? Bool ?? true
@@ -87,10 +83,6 @@ struct TaskCheckbox: View {
   }
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  /// The stamp honors the same opt-out as the commit flourishes
-  /// (Settings ▸ Customize). The check/uncheck state change itself still
-  /// animates via `.a11yAnimation` — that's feedback, not decoration.
-  @AppStorage(SettingsKey.loggingAnimationsEnabled) private var animationsEnabled = true
 
   // One-shot ring state, driven imperatively from onChange. It rests at
   // "invisible"; `resetRing()` snaps it back on uncheck so a mid-animation
@@ -174,7 +166,7 @@ struct TaskCheckbox: View {
         // settles. Reduce Motion and the flourish opt-out keep the trigger
         // still, so the dot just appears.
         .keyframeAnimator(initialValue: DotPop(),
-                          trigger: reduceMotion || !animationsEnabled ? 0 : dotPopTrigger) { dot, value in
+                          trigger: reduceMotion ? 0 : dotPopTrigger) { dot, value in
           dot.scaleEffect(value.scale).opacity(value.opacity)
         } keyframes: { _ in
           let total = Double(RegistryTokens.RemoteMomentMotion.dotPopMs) / 1000
@@ -310,7 +302,7 @@ struct TaskCheckbox: View {
       // Celebrate only on a live check. `onChange` skips first render, so a
       // list of already-done rows (Logbook) never fires a wall of ripples.
       guard done else { resetRing(); return }
-      guard !reduceMotion, animationsEnabled else { return }
+      guard !reduceMotion else { return }
       pulse()
     }
     .onAppear { playAcceptClose() }

@@ -78,7 +78,6 @@ import {
 import { OPEN_EXPORT_FUNCTIONS, buildOpenExport, type OpenFormat } from "@/lib/openExport";
 import { ChangelogModal } from "./ChangelogModal";
 import { SIDEBAR_DESTINATIONS, destinationInfo } from "@/lib/destinations";
-import { fadeSettings } from "@/lib/fade";
 import type { HeaderTextureStyle } from "@/lib/headerWash";
 import type { WebDisplayPrefs } from "@/lib/prefs";
 import { ApiError, CLIENT_VERSION, type SeptenaApiClient } from "@/lib/api/client";
@@ -102,7 +101,6 @@ import { avatarCopy } from "@/lib/avatar";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { copyToClipboard } from "@/lib/clipboard";
 import { CONNECT_EXPLAINER, ChoiceMark, DirectoryButton, LISTED_DIRECTORIES, OTHER_AGENT_CHOICES, RegistrySvgMark, choiceCopyValue } from "./AgentConnect";
-import { reflectionShown } from "@/lib/reflection";
 
 export type SettingsTab = (typeof SETTINGS_REGISTRY.desktopTabs)[number]["id"];
 
@@ -984,51 +982,6 @@ export function SettingsModal({
             onChange={(v) => onChangePref("todayGroupByList", v)}
           />
         );
-      case "todayShowCompleted":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={prefs.todayShowCompleted}
-            onChange={(v) => onChangePref("todayShowCompleted", v)}
-          />
-        );
-      case "tasksShowAging":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={fadeSettings(snapshot.settings).enabled}
-            onChange={(v) => void engine.setSetting("tasksShowAging", v)}
-          />
-        );
-      case "showReflectionStats":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={reflectionShown(snapshot.settings)}
-            onChange={(v) => void engine.setSetting("showReflectionStats", v)}
-          />
-        );
-      case "tasksShowFaded":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={prefs.tasksShowFaded}
-            onChange={(v) => onChangePref("tasksShowFaded", v)}
-          />
-        );
-      case "sidebarCounts":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={prefs.sidebarCounts}
-            onChange={(v) => onChangePref("sidebarCounts", v)}
-          />
-        );
       case "betaFeedbackButton":
         return (
           <ToggleRow
@@ -1036,24 +989,6 @@ export function SettingsModal({
             detail={detail}
             checked={prefs.betaFeedbackButton}
             onChange={(v) => onChangePref("betaFeedbackButton", v)}
-          />
-        );
-      case "loggingAnimationsEnabled":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={prefs.loggingAnimationsEnabled}
-            onChange={(v) => onChangePref("loggingAnimationsEnabled", v)}
-          />
-        );
-      case "inboxZeroMotionEnabled":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={prefs.inboxZeroMotionEnabled}
-            onChange={(v) => onChangePref("inboxZeroMotionEnabled", v)}
           />
         );
       case "tasksFilingSuggestions":

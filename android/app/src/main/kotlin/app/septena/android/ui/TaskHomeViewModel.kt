@@ -1252,7 +1252,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         isToday: Boolean,
         inboxIds: Set<String>,
         filterActive: Boolean,
-        settingEnabled: Boolean,
         reduceMotion: Boolean,
     ): InboxZeroMotionTracker.Outcome = inboxZero.observe(
         isToday = isToday,
@@ -1261,7 +1260,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         // The Android Inbox band does not fold.
         isCollapsed = false,
         today = graph.clock.today(graph.clock.now()).toString(),
-        settingEnabled = settingEnabled,
         reduceMotion = reduceMotion,
     )
 
@@ -1933,7 +1931,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     count = smartListCount(it.id),
                 )
             }
-        val showAging = graph.fadesInactiveTasks()
         val resolvedLocation = when (selected) {
             is TaskHomeLocation.Area -> areaRecords.firstOrNull {
                 (it.location as? TaskHomeLocation.Area)?.id == selected.id
@@ -2081,7 +2078,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                         now = now,
                         showTodayIndicator = resolvedLocation.destinationId != RegistryDestinationIds.TODAY && !inTodayInbox,
                         isLogbook = resolvedLocation.destinationId == RegistryDestinationIds.LOGBOOK,
-                    ).withFade(snapshot, conversation, now, today, showAging)
+                    ).withFade(snapshot, conversation, now, today)
                         .let { base ->
                             var out = base
                             if (suggestedTarget != null) out = out.copy(filingSuggestion = filingPill(suggestedTarget))
@@ -2194,7 +2191,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                             today = today,
                             now = now,
                             showTodayIndicator = true,
-                        ).withFade(snapshot, conversations[snapshot.id], now, today, showAging)
+                        ).withFade(snapshot, conversations[snapshot.id], now, today)
                             .copy(isSettling = settleEntry != null, isFadingOut = settleEntry?.fadingOut == true),
                         record.fields[RegistryEntityFields.Task.POSITION].numberValue(),
                     )
@@ -2217,7 +2214,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                             today = today,
                             now = now,
                             showTodayIndicator = true,
-                        ).withFade(snapshot, conversations[snapshot.id], now, today, showAging)
+                        ).withFade(snapshot, conversations[snapshot.id], now, today)
                             .copy(isSettling = settleEntry != null, isFadingOut = settleEntry?.fadingOut == true),
                         record.fields[RegistryEntityFields.Task.POSITION].numberValue(),
                     )

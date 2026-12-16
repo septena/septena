@@ -404,7 +404,6 @@ enum RegistryIcons {
     "notice.weekly_sweep": "circle.dashed",
     "action.text_size": "textformat.size",
     "action.window": "macwindow",
-    "action.sidebar_counts": "number",
     "action.sort": "arrow.up.arrow.down",
   ]
 
@@ -872,7 +871,7 @@ enum RegistrySettings {
   static let syncedKeys: [String] = ["welcomeName", "personalBrief", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "agentCommentNotifications", "agentCommentNotificationsByAgent", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "companionShowInbox", "companionDayRing", "showReflectionStats", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
   /// Storage keys the phone hands to its watch (keys whose `platforms` list
   /// `watchos`). The watch draws with the phone's value, or the default.
-  static let watchStorageKeys: [String] = ["septena.today.groupByList", "septena.tasks.titleLines"]
+  static let watchStorageKeys: [String] = ["septena.today.groupByList"]
 
   enum StorageKey {
     static let welcomeName = "septena.homepage.welcomeName"
@@ -894,18 +893,11 @@ enum RegistrySettings {
     static let appearanceMode = "septena.appearance.mode"
     static let syncTheme = "septena.appearance.syncTheme"
     static let appIconFinish = "septena.appearance.appIconFinish"
-    static let todayShowCompleted = "septena.today.showCompleted"
     static let todayGroupByList = "septena.today.groupByList"
     static let tasksShowAging = "septena.tasks.showAging"
-    static let tasksShowFaded = "septena.tasks.showFaded"
-    static let tasksTitleLines = "septena.tasks.titleLines"
     static let tasksFilingSuggestions = "septena.tasks.filingSuggestions"
     static let tasksShowCalendarEvents = "septena.tasks.showCalendarEvents"
-    static let badgeShowOverdue = "septena.badge.showOverdue"
-    static let loggingAnimationsEnabled = "septena.ui.loggingAnimations"
-    static let inboxZeroMotionEnabled = "septena.ui.inboxZeroMotion"
     static let textSizeStep = "septena.display.textSizeStep"
-    static let sidebarCounts = "septena.sidebarCounts"
     static let aiMode = "septena.ai.mode"
     static let diagnosticsEnabled = "septena.diagnostics.enabled"
     static let showModelLabels = "septena.ai.showModelTags"
@@ -916,7 +908,6 @@ enum RegistrySettings {
 
   /// Old storage keys: a value there moves to the current key once (`StoredKeyRenames`).
   static let legacyStorageKeys: [(old: String, new: String)] = [
-    (old: "septena.septask.sidebarCounts", new: "septena.sidebarCounts"),
     (old: "septask.diagnostics.enabled", new: "septena.diagnostics.enabled"),
   ]
 
@@ -938,18 +929,11 @@ enum RegistrySettings {
     static let appearanceMode: String = "system"
     static let syncTheme: Bool = true
     static let appIconFinish: String = "obsidian"
-    static let todayShowCompleted: Bool = true
     static let todayGroupByList: Bool = true
     static let tasksShowAging: Bool = true
-    static let tasksShowFaded: Bool = true
-    static let tasksTitleLines: Int = 2
     static let tasksFilingSuggestions: Bool = true
     static let tasksShowCalendarEvents: Bool = true
-    static let badgeShowOverdue: Bool = false
-    static let loggingAnimationsEnabled: Bool = true
-    static let inboxZeroMotionEnabled: Bool = true
     static let textSizeStep: Int = 0
-    static let sidebarCounts: Bool = true
     static let aiMode: String = "auto"
     static let diagnosticsEnabled: Bool = false
     static let showModelLabels: Bool = true
@@ -995,7 +979,6 @@ enum RegistrySettings {
     "agentCommentNotifications": [RegistrySettingsOption(value: "every_comment", title: RegistryL10n.t("Every comment")), RegistrySettingsOption(value: "needs_input", title: RegistryL10n.t("Needs my answer or approval")), RegistrySettingsOption(value: "daily_digest", title: RegistryL10n.t("Daily digest")), RegistrySettingsOption(value: "off", title: RegistryL10n.t("No notifications"))],
     "listSort": [RegistrySettingsOption(value: "manual", title: RegistryL10n.t("Manual")), RegistrySettingsOption(value: "when", title: RegistryL10n.t("When")), RegistrySettingsOption(value: "deadline", title: RegistryL10n.t("Deadline")), RegistrySettingsOption(value: "title", title: RegistryL10n.t("Title")), RegistrySettingsOption(value: "created", title: RegistryL10n.t("Created")), RegistrySettingsOption(value: "touched", title: RegistryL10n.t("Last touched"), featureId: "lists.sortTouched")],
     "appearanceMode": [RegistrySettingsOption(value: "system", title: RegistryL10n.t("System")), RegistrySettingsOption(value: "light", title: RegistryL10n.t("Light")), RegistrySettingsOption(value: "dark", title: RegistryL10n.t("Dark"))],
-    "tasksTitleLines": [RegistrySettingsOption(value: "1", title: RegistryL10n.t("One")), RegistrySettingsOption(value: "2", title: RegistryL10n.t("Two")), RegistrySettingsOption(value: "3", title: RegistryL10n.t("Three"))],
     "aiMode": [RegistrySettingsOption(value: "onDeviceOnly", title: RegistryL10n.t("On-device only")), RegistrySettingsOption(value: "auto", title: RegistryL10n.t("Automatic")), RegistrySettingsOption(value: "useMyClaude", title: RegistryL10n.t("Use my Claude"))],
     "pccReasoning": [RegistrySettingsOption(value: "light", title: RegistryL10n.t("Light")), RegistrySettingsOption(value: "balanced", title: RegistryL10n.t("Balanced")), RegistrySettingsOption(value: "thorough", title: RegistryL10n.t("Thorough"))],
   ]
@@ -1074,13 +1057,7 @@ enum RegistrySettings {
       RegistrySettingsSection(id: "lists", header: nil, footer: nil, footerSignedIn: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "smart_lists", surface: nil, label: RegistryL10n.t("Lists"), detail: RegistryL10n.t("Choose which lists you see and their order."), iconId: "list.today", sfSymbol: "sun.max.fill", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
         RegistrySettingsItem(kind: "setting", key: "todayGroupByList", page: nil, surface: nil, label: RegistryL10n.t("Group Today by list"), detail: RegistryL10n.t("When off, tasks appear in one list with their project or area underneath."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "lists.today"),
-        RegistrySettingsItem(kind: "setting", key: "todayShowCompleted", page: nil, surface: nil, label: RegistryL10n.t("Show completed tasks"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "lists.today"),
-        RegistrySettingsItem(kind: "setting", key: "tasksShowAging", page: nil, surface: nil, label: RegistryL10n.t("Fade inactive tasks"), detail: RegistryL10n.t("Tasks without activity for 14 days fade out and move to Review. This applies on all your devices."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "task.aging"),
-        RegistrySettingsItem(kind: "setting", key: "tasksShowFaded", page: nil, surface: nil, label: RegistryL10n.t("Show faded tasks"), detail: RegistryL10n.t("Show faded tasks in projects and areas."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "task.aging"),
-        RegistrySettingsItem(kind: "setting", key: "showReflectionStats", page: nil, surface: nil, label: RegistryL10n.t("Show weekly reflection"), detail: RegistryL10n.t("Shows what you finished and let go of each week, at the top of the weekly sweep and in the Logbook. When it is off, Septena keeps the counts but hides them."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "fade.sweep"),
         RegistrySettingsItem(kind: "setting", key: "tasksFilingSuggestions", page: nil, surface: nil, label: RegistryL10n.t("Suggest where to file"), detail: RegistryL10n.t("Learn where you usually file similar tasks."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "edit.filing-suggestion"),
-        RegistrySettingsItem(kind: "setting", key: "badgeShowOverdue", page: nil, surface: nil, label: RegistryL10n.t("Overdue app icon badge"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["macos"], featureId: "settings.display"),
-        RegistrySettingsItem(kind: "setting", key: "sidebarCounts", page: nil, surface: nil, label: RegistryL10n.t("Show sidebar counts"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["web"], featureId: "settings.display"),
       ]),
       RegistrySettingsSection(id: "notifications", header: RegistryL10n.t("Notifications"), footer: nil, footerSignedIn: nil, platforms: ["web"], presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "browser_notifications", label: RegistryL10n.t("Timed reminders"), detail: nil, iconId: "settings.notifications", sfSymbol: "bell", statusKey: nil, visibility: "always", platforms: ["web"], featureId: "task.alerts"),
@@ -1112,9 +1089,6 @@ enum RegistrySettings {
       RegistrySettingsSection(id: "appearance", header: nil, footer: nil, footerSignedIn: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "accent_color", label: RegistryL10n.t("Accent"), detail: nil, iconId: "settings.appearance", sfSymbol: "paintpalette", statusKey: nil, visibility: "always", platforms: nil, featureId: "appearance.accents"),
         RegistrySettingsItem(kind: "setting", key: "textSizeStep", page: nil, surface: nil, label: RegistryL10n.t("Text Size"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "appearance.text-size"),
-        RegistrySettingsItem(kind: "setting", key: "tasksTitleLines", page: nil, surface: nil, label: RegistryL10n.t("Title lines"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "android"], featureId: "settings.display"),
-        RegistrySettingsItem(kind: "setting", key: "loggingAnimationsEnabled", page: nil, surface: nil, label: RegistryL10n.t("Completion animations"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
-        RegistrySettingsItem(kind: "setting", key: "inboxZeroMotionEnabled", page: nil, surface: nil, label: RegistryL10n.t("Inbox zero animation"), detail: RegistryL10n.t("Play a short animation when you empty the Inbox."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "macos", "android", "web"], featureId: "settings.display"),
       ]),
     ]),
     RegistrySettingsPage(id: "agents", title: RegistryL10n.t("Agents"), iconId: "settings.agents", sfSymbol: "person.2", depth: 1, platforms: nil, featureId: "agents.connector", sections: [
@@ -1666,7 +1640,6 @@ enum RegistryActionID: String, CaseIterable, Hashable, Sendable {
   case appContactSupport = "app.contactSupport"
   case appBetaFeedback = "app.betaFeedback"
   case appKeyboardShortcuts = "app.keyboardShortcuts"
-  case appToggleSidebarCounts = "app.toggleSidebarCounts"
   case appTextSizeIncrease = "app.textSizeIncrease"
   case appTextSizeDecrease = "app.textSizeDecrease"
   case appTextSizeReset = "app.textSizeReset"
@@ -1852,7 +1825,6 @@ enum RegistryActions {
     .appContactSupport: RegistryL10n.t("Contact Support…"),
     .appBetaFeedback: RegistryL10n.t("Send Beta Feedback…"),
     .appKeyboardShortcuts: RegistryL10n.t("Keyboard Shortcuts"),
-    .appToggleSidebarCounts: RegistryL10n.t("Show Sidebar Counts"),
     .appTextSizeIncrease: RegistryL10n.t("Increase Text Size"),
     .appTextSizeDecrease: RegistryL10n.t("Decrease Text Size"),
     .appTextSizeReset: RegistryL10n.t("Reset Text Size"),
@@ -1960,7 +1932,6 @@ enum RegistryActions {
     .appContactSupport: "paperplane",
     .appBetaFeedback: "paperplane",
     .appKeyboardShortcuts: "info.circle",
-    .appToggleSidebarCounts: "number",
     .appTextSizeIncrease: "textformat.size",
     .appTextSizeDecrease: "textformat.size",
     .appTextSizeReset: "textformat.size",
@@ -1993,7 +1964,6 @@ enum RegistryActions {
     .appPauseAgents: ["activeTitle": RegistryL10n.t("Resume all agents")],
     .taskConversationStop: ["activeTitle": RegistryL10n.t("Resume")],
     .appToggleSidebar: ["addTitle": RegistryL10n.t("Show Sidebar"), "removeTitle": RegistryL10n.t("Hide Sidebar")],
-    .appToggleSidebarCounts: ["activeTitle": RegistryL10n.t("Hide Sidebar Counts")],
   ]
 
   static let shortcuts: [RegistryActionID: RegistryShortcut] = [
@@ -2165,7 +2135,6 @@ enum RegistryActions {
     .appContactSupport: RegistryActionAvailability(selection: "none", platforms: ["macos", "ipados", "web", "windows", "linux"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "support.contact"),
     .appBetaFeedback: RegistryActionAvailability(selection: "none", platforms: ["macos", "ipados", "web", "windows", "linux"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "support.contact"),
     .appKeyboardShortcuts: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "mac.keyboard"),
-    .appToggleSidebarCounts: RegistryActionAvailability(selection: "none", platforms: ["macos", "ipados", "web", "windows", "linux"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "settings.display"),
     .appTextSizeIncrease: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "settings.display"),
     .appTextSizeDecrease: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "settings.display"),
     .appTextSizeReset: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "settings.display"),
@@ -2297,10 +2266,9 @@ enum RegistryActions {
     RegistryMenu(id: .view, title: RegistryL10n.t("View"), system: "view", items: [
       RegistryMenuItem(kind: "action", id: "app.toggleSidebar", actionId: .appToggleSidebar, title: RegistryL10n.t("Show / Hide Sidebar"), sfSymbol: "sidebar.leading", items: []),
       RegistryMenuItem(kind: "action", id: "task.toggleInfo", actionId: .taskToggleInfo, title: RegistryL10n.t("Show Info"), sfSymbol: "info.circle", items: []),
-      RegistryMenuItem(kind: "action", id: "app.toggleSidebarCounts", actionId: .appToggleSidebarCounts, title: RegistryL10n.t("Show Sidebar Counts"), sfSymbol: "number", items: []),
-      RegistryMenuItem(kind: "divider", id: "divider.3", actionId: nil, title: nil, sfSymbol: nil, items: []),
+      RegistryMenuItem(kind: "divider", id: "divider.2", actionId: nil, title: nil, sfSymbol: nil, items: []),
       RegistryMenuItem(kind: "submenu", id: "sortBy", actionId: nil, title: RegistryL10n.t("Sort By"), sfSymbol: "arrow.up.arrow.down", items: [RegistryMenuItem(kind: "slot", id: "listSortOptions", actionId: nil, title: nil, sfSymbol: nil, items: [])]),
-      RegistryMenuItem(kind: "divider", id: "divider.5", actionId: nil, title: nil, sfSymbol: nil, items: []),
+      RegistryMenuItem(kind: "divider", id: "divider.4", actionId: nil, title: nil, sfSymbol: nil, items: []),
       RegistryMenuItem(kind: "submenu", id: "textSize", actionId: nil, title: RegistryL10n.t("Text Size"), sfSymbol: "textformat.size", items: [RegistryMenuItem(kind: "slot", id: "textSizeSteps", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "divider", id: "divider.1", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "action", id: "app.textSizeIncrease", actionId: .appTextSizeIncrease, title: RegistryL10n.t("Increase Text Size"), sfSymbol: "textformat.size", items: []), RegistryMenuItem(kind: "action", id: "app.textSizeDecrease", actionId: .appTextSizeDecrease, title: RegistryL10n.t("Decrease Text Size"), sfSymbol: "textformat.size", items: []), RegistryMenuItem(kind: "action", id: "app.textSizeReset", actionId: .appTextSizeReset, title: RegistryL10n.t("Reset Text Size"), sfSymbol: "textformat.size", items: [])]),
     ]),
     RegistryMenu(id: .go, title: RegistryL10n.t("Go"), system: nil, items: [

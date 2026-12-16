@@ -36,21 +36,16 @@ struct CommitFlourish: View {
   /// Increment to fire a fresh run. The renderer watches it and replays on
   /// each bump.
   let trigger: Int
-  /// When true, ignore the user's "Logging animations" opt-out and always
-  /// render (Reduce Motion is still honored).
-  var ignoresUserPreference: Bool = false
   /// The hero day dial's circle (global coords), when it's on screen. The
   /// burst then explodes from the dial's center instead of the screen
   /// center. Passed only by the root `LogCommitOverlay`.
   var dialAnchor: DayDialAnchor? = nil
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  /// User opt-out for logging animations (Settings ▸ Customize). Absent → on.
-  @AppStorage(SettingsKey.loggingAnimationsEnabled) private var animationsEnabled = true
 
   var body: some View {
     ZStack {
-      if !reduceMotion && (animationsEnabled || ignoresUserPreference) {
+      if !reduceMotion {
         switch motion {
         case .burst:
           BurstFlourish(color: accent, intensity: intensity, trigger: trigger,

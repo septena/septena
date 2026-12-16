@@ -157,7 +157,6 @@ final class SeptenaServices {
     SomedayStatusMigrator.runIfNeeded(context: context, engine: ckEngine)
     PeekAckProposalRecovery.runIfNeeded(context: context, mutator: taskMutator)
     taskMutator.catchUpFixedSchedules()
-    if TaskSyncEngine.shared.syncedRecently { SettingsMirror.reconcileFadeEnabled(publish: true) }
     runFadePassIfDue()
     purgeExpiredTasksIfDue()
     SettingsMirror.publishDeviceTimezone(context: context, engine: ckEngine)

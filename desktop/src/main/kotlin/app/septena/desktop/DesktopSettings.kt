@@ -23,15 +23,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,15 +44,9 @@ import androidx.compose.ui.unit.dp
 import app.septena.android.sync.SyncState
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
-import app.septena.core.SyncedSettings
-import app.septena.core.SyncedSettingsMutator
-import app.septena.core.TaskIdGenerator
 import app.septena.core.TaskStore
-import app.septena.core.UuidTaskIdGenerator
-import app.septena.core.booleanValue
 import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryLinks
-import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
 import app.septena.desktop.workspace.BackupFormat
@@ -63,10 +55,6 @@ import app.septena.transport.SeptenaSupportClient
 import app.septena.transport.SupportDiagnostics
 import app.septena.ui.FruitAccent
 import app.septena.ui.FruitAccents
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.nio.charset.StandardCharsets
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
@@ -94,10 +82,6 @@ internal data class DesktopPreferences(
     val appearanceMode: DesktopAppearanceMode = DesktopAppearanceMode.System,
     val accentId: String = FruitAccents.all.first().id,
     val textSizeStep: Int = 0,
-    val todayShowCompleted: Boolean = true,
-    val tasksShowFaded: Boolean = true,
-    val sidebarCounts: Boolean = true,
-    val tasksTitleLines: Int = DEFAULT_TITLE_LINES,
     /**
      * `welcomeSeenAt` (`firstRun.deviceCompletionSetting`, device scope): when the first run ended on this
      * device. Unset means this device still owes the welcome (#1533). Sign-out keeps it.
@@ -119,15 +103,9 @@ internal data class DesktopPreferences(
         else -> 1.0f
     }
 
-    /** Clamps [tasksTitleLines] into `1..3`. */
-    fun clampedTitleLines(): Int = tasksTitleLines.coerceIn(MIN_TITLE_LINES, MAX_TITLE_LINES)
-
     companion object {
         const val MIN_TEXT_SIZE_STEP = -2
         const val MAX_TEXT_SIZE_STEP = 4
-        const val MIN_TITLE_LINES = 1
-        const val MAX_TITLE_LINES = 3
-        const val DEFAULT_TITLE_LINES = 2
     }
 }
 
@@ -150,20 +128,10 @@ internal class DesktopPreferencesStore(private val path: Path) {
         val step = properties.getProperty(KEY_TEXT_SIZE_STEP)?.trim()?.toIntOrNull()
             ?.coerceIn(DesktopPreferences.MIN_TEXT_SIZE_STEP, DesktopPreferences.MAX_TEXT_SIZE_STEP)
             ?: 0
-        val showCompleted = properties.getProperty(KEY_TODAY_SHOW_COMPLETED)?.trim()?.toBooleanStrictOrNull() ?: true
-        val showFaded = properties.getProperty(KEY_TASKS_SHOW_FADED)?.trim()?.toBooleanStrictOrNull() ?: true
-        val sidebarCounts = properties.getProperty(KEY_SIDEBAR_COUNTS)?.trim()?.toBooleanStrictOrNull() ?: true
-        val titleLines = properties.getProperty(KEY_TASKS_TITLE_LINES)?.trim()?.toIntOrNull()
-            ?.coerceIn(DesktopPreferences.MIN_TITLE_LINES, DesktopPreferences.MAX_TITLE_LINES)
-            ?: DesktopPreferences.DEFAULT_TITLE_LINES
         return DesktopPreferences(
             appearanceMode = mode,
             accentId = accentId,
             textSizeStep = step,
-            todayShowCompleted = showCompleted,
-            tasksShowFaded = showFaded,
-            sidebarCounts = sidebarCounts,
-            tasksTitleLines = titleLines,
             welcomeSeenAt = properties.getProperty(KEY_WELCOME_SEEN_AT)?.trim()?.takeIf { it.isNotEmpty() },
         )
     }
@@ -174,10 +142,6 @@ internal class DesktopPreferencesStore(private val path: Path) {
             setProperty(KEY_APPEARANCE_MODE, preferences.appearanceMode.wire)
             setProperty(KEY_ACCENT_ID, FruitAccents.resolve(preferences.accentId).id)
             setProperty(KEY_TEXT_SIZE_STEP, preferences.clampedTextSizeStep().toString())
-            setProperty(KEY_TODAY_SHOW_COMPLETED, preferences.todayShowCompleted.toString())
-            setProperty(KEY_TASKS_SHOW_FADED, preferences.tasksShowFaded.toString())
-            setProperty(KEY_SIDEBAR_COUNTS, preferences.sidebarCounts.toString())
-            setProperty(KEY_TASKS_TITLE_LINES, preferences.clampedTitleLines().toString())
             preferences.welcomeSeenAt?.let { setProperty(KEY_WELCOME_SEEN_AT, it) }
         }
         val absolute = path.toAbsolutePath()
@@ -205,117 +169,6 @@ internal class DesktopPreferencesStore(private val path: Path) {
         const val KEY_ACCENT_ID = "accentId"
         const val KEY_TEXT_SIZE_STEP = "textSizeStep"
         const val KEY_WELCOME_SEEN_AT = "welcomeSeenAt"
-        const val KEY_TODAY_SHOW_COMPLETED = "todayShowCompleted"
-        const val KEY_TASKS_SHOW_FADED = "tasksShowFaded"
-        const val KEY_SIDEBAR_COUNTS = "sidebarCounts"
-        const val KEY_TASKS_TITLE_LINES = "tasksTitleLines"
-    }
-}
-
-/** Combined desktop display settings state across synced (`TASKS_SHOW_AGING`) and device-local keys. */
-internal data class DesktopDisplaySettings(
-    val tasksShowAging: Boolean = true,
-    val todayShowCompleted: Boolean = true,
-    val tasksShowFaded: Boolean = true,
-    val sidebarCounts: Boolean = true,
-    val tasksTitleLines: Int = DesktopPreferences.DEFAULT_TITLE_LINES,
-) {
-    val clampedTitleLines: Int
-        get() = tasksTitleLines.coerceIn(DesktopPreferences.MIN_TITLE_LINES, DesktopPreferences.MAX_TITLE_LINES)
-}
-
-/**
- * Reads and writes desktop display settings:
- * - `TASKS_SHOW_AGING` uses [SyncedSettings] / [SyncedSettingsMutator] against [store].
- * - `TODAY_SHOW_COMPLETED`, `TASKS_SHOW_FADED`, `SIDEBAR_COUNTS`, and `TASKS_TITLE_LINES` are
- *   device-scoped settings backed by [DesktopPreferencesStore] / [DesktopPreferences].
- */
-internal class DesktopSyncedDisplaySettings(
-    private val store: TaskStore? = null,
-    private val preferencesStore: DesktopPreferencesStore? = null,
-    private val platform: String = RegistryPlatformIds.WINDOWS,
-    private val ids: TaskIdGenerator = UuidTaskIdGenerator(),
-) {
-    private val synced = store?.let { SyncedSettings(it, platform) }
-    private val mutator = store?.let { SyncedSettingsMutator(it, ids, platform) }
-
-    suspend fun load(
-        fallbackPreferences: DesktopPreferences = preferencesStore?.load() ?: DesktopPreferences(),
-    ): DesktopDisplaySettings {
-        val showAging = synced?.value(RegistrySettingKeys.TASKS_SHOW_AGING)?.booleanValue() ?: true
-        return DesktopDisplaySettings(
-            tasksShowAging = showAging,
-            todayShowCompleted = fallbackPreferences.todayShowCompleted,
-            tasksShowFaded = fallbackPreferences.tasksShowFaded,
-            sidebarCounts = fallbackPreferences.sidebarCounts,
-            tasksTitleLines = fallbackPreferences.clampedTitleLines(),
-        )
-    }
-
-    suspend fun setTasksShowAging(enabled: Boolean): Boolean {
-        val writer = mutator ?: return false
-        writer.set(RegistrySettingKeys.TASKS_SHOW_AGING, JsonValue.BooleanValue(enabled))
-        return true
-    }
-
-    suspend fun value(key: String, preferences: DesktopPreferences = preferencesStore?.load() ?: DesktopPreferences()): JsonValue =
-        when (key) {
-            RegistrySettingKeys.TASKS_SHOW_AGING ->
-                synced?.value(key) ?: JsonValue.BooleanValue(true)
-            RegistrySettingKeys.TODAY_SHOW_COMPLETED ->
-                JsonValue.BooleanValue(preferences.todayShowCompleted)
-            RegistrySettingKeys.TASKS_SHOW_FADED ->
-                JsonValue.BooleanValue(preferences.tasksShowFaded)
-            RegistrySettingKeys.SIDEBAR_COUNTS ->
-                JsonValue.BooleanValue(preferences.sidebarCounts)
-            RegistrySettingKeys.TASKS_TITLE_LINES ->
-                JsonValue.IntegerValue(preferences.clampedTitleLines().toLong())
-            else -> throw IllegalArgumentException("Unsupported desktop display setting '$key'")
-        }
-
-    suspend fun set(
-        key: String,
-        value: JsonValue,
-        currentPreferences: DesktopPreferences = preferencesStore?.load() ?: DesktopPreferences(),
-    ): DesktopPreferences {
-        val next = when (key) {
-            RegistrySettingKeys.TASKS_SHOW_AGING -> {
-                val flag = (value as? JsonValue.BooleanValue)?.value
-                    ?: throw IllegalArgumentException("Expected boolean for '$key'")
-                setTasksShowAging(flag)
-                currentPreferences
-            }
-            RegistrySettingKeys.TODAY_SHOW_COMPLETED -> {
-                val flag = (value as? JsonValue.BooleanValue)?.value
-                    ?: throw IllegalArgumentException("Expected boolean for '$key'")
-                currentPreferences.copy(todayShowCompleted = flag)
-            }
-            RegistrySettingKeys.TASKS_SHOW_FADED -> {
-                val flag = (value as? JsonValue.BooleanValue)?.value
-                    ?: throw IllegalArgumentException("Expected boolean for '$key'")
-                currentPreferences.copy(tasksShowFaded = flag)
-            }
-            RegistrySettingKeys.SIDEBAR_COUNTS -> {
-                val flag = (value as? JsonValue.BooleanValue)?.value
-                    ?: throw IllegalArgumentException("Expected boolean for '$key'")
-                currentPreferences.copy(sidebarCounts = flag)
-            }
-            RegistrySettingKeys.TASKS_TITLE_LINES -> {
-                val lines = (value as? JsonValue.IntegerValue)?.value?.toInt()
-                    ?: throw IllegalArgumentException("Expected integer for '$key'")
-                currentPreferences.copy(
-                    tasksTitleLines = lines.coerceIn(
-                        DesktopPreferences.MIN_TITLE_LINES,
-                        DesktopPreferences.MAX_TITLE_LINES,
-                    ),
-                )
-            }
-            else -> throw IllegalArgumentException("Unsupported desktop display setting '$key'")
-        }
-        if (next != currentPreferences) {
-            preferencesStore?.save(next)
-        }
-        return next
     }
 }
 
@@ -342,9 +195,6 @@ internal fun DesktopSettingsDialog(
     deviceName: String,
     onDismiss: () -> Unit,
     taskStore: TaskStore? = null,
-    displaySettings: DesktopDisplaySettings? = null,
-    onDisplaySettingsChange: ((DesktopDisplaySettings) -> Unit)? = null,
-    onTasksShowAgingChange: (suspend (Boolean) -> Unit)? = null,
     exportData: (suspend (DesktopTransferFormat, Instant) -> String?)? = null,
     onApplyImport: (suspend (DesktopTransferPreview) -> Int)? = null,
     onImportCompleted: (() -> Unit)? = null,
@@ -364,7 +214,6 @@ internal fun DesktopSettingsDialog(
     /** Delete Account (#1534): throws when the server did not confirm. Null in the fixture window, which has no account. */
     onDeleteAccount: (suspend () -> Unit)? = null,
 ) {
-    val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
     var agentsSectionTop by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(initialPage, agentsSectionTop) {
@@ -378,43 +227,11 @@ internal fun DesktopSettingsDialog(
             .ifEmpty { localized("Settings", languageTag) }
     }
     val modeOptions = remember(languageTag) { appearanceModeOptions(languageTag) }
-    val titleLinesOptions = remember(languageTag) { titleLinesSettingOptions(languageTag) }
     val systemDark = isSystemInDarkTheme()
     val isDark = when (preferences.appearanceMode) {
         DesktopAppearanceMode.System -> systemDark
         DesktopAppearanceMode.Light -> false
         DesktopAppearanceMode.Dark -> true
-    }
-
-    val syncedDisplayModel = remember(taskStore) { DesktopSyncedDisplaySettings(store = taskStore) }
-    var loadedAging by remember(taskStore) { mutableStateOf(displaySettings?.tasksShowAging ?: true) }
-    LaunchedEffect(taskStore, displaySettings) {
-        if (displaySettings != null) {
-            loadedAging = displaySettings.tasksShowAging
-        } else if (taskStore != null) {
-            runCatching {
-                withContext(Dispatchers.IO) { syncedDisplayModel.load(preferences).tasksShowAging }
-            }.onSuccess { loadedAging = it }
-        }
-    }
-    val activeDisplay = displaySettings ?: DesktopDisplaySettings(
-        tasksShowAging = loadedAging,
-        todayShowCompleted = preferences.todayShowCompleted,
-        tasksShowFaded = preferences.tasksShowFaded,
-        sidebarCounts = preferences.sidebarCounts,
-        tasksTitleLines = preferences.clampedTitleLines(),
-    )
-
-    fun updateDeviceDisplay(nextPrefs: DesktopPreferences) {
-        onPreferencesChange(nextPrefs)
-        onDisplaySettingsChange?.invoke(
-            activeDisplay.copy(
-                todayShowCompleted = nextPrefs.todayShowCompleted,
-                tasksShowFaded = nextPrefs.tasksShowFaded,
-                sidebarCounts = nextPrefs.sidebarCounts,
-                tasksTitleLines = nextPrefs.clampedTitleLines(),
-            ),
-        )
     }
 
     var showShortcutsDialog by remember { mutableStateOf(false) }
@@ -532,77 +349,6 @@ internal fun DesktopSettingsDialog(
                             },
                             onOpenUrl = onOpenUrl,
                         )
-                    }
-                }
-
-                HorizontalDivider()
-
-                SettingsSection(desktopSettingsPageTitle("general", "General", languageTag)) {
-                    DisplayToggleRow(
-                        label = settingItemLabel("general", RegistrySettingKeys.TODAY_SHOW_COMPLETED, languageTag),
-                        detail = settingItemDetail("general", RegistrySettingKeys.TODAY_SHOW_COMPLETED, languageTag),
-                        checked = activeDisplay.todayShowCompleted,
-                        onCheckedChange = { checked ->
-                            updateDeviceDisplay(preferences.copy(todayShowCompleted = checked))
-                        },
-                    )
-                    if (taskStore != null || onTasksShowAgingChange != null || displaySettings != null) {
-                        DisplayToggleRow(
-                            label = settingItemLabel("general", RegistrySettingKeys.TASKS_SHOW_AGING, languageTag),
-                            detail = settingItemDetail("general", RegistrySettingKeys.TASKS_SHOW_AGING, languageTag),
-                            checked = activeDisplay.tasksShowAging,
-                            onCheckedChange = { checked ->
-                                loadedAging = checked
-                                onDisplaySettingsChange?.invoke(activeDisplay.copy(tasksShowAging = checked))
-                                scope.launch {
-                                    try {
-                                        if (onTasksShowAgingChange != null) {
-                                            onTasksShowAgingChange(checked)
-                                        } else {
-                                            withContext(Dispatchers.IO) { syncedDisplayModel.setTasksShowAging(checked) }
-                                        }
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (_: Exception) {
-                                        loadedAging = !checked
-                                    }
-                                }
-                            },
-                        )
-                    }
-                    DisplayToggleRow(
-                        label = settingItemLabel("general", RegistrySettingKeys.TASKS_SHOW_FADED, languageTag),
-                        detail = settingItemDetail("general", RegistrySettingKeys.TASKS_SHOW_FADED, languageTag),
-                        checked = activeDisplay.tasksShowFaded,
-                        onCheckedChange = { checked ->
-                            updateDeviceDisplay(preferences.copy(tasksShowFaded = checked))
-                        },
-                    )
-                    DisplayToggleRow(
-                        label = settingItemLabel("general", RegistrySettingKeys.SIDEBAR_COUNTS, languageTag),
-                        detail = settingItemDetail("general", RegistrySettingKeys.SIDEBAR_COUNTS, languageTag),
-                        checked = activeDisplay.sidebarCounts,
-                        onCheckedChange = { checked ->
-                            updateDeviceDisplay(preferences.copy(sidebarCounts = checked))
-                        },
-                    )
-                    Text(
-                        settingItemLabel("appearance", RegistrySettingKeys.TASKS_TITLE_LINES, languageTag),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        for ((lines, label) in titleLinesOptions) {
-                            AppearanceModeOption(
-                                label = label,
-                                selected = activeDisplay.clampedTitleLines == lines,
-                                onClick = { updateDeviceDisplay(preferences.copy(tasksTitleLines = lines)) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
                     }
                 }
 
@@ -823,35 +569,6 @@ internal fun DesktopSettingsDialog(
 }
 
 @Composable
-private fun DisplayToggleRow(
-    label: String,
-    detail: String?,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(label, style = MaterialTheme.typography.bodyMedium)
-            if (!detail.isNullOrBlank()) {
-                Text(
-                    detail,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
-
-@Composable
 private fun SettingsSection(
     title: String,
     modifier: Modifier = Modifier,
@@ -969,24 +686,6 @@ private fun appearanceModeOptions(languageTag: String): List<Pair<DesktopAppeara
     }
 }
 
-private fun titleLinesSettingOptions(languageTag: String): List<Pair<Int, String>> {
-    val options = (RegistryCatalog.setting(RegistrySettingKeys.TASKS_TITLE_LINES)?.fields?.get("options") as? JsonValue.ArrayValue)
-        ?.values.orEmpty()
-        .mapNotNull { it as? JsonValue.ObjectValue }
-        .mapNotNull { option ->
-            val value = option.fields["value"].stringValue()?.toIntOrNull() ?: return@mapNotNull null
-            val title = option.fields["title"].stringValue() ?: return@mapNotNull null
-            value to localized(title, languageTag)
-        }
-    return options.ifEmpty {
-        listOf(
-            1 to localized("One", languageTag),
-            2 to localized("Two", languageTag),
-            3 to localized("Three", languageTag),
-        )
-    }
-}
-
 private fun settingItemObject(pageId: String, key: String): JsonValue.ObjectValue? {
     val pages = (RegistryCatalog.document("settings").fields["pages"] as? JsonValue.ArrayValue)
         ?.values.orEmpty().mapNotNull { it as? JsonValue.ObjectValue }
@@ -1006,9 +705,6 @@ private fun settingItemLabel(pageId: String, key: String, languageTag: String): 
     val raw = settingItemObject(pageId, key)?.fields?.get("label")?.stringValue() ?: key
     return localized(raw, languageTag)
 }
-
-private fun settingItemDetail(pageId: String, key: String, languageTag: String): String? =
-    settingItemObject(pageId, key)?.fields?.get("detail")?.stringValue()?.let { localized(it, languageTag) }
 
 internal fun desktopSettingsPageTitle(pageId: String, fallback: String, languageTag: String): String {
     val pages = (RegistryCatalog.document("settings").fields["pages"] as? JsonValue.ArrayValue)

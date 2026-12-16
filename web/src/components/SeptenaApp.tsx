@@ -235,7 +235,7 @@ import {
   type TaskRowItemProps,
 } from "./TaskRowItem";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
-import { reflectionShown, weeklyReflection, type WeeklyReflection } from "@/lib/reflection";
+import { weeklyReflection, type WeeklyReflection } from "@/lib/reflection";
 import { LogbookRhythmCard } from "./LogbookRhythmCard";
 import { claudeConnected, taskPageBlockText } from "@/lib/taskPage";
 import type { InlineReveal } from "./TaskRowItem";
@@ -1311,7 +1311,7 @@ export function SeptenaApp() {
     };
   }, [syncState.snapshot]);
 
-  // Synced fade settings: the "Fade inactive tasks" switch and the weekly sweep state.
+  // Synced fade settings: the weekly sweep state.
   const fade = useMemo(() => fadeSettings(syncState.snapshot.settings), [syncState.snapshot.settings]);
 
   const shareForTask = useCallback(
@@ -1347,11 +1347,9 @@ export function SeptenaApp() {
       const turns = heldAnswer?.taskId === task.id ? turnsWithHeldAnswer(storedTurns, heldAnswer, nowIso) : storedTurns;
 
       const conversation = evaluateConversation(convo, turns, nowIso);
-      const fill = fade.enabled
-        ? fadeFill(
-            fadeInput(task, convo, conversation, { now: nowIso, today: todayYMD, utcOffsetSeconds }, share),
-          )
-        : null;
+      const fill = fadeFill(
+        fadeInput(task, convo, conversation, { now: nowIso, today: todayYMD, utcOffsetSeconds }, share),
+      );
 
       return {
         task,
@@ -1361,7 +1359,7 @@ export function SeptenaApp() {
         convoState: conversation?.state ?? null,
       };
     },
-    [convoByTask, fade.enabled, heldAnswer, nowIso, settleSnap, shareForTask, todayYMD, turnsByTask, utcOffsetSeconds],
+    [convoByTask, heldAnswer, nowIso, settleSnap, shareForTask, todayYMD, turnsByTask, utcOffsetSeconds],
   );
   const evaluatedTasks = useMemo((): EvaluatedTask[] => {
     if (!appOpen) return [];
@@ -1763,7 +1761,6 @@ export function SeptenaApp() {
       }
 
       if (task.deletedAt || (task.status !== "open" && !isSettling)) return false;
-      if (!prefs.tasksShowFaded && task.fadedAt) return false;
       // A tracked task waits in Review > Tracked, not in its area or project (ADR 0066).
       if (membership.isTracked) return false;
       // An area page lists only the area's own tasks. A task in one of the
@@ -1772,7 +1769,7 @@ export function SeptenaApp() {
       if (destination.kind === "area") return !task.project && task.area === destination.id;
       return task.project === destination.id;
     });
-  }, [destination, listEvaluatedTasks, logbookTab, prefs.tasksShowFaded, settleSnap, shareForTask]);
+  }, [destination, listEvaluatedTasks, logbookTab, settleSnap, shareForTask]);
 
   // Progressive disclosure (matching iOS TaskListView.swift): only surface tags
   // that actually appear on tasks in the current list; empty → zero chrome.
@@ -2027,7 +2024,7 @@ export function SeptenaApp() {
   // day), newest first — 1:1 with Apple LocalCache.tasksCompleted(onDay: today)
   // and Mac SeptenaKitTaskList.todayLoggedRows().
   const completedTodayTasks = useMemo(() => {
-    if (!(destination.kind === "smart" && destination.id === "today" && prefs.todayShowCompleted)) {
+    if (!(destination.kind === "smart" && destination.id === "today")) {
       return [];
     }
     return evaluatedTasks
@@ -2043,7 +2040,7 @@ export function SeptenaApp() {
         return true;
       })
       .sort((a, b) => String(b.task.completedAt ?? "").localeCompare(String(a.task.completedAt ?? "")));
-  }, [destination, evaluatedTasks, prefs.todayShowCompleted, settleSnap, tagFilterId, todayYMD]);
+  }, [destination, evaluatedTasks, settleSnap, tagFilterId, todayYMD]);
 
   // Project / Area logged footer: completed tasks in this scope, newest first
   // (collapsed by default, matching iOS TaskListView.scopeLoggedSection & Mac).
@@ -2182,7 +2179,6 @@ export function SeptenaApp() {
       tagFilterActive: Boolean(tagFilterId),
       isCollapsed: inboxCollapsed,
       today: todayYMD,
-      settingEnabled: prefs.inboxZeroMotionEnabled,
       reduceMotion,
       store,
     });
@@ -2207,7 +2203,7 @@ export function SeptenaApp() {
         setTimeout(() => setInboxZeroPhase("idle"), INBOX_ZERO_HOLD_MS + COMPLETION_MOTION.fadeOutMs),
       );
     }
-  }, [clearInboxZeroTimers, inboxCollapsed, isTodayView, prefs.inboxZeroMotionEnabled, tagFilterId, todayInboxKey, todayYMD]);
+  }, [clearInboxZeroTimers, inboxCollapsed, isTodayView, tagFilterId, todayInboxKey, todayYMD]);
 
   // Today settle-in (docs/TODAY_SETTLE_IN_SPEC.md): the first open of the app
   // on a calendar day settles the Today rows in one after another. The gate
@@ -2406,10 +2402,7 @@ export function SeptenaApp() {
         destination.id === "today" &&
         listedTasks.some((i) => i.task.id === task.id) &&
         listedTasks.every((i) => i.task.id === task.id || i.task.status !== "open");
-      const playsBurst =
-        clearsToday &&
-        prefs.loggingAnimationsEnabled &&
-        smartCounts.doneToday + 1 >= CLEARED_MOTION.minDoneToday;
+      const playsBurst = clearsToday && smartCounts.doneToday + 1 >= CLEARED_MOTION.minDoneToday;
       if (playsBurst) setDayClearedTrigger((n) => n + 1);
       if (!wasDone) noteInboxGesture([task.id], playsBurst);
       const receipt = await engine.toggleTaskDone(task);
@@ -2420,7 +2413,7 @@ export function SeptenaApp() {
         isChecklist || !wasDone,
       );
     },
-    [prefs.language, destination, engine, listedTasks, noteInboxGesture, prefs.loggingAnimationsEnabled, projectById, recordCompletion, reviewGroupForSettle, settle, smartCounts],
+    [prefs.language, destination, engine, listedTasks, noteInboxGesture, projectById, recordCompletion, reviewGroupForSettle, settle, smartCounts],
   );
 
   const acceptReview = useCallback(
@@ -3772,17 +3765,15 @@ export function SeptenaApp() {
   const lang = prefs.language;
 
   // The Weekly Reflection (docs/USER_STATS_SPEC.md §6): the sweep sheet and the
-  // Logbook show it while showReflectionStats is on. Null hides it.
+  // Logbook show it. Null hides it (only when the stats fail to read).
   const statDays = syncState.snapshot.statDays;
-  const showReflection = reflectionShown(syncState.snapshot.settings);
   const reflection = useMemo<WeeklyReflection | null>(() => {
-    if (!showReflection) return null;
     try {
       return weeklyReflection(statDays, todayYMD, lang);
     } catch {
       return null;
     }
-  }, [lang, showReflection, statDays, todayYMD]);
+  }, [lang, statDays, todayYMD]);
 
   // ---- Task leave motion (docs/TASK_LEAVE_MOTION_SPEC.md) ----
 
@@ -4530,7 +4521,6 @@ export function SeptenaApp() {
       todayYMD,
       lang,
       isColorfulAccent,
-      animateCompletion: prefs.loggingAnimationsEnabled,
       isSettling: settleSnap.entries.has(task.id),
       isFadingOut: settleSnap.entries.get(task.id)?.fadingOut === true,
       replayStamp: settleSnap.entries.get(task.id)?.replay === true,
@@ -5940,7 +5930,7 @@ export function SeptenaApp() {
         />
         </SymbolMotion>
         <span className="flex-1 truncate text-left">{registryText(dest.title, lang)}</span>
-        {prefs.sidebarCounts && count > 0 && (
+        {count > 0 && (
           <span className="font-mono-tabular text-xs text-[var(--text-secondary)]">{count}</span>
         )}
       </a>
@@ -6114,7 +6104,7 @@ export function SeptenaApp() {
                       <span className="truncate text-left">{proj.title}</span>
                       {renderSharedMark(proj, "h-3 w-3")}
                     </span>
-                    {prefs.sidebarCounts && stats.total - stats.done > 0 && (
+                    {stats.total - stats.done > 0 && (
                       <span className="font-mono-tabular text-xs text-[var(--text-secondary)]">
                         {stats.total - stats.done}
                       </span>
@@ -6275,7 +6265,7 @@ export function SeptenaApp() {
                     )}
                   </span>
                   <span className="flex-1 truncate text-left">{area.title}</span>
-                  {prefs.sidebarCounts && (areaOpenCount.get(area.id) ?? 0) > 0 && (
+                  {(areaOpenCount.get(area.id) ?? 0) > 0 && (
                     <span className="font-mono-tabular text-xs font-normal text-[var(--text-secondary)]">
                       {areaOpenCount.get(area.id)}
                     </span>
@@ -6383,7 +6373,7 @@ export function SeptenaApp() {
                               <span className="truncate text-left">{proj.title}</span>
                               {renderSharedMark(proj, "h-3 w-3")}
                             </span>
-                            {prefs.sidebarCounts && stats.total - stats.done > 0 && (
+                            {stats.total - stats.done > 0 && (
                               <span className="font-mono-tabular text-xs text-[var(--text-secondary)]">
                                 {stats.total - stats.done}
                               </span>
@@ -7586,7 +7576,7 @@ export function SeptenaApp() {
                           <span className="truncate font-semibold">{proj.title}</span>
                           {renderSharedMark(proj, "h-3 w-3")}
                         </span>
-                        {prefs.sidebarCounts && open > 0 && (
+                        {open > 0 && (
                           <span className="font-mono-tabular text-[13px] text-[var(--text-secondary)]">{open}</span>
                         )}
                         <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />

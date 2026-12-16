@@ -52,11 +52,6 @@ struct TaskListView: View {
   var embeddedNavRowIDs: [String] = []
   var onActivateNavRow: (String) -> Void = { _ in }
 
-  @AppStorage(SettingsKey.todayShowCompleted) private var todayShowCompleted: Bool = true
-  /// Global switch: show faded tasks inside projects and areas (collapsed
-  /// toggleable section starting open when enabled).
-  @AppStorage(SettingsKey.tasksShowFaded) private var showFadedInLists: Bool =
-    RegistrySettings.Defaults.tasksShowFaded
   /// Things-style grouped Today (area / project sections) vs a single flat
   /// list under Inbox with list subtitles and due-first ordering.
   @AppStorage(SettingsKey.todayGroupByList) private var todayGroupByList: Bool = true
@@ -539,8 +534,6 @@ struct TaskListView: View {
   @State private var inboxCollapsed = false
 
   /// Settings ▸ Display ▸ "Inbox zero animation" (`docs/INBOX_ZERO_MOTION_SPEC.md`, #298).
-  @AppStorage(SettingsKey.inboxZeroMotionEnabled) private var inboxZeroMotionEnabled =
-    RegistrySettings.Defaults.inboxZeroMotionEnabled
   @State private var inboxZeroTracker = InboxZeroMotionTracker()
   @State private var inboxZeroPhase: InboxZeroMotionTracker.Phase = .idle
   @State private var inboxZeroAnimating = false
@@ -582,8 +575,7 @@ struct TaskListView: View {
   }
 
   /// Project / area ids whose faded-task section was collapsed by hand.
-  /// Starts expanded while `showFadedInLists` is on (mirrors Today's completed
-  /// footer: the global setting promises faded tasks are shown).
+  /// Starts expanded (mirrors Today's completed footer).
   @AppStorage("septena.tasks.projectFadedCollapsed") private var scopeFadedCollapsedData: Data = Data()
   /// Whether Review's Faded group is open.
   @AppStorage(ReviewGroup.fadedExpandedKey) private var reviewFadedExpanded = false
@@ -597,7 +589,7 @@ struct TaskListView: View {
     return !scopeFadedCollapsedIds.contains(id)
   }
   private var fadedScopeItems: [SeptenaTask] {
-    guard showFadedInLists, scopeLoggedFilterId != nil else { return [] }
+    guard scopeLoggedFilterId != nil else { return [] }
     if storageFilter == filter { return fadedScopeStorage }
     return preHydrationFaded()
   }
@@ -1184,7 +1176,6 @@ struct TaskListView: View {
     // Flipping the opt-in in Settings should land immediately — fetch on, clear
     // off — without waiting for the next load.
     .onChange(of: showCalendarEvents) { _, _ in refreshCalendarEvents(animated: true) }
-    .onChange(of: showFadedInLists) { _, _ in Task { await load() } }
     .onChange(of: clock.today) { _, _ in
       guard filter == .today else { return }
       Task { await load() }
@@ -1534,7 +1525,7 @@ struct TaskListView: View {
     itemsStorage = preHydrationItems()
     headingsStorage = preHydrationHeadings()
     triageStorage = preHydrationTriage()
-    fadedScopeStorage = (showFadedInLists && scopeLoggedFilterId != nil) ? preHydrationFaded() : []
+    fadedScopeStorage = scopeLoggedFilterId != nil ? preHydrationFaded() : []
     logbookDeletedCount = filter == .logbook ? LocalCache.recentlyDeletedCount(in: modelContext) : 0
     storageFilter = filter
   }
@@ -2397,7 +2388,7 @@ struct TaskListView: View {
   /// Foldable Inbox header — see `foldableSectionHeader`.
   @ViewBuilder
   private func inboxHeader(count: Int) -> some View {
-    let animateMotion = inboxZeroAnimating && inboxZeroMotionEnabled && !motion.reduceMotion
+    let animateMotion = inboxZeroAnimating && !motion.reduceMotion
     let showsCheckmark = inboxZeroPhase == .checkmark && animateMotion
     let restingIcon = count > 0 ? InboxZeroMotion.filledTraySymbol : InboxZeroMotion.emptyTraySymbol
     foldableSectionHeader(icon: restingIcon, title: TaskFilter.triage.title, count: count,
@@ -2549,7 +2540,6 @@ struct TaskListView: View {
       tagFilterActive: !selectedTagIDs.isEmpty,
       isCollapsed: inboxCollapsed,
       today: clock.today,
-      settingEnabled: inboxZeroMotionEnabled,
       reduceMotion: motion.reduceMotion
     )
     applyInboxZeroOutcome(outcome)
@@ -2951,7 +2941,7 @@ struct TaskListView: View {
   /// (docs/USER_STATS_SPEC.md §6, #56). The Mac draws it in the same place.
   @ViewBuilder
   private var weeklyReflectionRow: some View {
-    if filter == .logbook, logbookTab == .completed, StatDays.isShown {
+    if filter == .logbook, logbookTab == .completed {
       WeeklyReflectionHeader(today: clock.today, expandable: true)
         .padding(.horizontal, TaskCardMetrics.margin)
         .padding(.bottom, 12)
@@ -6238,9 +6228,7 @@ struct TaskListView: View {
     // the settle exception in `visibleItems`, then fades). Only the Logbook and
     // Recently Deleted — whose whole job is showing finished/trashed tasks — keep them.
     case .project, .area, .unscheduled, .starred, .upcoming, .triage, .repeating, .review, .faded: return true
-    case .today:
-      return !todayShowCompleted
-    case .logbook, .recentlyDeleted: return false
+    case .today, .logbook, .recentlyDeleted: return false
     }
   }
 
@@ -7072,7 +7060,7 @@ struct TaskListView: View {
                             agentReplied: !replied.isEmpty, handedBack: !handedBack.isEmpty)
     }
     evaluateInboxZero()
-    fadedScopeStorage = (showFadedInLists && scopeLoggedFilterId != nil)
+    fadedScopeStorage = (scopeLoggedFilterId != nil)
       ? LocalCache.fadedTasks(in: modelContext, scope: filter)
       : []
     logbookDeletedCount = filter == .logbook

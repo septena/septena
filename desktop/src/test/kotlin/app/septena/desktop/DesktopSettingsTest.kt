@@ -88,11 +88,10 @@ class DesktopSettingsTest {
         assertEquals(4, store.load().textSizeStep)
         assertEquals(1.35f, store.load().textScaleFactor(), 0.001f)
 
-        Files.writeString(path, "textSizeStep=-9\ntasksTitleLines=10\n", StandardCharsets.UTF_8)
+        Files.writeString(path, "textSizeStep=-9\n", StandardCharsets.UTF_8)
         val loaded = store.load()
         assertEquals(-2, loaded.textSizeStep)
         assertEquals(0.85f, loaded.textScaleFactor(), 0.001f)
-        assertEquals(3, loaded.tasksTitleLines)
     }
 
     @Test fun displayPreferencesRoundTrip() {
@@ -102,10 +101,6 @@ class DesktopSettingsTest {
             appearanceMode = DesktopAppearanceMode.Dark,
             accentId = FruitAccents.persimmon.id,
             textSizeStep = 1,
-            todayShowCompleted = false,
-            tasksShowFaded = false,
-            sidebarCounts = false,
-            tasksTitleLines = 1,
         )
         store.save(saved)
         assertEquals(saved, store.load())

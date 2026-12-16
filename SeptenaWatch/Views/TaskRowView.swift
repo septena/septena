@@ -73,7 +73,7 @@ struct TaskRowView: View {
           HStack(alignment: .firstTextBaseline, spacing: 3) {
             Text(task.title)
               .font(.body)
-              .lineLimit(WatchStore.shared.taskTitleLines)
+              .lineLimit(2)
               .strikethrough(checked)
               .foregroundStyle(checked ? .secondary : .primary)
             // row-mark: taskRow.starred
