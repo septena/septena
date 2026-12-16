@@ -36,28 +36,14 @@ struct SeptenaSettingsView: View {
 
   @AppStorage(SettingsKey.welcomeName) private var welcomeName: String =
     RegistrySettings.Defaults.welcomeName
-  @AppStorage(SettingsKey.todayShowCompleted) private var todayShowCompleted: Bool =
-    RegistrySettings.Defaults.todayShowCompleted
   @AppStorage(SettingsKey.todayGroupByList) private var todayGroupByList: Bool =
     RegistrySettings.Defaults.todayGroupByList
-  @AppStorage(SettingsKey.tasksShowAging) private var showAging: Bool =
-    RegistrySettings.Defaults.tasksShowAging
-  @AppStorage(SettingsKey.tasksShowFaded) private var showFaded: Bool =
-    RegistrySettings.Defaults.tasksShowFaded
   @AppStorage(SettingsKey.tasksFilingSuggestions) private var filingSuggestions: Bool =
     RegistrySettings.Defaults.tasksFilingSuggestions
   @AppStorage(SettingsKey.tasksShowCalendarEvents) private var showCalendarEvents: Bool =
     RegistrySettings.Defaults.tasksShowCalendarEvents
-  @AppStorage(SettingsKey.badgeShowOverdue, store: SeptenaAppGroup.defaults)
-  private var taskBadge: Bool = RegistrySettings.Defaults.badgeShowOverdue
-  @AppStorage(SettingsKey.tasksTitleLines) private var titleLines: Int =
-    RegistrySettings.Defaults.tasksTitleLines
   @AppStorage(SettingsKey.textSizeStep) private var textSizeStep: Int =
     RegistrySettings.Defaults.textSizeStep
-  @AppStorage(SettingsKey.loggingAnimationsEnabled) private var completionAnimations: Bool =
-    RegistrySettings.Defaults.loggingAnimationsEnabled
-  @AppStorage(SettingsKey.inboxZeroMotionEnabled) private var inboxZeroMotion: Bool =
-    RegistrySettings.Defaults.inboxZeroMotionEnabled
   @AppStorage(RegistrySettings.StorageKey.betaFeedbackButton) private var betaFeedbackButton: Bool =
     RegistrySettings.Defaults.betaFeedbackButton
   @AppStorage(AIPolicy.modeKey) private var aiModeRaw: String =
@@ -396,32 +382,10 @@ struct SeptenaSettingsView: View {
       Toggle(isOn: TaskViewOptions.announcing($todayGroupByList)) {
         rowLabel(label, detail: item.detail)
       }
-    case "todayShowCompleted":
-      Toggle(label, isOn: TaskViewOptions.announcing($todayShowCompleted))
-    case "tasksShowAging":
-      Toggle(isOn: TaskViewOptions.announcing(Binding(
-        get: { showAging },
-        set: { SettingsMirror.setFadeEnabled($0) }
-      ))) {
-        rowLabel(label, detail: item.detail)
-      }
-    case "tasksShowFaded":
-      Toggle(isOn: TaskViewOptions.announcing($showFaded)) {
-        rowLabel(label, detail: item.detail)
-      }
-    case "showReflectionStats":
-      Toggle(isOn: Binding(
-        get: { store.showReflectionStats },
-        set: { store.setShowReflectionStats($0, context: modelContext, engine: ckEngine) }
-      )) {
-        rowLabel(label, detail: item.detail)
-      }
     case "tasksFilingSuggestions":
       Toggle(isOn: $filingSuggestions) {
         rowLabel(label, detail: item.detail)
       }
-    case "badgeShowOverdue":
-      Toggle(label, isOn: $taskBadge)
     case "agentsPaused":
       Toggle(isOn: Binding(
         get: { store.agentsPaused },
@@ -436,26 +400,6 @@ struct SeptenaSettingsView: View {
       )) {
         ForEach(RegistrySettings.optionsByKey["agentCommentNotifications"] ?? []) { opt in
           Text(opt.title).tag(opt.value)
-        }
-      }
-    case "loggingAnimationsEnabled":
-      Toggle(isOn: $completionAnimations) {
-        if let symbol = item.sfSymbol {
-          Label(label, systemImage: symbol)
-        } else {
-          Text(label)
-        }
-      }
-    case "inboxZeroMotionEnabled":
-      Toggle(isOn: $inboxZeroMotion) {
-        rowLabel(label, detail: item.detail)
-      }
-    case "tasksTitleLines":
-      Picker(label, selection: $titleLines) {
-        ForEach(RegistrySettings.optionsByKey["tasksTitleLines"] ?? []) { opt in
-          if let intVal = Int(opt.value) {
-            Text(opt.title).tag(intVal)
-          }
         }
       }
     case "textSizeStep":

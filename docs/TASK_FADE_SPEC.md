@@ -131,8 +131,9 @@ has a When date ahead, waits on the user, or is assigned to Claude. A push that
 carries its own `touchedAt` is trusted. The app waits for a sync before its
 pass, so this is the second guard.
 
-"Fade inactive tasks" is one setting per account (`tasksShowAging`), and so is
-the sweep state (`fadeSweptAt`, `fadeSweepDismissedOn`).
+Fading is always on ([ADR 0095](adr/0095-lean-settings.md), 2026-12-16): the
+"Fade inactive tasks" setting (`tasksShowAging`) is retired. The sweep state
+(`fadeSweptAt`, `fadeSweepDismissedOn`) stays one value per account.
 
 ### 4.2 Projects (mz, 2026-11-25: "ask on review")
 

@@ -478,7 +478,7 @@ enum TaskNotices {
 
   private static func explainers(pool: [SeptenaTask]) -> [TaskNotice] {
     var out: [TaskNotice] = []
-    if !hasSeen(.fadeIntro), TaskRowFlags.agingEnabled,
+    if !hasSeen(.fadeIntro),
        pool.contains(where: { $0.fadeFill() != nil }) {
       out.append(notice(.fadeIntro))
     }

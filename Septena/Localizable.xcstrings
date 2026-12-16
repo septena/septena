@@ -19269,48 +19269,6 @@
         }
       }
     },
-    "Fade inactive tasks" : {
-      "comment" : "Generated from registry settings.pages.general.sections.lists.items.3.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inaktive Aufgaben ausblenden"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atenuar tareas inactivas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atténuer les tâches inactives"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attenua le attività inattive"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inactieve taken laten vervagen"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Diminuir o destaque das tarefas inativas"
-          }
-        }
-      }
-    },
     "Faded" : {
       "comment" : "Generated from registry destinations.destinations.review.groups.faded.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -23069,48 +23027,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A caixa de entrada está vazia"
-          }
-        }
-      }
-    },
-    "Inbox zero animation" : {
-      "comment" : "Generated from registry settings.pages.appearance.sections.appearance.items.4.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animation bei leerem Eingang"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animación al vaciar la bandeja"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animation de boîte de réception vide"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animazione di posta in arrivo vuota"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lege-inboxanimatie"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animação ao esvaziar a caixa de entrada"
           }
         }
       }
@@ -40794,10 +40710,6 @@
       "comment" : "Generated from registry settings.pages.beta.sections.feedback.items.1.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
-    "Show weekly reflection" : {
-      "comment" : "Generated from registry settings.pages.general.sections.lists.items.5.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "Show Welcome Again" : {
       "comment" : "Generated from registry settings.pages.about.sections.actions.items.6.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -46133,48 +46045,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Título"
-          }
-        }
-      }
-    },
-    "Title lines" : {
-      "comment" : "Generated from registry settings.pages.appearance.sections.appearance.items.2.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Titelzeilen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Líneas del título"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lignes du titre"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Righe del titolo"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Titelregels"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Linhas do título"
           }
         }
       }

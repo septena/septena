@@ -132,14 +132,14 @@ Progressive disclosure. Nothing is added to Today's chrome or sidebar badges.
      - **Recent weeks** (last 8-12 weeks of Done and Let go as soft, equal-weight marks — no target line, no streak counter, no red drops).
      - **Quiet details** (expanded on tap): Captured (you / agents) and Moved (`deferred`).
 3. **Settings toggle:**
-   - `showReflectionStats` (synced bool, default `true`) in Settings ▸ Lists. Turning it off hides all stat headers cleanly without deleting `stat_days`.
+   - `showReflectionStats` was retired on 2026-12-16 ([ADR 0095](adr/0095-lean-settings.md)): the headers always show.
 4. **Clear reflection stats:** Settings ▸ Privacy & Data, section `reflection_stats`, custom surface `clear_reflection_stats` (no `platforms`: every shell draws it). The row title is `weeklyReflection.clearTitle`; a tap asks the destructive prompt `clearReflectionStats`. Confirm: signed in, `POST /v1/stats/clear`, then empty the local `stat_days` mirror; signed out, empty the local table only. A failed request leaves both as they are and shows `weeklyReflection.clearFailed`. Tasks never change.
 
 ### 6.2 Logbook Rhythm layout (ST3, #818)
 
 Web built it first (`web/src/components/LogbookRhythmCard.tsx`, view model `logbookRhythm` in `web/src/lib/reflection.ts`). Apple and Android copy it exactly. Copy: `registry/surfaces.json` `logbookRhythm`, plus `weeklyReflection.doneLabel` / `letGoLabel` for the two series.
 
-- **Where.** The Weekly Reflection card at the top of the Logbook's completed list. Hidden, with the card, while `showReflectionStats` is off.
+- **Where.** The Weekly Reflection card at the top of the Logbook's completed list. Always shown (ADR 0095).
 - **Expand.** Collapsed, the card is the ST2 card, plus a small chevron at its top trailing corner. A tap (click, Return or Space) anywhere on the ST2 part opens it; the next tap closes it. The control carries `expandTitle` / `collapseTitle` as its accessibility label. It always opens collapsed: the state is not synced or stored.
 - **Order when open,** under a hairline: Foundations, Recent weeks, Details.
 - **Foundations** (`foundations.title`). One row of equal cells, number over label (`font-hero-metric` number, secondary label): Done (`foundations.done`), Let go (`foundations.let_go`), Sweeps (`foundations.sweep`, with `foundations.recentSweeps` under it from `recentSweeps.count` / `recentSweeps.weeks`), and Wrap-ups (`foundations.wrap_up`) only when above 0. Then `foundations.footer` in tertiary ink. All-time totals: never a period number here.

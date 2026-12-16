@@ -17,11 +17,6 @@ export interface WeeklyReflection {
 /** Weeks end on Sunday (ISO weekday 7) until the review day (ADR 0070) lands. */
 const WEEK_ENDS_ON = 7;
 
-/** `showReflectionStats` (synced, default on). Off hides the header; the rows stay. */
-export function reflectionShown(settings: Record<string, unknown>): boolean {
-  return settings.showReflectionStats !== false;
-}
-
 export function weeklyReflection(rows: StatRow[], today: string, lang: string): WeeklyReflection {
   const summary = summarizeStats({ rows, today, weekEndsOn: WEEK_ENDS_ON, weeks: 1, months: 1 });
   const totals = summary.weeks[0]?.totals ?? {};

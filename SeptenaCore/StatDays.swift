@@ -245,12 +245,6 @@ final class StatDays {
   /// True when this device counts its own writes: no account session.
   static var countsLocally: Bool { !TaskBackendClient.hasSession && !DemoSeedMode.isOn }
 
-  /// The synced setting `showReflectionStats` (default on). Off hides every
-  /// header; the rows stay.
-  static var isShown: Bool {
-    SeptenaSyncedSettings.current().showReflectionStats ?? RegistrySettings.Defaults.showReflectionStats
-  }
-
   // MARK: Read
 
   /// Every row, sorted by day then metric.
@@ -436,7 +430,7 @@ struct WeeklyReflection: Equatable {
   /// A quiet week is still a header, with zeros.
   @MainActor
   static func current(today: String) -> WeeklyReflection? {
-    guard StatDays.isShown, let summary = StatDays.shared.summary(today: today) else { return nil }
+    guard let summary = StatDays.shared.summary(today: today) else { return nil }
     let totals = summary.thisWeek?.totals ?? [:]
     return WeeklyReflection(
       done: totals["done"] ?? 0,
@@ -499,7 +493,7 @@ struct LogbookRhythm: Equatable {
   /// Nil when the setting is off or the core refused the rows.
   @MainActor
   static func current(today: String) -> LogbookRhythm? {
-    guard StatDays.isShown, let summary = StatDays.shared.summary(today: today) else { return nil }
+    guard let summary = StatDays.shared.summary(today: today) else { return nil }
     return LogbookRhythm(summary)
   }
 

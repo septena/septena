@@ -131,7 +131,6 @@ export interface TaskRowItemProps {
   /** Assign To (PROJECT_SHARING_SPEC §8): memberId or null for nobody. */
   onAssignMember?: (memberId: string | null) => void;
   isColorfulAccent?: boolean;
-  animateCompletion?: boolean;
   /** True while this completed/cancelled row lingers in place during the standard settle window. */
   isSettling?: boolean;
   /** True during the final fade-out beat of the settle window. */
@@ -333,20 +332,20 @@ export function openRepeatSelect(select: HTMLSelectElement | null | undefined) {
  * the ring plays (COMPLETION_MOTION). `replay` starts from open, so a replayed
  * completion pulses on mount.
  */
-export function useCompletionPulse(isDone: boolean, animate: boolean, replay = false): boolean {
+export function useCompletionPulse(isDone: boolean, replay = false): boolean {
   const [justChecked, setJustChecked] = useState(false);
   const prevIsDoneRef = useRef(replay ? false : isDone);
 
   useEffect(() => {
     const wasDone = prevIsDoneRef.current;
     prevIsDoneRef.current = isDone;
-    if (!wasDone && isDone && animate) {
+    if (!wasDone && isDone) {
       setJustChecked(true);
       const timer = setTimeout(() => setJustChecked(false), COMPLETION_MOTION.pulseRingMs + 40);
       return () => clearTimeout(timer);
     }
     if (!isDone) setJustChecked(false);
-  }, [animate, isDone]);
+  }, [isDone]);
 
   return justChecked;
 }
@@ -570,7 +569,6 @@ export function TaskDetailEditor({
     task,
     membership,
     isColorfulAccent = true,
-    animateCompletion = true,
     checklistItems,
     allTags,
     taskRefs,
@@ -1955,7 +1953,7 @@ export function TaskDetailEditor({
             dotPop={props.dotPop}
             justChecked={justChecked}
             onToggle={() => {
-              if (animateCompletion && !isDone) {
+              if (!isDone) {
                 setJustChecked(true);
                 setTimeout(() => setJustChecked(false), COMPLETION_MOTION.pulseRingMs + 40);
               }
@@ -2138,7 +2136,6 @@ export function TaskRowItem(props: TaskRowItemProps) {
     showsFadedIndicator = false,
     todayYMD,
     isColorfulAccent = true,
-    animateCompletion = true,
     isFadingOut = false,
     draggable = false,
     isDropTarget = false,
@@ -2151,7 +2148,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
   } = props;
 
   const isDone = task.status === "done" || task.status === "checklistChecked";
-  const justChecked = useCompletionPulse(isDone, animateCompletion, Boolean(props.replayStamp));
+  const justChecked = useCompletionPulse(isDone, Boolean(props.replayStamp));
 
   if (expanded) {
     return <TaskDetailEditor props={props} />;

@@ -117,6 +117,8 @@ no extra haptic (the row gesture keeps its own haptic). macOS: no haptic.
 
 ## 7. Setting
 
+> **2026-12-16 ([ADR 0095](adr/0095-lean-settings.md)):** this setting is cut. The motion always plays; the system Reduce Motion is the one switch. The text below is history.
+
 A new registry setting, device scope (`registry/settings.json`):
 
 - key `inboxZeroMotionEnabled`, storage key `septena.ui.inboxZeroMotion`,

@@ -39,7 +39,7 @@ enum SeptenaSyncedSettings {
   /// so a previous account's preferences cannot leak into the next account.
   static func clearLocal() {
     UserDefaults.standard.removeObject(forKey: storeKey)
-    for key in [TaskFade.enabledDefaultsKey, TaskFade.lastSweepAtKey, TaskFade.dismissedSweepWeekKey] {
+    for key in [TaskFade.lastSweepAtKey, TaskFade.dismissedSweepWeekKey] {
       UserDefaults.standard.removeObject(forKey: key)
     }
   }

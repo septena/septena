@@ -40,16 +40,6 @@ struct RemindersInboxSection: View {
   /// The task list's snackbar: a done line after an import, with Undo.
   @Environment(\.septenaToast) private var toast
 
-  /// Matches `TaskRow`: honor Settings ▸ Tasks ▸ Rows ▸ "Title lines" on iOS.
-  @AppStorage(SettingsKey.tasksTitleLines) private var titleLinesSetting: Int = 2
-
-  private var titleLineLimit: Int {
-    #if os(iOS)
-    return min(3, max(1, titleLinesSetting))
-    #else
-    return 2
-    #endif
-  }
 
   private var todayAnchor: Date {
     Calendar.current.startOfDay(for: SeptenaDate.parse(clock.today) ?? clock.now)
@@ -269,7 +259,6 @@ struct RemindersInboxSection: View {
         title: pair.view.title,
         showsNotesGlyph: hasNotes,
         titleBandHeight: Theme.checkboxTap,
-        titleLineLimit: titleLineLimit,
         leading: {
           importGlyph(isImporting: isImporting)
         },

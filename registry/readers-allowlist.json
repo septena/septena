@@ -249,26 +249,6 @@
       "reason": "Apple-only alternate app icon setting.",
       "issue": "#180"
     },
-    "RegistrySettingKeys.TODAY_SHOW_COMPLETED": {
-      "reason": "Android Today completed band reads settings dynamically via SettingsScreen; direct constant reader pending.",
-      "issue": "#367"
-    },
-    "RegistrySettingKeys.TASKS_SHOW_FADED": {
-      "reason": "Android reads task fade settings dynamically via SettingsScreen; direct constant reader pending.",
-      "issue": "#367"
-    },
-    "RegistrySettingKeys.TASKS_TITLE_LINES": {
-      "reason": "Android task row title line limit does not read TASKS_TITLE_LINES constant yet.",
-      "issue": "#367"
-    },
-    "RegistrySettingKeys.BADGE_SHOW_OVERDUE": {
-      "reason": "Apple-only app icon badge setting.",
-      "issue": "#180"
-    },
-    "RegistrySettingKeys.SIDEBAR_COUNTS": {
-      "reason": "Desktop/Apple sidebar counts setting.",
-      "issue": "#180"
-    },
     "RegistrySettingKeys.DIAGNOSTICS_ENABLED": {
       "reason": "Apple-only diagnostics setting.",
       "issue": "#180"
@@ -339,10 +319,6 @@
     },
     "RegistryActionIds.APP_KEYBOARD_SHORTCUTS": {
       "reason": "Keyboard shortcuts cheatsheet action (macOS/iPadOS/Web).",
-      "issue": "#180"
-    },
-    "RegistryActionIds.APP_TOGGLE_SIDEBAR_COUNTS": {
-      "reason": "macOS menu-bar sidebar counts toggle.",
       "issue": "#180"
     },
     "RegistryActionIds.APP_TEXT_SIZE_INCREASE": {
@@ -512,6 +488,14 @@
     "RegistryMovePicker.ROW_HEIGHT": {
       "reason": "The Windows picker (desktop/src/main, a pointer screen) reads it; the reader scan covers android/ only. Android's touch picker reads TOUCH_TARGET.",
       "issue": "#1665"
+    },
+    "RegistrySettingKeys.SHOW_REFLECTION_STATS": {
+      "reason": "Retired synced setting (2026-12-16): no client reads it; the key stays so the backend still accepts pushes from older clients.",
+      "issue": "#1790"
+    },
+    "RegistrySettingKeys.TASKS_SHOW_AGING": {
+      "reason": "Retired synced setting (2026-12-16): no client reads it; the key stays so the backend still accepts pushes from older clients.",
+      "issue": "#1790"
     }
   },
   "ships": {
@@ -550,6 +534,22 @@
     "linux:appearance.accents": {
       "reason": "The desktop stores the accent as accentId in preferences.properties, not under the accentColor setting key.",
       "issue": "#1517"
+    },
+    "android:task.aging": {
+      "reason": "Fading is always on since 2026-12-16, so no source reads the retired tasksShowAging key; the fade itself reads the fade rules (RegistryRules fade*), which carry no featureId.",
+      "issue": "#1790"
+    },
+    "web:task.aging": {
+      "reason": "Fading is always on since 2026-12-16, so no source reads the retired tasksShowAging key; the fade itself reads the fade rules (RegistryRules fade*), which carry no featureId.",
+      "issue": "#1790"
+    },
+    "windows:task.aging": {
+      "reason": "Fading is always on since 2026-12-16, so no source reads the retired tasksShowAging key; the fade itself reads the fade rules (RegistryRules fade*), which carry no featureId.",
+      "issue": "#1790"
+    },
+    "linux:task.aging": {
+      "reason": "Fading is always on since 2026-12-16, so no source reads the retired tasksShowAging key; the fade itself reads the fade rules (RegistryRules fade*), which carry no featureId.",
+      "issue": "#1790"
     }
   }
 }

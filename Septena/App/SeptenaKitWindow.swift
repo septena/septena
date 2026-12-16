@@ -566,11 +566,6 @@ final class SeptenaKitWindowController: NSWindowController, NSWindowDelegate {
   func toggleSidebar() {
     splitController?.toggleSidebar(nil)
   }
-  func toggleSidebarCounts() {
-    sidebar?.toggleShowsCounts()
-    // An area page shows the same counts on its project rows.
-    list?.refreshViewOptions()
-  }
 
   /// Build the registry-backed commands currently available in the Command Bar
   /// (⌘K): contextual task actions for the live selection plus global commands.
@@ -668,10 +663,6 @@ final class SeptenaKitWindowController: NSWindowController, NSWindowDelegate {
       (.appToggleSidebar, sidebarCollapsed ? .add : .remove, ["sidebar", "navigation", "panel"], true, { [weak self] in
         self?.focusWindow()
         self?.toggleSidebar()
-      }),
-      (.appToggleSidebarCounts, .base, ["counts", "badges", "numbers"], true, { [weak self] in
-        self?.focusWindow()
-        self?.toggleSidebarCounts()
       }),
       (.appSettings, .base, ["preferences", "prefs", "account", "theme", "sync"], true, {
         SeptenaKitSettingsWindow.show()
@@ -983,7 +974,6 @@ enum SeptenaKitCommands {
   static func quickFind() { SeptenaKitWindowController.existing?.showQuickFind() }
   static func showInspector() { shell?.showInspector() }
   static func toggleSidebar() { shell?.toggleSidebar() }
-  static func toggleSidebarCounts() { shell?.toggleSidebarCounts() }
   /// Back / Forward target the shell whenever one exists, like the other
   /// navigation commands (`canNavigate`).
   static var canGoBack: Bool { SeptenaKitWindowController.existing?.canGoBack ?? false }

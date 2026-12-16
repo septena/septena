@@ -181,26 +181,6 @@ enum SettingsMirror {
     upsert(settings: settings, context: context)
   }
 
-  // MARK: - Fade (docs/TASK_FADE_SPEC.md §4)
-
-  /// Turns "Fade inactive tasks" on or off for the account. The device mirror
-  /// changes first, so rows repaint with no round trip.
-  static func setFadeEnabled(_ enabled: Bool) {
-    UserDefaults.standard.set(enabled, forKey: TaskFade.enabledDefaultsKey)
-    updateSynced { $0.tasksShowAging = enabled }
-  }
-
-  /// Copies the account's value into the device mirror. The account has none
-  /// yet: `publish` sends a device that had fading off before the setting
-  /// synced.
-  static func reconcileFadeEnabled(publish: Bool) {
-    if let synced = SeptenaSyncedSettings.current().tasksShowAging {
-      UserDefaults.standard.set(synced, forKey: TaskFade.enabledDefaultsKey)
-    } else if publish, !TaskFade.isEnabled {
-      updateSynced { $0.tasksShowAging = false }
-    }
-  }
-
   static func upsert(settings: AppSettings,
                      context: ModelContext,
                      engine: CKEngine? = nil) {
