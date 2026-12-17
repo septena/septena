@@ -536,7 +536,7 @@ struct SeptenaFirstRunView: View {
           guard !Task.isCancelled else { break }
           await AgentRoster.shared.refresh()
           if let added = (AgentRoster.shared.access?.connections ?? []).first(where: { !baseline.contains($0.id) }) {
-            let name = added.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let name = (added.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             connectedAgent = name.isEmpty ? RegistryFirstRun.agentConnectedFallback : name
             interacted = true
             break
