@@ -83,8 +83,20 @@ android {
     //   When present, release builds use this key; otherwise they fall back to
     //   the tester key (then debug) so android.yml and local builds stay unchanged.
     val testerStoreFile = findProperty("septenaTesterStoreFile") as String?
-    val releaseStoreFile = findProperty("septenaReleaseStoreFile") as String?
-    val releaseKeyAlias = (findProperty("septenaReleaseKeyAlias") as String?) ?: "septena-release"
+    // The house Play release (factory play-release.yml) passes the Play upload
+    // key in UPLOAD_STORE_FILE and UPLOAD_STORE_PASSWORD.
+    val uploadStoreFile = providers.environmentVariable("UPLOAD_STORE_FILE").orNull
+    val releaseStoreFile = uploadStoreFile ?: findProperty("septenaReleaseStoreFile") as String?
+    val releaseStorePassword = if (uploadStoreFile != null) {
+        providers.environmentVariable("UPLOAD_STORE_PASSWORD").get()
+    } else {
+        findProperty("septenaReleaseStorePassword") as String?
+    }
+    val releaseKeyAlias = if (uploadStoreFile != null) {
+        "septena-play-upload"
+    } else {
+        (findProperty("septenaReleaseKeyAlias") as String?) ?: "septena-release"
+    }
     signingConfigs {
         if (testerStoreFile != null) {
             create("tester") {
@@ -99,10 +111,9 @@ android {
             create("releaseDist") {
                 storeFile = file(releaseStoreFile)
                 storeType = "pkcs12"
-                storePassword = findProperty("septenaReleaseStorePassword") as String?
+                storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
-                keyPassword = (findProperty("septenaReleaseKeyPassword") as String?)
-                    ?: (findProperty("septenaReleaseStorePassword") as String?)
+                keyPassword = (findProperty("septenaReleaseKeyPassword") as String?) ?: releaseStorePassword
             }
         }
     }
