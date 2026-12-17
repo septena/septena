@@ -586,7 +586,7 @@ struct TaskCheckboxModel {
     // conversation (agent work or Discuss). Proposals read as dashed instead,
     // and completed/cancelled or stopped tasks hide the dot.
     cornerDot = Self.showsCornerDot(task) ? accent : nil
-    // Countdown toward the 14-day fade window in every open list
+    // Countdown toward the 7-day fade window in every open list
     // (`docs/TASK_FADE_SPEC.md` §4). Inside the Faded pile itself
     // (`showsFadedIndicator == false`), faded rows stay at full opacity; inside
     // a project or area (`showsFadedIndicator == true`), they render visibly

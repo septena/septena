@@ -237,7 +237,7 @@
       "newTaskTarget": "today",
       "dropBehavior": "none",
       "featureId": "lists.faded",
-      "emptyState": { "title": "No Faded Tasks", "detail": "Tasks without activity for 14 days appear here until you keep them or let them go." }
+      "emptyState": { "title": "No Faded Tasks", "detail": "Tasks without activity for 7 days appear here until you keep them or let them go." }
     },
     {
       "id": "recentlyDeleted",

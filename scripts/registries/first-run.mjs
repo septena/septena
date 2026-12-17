@@ -200,9 +200,9 @@ function validateWelcome(fr, caps, settings, { castById, rules } = {}) {
   }
   // The weekly review is distinct from the age threshold. Validate explicit durations only.
   if (rules) {
-    const words = { 14: "two weeks" }[rules.fadeWindowDays];
+    const words = { 7: "a week" }[rules.fadeWindowDays];
     const fadeCopy = [...tour.cards.filter((c) => c.mini === "fade").map((c) => c.body), ...(fr.starterProject.tasks ?? []).filter((t) => tour.cards.find((c) => c.id === t.practises)?.mini === "fade").map((t) => t.detail)];
-    for (const text of fadeCopy) if (/\b(?:two|\d+) (?:weeks?|days?)\b/i.test(text)) assert(words && text.includes(words), `surfaces.json: the fade copy must say "${words ?? `${rules.fadeWindowDays} days`}" while rules.fadeWindowDays is ${rules.fadeWindowDays}`);
+    for (const text of fadeCopy) if (/\b(?:a|two|\d+) (?:weeks?|days?)\b/i.test(text)) assert(words && text.includes(words), `surfaces.json: the fade copy must say "${words ?? `${rules.fadeWindowDays} days`}" while rules.fadeWindowDays is ${rules.fadeWindowDays}`);
   }
   if (castById) resolveTour(fr, castById);
 

@@ -8412,7 +8412,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     // used to show: every list but Review's Faded group.
     let fadedMark = TaskRowMarks.showsFadedMark(task, listShowsFaded: !isInFadedPile)
     checkbox.isFadedMark = fadedMark
-    // Countdown toward the 14-day fade window in every open list
+    // Countdown toward the 7-day fade window in every open list
     // (`docs/TASK_FADE_SPEC.md` §4). In Review's Faded group rows stay at
     // full opacity; inside projects and areas faded rows render visibly faded.
     if showFadedInScope {

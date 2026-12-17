@@ -273,7 +273,7 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
     return group != .faded
   }
 
-  /// Countdown progress (0…1) toward the 14-day fade window (`TaskFade.fadeFill`).
+  /// Countdown progress (0…1) toward the 7-day fade window (`TaskFade.fadeFill`).
   /// Drives whole-row opacity in every open task list.
   func fadeFill(today: String = SeptenaDate.today, now: Date = Date()) -> Double? {
     TaskFade.fadeFill(

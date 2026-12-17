@@ -522,7 +522,7 @@
     },
     {
       "id": "task-aging",
-      "name": "Aging fade across open lists",
+      "name": "Tasks fade after a week without activity",
       "area": "Tasks",
       "owner": "core/crates/septena-core, registry/rules.json",
       "surfaces": {

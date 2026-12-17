@@ -235,9 +235,7 @@ drop (#943) treats the Inbox task as part of the starter set.
 - Move this task out of the Inbox: "This task is in the Inbox at the top of
   Today. Open it and choose Welcome to Septena as its project. It leaves the
   Inbox and shows up in the project."
-- Let this task fade: "Leave it alone. In two weeks it turns lighter and
-  moves to Faded in Review, and on Sunday Septena asks if you want to keep
-  it. Don't want to wait? Check it off now."
+- Let this task fade: "Leave this task untouched for a week and it will move to Faded in Review. At your weekly review, decide whether to keep it or let it go."
 - Open this task and answer its question: "Tap this task to open it. With a
   mouse, click it to select it, then double-click or press Return to open
   it. Septena asks you one question inside. Pick an answer, and it shows
@@ -283,7 +281,7 @@ drop (#943) treats the Inbox task as part of the starter set.
   - every path names known steps, ends before `finish`, and keeps the order
     beta, connectAgent, otherDevices;
   - `deviceCompletionSetting` is a device-scoped stamp in `settings.json`;
-  - the fade copy says "two weeks" only while `rules.fadeWindowDays` is 14.
+  - the fade copy says "a week" only while `rules.fadeWindowDays` is 7.
 - Web typecheck, lint and build. mz tests the welcome by hand (§6).
 
 ## 4. Journey B: connect an agent
