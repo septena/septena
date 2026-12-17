@@ -430,6 +430,15 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push(`  static let backTitle: String = ${L(frBack.label, frBack, "label")}`);
   lines.push(`  static let setupPrompt: String = ${L(fr.prompts.setup, fr.prompts, "setup")}`);
   lines.push(`  static let firstPrompt: String = ${L(fr.prompts.first, fr.prompts, "first")}`);
+  {
+    const conn = fr.steps.find((s) => s.id === "connectAgent")?.connected;
+    if (conn) {
+      lines.push(`  static let agentConnectedTitle: String = ${L(conn.title, conn, "title")}`);
+      lines.push(`  static let agentConnectedBody: String = ${L(conn.body, conn, "body")}`);
+      lines.push(`  static let agentConnectedTip: String = ${L(conn.tip, conn, "tip")}`);
+      lines.push(`  static let agentConnectedFallback: String = ${L(conn.fallbackAgent, conn, "fallbackAgent")}`);
+    }
+  }
   lines.push("  /// The one-time line after the first task saved on Today (#814).");
   lines.push(`  static let firstSaveCue: String = ${L(fr.firstSaveCue, fr, "firstSaveCue")}`);
   {
@@ -437,6 +446,8 @@ export function swiftFirstRun(lines, bundle, ctx) {
     lines.push("  /// The starter project a new account gets once (#812).");
     lines.push(`  static let starterProjectTitle: String = ${L(sp.title, sp, "title")}`);
     lines.push(`  static let starterProjectNotes: String = ${L(sp.body, sp, "body")}`);
+    lines.push(`  static let starterProjectDoneTitle: String = ${L(sp.doneTitle, sp, "doneTitle")}`);
+    lines.push(`  static let starterProjectDoneAction: String = ${L(sp.doneAction, sp, "doneAction")}`);
     lines.push("  static let starterTasks: [RegistryStarterTask] = [");
     for (const t of sp.tasks) {
       const opts = (t.discuss?.options ?? []).map((o) => L(o.label, o, "label")).join(", ");

@@ -76,7 +76,7 @@ interface Step {
   letters?: { toggle: string; toggleDetail: string; placeholder: string; submit: string; sending: string; sent: string; badEmail: string; failed: string };
   primary?: { title: string; action: string };
   afterDone?: { title: string; action: string };
-  connected?: { title: string; body: string };
+  connected?: { title: string; body: string; tip?: string };
 }
 const STEPS: readonly Step[] = FIRST_RUN.steps as readonly Step[];
 /** A word of the tour chrome (`firstRun.tour.chrome`). */
@@ -334,6 +334,11 @@ export function FirstRunModal({ screens, index, language, isDark, accountEmail, 
                   {connectorCopy(copied === "firstPrompt" ? "copied" : "copy", language)}
                 </button>
               </div>
+              {step.connected.tip && (
+                <p className="mt-2.5 text-xs text-[var(--text-secondary)]">
+                  {registryText(step.connected.tip, language)}
+                </p>
+              )}
             </div>
           )}
           {kind === "connectAgent" && !(connectedAgent && step?.connected) && (

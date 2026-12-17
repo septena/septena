@@ -829,13 +829,49 @@
             "action": "copyConnectorUrl"
           },
           {
+            "id": "claudeCode",
+            "icon": "onboarding.agent",
+            "logo": "claude",
+            "title": "Claude Code",
+            "detail": "Copy the command and run it in your terminal, then run /mcp to sign in.",
+            "action": "copy",
+            "value": "claude plugin install septena --marketplace septena/septena"
+          },
+          {
+            "id": "codex",
+            "icon": "onboarding.agent",
+            "logo": "openai",
+            "title": "Codex",
+            "detail": "Copy the command and run it in your terminal to sign in.",
+            "action": "copy",
+            "value": "codex mcp add septena --url https://api.septena.app/mcp"
+          },
+          {
+            "id": "cursor",
+            "icon": "onboarding.agent",
+            "logo": "agent",
+            "title": "Cursor",
+            "detail": "Copy the install link and open it in Cursor to add Septena.",
+            "action": "copy",
+            "value": "cursor://anysphere.cursor-deeplink/mcp/install?name=septena&config=eyJ1cmwiOiJodHRwczovL2FwaS5zZXB0ZW5hLmFwcC9tY3AifQ%3D%3D"
+          },
+          {
             "id": "geminiCli",
             "icon": "onboarding.agent",
             "logo": "gemini",
             "title": "Gemini CLI",
             "detail": "Copy the command and run it, then run /mcp auth septena.",
             "action": "copy",
-            "value": "gemini mcp add --transport http septena https://api.septena.app/mcp"
+            "value": "gemini extensions install https://github.com/septena/mcp"
+          },
+          {
+            "id": "vscode",
+            "icon": "onboarding.agent",
+            "logo": "agent",
+            "title": "VS Code",
+            "detail": "Copy the command and run it in your terminal, then authenticate.",
+            "action": "copy",
+            "value": "code --add-mcp '{\"name\":\"septena\",\"type\":\"http\",\"url\":\"https://api.septena.app/mcp\"}'"
           },
           {
             "id": "other",
@@ -849,7 +885,9 @@
         "footnote": "You can connect now, or skip and find it later as a task in your list.",
         "connected": {
           "title": "{agent} is connected",
-          "body": "Send {agent} this first message. It sets up your areas, projects and tasks with you."
+          "body": "Send {agent} this first message. It sets up your areas, projects and tasks with you.",
+          "tip": "Tip: choose Always allow for Septena’s tools so your agent can work without asking on every step.",
+          "fallbackAgent": "Your agent"
         },
         "primary": {
           "title": "Skip for now",
@@ -1014,6 +1052,8 @@
     "starterProject": {
       "title": "Welcome to Septena",
       "body": "One task for each part the welcome showed you. It’s your project: check tasks off as you go, or delete it when you’re done.",
+      "doneTitle": "You’ve tried every part of Septena.",
+      "doneAction": "Complete Welcome project",
       "tasks": [
         {
           "key": "inbox",

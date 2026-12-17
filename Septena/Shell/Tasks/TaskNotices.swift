@@ -158,8 +158,10 @@ enum TaskNotices {
                     today: String, context: ModelContext) -> [TaskNotice] {
     var out: [TaskNotice] = []
     // The beta card leads Today, with the checklist inside it, until the
-    // tester closes it (docs/BETA_ONBOARDING_SPEC.md §7.7).
-    if let card = beta { out.append(card) }
+    // tester closes it (docs/BETA_ONBOARDING_SPEC.md §7.7). Wait until the
+    // "Welcome to Septena" starter project is finished or removed so new beta
+    // users don't see two competing checklists at once.
+    if let card = beta, !hasActiveStarterProject(pool: pool, context: context) { out.append(card) }
     if requiresSignIn, !hasSeen(.signIn) { out.append(signIn) }
     if let sweep = weeklySweep(context: context) { out.append(sweep) }
     // The "N tasks rolled into Today" banner is hidden (2026-11-23): the
@@ -174,6 +176,17 @@ enum TaskNotices {
     }
     // A notice whose capability does not ship here never shows (ADR 0015).
     return out.filter(isShippedHere)
+  }
+
+  /// True while the seeded "Welcome to Septena" starter project is still open
+  /// and has at least one open task in `pool`.
+  private static func hasActiveStarterProject(pool: [SeptenaTask], context: ModelContext) -> Bool {
+    let starterTitle = RegistryFirstRun.starterProjectTitle
+    let projects = (try? context.fetch(FetchDescriptor<SeptenaProject>())) ?? []
+    guard let starter = projects.first(where: {
+      !$0.isDeleted && $0.status == "open" && $0.title == starterTitle
+    }) else { return false }
+    return pool.contains { $0.projectID == starter.id && !$0.isCompleted && !$0.isDeleted }
   }
 
   private static func isShippedHere(_ notice: TaskNotice) -> Bool {
