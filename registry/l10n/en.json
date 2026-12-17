@@ -160,10 +160,10 @@
       "settings.pages.beta.sections.feedback.items.1.detail"
     ]
   },
-  "A task you leave alone for two weeks gets lighter, then moves to Faded. On Sunday you keep it or let it go.": {
-    "text": "A task you leave alone for two weeks gets lighter, then moves to Faded. On Sunday you keep it or let it go.",
+  "A task you haven’t touched turns lighter and moves to Faded.": {
+    "text": "A task you haven’t touched turns lighter and moves to Faded.",
     "paths": [
-      "surfaces.firstRun.tour.cards.tourFade.body"
+      "surfaces.firstRun.tour.cards.tourFade.label"
     ]
   },
   "A task your agent works on. It asks a question with two answers, you pick one, and its finished work waits for you to accept it or send it back.": {
@@ -1267,6 +1267,12 @@
     "text": "Choose group",
     "paths": [
       "surfaces.checklistProjects.chooseGroup"
+    ]
+  },
+  "Choose what to keep": {
+    "text": "Choose what to keep",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourFade.title"
     ]
   },
   "Choose when agent comments notify you. You can override this for any connected agent below.": {
@@ -2811,6 +2817,18 @@
       "destinations.destinations.repeating.emptyState.detail"
     ]
   },
+  "Give your agent a task. Open Review to answer questions and check the finished work.": {
+    "text": "Give your agent a task. Open Review to answer questions and check the finished work.",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourAgent.body"
+    ]
+  },
+  "Give your projects context": {
+    "text": "Give your projects context",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourNotes.title"
+    ]
+  },
   "Go": {
     "text": "Go",
     "paths": [
@@ -3386,8 +3404,8 @@
       "surfaces.sharing.copy.leave.label"
     ]
   },
-  "Leave it alone. In two weeks it turns lighter and moves to Faded in Review, and on Sunday Septena asks if you want to keep it. Don’t want to wait? Check it off now.": {
-    "text": "Leave it alone. In two weeks it turns lighter and moves to Faded in Review, and on Sunday Septena asks if you want to keep it. Don’t want to wait? Check it off now.",
+  "Leave this task untouched and it will move to Faded in Review. At your weekly review, decide whether to keep it or let it go.": {
+    "text": "Leave this task untouched and it will move to Faded in Review. At your weekly review, decide whether to keep it or let it go.",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.1.detail"
     ]
@@ -4293,12 +4311,6 @@
       "settings.copy.syncStatus.offline.label"
     ]
   },
-  "Old tasks fade": {
-    "text": "Old tasks fade",
-    "paths": [
-      "surfaces.firstRun.tour.cards.tourFade.title"
-    ]
-  },
   "On Automatic, every step runs on your device first. It reaches further only for steps your device can’t do (↗).": {
     "text": "On Automatic, every step runs on your device first. It reaches further only for steps your device can’t do (↗).",
     "paths": [
@@ -4885,12 +4897,6 @@
     "paths": [
       "settings.copy.device_storage.projects.label",
       "surfaces.prompts.placesScreen.labels.areaProjectsHeading.label"
-    ]
-  },
-  "Projects keep their notes": {
-    "text": "Projects keep their notes",
-    "paths": [
-      "surfaces.firstRun.tour.cards.tourNotes.title"
     ]
   },
   "Pulls relevant context from your own data.": {
@@ -5784,6 +5790,12 @@
       "plans.benefits.pro.people.title"
     ]
   },
+  "Share your work with your agents": {
+    "text": "Share your work with your agents",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourAgent.title"
+    ]
+  },
   "Shared by": {
     "text": "Shared by",
     "paths": [
@@ -5893,6 +5905,12 @@
     "text": "Show me",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.2.discuss.options.0.label"
+    ]
+  },
+  "Show me around": {
+    "text": "Show me around",
+    "paths": [
+      "surfaces.firstRun.steps.greeting.primary.title"
     ]
   },
   "Show more": {
@@ -6200,6 +6218,12 @@
     "text": "Start over",
     "paths": [
       "settings.copy.import_sources.startOver.label"
+    ]
+  },
+  "Start with what’s on your mind. Choose what you’ll do today, hand a task to an agent, and find the decisions that need you in Review.": {
+    "text": "Start with what’s on your mind. Choose what you’ll do today, hand a task to an agent, and find the decisions that need you in Review.",
+    "paths": [
+      "surfaces.firstRun.steps.greeting.body"
     ]
   },
   "Start without an account": {
@@ -6547,6 +6571,12 @@
       "destinations.destinations.logbook.emptyState.detail"
     ]
   },
+  "Tasks you haven’t touched in a while fade from your lists. Each week, choose which ones to keep and which to let go.": {
+    "text": "Tasks you haven’t touched in a while fade from your lists. Each week, choose which ones to keep and which to let go.",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourFade.body"
+    ]
+  },
   "Tasks, lists, projects and areas work the same on every plan. The only caps are high ones that protect the server.": {
     "text": "Tasks, lists, projects and areas work the same on every plan. The only caps are high ones that protect the server.",
     "paths": [
@@ -6612,12 +6642,6 @@
     "text": "That sign-in method already belongs to another Septena account.",
     "paths": [
       "signIn.manage.alreadyLinked"
-    ]
-  },
-  "The Inbox is on Today": {
-    "text": "The Inbox is on Today",
-    "paths": [
-      "surfaces.firstRun.tour.cards.tourInbox.title"
     ]
   },
   "The Septena beta project in your list has one task for each part to try.": {
@@ -6803,12 +6827,6 @@
       "plans.paywall.ownedOtherAccount"
     ]
   },
-  "This account is already set up. Your tasks are syncing to this device.": {
-    "text": "This account is already set up. Your tasks are syncing to this device.",
-    "paths": [
-      "surfaces.firstRun.steps.done.body"
-    ]
-  },
   "This attachment is on another device": {
     "text": "This attachment is on another device",
     "paths": [
@@ -6913,12 +6931,6 @@
     "text": "Thorough",
     "paths": [
       "settings.keys.pccReasoning.options.2.title"
-    ]
-  },
-  "Three tasks. The middle one, untouched for weeks, turns lighter and moves under Faded.": {
-    "text": "Three tasks. The middle one, untouched for weeks, turns lighter and moves under Faded.",
-    "paths": [
-      "surfaces.firstRun.tour.cards.tourFade.label"
     ]
   },
   "Thursday": {
@@ -7393,6 +7405,7 @@
     "text": "Welcome to Septena",
     "paths": [
       "surfaces.firstRun.steps.welcome.title",
+      "surfaces.firstRun.steps.greeting.title",
       "surfaces.firstRun.starterProject.title"
     ]
   },
@@ -7443,12 +7456,6 @@
     "text": "When dates, deadlines and repeats",
     "paths": [
       "plans.fullApp.points.dates.title"
-    ]
-  },
-  "When it needs a decision, it asks you in the task. When it finishes, you decide whether it’s done.": {
-    "text": "When it needs a decision, it asks you in the task. When it finishes, you decide whether it’s done.",
-    "paths": [
-      "surfaces.firstRun.tour.cards.tourAgent.body"
     ]
   },
   "When off, imported reminders stay in Reminders and Septena skips them next time.": {
@@ -7580,16 +7587,16 @@
       "surfaces.webMessages.notesPlaceholder.label"
     ]
   },
+  "Write down the goal, who’s involved, and what you’ve already decided. Your agents read those notes before they start.": {
+    "text": "Write down the goal, who’s involved, and what you’ve already decided. Your agents read those notes before they start.",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourNotes.body"
+    ]
+  },
   "Write one line in this project’s notes": {
     "text": "Write one line in this project’s notes",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.3.title"
-    ]
-  },
-  "Write what a project is for and who’s involved. Your agent reads these notes before it starts work there.": {
-    "text": "Write what a project is for and who’s involved. Your agent reads these notes before it starts work there.",
-    "paths": [
-      "surfaces.firstRun.tour.cards.tourNotes.body"
     ]
   },
   "Year": {
@@ -7727,6 +7734,12 @@
       "settings.copy.ai_explainer.privateHeader.label"
     ]
   },
+  "Your Inbox sits inside Today": {
+    "text": "Your Inbox sits inside Today",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourInbox.title"
+    ]
+  },
   "Your Profile": {
     "text": "Your Profile",
     "paths": [
@@ -7755,12 +7768,6 @@
     "text": "Your agent sees your list and works on the tasks you give it. Anything it adds lands in your Inbox, and nothing counts as done until you say so.",
     "paths": [
       "surfaces.firstRun.steps.connectAgent.body"
-    ]
-  },
-  "Your agent works in the task": {
-    "text": "Your agent works in the task",
-    "paths": [
-      "surfaces.firstRun.tour.cards.tourAgent.title"
     ]
   },
   "Your attachments": {
@@ -7888,6 +7895,12 @@
     "text": "Your task is in the Inbox on Today. Add another with +.",
     "paths": [
       "surfaces.firstRun.firstSaveCue"
+    ]
+  },
+  "Your tasks are syncing to this device. You can pick up where you left off.": {
+    "text": "Your tasks are syncing to this device. You can pick up where you left off.",
+    "paths": [
+      "surfaces.firstRun.steps.done.body"
     ]
   },
   "Your tasks, areas and projects": {

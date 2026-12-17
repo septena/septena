@@ -37,14 +37,14 @@
    (one dot per screen), and Back and Skip on every screen.
 2. **A shape tour comes first.** The welcome opens with at most four tour
    cards, one idea each, from the anatomy page:
-   1. The Inbox is on Today (it also carries "you pick Today").
+   1. Your Inbox sits inside Today (it also carries "you pick Today").
    2. Old tasks fade.
    3. Your agent works in the task, and you decide when it is done.
    4. Projects keep their notes.
    Each card draws a small live piece of the app with the app's own
    components and tokens, with light motion that stops under Reduce Motion.
    The sample content comes from the registry cast. Each card has a title,
-   one or two lines, and a link to its part of septena.app/anatomy. No
+   one or two lines, and an optional link to its part of septena.app/anatomy. The greeting and Inbox card omit it. No
    screenshots and no generated images.
 3. **The tour and the starter project work together.** The tour shows the
    shape. The "Welcome to Septena" project is the hands-on part, for every

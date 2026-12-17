@@ -71,7 +71,7 @@ internal data class FirstRunStep(
 /** What the registry says about the first run, read for one language. */
 internal object DesktopFirstRun {
     /** The step kinds this app draws. `tour` (#1419) and `beta` (#1278) are not here yet. */
-    private val RENDERED_KINDS = setOf("intro", "createAccount", "account", "connectAgent", "devices", "letters", "finish") // septena-lint:allow registry-id-literal
+    private val RENDERED_KINDS = setOf("greeting", "intro", "createAccount", "account", "connectAgent", "devices", "letters", "finish") // septena-lint:allow registry-id-literal
 
     /** The button actions this app runs. `startLocal` waits for local mode (#1229). */
     val SUPPORTED_ACTIONS = setOf("next", "finish", "createAccount", "showSignIn") // septena-lint:allow registry-id-literal

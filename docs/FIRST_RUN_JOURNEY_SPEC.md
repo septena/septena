@@ -78,7 +78,7 @@ redirects leave the page. Everything after sign-in is **one modal welcome**.
 - A dots indicator at the top: one dot per screen of this path, the current
   one filled (● ○ ○). Screen readers hear "Step 2 of 7" instead of the dots.
 - **Back** on every screen but the first. **Skip** on every screen: on a tour
-  card it skips the rest of the tour, on a step it skips that step. On the
+  card or the opening greeting it skips the rest of the tour, on a step it skips that step. On the
   last screen Skip ends the welcome.
 - The primary button: Next on a tour card, the step's own button on a step.
   A `finish` button that is not the last screen of its path says Continue
@@ -89,15 +89,23 @@ redirects leave the page. Everything after sign-in is **one modal welcome**.
 
 ### 3.2 The step graph
 
+Open with the Septena icon and a greeting before showing any task examples.
+A returning account sees Welcome back first. New accounts, local mode and
+replay open with Welcome to Septena. Show the Inbox next with no Anatomy
+link. Desktop shows the greeting before its setup steps. The weekly review
+copy describes the decision, independent of the current age threshold
+([weekly fading](https://github.com/septena/septena/issues/1770)).
+
+
 `firstRun.paths` in `registry/surfaces.json` lists each path in order.
 A client picks the path, then drops every step whose `requires` fails or
 whose `skipWhen` holds. No client keeps its own order.
 
 | Case | When | Path |
 |---|---|---|
-| `newAccount` | Signed in on this device, the account has no `onboardedAt`. Tasks an agent made before the first app open do not count (#1584) | tour ▸ beta (`requires: betaMember`) ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ letters ▸ Today |
-| `newDevice` | Signed in on this device, the account was set up before (`onboardedAt`) | tour ▸ Welcome back ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ Today |
-| `local` | Start without an account (ADR 0077) on a fresh device | tour ▸ Today |
+| `newAccount` | Signed in on this device, the account has no `onboardedAt`. Tasks an agent made before the first app open do not count (#1584) | Welcome to Septena ▸ tour ▸ beta (`requires: betaMember`) ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ letters ▸ Today |
+| `newDevice` | Signed in on this device, the account was set up before (`onboardedAt`) | Welcome back ▸ tour ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ Today |
+| `local` | Start without an account (ADR 0077) on a fresh device | Welcome to Septena ▸ tour ▸ Today |
 | `fromLocal` | Local mode creates or signs in to an account | beta (`requires: betaMember`) ▸ connectAgent ▸ otherDevices ▸ Today. No tour: this device saw it. |
 
 - **Beta on or off.** The beta step shows only while `GET /v1/beta` says
@@ -133,7 +141,7 @@ whose `skipWhen` holds. No client keeps its own order.
 |---|---|
 | `cast` | The cast person the cards draw (`registry/cast/<id>.json`), and `moment`, the moment id. One person for the whole tour, so one look. Today `fractional` (Persimmon, the welcome's own colour). |
 | `chrome` | `tourNext`, `tourContinue`, `tourSkip`, `tourProgress` ("Step {n} of {total}"). Back is the existing `firstRun.chrome` `back`. |
-| `link` | `title` ("More on septena.app/anatomy") and `url` (`https://septena.app/anatomy`). A card's link opens `url#<anatomy>`. |
+| `link` | `title` ("More on septena.app/anatomy") and `url` (`https://septena.app/anatomy`). The greeting and Inbox card have no external link. A later card opens `url#<anatomy>`. |
 | `cards` | One to four cards, in order. |
 
 Each card:
@@ -196,7 +204,7 @@ it is theirs to delete.
 | # | key | practises | Where it starts | Title (action) | What the person sees |
 |---|---|---|---|---|---|
 | 1 | `inbox` | `tourInbox` | The Inbox (no project), so the Inbox band on Today shows from the first screen | Move this task out of the Inbox | The task leaves the band and shows in the project. |
-| 2 | `fade` | `tourFade` | The project | Let this task fade | In two weeks it is lighter, then in Faded. Checking it off now also ends it. |
+| 2 | `fade` | `tourFade` | The project | Let this task fade | Choose whether to keep it at the weekly review. |
 | 3 | `discuss` | `tourAgent` | Today | Open this task and answer its question | The answer shows under the question. |
 | 4 | `notes` | `tourNotes` | Today | Write one line in this project's notes | The line sits above the project's tasks. |
 | 5 | `agent` | (extra) | The project; only when no agent is connected | Connect your agent | Settings ▸ Agents shows the agent. Without an agent: check it off, Septena works without one. |

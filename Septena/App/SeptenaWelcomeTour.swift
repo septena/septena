@@ -62,7 +62,11 @@ enum SeptenaWelcome {
 
   /// The index Skip moves to: past the tour on a tour card, the next screen on a step.
   static func skipTarget(_ screens: [SeptenaWelcomeScreen], from index: Int) -> Int {
-    guard index < screens.count, case .tour = screens[index] else { return index + 1 }
+    guard screens.indices.contains(index) else { return index + 1 }
+    switch screens[index] {
+    case .tour, .step(.greeting), .step(.done): break
+    default: return index + 1
+    }
     var next = index + 1
     while next < screens.count, case .tour = screens[next] { next += 1 }
     return next

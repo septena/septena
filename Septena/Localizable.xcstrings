@@ -4568,8 +4568,8 @@
       "comment" : "Generated from registry settings.pages.beta.sections.feedback.items.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
-    "A task you leave alone for two weeks gets lighter, then moves to Faded. On Sunday you keep it or let it go." : {
-      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourFade.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+    "A task you haven’t touched turns lighter and moves to Faded." : {
+      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourFade.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "A task your agent works on. It asks a question with two answers, you pick one, and its finished work waits for you to accept it or send it back." : {
@@ -11190,6 +11190,10 @@
           }
         }
       }
+    },
+    "Choose what to keep" : {
+      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourFade.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Choose when agent comments notify you. You can override this for any connected agent below." : {
       "comment" : "Generated from registry settings.pages.agents.sections.notifications.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -20563,6 +20567,14 @@
         }
       }
     },
+    "Give your agent a task. Open Review to answer questions and check the finished work." : {
+      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourAgent.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Give your projects context" : {
+      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourNotes.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Go" : {
       "comment" : "Generated from registry actions.menuBar.go.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -24461,10 +24473,6 @@
         }
       }
     },
-    "Leave it alone. In two weeks it turns lighter and moves to Faded in Review, and on Sunday Septena asks if you want to keep it. Don’t want to wait? Check it off now." : {
-      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "Leave Project" : {
       "comment" : "Generated from registry surfaces.sharing.copy.leave.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -24506,6 +24514,10 @@
           }
         }
       }
+    },
+    "Leave this task untouched and it will move to Faded in Review. At your weekly review, decide whether to keep it or let it go." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Left" : {
       "localizations" : {
@@ -30834,10 +30846,6 @@
       },
       "shouldTranslate" : false
     },
-    "Old tasks fade" : {
-      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourFade.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:" : {
       "comment" : "Generated from registry surfaces.deviceSignIn.copy.approve.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -34002,10 +34010,6 @@
           }
         }
       }
-    },
-    "Projects keep their notes" : {
-      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourNotes.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
     },
     "Pulls relevant context from your own data." : {
       "comment" : "Generated from registry settings.copy.ai_explainer.lookUpDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -39775,6 +39779,10 @@
         }
       }
     },
+    "Share your work with your agents" : {
+      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourAgent.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Share…" : {
       "comment" : "Generated from registry actions.actions.task.share.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -40491,6 +40499,10 @@
           }
         }
       }
+    },
+    "Show me around" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.greeting.primary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Show more" : {
       "comment" : "Generated from registry surfaces.placeNotes.showMore.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -41977,6 +41989,10 @@
     },
     "Start over" : {
       "comment" : "Generated from registry settings.copy.import_sources.startOver.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Start with what’s on your mind. Choose what you’ll do today, hand a task to an agent, and find the decisions that need you in Review." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.greeting.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Start without an account" : {
@@ -44089,6 +44105,10 @@
         }
       }
     },
+    "Tasks you haven’t touched in a while fade from your lists. Each week, choose which ones to keep and which to let go." : {
+      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourFade.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Tasks, lists, projects and areas work the same on every plan. The only caps are high ones that protect the server." : {
       "comment" : "Generated from registry plans.promises.core_free.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -44567,10 +44587,6 @@
     },
     "The image must be 5 MB or smaller." : {
       "comment" : "Generated from registry surfaces.support.copy.screenshotTooLarge.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
-    "The Inbox is on Today" : {
-      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourInbox.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "The other device declined this sign-in." : {
@@ -45221,48 +45237,6 @@
         }
       }
     },
-    "This account is already set up. Your tasks are syncing to this device." : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.done.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dieses Konto ist bereits eingerichtet. Deine Aufgaben werden mit diesem Gerät synchronisiert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta cuenta ya está configurada. Tus tareas se están sincronizando con este dispositivo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce compte est déjà configuré. Vos tâches se synchronisent sur cet appareil."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Questo account è già configurato. Le tue attività si stanno sincronizzando su questo dispositivo."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dit account is al ingesteld. Je taken worden met dit apparaat gesynchroniseerd."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta conta já está configurada. Suas tarefas estão sincronizando com este dispositivo."
-          }
-        }
-      }
-    },
     "This Apple ID's Plus belongs to another Septena account. Sign in to that account to use it." : {
       "comment" : "Generated from registry plans.paywall.ownedOtherAccount. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -45758,10 +45732,6 @@
           }
         }
       }
-    },
-    "Three tasks. The middle one, untouched for weeks, turns lighter and moves under Faded." : {
-      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourFade.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
     },
     "Thursday" : {
       "comment" : "Generated from registry surfaces.taskDetail.weekdays.3.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -48875,10 +48845,6 @@
         }
       }
     },
-    "When it needs a decision, it asks you in the task. When it finishes, you decide whether it’s done." : {
-      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourAgent.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "When off, imported reminders stay in Reminders and Septena skips them next time." : {
       "comment" : "Generated from registry settings.copy.reminders_inbox.removeFooter.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -49537,12 +49503,12 @@
         }
       }
     },
-    "Write one line in this project’s notes" : {
-      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.3.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+    "Write down the goal, who’s involved, and what you’ve already decided. Your agents read those notes before they start." : {
+      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourNotes.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
-    "Write what a project is for and who’s involved. Your agent reads these notes before it starts work there." : {
-      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourNotes.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+    "Write one line in this project’s notes" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.3.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "x = %@%@" : {
@@ -50414,10 +50380,6 @@
       "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
-    "Your agent works in the task" : {
-      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourAgent.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "Your AI, never our servers" : {
       "comment" : "Generated from registry settings.copy.ai_explainer.privateHeader.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -50756,6 +50718,10 @@
     },
     "Your free account syncs all your devices." : {
       "comment" : "Generated from registry settings.copy.sync_account_status.freeSyncFooter.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Your Inbox sits inside Today" : {
+      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourInbox.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Your list everywhere" : {
@@ -51209,6 +51175,10 @@
           }
         }
       }
+    },
+    "Your tasks are syncing to this device. You can pick up where you left off." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.done.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Your tasks, areas and projects" : {
       "comment" : "Generated from registry settings.copy.delete_account.tasks.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

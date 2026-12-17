@@ -92,6 +92,7 @@ export function FirstRunModal({ screens, index, language, isDark, accountEmail, 
   const screen = screens?.[index] ?? null;
   const kind = screen && screen.kind !== "tour" ? screen.kind : null;
   const tourCard = screen?.kind === "tour" ? screen.card : null;
+  const greeting = kind === "greeting" || kind === "finish";
   const total = screens?.length ?? 0;
   const isLast = index === total - 1;
   useEscapeToClose(screen !== null, onClose);
@@ -288,8 +289,12 @@ export function FirstRunModal({ screens, index, language, isDark, accountEmail, 
         <p className="sr-only" aria-live="polite">
           {`${tourChrome("tourProgress", language, { n: index + 1, total })}: ${registryText(title, language)}`}
         </p>
-        <div className="relative z-10 px-7 pb-2 pt-4">
-          {tourCard ? (
+        <div className={greeting ? "relative z-10 px-7 pb-6 pt-4 text-center text-balance" : "relative z-10 px-7 pb-2 pt-4"}>
+          {greeting ? (
+            <div className="flex justify-center py-7">
+              <img src="/icon.svg" width={104} height={104} alt="" draggable={false} className="drop-shadow-lg" />
+            </div>
+          ) : tourCard ? (
             <TourMini key={tourCard.id} card={tourCard} lang={language} />
           ) : (
             <div
@@ -303,7 +308,7 @@ export function FirstRunModal({ screens, index, language, isDark, accountEmail, 
             {registryText(title, language)}
           </h2>
           {body && <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">{registryText(body, language)}</p>}
-          {tourCard && (
+          {tourCard?.showLink && (
             <a
               href={tourCard.url}
               target="_blank"
