@@ -3404,8 +3404,8 @@
       "surfaces.sharing.copy.leave.label"
     ]
   },
-  "Leave this task untouched and it will move to Faded in Review. At your weekly review, decide whether to keep it or let it go.": {
-    "text": "Leave this task untouched and it will move to Faded in Review. At your weekly review, decide whether to keep it or let it go.",
+  "Leave this task untouched for a week and it will move to Faded in Review. At your weekly review, decide whether to keep it or let it go.": {
+    "text": "Leave this task untouched for a week and it will move to Faded in Review. At your weekly review, decide whether to keep it or let it go.",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.1.detail"
     ]
@@ -6535,8 +6535,8 @@
       "widgets.kinds.tasks.title"
     ]
   },
-  "Tasks fade after 14 days without activity and move to Review. A deadline or a date ahead keeps a task out. Open or edit a task to bring it back. You can turn this off in Settings.": {
-    "text": "Tasks fade after 14 days without activity and move to Review. A deadline or a date ahead keeps a task out. Open or edit a task to bring it back. You can turn this off in Settings.",
+  "Tasks fade after 7 days without activity and move to Review. A deadline or a date ahead keeps a task out. Open or edit a task to bring it back. You can turn this off in Settings.": {
+    "text": "Tasks fade after 7 days without activity and move to Review. A deadline or a date ahead keeps a task out. Open or edit a task to bring it back. You can turn this off in Settings.",
     "paths": [
       "surfaces.notices.items.fadeIntro.detail"
     ]
@@ -6547,14 +6547,14 @@
       "destinations.destinations.upcoming.emptyState.detail"
     ]
   },
-  "Tasks without activity for 14 days": {
-    "text": "Tasks without activity for 14 days",
+  "Tasks without activity for 7 days": {
+    "text": "Tasks without activity for 7 days",
     "paths": [
       "surfaces.notices.items.fadedPile.title"
     ]
   },
-  "Tasks without activity for 14 days appear here until you keep them or let them go.": {
-    "text": "Tasks without activity for 14 days appear here until you keep them or let them go.",
+  "Tasks without activity for 7 days appear here until you keep them or let them go.": {
+    "text": "Tasks without activity for 7 days appear here until you keep them or let them go.",
     "paths": [
       "destinations.destinations.faded.emptyState.detail"
     ]
@@ -6571,8 +6571,8 @@
       "destinations.destinations.logbook.emptyState.detail"
     ]
   },
-  "Tasks you haven’t touched in a while fade from your lists. Each week, choose which ones to keep and which to let go.": {
-    "text": "Tasks you haven’t touched in a while fade from your lists. Each week, choose which ones to keep and which to let go.",
+  "Tasks you leave alone for a week move to Faded in Review. Choose which ones to keep and which to let go.": {
+    "text": "Tasks you leave alone for a week move to Faded in Review. Choose which ones to keep and which to let go.",
     "paths": [
       "surfaces.firstRun.tour.cards.tourFade.body"
     ]

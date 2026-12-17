@@ -6,7 +6,7 @@
 /// Numeric domain constants (`registry/rules.json`).
 pub mod rules {
     pub const CUE_DECAY_DAYS: i64 = 7;
-    pub const FADE_WINDOW_DAYS: i64 = 14;
+    pub const FADE_WINDOW_DAYS: i64 = 7;
     pub const FADE_GRACE_DAYS: i64 = 1;
     pub const FADE_MIN_OPACITY: f64 = 0.55;
     pub const FADE_SWEEP_WEEKDAY: i64 = 1;

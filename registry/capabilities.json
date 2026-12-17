@@ -708,7 +708,7 @@
       "watchos": "not_applicable"
     },
     "task.aging": {
-      "title": "Aging fade across open lists",
+      "title": "Tasks fade after a week without activity",
       "owner": "core/crates/septena-core, registry/rules.json",
       "agent": "none",
       "docs": [

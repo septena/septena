@@ -63,7 +63,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | References: the email, link, issue or task that a task is about | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Per-task change history | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Who added a task: you or a named agent, on the row and the task page | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Aging fade across open lists | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
+| Tasks fade after a week without activity | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Checklists inside a task | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Tags | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Share a task (title and notes) through the system share sheet | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1528 |

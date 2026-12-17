@@ -1453,6 +1453,11 @@ export class TaskStore extends DurableObject<Env> {
 
     const statBefore = this.statBefore(op.entity, op.id, op.fields);
     const sweptBefore = op.entity === "setting" && op.id === "fadeSweptAt" ? this.readSetting("fadeSweptAt") : undefined;
+    // A delayed completion from another device cannot reopen a reviewed week.
+    if (typeof sweptBefore === "string" && typeof op.fields.value === "string"
+      && Date.parse(op.fields.value) < Date.parse(sweptBefore)) {
+      return { clientOpId: op.clientOpId, status: "noop" };
+    }
     const rev = this.nextRev();
     const cols = Object.entries(spec.columns);
     if (!row) {

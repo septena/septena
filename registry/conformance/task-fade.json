@@ -22,13 +22,13 @@
       "expected": false
     },
     {
-      "name": "untouched task at exactly 14 days fades",
+      "name": "untouched task at exactly 7 days fades",
       "input": {
         "isOpen": true, "isHeading": false, "isDeleted": false, "isFaded": false,
         "deadline": null, "scheduled": null, "hasRecurrence": false,
         "isAgentTurn": false, "isAssignedToClaude": false,
         "touchedAt": null, "createdAt": "2026-11-01T10:00:00Z", "created": "2026-11-01",
-        "now": "2026-11-15T10:00:00Z", "today": "2026-11-15"
+        "now": "2026-11-08T10:00:00Z", "today": "2026-11-08"
       },
       "expected": true
     },
