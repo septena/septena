@@ -69,7 +69,8 @@ renders it with the read rules in §5. It does not crash and does not
   `Day::parse`).
 - **I4. No empty strings.** A cleared day is stored as nil, never `""`.
 - **I5. The deadline is independent of When.** No When action changes the
-  deadline. Only the actions that say so in §4 touch it.
+  deadline, except that A5 clears an arrived deadline that holds the task on
+  Today (Q9). Only the actions that say so in §4 touch it.
 - **I6. A time slot needs a day.** If `startTime != nil`, the task has a
   When date or is on Today (pinned or held there by an arrived date). An action
   that removes the day also removes the time slot.
@@ -94,7 +95,7 @@ agent cue (`acknowledge`).
 | A2 | **Schedule for a day D** (D > T) | When ▸ date / Tomorrow / This Weekend, drop on Upcoming, defer, MCP `tasks_defer` / `tasks_update scheduled`, REST `tomorrow` / `defer` | D (fixed repeat: mode from the prompt) | unchanged **(Q1)**; an arrived one is recorded in `deferredDeadline` **(Q8)** | removed | unchanged | shifts with When (`shiftReminderOnReschedule`) |
 | A3 | **Remove from Today** | Toggle Today (off), context menu, REST `untoday`, watch `untoday`, MCP `tasks_update today:false` | nil if arrived | nil if arrived **(Q2)**, unless the task is planned past it (I8) | removed | removed if no day remains (I6) | unchanged |
 | A4 | **Toggle Today** | ⌘T, row pill | A3 if the task is on Today (§5 R2), else A1. Reads `isOnToday`, never the raw pin. | | | | |
-| A5 | **Clear the When date** | When ▸ Clear (Anytime), composer clear, MCP `tasks_update scheduled:null` | nil | unchanged | removed | removed (I6) | unchanged |
+| A5 | **Clear the When date** | When ▸ Clear (Anytime), composer clear, MCP `tasks_update scheduled:null` | nil | unchanged, but nil if an arrived deadline holds the task on Today **(Q9)** | removed | removed (I6) | unchanged |
 | A6 | **Clear When** (`task.clearSchedule`) | context menu ▸ Schedule ▸ Clear When, ⌘⇧., drop on Anytime **(Q6)** | nil | nil | removed | removed **(Q5)** | unchanged |
 | A7 | **Set deadline D** | Deadline picker, MCP `deadline`, import | unchanged | D | see rule below | unchanged | unchanged |
 | A8 | **Clear deadline** | Deadline ▸ Clear, MCP `deadline:null` | unchanged | nil | see rule below | unchanged | unchanged |
@@ -228,6 +229,7 @@ mz answered each question on 2026-11-23. Every answer was the proposed default.
 | Q6 | Drop on Anytime: Clear When (A6, removes the deadline) or Clear the When date (A5)? | A6 | A drop on Anytime must land in Anytime. The registry already says `clearDates`. |
 | Q7 | One "arrived on its own" cue (R8), or keep the rolled-in banner and the arrived dot separate? | One | Two definitions of one idea drift. |
 | Q8 | A later When date on a task whose deadline has arrived: does the task leave Today? (mz, 2026-11-25) | Yes. The deadline does not change and stays red in Upcoming. The task is back on Today on its When date. | The user said "not today". A row that stays looks like a failed action, and the toast says it moved. |
+| Q9 | Clear the When date on a task that is on Today because its deadline has arrived: keep the deadline (nothing changes) or delete it? (default, 2026-12-12, #1666; mz can overrule) | Delete it, as A3 does (Q2). A deadline that is later than today stays (I5). | A clear that leaves the row on Today looks like a failed action (Q8). The undo entry restores the deadline. |
 
 Q8 needs a stored field because "a future When date beats the deadline" is not
 safe. A task with When Dec 10 and deadline Nov 30, both set in advance, must
