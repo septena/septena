@@ -235,7 +235,10 @@ jobs:
       contents: read
       id-token: write
     uses: michellzappa/factory/.github/workflows/play-release.yml@main
-    secrets: inherit
+    # Named, not inherited: inherit passes nothing to another organisation's workflow.
+    secrets:
+      PLAY_UPLOAD_KEYSTORE_B64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_B64 }}
+      PLAY_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
     with:
       package: app.septena.android
       name: Septena
