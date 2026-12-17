@@ -120,6 +120,9 @@ struct SeptenaFirstRunView: View {
   @State private var copiedChoice: String?
   /// The person acted on the agent, devices or letters step; its button then reads `afterDone`.
   @State private var interacted = false
+  /// The agent that just connected while the `connectAgent` step was open.
+  @State private var connectedAgent: String?
+  @State private var copiedFirstPrompt = false
   /// The link to every app is on the pasteboard.
   @State private var copiedLink = false
   @State private var lettersOptIn = false
@@ -455,27 +458,91 @@ struct SeptenaFirstRunView: View {
       }
       .frame(maxWidth: 400, alignment: frameAlignment)
     case "connectAgent": // septena-lint:allow registry-id-literal
-      VStack(alignment: .leading, spacing: 18) {
-        ForEach(step.choices) { choice in
-          HStack(alignment: .center, spacing: 14) {
-            SeptenaAgentMark(logo: choice.logo)
-              .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-              Text(choice.title).font(.headline)
-              Text(choice.detail)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+      Group {
+        if let agent = connectedAgent {
+          VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+              Image(systemName: RegistryIcons.sfSymbol(for: "onboarding.done"))
+                .foregroundStyle(brand)
+                .accessibilityHidden(true)
+              Text(RegistryFirstRun.agentConnectedTitle.replacingOccurrences(of: "{agent}", with: agent))
+                .font(.headline)
             }
-            Spacer(minLength: 12)
-            Button(agentButtonTitle(choice)) { run(choice) }
+            Text(RegistryFirstRun.agentConnectedBody.replacingOccurrences(of: "{agent}", with: agent))
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+              .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 12) {
+              Text(RegistryFirstRun.firstPrompt)
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+              Spacer(minLength: 8)
+              Button(copiedFirstPrompt
+                     ? RegistrySettings.copy("claude_connector", "copied")
+                     : RegistrySettings.copy("claude_connector", "copy")) {
+                SeptenaClipboard.copy(RegistryFirstRun.firstPrompt)
+                copiedFirstPrompt = true
+                interacted = true
+              }
               .buttonStyle(.bordered)
+            }
+            .padding(12)
+            .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            Text(RegistryFirstRun.agentConnectedTip)
+              .font(.caption)
+              .foregroundStyle(.secondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .frame(maxWidth: 440, alignment: .leading)
+          .padding(20)
+          .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        } else {
+          VStack(alignment: .leading, spacing: 18) {
+            ForEach(step.choices) { choice in
+              HStack(alignment: .center, spacing: 14) {
+                SeptenaAgentMark(logo: choice.logo)
+                  .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                  Text(choice.title).font(.headline)
+                  Text(choice.detail)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                Button(agentButtonTitle(choice)) { run(choice) }
+                  .buttonStyle(.bordered)
+              }
+            }
+            Divider()
+            VStack(alignment: .leading, spacing: 8) {
+              Text(RegistrySettings.copy("claude_connector", "approveHeader"))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+              SeptenaPairingCodeField()
+            }
+          }
+          .frame(maxWidth: 440, alignment: .leading)
+          .padding(20)
+          .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+      }
+      .task(id: currentID) {
+        guard sync.signedIn else { return }
+        await AgentRoster.shared.refresh()
+        let baseline = Set((AgentRoster.shared.access?.connections ?? []).map(\.id))
+        while !Task.isCancelled && connectedAgent == nil {
+          try? await Task.sleep(for: .seconds(3))
+          guard !Task.isCancelled else { break }
+          await AgentRoster.shared.refresh()
+          if let added = (AgentRoster.shared.access?.connections ?? []).first(where: { !baseline.contains($0.id) }) {
+            let name = added.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            connectedAgent = name.isEmpty ? RegistryFirstRun.agentConnectedFallback : name
+            interacted = true
+            break
           }
         }
       }
-      .frame(maxWidth: 440, alignment: .leading)
-      .padding(20)
-      .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     case "devices":
       devicesContent(step)
     case "letters":
@@ -887,6 +954,8 @@ struct SeptenaFirstRunView: View {
     copiedAction = nil
     copiedChoice = nil
     interacted = false
+    connectedAgent = nil
+    copiedFirstPrompt = false
     copiedLink = false
     lettersOptIn = false
     lettersEmail = ""

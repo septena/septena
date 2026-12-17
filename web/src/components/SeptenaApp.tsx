@@ -604,6 +604,29 @@ export function SeptenaApp() {
   // The beta Today card (docs/BETA_ONBOARDING_SPEC.md §7): testers only, read at sign-in.
   const betaController = useBeta(api, bootPhase === "signed_in");
   const { beta, clear: clearBeta } = betaController;
+  // Starter project state: defer the Beta card on Today while the seeded
+  // "Welcome to Septena" project still has open tasks, and celebrate when every
+  // starter task is checked off.
+  const activeStarterProject = useMemo(() => {
+    const starterTitle = registryText(FIRST_RUN.starterProject.title, prefs.language);
+    return (
+      syncState.snapshot.projects.find(
+        (p) => !p.deletedAt && p.status !== "completed" && p.title === starterTitle,
+      ) ?? null
+    );
+  }, [syncState.snapshot.projects, prefs.language]);
+  const { hasActiveStarterProject, starterProjectDone } = useMemo(() => {
+    if (!activeStarterProject) return { hasActiveStarterProject: false, starterProjectDone: false };
+    const starterTasks = syncState.snapshot.tasks.filter(
+      (t) => !t.deletedAt && t.projectId === activeStarterProject.id,
+    );
+    const hasOpen = starterTasks.some((t) => t.status === "open");
+    const hasCompleted = starterTasks.some((t) => t.status === "completed");
+    return {
+      hasActiveStarterProject: hasOpen,
+      starterProjectDone: !hasOpen && hasCompleted,
+    };
+  }, [activeStarterProject, syncState.snapshot.tasks]);
   // A failed read keeps the Beta tab, so its page can say why and offer Try again (every new account is
   // in the beta, ADR 0078).
   const betaTester = beta !== null || betaController.status === "failed";
@@ -7138,11 +7161,35 @@ export function SeptenaApp() {
             )}
 
             {/* The beta card (docs/BETA_ONBOARDING_SPEC.md §7.7): at the top of
-                Today with the checklist inside, until Not now closes it. */}
-            {destination.kind === "smart" && destination.id === "today" && beta && beta.cardDismissedAt == null && (
+                Today with the checklist inside, until Not now closes it. Deferred
+                while the "Welcome to Septena" starter project still has open tasks
+                so new beta users don't see two competing checklists at once. */}
+            {destination.kind === "smart" && destination.id === "today" && beta && beta.cardDismissedAt == null && !hasActiveStarterProject && (
               <Arrival live={arrivalsLive}>
                 <BetaCard controller={betaController} />
               </Arrival>
+            )}
+
+            {/* Starter project completion milestone: when every task in "Welcome to Septena"
+                is checked off, offer a calm 1-click completion action. */}
+            {destination.kind === "project" && starterProjectDone && activeStarterProject && (
+              <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] px-4 py-3">
+                <p className="text-sm text-[var(--text-primary)]">
+                  {registryText(FIRST_RUN.starterProject.doneTitle, lang)}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void engine.updateProject(activeStarterProject, {
+                      status: "completed",
+                      completedAt: new Date().toISOString(),
+                    });
+                  }}
+                  className="shrink-0 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium text-[var(--accent-check)] transition-opacity hover:opacity-90"
+                >
+                  {registryText(FIRST_RUN.starterProject.doneAction, lang)}
+                </button>
+              </div>
             )}
 
             {destination.kind === "smart" && destination.id === "today" && dayOne && (

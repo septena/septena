@@ -2269,6 +2269,7 @@ struct TaskListView: View {
     AnyView(logbookSubViewBar)
     AnyView(weeklyReflectionRow)
     AnyView(noticesRow)
+    AnyView(starterCompleteRow)
     AnyView(todayCalendarRow)
     AnyView(remindersRow)
     if showsQuickAddAtTop { AnyView(quickAddTopRow) }
@@ -3170,6 +3171,40 @@ struct TaskListView: View {
       BetaCenter.shared.toggleChecklist()
       noticeEpoch += 1
       refreshTodayNotices()
+    }
+  }
+
+  /// Calm completion milestone when every task in "Welcome to Septena" is checked off.
+  @ViewBuilder
+  private var starterCompleteRow: some View {
+    if case .project(let pid) = filter,
+       let project = projects.first(where: {
+         $0.id == pid && !$0.isDeleted && $0.status == "open" && $0.title == RegistryFirstRun.starterProjectTitle
+       }) {
+      let projectTasks = allTasks.filter { !$0.isDeleted && $0.projectID == pid }
+      let hasOpen = projectTasks.contains { !$0.isCompleted }
+      let hasCompleted = projectTasks.contains { $0.isCompleted }
+      if !hasOpen && hasCompleted {
+        HStack(spacing: 12) {
+          Text(RegistryFirstRun.starterProjectDoneTitle)
+            .font(.subheadline)
+            .foregroundStyle(.primary)
+          Spacer(minLength: 8)
+          Button(RegistryFirstRun.starterProjectDoneAction) {
+            Task {
+              try? await SeptenaServices.shared.projectsMutator.setStatus(id: project.id, status: "completed")
+            }
+          }
+          .buttonStyle(.borderedProminent)
+          .controlSize(.small)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .plainListChrome()
+      }
     }
   }
 

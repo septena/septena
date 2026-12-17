@@ -1306,6 +1306,12 @@
       "surfaces.firstRun.steps.connectAgent.choices.claude.title"
     ]
   },
+  "Claude Code": {
+    "text": "Claude Code",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.claudeCode.title"
+    ]
+  },
   "Clear": {
     "text": "Clear",
     "paths": [
@@ -1404,6 +1410,12 @@
       "signIn.email.codeLabel"
     ]
   },
+  "Codex": {
+    "text": "Codex",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.codex.title"
+    ]
+  },
   "Color": {
     "text": "Color",
     "paths": [
@@ -1456,6 +1468,12 @@
     "text": "Complete",
     "paths": [
       "actions.actions.task.toggleComplete.shortTitle"
+    ]
+  },
+  "Complete Welcome project": {
+    "text": "Complete Welcome project",
+    "paths": [
+      "surfaces.firstRun.starterProject.doneAction"
     ]
   },
   "Completed": {
@@ -1684,10 +1702,34 @@
       "settings.copy.claude_connector.copyFailed.label"
     ]
   },
+  "Copy the command and run it in your terminal to sign in.": {
+    "text": "Copy the command and run it in your terminal to sign in.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.codex.detail"
+    ]
+  },
+  "Copy the command and run it in your terminal, then authenticate.": {
+    "text": "Copy the command and run it in your terminal, then authenticate.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.vscode.detail"
+    ]
+  },
+  "Copy the command and run it in your terminal, then run /mcp to sign in.": {
+    "text": "Copy the command and run it in your terminal, then run /mcp to sign in.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.claudeCode.detail"
+    ]
+  },
   "Copy the command and run it, then run /mcp auth septena.": {
     "text": "Copy the command and run it, then run /mcp auth septena.",
     "paths": [
       "surfaces.firstRun.steps.connectAgent.choices.geminiCli.detail"
+    ]
+  },
+  "Copy the install link and open it in Cursor to add Septena.": {
+    "text": "Copy the install link and open it in Cursor to add Septena.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.cursor.detail"
     ]
   },
   "Copy the server address and add it as a custom MCP server.": {
@@ -1850,6 +1892,12 @@
     "text": "Current device",
     "paths": [
       "settings.copy.access_devices.currentDevice.label"
+    ]
+  },
+  "Cursor": {
+    "text": "Cursor",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.cursor.title"
     ]
   },
   "Daily": {
@@ -6952,6 +7000,12 @@
       "settings.copy.calendar_detail.scopeTimed.label"
     ]
   },
+  "Tip: choose Always allow for Septena’s tools so your agent can work without asking on every step.": {
+    "text": "Tip: choose Always allow for Septena’s tools so your agent can work without asking on every step.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.connected.tip"
+    ]
+  },
   "Title": {
     "text": "Title",
     "paths": [
@@ -7246,6 +7300,12 @@
     "text": "Use the same method as before.",
     "paths": [
       "surfaces.firstRun.steps.account.body"
+    ]
+  },
+  "VS Code": {
+    "text": "VS Code",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.vscode.title"
     ]
   },
   "Version history": {
@@ -7752,6 +7812,12 @@
       "plans.promises.cancel.detail"
     ]
   },
+  "Your agent": {
+    "text": "Your agent",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.connected.fallbackAgent"
+    ]
+  },
   "Your agent asks": {
     "text": "Your agent asks",
     "paths": [
@@ -7931,6 +7997,12 @@
     "text": "You’re in the beta",
     "paths": [
       "surfaces.firstRun.steps.beta.title"
+    ]
+  },
+  "You’ve tried every part of Septena.": {
+    "text": "You’ve tried every part of Septena.",
+    "paths": [
+      "surfaces.firstRun.starterProject.doneTitle"
     ]
   },
   "Yuzu": {
