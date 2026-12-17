@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-05
+verified: 2026-12-14
 owns:
   - backend/src/core
   - scripts/core-pin.sh
@@ -63,7 +63,7 @@ where a date-only value needs one.
 | `task_dates` | `apply_date_action`, `normalize_task_dates`, `next_occurrence_dates` (ADR 0027) | `task-dates.json` |
 | `recurrence` | `next_scheduled_date`, `occurrence_id` | `recurrence.json` |
 | `reminders` | `shift_reminder_for_recurrence`, `shift_reminder_on_reschedule`, `should_arm_reminder` | `reminders.json` |
-| `convo` | `derive_conversation`, `conversation_state` | `convo-derived.json` |
+| `convo` | `derive_conversation`, `conversation_state`, `has_unread_inbound` (the corner-dot trigger, #1633) | `convo-derived.json` |
 | `refs` | `parse_ref`, `normalize_ref_key`, `find_issue_refs`, `email_ref_keys`, `task_ref_id` (`TASK_REFERENCES_SPEC.md` §3) | `refs.json` |
 | `sync` | `check_pull_page`, `plan_pull_row`, `plan_push_response`, `server_rejection_reason` | `sync-engine.json` |
 | `interop` | JSON functions `taskToJscalendar`, `taskFromJscalendar`, `taskToVtodo`, `taskFromVtodo`, `roundTripJscalendar`, `roundTripVtodo`, and the export-only `taskToTodotxt` (ADR 0081, `docs/OPEN_STANDARDS_SPEC.md` §3) | `interop.json`, client files in `interop/`. Behind the cargo feature `interop`: the WASM package turns it on, native slices leave it out (size budget, ADR 0072) |

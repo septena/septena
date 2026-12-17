@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Golden conformance vectors for deriveConvo and awaitsReasoning across Swift, TypeScript, and Kotlin, and for the conversation predicates and Agent-list stage (conversationState) of the shared core (ADR 0025).",
+  "description": "Golden conformance vectors for deriveConvo and awaitsReasoning across Swift, TypeScript, and Kotlin, and for the conversation predicates and Agent-list stage (conversationState) of the shared core (ADR 0025). `hasUnreadInbound` (#1675; its own section so a pinned core older than the rule skips it): the corner-dot trigger, true when a provider turn has a `seq` above `convoSeenSeq`, the highest turn `seq` the person has seen; a null `convoSeenSeq` means never opened.",
   "cases": [
     {
       "name": "empty conversation with no assignee",
@@ -131,5 +131,16 @@
     {"name": "decomposed with no assignee is tracked", "convo": {"endState": "decomposed", "thread": []}, "expected": {"isTerminal": true, "needsHumanReview": false, "hasOpenProviderQuestion": false, "awaitsHuman": false, "hasStarted": true, "isClaimed": false, "agentStage": null, "reviewGroup": "tracked"}},
     {"name": "an open question on a decomposed task is a question first", "convo": {"assignee": "claude", "endState": "decomposed", "thread": [{"seq": 1, "role": "provider", "step": "decide", "question": "Which?", "options": ["A", "B"], "ts": "2026-11-20T10:00:00Z"}]}, "expected": {"isTerminal": true, "needsHumanReview": false, "hasOpenProviderQuestion": true, "awaitsHuman": true, "hasStarted": true, "isClaimed": false, "agentStage": "done", "reviewGroup": "questions"}},
     {"name": "a decomposed task handed over with needs_verify is finished work", "convo": {"assignee": "claude", "endState": "needs_verify", "endStateNote": "Issue closed: check the export", "thread": []}, "expected": {"isTerminal": true, "needsHumanReview": true, "hasOpenProviderQuestion": false, "awaitsHuman": true, "hasStarted": true, "isClaimed": false, "agentStage": "review", "reviewGroup": "finished"}}
+  ],
+  "hasUnreadInbound": [
+    {"name": "empty thread is not unread", "thread": [], "convoSeenSeq": null, "expected": false},
+    {"name": "never opened, provider turn: unread", "thread": [{"seq": 1, "role": "provider"}], "convoSeenSeq": null, "expected": true},
+    {"name": "never opened, only user turns: not unread", "thread": [{"seq": 1, "role": "user"}, {"seq": 2, "role": "user"}], "convoSeenSeq": null, "expected": false},
+    {"name": "provider turn after the seen seq: unread", "thread": [{"seq": 1, "role": "user"}, {"seq": 2, "role": "provider"}], "convoSeenSeq": 1, "expected": true},
+    {"name": "provider turn at the seen seq: read", "thread": [{"seq": 1, "role": "user"}, {"seq": 2, "role": "provider"}], "convoSeenSeq": 2, "expected": false},
+    {"name": "user reply after the provider turn, seen before both: the provider turn is still unread", "thread": [{"seq": 1, "role": "provider"}, {"seq": 2, "role": "user"}], "convoSeenSeq": 0, "expected": true},
+    {"name": "user turn after the seen seq, provider turns seen: not unread", "thread": [{"seq": 1, "role": "provider"}, {"seq": 2, "role": "user"}], "convoSeenSeq": 1, "expected": false},
+    {"name": "provider question with options after the seen seq: unread", "thread": [{"seq": 3, "role": "provider", "step": "decide", "question": "Which option?", "options": ["A", "B"], "ts": "2026-11-20T10:00:00Z"}, {"seq": 1, "role": "provider"}, {"seq": 2, "role": "user"}], "convoSeenSeq": 2, "expected": true},
+    {"name": "seen seq above every turn: not unread", "thread": [{"seq": 1, "role": "provider"}, {"seq": 2, "role": "provider"}], "convoSeenSeq": 5, "expected": false}
   ]
 }
