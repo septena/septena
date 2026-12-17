@@ -279,7 +279,7 @@ private fun runFixture(host: DesktopHost) {
 private fun preferencesStore(host: DesktopHost): DesktopPreferencesStore =
     DesktopPreferencesStore(host.paths.cacheDirectory().resolveSibling("preferences.properties"))
 
-private fun loadDesktopWindowIcon(): BitmapPainter? = runCatching {
+internal fun loadDesktopWindowIcon(): BitmapPainter? = runCatching {
     DesktopHost::class.java.getResourceAsStream("/app-icon.png")?.use { stream ->
         ImageIO.read(stream)?.toComposeImageBitmap()?.let(::BitmapPainter)
     }

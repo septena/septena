@@ -5,7 +5,7 @@
 import { CAPABILITIES, FIRST_RUN, FIRST_RUN_TOUR, SETTINGS_REGISTRY } from "./generated/registries.ts";
 
 /** The screens of a step (the tour step expands to its cards). */
-export type WelcomeStepKind = "connectAgent" | "devices" | "letters" | "beta" | "finish";
+export type WelcomeStepKind = "greeting" | "connectAgent" | "devices" | "letters" | "beta" | "finish";
 export type TourCard = (typeof FIRST_RUN_TOUR.cards)[number];
 export type WelcomeScreen = { kind: "tour"; card: TourCard } | { kind: WelcomeStepKind };
 export type WelcomeCase = "newAccount" | "newDevice" | "local" | "replay";
@@ -32,7 +32,7 @@ interface StepDef {
 
 const STEPS = FIRST_RUN.steps as readonly StepDef[];
 const PATHS = FIRST_RUN.paths as unknown as Record<WelcomeCase, readonly string[]>;
-const STEP_KINDS = new Set<string>(["connectAgent", "devices", "letters", "beta", "finish"]);
+const STEP_KINDS = new Set<string>(["greeting", "connectAgent", "devices", "letters", "beta", "finish"]);
 
 /** A capability ships (or partly ships) on the web. */
 function shipsOnWeb(featureId: string | undefined): boolean {
@@ -77,7 +77,7 @@ export function welcomeScreens(which: WelcomeCase, facts: WelcomeFacts): Welcome
 
 /** The index the Skip button moves to: past the tour on a tour card, the next screen on a step. */
 export function skipTarget(screens: readonly WelcomeScreen[], index: number): number {
-  if (screens[index]?.kind !== "tour") return index + 1;
+  if (!["tour", "greeting", "finish"].includes(screens[index]?.kind ?? "")) return index + 1;
   let next = index + 1;
   while (screens[next]?.kind === "tour") next += 1;
   return next;

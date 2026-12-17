@@ -157,7 +157,7 @@ internal data class FirstRunChoice(
 private val SUPPORTED_ACTIONS = setOf("next", "finish", "createAccount", "showSignIn", "importTasks", "startLocal") // septena-lint:allow registry-id-literal
 
 /** The step kinds this file draws. */
-private val RENDERED_KINDS = setOf("intro", "createAccount", "account", "connectAgent", "devices", "letters", "beta", "finish", "tour") // septena-lint:allow registry-id-literal
+private val RENDERED_KINDS = setOf("greeting", "intro", "createAccount", "account", "connectAgent", "devices", "letters", "beta", "finish", "tour") // septena-lint:allow registry-id-literal
 
 private val firstRun: JsonValue.ObjectValue?
     get() = RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue
@@ -546,7 +546,7 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
     BackHandler(enabled = canGoBack, onBack = ::goBack)
     BackHandler(enabled = !importing && welcome != null && welcomeIndex > 0) { moveWelcome(welcomeIndex - 1) }
 
-    val isIntro = step.kind == "intro"
+    val isIntro = step.kind == "intro" || step.id == RegistryFirstRunStepIds.GREETING || step.id == RegistryFirstRunStepIds.DONE
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (!importing) BrandWashBackdrop(fadeHeight = if (isIntro) 520.dp else 300.dp)
         Column(modifier = Modifier.fillMaxSize()) {

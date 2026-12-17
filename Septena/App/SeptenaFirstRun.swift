@@ -394,7 +394,7 @@ struct SeptenaFirstRunView: View {
             .multilineTextAlignment(textAlignment)
             .fixedSize(horizontal: false, vertical: true)
         }
-        if step.id == .tour, let card = tourCard, let url = URL(string: card.url) {
+        if step.id == .tour, let card = tourCard, card.showLink, let url = URL(string: card.url) {
           Link(RegistryFirstRunTour.linkTitle, destination: url)
             .font(.subheadline.weight(.medium))
         }
@@ -417,6 +417,8 @@ struct SeptenaFirstRunView: View {
       // A tour card draws a small live piece of the app instead of a symbol.
       SeptenaTourMini(card: card, brand: brand)
         .frame(maxWidth: 440)
+    } else if step.id == .greeting || step.id == .done {
+      SeptenaIconTile(size: 104).accessibilityHidden(true)
     } else if step.kind == "intro" {
       #if !os(macOS)
       SeptenaIconTile(size: 112)
