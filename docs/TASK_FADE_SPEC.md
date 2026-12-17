@@ -79,7 +79,7 @@ carry-over row. Each adds 1 to `deferCount` and also stamps `touchedAt`.
 A task fades when all of these are true:
 
 - status is `open`, and it is not a heading;
-- `now − (touchedAt ?? createdAt)` ≥ the fade window (14 days *(default)*);
+- `now − (touchedAt ?? createdAt)` ≥ the fade window (7 full days in core 1.10, 14 days on earlier clients);
 - it has no `deadline`;
 - its `scheduled` date is nil or in the past;
 - it has no recurrence rule;
@@ -88,6 +88,12 @@ A task fades when all of these are true:
 - its conversation is not on the agent's turn, and `assignee` is not `claude`.
 - its conversation's `endState` is not `decomposed`: a tracked task is in no
   list (ADR 0066).
+
+A week means seven elapsed days from the last touch, independent of the
+weekly review day. A task added just before review gets the same full week
+as any other task. Keeping a task starts a fresh week. The weekly review
+uses the synced completion timestamp to avoid asking twice. The release
+switches clients and the server together when they pin core 1.10.
 
 A fading task gets `fadedAt = now`. It leaves every list, every count, Next
 and the badge. It shows only in the Faded pile. The fade pass runs once per
@@ -407,7 +413,7 @@ server (the in-app server was removed on 2026-11-21).
 
 | Question | Default |
 |---|---|
-| Fade window | 14 days |
+| Fade window | 7 full days after the last touch in core 1.10 |
 | Do tasks with a `deadline` ever fade? | Never (decided 2026-11-25, §4.1) |
 | Do projects fade? | They dim, and the review asks (decided 2026-11-25, §4.2) |
 | Do tasks inside an active project fade? | Yes, same rule |

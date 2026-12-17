@@ -61,6 +61,12 @@ pub fn row_opacity(fill: Option<f64>) -> f64 {
 /// ordinary tasks before expiry shipped (#499).
 const PROPOSALS_EXPIRE_SINCE: &str = "2026-11-26T00:00:00Z";
 
+// Release the weekly limit before switching the app registry. The 1.9
+// clients still use the old window until the 1.10 pin lands (#1770).
+fn fade_window_ms() -> i64 {
+    rules::FADE_WINDOW_DAYS.min(7) * MS_PER_DAY
+}
+
 /// True when the task has gone untouched for the whole fade window, or is a
 /// proposal that the user left alone for the cue window (ADR 0039).
 #[cfg_attr(feature = "ffi", uniffi::export)]
@@ -76,7 +82,7 @@ pub fn should_fade(input: FadeInput) -> Result<bool, CoreError> {
     let Some(clock) = clock_ms(&input) else {
         return Ok(false);
     };
-    Ok(now - clock >= rules::FADE_WINDOW_DAYS * MS_PER_DAY)
+    Ok(now - clock >= fade_window_ms())
 }
 
 /// The fade fill in 0…1 after the grace period, or none when the task shows
@@ -93,7 +99,7 @@ pub fn fade_fill(input: FadeInput) -> Result<Option<f64>, CoreError> {
     if elapsed < rules::FADE_GRACE_DAYS * MS_PER_DAY {
         return Ok(None);
     }
-    let window = (rules::FADE_WINDOW_DAYS * MS_PER_DAY) as f64;
+    let window = fade_window_ms() as f64;
     Ok(Some((elapsed as f64 / window).min(1.0)))
 }
 
