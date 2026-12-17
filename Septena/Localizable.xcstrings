@@ -6260,10 +6260,6 @@
         }
       }
     },
-    "After a week without a touch, tasks move to Faded in Review. Each week, choose which ones to keep and which to let go." : {
-      "comment" : "Generated from registry surfaces.firstRun.tour.cards.tourFade.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "after completion" : {
       "localizations" : {
         "pt-BR" : {

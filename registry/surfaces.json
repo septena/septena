@@ -926,8 +926,8 @@
     },
     "tour": {
       "description": "The shape tour at the start of the welcome (ADR 0087, FIRST_RUN_JOURNEY_SPEC §3.4). At most four cards, one idea each. mini picks the small live view a client draws: inboxBand, fade, agentTurn, projectNotes. sample names content in the cast moment (cast, moment); gen-registries resolves it into the generated tour, so no client reads registry/cast. sample.notes and sample.say are literal text for which the cast has no field. anatomy is the section id on septena.app/anatomy that the card link opens. label is the one screen-reader sentence for the mini view.",
-      "cast": "fractional",
-      "moment": "close",
+      "cast": "founder",
+      "moment": "hire",
       "link": {
         "title": "More on septena.app/anatomy",
         "url": "https://septena.app/anatomy"
@@ -961,9 +961,9 @@
           "body": "New tasks land at the top of Today, whether you add them or your agent does. Give one a project or a day and it leaves the Inbox.",
           "label": "Today with the Inbox at the top. A new task drops into the Inbox next to one your agent suggested. Below them are the tasks picked for today.",
           "sample": {
-            "inbox": ["kegs", "vat-number"],
+            "inbox": ["laptop", "harbour"],
             "capture": true,
-            "today": ["accruals", "windows"]
+            "today": ["second-call", "salary"]
           }
         },
         {
@@ -975,7 +975,7 @@
           "body": "Tasks you leave alone for a week move to Faded in Review. Choose which ones to keep and which to let go.",
           "label": "A task you haven’t touched turns lighter and moves to Faded.",
           "sample": {
-            "tasks": ["accruals", "audit-pack"],
+            "tasks": ["second-call", "trial"],
             "faded": 0
           }
         },
@@ -1000,10 +1000,10 @@
           "body": "Write down the goal, who’s involved, and what you’ve already decided. Your agents read those notes before they start.",
           "label": "A project with its notes above the tasks. Your agent reads the notes before it starts on a task.",
           "sample": {
-            "project": "Brewery forecast",
-            "tasks": ["scenarios"],
+            "project": "First support hire",
+            "tasks": ["salary"],
             "agent": true,
-            "notes": "Three cases for the bank: low, middle and high. The bookkeeper has last year’s sales by month.",
+            "notes": "First hire in customer support. My cofounder joins the second call; we want someone starting in January.",
             "say": "Read the project notes"
           }
         }
