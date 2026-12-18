@@ -3,7 +3,7 @@
   "who": "Runs a six-person company that makes software for sailing schools. Hands comparisons and first drafts to an agent. A sibling gets married in three weeks.",
   "icp": { "core": true, "cohort": "dailyAI" },
   "people": ["my mother", "my cofounder"],
-  "look": { "accent": "haskap", "texture": "fieldMatrix", "appearance": "dark" },
+  "look": { "accent": "persimmon", "texture": "fieldMatrix", "appearance": "dark" },
   "areas": [{ "title": "Company", "emoji": "⛵️" }, { "title": "Hiring", "emoji": "🪑" }, { "title": "Family", "emoji": "💍" }, { "title": "Paperwork", "emoji": "🗂️" }],
   "projects": [{ "title": "First support hire", "area": "Hiring" }, { "title": "Spring release", "area": "Company", "progress": 0.35 }, { "title": "Wedding", "area": "Family", "progress": 0.5 }],
   "moments": [{
