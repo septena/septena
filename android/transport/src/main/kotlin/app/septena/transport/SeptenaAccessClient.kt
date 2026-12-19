@@ -54,7 +54,7 @@ data class AgentAccess(
 
 /** One row of an agent's Activity (`GET /v1/access/connections/:id/activity`), newest first. */
 data class AgentActivityEntry(
-    /** `change` or `refused`. */
+    /** `change`, `held` or `refused`. */
     val kind: String,
     /** ISO 8601 instant. */
     val at: String,
@@ -68,11 +68,15 @@ data class AgentActivityEntry(
     val rev: Long? = null,
     /** True while Undo can put this change back (ADR 0097). */
     val undoable: Boolean = false,
+    /** A held change's state (#1817): `pending`, `expired`, `applied` or `dismissed`. */
+    val state: String? = null,
 ) {
     val refused: Boolean get() = kind == KIND_REFUSED
+    val held: Boolean get() = kind == KIND_HELD
 
     companion object {
         const val KIND_REFUSED = "refused"
+        const val KIND_HELD = "held"
     }
 }
 
@@ -289,7 +293,7 @@ class SeptenaAccessClient(
     /** One agent's changes and refused writes, newest first. */
     suspend fun agentActivity(connectionId: String, limit: Int = 100): List<AgentActivityEntry> {
         val json = JsonValue.parse(
-            request("/v1/access/connections/${connectionId.pathSegment()}/activity?limit=$limit", "GET", body = null),
+            request("/v1/access/connections/${connectionId.pathSegment()}/activity?limit=$limit&held=1", "GET", body = null),
         ) as? JsonValue.ObjectValue ?: error("Expected a JSON object")
         return json.array("entries").mapNotNull { raw ->
             val entry = (raw as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
@@ -304,6 +308,7 @@ class SeptenaAccessClient(
                 title = entry["title"].stringValue(),
                 rev = entry["rev"].longValue(),
                 undoable = entry["undoable"].booleanValue() ?: false,
+                state = entry["state"].stringValue(),
             )
         }
     }

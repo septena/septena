@@ -783,7 +783,7 @@ export class SeptenaApiClient {
   /** One agent's Activity, newest first (GET /v1/access/connections/:id/activity). */
   async getAgentActivity(id: string, limit = 100): Promise<AgentActivityEntry[]> {
     const res = await this.authedFetch(
-      `/v1/access/connections/${encodeURIComponent(id)}/activity?limit=${encodeURIComponent(String(limit))}`,
+      `/v1/access/connections/${encodeURIComponent(id)}/activity?limit=${encodeURIComponent(String(limit))}&held=1`,
       { method: "GET" },
     );
     if (!res.ok) {

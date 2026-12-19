@@ -1189,7 +1189,7 @@ api.get("/access/connections/:id/activity", async (c) => {
   const limit = Number(c.req.query("limit") ?? 100);
   const store = storeFor(c.env, c.get("userId"));
   if (!(await store.connectionAccess(id.data))) return c.json({ error: "not_found" }, 404);
-  const entries = await store.connectionActivity(id.data, Number.isFinite(limit) ? limit : 100);
+  const entries = await store.connectionActivity(id.data, Number.isFinite(limit) ? limit : 100, c.req.query("held") === "1");
   return c.json({ entries }, 200, { "Cache-Control": "no-store" });
 });
 

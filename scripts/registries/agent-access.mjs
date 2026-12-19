@@ -37,7 +37,25 @@ export function validateAgentAccess(file) {
   assert(levels.has(file.defaultLevel), `agent-access.json: defaultLevel "${file.defaultLevel}" is not a level`);
   checkSet("legacy", file.legacy);
   assert(file.lists?.none?.id === "none", "agent-access.json: lists.none.id must be none");
+  for (const k of HELD_STATES) {
+    assert(typeof file.activity?.[k] === "string" && file.activity[k] && !NO_DASH.test(file.activity[k]), `agent-access.json: activity.${k} needs text with no em or en dash`);
+  }
+  // A held change is a question turn (ADR 0071), so its copy keeps the
+  // turn limits: a header of at most 12 characters, a question that ends
+  // with "?", and two distinct option labels. Only the backend reads it.
+  const pd = file.pending;
+  assert(pd && typeof pd === "object", "agent-access.json: pending is required");
+  for (const k of ["header", "question", "apply", "applyDetail", "dismiss", "dismissDetail"]) {
+    assert(typeof pd[k] === "string" && pd[k] && !NO_DASH.test(pd[k]), `agent-access.json: pending.${k} needs text with no em or en dash`);
+  }
+  assert(pd.header.length <= 12, "agent-access.json: pending.header is at most 12 characters");
+  assert(pd.question.includes("{agent}") && pd.question.trim().endsWith("?"), "agent-access.json: pending.question names {agent} and ends with ?");
+  assert(pd.apply.toLowerCase() !== pd.dismiss.toLowerCase(), "agent-access.json: pending.apply and pending.dismiss must differ");
+  assert(pd.fields && Object.values(pd.fields).every((v) => typeof v === "string" && v), "agent-access.json: pending.fields maps field names to labels");
 }
+
+/// The Activity words for a held change's state (#1817).
+const HELD_STATES = ["waiting", "applied", "dismissed", "expired"];
 
 /// The Swift section: `RegistryAgentAccess`.
 export function swiftAgentAccess(lines, bundle) {
@@ -101,6 +119,7 @@ export function swiftAgentAccess(lines, bundle) {
   lines.push(`    static var undo: String { ${L(a.activity.undo, a.activity, "undo")} }`);
   lines.push(`    static var undone: String { ${L(a.activity.undone, a.activity, "undone")} }`);
   lines.push(`    static var changed: String { ${L(a.activity.changed, a.activity, "changed")} }`);
+  for (const k of HELD_STATES) lines.push(`    static var ${k}: String { ${L(a.activity[k], a.activity, k)} }`);
   lines.push("  }");
   lines.push(`  static var accessTitle: String { ${L(a.accessTitle, a, "accessTitle")} }`);
   lines.push(`  static var accessFooter: String { ${L(a.accessFooter, a, "accessFooter")} }`);

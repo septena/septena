@@ -30,6 +30,13 @@ function stateTitle(state: string | undefined, lang: string): string {
   return registryText(def?.title ?? "", lang);
 }
 
+/** The Activity word for a held change (#1817). */
+function heldTitle(state: "pending" | "expired" | "applied" | "dismissed", lang: string): string {
+  const words = AGENT_ACCESS.activity;
+  const text = state === "pending" ? words.waiting : state === "expired" ? words.expired : state === "applied" ? words.applied : words.dismissed;
+  return registryText(text, lang);
+}
+
 function SectionHeader({ title }: { title: string }) {
   return <p className="px-1 text-[11px] font-medium uppercase tracking-wide text-[var(--text-secondary)]">{title}</p>;
 }
@@ -275,6 +282,8 @@ export function AgentAccessPanel({
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
+                  ) : entry.kind === "held" ? (
+                    <span className="block text-[11px] text-[var(--text-secondary)]">{heldTitle(entry.state, lang)}</span>
                   ) : null}
                 </span>
                 <span className="flex shrink-0 items-baseline gap-2">

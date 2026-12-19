@@ -795,6 +795,12 @@
       "settings.copy.access_devices.deviceWatch.label"
     ]
   },
+  "Applied": {
+    "text": "Applied",
+    "paths": [
+      "agentAccess.activity.applied"
+    ]
+  },
   "Applies to Septena Orb and other companion displays. Calendar blocks send only start times, end times and colors.": {
     "text": "Applies to Septena Orb and other companion displays. Calendar blocks send only start times, end times and colors.",
     "paths": [
@@ -2280,6 +2286,12 @@
       "surfaces.notices.dismissTitle"
     ]
   },
+  "Dismissed": {
+    "text": "Dismissed",
+    "paths": [
+      "agentAccess.activity.dismissed"
+    ]
+  },
   "Display a solar 24-hour ring with your calendar blocks inside Today.": {
     "text": "Display a solar 24-hour ring with your calendar blocks inside Today.",
     "paths": [
@@ -2592,6 +2604,12 @@
     "text": "Existing items with matching IDs are kept; new items are added and synced.",
     "paths": [
       "settings.copy.backup_import.importNote.label"
+    ]
+  },
+  "Expired": {
+    "text": "Expired",
+    "paths": [
+      "agentAccess.activity.expired"
     ]
   },
   "Expires": {
@@ -7184,7 +7202,8 @@
     "text": "Title",
     "paths": [
       "settings.keys.listSort.options.3.title",
-      "surfaces.taskDetail.fields.title"
+      "surfaces.taskDetail.fields.title",
+      "agentAccess.pending.fields.title"
     ]
   },
   "To show the button again, open Settings, then Beta.": {
@@ -7527,6 +7546,12 @@
     "text": "Waiting for approval…",
     "paths": [
       "surfaces.deviceSignIn.copy.awaiting.label"
+    ]
+  },
+  "Waiting in Review": {
+    "text": "Waiting in Review",
+    "paths": [
+      "agentAccess.activity.waiting"
     ]
   },
   "Waiting on {name}": {

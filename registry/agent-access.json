@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "What each connected agent may do (ADR 0096, docs/AGENT_PERMISSIONS_SPEC.md). A primitive is one kind of change. Each has a state per agent: allow (the agent does it), ask (a new task lands as a proposal; any other change is refused with ask_first and the agent proposes it in the task's conversation), off (refused with not_allowed). `states` lists the states a primitive can take. A level is a named set of states; a new agent starts at `defaultLevel`. `legacy` is the set every agent connected before ADR 0096 keeps, so no running agent changes behavior. Reading is never a primitive: an agent reads what its lists allow (`lists`), and disconnecting is how to stop it reading at all. The backend enforces every rule in the task store (ADR 0008); the apps only render this file.",
+  "description": "What each connected agent may do (ADR 0096, docs/AGENT_PERMISSIONS_SPEC.md). A primitive is one kind of change. Each has a state per agent: allow (the agent does it), ask (a new task lands as a proposal; a change to a task that exists waits as a question in Review, where the person applies or dismisses it (`pending`); a change to an area or a project is refused with ask_first), off (refused with not_allowed). `states` lists the states a primitive can take. A level is a named set of states; a new agent starts at `defaultLevel`. `legacy` is the set every agent connected before ADR 0096 keeps, so no running agent changes behavior. Reading is never a primitive: an agent reads what its lists allow (`lists`), and disconnecting is how to stop it reading at all. The backend enforces every rule in the task store (ADR 0008); the apps only render this file.",
   "states": [
     { "id": "allow", "title": "Allowed" },
     { "id": "ask", "title": "Ask me" },
@@ -61,7 +61,20 @@
     "detail": "Every change this agent made, and every change Septena refused, newest first. Undo puts a change back while nothing has changed it since.",
     "undo": "Undo",
     "undone": "Change undone.",
-    "changed": "This changed since, so nothing was undone."
+    "changed": "This changed since, so nothing was undone.",
+    "waiting": "Waiting in Review",
+    "applied": "Applied",
+    "dismissed": "Dismissed",
+    "expired": "Expired"
+  },
+  "pending": {
+    "header": "Change",
+    "question": "Apply this change from {agent}?",
+    "apply": "Apply",
+    "applyDetail": "Make the change now.",
+    "dismiss": "Dismiss",
+    "dismissDetail": "Leave the task as it is.",
+    "fields": { "title": "Title", "notes": "Notes", "tags": "Tags", "today": "Today", "scheduled": "When", "deadline": "Deadline", "status": "Status", "area": "Area", "project": "Project", "heading": "Heading", "waitingOn": "Waiting on", "checked": "Step done", "text": "Step" }
   },
   "accessTitle": "Access",
   "accessFooter": "Stop, pause and accepting finished work stay yours at every level."

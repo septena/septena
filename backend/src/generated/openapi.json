@@ -8558,7 +8558,7 @@
         "tags": [
           "account"
         ],
-        "summary": "One agent's activity: its changes and its refused writes, newest first (ADR 0096).",
+        "summary": "One agent's activity: its changes and its refused writes, newest first (ADR 0096). With `held=1`, also its held changes and their state (#1817).",
         "security": [
           {
             "appSession": []
@@ -8572,6 +8572,27 @@
             "schema": {
               "type": "string",
               "pattern": "^[A-Za-z0-9_-]{8,64}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "held",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
             }
           },
           {

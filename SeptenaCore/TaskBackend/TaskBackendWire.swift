@@ -494,11 +494,15 @@ struct BackendAgentActivityEntry: Decodable, Sendable, Hashable {
   let title: String?
   /// True while Undo can put this change back (ADR 0097).
   let undoable: Bool?
+  /// A held change's state (#1817): `pending`, `expired`, `applied` or
+  /// `dismissed`. Nil for the other kinds.
+  let state: String?
 
   var refused: Bool { kind == "refused" }
+  var held: Bool { kind == "held" }
 
   enum CodingKeys: String, CodingKey {
-    case kind, at, entity, op, rev, fields, code, primitive, title, undoable
+    case kind, at, entity, op, rev, fields, code, primitive, title, undoable, state
     case entityID = "id"
   }
 }

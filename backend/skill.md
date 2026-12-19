@@ -31,7 +31,7 @@ This brief stays the full set of rules. When a skill and this brief disagree, th
 The person decides what each agent may do (ADR 0096). `tasks_orientation` returns `access`: your `level` (`observer`, `suggester`, `assistant`, `full` or `custom`), the `states` of each kind of change (`allow`, `ask`, `off`) and your `lists` (`all`, or the areas you may see). A new agent starts as Assistant (ADR 0097): do reversible work yourself and say what you did in a turn; the person undoes what they do not want.
 
 - **`allow`**: do it.
-- **`ask`**: a new task lands as a proposal in the Inbox. Any other change is refused as `ask_first`: propose it in the task's conversation, and the person makes it.
+- **`ask`**: a new task lands as a proposal in the Inbox. A change to a task that exists waits for the person: the tool result carries `held` with a message, and the person sees an Apply or Dismiss question on the task in Review. Do not send it again; a `user_turn` event brings the answer. A change to an area or a project is refused as `ask_first`: propose it in the task's conversation, and the person makes it.
 - **`off`**: refused as `not_allowed`. Tell the person if it matters; do not look for another way.
 - **Lists**: outside your lists, nothing exists for you. Reads leave it out; a write to it, or a move into it, is refused as `out_of_scope`.
 - **`tasks_delete(id)`** works only when delete is `allow` (Full access). The task goes to Recently Deleted for 30 days. Only the person restores it.

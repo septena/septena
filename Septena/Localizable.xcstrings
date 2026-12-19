@@ -8122,6 +8122,10 @@
         }
       }
     },
+    "Applied" : {
+      "comment" : "Generated from registry agentAccess.activity.applied. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Applies to Septena Orb and other companion displays. Calendar blocks send only start times, end times and colors." : {
       "comment" : "Generated from registry settings.pages.devices_access.sections.companion_displays.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -16963,6 +16967,10 @@
         }
       }
     },
+    "Dismissed" : {
+      "comment" : "Generated from registry agentAccess.activity.dismissed. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Display a solar 24-hour ring with your calendar blocks inside Today." : {
       "comment" : "Generated from registry settings.pages.devices_access.sections.companion_displays.items.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -18766,6 +18774,10 @@
           }
         }
       }
+    },
+    "Expired" : {
+      "comment" : "Generated from registry agentAccess.activity.expired. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Expires" : {
       "comment" : "Generated from registry surfaces.sharing.copy.expires.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -48149,6 +48161,10 @@
           }
         }
       }
+    },
+    "Waiting in Review" : {
+      "comment" : "Generated from registry agentAccess.activity.waiting. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Waiting On" : {
       "comment" : "Generated from registry surfaces.waiting.sheet.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

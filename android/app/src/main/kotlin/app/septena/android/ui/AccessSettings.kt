@@ -748,6 +748,8 @@ private fun AgentActivitySheet(
                     val time = activityTime(entry.at)
                     val line = if (entry.refused) {
                         listOfNotNull(time, copy.activityRefused, entry.primitive?.let(copy::primitiveTitle)).joinToString(" · ")
+                    } else if (entry.held) {
+                        listOfNotNull(time, copy.heldTitle(entry.state)).joinToString(" · ")
                     } else {
                         time
                     }

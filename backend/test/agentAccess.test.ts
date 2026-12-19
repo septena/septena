@@ -69,11 +69,13 @@ describe("agent access: the store", () => {
     const t2 = store.readTask("t2")!.task;
     assert.equal(t2.acknowledgedAt ?? null, null);
     assert.equal(Boolean(t2.today), false);
-    // Suggester: an edit is ask_first.
+    // Suggester: an edit waits as a question (#1817).
     const edit = upsert(store, "task", "t1", { title: "Renamed" });
-    assert.equal(edit.status, "rejected");
-    assert.equal(edit.status === "rejected" && edit.reason, "ask_first");
+    assert.equal(edit.status, "held");
     assert.equal(store.readTask("t1")!.task.title, "Mine");
+    // Suggester: a new area has no task to ask on, so it is ask_first.
+    const area = upsert(store, "area", "a1", { title: "New area" });
+    assert.equal(area.status === "rejected" && area.reason, "ask_first");
     // Observer: a comment works, adding does not.
     store.setConnectionAccess(FAM, { level: "observer" });
     const add = upsert(store, "task", "t3", { title: "No", status: "open" });
@@ -194,5 +196,78 @@ describe("agent access: undo from Activity (ADR 0097)", () => {
     const entry = changeRev(store, "t1");
     assert.equal(store.undoAgentChange("fam_other", entry.rev, HUMAN).status, "not_found");
     assert.equal(store.undoAgentChange(FAM, 999_999, HUMAN).status, "not_found");
+  });
+});
+
+function answer(store: Store, taskId: string, inReplyTo: number, label: string) {
+  return store.push([{
+    clientOpId: opId("ans"), op: "appendTurn", taskId,
+    turn: { role: "user", step: "decide", inReplyTo, answers: [{ chosen: [label] }], ts: new Date().toISOString() },
+  } as never], HUMAN).result.results[0];
+}
+
+describe("agent access: held changes (#1817)", () => {
+  it("holds an Ask me edit as a question, and Apply makes it the agent's change", async () => {
+    const { store } = await createTestTaskStore();
+    upsert(store, "task", "t1", { title: "Mine", status: "open" }, HUMAN, null);
+    connect(store, "suggester");
+    const ops = [
+      { clientOpId: opId(), op: "upsert", entity: "task", id: "t1", fields: { title: "Renamed" } },
+      { clientOpId: opId(), op: "upsert", entity: "task", id: "t1", fields: { deadline: "2027-01-05" } },
+    ];
+    const results = store.push(ops as never, AGENT, null, FAM).result.results;
+    assert.deepEqual(results.map((r) => r.status), ["held", "held"]);
+    const seq = results[0].status === "held" ? results[0].seq : 0;
+    assert.equal(results[1].status === "held" && results[1].seq, seq, "one question for the push");
+    const read = store.readTask("t1")!;
+    assert.equal(read.task.title, "Mine");
+    const turn = read.turns.find((t) => t.seq === seq)!;
+    assert.equal(turn.role, "provider");
+    assert.match(String(turn.question), /Claude/);
+    assert.match(String(turn.note), /Title: Renamed/);
+    assert.match(String(turn.note), /Deadline: 2027-01-05/);
+    assert.ok(store.connectionActivity(FAM, 50, true).some((e) => e.kind === "held" && e.state === "pending"));
+
+    assert.equal(answer(store, "t1", seq, "Apply").status, "applied");
+    const after = store.readTask("t1")!.task;
+    assert.equal(after.title, "Renamed");
+    assert.equal(after.deadline, "2027-01-05");
+    assert.ok(!store.connectionActivity(FAM, 50).some((e) => e.kind === "held"), "an older client gets no held entries");
+    const activity = store.connectionActivity(FAM, 50, true);
+    assert.ok(activity.some((e) => e.kind === "held" && e.state === "applied"));
+    assert.ok(activity.some((e) => e.kind === "change" && e.id === "t1" && e.fields?.includes("title")), "the applied change is the agent's");
+    const applied = activity.find((e) => e.kind === "change" && e.id === "t1" && e.fields?.includes("title"));
+    assert.equal(applied?.kind === "change" && applied.undoable, true, "Undo can take an applied change back");
+  });
+
+  it("an MCP write tool reports a held change, not a failure", async () => {
+    const { store } = await createTestTaskStore();
+    upsert(store, "task", "t1", { title: "Mine", status: "open" }, HUMAN, null);
+    connect(store, "suggester");
+    const { runWriteTool, HELD_MESSAGE } = await import("../src/shadow/writes.ts");
+    const rpc = new Proxy(store, { get: (t, n: string) => (typeof (t as never)[n] === "function" ? (...a: unknown[]) => Promise.resolve((t as never as Record<string, (...x: unknown[]) => unknown>)[n](...a)) : (t as never)[n]) });
+    const scoped = scopeStore(rpc as never, FAM, null);
+    const out = await runWriteTool({ store: scoped as never, timeZone: "UTC", actor: AGENT }, "tasks_update", { id: "t1", title: "Renamed" }) as { held?: { taskId: string; message: string } };
+    assert.equal(out.held?.taskId, "t1");
+    assert.equal(out.held?.message, HELD_MESSAGE);
+    assert.equal(store.readTask("t1")!.task.title, "Mine");
+  });
+
+  it("Dismiss leaves the task, and a newer turn expires the question", async () => {
+    const { store } = await createTestTaskStore();
+    upsert(store, "task", "t1", { title: "Mine", status: "open" }, HUMAN, null);
+    upsert(store, "task", "t2", { title: "Other", status: "open" }, HUMAN, null);
+    connect(store, "suggester");
+    const one = upsert(store, "task", "t1", { title: "No" });
+    assert.equal(answer(store, "t1", one.status === "held" ? one.seq : 0, "Dismiss").status, "applied");
+    assert.equal(store.readTask("t1")!.task.title, "Mine");
+    assert.ok(store.connectionActivity(FAM, 50, true).some((e) => e.kind === "held" && e.state === "dismissed"));
+
+    const two = upsert(store, "task", "t2", { title: "Later" });
+    store.push([{ clientOpId: opId(), op: "appendTurn", taskId: "t2", turn: { role: "user", step: "decide", note: "hm", ts: new Date().toISOString() } } as never], HUMAN);
+    assert.ok(store.connectionActivity(FAM, 50, true).some((e) => e.kind === "held" && e.id === "t2" && e.state === "expired"));
+    const late = answer(store, "t2", two.status === "held" ? two.seq : 0, "Apply");
+    assert.equal(late.status === "rejected" && late.reason, "stale");
+    assert.equal(store.readTask("t2")!.task.title, "Other");
   });
 });

@@ -36,10 +36,22 @@ data class AgentAccessCopy(
     val activityUndo: String,
     val activityUndone: String,
     val activityChanged: String,
+    val activityWaiting: String,
+    val activityApplied: String,
+    val activityDismissed: String,
+    val activityExpired: String,
     val accessTitle: String,
     val accessFooter: String,
 ) {
     fun stateTitle(id: String): String = stateTitles[id] ?: id
+
+    /** The Activity word for a held change's state (#1817). */
+    fun heldTitle(state: String?): String = when (state) {
+        "pending" -> activityWaiting
+        "expired" -> activityExpired
+        "applied" -> activityApplied
+        else -> activityDismissed
+    }
     fun primitiveTitle(id: String): String = primitives.firstOrNull { it.id == id }?.title ?: id
 
     /** The title of [levelId]: a registry level, or the custom set. */
@@ -111,6 +123,10 @@ data class AgentAccessCopy(
                 activityUndo = l(activity?.str("undo")),
                 activityUndone = l(activity?.str("undone")),
                 activityChanged = l(activity?.str("changed")),
+                activityWaiting = l(activity?.str("waiting")),
+                activityApplied = l(activity?.str("applied")),
+                activityDismissed = l(activity?.str("dismissed")),
+                activityExpired = l(activity?.str("expired")),
                 accessTitle = l(doc.str("accessTitle")),
                 accessFooter = l(doc.str("accessFooter")),
             )
