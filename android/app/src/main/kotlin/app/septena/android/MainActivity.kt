@@ -51,9 +51,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         graph.prewarm()
+        graph.ratingPrompt.noteLaunch()
         handleLaunch(intent, recreated = savedInstanceState != null)
         if (savedInstanceState == null) captureOidcCallback(intent)
         followDoFloat()
+        followRatingPrompts()
         setContent {
             SeptenaAndroidTheme(graph.appearance) {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -94,6 +96,24 @@ class MainActivity : ComponentActivity() {
                     if (signedIn) ChangeNotSavedDialog(graph.sync)
                     // Over the app, so the app keeps its state for the return.
                     if (floating) DoFloat(graph)
+                }
+            }
+        }
+    }
+
+    /** Launches the native Play In-App Review sheet when pacing allows, and records sync errors. */
+    private fun followRatingPrompts() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                graph.ratingPrompt.requests.collect {
+                    graph.ratingPrompt.launchNativeReview(this@MainActivity)
+                }
+            }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                graph.sync.refusedWrite.collect { refused ->
+                    if (refused != null) graph.ratingPrompt.recordError()
                 }
             }
         }

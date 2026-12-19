@@ -959,6 +959,9 @@ actor TaskBackendClient {
         SupportRequestIdMemory.shared.note(
           status: http.statusCode,
           requestId: http.value(forHTTPHeaderField: SupportRequestIdMemory.header))
+        if http.statusCode >= 500 {
+          RatingPromptController.shared.recordError()
+        }
       }
       return (data, http.statusCode)
     } catch let error as TaskBackendError {

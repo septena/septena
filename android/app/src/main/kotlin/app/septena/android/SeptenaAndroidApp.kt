@@ -260,6 +260,12 @@ class AndroidAppGraph(application: Application) {
         completeTask = ::completeTask,
     ).also { it.start() }
 
+    val ratingPrompt = RatingPromptController(
+        store = SharedPreferencesRatingPromptStore(
+            application.getSharedPreferences("septena_rating_prompt", android.content.Context.MODE_PRIVATE),
+        ),
+    )
+
     /** Runs a write that must outlive the screen that asked for it. */
     fun launch(write: suspend () -> Unit) {
         appScope.launch(Dispatchers.IO) { runCatching { write() } }
@@ -393,6 +399,9 @@ class AndroidAppGraph(application: Application) {
             }
         } finally {
             withContext(NonCancellable) { taskUndoHistory.recordTaskAndConvoEdits(edits) }
+        }
+        if (edits.isNotEmpty()) {
+            ratingPrompt.recordSatisfaction()
         }
         return edits.isNotEmpty()
     }

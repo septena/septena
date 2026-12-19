@@ -99,7 +99,11 @@ final class TaskMutator {
       SeptenaLog.error("[TaskMutator] complete called before CK bound — dropping", nil)
       return false
     }
-    return cloudBackend.complete(id: id)
+    let committed = cloudBackend.complete(id: id)
+    if committed {
+      RatingPromptController.shared.recordSatisfaction()
+    }
+    return committed
   }
 
   @discardableResult
