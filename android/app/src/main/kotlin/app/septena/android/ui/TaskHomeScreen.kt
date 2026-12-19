@@ -447,6 +447,7 @@ fun TaskHomeScreen(
             if (result == SnackbarResult.ActionPerformed) {
                 val undone = runCatching {
                     withContext(Dispatchers.IO) {
+                        graph.ratingPrompt.cancelPending()
                         graph.taskUndoHistory.undo(graph.taskMutator, graph.conversationMutator, graph.registryEntityMutator)
                     }
                 }.getOrDefault(false)
@@ -757,6 +758,7 @@ fun TaskHomeScreen(
                 shortcutScope.launch {
                     val undone = runCatching {
                         withContext(Dispatchers.IO) {
+                            graph.ratingPrompt.cancelPending()
                             graph.taskUndoHistory.undo(graph.taskMutator, graph.conversationMutator, graph.registryEntityMutator)
                         }
                     }.getOrDefault(false)

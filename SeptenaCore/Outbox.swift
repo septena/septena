@@ -112,7 +112,9 @@ final class TaskMutator {
       SeptenaLog.error("[TaskMutator] uncomplete called before CK bound — dropping", nil)
       return false
     }
-    return cloudBackend.uncomplete(id: id)
+    let committed = cloudBackend.uncomplete(id: id)
+    if committed { RatingPromptController.shared.cancelPending() }
+    return committed
   }
 
   @discardableResult
@@ -121,7 +123,9 @@ final class TaskMutator {
       SeptenaLog.error("[TaskMutator] cancel called before CK bound — dropping", nil)
       return false
     }
-    return cloudBackend.cancel(id: id)
+    let committed = cloudBackend.cancel(id: id)
+    if committed { RatingPromptController.shared.cancelPending() }
+    return committed
   }
 
   /// Soft-delete → Recently Deleted (recoverable; docs/RECENTLY_DELETED_SPEC.md).
@@ -131,6 +135,7 @@ final class TaskMutator {
       return
     }
     cloudBackend.delete(id: id)
+    RatingPromptController.shared.cancelPending()
   }
 
   /// Restore a task from Recently Deleted.

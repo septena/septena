@@ -264,7 +264,10 @@ class AndroidAppGraph(application: Application) {
         store = SharedPreferencesRatingPromptStore(
             application.getSharedPreferences("septena_rating_prompt", android.content.Context.MODE_PRIVATE),
         ),
-    )
+    ).also { prompt ->
+        // Reopen, cancel and delete right after a completion drop the pending sheet (settle delay).
+        taskMutator.onFriction = { prompt.cancelPending() }
+    }
 
     /** Runs a write that must outlive the screen that asked for it. */
     fun launch(write: suspend () -> Unit) {
