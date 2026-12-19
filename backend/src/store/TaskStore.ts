@@ -26,7 +26,7 @@ import { answersIssue, askedQuestions, legacyAnswer, legacyAsk, turnQuestionIssu
 import { PLAN_TABLE, resolvePlan, type EntitlementRow, type PlanLimits } from "../entitlement/entitlement.js";
 import { CEILINGS, ceilingRule, noFilesRule, type CeilingReason } from "../limits/ceilings.js";
 import type { IcalTask } from "../ical.js";
-import { DOMAIN_RULES, ENTITY_ENUMS, ENTITY_LIMITS, SETTINGS_REGISTRY, TURN_FIELDS } from "../generated/registries.js";
+import { AGENT_ACCESS, DOMAIN_RULES, ENTITY_ENUMS, ENTITY_LIMITS, SETTINGS_REGISTRY, TURN_FIELDS } from "../generated/registries.js";
 import { MCP_REFRESH_TTL_S } from "../shadow/tokens.js";
 import { logEvent, randomId } from "../util.js";
 import { RequestWindow, type RequestCount } from "../limits/requestBudget.js";
@@ -237,6 +237,10 @@ export type AgentUndoResult =
 /// One row of an agent's Activity page (ADR 0096).
 export type AgentActivityEntry =
   | { kind: "change"; at: string; entity: string; id: string; op: string; rev: number; fields: string[] | null; title: string | null; undoable: boolean }
+  /// A change that waits for the person, or did (#1817). `state` is
+  /// `pending` while its question is the task's last turn, `expired` when a
+  /// newer turn replaced it, else `applied` or `dismissed`.
+  | { kind: "held"; at: string; entity: "task"; id: string; seq: number; state: "pending" | "expired" | "applied" | "dismissed"; fields: string[]; title: string | null }
   | { kind: "refused"; at: string; entity: string; id: string; code: string; primitive: string | null; title: string | null };
 
 export type ClaimResult =
@@ -576,6 +580,15 @@ export class TaskStore extends DurableObject<Env> {
       entity TEXT NOT NULL, entityId TEXT NOT NULL, code TEXT NOT NULL, primitive TEXT
     )`);
     this.sql.exec("CREATE INDEX IF NOT EXISTS agent_refusals_family ON agent_refusals(familyId, seq)");
+    // Agent changes that wait for the person (Ask me, #1817). `seq` is the
+    // question turn on the task; `ops` the held ops, applied as they were.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS pending_changes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, familyId TEXT NOT NULL, actor TEXT NOT NULL,
+      taskId TEXT NOT NULL, seq INTEGER NOT NULL, ops TEXT NOT NULL,
+      state TEXT NOT NULL DEFAULT 'pending', at TEXT NOT NULL, settledAt TEXT
+    )`);
+    this.sql.exec("CREATE INDEX IF NOT EXISTS pending_changes_turn ON pending_changes(taskId, seq)");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS pending_changes_family ON pending_changes(familyId, id)");
     const convoCols = new Set(
       this.sql.exec<{ name: string }>("PRAGMA table_info(convos)").toArray().map((r) => r.name),
     );
@@ -1093,6 +1106,12 @@ export class TaskStore extends DurableObject<Env> {
   private agentFamily: string | null = null;
   private agentAccess: AgentAccess | null = null;
   private agentCreated = new Set<string>();
+  /// The question each task got in this push for a held change: a second
+  /// held op on the same task joins it (`holdChange`).
+  private heldThisPush = new Map<string, { id: number; seq: number }>();
+  /// True while a held change is applied for the person who said Apply: the
+  /// agent rules were checked when it was held.
+  private settling = false;
   /// Live row counts for the abuse ceilings (ADR 0092), read once per push
   /// and kept current while it runs, so a 500-op import counts each table
   /// once. Keys: a table, or `table:taskId` for a per-task count.
@@ -1208,6 +1227,7 @@ export class TaskStore extends DurableObject<Env> {
     this.agentFamily = isAgentActor(actor) ? agent : null;
     this.agentAccess = isAgentActor(actor) ? this.accessFor(agent) : null;
     this.agentCreated = new Set();
+    this.heldThisPush = new Map();
     try {
       return this.pushInner(ops, actor, reason);
     } finally {
@@ -1275,7 +1295,7 @@ export class TaskStore extends DurableObject<Env> {
     agentPushes: AgentPush[],
   ): OpResult {
     const now = new Date().toISOString();
-    if (isAgentActor(actor)) {
+    if (isAgentActor(actor) && !this.settling) {
       const refusal = this.agentRefusal(op);
       if (refusal) {
         const rule = AGENT_WRITE_RULES[refusal];
@@ -1285,9 +1305,13 @@ export class TaskStore extends DurableObject<Env> {
       }
     }
     if (op.op === "appendTurn") {
-      const denied = this.agentAccess ? this.accessRefusal(op, undefined) : null;
+      const denied = this.agentAccess ? this.accessRefusal(op, undefined, actor, now, agentPushes) : null;
       if (denied) return denied;
-      return this.appendTurn(op.clientOpId, op.taskId, op.turn, actor, now, agentPushes);
+      const result = this.appendTurn(op.clientOpId, op.taskId, op.turn, actor, now, agentPushes);
+      if (result.status === "applied" && !isAgentActor(actor) && op.turn.role === "user" && op.turn.inReplyTo) {
+        this.settlePending(op.taskId, op.turn.inReplyTo, result.seq ?? 0, purgedAttachmentIds, agentPushes, now);
+      }
+      return result;
     }
 
     const spec: EntitySpec = ENTITIES[op.entity];
@@ -1330,7 +1354,7 @@ export class TaskStore extends DurableObject<Env> {
     }
 
     if (this.agentAccess) {
-      const denied = this.accessRefusal(op, row as Record<string, unknown> | undefined);
+      const denied = this.accessRefusal(op, row as Record<string, unknown> | undefined, actor, now, agentPushes);
       if (denied) return denied;
     }
 
@@ -4290,7 +4314,9 @@ export class TaskStore extends DurableObject<Env> {
   /// The access check of one agent op (spec §3, §4). Returns the rejected
   /// result, or null to go on. An Ask me on a new task turns it into a
   /// proposal in place.
-  private accessRefusal(op: Op, row: Record<string, unknown> | undefined): OpResult | null {
+  private accessRefusal(
+    op: Op, row: Record<string, unknown> | undefined, actor: string, now: string, agentPushes: AgentPush[],
+  ): OpResult | null {
     const access = this.agentAccess!;
     const entity = op.op === "appendTurn" ? "task" : op.entity;
     const entityId = op.op === "appendTurn" ? op.taskId : op.id;
@@ -4311,9 +4337,15 @@ export class TaskStore extends DurableObject<Env> {
     const { state, primitive } = stateFor(access, needs);
     if (state === "off") return reject("not_allowed", primitive);
     if (state === "ask") {
-      // Only a new task can wait as a proposal today (spec §3, P2 adds the rest).
+      // A new task waits as a proposal. A change to a task that exists waits
+      // as a question in Review (spec §3, #1817). Areas, projects and
+      // headings have no task to ask on, so they stay refused.
       const newTask = op.op === "upsert" && op.entity === "task" && isNew && needs.length === 1 && needs[0] === "create";
-      if (!newTask) return reject("ask_first", primitive);
+      if (!newTask) {
+        const taskId = needs.includes("structure") ? null : this.heldTaskId(op, isNew);
+        const held = taskId && this.agentFamily ? this.holdChange(op, taskId, actor, now, agentPushes) : null;
+        return held ?? reject("ask_first", primitive);
+      }
       const fields = op.fields as Record<string, unknown>;
       delete fields.acknowledgedAt;
       delete fields.todayPosition;
@@ -4338,9 +4370,117 @@ export class TaskStore extends DurableObject<Env> {
     );
   }
 
+  /// The task a held op asks on: the task itself, or the task its step,
+  /// link or file hangs off. Null when there is no live task to ask on.
+  private heldTaskId(op: Op, isNew: boolean): string | null {
+    if (op.op === "appendTurn") return null;
+    const taskId = op.entity === "task" ? (isNew ? null : op.id)
+      : op.entity === "checklistItem" ? this.checklistItemTaskId(op)
+      : op.entity === "taskRef" ? this.taskRefTaskId(op)
+      : op.entity === "attachment" && op.op === "upsert" ? (op.fields.taskId as string | undefined) ?? null
+      : null;
+    if (!taskId) return null;
+    const task = this.sql.exec<{ deletedAt: string | null; kind: string | null }>("SELECT deletedAt, kind FROM tasks WHERE id = ?", taskId).toArray()[0];
+    return task && !task.deletedAt && task.kind !== "heading" ? taskId : null;
+  }
+
+  /// Holds an agent op that needs Ask me (spec §3, #1817). The op is kept in
+  /// `pending_changes`, and a question turn on the task asks the person to
+  /// apply or dismiss it, so it shows in Review on every device. More held
+  /// ops on the same task in the same push join that question. Null when the
+  /// question cannot be written (the turn ceiling), so the caller refuses.
+  private holdChange(op: Op, taskId: string, actor: string, now: string, agentPushes: AgentPush[]): OpResult | null {
+    const copy = AGENT_ACCESS.pending;
+    const same = this.heldThisPush.get(taskId);
+    if (same) {
+      const row = this.sql.exec<{ ops: string }>("SELECT ops FROM pending_changes WHERE id = ?", same.id).one();
+      const ops = [...(JSON.parse(row.ops) as Op[]), op];
+      this.sql.exec("UPDATE pending_changes SET ops = ? WHERE id = ?", JSON.stringify(ops), same.id);
+      this.sql.exec("UPDATE turns SET note = ?, rev = ?, updatedAt = ? WHERE taskId = ? AND seq = ?",
+        this.heldNote(ops), this.nextRev(), now, taskId, same.seq);
+      return { clientOpId: op.clientOpId, status: "held", taskId, seq: same.seq };
+    }
+    const agent = (this.agentFamily && this.connectionName(this.agentFamily)) || this.agentActorDisplayName(actor) || actor;
+    const turn: Turn = {
+      role: "provider",
+      step: "decide",
+      provider: this.agentActorDisplayName(actor),
+      questions: [{
+        header: copy.header,
+        question: copy.question.replace("{agent}", agent),
+        options: [
+          { label: copy.apply, description: copy.applyDetail },
+          { label: copy.dismiss, description: copy.dismissDetail },
+        ],
+      }],
+      note: this.heldNote([op]),
+      ts: now,
+    };
+    const asked = this.appendTurn(`${op.clientOpId}:held`, taskId, turn, actor, now, agentPushes);
+    if (asked.status !== "applied" || !asked.seq) return null;
+    this.sql.exec(
+      "INSERT INTO pending_changes (familyId, actor, taskId, seq, ops, at) VALUES (?, ?, ?, ?, ?, ?)",
+      this.agentFamily, actor, taskId, asked.seq, JSON.stringify([op]), now,
+    );
+    const id = Number(this.sql.exec<{ id: number }>("SELECT last_insert_rowid() AS id").one().id);
+    this.heldThisPush.set(taskId, { id, seq: asked.seq });
+    return { clientOpId: op.clientOpId, status: "held", taskId, seq: asked.seq };
+  }
+
+  /// The note under a held change's question: one line per field it
+  /// changes, with the new value where it is short text.
+  private heldNote(ops: Op[]): string {
+    const labels = AGENT_ACCESS.pending.fields as Record<string, string>;
+    const lines: string[] = [];
+    for (const op of ops) {
+      if (op.op !== "upsert") {
+        if (op.op === "delete") lines.push(`- ${labels.text}: ${this.titleOf(op.entity, op.id) ?? ""}`.trimEnd());
+        continue;
+      }
+      for (const [name, value] of Object.entries(op.fields)) {
+        const label = labels[name];
+        if (!label) continue;
+        let shown: string | null = null;
+        if ((name === "area" || name === "project") && typeof value === "string") shown = this.titleOf(name, value);
+        else if (typeof value === "string") shown = value.length > 200 ? `${value.slice(0, 200)}…` : value;
+        else if (Array.isArray(value)) shown = value.filter((v) => typeof v === "string").join(", ");
+        lines.push(shown ? `- ${label}: ${shown}` : `- ${label}`);
+      }
+    }
+    return [...new Set(lines)].join("\n");
+  }
+
+  /// Settles a held change when the person answers its question: Apply runs
+  /// the held ops as the agent's change (so Activity lists it and Undo can
+  /// take it back); any other answer dismisses it.
+  private settlePending(taskId: string, askedSeq: number, answerSeq: number, purgedAttachmentIds: string[], agentPushes: AgentPush[], now: string): void {
+    const pending = this.sql.exec<{ id: number; familyId: string; actor: string; ops: string }>(
+      "SELECT id, familyId, actor, ops FROM pending_changes WHERE taskId = ? AND seq = ? AND state = 'pending'", taskId, askedSeq,
+    ).toArray()[0];
+    if (!pending) return;
+    const answer = this.sql.exec<{ chosen: string | null }>("SELECT chosen FROM turns WHERE taskId = ? AND seq = ?", taskId, answerSeq).toArray()[0];
+    const apply = answer?.chosen?.trim() === AGENT_ACCESS.pending.apply;
+    if (apply) {
+      const prev = { family: this.agentFamily, access: this.agentAccess, settling: this.settling };
+      this.agentFamily = pending.familyId;
+      this.agentAccess = null;
+      this.settling = true;
+      try {
+        for (const op of JSON.parse(pending.ops) as Op[]) this.apply(op, pending.actor, purgedAttachmentIds, agentPushes);
+      } finally {
+        this.agentFamily = prev.family;
+        this.agentAccess = prev.access;
+        this.settling = prev.settling;
+      }
+    }
+    this.sql.exec("UPDATE pending_changes SET state = ?, settledAt = ? WHERE id = ?", apply ? "applied" : "dismissed", now, pending.id);
+  }
+
   /// One agent's Activity (spec §5): its changes and its refused writes,
   /// newest first, each with the title of the task, area or project.
-  connectionActivity(familyId: string, limit: number): AgentActivityEntry[] {
+  /// `withHeld` adds held changes (#1817): a client that predates them
+  /// cannot read the kind, so it gets the list without them.
+  connectionActivity(familyId: string, limit: number, withHeld = false): AgentActivityEntry[] {
     const n = Math.max(1, Math.min(limit, 200));
     const changes = this.sql.exec<{ rev: number; at: string; entity: string; id: string; op: string; fields: string | null }>(
       "SELECT rev, at, entity, id, op, fields FROM changes WHERE agent = ? ORDER BY rev DESC LIMIT ?", familyId, n,
@@ -4349,13 +4489,21 @@ export class TaskStore extends DurableObject<Env> {
       fields: r.fields ? (JSON.parse(r.fields) as string[]) : null, title: this.titleOf(r.entity, r.id),
       undoable: isOp(this.undoOpFor(r.rev, familyId)),
     }));
+    const held = !withHeld ? [] : this.sql.exec<{ at: string; taskId: string; seq: number; state: string; ops: string; latest: number | null }>(
+      "SELECT p.at, p.taskId, p.seq, p.state, p.ops, (SELECT MAX(seq) FROM turns t WHERE t.taskId = p.taskId) AS latest FROM pending_changes p WHERE p.familyId = ? ORDER BY p.id DESC LIMIT ?", familyId, n,
+    ).toArray().map((r): AgentActivityEntry => ({
+      kind: "held", at: r.at, entity: "task", id: r.taskId, seq: r.seq,
+      state: r.state === "pending" ? (r.latest === r.seq ? "pending" : "expired") : (r.state as "applied" | "dismissed"),
+      fields: [...new Set((JSON.parse(r.ops) as Op[]).flatMap((op) => (op.op === "upsert" ? Object.keys(op.fields) : [])))],
+      title: this.titleOf("task", r.taskId),
+    }));
     const refused = this.sql.exec<{ at: string; entity: string; entityId: string; code: string; primitive: string | null }>(
       "SELECT at, entity, entityId, code, primitive FROM agent_refusals WHERE familyId = ? ORDER BY seq DESC LIMIT ?", familyId, n,
     ).toArray().map((r): AgentActivityEntry => ({
       kind: "refused", at: r.at, entity: r.entity, id: r.entityId, code: r.code, primitive: r.primitive,
       title: this.titleOf(r.entity, r.entityId),
     }));
-    return [...changes, ...refused].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, n);
+    return [...changes, ...held, ...refused].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, n);
   }
 
   /// Undoes one change an agent made (ADR 0097), as the person: the row's

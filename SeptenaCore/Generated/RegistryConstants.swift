@@ -4010,6 +4010,10 @@ enum RegistryAgentAccess {
     static var undo: String { RegistryL10n.t("Undo") }
     static var undone: String { RegistryL10n.t("Change undone.") }
     static var changed: String { RegistryL10n.t("This changed since, so nothing was undone.") }
+    static var waiting: String { RegistryL10n.t("Waiting in Review") }
+    static var applied: String { RegistryL10n.t("Applied") }
+    static var dismissed: String { RegistryL10n.t("Dismissed") }
+    static var expired: String { RegistryL10n.t("Expired") }
   }
   static var accessTitle: String { RegistryL10n.t("Access") }
   static var accessFooter: String { RegistryL10n.t("Stop, pause and accepting finished work stay yours at every level.") }

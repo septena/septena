@@ -283,6 +283,32 @@ export function agentNameFromActor(actor: string): string {
 /// live connector would give) on a missing task, an unknown container or a
 /// bad repeat rule.
 export async function runWriteTool(ctx: WriteContext, name: WriteToolName, args: Record<string, unknown>): Promise<unknown> {
+  // A change the person's Ask me setting holds (#1817) is no failure: it
+  // waits in Review. The store reports it as `held`; the tool says so, so
+  // the agent does not retry it.
+  const held: Array<{ taskId: string; seq: number }> = [];
+  const store = new Proxy(ctx.store, {
+    get(target, prop) {
+      const value = Reflect.get(target, prop) as unknown;
+      if (prop !== "push" || typeof value !== "function") return typeof value === "function" ? value.bind(target) : value;
+      return async (...a: unknown[]) => {
+        const out = await (value as (...b: unknown[]) => Promise<{ result: { results: OpResult[] } }>).apply(target, a);
+        for (const r of out.result.results) if (r.status === "held") held.push({ taskId: r.taskId, seq: r.seq });
+        return out;
+      };
+    },
+  });
+  const result = await runWriteToolInner({ ...ctx, store }, name, args);
+  if (held.length === 0) return result;
+  const first = held[0]!;
+  const base = result && typeof result === "object" && !Array.isArray(result) ? result as Record<string, unknown> : { result };
+  return { ...base, held: { taskId: first.taskId, seq: first.seq, message: HELD_MESSAGE } };
+}
+
+/// What an agent reads when its change waits for the person.
+export const HELD_MESSAGE = "Not applied yet: the user asks before this kind of change. It waits in their Review as a question on the task, and applies when they choose Apply. Do not send it again; a user_turn event brings the answer.";
+
+async function runWriteToolInner(ctx: WriteContext, name: WriteToolName, args: Record<string, unknown>): Promise<unknown> {
   switch (name) {
     case "tasks_create":
       return createTask(ctx, args as unknown as CreateTaskInput);
@@ -372,7 +398,7 @@ const applied = (r: OpResult | undefined) => r?.status === "applied";
 /// A rejected or dropped op on an existing task means the task is gone (or
 /// never existed): the live connector's error for that.
 export function requireApplied(r: OpResult | undefined, id: string): void {
-  if (applied(r) || r?.status === "noop") return;
+  if (applied(r) || r?.status === "noop" || r?.status === "held") return;
   if (r?.status === "dropped" || (r?.status === "rejected" && /unknown_task|missing_required/.test(r.reason))) {
     throw new Refusal("not_found", `Task not found: ${id}`);
   }
