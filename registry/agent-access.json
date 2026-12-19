@@ -44,7 +44,7 @@
       "states": { "comment": "allow", "create": "allow", "edit": "allow", "schedule": "allow", "organize": "allow", "complete": "allow", "cancel": "allow", "structure": "allow", "work": "allow", "delete": "allow" }
     }
   ],
-  "defaultLevel": "suggester",
+  "defaultLevel": "assistant",
   "legacy": { "comment": "allow", "create": "allow", "edit": "allow", "schedule": "allow", "organize": "allow", "complete": "allow", "cancel": "allow", "structure": "allow", "work": "allow", "delete": "off" },
   "custom": { "id": "custom", "title": "Custom set", "detail": "Your own mix of settings. Pick a level to replace it." },
   "lists": {

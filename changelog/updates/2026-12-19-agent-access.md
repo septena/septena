@@ -7,4 +7,4 @@ feature: agents.access
 refs: [septena#510, septena#78]
 ---
 
-**Decide what each agent may do.** Give every connected agent its own level, from Observer to Full access, and pick which areas it can see. Its Activity page lists every change it made and every change Septena refused. A new agent proposes tasks and asks before it changes anything else.
+**Decide what each agent may do.** Give every connected agent its own level, from Observer to Full access, and pick which areas it can see. Its Activity page lists every change it made and every change Septena refused. A new agent adds, edits and schedules tasks itself, and asks before it completes or cancels one.

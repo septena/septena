@@ -99,7 +99,7 @@ const INSTRUCTIONS =
   "conversation turn, and tasks_release with one line on what you did. Ask the user only for a decision that is theirs " +
   "(a preference, an approval, a choice you cannot find out yourself): append a provider turn with `questions`, 1 to 4 " +
   "related decisions in one turn, each with a header of at most 12 characters, a question that ends with \"?\", and 2 to " +
-  "4 options with a label and a one-line description; put your recommended option first with recommended: true, and " +
+  "4 options with a label and a one-line description; mark an option recommended (put it first) only when a fact makes it better, never for a question of taste, and " +
   "never add an \"Other\" option (the app adds it). Asking ends your claim. A user_turn event tells you the answer " +
   `arrived: read its \`answers\` (one per question, in order), or \`chosen\` and \`otherText\` when it has none. Guide: ${ASK_GUIDE_URL}. ` +
   "Project and area notes are the " +
@@ -820,7 +820,7 @@ export function orientation(
     asking: {
       guide: ASK_GUIDE_URL,
       when: "Ask only for a decision that is the person's: a preference, an approval, or a choice you cannot find out from the task, its notes or your tools. Decide the rest yourself and say what you decided in a turn.",
-      how: "One provider turn with `questions`: 1 to 4 related decisions together, not one turn each. Each question: `header` (at most 12 characters, names the decision), `question` (ends with \"?\", makes sense alone), `multiSelect` (true when choices combine), and 2 to 4 `options`, each with a `label` (1 to 5 words) and a `description` (the trade-off or consequence). Put your recommended option first with `recommended: true` and say why in its description. Never add an \"Other\" option: the app adds it.",
+      how: "One provider turn with `questions`: 1 to 4 related decisions together, not one turn each. Each question: `header` (at most 12 characters, names the decision), `question` (ends with \"?\", makes sense alone), `multiSelect` (true when choices combine), and 2 to 4 `options`, each with a `label` (1 to 5 words) and a `description` (the trade-off or consequence). Mark an option `recommended: true` (put it first) only when a fact makes it better: a cost, a date, a rule in the notes. Say which in its description. For a question of taste, mark none. Never add an \"Other\" option: the app adds it.",
       answer: "The answer arrives as a user_turn event. Read `answers` (one per question, in order: `chosen` labels and `otherText` when the person typed one), or `chosen` and `otherText` when the turn has no `answers`. The person can undo a tap for a few seconds, so act on the user_turn event, never on a card you polled.",
       example: {
         role: "provider",
