@@ -28,7 +28,7 @@ This brief stays the full set of rules. When a skill and this brief disagree, th
 
 ## Your access
 
-The person decides what each agent may do (ADR 0096). `tasks_orientation` returns `access`: your `level` (`observer`, `suggester`, `assistant`, `full` or `custom`), the `states` of each kind of change (`allow`, `ask`, `off`) and your `lists` (`all`, or the areas you may see). A new agent starts as Suggester.
+The person decides what each agent may do (ADR 0096). `tasks_orientation` returns `access`: your `level` (`observer`, `suggester`, `assistant`, `full` or `custom`), the `states` of each kind of change (`allow`, `ask`, `off`) and your `lists` (`all`, or the areas you may see). A new agent starts as Assistant (ADR 0097): do reversible work yourself and say what you did in a turn; the person undoes what they do not want.
 
 - **`allow`**: do it.
 - **`ask`**: a new task lands as a proposal in the Inbox. Any other change is refused as `ask_first`: propose it in the task's conversation, and the person makes it.
@@ -148,9 +148,10 @@ possible choice. The loop is `confirm → ground → (scope if epic) → decide 
   - `question`: ends with "?" and stands alone; the person may see only the card.
   - `multiSelect`: true when the choices combine. Otherwise the options exclude each other.
   - `options`: 2 to 4, each `{label, description, recommended?}`. Label: 1 to 5 words,
-    unique. Description: one line with the trade-off or what the choice causes. Put your
-    recommended option first with `recommended: true` and say why in its description (at
-    most one per question).
+    unique. Description: one line with the trade-off or what the choice causes. Mark an
+    option `recommended: true` (put it first, at most one per question) only when a fact
+    makes it better: a cost, a date, a rule in the notes. Say which in its description.
+    For a question of taste, mark none: the person decides fresh (ADR 0097).
   - Never an "Other" option: the app adds "Other…", where the person types an answer.
   - Never send `questions` with the legacy `question` + `options`: the server writes those
     from your first question. The legacy shape still works, but use `questions`.

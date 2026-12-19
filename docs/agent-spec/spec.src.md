@@ -48,7 +48,7 @@ A `provider` turn asks with `questions`, a list of 1 to {{maxQuestions}}:
 | `options` | Required. {{minOptions}} to {{maxOptions}} items: `{label, description?, recommended?}`. |
 | `options[].label` | Required. At most {{labelMax}} characters, unique in the question. Never "Other": the client adds Other. |
 | `options[].description` | Optional. At most {{descriptionMax}} characters. The trade-off or what the choice causes. |
-| `options[].recommended` | Optional. At most one option in a question. Put it first. |
+| `options[].recommended` | Optional. At most one option in a question, only when a fact makes it better; never for a question of taste. Put it first. |
 
 A turn has `questions` or the legacy `question` with `options`, never both. The server writes the legacy `question` (the first question's text, with " (+n more)" when there are more) and `options` (the first question's labels), so a client that reads only those still shows the first question.
 

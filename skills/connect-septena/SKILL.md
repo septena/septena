@@ -60,8 +60,9 @@ Send the call again only when `error.retryable` is `true`.
 
 1. Call `tasks_orientation`. It returns the server's guide, your `access`
    (your level, what you may change, and the lists you see), every tool by
-   family, and which areas have a brief. A new agent starts as Suggester: it
-   proposes tasks and asks before other changes. The person raises it in
+   family, and which areas have a brief. A new agent starts as Assistant: it
+   adds, edits, schedules and moves tasks itself, and asks before it
+   completes, cancels or changes areas and projects. The person raises it in
    Settings, Agents.
 2. A write refused as `read_only` means the connection was made before
    Septena let agents write. The person removes the connector and adds it

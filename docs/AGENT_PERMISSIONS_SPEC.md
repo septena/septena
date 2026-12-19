@@ -40,7 +40,7 @@ one column, `access TEXT` (JSON):
   the Inbox and every task with no area.
 - **Migration.** The column is added once. Every row that exists then gets
   `legacy` from the registry, `areas: null`.
-- **New row.** `recordConnection` writes `levels[defaultLevel]` (Suggester).
+- **New row.** `recordConnection` writes `levels[defaultLevel]` (Assistant, ADR 0097; Suggester before).
 - **A push with no connection** comes from a token minted before token
   families. It keeps `legacy`. A named connection with no row reads as the
   default level.
@@ -176,7 +176,7 @@ task, the Personal Brief setting, and every setting: no level lifts them.
 
 | Question | Default |
 |---|---|
-| Global default for all agents (#510) | *(default)* None. ADR 0095: the person sets each agent; new agents start as Suggester. mz can overrule. |
+| Global default for all agents (#510) | *(default)* None. ADR 0095: the person sets each agent. New agents start as Assistant (ADR 0097, decided 2026-12-19): reversible work without a prompt, undo after. |
 | Area scope in v1 (#510 said later) | *(default)* In v1: mz asked for it on 2026-12-19, and it is the control that keeps an agent out of a part of life. mz can overrule. |
 | Reminders and repeats | *(default)* Part of Schedule: they change when a task asks for attention. mz can overrule. |
 | Waiting | *(default)* Part of Schedule. mz can overrule. |

@@ -3990,7 +3990,7 @@ enum RegistryAgentAccess {
       RegistryAgentLevel(id: "full", title: RegistryL10n.t("Full access"), detail: RegistryL10n.t("Does everything you can, including delete. Stop, pause and accepting finished work stay yours."), states: ["comment": "allow", "create": "allow", "edit": "allow", "schedule": "allow", "organize": "allow", "complete": "allow", "cancel": "allow", "structure": "allow", "work": "allow", "delete": "allow"]),
     ]
   }
-  static let defaultLevel: String = "suggester"
+  static let defaultLevel: String = "assistant"
   static let customID: String = "custom"
   static var customTitle: String { RegistryL10n.t("Custom set") }
   static var customDetail: String { RegistryL10n.t("Your own mix of settings. Pick a level to replace it.") }

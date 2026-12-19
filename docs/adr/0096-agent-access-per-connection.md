@@ -1,6 +1,6 @@
 # ADR 0096 — Each connected agent has its own access: a level, its lists and an activity log
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [ADR 0097](0097-act-on-the-reversible-ask-for-the-rest.md) (default level)
 - **Date:** 2026-12-19
 - **Owner:** mz ("spec and build", 2026-12-19)
 - **Issues:** #510 (agent permissions), #78 (access levels, delete), #316 (agent identity)
@@ -28,7 +28,7 @@ asked for the whole set, area scoping included.
    not a primitive: what an agent may read is set by its lists (§3).
    The list lives once, in `registry/agent-access.json`.
 2. **Levels.** Observer, Suggester, Assistant, Full access. A level is a named
-   set of states. A new agent starts as **Suggester**. Full access may delete
+   set of states. A new agent starts as **Suggester** (ADR 0097 changed this to **Assistant**). Full access may delete
    (#78). A set that matches no level shows as Custom.
 3. **Lists.** Each agent sees and changes all lists, or only the areas the
    person picks. "Inbox and tasks with no area" is one more choice. A project

@@ -1,6 +1,6 @@
 # 0014. Today rolls over by review or by clean slate; it never carries over silently
 
-- Status: accepted (2026-11-21)
+- Status: accepted (2026-11-21); amended by [ADR 0097](0097-act-on-the-reversible-ask-for-the-rest.md)
 - Date: 2026-11-21
 - Deciders: mz (agent proposed)
 
@@ -31,7 +31,7 @@ Today has two rollover modes. Silent carry-over is removed.
 
 *(Naming note, 2026-11-21: the default mode was originally called "Review", which collided with the agent Review stage (`#87`). Renamed to **Ask** (`"ask"`) so **Review** means one thing everywhere — agent-finished work awaiting human acceptance.)*
 
-- **Ask (default).** At rollover, each open pin set before today moves to
+- **Ask (default until ADR 0097, which made Clean slate the default).** At rollover, each open pin set before today moves to
   the Inbox band with one Today / Not today pair, as `TASK_FADE_SPEC.md` §6
   specifies. Today starts with only the tasks the user confirmed. This is
   the default for new users and for existing users.

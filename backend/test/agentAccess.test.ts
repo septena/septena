@@ -54,9 +54,9 @@ describe("agent access: the store", () => {
   it("gives a new connection the default level, and a pre-ADR connection the legacy set", async () => {
     const { store } = await createTestTaskStore();
     connect(store);
-    assert.equal(store.connectionAccess(FAM)?.level, "suggester");
+    assert.equal(store.connectionAccess(FAM)?.level, "assistant");
     const summary = store.accessSummary(null, null, Date.now());
-    assert.equal(summary.connections[0].level, "suggester");
+    assert.equal(summary.connections[0].level, "assistant");
   });
 
   it("Off refuses, Ask me turns a new task into a proposal, and refusals reach Activity", async () => {
@@ -126,7 +126,7 @@ describe("agent access: the store", () => {
     const { store } = await createTestTaskStore();
     connect(store, "full");
     store.recordConnection("fam_new", "client-1", "Claude", "tasks:read tasks:write");
-    assert.equal(store.connectionAccess("fam_new")?.level, "suggester");
+    assert.equal(store.connectionAccess("fam_new")?.level, "assistant");
     store.inheritAccess("fam_new", [FAM]);
     assert.equal(store.connectionAccess("fam_new")?.level, "full");
   });

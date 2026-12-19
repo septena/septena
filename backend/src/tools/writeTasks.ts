@@ -680,7 +680,7 @@ export const threadAppendJsonSchema = {
                 type: "array",
                 minItems: 2,
                 maxItems: 4,
-                description: "2 to 4 options. Put the recommended option first. Never an \"Other\" option: the app adds it.",
+                description: "2 to 4 options. A recommended option goes first; mark one only when a fact makes it better, never for a question of taste. Never an \"Other\" option: the app adds it.",
                 items: {
                   type: "object",
                   required: ["label"],
