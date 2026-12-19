@@ -138,6 +138,17 @@ export const zAgentActivityEntry = z.discriminatedUnion("kind", [
     undoable: z.boolean().optional(),
   }),
   z.object({
+    /** A change that waits for the person in Review, or did (#1817). */
+    kind: z.literal("held"),
+    at: z.string(),
+    entity: z.string(),
+    id: z.string(),
+    seq: z.number().optional(),
+    state: z.enum(["pending", "expired", "applied", "dismissed"]),
+    fields: z.unknown().optional(),
+    title: z.string().nullable().optional(),
+  }),
+  z.object({
     kind: z.literal("refused"),
     at: z.string(),
     entity: z.string(),

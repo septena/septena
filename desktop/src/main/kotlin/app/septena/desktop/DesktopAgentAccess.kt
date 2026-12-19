@@ -189,6 +189,12 @@ internal fun DesktopAgentAccessPanel(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
                             )
+                        } else if (entry.held) {
+                            Text(
+                                copy.heldTitle(entry.state),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                     val rev = entry.rev

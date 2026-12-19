@@ -4,6 +4,7 @@ owns:
   - registry/agent-access.json
   - backend/src/store/agentAccess.ts
   - backend/src/shadow/scopedStore.ts
+  - backend/src/shadow/writes.ts
 ---
 
 # Agent access — spec
@@ -83,7 +84,7 @@ An op that needs several primitives needs each of them. The worst state wins:
 | Code | When | Retry |
 |---|---|---|
 | `not_allowed` | the primitive is Off | no |
-| `ask_first` | the primitive is Ask me, and the op is not a new task | no: propose it in the task's conversation |
+| `ask_first` | the primitive is Ask me, and the op has no task to ask on (an area, a project, a heading) | no: propose it in the task's conversation |
 | `out_of_scope` | the row, or where it moves, is outside the agent's lists | no |
 
 The result's `rule` is the hint with the primitive in brackets, so an agent
@@ -93,6 +94,23 @@ can name it. The Activity page reads the primitive from `agent_refusals`.
 it drops `acknowledgedAt`, `today`, `todaySetOn` and `todayPosition`. The
 connector also sends it with `origin: agent_suggestion`, so its result says
 `inbox_proposal` or `filed`.
+
+**Ask me on a task that exists (#1817).** The store holds the op in
+`pending_changes` and returns `status: "held"` with the task id and `seq`.
+It appends a provider question turn on the task: header `pending.header`,
+the question `pending.question` with the agent's name, the options Apply and
+Dismiss, and a note with one line per changed field (`pending.fields`). So
+the change shows in Review (Questions) on every device, with no new screen.
+More held ops on the same task in one push join that question. Asking ends
+the agent's claim, as any question does. A step, a link or a file is held on
+its task the same way.
+
+When the person answers, the store reads the stored `chosen`. Apply runs the
+held ops as the agent's change, with the agent rules already checked at hold
+time: the change log credits the agent, so Activity lists it and Undo can
+take it back. Any other answer dismisses it. A newer turn on the task makes
+the question stale (the turn rule), so a late answer is refused and the
+change stays unapplied (`expired` in Activity).
 
 ## 4. Lists (area scope)
 
@@ -124,6 +142,10 @@ token cannot.
   newest first. An entry is a change (`kind: "change"`, `rev`, `at`,
   `entity`, `id`, `op`, `fields`, `title`, `undoable`) or a refusal
   (`kind: "refused"`, `at`, `entity`, `id`, `code`, `primitive`, `title`).
+  With `held=1`, the list also has held changes (`kind: "held"`, `at`,
+  `id`, `seq`, `fields`, `title`, `state`: `pending`, `expired`, `applied`
+  or `dismissed`). A client that predates the kind does not send `held=1`,
+  so it never sees one.
 - `POST /v1/access/connections/:id/activity/:rev/undo` (ADR 0097): undoes
   one change of this agent, as the person. The store writes each changed
   field back to its value before the change; a row the agent added goes to
@@ -142,6 +164,9 @@ token cannot.
 - `tasks_orientation` returns `access`: `{ level, states, lists }`, where
   `lists` is `"all"` or the area titles. The brief says: work within it; on
   `ask_first`, propose the change in the task's conversation.
+- A write tool whose change is held returns its normal result plus
+  `held: { taskId, seq, message }`. The agent does not send it again; a
+  `user_turn` event brings the answer.
 - `tasks_delete(id)`: deletes a task. The task goes to Recently Deleted for
   30 days. Needs delete. `human_accepts` still holds.
 - A pairing without `tasks:write` stays read-only (`read_only`), whatever its
@@ -163,6 +188,8 @@ Android and web) gets:
 3. **Activity** row: opens the activity list (§5). Each row: the task or list
    title and the time, and **Undo** while `undoable` (ADR 0097). After an
    Undo the list reloads and one line says `undone` or `changed`. A refused entry shows `Refused` and the primitive. A
+   held change shows its state (`waiting`, `expired`, `applied`,
+   `dismissed`). A
    line for what a change did (added, moved, completed) needs registry words
    first and comes with P4 (#1819).
 
@@ -180,7 +207,7 @@ task, the Personal Brief setting, and every setting: no level lifts them.
 |---|---|---|
 | P0 | Registry, store columns, enforcement, scoped reads, API, `tasks_orientation`, `tasks_delete` | this PR |
 | P1 | Access, Lists and Activity on every platform | this PR |
-| P2 | Ask me on an edit makes a pending change in Review with Accept and Dismiss | #1817 |
+| P2 | Ask me on an edit makes a pending change in Review with Apply and Dismiss | #1817 (shipped) |
 | P3 | Trust for a session: Ask me stops asking for 8 hours, ends on Pause | #1818 |
 | P4 | Per-primitive editor (Custom by hand) and activity export | #1819 |
 | P5 | The wake stream and webhooks cut to the agent's lists (today they send task ids, no content) | #1820 |

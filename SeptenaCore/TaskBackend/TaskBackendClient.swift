@@ -624,7 +624,7 @@ actor TaskBackendClient {
   /// (`GET /v1/access/connections/:id/activity`).
   func agentActivity(connectionID: String, limit: Int = 100) async throws -> [BackendAgentActivityEntry] {
     try Self.checkConnectionID(connectionID)
-    let (data, status) = try await authed(path: "/v1/access/connections/\(connectionID)/activity?limit=\(limit)", method: "GET", body: nil)
+    let (data, status) = try await authed(path: "/v1/access/connections/\(connectionID)/activity?limit=\(limit)&held=1", method: "GET", body: nil)
     guard status == 200 else { throw Self.httpError(status, data) }
     return try decode(BackendAgentActivity.self, from: data, what: "agent activity").entries
   }

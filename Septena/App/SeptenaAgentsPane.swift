@@ -851,7 +851,8 @@ struct SeptenaAgentActivityPane: View {
     }
   }
 
-  /// "2026-12-19 17:17", and for a refused write "· Refused · Delete".
+  /// "2026-12-19 17:17", for a refused write "· Refused · Delete", and for
+  /// a held change its state ("· Waiting in Review").
   private static func detail(_ entry: BackendAgentActivityEntry) -> String {
     var parts: [String] = []
     if let at = TaskReminderScheduler.parseISOInstantPublic(entry.at) {
@@ -861,6 +862,14 @@ struct SeptenaAgentActivityPane: View {
       parts.append(RegistryAgentAccess.Activity.refused)
       if let id = entry.primitive, let primitive = RegistryAgentAccess.primitives.first(where: { $0.id == id }) {
         parts.append(primitive.title)
+      }
+    }
+    if entry.held {
+      switch entry.state {
+      case "pending": parts.append(RegistryAgentAccess.Activity.waiting)
+      case "expired": parts.append(RegistryAgentAccess.Activity.expired)
+      case "applied": parts.append(RegistryAgentAccess.Activity.applied)
+      default: parts.append(RegistryAgentAccess.Activity.dismissed)
       }
     }
     return parts.joined(separator: " · ")
