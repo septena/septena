@@ -98,6 +98,9 @@ export function swiftAgentAccess(lines, bundle) {
   lines.push(`    static var empty: String { ${L(a.activity.empty, a.activity, "empty")} }`);
   lines.push(`    static var refused: String { ${L(a.activity.refused, a.activity, "refused")} }`);
   lines.push(`    static var detail: String { ${L(a.activity.detail, a.activity, "detail")} }`);
+  lines.push(`    static var undo: String { ${L(a.activity.undo, a.activity, "undo")} }`);
+  lines.push(`    static var undone: String { ${L(a.activity.undone, a.activity, "undone")} }`);
+  lines.push(`    static var changed: String { ${L(a.activity.changed, a.activity, "changed")} }`);
   lines.push("  }");
   lines.push(`  static var accessTitle: String { ${L(a.accessTitle, a, "accessTitle")} }`);
   lines.push(`  static var accessFooter: String { ${L(a.accessFooter, a, "accessFooter")} }`);

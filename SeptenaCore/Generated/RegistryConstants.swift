@@ -4006,7 +4006,10 @@ enum RegistryAgentAccess {
     static var title: String { RegistryL10n.t("Activity") }
     static var empty: String { RegistryL10n.t("No activity yet.") }
     static var refused: String { RegistryL10n.t("Refused") }
-    static var detail: String { RegistryL10n.t("Every change this agent made, and every change Septena refused, newest first.") }
+    static var detail: String { RegistryL10n.t("Every change this agent made, and every change Septena refused, newest first. Undo puts a change back while nothing has changed it since.") }
+    static var undo: String { RegistryL10n.t("Undo") }
+    static var undone: String { RegistryL10n.t("Change undone.") }
+    static var changed: String { RegistryL10n.t("This changed since, so nothing was undone.") }
   }
   static var accessTitle: String { RegistryL10n.t("Access") }
   static var accessFooter: String { RegistryL10n.t("Stop, pause and accepting finished work stay yours at every level.") }

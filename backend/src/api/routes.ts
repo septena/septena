@@ -1193,6 +1193,25 @@ api.get("/access/connections/:id/activity", async (c) => {
   return c.json({ entries }, 200, { "Cache-Control": "no-store" });
 });
 
+/// Undo one change an agent made, from its Activity page (ADR 0097). The
+/// person's write: it syncs like any other change. 409 `changed` when the
+/// row moved on since the agent's change.
+api.post("/access/connections/:id/activity/:rev/undo", async (c) => {
+  const id = zFamilyId.safeParse(c.req.param("id"));
+  const rev = z.coerce.number().int().positive().safeParse(c.req.param("rev"));
+  if (!id.success || !rev.success) return c.json({ error: "invalid_request" }, 400);
+  const userId = c.get("userId");
+  const store = storeFor(c.env, userId);
+  const r = await store.undoAgentChange(id.data, rev.data, c.get("actor"));
+  if (r.status === "not_found") return c.json({ error: "not_found" }, 404);
+  if (r.status !== "undone") return c.json({ error: r.status }, 409);
+  if (r.purgedAttachmentIds.length) {
+    c.executionCtx.waitUntil(c.env.ATTACHMENTS.delete(r.purgedAttachmentIds.map((a) => attachmentKey(userId, a))));
+  }
+  logEvent("access_activity_undone", { userId, by: c.get("actor") });
+  return c.json({ rev: r.rev }, 200, { "Cache-Control": "no-store" });
+});
+
 // ---- sync entitlement (docs/SYNC_SUBSCRIPTION_SPEC.md §5–§6) ----
 
 const zJws = z.string().min(20).max(20_000);

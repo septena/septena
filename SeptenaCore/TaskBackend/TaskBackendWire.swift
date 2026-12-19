@@ -492,11 +492,13 @@ struct BackendAgentActivityEntry: Decodable, Sendable, Hashable {
   let primitive: String?
   /// The task, area or project title; nil when it is gone for good.
   let title: String?
+  /// True while Undo can put this change back (ADR 0097).
+  let undoable: Bool?
 
   var refused: Bool { kind == "refused" }
 
   enum CodingKeys: String, CodingKey {
-    case kind, at, entity, op, rev, fields, code, primitive, title
+    case kind, at, entity, op, rev, fields, code, primitive, title, undoable
     case entityID = "id"
   }
 }

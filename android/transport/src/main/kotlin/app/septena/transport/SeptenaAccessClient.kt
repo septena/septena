@@ -64,6 +64,10 @@ data class AgentActivityEntry(
     val code: String?,
     val primitive: String?,
     val title: String?,
+    /** The change's revision; null for a refused write. */
+    val rev: Long? = null,
+    /** True while Undo can put this change back (ADR 0097). */
+    val undoable: Boolean = false,
 ) {
     val refused: Boolean get() = kind == KIND_REFUSED
 
@@ -298,8 +302,21 @@ class SeptenaAccessClient(
                 code = entry["code"].stringValue(),
                 primitive = entry["primitive"].stringValue(),
                 title = entry["title"].stringValue(),
+                rev = entry["rev"].longValue(),
+                undoable = entry["undoable"].booleanValue() ?: false,
             )
         }
+    }
+
+    /**
+     * Undoes one change an agent made, as the person (ADR 0097). False when the
+     * row changed since, so nothing was undone.
+     */
+    suspend fun undoAgentChange(connectionId: String, rev: Long): Boolean = try {
+        request("/v1/access/connections/${connectionId.pathSegment()}/activity/$rev/undo", "POST", body = null)
+        true
+    } catch (e: AccessHttpException) {
+        if (e.statusCode == HttpURLConnection.HTTP_CONFLICT) false else throw e
     }
 
     private suspend fun patchConnection(connectionId: String, fields: Map<String, JsonValue>) {

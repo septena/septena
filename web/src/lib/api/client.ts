@@ -794,6 +794,22 @@ export class SeptenaApiClient {
     return zAgentActivity.parse(await res.json()).entries;
   }
 
+  /** Undo one change an agent made (POST /v1/access/connections/:id/activity/:rev/undo, ADR 0097).
+   *  `changed`: the row changed since, so nothing was undone. */
+  async undoAgentChange(id: string, rev: number): Promise<"undone" | "changed"> {
+    const res = await this.authedFetch(
+      `/v1/access/connections/${encodeURIComponent(id)}/activity/${encodeURIComponent(String(rev))}/undo`,
+      { method: "POST" },
+    );
+    if (res.status === 409) return "changed";
+    if (!res.ok) {
+      const raw = await res.text().catch(() => "");
+      const err = parseErr(raw);
+      throw new ApiError(res.status, err.error ?? "agent_undo_failed", err.message, raw);
+    }
+    return "undone";
+  }
+
   async inspectPairingCode(code: string): Promise<{ kind: "connector" | "device"; client: string; expiresIn: number }> {
     const res = await this.authedFetch("/v1/pair/inspect", {
       method: "POST",

@@ -58,7 +58,10 @@
     "title": "Activity",
     "empty": "No activity yet.",
     "refused": "Refused",
-    "detail": "Every change this agent made, and every change Septena refused, newest first."
+    "detail": "Every change this agent made, and every change Septena refused, newest first. Undo puts a change back while nothing has changed it since.",
+    "undo": "Undo",
+    "undone": "Change undone.",
+    "changed": "This changed since, so nothing was undone."
   },
   "accessTitle": "Access",
   "accessFooter": "Stop, pause and accepting finished work stay yours at every level."

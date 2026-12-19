@@ -629,6 +629,17 @@ actor TaskBackendClient {
     return try decode(BackendAgentActivity.self, from: data, what: "agent activity").entries
   }
 
+  /// Undoes one change an agent made, as the person (ADR 0097,
+  /// `POST /v1/access/connections/:id/activity/:rev/undo`). False when the
+  /// row changed since, so nothing was undone.
+  func undoAgentChange(connectionID: String, rev: Int) async throws -> Bool {
+    try Self.checkConnectionID(connectionID)
+    let (data, status) = try await authed(path: "/v1/access/connections/\(connectionID)/activity/\(rev)/undo", method: "POST", body: nil)
+    if status == 409 { return false }
+    guard status == 200 else { throw Self.httpError(status, data) }
+    return true
+  }
+
   private func patchConnection(_ connectionID: String, body: Data) async throws {
     try Self.checkConnectionID(connectionID)
     let (data, status) = try await authed(path: "/v1/access/connections/\(connectionID)", method: "PATCH", body: body)

@@ -10707,6 +10707,10 @@
         }
       }
     },
+    "Change undone." : {
+      "comment" : "Generated from registry agentAccess.activity.undone. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Change when a task shows up: Today, dates, deadlines, reminders, repeats and waiting." : {
       "comment" : "Generated from registry agentAccess.primitives.schedule.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -18419,7 +18423,7 @@
         }
       }
     },
-    "Every change this agent made, and every change Septena refused, newest first." : {
+    "Every change this agent made, and every change Septena refused, newest first. Undo puts a change back while nothing has changed it since." : {
       "comment" : "Generated from registry agentAccess.activity.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
@@ -45459,6 +45463,10 @@
       "comment" : "Generated from registry plans.upsells.file_elsewhere.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "This changed since, so nothing was undone." : {
+      "comment" : "Generated from registry agentAccess.activity.changed. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "This code has expired. Get a new code and try again." : {
       "comment" : "Generated from registry signIn.errors.codeExpired. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -47078,6 +47086,10 @@
           }
         }
       }
+    },
+    "Undone." : {
+      "comment" : "Generated from registry agentAccess.activity.undone. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Ungrouped" : {
       "comment" : "Generated from registry surfaces.checklistProjects.ungrouped. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
