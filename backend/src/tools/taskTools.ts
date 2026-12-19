@@ -271,4 +271,11 @@ export const TASK_TOOLS: Tool[] = [
     inputSchema: checklistDeleteJsonSchema,
     annotations: { title: "Delete checklist item", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
+  {
+    name: "tasks_delete",
+    title: "Delete task",
+    description: "Delete a task. Works only when the user gave you delete (Full access; tasks_orientation shows your access). The task goes to Recently Deleted, where only the user can restore it for 30 days. You cannot delete a task you worked on or handed to Review (human_accepts). Prefer cancelling or proposing: delete only when the user asked.",
+    inputSchema: { type: "object", properties: { id: { type: "string", description: "The task id." } }, required: ["id"] },
+    annotations: { title: "Delete task", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
 ];

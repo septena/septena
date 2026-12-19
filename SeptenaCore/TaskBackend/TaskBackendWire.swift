@@ -439,8 +439,21 @@ struct BackendAccess: Decodable, Sendable, Equatable {
     let scope: String
     let createdAt: Double
     let lastUsed: Double
+    /// The level id (`registry/agent-access.json` `levels`), or `custom`
+    /// when the states match no level (ADR 0096). nil from an older server.
+    let level: String?
+    /// What the agent may do and see (ADR 0096). nil from an older server.
+    let access: Access?
     /// What every surface shows for this agent.
     var displayName: String { name ?? clientName }
+  }
+  /// One agent's access (`docs/AGENT_PERMISSIONS_SPEC.md` §2): a state per
+  /// primitive (`allow`, `ask`, `off`) and the areas it may see. `areas`
+  /// nil = every list; the id `none` (`RegistryAgentAccess.noAreaID`) is the
+  /// Inbox and tasks with no area.
+  struct Access: Decodable, Sendable, Equatable {
+    let states: [String: String]
+    let areas: [String]?
   }
   /// The agent count. No plan limits agents (ADR 0075): `limit` is nil from
   /// the server and the apps never show it. Optional for an older server.
@@ -460,6 +473,36 @@ struct BackendAccess: Decodable, Sendable, Equatable {
   var hasConnectedAgent: Bool { !connections.isEmpty }
   /// The agent count: the server's, else the list length.
   var agentCount: Int { agents?.count ?? connections.count }
+}
+
+/// One row of an agent's Activity (`GET /v1/access/connections/:id/activity`,
+/// spec §5): a change it made (`kind` `change`) or a write Septena refused
+/// (`kind` `refused`). `at` is an ISO 8601 instant.
+struct BackendAgentActivityEntry: Decodable, Sendable, Hashable {
+  let kind: String
+  let at: String
+  let entity: String
+  /// The task, area or project id. The wire calls it `id`.
+  let entityID: String
+  let op: String?
+  let rev: Int?
+  let fields: [String]?
+  let code: String?
+  /// The primitive the refused write needed; nil when none applies.
+  let primitive: String?
+  /// The task, area or project title; nil when it is gone for good.
+  let title: String?
+
+  var refused: Bool { kind == "refused" }
+
+  enum CodingKeys: String, CodingKey {
+    case kind, at, entity, op, rev, fields, code, primitive, title
+    case entityID = "id"
+  }
+}
+
+struct BackendAgentActivity: Decodable, Sendable {
+  let entries: [BackendAgentActivityEntry]
 }
 
 /// What Discuss knows about Claude after reading the account: connected, not

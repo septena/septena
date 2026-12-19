@@ -64,6 +64,30 @@ final class AgentRoster {
     await refresh()
   }
 
+  /// Sets an agent's level (ADR 0096), then reads the roster again. The page
+  /// shows the new level at once; a failure reloads the server's value.
+  func setLevel(_ agent: BackendAccess.Connection, to level: String) async {
+    do {
+      try await TaskBackendClient.shared.setAgentLevel(connectionID: agent.id, level: level)
+      lastError = nil
+    } catch {
+      lastError = error.localizedDescription
+    }
+    await refresh()
+  }
+
+  /// Sets the areas an agent may see (nil = every list), then reads the
+  /// roster again.
+  func setAreas(_ agent: BackendAccess.Connection, to areas: [String]?) async {
+    do {
+      try await TaskBackendClient.shared.setAgentAreas(connectionID: agent.id, areas: areas)
+      lastError = nil
+    } catch {
+      lastError = error.localizedDescription
+    }
+    await refresh()
+  }
+
   /// Creates an agent key (#86). Returns the key to show once, or nil.
   func createKey(name: String) async -> String? {
     defer { Task { await refresh() } }
@@ -475,6 +499,8 @@ struct SeptenaAgentDetailPane: View {
   @State private var renaming = false
   @State private var draftName = ""
   @State private var confirmingDisconnect = false
+  /// The level picked here while the server has not answered yet.
+  @State private var pendingLevel: String?
 
   private var roster: AgentRoster { .shared }
   private var agent: BackendAccess.Connection? { roster.agents.first { $0.id == agentID } }
@@ -515,6 +541,23 @@ struct SeptenaAgentDetailPane: View {
         SeptenaAgentMark(clientName: agent.clientName)
       }
       .padding(.vertical, 4)
+    }
+
+    accessSection(agent)
+
+    Section {
+      NavigationLink {
+        SeptenaAgentListsPane(agentID: agent.id)
+      } label: {
+        LabeledContent(RegistryAgentAccess.Lists.title) {
+          Text(agent.access?.areas == nil ? RegistryAgentAccess.Lists.all : RegistryAgentAccess.Lists.chosen)
+        }
+      }
+      NavigationLink {
+        SeptenaAgentActivityPane(agentID: agent.id)
+      } label: {
+        Text(RegistryAgentAccess.Activity.title)
+      }
     }
 
     Section {
@@ -558,6 +601,240 @@ struct SeptenaAgentDetailPane: View {
     } footer: {
       Text(disconnect.message)
     }
+  }
+
+  /// The agent's level, or `custom`. A level picked here shows at once; an
+  /// older server that sends no level reads as its states' level, else the
+  /// default level.
+  private func currentLevel(_ agent: BackendAccess.Connection) -> String {
+    if let pendingLevel { return pendingLevel }
+    if let level = agent.level { return level }
+    if let states = agent.access?.states { return RegistryAgentAccess.level(of: states) }
+    return RegistryAgentAccess.defaultLevel
+  }
+
+  /// The state of each primitive: the picked level's while the change is on
+  /// its way, else the server's.
+  private func currentStates(_ agent: BackendAccess.Connection) -> [String: String] {
+    if let pendingLevel, let level = RegistryAgentAccess.levels.first(where: { $0.id == pendingLevel }) {
+      return level.states
+    }
+    if let states = agent.access?.states { return states }
+    let fallback = currentLevel(agent)
+    return RegistryAgentAccess.levels.first { $0.id == fallback }?.states ?? [:]
+  }
+
+  /// Access (ADR 0096): one choice of level, each with its detail line, and
+  /// Custom set when the states match no level. Under it, what the current
+  /// set allows, read-only.
+  @ViewBuilder
+  private func accessSection(_ agent: BackendAccess.Connection) -> some View {
+    let level = currentLevel(agent)
+    let states = currentStates(agent)
+    let levelBinding = Binding<String>(
+      get: { level },
+      set: { picked in
+        // Custom set is the current value only, never a choice.
+        guard picked != RegistryAgentAccess.customID, picked != level else { return }
+        pendingLevel = picked
+        Task {
+          await roster.setLevel(agent, to: picked)
+          pendingLevel = nil
+        }
+      }
+    )
+
+    Section {
+      Picker(selection: levelBinding) {
+        ForEach(RegistryAgentAccess.levels) { option in
+          Self.levelLabel(title: option.title, detail: option.detail).tag(option.id)
+        }
+        if level == RegistryAgentAccess.customID {
+          Self.levelLabel(title: RegistryAgentAccess.customTitle, detail: RegistryAgentAccess.customDetail)
+            .tag(RegistryAgentAccess.customID)
+        }
+      } label: {
+        Text(RegistryAgentAccess.accessTitle)
+      }
+      .pickerStyle(.inline)
+      .labelsHidden()
+    } header: {
+      Text(RegistryAgentAccess.accessTitle)
+    }
+
+    Section {
+      ForEach(RegistryAgentAccess.primitives) { primitive in
+        LabeledContent(primitive.title) {
+          Text(states[primitive.id].flatMap { RegistryAgentAccess.stateTitles[$0] } ?? "")
+        }
+      }
+      if let error = roster.lastError {
+        Text(error).font(.caption).foregroundStyle(OverdueRed.color)
+      }
+    } footer: {
+      Text(RegistryAgentAccess.accessFooter)
+    }
+  }
+
+  private static func levelLabel(title: String, detail: String) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(title)
+      Text(detail)
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+  }
+}
+
+/// An agent's Lists (ADR 0096), pushed from its page: All lists, or a
+/// checklist of the areas in sidebar order plus the Inbox and tasks with no
+/// area. Each change saves at once.
+struct SeptenaAgentListsPane: View {
+  let agentID: String
+
+  @Environment(\.modelContext) private var modelContext
+  @State private var all = true
+  @State private var chosen: Set<String> = []
+  @State private var loaded = false
+
+  private var roster: AgentRoster { .shared }
+  private var agent: BackendAccess.Connection? { roster.agents.first { $0.id == agentID } }
+
+  var body: some View {
+    let areas = StructureCache.snapshot(in: modelContext).areas
+    Form {
+      Section {
+        Toggle(RegistryAgentAccess.Lists.all, isOn: Binding(
+          get: { all },
+          set: { on in
+            all = on
+            // Turning All lists off starts from every list ticked, so the
+            // agent loses nothing until a list is unticked.
+            if !on { chosen = Set(areas.map(\.id) + [RegistryAgentAccess.noAreaID]) }
+            save(areas)
+          }
+        ))
+      } footer: {
+        Text(RegistryAgentAccess.Lists.detail)
+      }
+      if !all {
+        Section {
+          ForEach(areas) { area in
+            Toggle(area.title, isOn: binding(for: area.id, areas: areas))
+          }
+          Toggle(RegistryAgentAccess.Lists.noArea, isOn: binding(for: RegistryAgentAccess.noAreaID, areas: areas))
+          if let error = roster.lastError {
+            Text(error).font(.caption).foregroundStyle(OverdueRed.color)
+          }
+        }
+      }
+    }
+    .formStyle(.grouped)
+    .navigationTitle(RegistryAgentAccess.Lists.title)
+    #if os(iOS)
+    .navigationBarTitleDisplayMode(.inline)
+    #endif
+    .onAppear { if !loaded { load() } }
+    .onChange(of: agent?.access) { _, _ in load() }
+  }
+
+  /// Takes the server's lists. A failed save reloads them through the roster.
+  private func load() {
+    guard let agent else { return }
+    loaded = true
+    let areas = agent.access?.areas
+    all = areas == nil
+    chosen = Set(areas ?? [])
+  }
+
+  private func binding(for id: String, areas: [Area]) -> Binding<Bool> {
+    Binding(
+      get: { chosen.contains(id) },
+      set: { on in
+        if on { chosen.insert(id) } else { chosen.remove(id) }
+        save(areas)
+      }
+    )
+  }
+
+  /// Sends the lists in sidebar order, the no-area id last.
+  private func save(_ areas: [Area]) {
+    guard let agent else { return }
+    let ids: [String]? = all ? nil
+      : areas.map(\.id).filter(chosen.contains) + (chosen.contains(RegistryAgentAccess.noAreaID) ? [RegistryAgentAccess.noAreaID] : [])
+    Task { await roster.setAreas(agent, to: ids) }
+  }
+}
+
+/// An agent's Activity (spec §5), pushed from its page: every change it made
+/// and every write Septena refused, newest first.
+struct SeptenaAgentActivityPane: View {
+  let agentID: String
+
+  @State private var entries: [BackendAgentActivityEntry]?
+  @State private var failure: String?
+
+  var body: some View {
+    Form {
+      Section {
+        if let entries {
+          if entries.isEmpty {
+            Text(RegistryAgentAccess.Activity.empty).foregroundStyle(.secondary)
+          } else {
+            ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
+              row(entry)
+            }
+          }
+        } else if let failure {
+          Text(failure).font(.caption).foregroundStyle(OverdueRed.color)
+          Button(RegistrySettings.copy("open_changelog", "retry")) { Task { await load() } }
+        } else {
+          ProgressView().controlSize(.small)
+        }
+      } footer: {
+        Text(RegistryAgentAccess.Activity.detail)
+      }
+    }
+    .formStyle(.grouped)
+    .navigationTitle(RegistryAgentAccess.Activity.title)
+    #if os(iOS)
+    .navigationBarTitleDisplayMode(.inline)
+    #endif
+    .task { if entries == nil { await load() } }
+  }
+
+  private func load() async {
+    failure = nil
+    do {
+      entries = try await TaskBackendClient.shared.agentActivity(connectionID: agentID)
+    } catch {
+      failure = error.localizedDescription
+    }
+  }
+
+  private func row(_ entry: BackendAgentActivityEntry) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(entry.title ?? entry.entityID)
+        .lineLimit(2)
+      Text(Self.detail(entry))
+        .font(.caption)
+        .foregroundStyle(entry.refused ? AnyShapeStyle(OverdueRed.color) : AnyShapeStyle(.secondary))
+    }
+  }
+
+  /// "2026-12-19 17:17", and for a refused write "· Refused · Delete".
+  private static func detail(_ entry: BackendAgentActivityEntry) -> String {
+    var parts: [String] = []
+    if let at = TaskReminderScheduler.parseISOInstantPublic(entry.at) {
+      parts.append(SeptenaDate.stamp(at))
+    }
+    if entry.refused {
+      parts.append(RegistryAgentAccess.Activity.refused)
+      if let id = entry.primitive, let primitive = RegistryAgentAccess.primitives.first(where: { $0.id == id }) {
+        parts.append(primitive.title)
+      }
+    }
+    return parts.joined(separator: " · ")
   }
 }
 

@@ -1148,18 +1148,49 @@ api.post("/access/keys", async (c) => {
   return c.json(created, 201, { "Cache-Control": "no-store" });
 });
 
-/// Renames an agent. `name: null` goes back to the client's registered name.
-export const zRenameConnectionBody = z.object({ name: zAgentName.nullable() }).strict();
+/// Renames an agent (`name: null` goes back to the client's registered
+/// name), and sets what it may do (ADR 0096): `level` sets every state,
+/// `states` then overrides some, `areas` replaces its lists (`null` = all).
+/// Only an app session reaches this route: an agent never raises its own
+/// access.
+const zAccessState = z.enum(["allow", "ask", "off"]);
+export const zRenameConnectionBody = z.object({
+  name: zAgentName.nullable().optional(),
+  level: z.string().regex(/^[a-z]{1,32}$/).optional(),
+  states: z.record(z.string().regex(/^[a-z]{1,32}$/), zAccessState).optional(),
+  areas: z.array(z.string().min(1).max(128)).max(500).nullable().optional(),
+}).strict().refine((b) => Object.keys(b).length > 0, "empty body");
 
 api.patch("/access/connections/:id", async (c) => {
   const id = zFamilyId.safeParse(c.req.param("id"));
   const body = zRenameConnectionBody.safeParse(await c.req.json().catch(() => null));
   if (!id.success || !body.success) return c.json({ error: "invalid_request" }, 400);
   const userId = c.get("userId");
-  const had = await storeFor(c.env, userId).renameConnection(id.data, body.data.name);
-  if (!had) return c.json({ error: "not_found" }, 404);
-  logEvent("access_connection_renamed", { userId, by: c.get("actor") });
+  const store = storeFor(c.env, userId);
+  const { name, ...access } = body.data;
+  if (name !== undefined) {
+    const had = await store.renameConnection(id.data, name);
+    if (!had) return c.json({ error: "not_found" }, 404);
+    logEvent("access_connection_renamed", { userId, by: c.get("actor") });
+  }
+  if (access.level !== undefined || access.states !== undefined || access.areas !== undefined) {
+    const ok = await store.setConnectionAccess(id.data, access);
+    if (!ok) return c.json({ error: (await store.connectionAccess(id.data)) ? "invalid_request" : "not_found" }, (await store.connectionAccess(id.data)) ? 400 : 404);
+    logEvent("access_connection_access_set", { userId, by: c.get("actor"), level: access.level ?? null, scoped: Array.isArray(access.areas) });
+  }
   return c.body(null, 204);
+});
+
+/// One agent's Activity (ADR 0096): its changes and its refused writes,
+/// newest first.
+api.get("/access/connections/:id/activity", async (c) => {
+  const id = zFamilyId.safeParse(c.req.param("id"));
+  if (!id.success) return c.json({ error: "invalid_request" }, 400);
+  const limit = Number(c.req.query("limit") ?? 100);
+  const store = storeFor(c.env, c.get("userId"));
+  if (!(await store.connectionAccess(id.data))) return c.json({ error: "not_found" }, 404);
+  const entries = await store.connectionActivity(id.data, Number.isFinite(limit) ? limit : 100);
+  return c.json({ entries }, 200, { "Cache-Control": "no-store" });
 });
 
 // ---- sync entitlement (docs/SYNC_SUBSCRIPTION_SPEC.md §5–§6) ----

@@ -264,6 +264,12 @@
       "surfaces.webMessages.accepted.label"
     ]
   },
+  "Access": {
+    "text": "Access",
+    "paths": [
+      "agentAccess.accessTitle"
+    ]
+  },
   "Account": {
     "text": "Account",
     "paths": [
@@ -300,6 +306,12 @@
     ],
     "paths": [
       "settings.copy.access_devices.activeNotSyncing.label"
+    ]
+  },
+  "Activity": {
+    "text": "Activity",
+    "paths": [
+      "agentAccess.activity.title"
     ]
   },
   "Add": {
@@ -377,6 +389,12 @@
       "actions.actions.do.addAndDo.title"
     ]
   },
+  "Add and change areas, projects and headings.": {
+    "text": "Add and change areas, projects and headings.",
+    "paths": [
+      "agentAccess.primitives.structure.detail"
+    ]
+  },
   "Add another sign-in method before removing your last one.": {
     "text": "Add another sign-in method before removing your last one.",
     "paths": [
@@ -414,6 +432,18 @@
     ],
     "paths": [
       "surfaces.checklistProjects.addItemToGroup"
+    ]
+  },
+  "Add new tasks. With Ask me, each one waits in your Inbox for you to keep or dismiss.": {
+    "text": "Add new tasks. With Ask me, each one waits in your Inbox for you to keep or dismiss.",
+    "paths": [
+      "agentAccess.primitives.create.detail"
+    ]
+  },
+  "Add tasks": {
+    "text": "Add tasks",
+    "paths": [
+      "agentAccess.primitives.create.title"
     ]
   },
   "Add time": {
@@ -471,6 +501,12 @@
     "text": "Adds your device, Septena version and sync status. It never includes your tasks.",
     "paths": [
       "surfaces.support.copy.diagnosticsDetail.label"
+    ]
+  },
+  "Adds, edits, schedules and moves tasks. Asks before it completes, cancels or changes areas and projects.": {
+    "text": "Adds, edits, schedules and moves tasks. Asks before it completes, cancels or changes areas and projects.",
+    "paths": [
+      "agentAccess.levels.assistant.detail"
     ]
   },
   "Advanced": {
@@ -581,6 +617,12 @@
       "widgets.copy.allDone"
     ]
   },
+  "All lists": {
+    "text": "All lists",
+    "paths": [
+      "agentAccess.lists.all"
+    ]
+  },
   "All your devices": {
     "text": "All your devices",
     "paths": [
@@ -618,6 +660,12 @@
     "text": "Allow notifications",
     "paths": [
       "surfaces.webMessages.allowNotifications.label"
+    ]
+  },
+  "Allowed": {
+    "text": "Allowed",
+    "paths": [
+      "agentAccess.states.allow.title"
     ]
   },
   "Already a task": {
@@ -826,10 +874,22 @@
       "settings.copy.device_storage.areas.label"
     ]
   },
+  "Areas and projects": {
+    "text": "Areas and projects",
+    "paths": [
+      "agentAccess.primitives.structure.title"
+    ]
+  },
   "Areas, projects, sections and notes": {
     "text": "Areas, projects, sections and notes",
     "paths": [
       "plans.fullApp.points.structure.title"
+    ]
+  },
+  "Ask me": {
+    "text": "Ask me",
+    "paths": [
+      "agentAccess.states.ask.title"
     ]
   },
   "Assign To": {
@@ -849,6 +909,12 @@
     "text": "Assigned to Claude",
     "paths": [
       "surfaces.webMessages.assignedToClaude.label"
+    ]
+  },
+  "Assistant": {
+    "text": "Assistant",
+    "paths": [
+      "agentAccess.levels.assistant.title"
     ]
   },
   "Attach a file once and it opens on every device.": {
@@ -1071,7 +1137,8 @@
       "surfaces.prompts.cancelTitle",
       "surfaces.avatar.copy.cancel.label",
       "surfaces.accountSwitch.copy.cancel.label",
-      "signIn.manage.cancel"
+      "signIn.manage.cancel",
+      "agentAccess.primitives.cancel.title"
     ]
   },
   "Cancel Project": {
@@ -1114,6 +1181,12 @@
       "plans.introOffer.cancelBy"
     ]
   },
+  "Cancel tasks. A cancelled task stays in the Logbook.": {
+    "text": "Cancel tasks. A cancelled task stays in the Logbook.",
+    "paths": [
+      "agentAccess.primitives.cancel.detail"
+    ]
+  },
   "Cancelled": {
     "text": "Cancelled",
     "paths": [
@@ -1148,6 +1221,18 @@
     "text": "Change Emoji…",
     "paths": [
       "actions.actions.area.changeEmoji.title"
+    ]
+  },
+  "Change a task's title, notes, tags, steps, links and files.": {
+    "text": "Change a task's title, notes, tags, steps, links and files.",
+    "paths": [
+      "agentAccess.primitives.edit.detail"
+    ]
+  },
+  "Change when a task shows up: Today, dates, deadlines, reminders, repeats and waiting.": {
+    "text": "Change when a task shows up: Today, dates, deadlines, reminders, repeats and waiting.",
+    "paths": [
+      "agentAccess.primitives.schedule.detail"
     ]
   },
   "Changes the server refused appear here, newest first. The server kept its own version of each.": {
@@ -1293,6 +1378,12 @@
       "settings.pages.general.sections.lists.items.0.detail"
     ]
   },
+  "Chosen lists": {
+    "text": "Chosen lists",
+    "paths": [
+      "agentAccess.lists.chosen"
+    ]
+  },
   "Classic Window": {
     "text": "Classic Window",
     "paths": [
@@ -1428,6 +1519,12 @@
       "actions.actions.app.quickFind.desktopTitle"
     ]
   },
+  "Comment": {
+    "text": "Comment",
+    "paths": [
+      "agentAccess.primitives.comment.title"
+    ]
+  },
   "Community": {
     "text": "Community",
     "paths": [
@@ -1455,7 +1552,8 @@
   "Complete": {
     "text": "Complete",
     "paths": [
-      "actions.actions.task.toggleComplete.shortTitle"
+      "actions.actions.task.toggleComplete.shortTitle",
+      "agentAccess.primitives.complete.title"
     ]
   },
   "Completed": {
@@ -1852,6 +1950,12 @@
       "settings.copy.access_devices.currentDevice.label"
     ]
   },
+  "Custom set": {
+    "text": "Custom set",
+    "paths": [
+      "agentAccess.custom.title"
+    ]
+  },
   "Daily": {
     "text": "Daily",
     "paths": [
@@ -1925,7 +2029,8 @@
       "actions.actions.task.delete.title",
       "surfaces.prompts.items.deleteReminder.confirmTitle",
       "surfaces.prompts.items.deleteArea.confirmTitle",
-      "surfaces.prompts.items.deleteProject.confirmTitle"
+      "surfaces.prompts.items.deleteProject.confirmTitle",
+      "agentAccess.primitives.delete.title"
     ]
   },
   "Delete Area": {
@@ -1988,6 +2093,12 @@
     "text": "Delete from Reminders",
     "paths": [
       "settings.copy.reminders_inbox.menuDelete.label"
+    ]
+  },
+  "Delete tasks. A deleted task stays in Recently Deleted, where you can restore it.": {
+    "text": "Delete tasks. A deleted task stays in Recently Deleted, where you can restore it.",
+    "paths": [
+      "agentAccess.primitives.delete.detail"
     ]
   },
   "Delete this reminder?": {
@@ -2183,6 +2294,12 @@
       "actions.actions.do.here.title"
     ]
   },
+  "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.": {
+    "text": "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.",
+    "paths": [
+      "agentAccess.levels.full.detail"
+    ]
+  },
   "Does what it can: a draft, a comparison. Uses the web or your Claude only when needed.": {
     "text": "Does what it can: a draft, a comparison. Uses the web or your Claude only when needed.",
     "paths": [
@@ -2333,6 +2450,12 @@
       "surfaces.taskPage.blocks.taskPage.conversation.editTaskTitle"
     ]
   },
+  "Edit tasks": {
+    "text": "Edit tasks",
+    "paths": [
+      "agentAccess.primitives.edit.title"
+    ]
+  },
   "Elevation": {
     "text": "Elevation",
     "paths": [
@@ -2406,6 +2529,12 @@
     "text": "Error",
     "paths": [
       "surfaces.prompts.error.title"
+    ]
+  },
+  "Every change this agent made, and every change Septena refused, newest first.": {
+    "text": "Every change this agent made, and every change Septena refused, newest first.",
+    "paths": [
+      "agentAccess.activity.detail"
     ]
   },
   "Every comment": {
@@ -2740,6 +2869,12 @@
     "text": "Full Septena tasks, areas, projects, and checklists (importable)",
     "paths": [
       "settings.copy.export_formats.exportJsonDetail.label"
+    ]
+  },
+  "Full access": {
+    "text": "Full access",
+    "paths": [
+      "agentAccess.levels.full.title"
     ]
   },
   "Gemini CLI": {
@@ -3150,6 +3285,12 @@
       "surfaces.webMessages.inboxTopOfToday.label"
     ]
   },
+  "Inbox and tasks with no area": {
+    "text": "Inbox and tasks with no area",
+    "paths": [
+      "agentAccess.lists.none.title"
+    ]
+  },
   "Inbox is empty": {
     "text": "Inbox is empty",
     "paths": [
@@ -3488,7 +3629,8 @@
     "text": "Lists",
     "paths": [
       "settings.pages.general.sections.lists.items.0.label",
-      "settings.pages.smart_lists.title"
+      "settings.pages.smart_lists.title",
+      "agentAccess.lists.title"
     ]
   },
   "Live": {
@@ -3611,6 +3753,12 @@
       "actions.actions.notice.toggleStep.activeTitle"
     ]
   },
+  "Mark tasks and steps done.": {
+    "text": "Mark tasks and steps done.",
+    "paths": [
+      "agentAccess.primitives.complete.detail"
+    ]
+  },
   "Meat & Seafood": {
     "text": "Meat & Seafood",
     "paths": [
@@ -3705,7 +3853,8 @@
       "actions.actions.project.move.shortTitle",
       "actions.contextMenus.task.row.move.title",
       "actions.contextMenus.sidebar.area.move.title",
-      "actions.contextMenus.sidebar.project.move.title"
+      "actions.contextMenus.sidebar.project.move.title",
+      "agentAccess.primitives.organize.title"
     ]
   },
   "Move Down": {
@@ -3726,6 +3875,12 @@
     "paths": [
       "actions.actions.area.moveUp.title",
       "actions.actions.project.moveUp.title"
+    ]
+  },
+  "Move a task to another area, project or heading, or change its order.": {
+    "text": "Move a task to another area, project or heading, or change its order.",
+    "paths": [
+      "agentAccess.primitives.organize.detail"
     ]
   },
   "Move above Areas & Projects": {
@@ -4050,6 +4205,12 @@
       "destinations.destinations.faded.emptyState.title"
     ]
   },
+  "No activity yet.": {
+    "text": "No activity yet.",
+    "paths": [
+      "agentAccess.activity.empty"
+    ]
+  },
   "No agent work": {
     "text": "No agent work",
     "paths": [
@@ -4197,6 +4358,12 @@
       "plans.actions.notNow"
     ]
   },
+  "Not allowed": {
+    "text": "Not allowed",
+    "paths": [
+      "agentAccess.states.off.title"
+    ]
+  },
   "Not included": {
     "text": "Not included",
     "paths": [
@@ -4297,6 +4464,12 @@
       "surfaces.prompts.items.taskLimit.confirmTitle",
       "surfaces.prompts.items.ceilingReached.confirmTitle",
       "surfaces.prompts.error.confirmTitle"
+    ]
+  },
+  "Observer": {
+    "text": "Observer",
+    "paths": [
+      "agentAccess.levels.observer.title"
     ]
   },
   "Offers a few options for you to pick. A harder call may use the cloud.": {
@@ -4899,6 +5072,12 @@
       "surfaces.prompts.placesScreen.labels.areaProjectsHeading.label"
     ]
   },
+  "Proposes tasks and works the ones you give it. Asks before it changes anything else.": {
+    "text": "Proposes tasks and works the ones you give it. Asks before it changes anything else.",
+    "paths": [
+      "agentAccess.levels.suggester.detail"
+    ]
+  },
   "Pulls relevant context from your own data.": {
     "text": "Pulls relevant context from your own data.",
     "paths": [
@@ -4987,6 +5166,12 @@
       "settings.copy.export_formats.exportMarkdownDetail.label"
     ]
   },
+  "Reads your lists and comments. Changes nothing.": {
+    "text": "Reads your lists and comments. Changes nothing.",
+    "paths": [
+      "agentAccess.levels.observer.detail"
+    ]
+  },
   "Ready for review": {
     "text": "Ready for review",
     "paths": [
@@ -5039,6 +5224,12 @@
     "text": "Refreshes daily · pauses when animations are off or Battery Saver is on.",
     "paths": [
       "settings.pages.appearance.sections.appearance.items.0.parts.motion.platformDetails.0.detail"
+    ]
+  },
+  "Refused": {
+    "text": "Refused",
+    "paths": [
+      "agentAccess.activity.refused"
     ]
   },
   "Remind": {
@@ -5422,7 +5613,8 @@
   "Schedule": {
     "text": "Schedule",
     "paths": [
-      "actions.actions.task.when.shortTitle"
+      "actions.actions.task.when.shortTitle",
+      "agentAccess.primitives.schedule.title"
     ]
   },
   "Scheduled “{title}” for tomorrow": {
@@ -6299,6 +6491,12 @@
       "actions.actions.do.stop.title"
     ]
   },
+  "Stop, pause and accepting finished work stay yours at every level.": {
+    "text": "Stop, pause and accepting finished work stay yours at every level.",
+    "paths": [
+      "agentAccess.accessFooter"
+    ]
+  },
   "Stopped": {
     "text": "Stopped",
     "paths": [
@@ -6327,6 +6525,12 @@
     "text": "Suggest where to file",
     "paths": [
       "settings.pages.general.sections.lists.items.2.label"
+    ]
+  },
+  "Suggester": {
+    "text": "Suggester",
+    "paths": [
+      "agentAccess.levels.suggester.title"
     ]
   },
   "Sunday": {
@@ -6446,6 +6650,12 @@
     "text": "Tags…",
     "paths": [
       "actions.actions.task.tags.title"
+    ]
+  },
+  "Take on a task, work it and hand it to Review.": {
+    "text": "Take on a task, work it and hand it to Review.",
+    "paths": [
+      "agentAccess.primitives.work.detail"
     ]
   },
   "Talk with other people who use Septena": {
@@ -6654,6 +6864,12 @@
     "text": "The Shortcuts app lists every Septena action. Add them to your own shortcuts.",
     "paths": [
       "settings.pages.shortcuts.sections.actions.footer"
+    ]
+  },
+  "The areas this agent can see and change. Projects follow their area. It cannot see anything else.": {
+    "text": "The areas this agent can see and change. Projects follow their area. It cannot see anything else.",
+    "paths": [
+      "agentAccess.lists.detail"
     ]
   },
   "The brief did not load. Check your connection and open this page again.": {
@@ -7557,6 +7773,12 @@
       "settings.copy.ai_explainer.workTitle.label"
     ]
   },
+  "Work on tasks": {
+    "text": "Work on tasks",
+    "paths": [
+      "agentAccess.primitives.work.title"
+    ]
+  },
   "Working": {
     "text": "Working",
     "paths": [
@@ -7591,6 +7813,12 @@
     "text": "Write down the goal, who’s involved, and what you’ve already decided. Your agents read those notes before they start.",
     "paths": [
       "surfaces.firstRun.tour.cards.tourNotes.body"
+    ]
+  },
+  "Write in a task's conversation and in area and project notes.": {
+    "text": "Write in a task's conversation and in area and project notes.",
+    "paths": [
+      "agentAccess.primitives.comment.detail"
     ]
   },
   "Write one line in this project’s notes": {
@@ -7865,6 +8093,12 @@
     "text": "Your other devices",
     "paths": [
       "surfaces.firstRun.steps.otherDevices.title"
+    ]
+  },
+  "Your own mix of settings. Pick a level to replace it.": {
+    "text": "Your own mix of settings. Pick a level to replace it.",
+    "paths": [
+      "agentAccess.custom.detail"
     ]
   },
   "Your plan": {

@@ -114,6 +114,40 @@ export const zPushResponse = z.object({
 });
 export type PushResponse = z.infer<typeof zPushResponse>;
 
+// One agent's access (ADR 0096, docs/AGENT_PERMISSIONS_SPEC.md §2). `states`
+// maps a primitive id to allow / ask / off; `areas` null = every list, else
+// area ids, with "none" for the Inbox and tasks with no area.
+export const zAgentAccessSet = z.object({
+  states: z.record(z.string(), z.string()),
+  areas: z.array(z.string()).nullable(),
+});
+export type AgentAccessSet = z.infer<typeof zAgentAccessSet>;
+
+// GET /v1/access/connections/:id/activity: newest first (spec §5).
+export const zAgentActivityEntry = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("change"),
+    at: z.string(),
+    entity: z.string(),
+    id: z.string(),
+    op: z.string().optional(),
+    rev: z.number().optional(),
+    fields: z.unknown().optional(),
+    title: z.string().nullable().optional(),
+  }),
+  z.object({
+    kind: z.literal("refused"),
+    at: z.string(),
+    entity: z.string(),
+    id: z.string(),
+    code: z.string().optional(),
+    primitive: z.string().nullable().optional(),
+    title: z.string().nullable().optional(),
+  }),
+]);
+export type AgentActivityEntry = z.infer<typeof zAgentActivityEntry>;
+export const zAgentActivity = z.object({ entries: z.array(zAgentActivityEntry) });
+
 export const zAccessSummary = z.object({
   devices: z.array(
     z.object({
@@ -152,6 +186,10 @@ export const zAccessSummary = z.object({
       lastUsed: z.number().nullable().optional(),
       lastUsedAt: z.number().nullable().optional(),
       active: z.boolean().optional(),
+      // ADR 0096: the agent's level id (or "custom") and its access set.
+      // Optional so an older backend still parses; the panel then shows nothing.
+      level: z.string().optional(),
+      access: zAgentAccessSet.optional(),
     }),
   ),
   // The agent count. No plan limits agents (ADR 0075): `limit` is null.

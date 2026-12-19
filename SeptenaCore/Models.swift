@@ -1476,6 +1476,12 @@ enum SeptenaDate {
   /// Wall-clock "HH:mm" right now.
   static var nowHHMM: String { timeFormatter.string(from: Date()) }
 
+  /// "2026-12-19 17:17": an instant as an ISO day and 24-hour time, in the
+  /// local time zone. For logs and activity rows.
+  static func stamp(_ d: Date) -> String {
+    "\(formatter.string(from: d)) \(timeFormatter.string(from: d))"
+  }
+
   /// Wall-clock "HH:mm:ss" right now. Used where sub-minute ordering matters
   /// (e.g. several events logged in the same minute) and to match the hosted
   /// gateway, which defaults event times to second precision.

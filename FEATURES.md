@@ -153,6 +153,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Source skills: your agent proposes tasks from the apps you use | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Stop one task, pause all agents | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Connected agents: list, name, disconnect | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
+| Agent access: a level, its lists and its activity, per agent | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 
 ## Onboarding
 

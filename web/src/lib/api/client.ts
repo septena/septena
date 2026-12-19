@@ -1,5 +1,7 @@
 import {
   zAccessSummary,
+  zAgentActivity,
+  type AgentActivityEntry,
   zBetaState,
   type BetaProgress,
   type BetaState,
@@ -754,16 +756,42 @@ export class SeptenaApiClient {
   }
 
   async renameAgent(id: string, name: string | null): Promise<void> {
+    await this.patchConnection(id, { name }, "rename_agent_failed");
+  }
+
+  /** Sets an agent's level, states or lists (ADR 0096). `areas: null` = every list. */
+  async setAgentAccess(
+    id: string,
+    patch: { level?: string; states?: Record<string, "allow" | "ask" | "off">; areas?: string[] | null },
+  ): Promise<void> {
+    await this.patchConnection(id, patch, "agent_access_failed");
+  }
+
+  private async patchConnection(id: string, body: Record<string, unknown>, fallback: string): Promise<void> {
     const res = await this.authedFetch(`/v1/access/connections/${encodeURIComponent(id)}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
+      body: JSON.stringify(body),
     });
     if (!res.ok) {
       const raw = await res.text().catch(() => "");
       const err = parseErr(raw);
-      throw new ApiError(res.status, err.error ?? "rename_agent_failed", err.message, raw);
+      throw new ApiError(res.status, err.error ?? fallback, err.message, raw);
     }
+  }
+
+  /** One agent's Activity, newest first (GET /v1/access/connections/:id/activity). */
+  async getAgentActivity(id: string, limit = 100): Promise<AgentActivityEntry[]> {
+    const res = await this.authedFetch(
+      `/v1/access/connections/${encodeURIComponent(id)}/activity?limit=${encodeURIComponent(String(limit))}`,
+      { method: "GET" },
+    );
+    if (!res.ok) {
+      const raw = await res.text().catch(() => "");
+      const err = parseErr(raw);
+      throw new ApiError(res.status, err.error ?? "agent_activity_failed", err.message, raw);
+    }
+    return zAgentActivity.parse(await res.json()).entries;
   }
 
   async inspectPairingCode(code: string): Promise<{ kind: "connector" | "device"; client: string; expiresIn: number }> {

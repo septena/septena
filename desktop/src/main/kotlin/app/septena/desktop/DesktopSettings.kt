@@ -213,6 +213,8 @@ internal fun DesktopSettingsDialog(
     initialPage: String? = null,
     /** Delete Account (#1534): throws when the server did not confirm. Null in the fixture window, which has no account. */
     onDeleteAccount: (suspend () -> Unit)? = null,
+    /** The live areas in sidebar order, for an agent's Lists (ADR 0096). */
+    agentAreas: List<DesktopAgentArea> = emptyList(),
 ) {
     val scrollState = rememberScrollState()
     var agentsSectionTop by remember { mutableStateOf<Int?>(null) }
@@ -469,7 +471,7 @@ internal fun DesktopSettingsDialog(
                                 Text(pauseLabel)
                             }
                         }
-                        DesktopConnectedAccessSection(client = accessClient, languageTag = languageTag)
+                        DesktopConnectedAccessSection(client = accessClient, languageTag = languageTag, agentAreas = agentAreas)
                     }
                 }
 

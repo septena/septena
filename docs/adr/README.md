@@ -99,6 +99,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0093](0093-one-paid-plan.md) | One paid plan: Plus at €49 a year, with Pro's limits; Pro and Pay once leave sale (supersedes 0088; amends 0059, 0086, 0091, 0092) | accepted |
 | [0094](0094-personal-brief-and-turn-based-review.md) | Personal Brief, turn-based Review, and schema restraint | accepted |
 | [0095](0095-lean-settings.md) | Lean settings: a switch needs two real groups who want opposite things; nine settings cut to fixed behavior | accepted |
+| [0096](0096-agent-access-per-connection.md) | Each connected agent has its own access: a level, its lists and an activity log | accepted |
 
 ## Template
 

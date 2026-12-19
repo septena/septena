@@ -8,7 +8,7 @@ enum TasksSkill {
       key: "tasks",
       summary: "Manage tasks, projects, and areas. Always available.",
       tools: [
-        SectionSkill.Tool("tasks_orientation",   "Start here once: the server's guide, every tool by family, and which areas have a brief",
+        SectionSkill.Tool("tasks_orientation",   "Start here once: the server's guide, your access, every tool by family, and which areas have a brief",
               inputs: nil),
         SectionSkill.Tool("tasks_search",        "Find tasks by words in title or notes, with near matches. Call it before tasks_create",
               inputs: "required: query · optional: area, project, status (open|completed|all), limit"),
@@ -43,6 +43,8 @@ enum TasksSkill {
         SectionSkill.Tool("tasks_checklist_update", "Rename, check or uncheck, or reorder a checklist item. Checking every item does not complete the task",
               inputs: "required: id · optional: title, checked, position"),
         SectionSkill.Tool("tasks_checklist_delete", "Remove a checklist item",
+              inputs: "required: id"),
+        SectionSkill.Tool("tasks_delete",        "Delete a task. Only with delete allowed (Full access); it goes to Recently Deleted, and only the user restores it",
               inputs: "required: id"),
         SectionSkill.Tool("tasks_area_create",   "New area, with optional notes. Ask the user first; list areas first",
               inputs: "required: title · optional: notes, emoji"),
@@ -159,6 +161,9 @@ enum TasksSkill {
 
       ### History
       Every plan reads all history: finished tasks, changes and conversation turns. Any number of agents may connect. Writes have a daily count that resets at 00:00 UTC (numbers: https://septena.app/spec.md, Plans).
+
+      ### Your access
+      The person decides what each agent may do. `tasks_orientation` returns `access`: your level, the state of each kind of change (`allow`, `ask`, `off`) and your `lists`. On `ask`, a new task lands as a proposal; any other change is refused as `ask_first`, so propose it in the task's conversation. On `off` a change is refused as `not_allowed`. Outside your lists nothing exists for you (`out_of_scope`). `tasks_delete` works only when delete is allowed. Stop, pause and accepting finished work stay the person's.
 
       ### Refusals and retries
       A refused call returns `isError` with `{ error: { code, message, hint, retryable } }` (also in `structuredContent`). `code` names the rule (`paused`, `held`, `human_accepts`, `stale`, `idempotency_conflict`, …). Follow the `hint`. Send the same call again only when `retryable` is true (`held`, `rate_limited`, `unavailable`).

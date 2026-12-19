@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import app.septena.core.AgentAccessCopy
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryActionIds
@@ -107,6 +108,9 @@ internal class DesktopAccessModel(
         client.signOutDevice(device.sid)
     }
 
+    /** Runs one access change (ADR 0096), then reloads the agents. */
+    fun changeAccess(action: suspend () -> Unit) = perform(action)
+
     private fun perform(action: suspend () -> Unit) {
         scope.launch {
             var failed: String? = null
@@ -131,6 +135,8 @@ internal class DesktopAccessModel(
 internal fun DesktopConnectedAccessSection(
     client: SeptenaAccessClient?,
     languageTag: String,
+    /** The live areas in sidebar order, for an agent's Lists (ADR 0096). */
+    agentAreas: List<DesktopAgentArea> = emptyList(),
 ) {
     if (client == null) return
     val scope = rememberCoroutineScope()
@@ -139,6 +145,8 @@ internal fun DesktopConnectedAccessSection(
     var draftAgentName by remember { mutableStateOf("") }
     var disconnectingAgent by remember { mutableStateOf<AgentConnection?>(null) }
     var signingOutDevice by remember { mutableStateOf<AccessDevice?>(null) }
+    var openAgentId by remember { mutableStateOf<String?>(null) }
+    val accessTitle = remember(languageTag) { AgentAccessCopy.load(languageTag).accessTitle }
 
     LaunchedEffect(client) { model.refresh() }
 
@@ -195,6 +203,9 @@ internal fun DesktopConnectedAccessSection(
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { openAgentId = if (openAgentId == agent.id) null else agent.id }) {
+                            Text(accessTitle)
+                        }
                         TextButton(onClick = {
                             draftAgentName = agent.name
                             renamingAgent = agent
@@ -205,6 +216,15 @@ internal fun DesktopConnectedAccessSection(
                             Text(disconnectLabel, color = MaterialTheme.colorScheme.error)
                         }
                     }
+                }
+                if (openAgentId == agent.id) {
+                    DesktopAgentAccessPanel(
+                        agent = agent,
+                        client = client,
+                        areas = agentAreas,
+                        languageTag = languageTag,
+                        onChange = model::changeAccess,
+                    )
                 }
             }
         }

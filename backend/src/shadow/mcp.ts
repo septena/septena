@@ -15,7 +15,8 @@ import {
   rpcResult,
   unauthorized,
 } from "../rpc.js";
-import { HELP_URL, TURN_FIELDS } from "../generated/registries.js";
+import { AGENT_ACCESS, HELP_URL, TURN_FIELDS } from "../generated/registries.js";
+import { scopeStore } from "./scopedStore.js";
 import { zId } from "../store/columns.js";
 import type { Doing, Row, TaskLinkRow } from "../store/TaskStore.js";
 import type { ShareInfo } from "../store/shares.js";
@@ -322,10 +323,14 @@ async function callTool(
     if (!k.success) return rpcResult(id, refusalPayload(errorEnvelope("invalid_arguments", `Invalid arguments: ${IDEMPOTENCY_KEY_FIELD} ${k.error.issues[0]?.message ?? "invalid"}`)), era);
     key = k.data;
   }
-  const store = rpcStoreFor(env, grant.userId);
+  const base = rpcStoreFor(env, grant.userId);
+  // ADR 0096: this connection's access. Writes carry the connection so the
+  // store checks them; reads are cut to the agent's lists.
+  const access = grant.familyId ? await base.connectionAccess(grant.familyId) : null;
+  const store = scopeStore(base, grant.familyId ?? null, access?.areas ?? null);
   try {
     const { value, replayed } = await withIdempotency(store, key, `mcp:${name}`, args, async () => {
-      const payload = await dispatchTool(env, grant, store, name, args);
+      const payload = await dispatchTool(env, grant, store, name, args, access?.states.create === "ask");
       return { keep: write && payload.isError !== true && !payload.refused, value: payload };
     });
     const { refused: _r, ...payload } = value;
@@ -377,8 +382,12 @@ async function dispatchTool(
   store: StoreRpc,
   name: string,
   rawArgs: Record<string, unknown>,
+  askBeforeCreate = false,
 ): Promise<ToolPayload> {
   const timeZone = await effectiveTimeZone(store, grant);
+  // ADR 0096: with "Ask me" on adding tasks, every new task is a proposal.
+  // The store enforces it too; this makes the result say so.
+  if (name === "tasks_create" && askBeforeCreate) rawArgs = { ...rawArgs, origin: "agent_suggestion" };
   if (Object.hasOwn(zWriteArgs, name)) {
     if (!hasScope(grant, MCP_WRITE_SCOPE)) {
       // In-band, so the connector stays connected and the model can relay it.
@@ -406,7 +415,7 @@ async function dispatchTool(
     const refusal = await gateConnectorWrite(env, grant.userId, "mcp_attachment");
     if (refusal) return refusal;
     const actor = mcpActorFor(await agentNameFor(env, store, grant));
-    const result = await addAttachment(env, store, grant.userId, actor, args.data as AttachmentAddInput);
+    const result = await addAttachment(env, store, grant.userId, actor, args.data as AttachmentAddInput, grant.familyId ?? null);
     await store.addUsage(usageKeys.connectorWrites());
     return resultPayload(result);
   }
@@ -458,7 +467,10 @@ async function dispatchTool(
       result = await listTasks(store, timeZone, a.view, a.limit as number | undefined, a.tag as string | string[] | undefined);
       break;
     case "tasks_orientation":
-      result = orientation(...(await Promise.all([store.readAreas(500), store.readDoing(), store.readSetting("personalBrief")])));
+      result = orientation(...(await Promise.all([
+        store.readAreas(500), store.readDoing(), store.readSetting("personalBrief"),
+        grant.familyId ? store.connectionAccess(grant.familyId) : Promise.resolve(null),
+      ])), hasScope(grant, MCP_WRITE_SCOPE));
       break;
     case "tasks_search":
       result = await searchTasks(store, timeZone, a as unknown as SearchArgs);
@@ -773,7 +785,10 @@ export async function listTasks(
 /// the server instructions (one copy, INSTRUCTIONS), the tools grouped by
 /// family from the served definitions, the help index, and which areas have a
 /// brief (text above `## Log` in the area notes).
-export function orientation(areas: Row[], doing: Doing | null, personalBriefRaw: unknown = null) {
+export function orientation(
+  areas: Row[], doing: Doing | null, personalBriefRaw: unknown = null,
+  access: { level: string; states: Record<string, string>; areas: string[] | null } | null = null, canWrite = true,
+) {
   const personalBrief = typeof personalBriefRaw === "string" && personalBriefRaw.trim().length > 0
     ? personalBriefRaw.trim()
     : null;
@@ -787,8 +802,19 @@ export function orientation(areas: Row[], doing: Doing | null, personalBriefRaw:
     : "write tasks, checklists and files";
   const families: Record<string, { name: string; title: string }[]> = {};
   for (const t of TOOLS) (families[family(t)] ??= []).push({ name: t.name, title: t.title ?? t.name });
+  // What this agent may do (ADR 0096). Without a connection row the store
+  // checks the default level; say so.
+  const granted = access ?? { level: AGENT_ACCESS.defaultLevel, states: { ...AGENT_ACCESS.levels.find((l) => l.id === AGENT_ACCESS.defaultLevel)!.states }, areas: null };
+  const areaTitle = new Map(areas.map((a) => [String(a.id), String(a.title ?? a.id)]));
+  const yourAccess = {
+    level: granted.level,
+    states: canWrite ? granted.states : Object.fromEntries(Object.keys(granted.states).map((k) => [k, "off"])),
+    lists: granted.areas === null ? "all" : granted.areas.map((id) => (id === AGENT_ACCESS.lists.none.id ? AGENT_ACCESS.lists.none.title : areaTitle.get(id) ?? id)),
+    rules: "allow: do it. ask: a new task lands as a proposal in the Inbox; any other change is refused with ask_first, so propose it in the task's conversation instead. off: refused with not_allowed; tell the user if it matters. Outside your lists nothing exists for you (out_of_scope). Only the user changes this, in Septena Settings, Agents.",
+  };
   return {
     personalBrief,
+    access: yourAccess,
     guide: INSTRUCTIONS,
     help: `${HELP_URL}.md`,
     asking: {

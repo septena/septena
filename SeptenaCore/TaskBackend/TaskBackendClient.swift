@@ -605,6 +605,42 @@ actor TaskBackendClient {
     guard status == 204 else { throw Self.httpError(status, data) }
   }
 
+  /// Sets one agent's level (`PATCH /v1/access/connections/:id`, ADR 0096):
+  /// every state takes the level's value.
+  func setAgentLevel(connectionID: String, level: String) async throws {
+    let body = try JSONEncoder().encode(["level": level])
+    try await patchConnection(connectionID, body: body)
+  }
+
+  /// Sets the areas one agent may see. nil = every list; the id `none` is
+  /// the Inbox and tasks with no area.
+  func setAgentAreas(connectionID: String, areas: [String]?) async throws {
+    // `areas: null` must be sent, not left out: null means every list.
+    let body = try areas.map { try JSONEncoder().encode(["areas": $0]) } ?? Data(#"{"areas":null}"#.utf8)
+    try await patchConnection(connectionID, body: body)
+  }
+
+  /// One agent's changes and refused writes, newest first
+  /// (`GET /v1/access/connections/:id/activity`).
+  func agentActivity(connectionID: String, limit: Int = 100) async throws -> [BackendAgentActivityEntry] {
+    try Self.checkConnectionID(connectionID)
+    let (data, status) = try await authed(path: "/v1/access/connections/\(connectionID)/activity?limit=\(limit)", method: "GET", body: nil)
+    guard status == 200 else { throw Self.httpError(status, data) }
+    return try decode(BackendAgentActivity.self, from: data, what: "agent activity").entries
+  }
+
+  private func patchConnection(_ connectionID: String, body: Data) async throws {
+    try Self.checkConnectionID(connectionID)
+    let (data, status) = try await authed(path: "/v1/access/connections/\(connectionID)", method: "PATCH", body: body)
+    guard status == 204 else { throw Self.httpError(status, data) }
+  }
+
+  private static func checkConnectionID(_ connectionID: String) throws {
+    guard connectionID.range(of: "^[A-Za-z0-9_-]{8,64}$", options: .regularExpression) != nil else {
+      throw TaskBackendError.badResponse("connection id")
+    }
+  }
+
   /// A new agent key (`POST /v1/access/keys`, #86). The server returns the
   /// key in this reply only.
   struct CreatedAgentKey: Decodable, Sendable, Hashable {

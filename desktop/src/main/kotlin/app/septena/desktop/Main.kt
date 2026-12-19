@@ -2288,6 +2288,9 @@ internal fun DesktopTasks(
             },
             agentsPaused = lists.agentsPaused,
             onToggleAgentsPaused = { pause -> work({ workspace.setAgentsPaused(pause) }) },
+            agentAreas = lists.places.areas.mapNotNull { place ->
+                (place.location as? DesktopLocation.Area)?.let { DesktopAgentArea(it.id, place.title) }
+            },
             exportBackup = live?.exportBackup,
             onSignOut = live?.let {
                 {

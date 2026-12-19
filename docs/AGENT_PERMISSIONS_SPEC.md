@@ -1,0 +1,184 @@
+---
+verified: 2026-12-19
+owns:
+  - registry/agent-access.json
+  - backend/src/store/agentAccess.ts
+  - backend/src/shadow/scopedStore.ts
+---
+
+# Agent access — spec
+
+**Status:** building. Rests on [ADR 0096](adr/0096-agent-access-per-connection.md),
+ADR 0008 (agent rules live in the store), ADR 0089 (the person accepts), ADR 0095
+(lean settings). Issues: #510, #78, #316.
+
+## 1. What the person gets
+
+On each agent's page (Settings ▸ Agents ▸ the agent):
+
+- **Access:** a level (Observer, Suggester, Assistant, Full access), or Custom.
+- **Lists:** All lists, or the areas the person picks, plus "Inbox and tasks
+  with no area".
+- **Activity:** every change the agent made and every change Septena refused,
+  newest first.
+
+The words, the primitives and the levels are in `registry/agent-access.json`.
+No platform writes them by hand.
+
+## 2. Data
+
+`connections` (one row per token family, in the account's `TaskStore`) gets
+one column, `access TEXT` (JSON):
+
+```json
+{ "states": { "comment": "allow", "create": "ask", "...": "..." }, "areas": null }
+```
+
+- `states` names a state for every primitive. A missing or unknown primitive
+  reads as `off` (fail closed).
+- `areas`: `null` = all lists. Else a list of area ids; `"none"` stands for
+  the Inbox and every task with no area.
+- **Migration.** The column is added once. Every row that exists then gets
+  `legacy` from the registry, `areas: null`.
+- **New row.** `recordConnection` writes `levels[defaultLevel]` (Suggester).
+- **A push with no connection** comes from a token minted before token
+  families. It keeps `legacy`. A named connection with no row reads as the
+  default level.
+- **Pairing again.** When a new family replaces the families of the same
+  client (`otherFamiliesOfClient`), it takes the newest one's `access` before
+  they end.
+
+`changes` gets `agent TEXT` (the family id), set for every row an agent push
+writes. `agent_refusals` (familyId, at, entity, entityId, code, primitive)
+keeps each refused agent op, at most 500 per agent and 90 days.
+
+## 3. The map: op to primitive
+
+The store checks each op of an agent push (`TaskStore.agentAccessRefusal`),
+after the rules of ADR 0008 (stop, pause, human-only fields) and before the
+write.
+
+| Op | Primitive |
+|---|---|
+| `appendTurn` | comment |
+| area or project upsert that sets only its notes (`context`, `notes`) | comment |
+| task upsert, new row | create |
+| checklist item, reference or attachment of a task made in the same push | create |
+| task upsert, `status` to `done` or `checklistChecked`, or back to `open` | complete |
+| task upsert, `status` to `cancelled` | cancel |
+| task upsert, `today`, `todaySetOn`, `scheduled`, `startTime`, `durationMinutes`, `timeZone`, `deadline`, `deferredDeadline`, `reminder*`, `recurrence*`, `waitingOn`, `waitingSince`, `fadedAt`, `deferCount` | schedule |
+| task upsert, `area`, `project`, `heading`, `position`, `todayPosition` | organize |
+| any other task field, tag upsert, checklist item (title, add, delete), reference, attachment | edit |
+| checklist item `checked` | complete |
+| task delete | delete |
+| area, project or heading upsert (other fields) | structure |
+| area, project or heading delete | structure and delete |
+| convo upsert, `tasks_claim` | work |
+
+An op that needs several primitives needs each of them. The worst state wins:
+`off` before `ask` before `allow`.
+
+**Refusals** (one envelope, ADR 0050):
+
+| Code | When | Retry |
+|---|---|---|
+| `not_allowed` | the primitive is Off | no |
+| `ask_first` | the primitive is Ask me, and the op is not a new task | no: propose it in the task's conversation |
+| `out_of_scope` | the row, or where it moves, is outside the agent's lists | no |
+
+The result's `rule` is the hint with the primitive in brackets, so an agent
+can name it. The Activity page reads the primitive from `agent_refusals`.
+
+**Ask me on a new task.** The store keeps the row and makes it a proposal:
+it drops `acknowledgedAt`, `today`, `todaySetOn` and `todayPosition`. The
+connector also sends it with `origin: agent_suggestion`, so its result says
+`inbox_proposal` or `filed`.
+
+## 4. Lists (area scope)
+
+A task is in scope when its area is in `areas`. Its area is `task.area`, else
+the area of `task.project`. A task with neither, and a project with no area,
+are in scope when `areas` holds `"none"`. An area is in scope when its id is
+in `areas`. A heading follows its project.
+
+- **Writes:** the store checks the row before and after the op. A move out
+  of scope is refused. So is a create outside it.
+- **Reads:** the connector wraps the account's store for a scoped agent
+  (`backend/src/shadow/scopedStore.ts`). Each read method it allows filters
+  its result. A method it does not know is refused with `out_of_scope`
+  (fail closed). An agent with `areas: null` gets the store unwrapped.
+- Events (`tasks_agent_events`), the activity feed and search pass through
+  the same filter.
+
+## 5. API
+
+Only an app session reaches these (`/v1/access/*`, `requireUser`). An agent
+token cannot.
+
+- `GET /v1/access`: each `connections[]` row gains `access` (§2) and `level`
+  (the level id, or `custom`).
+- `PATCH /v1/access/connections/:id` accepts `{ "level": "<id>" }`,
+  `{ "states": {...} }`, `{ "areas": null | [ids] }` and `name`, alone or
+  together. Unknown areas are dropped. Returns 204.
+- `GET /v1/access/connections/:id/activity?limit=100`: `{ entries: [...] }`,
+  newest first. An entry is a change (`kind: "change"`, `rev`, `at`,
+  `entity`, `id`, `op`, `fields`, `title`) or a refusal (`kind: "refused"`,
+  `at`, `entity`, `id`, `code`, `primitive`, `title`).
+
+## 6. MCP
+
+- `tasks_orientation` returns `access`: `{ level, states, lists }`, where
+  `lists` is `"all"` or the area titles. The brief says: work within it; on
+  `ask_first`, propose the change in the task's conversation.
+- `tasks_delete(id)`: deletes a task. The task goes to Recently Deleted for
+  30 days. Needs delete. `human_accepts` still holds.
+- A pairing without `tasks:write` stays read-only (`read_only`), whatever its
+  states.
+
+## 7. Surfaces
+
+The agent's page (`SeptenaAgentDetailPane` on Apple, the agent sheet on
+Android and web) gets:
+
+1. **Access** section: a picker of the levels, each with its detail line; the
+   current set shows Custom when it matches no level. Under it, the states of
+   the current set as read-only rows (primitive title, state title). Footer:
+   `accessFooter`.
+2. **Lists** row: opens a checklist of the areas plus "Inbox and tasks with no
+   area", with "All lists" on top. Turning "All lists" off starts from every
+   list ticked, so the agent loses nothing until the person unticks one. An
+   area made later is not included. Each change saves at once.
+3. **Activity** row: opens the activity list (§5). Each row: the task or list
+   title and the time. A refused entry shows `Refused` and the primitive. A
+   line for what a change did (added, moved, completed) needs registry words
+   first and comes with P4 (#1819).
+
+Every platform the Agents page ships on (`agents.list` in
+`registry/capabilities.json`), the desktop app included.
+
+## 8. What stays the person's
+
+Stop, Pause all agents, `human_accepts`, ending a wait, restoring a deleted
+task, the Personal Brief setting, and every setting: no level lifts them.
+
+## 9. Phases
+
+| Phase | What | Issue |
+|---|---|---|
+| P0 | Registry, store columns, enforcement, scoped reads, API, `tasks_orientation`, `tasks_delete` | this PR |
+| P1 | Access, Lists and Activity on every platform | this PR |
+| P2 | Ask me on an edit makes a pending change in Review with Accept and Dismiss | #1817 |
+| P3 | Trust for a session: Ask me stops asking for 8 hours, ends on Pause | #1818 |
+| P4 | Per-primitive editor (Custom by hand) and activity export | #1819 |
+| P5 | The wake stream and webhooks cut to the agent's lists (today they send task ids, no content) | #1820 |
+
+## Open questions
+
+| Question | Default |
+|---|---|
+| Global default for all agents (#510) | *(default)* None. ADR 0095: the person sets each agent; new agents start as Suggester. mz can overrule. |
+| Area scope in v1 (#510 said later) | *(default)* In v1: mz asked for it on 2026-12-19, and it is the control that keeps an agent out of a part of life. mz can overrule. |
+| Reminders and repeats | *(default)* Part of Schedule: they change when a task asks for attention. mz can overrule. |
+| Waiting | *(default)* Part of Schedule. mz can overrule. |
+| Agents connected before ADR 0096 | *(default)* Keep `legacy` (all they did before, delete off), so no running agent breaks. mz can overrule. |
+| Delete of areas and projects over MCP | *(default)* Not in `tasks_delete` v1: a task only. An area or project delete cascades; it waits for P2's Review flow. mz can overrule. |

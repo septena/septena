@@ -73,6 +73,19 @@ export const REFUSALS = {
   "human_only:agentsPaused": { retryable: false, hint: "Only the user pauses or unpauses agents." },
   "human_only:restore": { retryable: false, hint: "Only the user brings a task back from Recently Deleted." },
   human_only_do: { retryable: false, hint: "Only the user starts, changes or ends a Do." },
+  // ---- agent access (ADR 0096), enforced in the TaskStore ----
+  not_allowed: {
+    retryable: false,
+    hint: "The user turned this kind of change off for you. Do not retry. Tell the user, or propose the change in the task's conversation. tasks_orientation shows what you may do.",
+  },
+  ask_first: {
+    retryable: false,
+    hint: "The user wants to be asked before you make this kind of change. Propose it in the task's conversation (a provider turn with options); the user makes the change.",
+  },
+  out_of_scope: {
+    retryable: false,
+    hint: "This item, or the place you move it to, is outside the lists the user shares with you. Work only in the lists tasks_orientation names.",
+  },
   stale: {
     retryable: false,
     hint: "The notes changed since you read them. Read `current`, then write again on top of it with its noteRev as baseNoteRev.",

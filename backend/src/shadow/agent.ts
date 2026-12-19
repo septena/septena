@@ -257,7 +257,7 @@ function historyEntry(e: ChangeEntry) {
 
 /// The claim refusals' rule text: the hint of the one refusal table.
 const REFUSAL_RULES: Record<string, string> = Object.fromEntries(
-  (["not_found", "closed", "terminal", "stopped", "paused", "your_turn", "held", "doing", "budget"] as const)
+  (["not_found", "closed", "terminal", "stopped", "paused", "your_turn", "held", "doing", "budget", "not_allowed"] as const)
     .map((code) => [code, REFUSALS[code].hint]),
 );
 
