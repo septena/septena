@@ -21,6 +21,8 @@ data class RatingPromptConfig(
     val minActiveDays: Int = 2,
     val cooldownDays: Int = 60,
     val errorQuietHours: Int = 24,
+    /** Wait after the last satisfaction event before the sheet appears; a new event restarts it. */
+    val settleDelayMs: Long = 1_500L,
 )
 
 /** Device-local persistence for rating prompt pacing state. */
@@ -104,6 +106,7 @@ class RatingPromptController(
     private val nowMs: () -> Long = { System.currentTimeMillis() },
 ) {
     private val lock = Any()
+    private var pending = false
     private val _requests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val requests: SharedFlow<Unit> = _requests.asSharedFlow()
 
@@ -120,12 +123,27 @@ class RatingPromptController(
     fun recordError(now: Long = nowMs()) {
         synchronized(lock) {
             store.lastErrorAtMs = now
+            pending = false
         }
     }
 
+    /** Drops a request that waits for the settle delay (undo, delete, or other friction). */
+    fun cancelPending() {
+        synchronized(lock) { pending = false }
+    }
+
+    /** True once, while a request waits; the activity calls it after the settle delay. */
+    fun consumePending(): Boolean = synchronized(lock) {
+        val was = pending
+        pending = false
+        was
+    }
+
     /**
-     * Records a completed satisfaction action (task completion) and emits on [requests]
-     * when all pacing rules pass. Returns `true` if a native request was triggered.
+     * Records a completed satisfaction action (task completion). When all pacing rules pass
+     * it marks a request pending. While a request is pending, every satisfaction event emits
+     * on [requests], so a collector can restart its settle delay (`collectLatest { delay(...) }`)
+     * and call [launchNativeReview] after the burst ends. Returns `true` if this event passed pacing.
      */
     fun recordSatisfaction(
         now: Long = nowMs(),
@@ -144,18 +162,21 @@ class RatingPromptController(
                 false
             } else {
                 store.lastPromptAtMs = now
+                pending = true
                 true
             }
         }
 
-        if (shouldRequest) {
+        val emit = synchronized(lock) { pending }
+        if (emit) {
             _requests.tryEmit(Unit)
         }
         return shouldRequest
     }
 
-    /** Launches Google Play's native In-App Review flow without any pre-prompt gate. */
+    /** Launches Google Play's native In-App Review flow without any pre-prompt gate. Call after the settle delay. */
     fun launchNativeReview(activity: Activity) {
+        if (!consumePending()) return
         runCatching {
             val manager = ReviewManagerFactory.create(activity)
             manager.requestReviewFlow().addOnCompleteListener { task ->
@@ -165,6 +186,8 @@ class RatingPromptController(
             }
         }
     }
+
+    val settleDelayMs: Long get() = config.settleDelayMs
 
     private fun isEligibleLocked(now: Long): Boolean {
         val firstLaunchAt = store.firstLaunchAtMs ?: return false

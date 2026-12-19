@@ -83,4 +83,32 @@ class RatingPromptTest {
         assertNull(store.lastPromptAtMs)
         assertTrue(controller.recordSatisfaction(now = day4 + 60_000L, suppressed = false))
     }
+
+    @Test
+    fun pendingRequestKeepsEmittingUntilConsumed() {
+        val controller = makeController()
+        controller.noteLaunch(now = t0)
+        for (i in 0 until 4) controller.recordSatisfaction(now = t0 + i * 60_000L)
+
+        assertTrue(controller.recordSatisfaction(now = t0 + 4 * day))
+        // A second tap inside the settle window is not eligible itself, but the request stays pending.
+        assertFalse(controller.recordSatisfaction(now = t0 + 4 * day + 1_000L))
+        assertTrue(controller.consumePending())
+        assertFalse(controller.consumePending())
+    }
+
+    @Test
+    fun errorOrCancelDuringSettleDropsTheRequest() {
+        val controller = makeController()
+        controller.noteLaunch(now = t0)
+        for (i in 0 until 4) controller.recordSatisfaction(now = t0 + i * 60_000L)
+
+        assertTrue(controller.recordSatisfaction(now = t0 + 4 * day))
+        controller.recordError(now = t0 + 4 * day + 500L)
+        assertFalse(controller.consumePending())
+
+        assertFalse(controller.recordSatisfaction(now = t0 + 5 * day))
+        controller.cancelPending()
+        assertFalse(controller.consumePending())
+    }
 }

@@ -13,7 +13,7 @@ import Testing
 
   private func makeController(
     store: InMemoryRatingPromptStore = InMemoryRatingPromptStore(),
-    config: RatingPromptConfig = .houseDefault,
+    config: RatingPromptConfig = RatingPromptConfig(settleDelay: 0),
     onRequest: @escaping @Sendable () -> Void = {}
   ) -> RatingPromptController {
     RatingPromptController(
@@ -109,5 +109,54 @@ import Testing
 
     // Once unsuppressed, it can still prompt immediately.
     #expect(controller.recordSatisfaction(now: day4.addingTimeInterval(60), suppressed: false))
+  }
+
+  private final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var n = 0
+    func bump() { lock.withLock { n += 1 } }
+    var value: Int { lock.withLock { n } }
+  }
+
+  /// Primes a controller one event short of eligibility on day 4.
+  private func primed(_ counter: Counter, settle: TimeInterval) -> (RatingPromptController, Date) {
+    let controller = makeController(
+      config: RatingPromptConfig(settleDelay: settle), onRequest: { counter.bump() })
+    controller.noteLaunch(now: t0)
+    for i in 0..<4 {
+      controller.recordSatisfaction(now: t0.addingTimeInterval(TimeInterval(i * 60)), suppressed: false)
+    }
+    return (controller, t0.addingTimeInterval(4 * 86_400))
+  }
+
+  @Test func settleDelayWaitsThenAsksOnce() async throws {
+    let counter = Counter()
+    let (controller, day4) = primed(counter, settle: 0.15)
+    #expect(controller.recordSatisfaction(now: day4, suppressed: false))
+    #expect(counter.value == 0)
+    try await Task.sleep(nanoseconds: 450_000_000)
+    #expect(counter.value == 1)
+  }
+
+  @Test func newEventInsideSettleWindowRestartsTheWait() async throws {
+    let counter = Counter()
+    let (controller, day4) = primed(counter, settle: 0.3)
+    #expect(controller.recordSatisfaction(now: day4, suppressed: false))
+    try await Task.sleep(nanoseconds: 200_000_000)
+    // Second tap inside the window: not eligible itself, but it restarts the wait.
+    #expect(!controller.recordSatisfaction(now: day4.addingTimeInterval(1), suppressed: false))
+    try await Task.sleep(nanoseconds: 200_000_000)
+    #expect(counter.value == 0)
+    try await Task.sleep(nanoseconds: 400_000_000)
+    #expect(counter.value == 1)
+  }
+
+  @Test func errorOrCancelDuringSettleDropsTheRequest() async throws {
+    let counter = Counter()
+    let (controller, day4) = primed(counter, settle: 0.2)
+    #expect(controller.recordSatisfaction(now: day4, suppressed: false))
+    controller.recordError(now: day4)
+    try await Task.sleep(nanoseconds: 450_000_000)
+    #expect(counter.value == 0)
   }
 }

@@ -16,19 +16,24 @@ public struct RatingPromptConfig: Sendable, Equatable {
   public let minActiveDays: Int
   public let cooldownDays: Int
   public let errorQuietHours: Int
+  /// Seconds to wait after the last satisfaction event before the OS sheet appears.
+  /// A new event inside the window restarts the wait (afterglow, not mid-burst).
+  public let settleDelay: TimeInterval
 
   public init(
     minInstallDays: Int = 3,
     minEvents: Int = 5,
     minActiveDays: Int = 2,
     cooldownDays: Int = 60,
-    errorQuietHours: Int = 24
+    errorQuietHours: Int = 24,
+    settleDelay: TimeInterval = 1.5
   ) {
     self.minInstallDays = minInstallDays
     self.minEvents = minEvents
     self.minActiveDays = minActiveDays
     self.cooldownDays = cooldownDays
     self.errorQuietHours = errorQuietHours
+    self.settleDelay = settleDelay
   }
 
   public static let houseDefault = RatingPromptConfig()
@@ -109,6 +114,8 @@ public final class RatingPromptController: @unchecked Sendable {
   private let config: RatingPromptConfig
   private let calendar: Calendar
   private let requestHandler: @Sendable () -> Void
+  private var pending = false
+  private var settleTask: Task<Void, Never>?
 
   public init(
     store: any RatingPromptStore = UserDefaultsRatingPromptStore(),
@@ -136,6 +143,21 @@ public final class RatingPromptController: @unchecked Sendable {
     lock.lock()
     defer { lock.unlock() }
     store.lastErrorAt = now
+    cancelPendingLocked()
+  }
+
+  /// Drops a request that waits for the settle delay (undo, delete, or any
+  /// friction right after the satisfaction event).
+  public func cancelPending() {
+    lock.lock()
+    defer { lock.unlock() }
+    cancelPendingLocked()
+  }
+
+  private func cancelPendingLocked() {
+    pending = false
+    settleTask?.cancel()
+    settleTask = nil
   }
 
   /// Records a completed satisfaction action (task completion) and requests the
@@ -166,10 +188,41 @@ public final class RatingPromptController: @unchecked Sendable {
       return true
     }
 
-    if shouldRequest {
-      requestHandler()
-    }
+    if shouldRequest { lock.withLock { pending = true } }
+    scheduleIfPending()
     return shouldRequest
+  }
+
+  /// Waits `settleDelay` after the latest satisfaction event, then asks the OS.
+  /// Each new event restarts the wait, so the sheet appears when the burst ends.
+  private func scheduleIfPending() {
+    let delay = config.settleDelay
+    lock.lock()
+    guard pending else { lock.unlock(); return }
+    settleTask?.cancel()
+    if delay <= 0 {
+      pending = false
+      settleTask = nil
+      lock.unlock()
+      requestHandler()
+      return
+    }
+    settleTask = Task { [weak self] in
+      try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+      guard !Task.isCancelled else { return }
+      self?.firePending()
+    }
+    lock.unlock()
+  }
+
+  private func firePending() {
+    let shouldFire: Bool = lock.withLock {
+      guard pending else { return false }
+      pending = false
+      settleTask = nil
+      return true
+    }
+    if shouldFire { requestHandler() }
   }
 
   private func isEligibleLocked(now: Date) -> Bool {

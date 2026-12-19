@@ -35,7 +35,9 @@ import app.septena.android.ui.TaskHomeScreen
 import app.septena.android.widgets.SeptenaWidgetIntents
 import app.septena.android.widgets.WidgetLaunchAction
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -105,7 +107,8 @@ class MainActivity : ComponentActivity() {
     private fun followRatingPrompts() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                graph.ratingPrompt.requests.collect {
+                graph.ratingPrompt.requests.collectLatest {
+                    delay(graph.ratingPrompt.settleDelayMs)
                     graph.ratingPrompt.launchNativeReview(this@MainActivity)
                 }
             }
