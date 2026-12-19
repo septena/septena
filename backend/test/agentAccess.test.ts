@@ -131,3 +131,68 @@ describe("agent access: the store", () => {
     assert.equal(store.connectionAccess("fam_new")?.level, "full");
   });
 });
+
+describe("agent access: undo from Activity (ADR 0097)", () => {
+  const readTask = (store: Store, id: string) => store.pull(0, 500).changes.find((c: { entity: string; row: { id: string } }) => c.entity === "task" && c.row.id === id)?.row as Record<string, unknown> | undefined;
+  const changeRev = (store: Store, id: string) => {
+    const e = store.connectionActivity(FAM, 50).find((x) => x.kind === "change" && x.id === id);
+    assert.ok(e && e.kind === "change");
+    return e;
+  };
+
+  it("puts an agent's edit back, once", async () => {
+    const { store } = await createTestTaskStore();
+    upsert(store, "task", "t1", { title: "Mine", status: "open" }, HUMAN, null);
+    connect(store, "assistant");
+    upsert(store, "task", "t1", { title: "Renamed by agent", notes: "agent notes" });
+    const entry = changeRev(store, "t1");
+    assert.equal(entry.undoable, true);
+    const r = store.undoAgentChange(FAM, entry.rev, HUMAN);
+    assert.equal(r.status, "undone");
+    const row = readTask(store, "t1");
+    assert.equal(row?.title, "Mine");
+    assert.equal(row?.notes ?? null, null);
+    assert.equal(changeRev(store, "t1").undoable, false);
+    assert.equal(store.undoAgentChange(FAM, entry.rev, HUMAN).status, "changed");
+  });
+
+  it("refuses when the person changed the field since", async () => {
+    const { store } = await createTestTaskStore();
+    upsert(store, "task", "t1", { title: "Mine", status: "open" }, HUMAN, null);
+    connect(store, "assistant");
+    upsert(store, "task", "t1", { title: "Agent title" });
+    const entry = changeRev(store, "t1");
+    upsert(store, "task", "t1", { title: "My newer title" }, HUMAN, null);
+    assert.equal(store.undoAgentChange(FAM, entry.rev, HUMAN).status, "changed");
+    assert.equal(readTask(store, "t1")?.title, "My newer title");
+  });
+
+  it("sends a task the agent added to Recently Deleted", async () => {
+    const { store } = await createTestTaskStore();
+    connect(store, "assistant");
+    upsert(store, "task", "t9", { title: "Agent task", status: "open" });
+    const entry = changeRev(store, "t9");
+    assert.equal(store.undoAgentChange(FAM, entry.rev, HUMAN).status, "undone");
+    assert.ok(readTask(store, "t9")?.deletedAt);
+  });
+
+  it("brings back a task the agent deleted", async () => {
+    const { store } = await createTestTaskStore();
+    upsert(store, "task", "t1", { title: "Mine", status: "open" }, HUMAN, null);
+    connect(store, "full");
+    store.push([{ clientOpId: opId(), op: "delete", entity: "task", id: "t1" }], AGENT, null, FAM);
+    const entry = store.connectionActivity(FAM, 50).find((x) => x.kind === "change" && x.op === "delete");
+    assert.ok(entry && entry.kind === "change" && entry.undoable);
+    assert.equal(store.undoAgentChange(FAM, entry.rev, HUMAN).status, "undone");
+    assert.equal(readTask(store, "t1")?.deletedAt ?? null, null);
+  });
+
+  it("does not undo another agent's change or a missing rev", async () => {
+    const { store } = await createTestTaskStore();
+    connect(store, "assistant");
+    upsert(store, "task", "t1", { title: "Agent task", status: "open" });
+    const entry = changeRev(store, "t1");
+    assert.equal(store.undoAgentChange("fam_other", entry.rev, HUMAN).status, "not_found");
+    assert.equal(store.undoAgentChange(FAM, 999_999, HUMAN).status, "not_found");
+  });
+});

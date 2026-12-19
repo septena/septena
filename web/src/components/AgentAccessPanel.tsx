@@ -59,6 +59,9 @@ export function AgentAccessPanel({
   const [choosing, setChoosing] = useState(false);
   const [activity, setActivity] = useState<AgentActivityEntry[] | null>(null);
   const [activityError, setActivityError] = useState<string | null>(null);
+  // The line under Activity after an Undo: undone, or changed since.
+  const [undoNote, setUndoNote] = useState<string | null>(null);
+  const [undoing, setUndoing] = useState<number | null>(null);
 
   const loadActivity = useCallback(async () => {
     if (readOnly) {
@@ -76,6 +79,22 @@ export function AgentAccessPanel({
   useEffect(() => {
     void loadActivity();
   }, [loadActivity]);
+
+  // Undo one agent change (ADR 0097): the server writes the old values as the
+  // person, sync brings them to every device, and the list reloads.
+  const undo = async (rev: number) => {
+    setUndoing(rev);
+    setUndoNote(null);
+    try {
+      const r = await api.undoAgentChange(conn.id, rev);
+      setUndoNote(registryText(r === "undone" ? AGENT_ACCESS.activity.undone : AGENT_ACCESS.activity.changed, lang));
+    } catch (err) {
+      setUndoNote(err instanceof Error ? err.message : registryText(SAVE_FAILED?.title ?? "", lang));
+    } finally {
+      setUndoing(null);
+      void loadActivity();
+    }
+  };
 
   const save = async (patch: Parameters<SeptenaApiClient["setAgentAccess"]>[1]): Promise<boolean> => {
     if (readOnly) return false;
@@ -258,13 +277,26 @@ export function AgentAccessPanel({
                     </span>
                   ) : null}
                 </span>
-                <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
-                  {isoDateTime(entry.at)}
+                <span className="flex shrink-0 items-baseline gap-2">
+                  {entry.kind === "change" && entry.undoable && entry.rev !== undefined && !readOnly ? (
+                    <button
+                      type="button"
+                      className="text-[11px] text-[var(--accent)] hover:underline disabled:opacity-50"
+                      disabled={undoing !== null}
+                      onClick={() => void undo(entry.rev!)}
+                    >
+                      {registryText(AGENT_ACCESS.activity.undo, lang)}
+                    </button>
+                  ) : null}
+                  <span className="font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+                    {isoDateTime(entry.at)}
+                  </span>
                 </span>
               </li>
             ))}
           </ul>
         )}
+        {undoNote ? <p className="px-1 text-[11px] text-[var(--text-secondary)]" role="status">{undoNote}</p> : null}
         <p className="px-1 text-[11px] text-[var(--text-secondary)]">{registryText(AGENT_ACCESS.activity.detail, lang)}</p>
       </div>
     </div>

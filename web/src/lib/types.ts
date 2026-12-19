@@ -134,6 +134,8 @@ export const zAgentActivityEntry = z.discriminatedUnion("kind", [
     rev: z.number().optional(),
     fields: z.unknown().optional(),
     title: z.string().nullable().optional(),
+    /** True while Undo can put this change back (ADR 0097). */
+    undoable: z.boolean().optional(),
   }),
   z.object({
     kind: z.literal("refused"),

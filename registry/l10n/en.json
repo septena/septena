@@ -1229,6 +1229,12 @@
       "agentAccess.primitives.edit.detail"
     ]
   },
+  "Change undone.": {
+    "text": "Change undone.",
+    "paths": [
+      "agentAccess.activity.undone"
+    ]
+  },
   "Change when a task shows up: Today, dates, deadlines, reminders, repeats and waiting.": {
     "text": "Change when a task shows up: Today, dates, deadlines, reminders, repeats and waiting.",
     "paths": [
@@ -2531,8 +2537,8 @@
       "surfaces.prompts.error.title"
     ]
   },
-  "Every change this agent made, and every change Septena refused, newest first.": {
-    "text": "Every change this agent made, and every change Septena refused, newest first.",
+  "Every change this agent made, and every change Septena refused, newest first. Undo puts a change back while nothing has changed it since.": {
+    "text": "Every change this agent made, and every change Septena refused, newest first. Undo puts a change back while nothing has changed it since.",
     "paths": [
       "agentAccess.activity.detail"
     ]
@@ -7049,6 +7055,12 @@
       "plans.upsells.file_elsewhere.title"
     ]
   },
+  "This changed since, so nothing was undone.": {
+    "text": "This changed since, so nothing was undone.",
+    "paths": [
+      "agentAccess.activity.changed"
+    ]
+  },
   "This code has expired. Get a new code and try again.": {
     "text": "This code has expired. Get a new code and try again.",
     "paths": [
@@ -7353,7 +7365,8 @@
   "Undo": {
     "text": "Undo",
     "paths": [
-      "actions.actions.app.undo.title"
+      "actions.actions.app.undo.title",
+      "agentAccess.activity.undo"
     ]
   },
   "Undo / Redo": {

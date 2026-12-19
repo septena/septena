@@ -15,7 +15,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,14 +59,38 @@ internal fun DesktopAgentAccessPanel(
     val states = agent.access?.states.orEmpty()
     val chosenAreas = agent.access?.areas
     var activity by remember(agent.id) { mutableStateOf<List<AgentActivityEntry>?>(null) }
+    // The line after an Undo: undone, or changed since (ADR 0097).
+    var undoNote by remember(agent.id) { mutableStateOf<String?>(null) }
+    var undoing by remember(agent.id) { mutableStateOf(false) }
+    var activityLoads by remember(agent.id) { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(agent.id) {
+    LaunchedEffect(agent.id, activityLoads) {
         activity = try {
             withContext(Dispatchers.IO) { client.agentActivity(agent.id) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             emptyList()
+        }
+    }
+
+    // The server writes the old values as the person; sync brings them to this
+    // device like any other change, and the list reloads.
+    fun undo(rev: Long) {
+        if (undoing) return
+        undoing = true
+        undoNote = null
+        scope.launch {
+            undoNote = try {
+                if (withContext(Dispatchers.IO) { client.undoAgentChange(agent.id, rev) }) copy.activityUndone else copy.activityChanged
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                failure.message ?: failure.toString()
+            }
+            undoing = false
+            activityLoads++
         }
     }
 
@@ -164,6 +191,10 @@ internal fun DesktopAgentAccessPanel(
                             )
                         }
                     }
+                    val rev = entry.rev
+                    if (entry.undoable && rev != null) {
+                        TextButton(onClick = { undo(rev) }, enabled = !undoing) { Text(copy.activityUndo) }
+                    }
                     Text(
                         activityStamp(entry.at),
                         style = MaterialTheme.typography.bodySmall,
@@ -171,6 +202,7 @@ internal fun DesktopAgentAccessPanel(
                     )
                 }
             }
+            undoNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text(copy.activityDetail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

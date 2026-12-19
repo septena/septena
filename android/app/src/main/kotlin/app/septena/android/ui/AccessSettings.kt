@@ -131,6 +131,32 @@ internal class AccessSettingsModel(
         }
     }
 
+    /** The line after an Undo: undone, or changed since (ADR 0097). */
+    var undoNote by mutableStateOf<String?>(null)
+        private set
+    var undoing by mutableStateOf(false)
+        private set
+
+    /** Undoes one agent change as the person; a sync brings it back here, and the list reloads. */
+    fun undo(agent: AgentConnection, rev: Long, copy: AgentAccessCopy) {
+        if (undoing) return
+        undoing = true
+        undoNote = null
+        scope.launch {
+            try {
+                val undone = graph.access.undoAgentChange(agent.id, rev)
+                undoNote = if (undone) copy.activityUndone else copy.activityChanged
+                if (undone) graph.sync.requestSync()
+            } catch (failure: Exception) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                undoNote = failure.message ?: failure.toString()
+            } finally {
+                undoing = false
+                loadActivity(agent)
+            }
+        }
+    }
+
     /** The account's areas as id and title, in sidebar order (`StructureOrder.orderByPosition`). */
     var areas by mutableStateOf<List<Pair<String, String>>>(emptyList())
         private set
@@ -710,6 +736,7 @@ private fun AgentActivitySheet(
     ) {
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             SectionHeader(copy.activityTitle)
+            model.undoNote?.let { SectionFooter(it) }
             SectionFooter(copy.activityDetail)
             val entries = model.activity
             when {
@@ -724,6 +751,7 @@ private fun AgentActivitySheet(
                     } else {
                         time
                     }
+                    val rev = entry.rev
                     ListItem(
                         headlineContent = { Text(entry.title?.takeIf(String::isNotBlank) ?: entry.id) },
                         supportingContent = {
@@ -731,6 +759,15 @@ private fun AgentActivitySheet(
                                 line,
                                 color = if (entry.refused) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        },
+                        trailingContent = if (entry.undoable && rev != null) {
+                            {
+                                TextButton(onClick = { model.undo(agent, rev, copy) }, enabled = !model.undoing) {
+                                    Text(copy.activityUndo)
+                                }
+                            }
+                        } else {
+                            null
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )

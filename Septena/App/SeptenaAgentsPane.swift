@@ -773,6 +773,9 @@ struct SeptenaAgentActivityPane: View {
 
   @State private var entries: [BackendAgentActivityEntry]?
   @State private var failure: String?
+  /// The line after an Undo: undone, or changed since (ADR 0097).
+  @State private var undoNote: String?
+  @State private var undoing: Int?
 
   var body: some View {
     Form {
@@ -792,7 +795,10 @@ struct SeptenaAgentActivityPane: View {
           ProgressView().controlSize(.small)
         }
       } footer: {
-        Text(RegistryAgentAccess.Activity.detail)
+        VStack(alignment: .leading, spacing: 4) {
+          if let undoNote { Text(undoNote) }
+          Text(RegistryAgentAccess.Activity.detail)
+        }
       }
     }
     .formStyle(.grouped)
@@ -812,13 +818,36 @@ struct SeptenaAgentActivityPane: View {
     }
   }
 
+  /// Undo one agent change: the server writes the old values as the person,
+  /// then a sync brings them here and the list reloads.
+  private func undo(_ rev: Int) async {
+    undoing = rev
+    undoNote = nil
+    do {
+      let undone = try await TaskBackendClient.shared.undoAgentChange(connectionID: agentID, rev: rev)
+      undoNote = undone ? RegistryAgentAccess.Activity.undone : RegistryAgentAccess.Activity.changed
+      if undone { await TaskSyncEngine.shared.syncNow() }
+    } catch {
+      undoNote = error.localizedDescription
+    }
+    undoing = nil
+    await load()
+  }
+
   private func row(_ entry: BackendAgentActivityEntry) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(entry.title ?? entry.entityID)
-        .lineLimit(2)
-      Text(Self.detail(entry))
-        .font(.caption)
-        .foregroundStyle(entry.refused ? AnyShapeStyle(OverdueRed.color) : AnyShapeStyle(.secondary))
+    HStack(alignment: .firstTextBaseline) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(entry.title ?? entry.entityID)
+          .lineLimit(2)
+        Text(Self.detail(entry))
+          .font(.caption)
+          .foregroundStyle(entry.refused ? AnyShapeStyle(OverdueRed.color) : AnyShapeStyle(.secondary))
+      }
+      Spacer(minLength: 8)
+      if entry.undoable == true, let rev = entry.rev {
+        Button(RegistryAgentAccess.Activity.undo) { Task { await undo(rev) } }
+          .disabled(undoing != nil)
+      }
     }
   }
 

@@ -122,8 +122,20 @@ token cannot.
   together. Unknown areas are dropped. Returns 204.
 - `GET /v1/access/connections/:id/activity?limit=100`: `{ entries: [...] }`,
   newest first. An entry is a change (`kind: "change"`, `rev`, `at`,
-  `entity`, `id`, `op`, `fields`, `title`) or a refusal (`kind: "refused"`,
-  `at`, `entity`, `id`, `code`, `primitive`, `title`).
+  `entity`, `id`, `op`, `fields`, `title`, `undoable`) or a refusal
+  (`kind: "refused"`, `at`, `entity`, `id`, `code`, `primitive`, `title`).
+- `POST /v1/access/connections/:id/activity/:rev/undo` (ADR 0097): undoes
+  one change of this agent, as the person. The store writes each changed
+  field back to its value before the change; a row the agent added goes to
+  Recently Deleted; a task it deleted comes back. 200 `{ rev }`. 409
+  `changed` when a field no longer holds what the agent wrote (a later change
+  by anyone wins), 409 `not_undoable` for a conversation turn or a row gone
+  for good, 404 for a rev that is not this agent's. `undoable` on an entry is
+  true exactly when this call would succeed. Stamps (`touchedAt`,
+  `acknowledgedAt`, `todayPosition`) are neither checked nor put back. An
+  agent's change keeps whole values in the log, so the undo restores text of
+  any length; a change logged before ADR 0097 with clipped text is not
+  undoable.
 
 ## 6. MCP
 
@@ -149,7 +161,8 @@ Android and web) gets:
    list ticked, so the agent loses nothing until the person unticks one. An
    area made later is not included. Each change saves at once.
 3. **Activity** row: opens the activity list (§5). Each row: the task or list
-   title and the time. A refused entry shows `Refused` and the primitive. A
+   title and the time, and **Undo** while `undoable` (ADR 0097). After an
+   Undo the list reloads and one line says `undone` or `changed`. A refused entry shows `Refused` and the primitive. A
    line for what a change did (added, moved, completed) needs registry words
    first and comes with P4 (#1819).
 

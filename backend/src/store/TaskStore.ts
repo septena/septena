@@ -226,9 +226,17 @@ export type ClaimRefusal =
   | "not_found" | "closed" | "terminal" | "stopped" | "paused"
   | "your_turn" | "held" | "budget" | "doing" | "not_allowed";
 
+/// What an undo of an agent's change did (ADR 0097): `changed` means the
+/// person or another writer changed the row since, so the undo would
+/// overwrite their work; `not_undoable` covers a change with nothing to put
+/// back (a conversation turn, a row gone for good).
+export type AgentUndoResult =
+  | { status: "undone"; rev: number; purgedAttachmentIds: string[] }
+  | { status: "not_found" | "changed" | "not_undoable" };
+
 /// One row of an agent's Activity page (ADR 0096).
 export type AgentActivityEntry =
-  | { kind: "change"; at: string; entity: string; id: string; op: string; rev: number; fields: string[] | null; title: string | null }
+  | { kind: "change"; at: string; entity: string; id: string; op: string; rev: number; fields: string[] | null; title: string | null; undoable: boolean }
   | { kind: "refused"; at: string; entity: string; id: string; code: string; primitive: string | null; title: string | null };
 
 export type ClaimResult =
@@ -358,6 +366,22 @@ export function agentMayWriteNotes(before: string | null, after: string | null):
 }
 
 /// Long text (notes, artifacts) is cut in the log; the row itself keeps it.
+/// True when an undo plan is an op to run (not null, not `changed`).
+const isOp = (x: Op | "changed" | null): x is Op => x !== null && x !== "changed";
+
+/// True for a value `clipForLog` cut short: it cannot be put back.
+function isClipped(v: unknown): boolean {
+  return typeof v === "string" && v.length === LOG_TEXT_MAX + 1 && v.endsWith("…");
+}
+
+/// The rows an agent's change can be undone on (ADR 0097). A conversation
+/// turn and a setting are not: a turn is a message, and settings stay the
+/// person's.
+const UNDOABLE_ENTITIES = new Set(["task", "area", "project", "checklistItem", "taskRef"]);
+/// Stamps an undo neither checks nor puts back: any touch moves them, and
+/// they say when, not what.
+const UNDO_SKIPS = new Set(["touchedAt", "acknowledgedAt", "todayPosition", "updatedAt", "rev"]);
+
 function clipForLog(v: unknown): unknown {
   if (typeof v === "string" && v.length > LOG_TEXT_MAX) return `${v.slice(0, LOG_TEXT_MAX)}…`;
   if (v !== null && typeof v === "object") {
@@ -1532,8 +1556,10 @@ export class TaskStore extends DurableObject<Env> {
       if (op.fields.status === "open") this.forgetTurnDown(op.id);
     }
     const before = row ? decodeRow(spec, row as Record<string, unknown>) : null;
+    // An agent's change keeps whole values, so its undo (ADR 0097) can put
+    // back exactly what it replaced.
     this.log(rev, op.entity, op.id, "upsert", names, op.clientOpId, actor, now,
-      this.diffFor(before, op.fields, sharing && this.isShared(op.entity, op.id)));
+      this.diffFor(before, op.fields, (sharing && this.isShared(op.entity, op.id)) || isAgentActor(actor)));
     if (noteContainer) {
       const field = NOTE_FIELD[noteContainer];
       const next = (op.fields[field] as string | null | undefined) ?? null;
@@ -4321,6 +4347,7 @@ export class TaskStore extends DurableObject<Env> {
     ).toArray().map((r): AgentActivityEntry => ({
       kind: "change", at: r.at, entity: r.entity, id: r.id, op: r.op, rev: r.rev,
       fields: r.fields ? (JSON.parse(r.fields) as string[]) : null, title: this.titleOf(r.entity, r.id),
+      undoable: isOp(this.undoOpFor(r.rev, familyId)),
     }));
     const refused = this.sql.exec<{ at: string; entity: string; entityId: string; code: string; primitive: string | null }>(
       "SELECT at, entity, entityId, code, primitive FROM agent_refusals WHERE familyId = ? ORDER BY seq DESC LIMIT ?", familyId, n,
@@ -4329,6 +4356,59 @@ export class TaskStore extends DurableObject<Env> {
       title: this.titleOf(r.entity, r.entityId),
     }));
     return [...changes, ...refused].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, n);
+  }
+
+  /// Undoes one change an agent made (ADR 0097), as the person: the row's
+  /// fields go back to their values before the change, a row the agent
+  /// added goes to Recently Deleted, and a task it deleted comes back. Only
+  /// while the row still holds what the agent wrote: a later change by
+  /// anyone wins, and the undo answers `changed`.
+  undoAgentChange(familyId: string, rev: number, actor: string): AgentUndoResult {
+    const found = this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM changes WHERE rev = ? AND agent = ?", rev, familyId).one().n > 0;
+    if (!found) return { status: "not_found" };
+    const op = this.undoOpFor(rev, familyId);
+    if (op === null) return { status: "not_undoable" };
+    if (op === "changed") return { status: "changed" };
+    const { result, purgedAttachmentIds } = this.push([op], actor, "undo of an agent change");
+    const one = result.results[0];
+    return one?.status === "applied" ? { status: "undone", rev: one.rev, purgedAttachmentIds } : { status: "changed" };
+  }
+
+  /// The op that undoes change `rev` of agent `familyId`: null when the
+  /// change has nothing to undo, `changed` when the row moved on since.
+  private undoOpFor(rev: number, familyId: string): Op | "changed" | null {
+    const c = this.sql.exec<{ entity: string; id: string; op: string; diff: string | null }>(
+      "SELECT entity, id, op, diff FROM changes WHERE rev = ? AND agent = ?", rev, familyId,
+    ).toArray()[0];
+    if (!c || !UNDOABLE_ENTITIES.has(c.entity)) return null;
+    const entity = c.entity as Exclude<EntityName, "convo" | "setting">;
+    const spec: EntitySpec = ENTITIES[entity];
+    const row = this.sql.exec(`SELECT * FROM ${spec.table} WHERE id = ?`, c.id).toArray()[0] as Record<string, unknown> | undefined;
+    if (!row) return null;
+    const clientOpId = `undo:${rev}:${crypto.randomUUID()}`;
+    const later = this.sql.exec<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM changes WHERE entity = ? AND id = ? AND rev > ?", c.entity, c.id, rev,
+    ).one().n > 0;
+    if (c.op === "delete") {
+      if (entity !== "task" || !row.deletedAt) return null;
+      if (later) return "changed";
+      return { clientOpId, op: "upsert", entity: "task", id: c.id, fields: { touchedAt: new Date().toISOString() }, restore: true };
+    }
+    if (c.op !== "upsert" || !c.diff || row.deletedAt) return null;
+    const diff = JSON.parse(c.diff) as ChangeDiff;
+    const added = this.sql.exec<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM changes WHERE entity = ? AND id = ? AND rev < ?", c.entity, c.id, rev,
+    ).one().n === 0;
+    if (added) return later ? "changed" : { clientOpId, op: "delete", entity, id: c.id };
+    const now = decodeRow(spec, row);
+    const fields: Record<string, unknown> = {};
+    for (const [name, [prev, next]] of Object.entries(diff)) {
+      if (UNDO_SKIPS.has(name)) continue;
+      if (!(name in spec.columns) || isClipped(prev) || isClipped(next)) return null;
+      if (JSON.stringify(now[name] ?? null) !== JSON.stringify(next ?? null)) return "changed";
+      fields[name] = prev;
+    }
+    return Object.keys(fields).length ? { clientOpId, op: "upsert", entity, id: c.id, fields } : null;
   }
 
   /// The title an Activity row shows: the task's, else the task a part

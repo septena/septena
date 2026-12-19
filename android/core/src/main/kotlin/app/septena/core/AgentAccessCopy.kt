@@ -33,6 +33,9 @@ data class AgentAccessCopy(
     val activityEmpty: String,
     val activityRefused: String,
     val activityDetail: String,
+    val activityUndo: String,
+    val activityUndone: String,
+    val activityChanged: String,
     val accessTitle: String,
     val accessFooter: String,
 ) {
@@ -105,6 +108,9 @@ data class AgentAccessCopy(
                 activityEmpty = l(activity?.str("empty")),
                 activityRefused = l(activity?.str("refused")),
                 activityDetail = l(activity?.str("detail")),
+                activityUndo = l(activity?.str("undo")),
+                activityUndone = l(activity?.str("undone")),
+                activityChanged = l(activity?.str("changed")),
                 accessTitle = l(doc.str("accessTitle")),
                 accessFooter = l(doc.str("accessFooter")),
             )
