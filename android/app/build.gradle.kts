@@ -181,6 +181,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.play.services.code.scanner)
+    implementation(libs.play.review.ktx)
     implementation(libs.revenuecat.purchases)
 
     testImplementation(libs.junit)

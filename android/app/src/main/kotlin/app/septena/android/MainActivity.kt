@@ -35,7 +35,9 @@ import app.septena.android.ui.TaskHomeScreen
 import app.septena.android.widgets.SeptenaWidgetIntents
 import app.septena.android.widgets.WidgetLaunchAction
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -51,9 +53,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         graph.prewarm()
+        graph.ratingPrompt.noteLaunch()
         handleLaunch(intent, recreated = savedInstanceState != null)
         if (savedInstanceState == null) captureOidcCallback(intent)
         followDoFloat()
+        followRatingPrompts()
         setContent {
             SeptenaAndroidTheme(graph.appearance) {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -94,6 +98,25 @@ class MainActivity : ComponentActivity() {
                     if (signedIn) ChangeNotSavedDialog(graph.sync)
                     // Over the app, so the app keeps its state for the return.
                     if (floating) DoFloat(graph)
+                }
+            }
+        }
+    }
+
+    /** Launches the native Play In-App Review sheet when pacing allows, and records sync errors. */
+    private fun followRatingPrompts() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                graph.ratingPrompt.requests.collectLatest {
+                    delay(graph.ratingPrompt.settleDelayMs)
+                    graph.ratingPrompt.launchNativeReview(this@MainActivity)
+                }
+            }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                graph.sync.refusedWrite.collect { refused ->
+                    if (refused != null) graph.ratingPrompt.recordError()
                 }
             }
         }
