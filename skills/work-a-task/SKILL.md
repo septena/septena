@@ -23,6 +23,7 @@ task out of Review.
    | `paused`, `stopped` | Stop. Only the person resumes. |
    | `your_turn` | A question waits for the person. Wait for a `user_turn` event. |
    | `held` | Another agent holds it. Pick another task, or claim this one after `claimUntil`. |
+   | `not_allowed` | The person turned off work on tasks for you. Stop; tell the person if it matters. |
    | `doing` | The person works on this task now. Pick another task. |
    | `budget` | Ask the person before you continue ([ask-the-person](https://septena.app/skills/ask-the-person/SKILL.md)). |
    | `terminal`, `closed` | Only the person reopens it. |

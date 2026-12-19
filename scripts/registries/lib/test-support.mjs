@@ -33,6 +33,7 @@ export const docs = {
   stats: read("stats"),
   widgets: read("widgets"),
   analytics: read("analytics"),
+  agentAccess: read("agent-access"),
 };
 export const castById = Object.fromEntries(
   fs.readdirSync(path.join(REPO, "registry/cast")).filter((name) => name.endsWith(".json"))
@@ -41,7 +42,7 @@ export const castById = Object.fromEntries(
 export const mcpTools = new Set(mcpToolNames(REPO));
 
 const byKey = L10N.collectStrings(
-  { settings: docs.settings, destinations: docs.dests, actions: docs.actions, surfaces: docs.surfaces, tokens: docs.tokens, plans: docs.plans, importSources: docs.importSources, signIn: docs.signIn, widgets: docs.widgets },
+  { settings: docs.settings, destinations: docs.dests, actions: docs.actions, surfaces: docs.surfaces, tokens: docs.tokens, plans: docs.plans, importSources: docs.importSources, signIn: docs.signIn, widgets: docs.widgets, agentAccess: docs.agentAccess },
   assert,
 );
 setByKey(byKey);

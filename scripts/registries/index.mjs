@@ -18,6 +18,7 @@ import path from "node:path";
 import * as L10N from "./l10n.mjs";
 import { generateSwift } from "./emit/swift.mjs";
 import { checkEditorMoreMenu, validateActions } from "./actions.mjs";
+import { validateAgentAccess } from "./agent-access.mjs";
 import { generateAnalyticsDoc, validateAnalytics } from "./analytics.mjs";
 import { validateBeta } from "./beta.mjs";
 import { validateCapabilities } from "./capabilities.mjs";
@@ -74,6 +75,7 @@ const betaMails = readJSON("registry/beta-mails.json");
 const stats = readJSON("registry/stats.json");
 const widgets = readJSON("registry/widgets.json");
 const analytics = readJSON("registry/analytics.json");
+const agentAccess = readJSON("registry/agent-access.json");
 
 validateEntities(entities);
 validateRules(rules);
@@ -111,6 +113,7 @@ validateMails(mails);
 validateBetaMails(betaMails);
 validateStats(stats);
 validateAnalytics(analytics);
+validateAgentAccess(agentAccess);
 validateWidgets(widgets, { icons, caps, dests, tokens, surfaces });
 validateWeeklyReflection(surfaces, stats, caps);
 validateLogbookRhythm(surfaces, stats, caps, tokens);
@@ -125,7 +128,7 @@ validateCast(
   assert,
 );
 
-setByKey(L10N.collectStrings({ settings, destinations: dests, actions, surfaces, tokens, plans, importSources, signIn, widgets }, assert));
+setByKey(L10N.collectStrings({ settings, destinations: dests, actions, surfaces, tokens, plans, importSources, signIn, widgets, agentAccess }, assert));
 
 const CATALOG_PATH = "Septena/Localizable.xcstrings";
 
@@ -154,7 +157,7 @@ const conformance = Object.fromEntries(
     .map((name) => [name.replace(/\.json$/, ""), readJSON(`registry/conformance/${name}`)]),
 );
 const bundle = {
-  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, interop, signIn, conformance, beta, mails, betaMails, stats, widgets, analytics,
+  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, interop, signIn, conformance, beta, mails, betaMails, stats, widgets, analytics, agentAccess,
   // The tour cards with their cast samples resolved (ADR 0087): clients never read registry/cast.
   firstRunTour: resolveTour(surfaces.firstRun, castById),
   translations: { en: JSON.parse(L10N.englishFile(BY_KEY)), ...TRANSLATIONS },

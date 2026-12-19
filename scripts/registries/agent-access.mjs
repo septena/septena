@@ -1,0 +1,110 @@
+import { assert } from "./lib/common.mjs";
+import { L, swiftStr } from "./lib/swift.mjs";
+
+const NO_DASH = /[–—]/;
+
+/// registry/agent-access.json (ADR 0096): the primitives, their states and
+/// the levels. Every level and `legacy` names a state for every primitive,
+/// and only a state the primitive can take.
+export function validateAgentAccess(file) {
+  assert(file.version === 1, "agent-access.json: version must be 1");
+  const stateIds = file.states.map((s) => s.id);
+  assert(JSON.stringify(stateIds) === JSON.stringify(["allow", "ask", "off"]), "agent-access.json: states must be allow, ask, off");
+  const prims = new Map();
+  for (const p of file.primitives) {
+    assert(/^[a-z]+$/.test(p.id) && !prims.has(p.id), `agent-access.json: bad or duplicate primitive "${p.id}"`);
+    assert(p.states.length >= 2 && p.states.every((s) => stateIds.includes(s)) && p.states.includes("allow") && p.states.includes("off"),
+      `agent-access.json: primitive ${p.id} needs allow and off, and known states only`);
+    for (const f of ["title", "detail"]) assert(typeof p[f] === "string" && p[f] && !NO_DASH.test(p[f]), `agent-access.json: primitive ${p.id} needs a ${f} with no em or en dash`);
+    prims.set(p.id, p);
+  }
+  const checkSet = (name, states) => {
+    assert(states && typeof states === "object", `agent-access.json: ${name} needs states`);
+    assert(Object.keys(states).length === prims.size, `agent-access.json: ${name} must name every primitive`);
+    for (const [id, state] of Object.entries(states)) {
+      const p = prims.get(id);
+      assert(p, `agent-access.json: ${name} names unknown primitive "${id}"`);
+      assert(p.states.includes(state), `agent-access.json: ${name} gives ${id} the state "${state}", which it cannot take`);
+    }
+  };
+  const levels = new Set();
+  for (const lv of file.levels) {
+    assert(/^[a-z]+$/.test(lv.id) && !levels.has(lv.id) && lv.id !== file.custom.id, `agent-access.json: bad or duplicate level "${lv.id}"`);
+    levels.add(lv.id);
+    for (const f of ["title", "detail"]) assert(typeof lv[f] === "string" && lv[f] && !NO_DASH.test(lv[f]), `agent-access.json: level ${lv.id} needs a ${f} with no em or en dash`);
+    checkSet(`level ${lv.id}`, lv.states);
+  }
+  assert(levels.has(file.defaultLevel), `agent-access.json: defaultLevel "${file.defaultLevel}" is not a level`);
+  checkSet("legacy", file.legacy);
+  assert(file.lists?.none?.id === "none", "agent-access.json: lists.none.id must be none");
+}
+
+/// The Swift section: `RegistryAgentAccess`.
+export function swiftAgentAccess(lines, bundle) {
+  const a = bundle.agentAccess;
+  const dict = (states) => `[${Object.entries(states).map(([k, v]) => `${swiftStr(k)}: ${swiftStr(v)}`).join(", ")}]`;
+  lines.push("// MARK: - Agent access (registry/agent-access.json, ADR 0096)");
+  lines.push("");
+  lines.push("/// One kind of change an agent may make (`registry/agent-access.json` `primitives`).");
+  lines.push("struct RegistryAgentPrimitive: Sendable, Hashable, Identifiable {");
+  lines.push("  let id: String");
+  lines.push("  let title: String");
+  lines.push("  let detail: String");
+  lines.push("  /// The states this primitive can take: `allow`, `ask`, `off`.");
+  lines.push("  let states: [String]");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// A named set of states (`levels`).");
+  lines.push("struct RegistryAgentLevel: Sendable, Hashable, Identifiable {");
+  lines.push("  let id: String");
+  lines.push("  let title: String");
+  lines.push("  let detail: String");
+  lines.push("  let states: [String: String]");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// What each connected agent may do. The backend enforces it; the apps render it.");
+  lines.push("enum RegistryAgentAccess {");
+  lines.push("  static var stateTitles: [String: String] {");
+  lines.push(`    [${a.states.map((s) => `${swiftStr(s.id)}: ${L(s.title, s, "title")}`).join(", ")}]`);
+  lines.push("  }");
+  lines.push("  static var primitives: [RegistryAgentPrimitive] {");
+  lines.push("    [");
+  for (const p of a.primitives) {
+    lines.push(`      RegistryAgentPrimitive(id: ${swiftStr(p.id)}, title: ${L(p.title, p, "title")}, detail: ${L(p.detail, p, "detail")}, states: [${p.states.map(swiftStr).join(", ")}]),`);
+  }
+  lines.push("    ]");
+  lines.push("  }");
+  lines.push("  static var levels: [RegistryAgentLevel] {");
+  lines.push("    [");
+  for (const lv of a.levels) {
+    lines.push(`      RegistryAgentLevel(id: ${swiftStr(lv.id)}, title: ${L(lv.title, lv, "title")}, detail: ${L(lv.detail, lv, "detail")}, states: ${dict(lv.states)}),`);
+  }
+  lines.push("    ]");
+  lines.push("  }");
+  lines.push(`  static let defaultLevel: String = ${swiftStr(a.defaultLevel)}`);
+  lines.push(`  static let customID: String = ${swiftStr(a.custom.id)}`);
+  lines.push(`  static var customTitle: String { ${L(a.custom.title, a.custom, "title")} }`);
+  lines.push(`  static var customDetail: String { ${L(a.custom.detail, a.custom, "detail")} }`);
+  lines.push(`  static let noAreaID: String = ${swiftStr(a.lists.none.id)}`);
+  lines.push("  enum Lists {");
+  lines.push(`    static var title: String { ${L(a.lists.title, a.lists, "title")} }`);
+  lines.push(`    static var all: String { ${L(a.lists.all, a.lists, "all")} }`);
+  lines.push(`    static var chosen: String { ${L(a.lists.chosen, a.lists, "chosen")} }`);
+  lines.push(`    static var noArea: String { ${L(a.lists.none.title, a.lists.none, "title")} }`);
+  lines.push(`    static var detail: String { ${L(a.lists.detail, a.lists, "detail")} }`);
+  lines.push("  }");
+  lines.push("  enum Activity {");
+  lines.push(`    static var title: String { ${L(a.activity.title, a.activity, "title")} }`);
+  lines.push(`    static var empty: String { ${L(a.activity.empty, a.activity, "empty")} }`);
+  lines.push(`    static var refused: String { ${L(a.activity.refused, a.activity, "refused")} }`);
+  lines.push(`    static var detail: String { ${L(a.activity.detail, a.activity, "detail")} }`);
+  lines.push("  }");
+  lines.push(`  static var accessTitle: String { ${L(a.accessTitle, a, "accessTitle")} }`);
+  lines.push(`  static var accessFooter: String { ${L(a.accessFooter, a, "accessFooter")} }`);
+  lines.push("  /// The level whose states equal `states`, else `customID`.");
+  lines.push("  static func level(of states: [String: String]) -> String {");
+  lines.push("    levels.first { $0.states == states }?.id ?? customID");
+  lines.push("  }");
+  lines.push("}");
+  lines.push("");
+}

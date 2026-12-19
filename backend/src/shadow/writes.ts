@@ -69,7 +69,7 @@ type StoreMethod =
   | "readTags" | "readTagByName"
   | "readOrderTop" | "readSetting" | "push" | "captureTask" | "claim" | "release" | "agentEvents" | "history" | "head"
   | "readDoing" | "readDoSession" | "readDoSessions" | "readCompanionMeta" | "setCompanionDayBlocks"
-  | "addUsage" | "connectionName"
+  | "addUsage" | "connectionName" | "connectionAccess" | "taskAreas"
   | "readNote" | "noteRevisions" | "readContainer" | "readContainerTasks" | "readHeadings"
   | "listShares"
   | "idempotencyBegin" | "idempotencyFinish" | "idempotencyAbandon";
@@ -227,6 +227,9 @@ export const zWriteArgs = {
   tasks_checklist_delete: z.object({
     id: zId,
   }),
+  tasks_delete: z.object({
+    id: zId,
+  }),
 };
 export type WriteToolName = keyof typeof zWriteArgs;
 export const WRITE_TOOL_NAMES = Object.keys(zWriteArgs) as WriteToolName[];
@@ -326,6 +329,8 @@ export async function runWriteTool(ctx: WriteContext, name: WriteToolName, args:
       return checklistUpdate(ctx, args as { id: string; title?: string; checked?: boolean; position?: number });
     case "tasks_checklist_delete":
       return checklistDelete(ctx, args.id as string);
+    case "tasks_delete":
+      return deleteTask(ctx, args.id as string);
   }
 }
 
@@ -345,7 +350,7 @@ export async function pushOps(ctx: WriteContext, ops: NewOp[]): Promise<void> {
   for (const r of results) {
     if (r.status === "rejected") {
       if (/unknown_task|missing_required/.test(r.reason)) throw new Refusal("not_found", "Task not found");
-      throw new Refusal(r.reason, r.reason);
+      throw new Refusal(r.reason, r.rule ? `${r.reason}: ${r.rule}` : r.reason);
     }
     if (r.status === "dropped") throw new Refusal("not_found", "Task not found");
   }
@@ -1175,6 +1180,16 @@ async function checklistDelete(ctx: WriteContext, id: string) {
   const [r] = await pushAs(store, ctx.actor, [{ op: "delete", entity: "checklistItem", id }]);
   requireApplied(r, id);
   return { id, deleted: true };
+}
+
+/// `tasks_delete` (ADR 0096): only an agent whose access allows delete. The
+/// task goes to Recently Deleted, where only the person restores it.
+async function deleteTask(ctx: WriteContext, id: string) {
+  const { store } = ctx;
+  const current = await store.readTask(id);
+  if (!current || current.task.kind === "heading") throw new Refusal("not_found", `Task not found: ${id}`);
+  await pushOps(ctx, [{ op: "delete", entity: "task", id }]);
+  return { id, deleted: true, restore: "The user can restore it from Recently Deleted for 30 days." };
 }
 
 // ---- conversations ----

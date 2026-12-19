@@ -26,6 +26,17 @@ Source skills: the person's agent reads a source and proposes tasks in the Inbox
 
 This brief stays the full set of rules. When a skill and this brief disagree, this brief wins.
 
+## Your access
+
+The person decides what each agent may do (ADR 0096). `tasks_orientation` returns `access`: your `level` (`observer`, `suggester`, `assistant`, `full` or `custom`), the `states` of each kind of change (`allow`, `ask`, `off`) and your `lists` (`all`, or the areas you may see). A new agent starts as Suggester.
+
+- **`allow`**: do it.
+- **`ask`**: a new task lands as a proposal in the Inbox. Any other change is refused as `ask_first`: propose it in the task's conversation, and the person makes it.
+- **`off`**: refused as `not_allowed`. Tell the person if it matters; do not look for another way.
+- **Lists**: outside your lists, nothing exists for you. Reads leave it out; a write to it, or a move into it, is refused as `out_of_scope`.
+- **`tasks_delete(id)`** works only when delete is `allow` (Full access). The task goes to Recently Deleted for 30 days. Only the person restores it.
+- Stop, pause and accepting finished work stay the person's at every level. Only the person changes your access, in Settings, Agents.
+
 ## Connecting or creating an account
 
 - **Browser MCP hosts (Claude, ChatGPT, Cursor):** add `https://api.septena.app/mcp`. On the authorize page the user can approve with an existing Septena app (QR / 8-character code) or create/sign in to an account with email (no app needed first).
@@ -247,7 +258,7 @@ A refused tool call returns `isError: true`. The first text is the message; the 
 { "error": { "code": "paused", "message": "…", "hint": "…", "retryable": false } }
 ```
 
-- **`code`** names the rule (`paused`, `stopped`, `your_turn`, `held`, `budget`, `terminal`, `closed`, `not_found`, `human_accepts`, `in_review`, `human_ends`, `note_required`, `human_only:assignee`, `stale`, `brief_is_users`, `rate_limited`, `idempotency_conflict`, …). Codes do not change name.
+- **`code`** names the rule (`paused`, `stopped`, `your_turn`, `held`, `budget`, `terminal`, `closed`, `not_found`, `human_accepts`, `in_review`, `human_ends`, `note_required`, `human_only:assignee`, `not_allowed`, `ask_first`, `out_of_scope`, `stale`, `brief_is_users`, `rate_limited`, `idempotency_conflict`, …). Codes do not change name.
 - **`hint`** says what to do next. Follow it.
 - **`retryable: true`** means the same call can work later with nothing from the user (`held`, `rate_limited`, `unavailable`, `plan_check_failed`, `idempotency_in_progress`). Wait, then send the same call with the same `idempotency_key`. `retryable: false`: do not send it again as it is.
 - A result that reports a refusal in its own fields (`tasks_claim` with `claimed: false`, `tasks_complete` with `completed: false`, a notes write with `written: false`) keeps those fields and also carries `error`.

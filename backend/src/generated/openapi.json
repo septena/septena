@@ -8438,7 +8438,7 @@
         "tags": [
           "account"
         ],
-        "summary": "Rename an agent connection.",
+        "summary": "Rename an agent connection, or set what it may do: a level, single states, and the areas it sees (ADR 0096). Only an app session reaches this route.",
         "security": [
           {
             "appSession": []
@@ -8477,11 +8477,39 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "level": {
+                    "type": "string",
+                    "pattern": "^[a-z]{1,32}$"
+                  },
+                  "states": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "enum": [
+                        "allow",
+                        "ask",
+                        "off"
+                      ]
+                    }
+                  },
+                  "areas": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        },
+                        "maxItems": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
-                "required": [
-                  "name"
-                ],
                 "additionalProperties": false
               }
             }
@@ -8489,7 +8517,77 @@
         },
         "responses": {
           "204": {
-            "description": "Renamed."
+            "description": "Saved."
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The credential is missing, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/access/connections/{id}/activity": {
+      "get": {
+        "operationId": "get_access_connections_by_id_activity",
+        "tags": [
+          "account"
+        ],
+        "summary": "One agent's activity: its changes and its refused writes, newest first (ADR 0096).",
+        "security": [
+          {
+            "appSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,64}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ErrorFormat"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The entries.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
           "400": {
             "description": "The request is not valid.",
@@ -10959,6 +11057,9 @@
               "human_only:agentsPaused",
               "human_only:restore",
               "human_only_do",
+              "not_allowed",
+              "ask_first",
+              "out_of_scope",
               "stale",
               "brief_is_users",
               "retired:context",

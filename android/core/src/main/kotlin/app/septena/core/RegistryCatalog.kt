@@ -157,6 +157,7 @@ object RegistryCatalog {
         "sign-in" to { RegistryDocuments.signInJson },
         "conformance" to { RegistryDocuments.conformanceJson },
         "localizations" to { RegistryDocuments.localizationsJson },
+        "agent-access" to { RegistryDocuments.agentAccessJson },
     )
 
     // Parse each registry document lazily on first use so cold boot never parses

@@ -8,6 +8,7 @@ import { swiftFirstRun } from "../first-run.mjs";
 import { swiftIcons } from "../icons.mjs";
 import { swiftPlans } from "../plans.mjs";
 import { swiftRules } from "../rules.mjs";
+import { swiftAgentAccess } from "../agent-access.mjs";
 import { swiftSettings } from "../settings.mjs";
 import { swiftSignIn } from "../sign-in.mjs";
 import { swiftStats } from "../stats.mjs";
@@ -47,6 +48,7 @@ export function generateSwift(bundle) {
   swiftPlans(lines, bundle, ctx);
   swiftSignIn(lines, bundle, ctx);
   swiftBeta(lines, bundle);
+  swiftAgentAccess(lines, bundle);
   swiftCapabilities(lines, bundle, ctx);
 
   return lines.join("\n");
