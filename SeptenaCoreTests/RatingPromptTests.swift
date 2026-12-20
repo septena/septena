@@ -140,14 +140,15 @@ import Testing
 
   @Test func newEventInsideSettleWindowRestartsTheWait() async throws {
     let counter = Counter()
-    let (controller, day4) = primed(counter, settle: 0.3)
+    let (controller, day4) = primed(counter, settle: 1.0)
     #expect(controller.recordSatisfaction(now: day4, suppressed: false))
-    try await Task.sleep(nanoseconds: 200_000_000)
+    try await Task.sleep(nanoseconds: 600_000_000)
     // Second tap inside the window: not eligible itself, but it restarts the wait.
     #expect(!controller.recordSatisfaction(now: day4.addingTimeInterval(1), suppressed: false))
-    try await Task.sleep(nanoseconds: 200_000_000)
+    // 1.2 s after the first event, 0.6 s after the second: a restart means nothing fired yet.
+    try await Task.sleep(nanoseconds: 600_000_000)
     #expect(counter.value == 0)
-    try await Task.sleep(nanoseconds: 400_000_000)
+    try await Task.sleep(nanoseconds: 1_200_000_000)
     #expect(counter.value == 1)
   }
 
