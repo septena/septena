@@ -211,6 +211,7 @@ task, the Personal Brief setting, and every setting: no level lifts them.
 | P3 | Trust for a session: Ask me stops asking for 8 hours, ends on Pause | #1818 |
 | P4 | Per-primitive editor (Custom by hand) and activity export | #1819 |
 | P5 | The wake stream and webhooks cut to the agent's lists (today they send task ids, no content) | #1820 |
+| P6 | Trust follows the record: Septena offers one level up or down from the agent's record (ADR 0098, proposed) | #1826 |
 
 ## Open questions
 
