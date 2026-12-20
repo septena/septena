@@ -4635,6 +4635,17 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "convoSeenSeq": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "additionalProperties": false
