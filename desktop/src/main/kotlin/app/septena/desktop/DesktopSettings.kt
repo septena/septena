@@ -742,6 +742,38 @@ private fun settingItemLabel(pageId: String, key: String, languageTag: String): 
     return localized(raw, languageTag)
 }
 
+private fun settingItemDetail(pageId: String, key: String, languageTag: String): String? =
+    settingItemObject(pageId, key)?.fields?.get("detail")?.stringValue()?.let { localized(it, languageTag) }
+
+@Composable
+private fun DisplayToggleRow(
+    label: String,
+    detail: String?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium)
+            if (!detail.isNullOrBlank()) {
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
 internal fun desktopSettingsPageTitle(pageId: String, fallback: String, languageTag: String): String {
     val pages = (RegistryCatalog.document("settings").fields["pages"] as? JsonValue.ArrayValue)
         ?.values.orEmpty()
