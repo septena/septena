@@ -1,6 +1,6 @@
 # ADR 0096 — Each connected agent has its own access: a level, its lists and an activity log
 
-- **Status:** Accepted; amended by [ADR 0097](0097-act-on-the-reversible-ask-for-the-rest.md) (default level)
+- **Status:** Accepted; amended by [ADR 0097](0097-act-on-the-reversible-ask-for-the-rest.md) (default level); [ADR 0098](0098-trust-follows-the-record.md) (proposed: Septena offers level changes from the record)
 - **Date:** 2026-12-19
 - **Owner:** mz ("spec and build", 2026-12-19)
 - **Issues:** #510 (agent permissions), #78 (access levels, delete), #316 (agent identity)
