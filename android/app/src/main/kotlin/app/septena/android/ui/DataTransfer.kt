@@ -392,7 +392,7 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
         scope.launch {
             busy = true
             val parsed = withContext(Dispatchers.IO) {
-                runCatching { readBackup(context, uri, copy("importFailed")) }
+                runCatching { readBackup(context, uri, copy("importFailed"), copy("zipTooLarge")) }
             }
             busy = false
             parsed.onSuccess { env ->
@@ -489,7 +489,7 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
 }
 
 /** A .json backup, or an Export .zip staged in the cache (one at a time) so it can be read by entry. */
-private fun readBackup(context: Context, uri: Uri, failed: String): ParsedTransferEnvelope {
+private fun readBackup(context: Context, uri: Uri, failed: String, tooLarge: String): ParsedTransferEnvelope {
     val input = context.contentResolver.openInputStream(uri) ?: error(failed)
     input.buffered().use { source ->
         source.mark(2)
@@ -506,7 +506,7 @@ private fun readBackup(context: Context, uri: Uri, failed: String): ParsedTransf
                 val count = source.read(buffer)
                 if (count < 0) break
                 total += count
-                require(total <= BackupBundle.MAX_ARCHIVE_BYTES) { "That .zip file is too large to restore." }
+                require(total <= BackupBundle.MAX_ARCHIVE_BYTES) { tooLarge }
                 target.write(buffer, 0, count)
             }
         }

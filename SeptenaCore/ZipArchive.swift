@@ -16,14 +16,17 @@ struct ZipArchive {
   }
 
   enum Failure: LocalizedError {
-    case damaged, unsafePath, tooLarge
+    case damaged, unsafePath, tooLarge, noTasksFile, badRow
 
     var errorDescription: String? {
-      switch self {
-      case .damaged: return String(localized: "That .zip file is damaged or not supported.")
-      case .unsafePath: return String(localized: "That .zip file holds an unsafe file path.")
-      case .tooLarge: return String(localized: "That .zip file is too large to restore.")
+      let id = switch self {
+      case .damaged: "zipDamaged"
+      case .unsafePath: "zipUnsafePath"
+      case .tooLarge: "zipTooLarge"
+      case .noTasksFile: "noTasksFile"
+      case .badRow: "zipBadRow"
       }
+      return RegistrySettings.copy("backup_import", id)
     }
   }
 
@@ -131,5 +134,50 @@ struct ZipArchive {
   /// A little-endian unsigned number of `width` bytes.
   private func number(_ offset: Int, _ width: Int) throws -> Int {
     try slice(offset, width).reversed().reduce(0) { $0 << 8 | Int($1) }
+  }
+}
+
+// MARK: - Export bundle
+
+extension ZipArchive {
+  /// Largest `septena-tasks.json` a .zip may hold.
+  static let maxJSONBytes = 256 * 1_024 * 1_024
+
+  /// An attachment id names a file on disk, so it may not hold a path.
+  static func isSafeID(_ raw: Any?) -> Bool {
+    guard let id = raw as? String else { return false }
+    return id.range(of: "^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$", options: .regularExpression) != nil
+  }
+
+  /// The JSON of an Export .zip and its `attachment_files` rows, each with the
+  /// `zipPath` of its bytes. Every file is read and checked here.
+  func exportBundle(maxAttachmentBytes: Int) throws -> (json: Data, attachmentRows: [[String: Any]]) {
+    let json = "septena-tasks.json"
+    // Export puts one folder around the bundle; a re-zipped folder may not.
+    let names = entries.keys.filter {
+      let parts = $0.split(separator: "/")
+      return parts.last.map(String.init) == json && parts.count <= 2 && parts.first != "__MACOSX"
+    }
+    guard names.count == 1, let name = names.first, let found = entry(name) else {
+      throw Failure.noTasksFile
+    }
+    let prefix = String(name.dropLast(json.count))
+    let bytes = try contents(found, limit: Self.maxJSONBytes)
+    // Not an object: the envelope parser reports it.
+    let root = (try? JSONSerialization.jsonObject(with: bytes)) as? [String: Any]
+    guard let manifest = root?["attachment_files"] else { return (bytes, []) }
+    guard let files = manifest as? [[String: Any]] else { throw Failure.badRow }
+    let rows = try files.map { file in
+      let text = { (key: String) in !((file[key] as? String) ?? "").isEmpty }
+      guard Self.isSafeID(file["id"]), text("taskID"), text("filename"), text("contentType"),
+            let path = file["path"] as? String, path.hasPrefix("attachments/"),
+            Self.isSafePath(path), let stored = entry(prefix + path)
+      else { throw Failure.badRow }
+      try autoreleasepool { _ = try contents(stored, limit: maxAttachmentBytes) }
+      var row = file
+      row["zipPath"] = prefix + path
+      return row
+    }
+    return (bytes, rows)
   }
 }

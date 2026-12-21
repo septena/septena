@@ -138,8 +138,16 @@ class TaskAttachmentStore(
 
     private fun writeRestored(record: SyncRecord, file: BackupAttachmentFile, bundle: BackupBundle) {
         val target = localFile(record)
+        // A file already there stays as it is; a failed copy leaves nothing behind.
+        if (target.exists()) return
         target.parentFile?.mkdirs()
-        target.outputStream().use { bundle.copyTo(file, it) }
+        val part = File.createTempFile("restore", ".part", target.parentFile)
+        try {
+            part.outputStream().use { bundle.copyTo(file, it) }
+            if (!part.renameTo(target)) throw IOException("The file could not be saved")
+        } finally {
+            part.delete()
+        }
     }
 
     /** Deletes the row (the server then removes the bytes) and this device's copy. */

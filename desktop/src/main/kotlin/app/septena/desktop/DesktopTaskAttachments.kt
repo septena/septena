@@ -182,8 +182,16 @@ internal class DesktopTaskAttachmentStore(
 
     private fun writeRestored(record: SyncRecord, file: BackupAttachmentFile, bundle: BackupBundle) {
         val target = localFile(record)
-        target.parent?.let { Files.createDirectories(it) }
-        Files.newOutputStream(target).use { bundle.copyTo(file, it) }
+        // A file already there stays as it is; a failed copy leaves nothing behind.
+        if (Files.exists(target)) return
+        Files.createDirectories(target.parent)
+        val part = Files.createTempFile(target.parent, "restore", ".part")
+        try {
+            Files.newOutputStream(part).use { bundle.copyTo(file, it) }
+            Files.move(part, target)
+        } finally {
+            Files.deleteIfExists(part)
+        }
     }
 
     /** Deletes the attachment metadata row and removes the local cached copy. */

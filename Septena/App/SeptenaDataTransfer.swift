@@ -304,9 +304,6 @@ enum TaskJSONTransfer {
 
   // MARK: - Bundle
 
-  /// Largest `septena-tasks.json` a .zip may hold.
-  private static let maxBundleJSONBytes = 256 * 1_024 * 1_024
-
   /// A backup file: the JSON envelope, or an Export .zip that holds it.
   static func parseBackup(_ data: Data) throws -> Envelope {
     ZipArchive.looksLikeZip(data) ? try parseBundle(data) : try parseEnvelope(data)
@@ -316,47 +313,13 @@ enum TaskJSONTransfer {
   /// restores nothing (docs/DATA_EXPORT_SPEC.md §3.2).
   static func parseBundle(_ data: Data) throws -> Envelope {
     let zip = try ZipArchive(data: data)
-    let json = "septena-tasks.json"
-    // Export puts one folder around the bundle; a re-zipped folder may not.
-    let names = zip.entries.keys.filter {
-      let parts = $0.split(separator: "/")
-      return parts.last.map(String.init) == json && parts.count <= 2 && parts.first != "__MACOSX"
+    let found = try zip.exportBundle(maxAttachmentBytes: Int(TaskAttachmentFiles.maxBytes))
+    var envelope = try parseEnvelope(found.json)
+    if !found.attachmentRows.isEmpty {
+      envelope.tables["task_attachment"] = found.attachmentRows
+      envelope.bundle = zip
     }
-    guard names.count == 1, let name = names.first, let entry = zip.entry(name) else {
-      throw TransferError.malformed(RegistrySettings.copy("backup_import", "noTasksFile"))
-    }
-    let prefix = String(name.dropLast(json.count))
-    let bytes = try zip.contents(entry, limit: maxBundleJSONBytes)
-    var envelope = try parseEnvelope(bytes)
-    let root = try JSONSerialization.jsonObject(with: bytes) as? [String: Any]
-    let manifest = root?["attachment_files"] ?? [[String: Any]]()
-    guard let files = manifest as? [[String: Any]] else {
-      throw TransferError.malformed("An attachment row is missing file data or metadata.")
-    }
-    guard !files.isEmpty else { return envelope }
-    envelope.tables["task_attachment"] = try files.map { file in
-      guard isSafeID(file["id"]), nonEmptyString(file["taskID"]) != nil,
-            nonEmptyString(file["filename"]) != nil, nonEmptyString(file["contentType"]) != nil,
-            let path = file["path"] as? String, path.hasPrefix("attachments/"),
-            ZipArchive.isSafePath(path), let found = zip.entry(prefix + path)
-      else {
-        throw TransferError.malformed("An attachment row is missing file data or metadata.")
-      }
-      try autoreleasepool {
-        _ = try zip.contents(found, limit: Int(TaskAttachmentFiles.maxBytes))
-      }
-      var row = file
-      row["zipPath"] = prefix + path
-      return row
-    }
-    envelope.bundle = zip
     return envelope
-  }
-
-  /// An attachment id names a file on disk, so it may not hold a path.
-  private static func isSafeID(_ raw: Any?) -> Bool {
-    guard let id = raw as? String else { return false }
-    return id.range(of: "^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$", options: .regularExpression) != nil
   }
 
   // MARK: - Apply
@@ -647,13 +610,13 @@ enum TaskJSONTransfer {
     } else if let encoded = r["dataBase64"] as? String {
       bytes = Data(base64Encoded: encoded)
     }
-    guard let id = nonEmptyString(r["id"]), isSafeID(id),
+    guard let id = nonEmptyString(r["id"]), ZipArchive.isSafeID(id),
           let taskID = nonEmptyString(r["taskID"]),
           let filename = nonEmptyString(r["filename"]),
           let contentType = nonEmptyString(r["contentType"]),
           let data = bytes
     else {
-      throw TransferError.malformed("An attachment row is missing file data or metadata.")
+      throw ZipArchive.Failure.badRow
     }
     guard Int64(data.count) <= TaskAttachmentFiles.maxBytes else {
       throw TransferError.malformed("Attachment \(filename) is larger than 25 MB.")
@@ -675,8 +638,12 @@ enum TaskJSONTransfer {
     }
     let owned = TaskAttachmentFiles.ownedFilename(id: id, original: filename)
     let target = TaskAttachmentFiles.directory.appendingPathComponent(owned)
-    try data.write(to: target, options: .atomic)
-    written.append(target)
+    // A file already there stays as it is: it is not this restore's to
+    // rewrite, or to delete on rollback.
+    if !FileManager.default.fileExists(atPath: target.path) {
+      try data.write(to: target, options: .atomic)
+      written.append(target)
+    }
     entity.localFilename = owned
     return id
   }

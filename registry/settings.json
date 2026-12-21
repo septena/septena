@@ -1606,6 +1606,22 @@
         "label": "Choose Backup File…"
       },
       {
+        "id": "zipDamaged",
+        "label": "That .zip file is damaged or not supported."
+      },
+      {
+        "id": "zipUnsafePath",
+        "label": "That .zip file holds an unsafe file path."
+      },
+      {
+        "id": "zipTooLarge",
+        "label": "That .zip file is too large to restore."
+      },
+      {
+        "id": "zipBadRow",
+        "label": "An attachment row is missing file data or metadata."
+      },
+      {
         "id": "noTasksFile",
         "label": "That .zip has no septena-tasks.json."
       },

@@ -7674,6 +7674,48 @@
         }
       }
     },
+    "An attachment row is missing file data or metadata." : {
+      "comment" : "Generated from registry settings.copy.backup_import.zipBadRow.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei einem Anhang fehlen Dateidaten oder Metadaten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A un archivo adjunto le faltan datos o metadatos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il manque des données ou des métadonnées à une pièce jointe."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A un allegato mancano dati o metadati."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bij een bijlage ontbreken bestandsgegevens of metadata."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faltam dados ou metadados em um anexo."
+          }
+        }
+      }
+    },
     "and" : {
       "localizations" : {
         "nl" : {
@@ -44436,6 +44478,132 @@
     "Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.beta.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
+    },
+    "That .zip file holds an unsafe file path." : {
+      "comment" : "Generated from registry settings.copy.backup_import.zipUnsafePath.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese .zip-Datei enthält einen unsicheren Dateipfad."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese archivo .zip contiene una ruta de archivo no segura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier .zip contient un chemin de fichier non sûr."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file .zip contiene un percorso di file non sicuro."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat .zip-bestand bevat een onveilig bestandspad."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse .zip contém um caminho de arquivo inseguro."
+          }
+        }
+      }
+    },
+    "That .zip file is damaged or not supported." : {
+      "comment" : "Generated from registry settings.copy.backup_import.zipDamaged.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese .zip-Datei ist beschädigt oder wird nicht unterstützt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese archivo .zip está dañado o no es compatible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier .zip est endommagé ou n’est pas pris en charge."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file .zip è danneggiato o non supportato."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat .zip-bestand is beschadigd of wordt niet ondersteund."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse .zip está danificado ou não é compatível."
+          }
+        }
+      }
+    },
+    "That .zip file is too large to restore." : {
+      "comment" : "Generated from registry settings.copy.backup_import.zipTooLarge.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese .zip-Datei ist zum Wiederherstellen zu groß."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese archivo .zip es demasiado grande para restaurarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier .zip est trop volumineux pour être restauré."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file .zip è troppo grande per il ripristino."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat .zip-bestand is te groot om te herstellen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse .zip é grande demais para restaurar."
+          }
+        }
+      }
     },
     "That .zip has no septena-tasks.json." : {
       "comment" : "Generated from registry settings.copy.backup_import.noTasksFile.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
