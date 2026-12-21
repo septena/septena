@@ -289,11 +289,12 @@ export async function runWriteTool(ctx: WriteContext, name: WriteToolName, args:
   const held: Array<{ taskId: string; seq: number }> = [];
   const store = new Proxy(ctx.store, {
     get(target, prop) {
-      const value = Reflect.get(target, prop, target) as unknown;
+      if (typeof prop === "symbol") return Reflect.get(target, prop, target);
+      const value = (target as Record<string, unknown>)[prop];
       if (typeof value !== "function") return value;
-      if (prop !== "push") return (...a: unknown[]) => (value as (...b: unknown[]) => unknown).apply(target, a);
+      if (prop !== "push") return (...a: unknown[]) => (target as Record<string, (...b: unknown[]) => unknown>)[prop](...a);
       return async (...a: unknown[]) => {
-        const out = await (value as (...b: unknown[]) => Promise<{ result: { results: OpResult[] } }>).apply(target, a);
+        const out = await (target as unknown as Record<string, (...b: unknown[]) => Promise<{ result: { results: OpResult[] } }>>)[prop](...a);
         for (const r of out.result.results) if (r.status === "held") held.push({ taskId: r.taskId, seq: r.seq });
         return out;
       };

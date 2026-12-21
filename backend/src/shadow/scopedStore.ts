@@ -33,7 +33,7 @@ export function scopeStore(store: StoreRpc, family: string | null, areas: string
   };
   const forward = (target: StoreRpc, name: string) => {
     const v = (target as Record<string, unknown>)[name];
-    return typeof v === "function" ? (...a: unknown[]) => (v as (...b: unknown[]) => unknown).apply(target, a) : v;
+    return typeof v === "function" ? (...a: unknown[]) => (target as Record<string, (...b: unknown[]) => unknown>)[name](...a) : v;
   };
   if (areas === null) {
     return new Proxy(store, {
