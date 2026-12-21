@@ -74,7 +74,7 @@ import {
   exportAsCsv,
   exportAsJson,
   exportAsMarkdown,
-  parseImportJson,
+  parseImportFile,
   type ParsedBackupPreview,
 } from "@/lib/export";
 import { OPEN_EXPORT_FUNCTIONS, buildOpenExport, type OpenFormat } from "@/lib/openExport";
@@ -736,8 +736,7 @@ export function SettingsModal({
     setImportError(null);
     setImportStatus(null);
     try {
-      const text = await file.text();
-      setImportPreview(parseImportJson(text));
+      setImportPreview(await parseImportFile(file));
     } catch (err) {
       setImportError(err instanceof Error ? err.message : settingsCopy("backup_import", "importFailed", lang));
     }
@@ -2483,7 +2482,7 @@ export function SettingsModal({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="application/json,.json"
+                  accept="application/json,.json,application/zip,.zip"
                   onChange={(e) => void handlePickImportFile(e)}
                   className="hidden"
                 />
@@ -2512,6 +2511,13 @@ export function SettingsModal({
                       tasks: String(importPreview.tasks.length),
                     })}
                   </p>
+                  {(importPreview.attachments?.length ?? 0) > 0 && (
+                    <p className="text-[var(--text-secondary)]">
+                      {settingsCopy("backup_import", "importAttachments", lang, {
+                        count: String(importPreview.attachments?.length),
+                      })}
+                    </p>
+                  )}
                   {importPreview.skippedNonTaskCount > 0 && (
                     <p className="text-[var(--text-secondary)]">
                       {settingsCopy("backup_import", "importSkipped", lang, {

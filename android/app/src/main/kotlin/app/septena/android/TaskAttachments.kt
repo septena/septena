@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
+import app.septena.core.BackupAttachmentFile
+import app.septena.core.BackupBundle
 import app.septena.core.DayClock
 import app.septena.core.JsonValue
 import app.septena.core.RegistryEntityMutator
@@ -106,6 +108,38 @@ class TaskAttachmentStore(
         } finally {
             temporary.delete()
         }
+    }
+
+    /**
+     * Adds one file of an Export .zip under its own id, so a second restore adds nothing.
+     * The upload follows the next sync. Returns false when the file is already here.
+     */
+    suspend fun restore(file: BackupAttachmentFile, taskId: String, bundle: BackupBundle): Boolean {
+        val existing = store.record(RegistryEntityNames.ATTACHMENT, file.id)
+        if (existing != null) {
+            if (existing.deletedAt == null && !hasLocalCopy(existing) && !isUploaded(existing)) writeRestored(existing, file, bundle)
+            return false
+        }
+        val record = mutator.create(
+            RegistryEntityNames.ATTACHMENT,
+            mapOf(
+                RegistryEntityFields.Attachment.TASK_ID to JsonValue.StringValue(taskId),
+                RegistryEntityFields.Attachment.FILENAME to JsonValue.StringValue(file.filename.take(FILENAME_MAX)),
+                RegistryEntityFields.Attachment.CONTENT_TYPE to JsonValue.StringValue(file.contentType.take(CONTENT_TYPE_MAX)),
+                RegistryEntityFields.Attachment.BYTE_COUNT to JsonValue.IntegerValue(file.byteCount),
+                RegistryEntityFields.Attachment.POSITION to JsonValue.DecimalValue(file.position),
+                RegistryEntityFields.Attachment.CREATED_AT to JsonValue.StringValue(file.createdAt ?: WireTimestamp.format(clock.now())),
+            ),
+            explicitId = file.id,
+        )
+        writeRestored(record, file, bundle)
+        return true
+    }
+
+    private fun writeRestored(record: SyncRecord, file: BackupAttachmentFile, bundle: BackupBundle) {
+        val target = localFile(record)
+        target.parentFile?.mkdirs()
+        target.outputStream().use { bundle.copyTo(file, it) }
     }
 
     /** Deletes the row (the server then removes the bytes) and this device's copy. */

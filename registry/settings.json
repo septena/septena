@@ -1591,7 +1591,7 @@
       },
       {
         "id": "importJsonDetail",
-        "label": "Preview and import a Septena JSON export"
+        "label": "Preview and import a Septena JSON or .zip export"
       },
       {
         "id": "importDialogTitle",
@@ -1600,6 +1600,18 @@
       {
         "id": "importSummary",
         "label": "Found {areas} areas, {projects} projects, and {tasks} tasks."
+      },
+      {
+        "id": "chooseFile",
+        "label": "Choose Backup File…"
+      },
+      {
+        "id": "noTasksFile",
+        "label": "That .zip has no septena-tasks.json."
+      },
+      {
+        "id": "importAttachments",
+        "label": "Attachments: {count}"
       },
       {
         "id": "importSkipped",

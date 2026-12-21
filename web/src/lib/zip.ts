@@ -1,5 +1,6 @@
-// A zip writer with stored (uncompressed) entries. Zero dependencies (AGENTS.md: prefer platform primitives).
-// Used by the open-format export to bundle one .ics file per project.
+// A zip writer with stored (uncompressed) entries, used by the open-format export to bundle one .ics file
+// per project, and a reader for restoring an Export .zip (docs/DATA_EXPORT_SPEC.md §3.2). Zero dependencies
+// (AGENTS.md: prefer platform primitives).
 
 export interface ZipEntry {
   name: string;
@@ -97,5 +98,95 @@ export function buildZip(entries: readonly ZipEntry[], now: Date = new Date()): 
     out.set(p, at);
     at += p.length;
   }
+  return out;
+}
+
+export interface ZipFileEntry {
+  method: number;
+  crc: number;
+  compressedSize: number;
+  size: number;
+  localOffset: number;
+}
+
+const MAX_ENTRIES = 20_000;
+const MAX_TOTAL_BYTES = 2 * 1024 ** 3;
+const DAMAGED = "That .zip file is damaged or not supported.";
+const TOO_LARGE = "That .zip file is too large to restore.";
+
+export function isSafeZipPath(path: string): boolean {
+  return (
+    path.length > 0 && !path.startsWith("/") && !/^.:/.test(path) && !path.includes("\\") &&
+    !path.includes("\0") && !path.split("/").includes("..")
+  );
+}
+
+/** The files of an archive, keyed by NFC name. Throws on any unsafe path; directories are left out. */
+export function readZipEntries(zip: Uint8Array): Map<string, ZipFileEntry> {
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  let end = zip.length - 22;
+  const floor = Math.max(0, end - 65_535);
+  while (end >= floor && view.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < floor) throw new Error(DAMAGED);
+  const count = view.getUint16(end + 10, true);
+  let at = view.getUint32(end + 16, true);
+  if (count > MAX_ENTRIES || at === 0xffffffff) throw new Error(TOO_LARGE);
+
+  const entries = new Map<string, ZipFileEntry>();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let total = 0;
+  for (let i = 0; i < count; i++) {
+    if (at + 46 > zip.length || view.getUint32(at, true) !== 0x02014b50) throw new Error(DAMAGED);
+    const flags = view.getUint16(at + 8, true);
+    const method = view.getUint16(at + 10, true);
+    const nameLength = view.getUint16(at + 28, true);
+    const name = decoder.decode(zip.subarray(at + 46, at + 46 + nameLength)).normalize("NFC");
+    if (!isSafeZipPath(name)) throw new Error("That .zip file holds an unsafe file path.");
+    const entry = {
+      method,
+      crc: view.getUint32(at + 16, true),
+      compressedSize: view.getUint32(at + 20, true),
+      size: view.getUint32(at + 24, true),
+      localOffset: view.getUint32(at + 42, true),
+    };
+    at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+    if (name.endsWith("/")) continue;
+    if (flags & 1 || (method !== 0 && method !== 8) || entries.has(name)) throw new Error(DAMAGED);
+    total += entry.size;
+    if (total > MAX_TOTAL_BYTES) throw new Error(TOO_LARGE);
+    entries.set(name, entry);
+  }
+  return entries;
+}
+
+/** The bytes of one entry, checked against its declared size and CRC. */
+export async function readZipFile(zip: Uint8Array, entry: ZipFileEntry, limit: number): Promise<Uint8Array> {
+  if (entry.size > limit) throw new Error(TOO_LARGE);
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  const header = entry.localOffset;
+  if (header + 30 > zip.length || view.getUint32(header, true) !== 0x04034b50) throw new Error(DAMAGED);
+  const start = header + 30 + view.getUint16(header + 26, true) + view.getUint16(header + 28, true);
+  if (start + entry.compressedSize > zip.length) throw new Error(DAMAGED);
+  const packed = zip.slice(start, start + entry.compressedSize);
+
+  let out: Uint8Array = packed;
+  if (entry.method === 8) {
+    out = new Uint8Array(entry.size);
+    let written = 0;
+    const reader = new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      // Stop as soon as an entry inflates past its declared size.
+      if (written + value.length > entry.size) {
+        await reader.cancel();
+        throw new Error(DAMAGED);
+      }
+      out.set(value, written);
+      written += value.length;
+    }
+    if (written !== entry.size) throw new Error(DAMAGED);
+  }
+  if (out.length !== entry.size || crc32(out) !== entry.crc) throw new Error(DAMAGED);
   return out;
 }

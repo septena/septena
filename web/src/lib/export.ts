@@ -1,3 +1,4 @@
+import { isSafeZipPath, readZipEntries, readZipFile } from "./zip.ts";
 import type {
   AreaRow,
   ChecklistItemRow,
@@ -139,6 +140,90 @@ export interface ParsedBackupPreview {
   checklistItems: ChecklistItemRow[];
   taskRefs: TaskRefRow[];
   skippedNonTaskCount: number;
+  /** Files of an Export .zip; empty for a .json backup. */
+  attachments?: BackupAttachment[];
+}
+
+export interface BackupAttachment {
+  id: string;
+  taskId: string;
+  filename: string;
+  contentType: string;
+  byteCount: number;
+  position: number;
+  createdAt: string | null;
+  read: () => Promise<Uint8Array>;
+}
+
+/** The Apple/Android envelope (`tables`, `taskID`) in the flat shape this parser reads. */
+function fromTables(tables: Record<string, unknown>): Record<string, unknown> {
+  const { area, project, tag, task, checklist_item, task_ref, ...rest } = tables;
+  const withTaskId = (rows: unknown) => asArray(rows).map((r) => ({ ...r, taskId: r.taskId ?? r.taskID }));
+  return {
+    ...rest,
+    areas: area,
+    projects: project,
+    tags: tag,
+    tasks: task,
+    checklistItems: withTaskId(checklist_item),
+    taskRefs: withTaskId(task_ref),
+  };
+}
+
+const MAX_BACKUP_JSON_BYTES = 256 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = 26_214_400;
+const SAFE_ID = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/;
+
+/**
+ * A backup file: the JSON, or an Export .zip that holds it. Every file in the
+ * .zip is checked here, before anything is written.
+ */
+export async function parseImportFile(file: Blob): Promise<ParsedBackupPreview> {
+  const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+  if (head[0] !== 0x50 || head[1] !== 0x4b) return parseImportJson(await file.text());
+  if (file.size > 2 * 1024 ** 3) throw new Error("That .zip file is too large to restore.");
+
+  const zip = new Uint8Array(await file.arrayBuffer());
+  const entries = readZipEntries(zip);
+  const json = "septena-tasks.json";
+  // Export puts one folder around the bundle; a re-zipped folder may not.
+  const names = [...entries.keys()].filter((name) => {
+    const parts = name.split("/");
+    return parts[parts.length - 1] === json && parts.length <= 2 && parts[0] !== "__MACOSX";
+  });
+  if (names.length !== 1) throw new Error("That .zip has no septena-tasks.json.");
+  const prefix = names[0].slice(0, -json.length);
+  const text = new TextDecoder().decode(await readZipFile(zip, entries.get(names[0])!, MAX_BACKUP_JSON_BYTES));
+  const preview = parseImportJson(text);
+  const manifest = (JSON.parse(text) as Record<string, unknown>).attachment_files ?? [];
+  if (!Array.isArray(manifest)) throw new Error("An attachment row is missing file data or metadata.");
+
+  const attachments: BackupAttachment[] = [];
+  for (const row of asArray(manifest)) {
+    const { id, taskID, filename, contentType, path } = row;
+    const entry =
+      typeof path === "string" && path.startsWith("attachments/") && isSafeZipPath(path)
+        ? entries.get((prefix + path).normalize("NFC"))
+        : undefined;
+    if (
+      typeof id !== "string" || !SAFE_ID.test(id) || typeof taskID !== "string" || !taskID ||
+      typeof filename !== "string" || !filename || typeof contentType !== "string" || !contentType || !entry
+    ) {
+      throw new Error("An attachment row is missing file data or metadata.");
+    }
+    await readZipFile(zip, entry, MAX_ATTACHMENT_BYTES);
+    attachments.push({
+      id,
+      taskId: taskID,
+      filename,
+      contentType,
+      byteCount: entry.size,
+      position: typeof row.position === "number" ? row.position : 0,
+      createdAt: typeof row.createdAt === "string" ? row.createdAt : null,
+      read: () => readZipFile(zip, entry, MAX_ATTACHMENT_BYTES),
+    });
+  }
+  return { ...preview, attachments };
 }
 
 function asArray(v: unknown): Record<string, unknown>[] {
@@ -160,7 +245,11 @@ export function parseImportJson(rawText: string): ParsedBackupPreview {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error("Expected a Septena JSON backup object.");
   }
-  const obj = parsed as Record<string, unknown>;
+  const root = parsed as Record<string, unknown>;
+  const obj =
+    root.tables && typeof root.tables === "object" && !Array.isArray(root.tables)
+      ? fromTables(root.tables as Record<string, unknown>)
+      : root;
 
   const rawAreas = asArray(obj.areas);
   const rawProjects = asArray(obj.projects);

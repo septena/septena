@@ -1,5 +1,7 @@
 package app.septena.android.ui
 
+import android.content.Context
+import android.net.Uri
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.septena.android.AndroidAppGraph
+import app.septena.core.BackupBundle
 import app.septena.core.DoSession
 import app.septena.core.DoStamp
 import app.septena.core.JsonValue
@@ -46,6 +49,7 @@ import app.septena.core.stringValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -63,6 +67,8 @@ data class ParsedTransferEnvelope(
     /** Table `stat_days` (DATA_EXPORT_SPEC.md §3.1); null when the file has none. */
     val statDays: List<StatRow>? = null,
     val skippedCount: Int,
+    /** The Export .zip the attachment bytes come from, if any. */
+    val bundle: BackupBundle? = null,
 ) {
     val supportedCount: Int
         get() = areas.size + projects.size + tasks.size + tags.size + checklistItems.size + doSessions.size
@@ -214,6 +220,7 @@ object TaskDataTransferCodec {
             val areaId = if (projId == null) row["area"].stringValue()?.let(areaIdMap::get) else null
             val created = graph.taskMutator.create(
                 title = title,
+                id = srcId?.takeIf(BackupBundle::isSafeId),
                 notes = row["notes"].stringValue(),
                 area = areaId,
                 project = projId,
@@ -238,6 +245,12 @@ object TaskDataTransferCodec {
                 ?.let(taskIdMap::get) ?: continue
             val fields = importedDoSession(row, taskId) ?: continue
             if (graph.doSessions.importEnded(id, fields)) imported += 1
+        }
+        envelope.bundle?.let { bundle ->
+            for (file in bundle.attachments) {
+                val taskId = taskIdMap[file.taskId] ?: continue
+                if (graph.attachments.restore(file, taskId, bundle)) imported += 1
+            }
         }
         // A device without an account takes the file's counts as they are; they replace what the
         // import's own task writes just counted. A signed-in device never writes them: the server counts.
@@ -379,11 +392,7 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
         scope.launch {
             busy = true
             val parsed = withContext(Dispatchers.IO) {
-                runCatching {
-                    val raw = context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
-                        ?: error(copy("importFailed"))
-                    TaskDataTransferCodec.parseEnvelope(raw).getOrThrow()
-                }
+                runCatching { readBackup(context, uri, copy("importFailed")) }
             }
             busy = false
             parsed.onSuccess { env ->
@@ -409,6 +418,9 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
                             "tasks" to env.tasks.size.toString(),
                         ),
                     )
+                    env.bundle?.attachments?.size?.takeIf { it > 0 }?.let {
+                        Text(copy("importAttachments", "count" to it.toString()))
+                    }
                     if (env.skippedCount > 0) {
                         Text(
                             copy("importSkipped", "count" to env.skippedCount.toString()),
@@ -462,7 +474,7 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
             headlineContent = { Text(copy("importJsonTitle"), color = MaterialTheme.colorScheme.primary) },
             supportingContent = { Text(copy("importJsonDetail")) },
             modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
-                importJsonLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                importJsonLauncher.launch(arrayOf("application/json", "application/zip", "text/plain", "*/*"))
             },
         )
         statusMessage?.let { msg ->
@@ -473,6 +485,33 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             )
         }
+    }
+}
+
+/** A .json backup, or an Export .zip staged in the cache (one at a time) so it can be read by entry. */
+private fun readBackup(context: Context, uri: Uri, failed: String): ParsedTransferEnvelope {
+    val input = context.contentResolver.openInputStream(uri) ?: error(failed)
+    input.buffered().use { source ->
+        source.mark(2)
+        val head = ByteArray(2).also { source.read(it) }
+        source.reset()
+        if (!BackupBundle.isZip(head)) {
+            return TaskDataTransferCodec.parseEnvelope(source.bufferedReader().readText()).getOrThrow()
+        }
+        val staged = File(context.cacheDir, "restore-backup.zip")
+        staged.outputStream().use { target ->
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            while (true) {
+                val count = source.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= BackupBundle.MAX_ARCHIVE_BYTES) { "That .zip file is too large to restore." }
+                target.write(buffer, 0, count)
+            }
+        }
+        val bundle = BackupBundle.read(staged)
+        return TaskDataTransferCodec.parseEnvelope(bundle.json).getOrThrow().copy(bundle = bundle)
     }
 }
 

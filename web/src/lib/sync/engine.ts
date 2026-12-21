@@ -39,7 +39,7 @@ import {
 } from "./accountSwitch.ts";
 import { clearStarterMark, readStarterMark, starterToDrop } from "./starterOnSignIn.ts";
 import { LocalStore, pendingFieldsFor, turnSyntheticId, type LocalMutation } from "../store/db.ts";
-import type { ParsedBackupPreview } from "../export.ts";
+import type { ParsedBackupPreview, BackupAttachment } from "../export.ts";
 import type {
   AreaRow,
   AttachmentRow,
@@ -1919,7 +1919,45 @@ export class WebSyncEngine {
     if (mutations.length > 0) {
       await this.commit(mutations, ops);
     }
-    return count;
+    return count + (await this.restoreAttachments(preview.attachments ?? []));
+  }
+
+  /**
+   * Adds the files of an Export .zip under their own ids, so a second restore
+   * adds nothing. A row whose bytes never arrived gets them again. Throws at
+   * the first refused file; the tasks above are already restored.
+   */
+  private async restoreAttachments(files: BackupAttachment[]): Promise<number> {
+    if (!files.length) return 0;
+    // The tasks go to the server before their files.
+    await this.syncNow();
+    let added = 0;
+    for (const f of files) {
+      const existing = this.state.snapshot.attachments.find((a) => a.id === f.id);
+      if (existing && (existing.deletedAt || existing.uploadedAt)) continue;
+      const fields = {
+        taskId: f.taskId,
+        filename: f.filename,
+        contentType: f.contentType,
+        byteCount: f.byteCount,
+        position: f.position,
+        createdAt: f.createdAt ?? new Date().toISOString(),
+      };
+      const res = await this.api.push([
+        { clientOpId: newClientOpId(), op: "upsert", entity: "attachment", id: f.id, fields, queuedAt: Date.now() },
+      ]);
+      const rejected = res.results.find((r) => r.status === "rejected");
+      if (rejected && rejected.status === "rejected") throw new Error(rejected.reason);
+      const bytes = new Uint8Array(await f.read());
+      await this.api.uploadAttachmentBytes(f.id, new File([bytes], f.filename, { type: f.contentType }));
+      const row: AttachmentRow = { id: f.id, ...fields, uploadedAt: new Date().toISOString() };
+      await this.store.commitLocalAndQueue([{ entity: "attachment", action: "put", id: f.id, row }], []);
+      added++;
+    }
+    await this.reloadFromDisk();
+    this.broadcastChange();
+    this.scheduleSync();
+    return added;
   }
 
   // ---- Areas & Projects ----
