@@ -18,6 +18,7 @@ import app.septena.store.db.SeptenaDatabase
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
@@ -189,6 +190,16 @@ class DesktopDataAndSettingsTest {
         ).getOrThrow()
         assertEquals(1, preview.taskCount)
         assertEquals(2, preview.skippedCount)
+    }
+
+    @Test
+    fun betaFeedbackButtonPreferenceDefaultsOnAndRoundTrips() {
+        val store = DesktopPreferencesStore(tempDir.resolve("beta-prefs.properties"))
+        assertTrue(store.load().betaFeedbackButton)
+        store.save(DesktopPreferences(betaFeedbackButton = false))
+        assertFalse(store.load().betaFeedbackButton)
+        store.save(DesktopPreferences(betaFeedbackButton = true))
+        assertTrue(store.load().betaFeedbackButton)
     }
 
     @Test

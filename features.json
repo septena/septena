@@ -1600,7 +1600,7 @@
     },
     {
       "id": "support-contact",
-      "name": "Contact Support: a native form, Get help on errors, replies in the app and a push",
+      "name": "Contact Support: a native form with a screenshot, beta feedback, Get help on errors, replies in the app and a push",
       "area": "Support",
       "owner": "backend/src/support/routes.ts, registry/surfaces.json",
       "surfaces": {

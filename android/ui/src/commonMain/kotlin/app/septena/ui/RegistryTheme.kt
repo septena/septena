@@ -67,6 +67,16 @@ object FruitAccents {
      */
     val persimmon: FruitAccent by lazy { all.firstOrNull { it.id == "persimmon" } ?: all.first() }
 
+    /**
+     * The beta feedback button's own fruit, from `betaFeedbackButton.accent` in registry/tokens.json
+     * (docs/SUPPORT_SPEC.md §11.2). It does not follow the user's accent.
+     */
+    val betaFeedback: FruitAccent by lazy {
+        val id = (RegistryCatalog.document("tokens").fields["betaFeedbackButton"] as? JsonValue.ObjectValue)
+            ?.fields?.get("accent").stringValue()
+        resolve(id.orEmpty())
+    }
+
     /** The chosen accent, or the first one (Colorful) for an unknown id. */
     fun resolve(id: String): FruitAccent = all.firstOrNull { it.id == id } ?: all.first()
 }
