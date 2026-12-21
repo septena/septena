@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import app.septena.ui.NotesStepFocus
 import app.septena.ui.formatShortLocalDay
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
@@ -184,6 +185,7 @@ internal fun TaskInlineFoldout(
     val conversationStarted = data?.conversationStarted == true
     var titleDraft by remember(taskId) { mutableStateOf(fallbackTitle) }
     var notesDraft by remember(taskId) { mutableStateOf("") }
+    val stepFocus = remember(taskId) { NotesStepFocus() }
     var titleBase by remember(taskId) { mutableStateOf(fallbackTitle) }
     var notesBase by remember(taskId) { mutableStateOf("") }
     var textIsDirty by remember(taskId) { mutableStateOf(false) }
@@ -1025,12 +1027,16 @@ internal fun TaskInlineFoldout(
                             )
                         }
                         BasicTextField(
-                            value = notesDraft,
+                            value = stepFocus.value(notesDraft),
                             onValueChange = {
-                                notesDraft = it.take(RegistryEntityLimits.NOTES_MAX.toInt())
-                                textIsDirty = true
-                                saveFailed = false
+                                stepFocus.field = it
+                                if (it.text != notesDraft) {
+                                    notesDraft = it.text.take(RegistryEntityLimits.NOTES_MAX.toInt())
+                                    textIsDirty = true
+                                    saveFailed = false
+                                }
                             },
+                            onTextLayout = { stepFocus.layout = it },
                             enabled = canEdit,
                             textStyle = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = 14.5.sp,
@@ -1042,7 +1048,8 @@ internal fun TaskInlineFoldout(
                             maxLines = 6,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .semantics { contentDescription = notesLabel },
+                                .semantics { contentDescription = notesLabel }
+                                .then(stepFocus.notesModifier(hasSteps = data?.checklist.orEmpty().isNotEmpty())),
                         )
                     }
                     // A starter task's button under its notes (#938), found by the saved title.
@@ -1061,9 +1068,10 @@ internal fun TaskInlineFoldout(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        checklistItems.forEach { item ->
+                        checklistItems.forEachIndexed { index, item ->
                             ChecklistRow(
                                 item = item,
+                                fieldModifier = if (index == 0) stepFocus.firstStepModifier(notesDraft) else Modifier,
                                 title = checklistDrafts[item.id] ?: item.title,
                                 emptyTitle = labels.field(RegistryTaskDetail.Fields.CHECKLIST_ITEM),
                                 toggleLabel = toggleChecklistAction,
