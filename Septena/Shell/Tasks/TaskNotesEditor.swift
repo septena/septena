@@ -30,6 +30,10 @@ struct TaskMarkdownNotesEditor: View {
   /// the text view's own `inputAccessoryView`. Nil shows no bar. Ignored on
   /// macOS (no on-screen keyboard).
   var onDone: (() -> Void)? = nil
+  /// iOS: ↓ on the last line of the notes runs this, and returns false when
+  /// there is no checklist step to enter. The arrow then stays in the notes.
+  /// macOS handles the arrow in the AppKit composer and inspector.
+  var onDownFromLastLine: (() -> Bool)? = nil
   /// The smallest height of the field. The task page passes a taller value so
   /// the notes read as a text area and the whole box takes a tap.
   var minHeight: CGFloat = 28
@@ -68,7 +72,8 @@ struct TaskMarkdownNotesEditor: View {
         fontSize: bodyFontSize,
         minHeight: minHeight,
         maxHeight: maxHeight,
-        onDone: onDone
+        onDone: onDone,
+        onDownFromLastLine: onDownFromLastLine
       )
       .frame(maxWidth: .infinity, alignment: .topLeading)
       .clipped()
@@ -101,6 +106,32 @@ private final class NotesTextView: UITextView {
   var maxVisibleHeight: CGFloat = 360
   var onScrollMetricsChange: ((_ isOverflowing: Bool, _ isAtBottom: Bool) -> Void)?
   private var lastMeasuredHeight: CGFloat = 28
+  var onDownFromLastLine: (() -> Bool)?
+
+  /// The text view keeps the arrow keys, so a hardware ↓ needs its own
+  /// command. It exists only while the caret is on the last visual line; every
+  /// other ↓ is the normal caret move (#355, docs/CHECKLISTS_SPEC.md §4).
+  override var keyCommands: [UIKeyCommand]? {
+    var commands = super.keyCommands ?? []
+    guard isCaretOnLastLine else { return commands }
+    let down = UIKeyCommand(input: UIKeyCommand.inputDownArrow, modifierFlags: [],
+                            action: #selector(moveDownFromLastLine))
+    down.wantsPriorityOverSystemBehavior = true
+    commands.append(down)
+    return commands
+  }
+
+  private var isCaretOnLastLine: Bool {
+    guard isFirstResponder, markedTextRange == nil,
+          let selection = selectedTextRange, selection.isEmpty else { return false }
+    return caretRect(for: selection.end).minY >= caretRect(for: endOfDocument).minY - 1
+  }
+
+  @objc private func moveDownFromLastLine() {
+    if onDownFromLastLine?() == true { return }
+    // No step to enter: do what ↓ on the last line does, go to the end.
+    selectedTextRange = textRange(from: endOfDocument, to: endOfDocument)
+  }
 
   override func layoutSubviews() {
     super.layoutSubviews()
@@ -155,6 +186,7 @@ private struct PlatformMarkdownNotesTextView: UIViewRepresentable {
   let minHeight: CGFloat
   let maxHeight: CGFloat
   var onDone: (() -> Void)? = nil
+  var onDownFromLastLine: (() -> Bool)? = nil
 
   func makeUIView(context: Context) -> NotesTextView {
     let view = NotesTextView()
@@ -198,6 +230,7 @@ private struct PlatformMarkdownNotesTextView: UIViewRepresentable {
 
   func updateUIView(_ view: NotesTextView, context: Context) {
     context.coordinator.parent = self
+    view.onDownFromLastLine = onDownFromLastLine
     let limitsChanged = view.minVisibleHeight != minHeight || view.maxVisibleHeight != maxHeight
     view.minVisibleHeight = minHeight
     view.maxVisibleHeight = maxHeight
@@ -331,6 +364,7 @@ private struct PlatformMarkdownNotesTextView: NSViewRepresentable {
   let minHeight: CGFloat
   let maxHeight: CGFloat
   var onDone: (() -> Void)? = nil
+  var onDownFromLastLine: (() -> Bool)? = nil
 
   func makeNSView(context: Context) -> NSScrollView {
     let scrollView = NSScrollView()

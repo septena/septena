@@ -35,6 +35,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { isCaretOnLastLine } from "@/lib/caret";
 import { attributeLabel, dayValueLabel } from "@/lib/dateBoard";
 import { timeSlotLabel } from "@/lib/timeSlot";
 import { PROPOSAL_ACCEPT, isProposalBox, observeProposalBox } from "@/lib/proposalAccept";
@@ -602,6 +603,8 @@ export function TaskDetailEditor({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const repeatSelectRef = useRef<HTMLSelectElement | null>(null);
   const checklistInputRef = useRef<HTMLInputElement | null>(null);
+  const notesRef = useRef<HTMLTextAreaElement | null>(null);
+  const firstStepRef = useRef<HTMLButtonElement | null>(null);
   // Inline disclosure (docs/TASK_DISCLOSURE_SPEC.md): blocks the person opened,
   // the one attribute control open under the bar, the When or Deadline picker,
   // and the ⋯ menu.
@@ -1391,6 +1394,7 @@ export function TaskDetailEditor({
         return (
           <>
           <textarea
+            ref={notesRef}
             value={notesDraft}
             maxLength={ENTITY_LIMITS.notesMax}
             onChange={(e) => setNotesDraft(e.target.value)}
@@ -1404,6 +1408,16 @@ export function TaskDetailEditor({
               } else if (e.key === "Escape" && props.onCollapse) {
                 commitNotes();
                 props.onCollapse();
+              } else if (
+                e.key === "ArrowDown" &&
+                !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey &&
+                !e.nativeEvent.isComposing &&
+                firstStepRef.current &&
+                isCaretOnLastLine(e.currentTarget)
+              ) {
+                // ↓ from the last line enters the first step (#355).
+                e.preventDefault();
+                firstStepRef.current.focus();
               }
             }}
             rows={isPageMode ? 4 : 3}
@@ -1441,11 +1455,21 @@ export function TaskDetailEditor({
       case "checklist":
         return (
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5">
-            {checklistItems.map((item) => (
+            {checklistItems.map((item, index) => (
               <div key={item.id} className="group flex items-center gap-2 text-sm">
                 <button
                   type="button"
+                  ref={index === 0 ? firstStepRef : undefined}
                   onClick={() => props.onToggleChecklistItem(item)}
+                  onKeyDown={(e) => {
+                    const notes = notesRef.current;
+                    if (index !== 0 || e.key !== "ArrowUp" || !notes) return;
+                    if (e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    notes.focus();
+                    notes.setSelectionRange(notes.value.length, notes.value.length);
+                  }}
                   className="text-[var(--text-secondary)] hover:text-[var(--accent)]"
                 >
                   {item.checked ? (
