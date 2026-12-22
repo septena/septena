@@ -365,10 +365,9 @@ internal fun AccessAgentsList(
         headlineContent = { Text(settingsCopy(AGENTS_COPY, "title", languageTag)) },
         trailingContent = {
             when {
+                // No plan limits agents (ADR 0091 §1): the row counts them, with no slots.
                 access != null -> Text(
-                    access.agentLimit?.let { lim ->
-                        settingsCopy(AGENTS_COPY, "slotsUsed", languageTag, "used" to access.agentCount.toString(), "limit" to lim.toString())
-                    } ?: model.agentsStatus(languageTag).orEmpty(),
+                    model.agentsStatus(languageTag).orEmpty(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 model.loading -> CircularProgressIndicator()

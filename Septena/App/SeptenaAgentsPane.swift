@@ -290,8 +290,10 @@ struct SeptenaAgentsSections: View {
           }
         }
         .onAppear { briefDraft = store.personalBrief }
-        .onChange(of: store.personalBrief) { _, synced in
-          if !briefFocused { briefDraft = synced }
+        .onChange(of: store.personalBrief) { previous, synced in
+          // An unedited draft follows the synced text even while focused;
+          // otherwise leaving the field would write the old text back.
+          if !briefFocused || briefDraft == previous { briefDraft = synced }
         }
         .onDisappear {
           if briefDirty { commitBrief() }

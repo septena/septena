@@ -110,6 +110,7 @@ private suspend fun checkConversations(directory: Path, clock: DayClock) {
         workspace.changeConversation(id, ConversationEdit.Reply("I will check the x64 image."))
         workspace.changeConversation(id, ConversationEdit.Stop(true))
         workspace.setAgentsPaused(true)
+        workspace.setPersonalBrief("Focus: ship the release.")
         check(workspace.conversation(id).state.stoppedAt != null)
         check(workspace.lists("en").agentsPaused)
     }
@@ -129,6 +130,7 @@ private suspend fun checkConversations(directory: Path, clock: DayClock) {
             check(thread.turns[1].fields["chosen"].stringValue() == "Installer")
             check(thread.turns[2].fields["note"].stringValue() == "I will check the x64 image.")
             check(thread.state.stoppedAt != null && peer.lists("en").agentsPaused)
+            check(peer.lists("en").personalBrief == "Focus: ship the release.")
 
             workspace.changeConversation(id, ConversationEdit.Stop(false))
             workspace.setAgentsPaused(false)

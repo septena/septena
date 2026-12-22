@@ -2384,6 +2384,8 @@ private fun DesktopTasksContent(
             },
             agentsPaused = lists.agentsPaused,
             onToggleAgentsPaused = { pause -> work({ workspace.setAgentsPaused(pause) }) },
+            personalBrief = lists.personalBrief,
+            onSavePersonalBrief = { text -> work({ workspace.setPersonalBrief(text) }) },
             agentAreas = lists.places.areas.mapNotNull { place ->
                 (place.location as? DesktopLocation.Area)?.let { DesktopAgentArea(it.id, place.title) }
             },

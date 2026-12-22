@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.android.AndroidAppGraph
 import app.septena.android.sync.SyncState
 import app.septena.ui.ChevronLeftGlyph
+import app.septena.ui.PersonalBriefEditor
 import app.septena.ui.PlusGlyph
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
@@ -134,8 +135,8 @@ internal fun SettingsScreen(
     val betaTester = beta != null
     LaunchedEffect(signedIn) { graph.beta.refresh(signedIn) }
 
+    // The spinner is for the first load only: a sync must not close a field the person types in.
     LaunchedEffect(graph, dataVersion) {
-        loading = true
         val loaded = withContext(Dispatchers.IO) {
             settingDefinitions.mapNotNull { (key, definition) ->
                 val platforms = definition.array("platforms").mapNotNull(JsonValue?::stringValue)
@@ -639,6 +640,17 @@ private fun RegistrySettingControl(
     languageTag: String,
     onValueChange: (JsonValue) -> Unit,
 ) {
+    if (key == RegistrySettingKeys.PERSONAL_BRIEF) {
+        PersonalBriefEditor(
+            saved = value.stringValue().orEmpty(),
+            label = label,
+            placeholder = detail.orEmpty(),
+            languageTag = languageTag,
+            onSave = { onValueChange(JsonValue.StringValue(it)) },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        return
+    }
     when (definition.string("type")) {
         "bool" -> {
             val checked = value.booleanValue() ?: false
