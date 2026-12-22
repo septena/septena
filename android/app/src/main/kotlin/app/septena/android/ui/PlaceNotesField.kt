@@ -56,6 +56,7 @@ internal fun PlaceNotesField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
+    isArea: Boolean,
     languageTag: String,
     focused: Boolean,
     onFocusedChange: (Boolean) -> Unit,
@@ -109,7 +110,7 @@ internal fun PlaceNotesField(
     Box(modifier = Modifier.fillMaxWidth()) {
         if (value.isEmpty()) {
             Text(
-                text = label,
+                text = copy(if (isArea) "areaPlaceholder" else "projectPlaceholder"),
                 fontSize = 14.5.sp,
                 lineHeight = 20.sp,
                 color = mutedInk.copy(alpha = 0.55f),

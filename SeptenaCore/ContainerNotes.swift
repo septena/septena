@@ -279,13 +279,12 @@ enum ContainerNotes {
 
   /// Placeholder for empty project notes.
   static var projectPlaceholder: String {
-    String(localized: "Write context, decisions, or goals for this list…",
-           comment: "Placeholder for empty project notes")
+    RegistryPlaceNotes.projectPlaceholder
   }
 
   /// Placeholder for empty area notes.
   static var areaPlaceholder: String {
-    String(localized: "What this area covers", comment: "Placeholder for empty area notes")
+    RegistryPlaceNotes.areaPlaceholder
   }
 
   /// A retired project `context` folded into notes above the log. The same

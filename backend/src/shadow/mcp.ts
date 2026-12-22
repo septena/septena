@@ -76,7 +76,7 @@ import { IDEMPOTENCY_KEY_FIELD, IDEMPOTENCY_KEY_SCHEMA, withIdempotency, zIdempo
 const ASK_GUIDE_URL = "https://septena.app/skills/ask-the-person/SKILL.md";
 
 const INSTRUCTIONS =
-  "New here? Call tasks_orientation first: it returns this guide, every tool by family, and which areas have a brief.\n\n" +
+  "New here? Call tasks_orientation first: it returns the user's Personal Brief (follow it in all your work), this guide, every tool by family, and which areas have a brief.\n\n" +
   "Septena tasks. These tools read the signed-in user's tasks, areas, projects and " +
   "task conversations in the Septena task backend, and create, change and complete " +
   "tasks and their conversations. It is the same data the user's Septena app shows, " +

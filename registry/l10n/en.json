@@ -3012,6 +3012,12 @@
       "surfaces.firstRun.starterProject.tasks.3.detail"
     ]
   },
+  "Goal, decisions, who's involved. Your agents read this first.": {
+    "text": "Goal, decisions, who's involved. Your agents read this first.",
+    "paths": [
+      "surfaces.placeNotes.projectPlaceholder.title"
+    ]
+  },
   "Got It Back": {
     "text": "Got It Back",
     "paths": [
@@ -7687,6 +7693,12 @@
       "surfaces.prompts.text.sendBackReview.placeholder"
     ]
   },
+  "What this area covers. Your agents read this first.": {
+    "text": "What this area covers. Your agents read this first.",
+    "paths": [
+      "surfaces.placeNotes.areaPlaceholder.title"
+    ]
+  },
   "What your agents should know before they act: your current focus, preferences, and ground rules.": {
     "text": "What your agents should know before they act: your current focus, preferences, and ground rules.",
     "paths": [
@@ -7839,12 +7851,6 @@
     "text": "Write a note or reply in this thread…",
     "paths": [
       "surfaces.webMessages.replyPlaceholder.label"
-    ]
-  },
-  "Write context, decisions, or goals for this list…": {
-    "text": "Write context, decisions, or goals for this list…",
-    "paths": [
-      "surfaces.webMessages.notesPlaceholder.label"
     ]
   },
   "Write down the goal, who’s involved, and what you’ve already decided. Your agents read those notes before they start.": {
