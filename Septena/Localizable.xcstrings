@@ -18523,6 +18523,18 @@
         }
       }
     },
+    "Everyone brings their own agents to the project. Joining is free for them." : {
+      "comment" : "Generated from registry plans.benefits.plus.people.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada pessoa traz os próprios agentes para o projeto. Participar é gratuito para elas."
+          }
+        }
+      }
+    },
     "Everything" : {
       "comment" : "Generated from registry plans.outcomes.nothing_lost.rows.memory.cells.free. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -33881,7 +33893,7 @@
       }
     },
     "Pro" : {
-      "comment" : "Generated from registry plans.proName. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry plans.levels.pro.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -33960,48 +33972,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O Pro está ativo nesta conta."
-          }
-        }
-      }
-    },
-    "Pro through %@" : {
-      "comment" : "Generated from registry plans.status.proThrough. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro bis %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro hasta %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro jusqu’au %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro fino al %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro tot %@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro até %@"
           }
         }
       }

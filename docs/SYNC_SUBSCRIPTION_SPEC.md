@@ -560,7 +560,7 @@ bodies, findings 5 and 8), #265 (finding 7), #267 (turn enforcement on).
 **Order to turn enforcement on:** findings 1, 2, 4 and 6 in the backend
 (built, #262); the app handles every 402 body (the upsell moments, issue list
 in §10; #264, #681, #682, #1692); grants for testers (§6.2: the admin page,
-plan links and the beta code's year of Pro); a week of
+plan links and the beta code's year of Plus); a week of
 `entitlement_would_block` logs; then `ENTITLEMENT_ENFORCE=true` with the 1.0
 release (mz, 2026-12-13, ADR 0092).
 

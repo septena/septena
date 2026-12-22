@@ -3564,7 +3564,7 @@ struct RegistryPlanNote: Sendable, Hashable, Identifiable {
 enum RegistryPlans {
   static var name: String { RegistryL10n.t("Septena Plus") }
   static var shortName: String { RegistryL10n.t("Plus") }
-  static var proName: String { RegistryL10n.t("Pro") }
+  static var proName: String { RegistryL10n.t("Plus") }
   static var headline: String { RegistryL10n.t("Free on all your devices. Plus adds attachments and sharing.") }
   static var subhead: String { RegistryL10n.t("Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced attachments and sharing with up to 10 people.") }
   static let checkoutOpen = false
@@ -3586,12 +3586,12 @@ enum RegistryPlans {
   static var pass: RegistryPlanPass { RegistryPlanPass(id: "plus_once", plan: "plus", productId: "com.septena.tasks.sync.plus.once", years: nil, amountMinor: 9900, currency: "EUR", title: RegistryL10n.t("Pay once for Plus"), detail: RegistryL10n.t("Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. It includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks stay yours."), label: RegistryL10n.t("€99 once"), rateDetail: RegistryL10n.t("Pay once, no subscription."), action: RegistryL10n.t("Get Plus Once")) }
   static var plusBenefits: [RegistryPlanBenefit] { [
     RegistryPlanBenefit(id: "files", icon: "plans.files", title: RegistryL10n.t("50 GB of attachments"), detail: RegistryL10n.t("Attach a file once and it opens on every device.")),
-    RegistryPlanBenefit(id: "people", icon: "project.shared", title: RegistryL10n.t("Share with 10 people"), detail: RegistryL10n.t("Bring your team into your projects. Joining is free for them.")),
+    RegistryPlanBenefit(id: "people", icon: "project.shared", title: RegistryL10n.t("Share with 10 people"), detail: RegistryL10n.t("Everyone brings their own agents to the project. Joining is free for them.")),
     RegistryPlanBenefit(id: "everything", icon: "plans.devices", title: RegistryL10n.t("Everything in Free"), detail: RegistryL10n.t("All your devices and every agent, with all your history.")),
   ] }
   static var proBenefits: [RegistryPlanBenefit] { [
     RegistryPlanBenefit(id: "files", icon: "plans.files", title: RegistryL10n.t("50 GB of attachments"), detail: RegistryL10n.t("Attach a file once and it opens on every device.")),
-    RegistryPlanBenefit(id: "people", icon: "project.shared", title: RegistryL10n.t("Share with 10 people"), detail: RegistryL10n.t("Bring your team into your projects. Joining is free for them.")),
+    RegistryPlanBenefit(id: "people", icon: "project.shared", title: RegistryL10n.t("Share with 10 people"), detail: RegistryL10n.t("Everyone brings their own agents to the project. Joining is free for them.")),
     RegistryPlanBenefit(id: "everything", icon: "plans.devices", title: RegistryL10n.t("Everything in Free"), detail: RegistryL10n.t("All your devices and every agent, with all your history.")),
   ] }
   /// The full comparison of every plan, on the website.
@@ -3603,7 +3603,7 @@ enum RegistryPlans {
     RegistryPlanCard(id: "plus", title: RegistryL10n.t("Septena Plus"), icon: "plans.plus", detail: RegistryL10n.t("Attachments on every device, and sharing with up to 10 people."), footnote: RegistryL10n.t("Everything in Free is included."), highlighted: true),
   ] }
   /// The Pro card, for an account that has a Pro grant. Not on sale (ADR 0093).
-  static var proCard: RegistryPlanCard { RegistryPlanCard(id: "pro", title: RegistryL10n.t("Septena Pro"), icon: "plans.pro", detail: RegistryL10n.t("For working with other people and their agents."), footnote: RegistryL10n.t("Everything in Plus is included."), highlighted: false) }
+  static var proCard: RegistryPlanCard { RegistryPlanCard(id: "pro", title: RegistryL10n.t("Septena Plus"), icon: "plans.pro", detail: RegistryL10n.t("For working with other people and their agents."), footnote: RegistryL10n.t("Everything in Plus is included."), highlighted: false) }
   static var outcomes: [RegistryPlanOutcome] { [
     RegistryPlanOutcome(id: "everywhere", icon: "onboarding.devices", title: RegistryL10n.t("Your list everywhere"), detail: RegistryL10n.t("The same tasks on every device, updated as you type."), rows: [
       RegistryPlanRow(id: "devices", label: RegistryL10n.t("Devices"), planned: false, free: .text(RegistryL10n.t("All your devices")), plus: .text(RegistryL10n.t("All your devices")), pro: .text(RegistryL10n.t("All your devices"))),
@@ -3675,7 +3675,7 @@ enum RegistryPlans {
     static var free: String { RegistryL10n.t("Free account") }
     static var plus: String { RegistryL10n.t("Plus") }
     static func paidThrough(date: String) -> String { RegistryL10n.format("Plus through %@", english: "Plus through %@", args: [date]) }
-    static func proThrough(date: String) -> String { RegistryL10n.format("Pro through %@", english: "Pro through %@", args: [date]) }
+    static func proThrough(date: String) -> String { RegistryL10n.format("Plus through %@", english: "Plus through %@", args: [date]) }
     static var filesSyncing: String { RegistryL10n.t("Attachments are still syncing between your devices.") }
   }
 
@@ -3691,7 +3691,7 @@ enum RegistryPlans {
     static var ownedWeb: String { RegistryL10n.t("You have Plus through the web. Manage it at septena.app.") }
     static var ownedGoogle: String { RegistryL10n.t("You have Plus through Google Play. Manage it in Google Play.") }
     static var ownedGrant: String { RegistryL10n.t("Plus is on for this account.") }
-    static var ownedGrantPro: String { RegistryL10n.t("Pro is on for this account.") }
+    static var ownedGrantPro: String { RegistryL10n.t("Plus is on for this account.") }
     static var ownedOtherAccount: String { RegistryL10n.t("This Apple ID's Plus belongs to another Septena account. Sign in to that account to use it.") }
     static var done: String { RegistryL10n.t("Done") }
     static func yearlyButton(price: String) -> String { RegistryL10n.format("%@ a year", english: "%@ a year", args: [price]) }
