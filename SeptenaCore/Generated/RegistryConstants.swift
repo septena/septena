@@ -3100,6 +3100,8 @@ enum RegistryPlaceNotes {
   static let previewLines = 3
   static let showMoreTitle: String = RegistryL10n.t("Show more")
   static let showLessTitle: String = RegistryL10n.t("Show less")
+  static let projectPlaceholder: String = RegistryL10n.t("Goal, decisions, who's involved. Your agents read this first.")
+  static let areaPlaceholder: String = RegistryL10n.t("What this area covers. Your agents read this first.")
 }
 
 /// A button of the phone top bar (`registry/surfaces.json` `topBar`).

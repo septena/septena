@@ -1974,6 +1974,12 @@
     },
     "showLess": {
       "title": "Show less"
+    },
+    "projectPlaceholder": {
+      "title": "Goal, decisions, who's involved. Your agents read this first."
+    },
+    "areaPlaceholder": {
+      "title": "What this area covers. Your agents read this first."
     }
   },
   "watch": {
@@ -2797,7 +2803,6 @@
     "agentsPausedBanner": { "label": "All agents are paused. Connected agents cannot claim or edit tasks." },
     "projectNotes": { "label": "Project notes and agent brief" },
     "areaNotes": { "label": "Area notes" },
-    "notesPlaceholder": { "label": "Write context, decisions, or goals for this list…" },
     "sectionPlaceholder": { "label": "Section title…" },
     "newTaskIn": { "label": "New task in {name}…" },
     "newTaskInHint": { "label": "New task in {name}… (press N)" },
