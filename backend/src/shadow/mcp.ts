@@ -274,8 +274,9 @@ export async function previewMcpHandler(c: Context<{ Bindings: Env }>) {
         const startedAt = Date.now();
         try {
           const res = await callTool(c.env, grant, req.id, params, era);
-          logEvent("preview_tool_call", { name: params.name ?? "?", ok: true, ms: Date.now() - startedAt });
-          return res;
+          // A tool that failed answers 200 with isError, so the status says nothing.
+          logEvent("preview_tool_call", { name: params.name ?? "?", ok: !res.failed, ms: Date.now() - startedAt });
+          return res.response;
         } catch (err) {
           logEvent("preview_tool_call", {
             name: params.name ?? "?",
@@ -308,10 +309,10 @@ async function callTool(
   id: JsonRpcRequest["id"],
   params: { name?: string; arguments?: Record<string, unknown> },
   era: Era,
-): Promise<Response> {
+): Promise<{ response: Response; failed: boolean }> {
   const name = params.name ?? "";
   if (!TOOL_BY_NAME.has(name)) {
-    return rpcError(id, -32602, `Unknown tool: ${params.name}`, era, 200, { error: errorEnvelope("unknown_tool", `Unknown tool: ${params.name}`) });
+    return { response: rpcError(id, -32602, `Unknown tool: ${params.name}`, era, 200, { error: errorEnvelope("unknown_tool", `Unknown tool: ${params.name}`) }), failed: true };
   }
   // The key is not a tool argument: it is read here, once, for every write
   // tool (ADR 0050 §4), and never reaches the tool's own schema.
@@ -320,7 +321,7 @@ async function callTool(
   let key: string | undefined;
   if (write && rawKey !== undefined) {
     const k = zIdempotencyKey.safeParse(rawKey);
-    if (!k.success) return rpcResult(id, refusalPayload(errorEnvelope("invalid_arguments", `Invalid arguments: ${IDEMPOTENCY_KEY_FIELD} ${k.error.issues[0]?.message ?? "invalid"}`)), era);
+    if (!k.success) return { response: rpcResult(id, refusalPayload(errorEnvelope("invalid_arguments", `Invalid arguments: ${IDEMPOTENCY_KEY_FIELD} ${k.error.issues[0]?.message ?? "invalid"}`)), era), failed: true };
     key = k.data;
   }
   const base = rpcStoreFor(env, grant.userId);
@@ -335,11 +336,11 @@ async function callTool(
     });
     const { refused: _r, ...payload } = value;
     if (replayed) logEvent("idempotent_replay", { name });
-    return rpcResult(id, payload, era);
+    return { response: rpcResult(id, payload, era), failed: payload.isError === true };
   } catch (err) {
     const envelope = envelopeFor(err);
     logEvent(err instanceof Refusal ? "tool_refused" : "tool_error", { name, code: envelope.code, error: envelope.message.slice(0, 200) });
-    return rpcResult(id, refusalPayload(envelope), era);
+    return { response: rpcResult(id, refusalPayload(envelope), era), failed: true };
   }
 }
 

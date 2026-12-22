@@ -773,9 +773,12 @@ async function attempt(c: Ctx, name: string, write: () => Promise<object>, okSta
     return c.json(result, (result as { placement?: string }).placement === "existing" ? 200 : okStatus);
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
-    logEvent("tasks_rest", { tool: name, ok: false });
+    const code = envelopeFor(e).code;
+    logEvent("tasks_rest", { tool: name, ok: false, code, ...(code === "internal" ? { error: message.slice(0, 200) } : {}) });
+    // Our bug, not the client's request: a 5xx, so the alert sees it.
+    if (code === "internal") return c.json({ error: "internal", message }, 500);
     if (/^Task not found/.test(message)) return c.json({ error: "not_found" }, 404);
     // `reason`: the refusal's code (src/errors.ts), next to the old fields.
-    return c.json({ error: "rejected", reason: envelopeFor(e).code, message }, 422);
+    return c.json({ error: "rejected", reason: code, message }, 422);
   }
 }

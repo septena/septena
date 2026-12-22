@@ -432,6 +432,7 @@ The table comes from `backend/src/errors.ts`, the one table of codes. A code wit
 | `plan_check_failed` | yes | Septena could not check the account's plan. Try again in a minute. |
 | `rate_limited` | yes | Too many attempts. Wait, then try again. |
 | `unavailable` | yes | Septena could not finish the call. Try again; with an idempotency_key a retry is safe. |
+| `internal` | no | A fault in Septena, not in your request. Do not change the request and do not repeat it. Tell the user that Septena failed. |
 | `maintenance` | yes | Septena is in maintenance. Try again in a few minutes. |
 | `email_signin_off` | no | Email sign-in is turned off on this server. Connect through an existing Septena app instead. |
 | `email_send_failed` | yes | Septena could not send the confirmation email. Try again in a minute. |

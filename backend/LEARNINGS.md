@@ -232,3 +232,21 @@ Tracked as a Septena task too. Before App Store / TestFlight:
 - Remove `?mode=developer` from the entitlement.
 - Smoke test: Connect in app → `ingest_ck_token: ok:true` → a private read in
   Claude returns real records.
+
+## 2026-12-22: a stand-in for the store cannot prove a write works
+
+From 2026-12-19 23:26 to 2026-12-22 13:57 every connector write and every
+`/v1/tasks` write failed in production. #1825 wrapped the store and called
+`value.bind(target)`. On a real Durable Object stub `bind` is a remote call.
+
+- **The tests could not see it.** They all ran in Node with a JS object in
+  place of the stub, and there `bind` works. The first version of the fix used
+  `apply`, passed its own new test, and failed the same way in the runtime.
+- **`test/workerRuntime.test.ts` runs the real Worker in workerd** through
+  wrangler's `createTestHarness` and calls every tool in `tools/list`. A new
+  tool without a call there fails the test.
+- **`rpcStoreFor` is the only place that touches the stub** for the tools. It
+  gives plain functions, so a wrapper may use `bind`, `apply` or a Proxy.
+- **The failures looked like refusals.** They were sent as `invalid_request`
+  with HTTP 200 or 422, and logged as `ok: true`. A TypeError is now `internal`,
+  500 on `/v1/tasks`, and `ok: false` in the log.
