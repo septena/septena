@@ -204,12 +204,13 @@ function duration(seconds: number): string {
   return `${seconds / 60} minutes`;
 }
 
-/// What each plan gives an agent (ADR 0091), from registry/plans.json.
+/// What each plan gives an agent (ADR 0091), from registry/plans.json. Pro is
+/// not sold (ADR 0093), so the spec leaves it out.
 function plansSection(): string {
   const n = (v: number | null, none: string) => (v === null ? none : v.toLocaleString("en-US"));
-  const rows = (["account", "plus", "pro"] as const).map((p) => {
+  const rows = (["account", "plus"] as const).map((p) => {
     const l = plans.limits[p];
-    const name = p === "account" ? "Free" : p === "plus" ? "Plus" : "Pro";
+    const name = p === "account" ? "Free" : "Plus";
     return `| ${name} | No limit | ${n(l.connectorWritesPerDay, "No limit")} | ${n(l.tasks, "No limit")} | ${l.attachmentsGB ? `${l.attachmentsGB} GB` : "None"} | ${l.sharePeople} |`;
   });
   return ["| Plan | Agents | Agent changes a day | Tasks | Files | People a project is shared with |", "|---|---|---|---|---|---|", ...rows].join("\n");

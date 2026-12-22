@@ -344,7 +344,6 @@ No plan limits how many agents connect, and every plan reads all history (ADR 00
 |---|---|---|---|---|---|
 | Free | No limit | 5,000 | 10,000 | None | 1 |
 | Plus | No limit | 20,000 | 100,000 | 50 GB | 10 |
-| Pro | No limit | 20,000 | 100,000 | 50 GB | 10 |
 
 - The daily change count protects the server. It resets at 00:00 UTC. Past it, a write is refused with `plan_limit`, and the message states the number. Reads still work.
 - A plan with no file room (the free account) adds no file: `tasks_attachment_add` and an attachment row are refused with `attachments_not_in_plan`. Files the account already has stay readable.
