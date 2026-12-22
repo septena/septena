@@ -235,10 +235,15 @@ Tracked as a Septena task too. Before App Store / TestFlight:
 
 ## 2026-12-22: a stand-in for the store cannot prove a write works
 
-From 2026-12-19 23:26 to 2026-12-22 13:57 every connector write and every
-`/v1/tasks` write failed in production. #1825 wrapped the store and called
-`value.bind(target)`. On a real Durable Object stub `bind` is a remote call.
+Every connector write and every `/v1/tasks` write failed in production from
+2026-12-19 23:28 to 2026-12-21 09:33, and again from 2026-12-22 08:19 to 13:58.
+#1825 wrapped the store and called `value.bind(target)`. On a real Durable
+Object stub `bind` is a remote call.
 
+- **A deploy by hand from a branch does not last.** The fix (#1832) went live
+  that way on 2026-12-21 and its PR stayed open. The next push to `main`
+  deployed `main` without it, and the fault came back. Merge the fix; let CI
+  deploy it.
 - **The tests could not see it.** They all ran in Node with a JS object in
   place of the stub, and there `bind` works. The first version of the fix used
   `apply`, passed its own new test, and failed the same way in the runtime.
