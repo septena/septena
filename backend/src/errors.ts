@@ -128,6 +128,7 @@ export const REFUSALS = {
   plan_check_failed: { retryable: true, hint: "Septena could not check the account's plan. Try again in a minute." },
   rate_limited: { retryable: true, hint: "Too many attempts. Wait, then try again." },
   unavailable: { retryable: true, hint: "Septena could not finish the call. Try again; with an idempotency_key a retry is safe." },
+  internal: { retryable: false, hint: "A fault in Septena, not in your request. Do not change the request and do not repeat it. Tell the user that Septena failed." },
   maintenance: { retryable: true, hint: "Septena is in maintenance. Try again in a few minutes." },
 
   // ---- agent signup & email auth (ADR 0016, ADR 0056) ----
@@ -251,14 +252,16 @@ export class Refusal extends Error {
 
 /// The envelope for anything a tool call threw. A Refusal keeps its code. A
 /// Durable Object error Cloudflare marks `retryable` (an overloaded or reset
-/// object) is `unavailable`. Any other throw is a request the tool would not
-/// run as sent.
+/// object) is `unavailable`. A TypeError or a value the runtime cannot send is
+/// our bug (`internal`): the tools throw plain Errors for a bad request. Any
+/// other throw is a request the tool would not run as sent.
 export function envelopeFor(err: unknown): ErrorEnvelope {
   if (err instanceof Refusal) return errorEnvelope(err.code, err.message);
   const message = err instanceof Error ? err.message : String(err);
   if (err && typeof err === "object" && (err as { retryable?: unknown }).retryable === true) {
     return errorEnvelope("unavailable", message);
   }
+  if (err instanceof TypeError || (err as { name?: unknown } | null)?.name === "DataCloneError") return errorEnvelope("internal", message);
   if (/\bnot found\b/i.test(message)) return errorEnvelope("not_found", message);
   return errorEnvelope("invalid_request", message);
 }

@@ -76,7 +76,16 @@ type StoreMethod =
 export type StoreRpc = {
   [K in StoreMethod]: (...a: Parameters<TaskStore[K]>) => Promise<ReturnType<TaskStore[K]>>;
 };
-export const rpcStoreFor = (env: Env, userId: string) => storeFor(env, userId) as unknown as StoreRpc;
+/// The one place a Durable Object stub becomes a `StoreRpc`. On the stub a
+/// method is no plain function: `.bind`, `.apply` or a different `this` goes to
+/// the object as a remote call and fails, only in the Workers runtime. Here
+/// each method becomes a plain function, so a wrapper may treat it as one.
+export function rpcStoreFor(env: Env, userId: string): StoreRpc {
+  const stub = storeFor(env, userId) as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
+  return new Proxy({}, {
+    get: (_t, name) => (typeof name === "symbol" || name === "then" ? undefined : (...a: unknown[]) => stub[name](...a)),
+  }) as StoreRpc;
+}
 
 // ---- argument schemas (validated before anything reaches the store) ----
 

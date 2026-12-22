@@ -11198,6 +11198,7 @@
               "plan_check_failed",
               "rate_limited",
               "unavailable",
+              "internal",
               "maintenance",
               "email_signin_off",
               "email_send_failed",

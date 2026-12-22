@@ -114,6 +114,7 @@ describe("AS3 error envelope", () => {
     // A code keeps its exact name.
     assert.deepEqual(Object.keys(errorEnvelope("held")).sort(), ["code", "hint", "message", "retryable"]);
     assert.equal(envelopeFor(new Refusal("human_only:assignee", "x")).code, "human_only:assignee");
+    assert.equal(envelopeFor(new TypeError('The RPC receiver does not implement the method "bind".')).code, "internal", "our bug is not the agent's bad request");
     assert.equal(envelopeFor(Object.assign(new Error("Network connection lost."), { retryable: true })).code, "unavailable");
   });
 
