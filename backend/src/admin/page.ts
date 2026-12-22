@@ -4,7 +4,7 @@ import type { PlusLink, PlusLinkUse } from "../store/plusLinks.js";
 import { deviceLabel, lastSeen, overview, planView } from "./accounts.js";
 import type { SignupRow, SignupView } from "./signups.js";
 import {
-  CLOSER_MIN_DAYS, SERIES_DAYS, accountCountry, agentMix, appearanceMix, change, countryMix, countryName, clientMix, closersSeries, connectedTotals, loopSeries, releaseAdoption, cumulative, lastDays, perDay, providerMix, snapshotSeries, weeklyCohorts, windowChange,
+  REGULAR_MIN_DAYS, SERIES_DAYS, accountCountry, agentMix, appearanceMix, change, countryMix, countryName, clientMix, closersSeries, connectedTotals, loopSeries, regularsSeries, releaseAdoption, cumulative, lastDays, perDay, providerMix, snapshotSeries, weeklyCohorts, windowChange,
   type MetricDay, type Tally,
 } from "./metrics.js";
 import type { Row as TrafficRow, TrafficResult } from "./plausible.js";
@@ -387,7 +387,8 @@ function growthSection(v: AdminView): string {
 }
 
 /// Closing the loop: tasks created per day (people and agents), accounts
-/// that finished a task per day, the weekly closers, and every device and
+/// that finished a task per day, the weekly closers (the main number), the
+/// regular finishers (the second number), and every device and
 /// agent connected. From each account's loopDays (stat_days, ADR 0063).
 function loopSection(v: AdminView): string {
   const days = lastDays(SERIES_DAYS, v.now);
@@ -399,10 +400,14 @@ function loopSection(v: AdminView): string {
   const closers = closersSeries(v.accounts, days);
   const closersNow = closers[closers.length - 1];
   const closersBefore = closers[closers.length - 8] ?? null;
+  const regulars = regularsSeries(v.accounts, days);
+  const regularsNow = regulars[regulars.length - 1];
+  const regularsBefore = regulars[regulars.length - 8] ?? null;
   const c = connectedTotals(v.accounts, v.now);
   const today = (xs: number[]) => xs[xs.length - 1] ?? 0;
   return `<div class="kpis">
     ${kpi("Closers, 7 days", closersNow, closers, days, closersBefore === null ? undefined : { abs: closersNow - closersBefore, rel: closersBefore === 0 ? null : (closersNow - closersBefore) / closersBefore, label: "vs 7 days ago" })}
+    ${kpi("Regular finishers, 7 days", regularsNow, regulars, days, regularsBefore === null ? undefined : { abs: regularsNow - regularsBefore, rel: regularsBefore === 0 ? null : (regularsNow - regularsBefore) / regularsBefore, label: "vs 7 days ago" })}
     ${kpi("Created by people, 7 days", people.now, s.created, days, { abs: people.now - people.before, rel: people.pct, label: "vs the 7 days before" })}
     ${kpi("Created by agents, 7 days", agents.now, s.createdAgent, days, { abs: agents.now - agents.before, rel: agents.pct, label: "vs the 7 days before" })}
     ${kpi("Finished a task today", today(s.closersDay), s.closersDay, days)}
@@ -416,8 +421,9 @@ function loopSection(v: AdminView): string {
     <div class="chart"><b>Tasks created by agents per day</b>${bars(s.createdAgent, days, "tasks")}</div>
     <div class="chart"><b>Accounts that finished a task, per day</b>${bars(s.closersDay, days, "accounts")}</div>
     <div class="chart"><b>Closers, 7 days ending each day</b>${bars(closers, days, "accounts")}</div>
+    <div class="chart"><b>Regular finishers, 7 days ending each day</b>${bars(regulars, days, "accounts")}</div>
   </div>
-  <p class="dim">Closer: an account that, in the last 7 days, finished tasks on ${CLOSER_MIN_DAYS} or more different days, or finished at least one agent task (agent work it accepted in Review). Days are each account’s own day; each account’s counts are up to a day old, so today is partial. Created leaves out headings; agents’ tasks count apart.</p>`;
+  <p class="dim">Closer, the main number: in the last 7 days the person created a task and accepted agent work in Review. Regular finisher: finished tasks on ${REGULAR_MIN_DAYS} or more different days, with or without an agent. Days are each account’s own day; each account’s counts are up to a day old, so today is partial. Created leaves out headings; agents’ tasks count apart.</p>`;
 }
 
 function funnelsSection(v: AdminView): string {

@@ -26,7 +26,7 @@ millions of accounts. It never shows what a user wrote (ADR 0043).
 | Section | Shows | Source |
 |---|---|---|
 | Growth | Accounts, new accounts (7 d), WAU, MAU, activated, paying, signups, each with the change against 7 days before and a 30-day line. DAU, DAU/MAU, activation %, trial to paid. | Account index + `metric_days` |
-| Closing the loop | Closers (7 d, with change and a 30-day line), tasks created by people and by agents (today, 7 d with change against the 7 days before, per day for 30 d), accounts that finished a task per day, devices connected (and seen in 30 d), agents connected (and used in 7 d). Kept in the daily snapshot as `closersWeek`, `closersToday`, `created7d`, `createdAgent7d`, `devices`, `devicesSeen30d`, `agents`, `agentsUsed7d`. | Account index (`loopDays` in `accountSummary`: the last 37 days of `stat_days` `done`, `done_agent`, `created`, `created_agent`, ADR 0063) + `metric_days` |
+| Closing the loop | Closers and regular finishers (7 d, with change and a 30-day line), tasks created by people and by agents (today, 7 d with change against the 7 days before, per day for 30 d), accounts that finished a task per day, devices connected (and seen in 30 d), agents connected (and used in 7 d). Kept in the daily snapshot as `agentClosersWeek`, `regularsWeek`, `closersToday`, `created7d`, `createdAgent7d`, `devices`, `devicesSeen30d`, `agents`, `agentsUsed7d`. | Account index (`loopDays` in `accountSummary`: the last 37 days of `stat_days` `done`, `done_agent`, `created`, `created_agent`, ADR 0063) + `metric_days` |
 | Funnels | Website: visitors → left an email → clicked a download (30 d). Product: accounts → activated → agent → reached a Free limit (more devices than Free syncs, or a free account older than the memory window with finished work; ADR 0075) → trial → paying. | Plausible, account index |
 | Website | Visitors (7 d with change, 30 d), bounce, visit length, visitors and signups per day, CTA goals with conversion, sources, pages, countries, download clicks by platform, entry pages, entries by page family (septena.app/page-families.json), web app clicks by page. Lists site events with no Plausible goal. "Sign-ups by source" counts, per sign-up ref, accounts, first agent, second device, trial ended, active on day 7 and upgraded (first production purchase, `isCustomerRow`; sandbox and admin grants excluded). | Plausible Stats API v2 (`PLAUSIBLE_API_KEY`; the site is in the Envisioning Plausible account, ADR 0058). Without a key: a shared dashboard, embedded (`PLAUSIBLE_SHARED_LINK`). |
 | Retention by week | Per start week: size, activated, active this week, more devices than Free syncs, paying. | Account index |
@@ -83,11 +83,15 @@ it. The pages work at phone width.
   signed-in account. A setting with no row counts as its registry default. A
   value outside the registry enum or range counts as "other". Intensity is
   counted as the default, below it, or above it.
-- **Closer**: an account that, in the last 7 days, finished tasks (`done`)
-  on 3 or more distinct days, or finished at least one agent task
-  (`done_agent`: agent work the person accepted in Review). Code:
-  `isCloser` in `backend/src/admin/metrics.ts`. A day is the account's own
-  local day (`stat_days`); each account's counts are up to a day old.
+- **Closer** (the main number): an account whose person, in the last 7 days,
+  created a task (`created`, agents' tasks left out) and accepted agent work
+  in Review (`done_agent`). Code: `isCloser` in
+  `backend/src/admin/metrics.ts`. A day is the account's own local day
+  (`stat_days`); each account's counts are up to a day old.
+- **Regular finisher** (the second number): an account that finished tasks
+  (`done`) on 3 or more distinct days of the last 7, with or without an
+  agent. Code: `isRegular`. Until 2026-12-22 one number, `closersWeek`,
+  counted both groups; the snapshots keep that key for those days only.
 - **Excluded accounts**: the account ids in the `ADMIN_EXCLUDED_ACCOUNTS`
   secret (mz's own account), the directory reviewer demo account
   (`REVIEWER_ACCOUNT_ID`, ADR 0055) and the store reviewer demo account
