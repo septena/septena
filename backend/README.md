@@ -207,6 +207,13 @@ login cannot create them. "Internal fault" exists since 2026-12-22 (monitor
 "Septena backend: internal fault", mail to mz). The others do not exist yet
 (#1175). In a monitor's SQL a log field is `attributes['code']`.
 
+Settings, tested 2026-12-22 on a twin monitor with real refused calls: the SQL
+holds its own range (`timestamp >= NOW() - INTERVAL '10' MINUTE`), it runs every
+minute, the threshold is above 0 and "Average over" is 1 minute. The automatic
+range covers only the last minute, so it can miss a log line that arrives late.
+The mail came 7 minutes after the last event. The monitor's "Test" button sends
+sample data: it proves the mail address, not the query.
+
 | Name | Signal | Threshold | Window | Why | Where |
 | --- | --- | --- | --- | --- | --- |
 | 5xx rate | Worker invocations with response status 500 or more, divided by all invocations | above 2% | 10 minutes | Users see failures | Workers Observability alert (query on response status), or Notifications "Workers" error rate |
