@@ -4,7 +4,7 @@
   "featureId": "sync.backend",
   "name": "Septena Plus",
   "shortName": "Plus",
-  "proName": "Pro",
+  "proName": "Plus",
   "headline": "Free on all your devices. Plus adds attachments and sharing.",
   "subhead": "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced attachments and sharing with up to 10 people.",
   "onSale": ["plus"],
@@ -95,15 +95,15 @@
   "cardRows": ["devices", "people", "files"],
   "compareURL": "https://septena.app/pricing",
   "benefits": {
-    "description": "What each paid plan gives, one line per benefit, for the plan page, the plan sheet and onboarding (docs/PREMIUM_LANGUAGE.md). A benefit with a limit must state that plan's value. Pro is not on sale (ADR 0093) and has Plus's limits, so its list is Plus's list: a Pro grant reads as having everything.",
+    "description": "What each paid plan gives, one line per benefit, for the plan page, the plan sheet and onboarding (docs/PREMIUM_LANGUAGE.md). A benefit with a limit must state that plan's value. Pro is not on sale (ADR 0093) and has Plus's limits, so its list is Plus's list: a Pro grant reads as having everything. A Pro grant is named Plus wherever its account sees it (`proName`, `cards` pro title, `status.proThrough`, `paywall.ownedGrantPro`).",
     "plus": [
       { "id": "files", "icon": "plans.files", "limit": "attachmentsGB", "title": "50 GB of attachments", "detail": "Attach a file once and it opens on every device." },
-      { "id": "people", "icon": "project.shared", "limit": "sharePeople", "title": "Share with 10 people", "detail": "Bring your team into your projects. Joining is free for them." },
+      { "id": "people", "icon": "project.shared", "limit": "sharePeople", "title": "Share with 10 people", "detail": "Everyone brings their own agents to the project. Joining is free for them." },
       { "id": "everything", "icon": "plans.devices", "title": "Everything in Free", "detail": "All your devices and every agent, with all your history." }
     ],
     "pro": [
       { "id": "files", "icon": "plans.files", "limit": "attachmentsGB", "title": "50 GB of attachments", "detail": "Attach a file once and it opens on every device." },
-      { "id": "people", "icon": "project.shared", "limit": "sharePeople", "title": "Share with 10 people", "detail": "Bring your team into your projects. Joining is free for them." },
+      { "id": "people", "icon": "project.shared", "limit": "sharePeople", "title": "Share with 10 people", "detail": "Everyone brings their own agents to the project. Joining is free for them." },
       { "id": "everything", "icon": "plans.devices", "title": "Everything in Free", "detail": "All your devices and every agent, with all your history." }
     ]
   },
@@ -152,7 +152,7 @@
     },
     {
       "id": "pro",
-      "title": "Septena Pro",
+      "title": "Septena Plus",
       "icon": "plans.pro",
       "priceLabel": "€140 a year",
       "priceDetail": "Or €14 a month.",
@@ -272,7 +272,7 @@
     "ownedWeb": "You have Plus through the web. Manage it at septena.app.",
     "ownedGoogle": "You have Plus through Google Play. Manage it in Google Play.",
     "ownedGrant": "Plus is on for this account.",
-    "ownedGrantPro": "Pro is on for this account.",
+    "ownedGrantPro": "Plus is on for this account.",
     "ownedOtherAccount": "This Apple ID's Plus belongs to another Septena account. Sign in to that account to use it.",
     "done": "Done",
     "yearlyButton": "{price} a year",
@@ -289,7 +289,7 @@
     "free": "Free account",
     "plus": "Plus",
     "paidThrough": "Plus through {date}",
-    "proThrough": "Pro through {date}",
+    "proThrough": "Plus through {date}",
     "filesSyncing": "Attachments are still syncing between your devices."
   }
 }

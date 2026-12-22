@@ -1071,13 +1071,6 @@
       "surfaces.notices.items.getStarted.steps.importTasks.title"
     ]
   },
-  "Bring your team into your projects. Joining is free for them.": {
-    "text": "Bring your team into your projects. Joining is free for them.",
-    "paths": [
-      "plans.benefits.plus.people.detail",
-      "plans.benefits.pro.people.detail"
-    ]
-  },
   "Brings reminders from one list into your Inbox.": {
     "text": "Brings reminders from one list into your Inbox.",
     "paths": [
@@ -2571,6 +2564,13 @@
     "text": "Every plan has the full task app",
     "paths": [
       "plans.fullApp.title"
+    ]
+  },
+  "Everyone brings their own agents to the project. Joining is free for them.": {
+    "text": "Everyone brings their own agents to the project. Joining is free for them.",
+    "paths": [
+      "plans.benefits.plus.people.detail",
+      "plans.benefits.pro.people.detail"
     ]
   },
   "Everything": {
@@ -4935,6 +4935,7 @@
     "text": "Plus",
     "paths": [
       "plans.shortName",
+      "plans.proName",
       "plans.levels.plus.title",
       "plans.status.plus"
     ]
@@ -4948,7 +4949,8 @@
   "Plus is on for this account.": {
     "text": "Plus is on for this account.",
     "paths": [
-      "plans.paywall.ownedGrant"
+      "plans.paywall.ownedGrant",
+      "plans.paywall.ownedGrantPro"
     ]
   },
   "Plus is on. Your attachments sync to all your devices.": {
@@ -4969,7 +4971,8 @@
       "date"
     ],
     "paths": [
-      "plans.status.paidThrough"
+      "plans.status.paidThrough",
+      "plans.status.proThrough"
     ]
   },
   "Point the camera at the QR code on the other screen.": {
@@ -5043,23 +5046,7 @@
   "Pro": {
     "text": "Pro",
     "paths": [
-      "plans.proName",
       "plans.levels.pro.title"
-    ]
-  },
-  "Pro is on for this account.": {
-    "text": "Pro is on for this account.",
-    "paths": [
-      "plans.paywall.ownedGrantPro"
-    ]
-  },
-  "Pro through {date}": {
-    "text": "Pro through {date}",
-    "placeholders": [
-      "date"
-    ],
-    "paths": [
-      "plans.status.proThrough"
     ]
   },
   "Produce": {
@@ -5868,12 +5855,7 @@
       "settings.pages.account.sections.plan.items.0.label",
       "settings.pages.plus.title",
       "plans.name",
-      "plans.cards.plus.title"
-    ]
-  },
-  "Septena Pro": {
-    "text": "Septena Pro",
-    "paths": [
+      "plans.cards.plus.title",
       "plans.cards.pro.title"
     ]
   },

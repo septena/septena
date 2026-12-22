@@ -25,7 +25,7 @@ millions of accounts. It never shows what a user wrote (ADR 0043).
 
 | Section | Shows | Source |
 |---|---|---|
-| Growth | Accounts, new accounts (7 d), WAU, MAU, activated, paying, signups, each with the change against 7 days before and a 30-day line. DAU, DAU/MAU, activation %, trial to paid. | Account index + `metric_days` |
+| Growth | Accounts, new accounts (7 d), WAU, MAU, activated, paying, signups, each with the change against 7 days before and a 30-day line. DAU, DAU/MAU, activation %, bought Plus %, trial to paid. | Account index + `metric_days` |
 | Closing the loop | Closers and regular finishers (7 d, with change and a 30-day line), tasks created by people and by agents (today, 7 d with change against the 7 days before, per day for 30 d), accounts that finished a task per day, devices connected (and seen in 30 d), agents connected (and used in 7 d). Kept in the daily snapshot as `agentClosersWeek`, `regularsWeek`, `closersToday`, `created7d`, `createdAgent7d`, `devices`, `devicesSeen30d`, `agents`, `agentsUsed7d`. | Account index (`loopDays` in `accountSummary`: the last 37 days of `stat_days` `done`, `done_agent`, `created`, `created_agent`, ADR 0063) + `metric_days` |
 | Funnels | Website: visitors → left an email → clicked a download (30 d). Product: accounts → activated → agent → reached a Free limit (more devices than Free syncs, or a free account older than the memory window with finished work; ADR 0075) → trial → paying. | Plausible, account index |
 | Website | Visitors (7 d with change, 30 d), bounce, visit length, visitors and signups per day, CTA goals with conversion, sources, pages, countries, download clicks by platform, entry pages, entries by page family (septena.app/page-families.json), web app clicks by page. Lists site events with no Plausible goal. "Sign-ups by source" counts, per sign-up ref, accounts, first agent, second device, trial ended, active on day 7 and upgraded (first production purchase, `isCustomerRow`; sandbox and admin grants excluded). | Plausible Stats API v2 (`PLAUSIBLE_API_KEY`; the site is in the Envisioning Plausible account, ADR 0058). Without a key: a shared dashboard, embedded (`PLAUSIBLE_SHARED_LINK`). |
@@ -68,6 +68,10 @@ it. The pages work at phone width.
   window (`lastSeen`). DAU 1 d, WAU 7 d, MAU 30 d.
 - **Activated**: completed at least one task (`closedTasks >= 1`).
 - **Paying**: an active App Store, Stripe or Play purchase in Production.
+- **Bought Plus**: paying accounts active in 30 days, divided by all accounts
+  active in 30 days. An account whose plan is a gift (a beta grant, a plan
+  link, an admin grant) is in neither number: it has no reason to buy. Code:
+  `buyers` and `buyerBase` in `overview` (`backend/src/admin/accounts.ts`).
 - **Week**: Monday 00:00 UTC.
 - **Version**: what a device sends in `X-Septena-Version`, `<marketing> (<build>)`,
   read from the build on every client (#764). The client name in
