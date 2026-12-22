@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-15
+verified: 2026-12-22
 owns:
   - registry/entities.json
   - backend/src/shadow/mcp.ts
@@ -35,6 +35,6 @@ During the weekly review, if the user has a Personal Brief, the reflection summa
 
 ## 5. Rollout
 
-1. **Backend + MCP:** Add `personalBrief` field to account settings/store (`GET`/`PATCH`), include in `tasks_orientation`, and add `personalBrief` to JSON export/import.
-2. **Clients (Apple, Android, Web):** Add the Personal Brief editor in Settings ▸ AI & Agents.
-3. **Weekly Chapters:** Surface optional reflection link when a Personal Brief is present.
+1. **Backend + MCP** (shipped 2026-12-15)**:** Add `personalBrief` field to account settings/store (`GET`/`PATCH`), include in `tasks_orientation`, and add `personalBrief` to JSON export/import.
+2. **Clients:** the Personal Brief editor in Settings ▸ Agents on every platform. Shipped: Apple and web 2026-12-15, Android, Windows and Linux 2026-12-22 (one shared editor, `android/ui` `PersonalBriefEditor.kt`).
+3. **Weekly Chapters:** Surface optional reflection link when a Personal Brief is present. Ships with the weekly journal (#1005).

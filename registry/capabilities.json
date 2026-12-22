@@ -1759,25 +1759,10 @@
       "ipados": "ships",
       "macos": "ships",
       "web": "ships",
-      "android": "partial",
-      "windows": "partial",
-      "linux": "partial",
-      "watchos": "not_applicable",
-      "gaps": {
-        "android": [
-          "septena#1549"
-        ],
-        "windows": [
-          "septena#1550"
-        ],
-        "linux": [
-          "septena#1550"
-        ]
-      },
-      "refs": [
-        "septena#1549",
-        "septena#1550"
-      ]
+      "android": "ships",
+      "windows": "ships",
+      "linux": "ships",
+      "watchos": "not_applicable"
     },
     "task.times": {
       "title": "Start time and duration on a task",

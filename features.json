@@ -1288,15 +1288,11 @@
         "ipad": "ships",
         "mac": "ships",
         "web": "ships",
-        "android": "partial",
-        "windows": "partial",
-        "linux": "partial",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#1549",
-        "septena#1550"
-      ]
+      }
     },
     {
       "id": "task-times",

@@ -5,7 +5,7 @@ milestone has a matching GitHub milestone on `septena/septena`; each phase
 is one issue there. Update this file when the order changes. Rules:
 `docs/README.md`.
 
-**Last updated:** 2026-12-03 (synced Launch status, Android parity, Admin console, and intake order).
+**Last updated:** 2026-12-22 (Purpose: Personal Layer goes first after Launch).
 
 **Public roadmap.** An issue labelled `roadmap` appears on
 `septena.app/roadmap`. Its public copy and feature ID live in the site repo,
@@ -98,6 +98,21 @@ the stores and the site say "Septena", and the trademark search is clear.
 
 **Septena Life** (the life OS) is on the back burner: fixes only, no new
 features, no backend move planned.
+
+### Purpose: Personal Layer (`Next`, first after Launch)
+
+GitHub milestone: `"Purpose: Personal Layer"`. Decided by mz on 2026-12-22:
+code is cheap to copy, so the work that gains value with use goes before
+breadth. Export and open standards stay; nobody is locked in.
+
+1. #1751 Personal Brief (ADR 0094)
+2. #1748 area and project notes as context for every agent
+3. #1037 learn from the answers → #1826 agent trust offers (ADR 0098), one record
+4. Week chapters (`docs/WEEK_CHAPTER_SPEC.md`, ADR 0070): #1003 WC0 review day →
+   #1004 WC1 Someday · #1005 WC2 weekly journal → #1006 WC3 Logbook by chapter
+5. #91 the agent remembers what the list forgets
+
+Sharing (M4) comes second: #469 public view links, then the template gallery (#621).
 
 ### M2 — Agent intake v0 & Switcher readiness (`Next`)
 
@@ -236,9 +251,8 @@ GitHub milestone: `"M5 Breadth"`.
 - F4 `factory-day` routes questions to Septena; daily digest
 - #28, #53–#56 Task fade (T1–T4: touch/defer, weekly sweep, carry-over, stuck
   question, done-first week)
-- Week chapters (`docs/WEEK_CHAPTER_SPEC.md`, ADR 0070): #1003 WC0 review day →
-  #1004 WC1 Someday · #1005 WC2 weekly journal → #1006 WC3 Logbook by chapter →
-  #1007 WC4 look ahead and agent journal access
+- #1007 WC4 look ahead and agent journal access (after the week chapters in
+  Purpose: Personal Layer)
 - User stats moved to Launch on 2026-12-01 (see that milestone).
 - #88 Packaged agent installs (Claude Code, Gemini CLI, OpenClaw)
 - #89 Siri, Shortcuts and App Intents · #90 Public API with keys
@@ -248,7 +262,7 @@ GitHub milestone: `"M5 Breadth"`.
   Mac, Android · #518 D3 watch · tinyseptena#18 D4 orb → #519 D5 Live Activity · #520 D6 Review ·
   #521 D7 agent proposal · #522 D8 web
 - #65 Apple Watch · #51 Capture AI · #72–#74 Polish (drag to create, logbook by
-  date, accessibility) · Public web links for projects (S4)
+  date, accessibility)
 
 ### A — Android parity (`Launch` / `Next`)
 
@@ -275,7 +289,7 @@ public roadmap horizon, not this milestone.
 
 ## Factory intake order (`ready-for-agent`)
 
-Keep `ready-for-agent` focused on Launch and M2 so automated runs do not pull
+Keep `ready-for-agent` focused on Launch, Purpose: Personal Layer and M2 so automated runs do not pull
 M5 breadth items ahead of Launch and switcher readiness:
 
 1. **Build now (already specced):** User Stats (`#817`–`#818`) are shipped; next

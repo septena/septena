@@ -56,6 +56,7 @@ import app.septena.transport.SeptenaSupportClient
 import app.septena.transport.SupportDiagnostics
 import app.septena.ui.FruitAccent
 import app.septena.ui.FruitAccents
+import app.septena.ui.PersonalBriefEditor
 import java.nio.charset.StandardCharsets
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
@@ -222,6 +223,8 @@ internal fun DesktopSettingsDialog(
     onDeleteAccount: (suspend () -> Unit)? = null,
     /** The live areas in sidebar order, for an agent's Lists (ADR 0096). */
     agentAreas: List<DesktopAgentArea> = emptyList(),
+    personalBrief: String = "",
+    onSavePersonalBrief: ((String) -> Unit)? = null,
     /** True for an account in the beta (`GET /v1/beta`): shows the Beta section and always sends diagnostics. */
     betaMember: Boolean = false,
     onSendBetaFeedback: (() -> Unit)? = null,
@@ -471,6 +474,18 @@ internal fun DesktopSettingsDialog(
                         desktopSettingsPageTitle(AGENTS_PAGE_ID, "Agents", languageTag),
                         modifier = Modifier.onGloballyPositioned { agentsSectionTop = it.positionInParent().y.toInt() },
                     ) {
+                        // An agent reads the brief from the server, so it needs an account (`visibility: signedIn`).
+                        if (onSavePersonalBrief != null && accessClient != null) {
+                            val briefTitle = settingItemLabel(AGENTS_PAGE_ID, RegistrySettingKeys.PERSONAL_BRIEF, languageTag)
+                            Text(briefTitle, style = MaterialTheme.typography.labelMedium)
+                            PersonalBriefEditor(
+                                saved = personalBrief,
+                                label = briefTitle,
+                                placeholder = settingItemDetail(AGENTS_PAGE_ID, RegistrySettingKeys.PERSONAL_BRIEF, languageTag).orEmpty(),
+                                languageTag = languageTag,
+                                onSave = onSavePersonalBrief,
+                            )
+                        }
                         if (onToggleAgentsPaused != null) {
                             val pauseLabel = RegistryCatalog.actionTitle(
                                 RegistryActionIds.APP_PAUSE_AGENTS,

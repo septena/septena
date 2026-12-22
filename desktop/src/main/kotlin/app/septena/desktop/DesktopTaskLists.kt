@@ -47,6 +47,8 @@ internal data class DesktopTaskLists(
     val places: DesktopPlaces = DesktopPlaces(),
     val byPlace: Map<DesktopLocation, List<TaskListItem>> = emptyMap(),
     val agentsPaused: Boolean = false,
+    /** The account's Personal Brief (synced setting `personalBrief`, ADR 0094). */
+    val personalBrief: String = "",
     /** Plan notices the account has seen (synced setting `upsellsSeen`): a seen one stays away. */
     val upsellsSeen: Set<String> = emptySet(),
     /** A Checklist project's checked rows (#860), shown as one Checked group after its rows. */

@@ -101,7 +101,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0095](0095-lean-settings.md) | Lean settings: a switch needs two real groups who want opposite things; nine settings cut to fixed behavior | accepted |
 | [0096](0096-agent-access-per-connection.md) | Each connected agent has its own access: a level, its lists and an activity log | accepted |
 | [0097](0097-act-on-the-reversible-ask-for-the-rest.md) | Agents act on what can be undone; they ask only for what cannot, and for taste (amends 0014, 0071, 0096) | accepted |
-| [0098](0098-trust-follows-the-record.md) | Trust follows the record: Septena offers a new level when an agent's work earns it (amends 0096) | proposed |
+| [0098](0098-trust-follows-the-record.md) | Trust follows the record: Septena offers a new level when an agent's work earns it (amends 0096) | accepted |
 
 ## Template
 
