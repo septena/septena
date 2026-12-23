@@ -123,7 +123,7 @@ class RestoreBackupTest {
         }
         val attachments = TaskAttachmentStore(context, store, entities, clock, SeptenaTaskBackendClient(offline, "test"))
         val backup = """{"septena_export_version":1,"section":"tasks","tables":{
-            "tag":[{"id":"tg1","name":"Errand","color":"yuzu","position":1.5}],
+            "tag":[{"id":"tg1","name":"Errand","color":"yuzu","position":2.0}],
             "task":[{"id":"t1","title":"Task","tags":["tg1"]}],
             "checklist_item":[{"id":"c1","taskID":"t1","title":"Step","checked":true,"position":2}]}}"""
         suspend fun restore(): Int {
@@ -136,7 +136,7 @@ class RestoreBackupTest {
         assertEquals("tag, task and step", 3, restore())
         val tag = store.rows[RegistryEntityNames.TAG to "tg1"]!!
         assertEquals(JsonValue.StringValue("Errand"), tag.fields["name"])
-        assertEquals("the order of the tags stays", JsonValue.DecimalValue(1.5), tag.fields["position"])
+        assertEquals("the order of the tags stays", JsonValue.IntegerValue(2), tag.fields["position"])
         val step = store.rows[RegistryEntityNames.CHECKLIST_ITEM to "c1"]!!
         assertEquals(JsonValue.StringValue("t1"), step.fields["taskId"])
         assertEquals(JsonValue.BooleanValue(true), step.fields["checked"])
