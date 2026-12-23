@@ -5947,6 +5947,15 @@ export class TaskStore extends DurableObject<Env> {
       this.sql.exec("DELETE FROM client_ops WHERE at < ?", now - CLIENT_OP_TTL_MS);
       this.sql.exec("DELETE FROM idempotency_keys WHERE at < ?", now - IDEMPOTENCY_TTL_MS);
       this.sql.exec("DELETE FROM changes WHERE at < ?", new Date(now - CHANGE_LOG_TTL_MS).toISOString());
+      // A held change holds the proposed text: it goes with its task, and with
+      // the change log once it is answered or a newer turn made it stale. One
+      // that still waits for an answer stays.
+      this.sql.exec("DELETE FROM pending_changes WHERE taskId NOT IN (SELECT id FROM tasks)");
+      this.sql.exec(
+        `DELETE FROM pending_changes WHERE COALESCE(settledAt, at) < ?
+         AND (state != 'pending' OR seq < (SELECT MAX(t.seq) FROM turns t WHERE t.taskId = pending_changes.taskId))`,
+        new Date(now - CHANGE_LOG_TTL_MS).toISOString(),
+      );
       this.sessions.purge(now);
       this.sql.exec("DELETE FROM devices WHERE sid NOT IN (SELECT sid FROM sessions WHERE sid IS NOT NULL)");
       this.sql.exec("DELETE FROM device_versions WHERE lastSeen < ?", now - 90 * DAY_MS);

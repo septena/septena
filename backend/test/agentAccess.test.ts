@@ -270,4 +270,27 @@ describe("agent access: held changes (#1817)", () => {
     assert.equal(late.status === "rejected" && late.reason, "stale");
     assert.equal(store.readTask("t2")!.task.title, "Other");
   });
+
+  it("the daily purge drops old answered and expired held changes, and those of a purged task (#1850)", async () => {
+    const { store, db } = await createTestTaskStore();
+    connect(store, "suggester");
+    const held = (id: string) => {
+      upsert(store, "task", id, { title: "Mine", status: "open" }, HUMAN, null);
+      const r = upsert(store, "task", id, { title: `Proposed ${id}` });
+      assert.equal(r.status, "held");
+      return r.status === "held" ? r.seq : 0;
+    };
+    const rows = () => db.prepare("SELECT taskId FROM pending_changes ORDER BY taskId").all().map((r) => r.taskId);
+    answer(store, "oldAnswered", held("oldAnswered"), "Dismiss");
+    answer(store, "newAnswered", held("newAnswered"), "Dismiss");
+    held("oldWaiting");
+    held("oldExpired");
+    store.push([{ clientOpId: opId(), op: "appendTurn", taskId: "oldExpired", turn: { role: "user", step: "decide", note: "hm", ts: new Date().toISOString() } } as never], HUMAN);
+    held("purged");
+    db.exec(`UPDATE pending_changes SET at = '2020-01-01T00:00:00Z' WHERE taskId != 'purged';
+      UPDATE pending_changes SET settledAt = '2020-01-01T00:00:00Z' WHERE taskId = 'oldAnswered';
+      UPDATE tasks SET deletedAt = '2020-01-01T00:00:00Z' WHERE id = 'purged'`);
+    await store.alarm();
+    assert.deepEqual(rows(), ["newAnswered", "oldWaiting"]);
+  });
 });
