@@ -212,7 +212,8 @@ struct TaskAttributeBar: View {
        offeredKinds: Set<RegistryTaskPageBlockKind>? = nil,
        revealedKinds: Binding<Set<RegistryTaskPageBlockKind>> = .constant([]),
        contentKinds: Binding<Set<RegistryTaskPageBlockKind>> = .constant([]),
-       quickActions: TaskQuickActions? = nil) {
+       quickActions: TaskQuickActions? = nil,
+       pageFilter: TaskFilter? = nil) {
     _draft = draft
     self.areas = areas
     self.projects = projects
@@ -234,6 +235,7 @@ struct TaskAttributeBar: View {
     _revealedKinds = revealedKinds
     _contentKinds = contentKinds
     self.quickActions = quickActions
+    self.pageFilter = pageFilter
     _discussStarted = State(initialValue: discussTask?.conversation.hasStarted ?? true)
   }
 
