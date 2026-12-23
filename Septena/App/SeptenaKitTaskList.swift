@@ -2556,7 +2556,7 @@ final class SeptenaKitTaskListController: NSViewController {
         ids.insert(task.id)
       case .header, .loggedFooter, .fadedFooter, .trackedFooter,
            .screenTitle, .logbookBar, .tagFilterBar, .projectTarget, .newProject, .containerNotes,
-           .notice, .noticeStep, .doNotice, .event, .notesProposal, .sortIndicator, .weeklyReflection:
+           .notice, .noticeStep, .doNotice, .event, .levelOffer, .notesProposal, .sortIndicator, .weeklyReflection:
         return ids
       }
     }
