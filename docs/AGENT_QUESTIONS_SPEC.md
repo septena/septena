@@ -203,6 +203,6 @@ Every rule below is a *(default)*; mz can overrule it.
 - **Reset.** An undo of such a change, or an answer other than the
   recommended one, sets the streak back to 0, and the agent asks again.
 - **Where.** `tasks_orientation` and `tasks_claim` return `askStreaks`: the
-  kinds with a streak for this connection. Build: #1037 (counts) and its
-  phase issues.
+  kinds with a streak for this connection. Storage, shapes and phases:
+  `AGENT_SURFACE_SPEC.md`, "Outcomes" (ADR 0099, #1037).
 
