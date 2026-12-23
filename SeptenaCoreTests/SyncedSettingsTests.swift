@@ -45,6 +45,12 @@ import Testing
     #expect(SeptenaSyncedSettings.value(key, in: back).canonical == sample.canonical)
   }
 
+  @Test func catchUpPullTriggersWhenSyncedKeysSignatureChanges() {
+    #expect(SeptenaSyncedSettings.needsCatchUpPull(syncedSignature: nil))
+    #expect(SeptenaSyncedSettings.needsCatchUpPull(syncedSignature: "welcomeName"))
+    #expect(!SeptenaSyncedSettings.needsCatchUpPull(syncedSignature: SeptenaSyncedSettings.keysSignature))
+  }
+
   @Test func backendJSONCanonicalEqualityMatchesCanonicalString() {
     let values: [BackendJSON] = [
       .null,

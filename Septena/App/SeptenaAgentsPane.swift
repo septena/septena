@@ -253,7 +253,10 @@ struct SeptenaAgentsSections: View {
               Text(Self.briefItem?.detail ?? "")
                 .font(.body)
                 .foregroundStyle(.tertiary)
+                // iOS UITextView insets text 8pt from the top; macOS NSTextView starts at 0pt.
+                #if !os(macOS)
                 .padding(.top, 8)
+                #endif
                 .padding(.leading, 5)
                 .allowsHitTesting(false)
             }
