@@ -35,6 +35,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { isCaretOnLastLine } from "@/lib/caret";
 import { attributeLabel, dayValueLabel } from "@/lib/dateBoard";
 import { timeSlotLabel } from "@/lib/timeSlot";
 import { PROPOSAL_ACCEPT, isProposalBox, observeProposalBox } from "@/lib/proposalAccept";
@@ -131,7 +132,6 @@ export interface TaskRowItemProps {
   /** Assign To (PROJECT_SHARING_SPEC §8): memberId or null for nobody. */
   onAssignMember?: (memberId: string | null) => void;
   isColorfulAccent?: boolean;
-  animateCompletion?: boolean;
   /** True while this completed/cancelled row lingers in place during the standard settle window. */
   isSettling?: boolean;
   /** True during the final fade-out beat of the settle window. */
@@ -333,20 +333,20 @@ export function openRepeatSelect(select: HTMLSelectElement | null | undefined) {
  * the ring plays (COMPLETION_MOTION). `replay` starts from open, so a replayed
  * completion pulses on mount.
  */
-export function useCompletionPulse(isDone: boolean, animate: boolean, replay = false): boolean {
+export function useCompletionPulse(isDone: boolean, replay = false): boolean {
   const [justChecked, setJustChecked] = useState(false);
   const prevIsDoneRef = useRef(replay ? false : isDone);
 
   useEffect(() => {
     const wasDone = prevIsDoneRef.current;
     prevIsDoneRef.current = isDone;
-    if (!wasDone && isDone && animate) {
+    if (!wasDone && isDone) {
       setJustChecked(true);
       const timer = setTimeout(() => setJustChecked(false), COMPLETION_MOTION.pulseRingMs + 40);
       return () => clearTimeout(timer);
     }
     if (!isDone) setJustChecked(false);
-  }, [animate, isDone]);
+  }, [isDone]);
 
   return justChecked;
 }
@@ -570,7 +570,6 @@ export function TaskDetailEditor({
     task,
     membership,
     isColorfulAccent = true,
-    animateCompletion = true,
     checklistItems,
     allTags,
     taskRefs,
@@ -604,6 +603,8 @@ export function TaskDetailEditor({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const repeatSelectRef = useRef<HTMLSelectElement | null>(null);
   const checklistInputRef = useRef<HTMLInputElement | null>(null);
+  const notesRef = useRef<HTMLTextAreaElement | null>(null);
+  const firstStepRef = useRef<HTMLButtonElement | null>(null);
   // Inline disclosure (docs/TASK_DISCLOSURE_SPEC.md): blocks the person opened,
   // the one attribute control open under the bar, the When or Deadline picker,
   // and the ⋯ menu.
@@ -1393,6 +1394,7 @@ export function TaskDetailEditor({
         return (
           <>
           <textarea
+            ref={notesRef}
             value={notesDraft}
             maxLength={ENTITY_LIMITS.notesMax}
             onChange={(e) => setNotesDraft(e.target.value)}
@@ -1406,6 +1408,16 @@ export function TaskDetailEditor({
               } else if (e.key === "Escape" && props.onCollapse) {
                 commitNotes();
                 props.onCollapse();
+              } else if (
+                e.key === "ArrowDown" &&
+                !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey &&
+                !e.nativeEvent.isComposing &&
+                firstStepRef.current &&
+                isCaretOnLastLine(e.currentTarget)
+              ) {
+                // ↓ from the last line enters the first step (#355).
+                e.preventDefault();
+                firstStepRef.current.focus();
               }
             }}
             rows={isPageMode ? 4 : 3}
@@ -1443,11 +1455,21 @@ export function TaskDetailEditor({
       case "checklist":
         return (
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5">
-            {checklistItems.map((item) => (
+            {checklistItems.map((item, index) => (
               <div key={item.id} className="group flex items-center gap-2 text-sm">
                 <button
                   type="button"
+                  ref={index === 0 ? firstStepRef : undefined}
                   onClick={() => props.onToggleChecklistItem(item)}
+                  onKeyDown={(e) => {
+                    const notes = notesRef.current;
+                    if (index !== 0 || e.key !== "ArrowUp" || !notes) return;
+                    if (e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    notes.focus();
+                    notes.setSelectionRange(notes.value.length, notes.value.length);
+                  }}
                   className="text-[var(--text-secondary)] hover:text-[var(--accent)]"
                 >
                   {item.checked ? (
@@ -1955,7 +1977,7 @@ export function TaskDetailEditor({
             dotPop={props.dotPop}
             justChecked={justChecked}
             onToggle={() => {
-              if (animateCompletion && !isDone) {
+              if (!isDone) {
                 setJustChecked(true);
                 setTimeout(() => setJustChecked(false), COMPLETION_MOTION.pulseRingMs + 40);
               }
@@ -2138,7 +2160,6 @@ export function TaskRowItem(props: TaskRowItemProps) {
     showsFadedIndicator = false,
     todayYMD,
     isColorfulAccent = true,
-    animateCompletion = true,
     isFadingOut = false,
     draggable = false,
     isDropTarget = false,
@@ -2151,7 +2172,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
   } = props;
 
   const isDone = task.status === "done" || task.status === "checklistChecked";
-  const justChecked = useCompletionPulse(isDone, animateCompletion, Boolean(props.replayStamp));
+  const justChecked = useCompletionPulse(isDone, Boolean(props.replayStamp));
 
   if (expanded) {
     return <TaskDetailEditor props={props} />;

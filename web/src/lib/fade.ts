@@ -50,8 +50,6 @@ export function fadeInput(
 // ---- Account settings ----
 
 export interface FadeSettings {
-  /** `tasksShowAging`: absent or null means on. */
-  enabled: boolean;
   /** When the user last finished a sweep (ISO stamp). */
   sweptAt: string | null;
   /** The sweep day (`YYYY-MM-DD`) whose prompt the user dismissed. */
@@ -61,7 +59,6 @@ export interface FadeSettings {
 export function fadeSettings(settings: Record<string, unknown>): FadeSettings {
   const text = (value: unknown) => (typeof value === "string" && value ? value : null);
   return {
-    enabled: settings.tasksShowAging !== false,
     sweptAt: text(settings.fadeSweptAt),
     dismissedOn: text(settings.fadeSweepDismissedOn),
   };

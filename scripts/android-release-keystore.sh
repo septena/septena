@@ -119,14 +119,19 @@ print_fingerprints() {
   unset pw
 }
 
+# A fourth argument names a GitHub environment; without it the secrets are
+# repository secrets. The Play upload key lives in the environment
+# play-release, where the house release workflow reads it.
 sync_secret() {
-  local svc="$1" b64_secret="$2" pw_secret="$3"
+  local svc="$1" b64_secret="$2" pw_secret="$3" env="${4:-}"
   local pw_svc="${svc}-password"
+  local scope=()
+  [[ -z "$env" ]] || scope=(--env "$env")
   security find-generic-password -s "$svc" -a "$ACCOUNT" -w \
-    | gh secret set "$b64_secret" -R "$REPO"
+    | gh secret set "$b64_secret" -R "$REPO" ${scope[@]+"${scope[@]}"}
   security find-generic-password -s "$pw_svc" -a "$ACCOUNT" -w \
-    | gh secret set "$pw_secret" -R "$REPO"
-  echo "Synced GitHub secrets: $b64_secret, $pw_secret ($REPO)"
+    | gh secret set "$pw_secret" -R "$REPO" ${scope[@]+"${scope[@]}"}
+  echo "Synced GitHub secrets: $b64_secret, $pw_secret ($REPO${env:+, environment $env})"
 }
 
 ensure_key "$RELEASE_FILE" "$RELEASE_ALIAS" "$RELEASE_SVC" "$RELEASE_SUBJ"
@@ -139,7 +144,7 @@ if [[ "$SYNC_GITHUB" -eq 1 ]]; then
   command -v gh >/dev/null || { echo "error: gh CLI is required (or pass --local-only)" >&2; exit 1; }
   echo ""
   sync_secret "$RELEASE_SVC" "ANDROID_RELEASE_KEYSTORE_B64" "ANDROID_RELEASE_KEYSTORE_PASSWORD"
-  sync_secret "$UPLOAD_SVC" "ANDROID_PLAY_UPLOAD_KEYSTORE_B64" "ANDROID_PLAY_UPLOAD_KEYSTORE_PASSWORD"
+  sync_secret "$UPLOAD_SVC" "PLAY_UPLOAD_KEYSTORE_B64" "PLAY_UPLOAD_KEYSTORE_PASSWORD" play-release
 fi
 
 cat <<EOF

@@ -26,7 +26,7 @@ the Beta page in Settings, the Today card and the feedback button (§7, ADR
 project instead (§7.1). The first run goes account, beta screen, connect your
 agent, your other devices, Today (ADR 0078 amendment 1). A code from mz is a gift on top: the
 person types it with their email on `septena.app/beta`, Apple's TestFlight
-invite arrives, and a year of Pro follows that email to whatever account they
+invite arrives, and a year of Plus follows that email to whatever account they
 make. Sections 1 to 6 and 8 describe the code road; §7 holds for everyone.
 
 All copy below went through the humanizer pass and `/house/language`. It
@@ -119,7 +119,7 @@ Blocks, in order:
    browser. A new account comes with the beta checklist, and the feedback
    button sits on every screen.” Then the device-routed install
    (`HeroActions`, `lib/install-links.ts`), then one line: “Have a code from
-   me? Add it here, and you get Pro until a year after Septena 1.0 comes out on
+   me? Add it here, and you get Plus until a year after Septena 1.0 comes out on
    the App Store.” The line opens the
    join form (§2). An invite link (`/beta?code=…`) opens it at once.
 3. **Who it’s for**, **What the beta tests** (the platforms that install
@@ -129,12 +129,12 @@ Blocks, in order:
    without the `codeOnly` items, the same list a new account gets.
 6. **Tell me what you find**: the feedback button, Send Beta Feedback in
    Settings ▸ Beta, the web form.
-7. **If you have a code**: “A code from me adds a year of Pro. The year
+7. **If you have a code**: “A code from me adds a year of Plus. The year
    starts the day Septena 1.0 comes out on the App Store. Until then, your
-   Pro has no end date. It belongs to the email you join with, so any account
+   Plus has no end date. It belongs to the email you join with, so any account
    you make with that email gets it, on any device. Two weeks after you join
    with a code, I mail you four questions about how it went. One asks for a
-   line I could quote on septena.app. You can skip it, and the Pro year is
+   line I could quote on septena.app. You can skip it, and the Plus year is
    yours either way.”
 
 Join form fields: device, Email, Code. Button: **Join the beta**. Success
@@ -171,7 +171,7 @@ Subject: **You’re invited to the Septena beta**
 > you want to use, and Apple sends you a TestFlight invite.
 >
 > Use it on your real list for a week, then tell me what got in your way.
-> Everyone in the beta gets a year of Pro.
+> Everyone in the beta gets a year of Plus.
 >
 > Please keep the code to yourself.
 >
@@ -209,8 +209,8 @@ Subject: **You’re in the Septena beta**
 > {feedback link}. Say what you tried and what you expected. If an agent was
 > involved, add the prompt.
 >
-> Your year of Pro starts the day Septena 1.0 comes out on the App Store.
-> Until then, your Pro has no end date. It goes to any account you make with
+> Your year of Plus starts the day Septena 1.0 comes out on the App Store.
+> Until then, your Plus has no end date. It goes to any account you make with
 > {email}. If you sign in with another address, or with Hide My
 > Email, open this link once to claim it: {plan link}
 >
@@ -223,7 +223,7 @@ Subject: **How is Septena so far?**
 > You joined the beta four days ago. What has got in your way? One line is
 > enough: {feedback link}
 >
-> {only when no account has the grant yet:} Your Pro year isn’t on an
+> {only when no account has the grant yet:} Your Plus year isn’t on an
 > account yet. Sign in to Septena, then open the claim link in my first mail,
 > “You’re in the Septena beta”.
 
@@ -234,9 +234,9 @@ mail instead of repeating the link. The launch mail does the same.
 
 ### 4.4 Launch (when mz sets the App Store 1.0 release day)
 
-Subject: **Your year of Pro has started**
+Subject: **Your year of Plus has started**
 
-> Septena 1.0 is on the App Store today, and your year of Pro runs until
+> Septena 1.0 is on the App Store today, and your year of Plus runs until
 > {date}. Thank you for testing it with me.
 >
 > Michell
@@ -253,8 +253,8 @@ Decided 2026-11-28 (mz took the defaults; overrule any of them):
 
 | Decision | Answer |
 |---|---|
-| Does the Pro year need a sent note, as Codex’s page said? | No. Joining is enough. |
-| Pro during the beta, or only from launch? | Pro from the claim, ending 12 months after the App Store 1.0 release (amended 2026-12-06, ADR 0064 amendment 7). |
+| Does the Plus year need a sent note, as Codex’s page said? | No. Joining is enough. |
+| Plus during the beta, or only from launch? | Plus from the claim, ending 12 months after the App Store 1.0 release (amended 2026-12-06, ADR 0064 amendment 7). |
 | A day-4 check-in mail? | Yes, one, and none after it. |
 
 ## 6. Work, in order
@@ -500,7 +500,7 @@ week” are gone: ticking is the task's own checkbox.
 mz, 2026-11-28 (ADR 0064 amendment 2): every tester gets the same four
 questions at the same point, so the answers compare, and the quotes on
 septena.app come only from testers who allowed them. Answering is never a
-condition: the Pro year is the tester's either way, and `/beta` says so.
+condition: the Plus year is the tester's either way, and `/beta` says so.
 
 ### 8.1 The mail and the form
 
@@ -549,5 +549,5 @@ shows until mz approves it.
 cached 5 minutes) answers the approved quotes the tester allowed, featured
 first: `id`, `quote` (`shown` or the words as written), `name` (from
 `nameStyle`), `role`, `featured`, `since`, and `note` ("Beta tester, given a
-free year of Pro"). The site shows the note with every quote. No email and
+free year of Plus"). The site shows the note with every quote. No email and
 no private answer leaves the store.

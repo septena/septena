@@ -11,32 +11,32 @@ final class TaskFadeTests: XCTestCase {
     utc.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
   }
 
-  // MARK: - Eligibility & 14-day window (§4)
+  // MARK: - Eligibility & 7-day window (§4)
 
-  func testOpenUntouchedTaskFadesAt14Days() {
+  func testOpenUntouchedTaskFadesAt7Days() {
     let created = date(2026, 11, 1, hour: 10)
-    let beforeWindow = date(2026, 11, 15, hour: 9)   // 13d 23h
-    let atWindow = date(2026, 11, 15, hour: 10)      // 14d 0h
+    let beforeWindow = date(2026, 11, 8, hour: 9)   // 6d 23h
+    let atWindow = date(2026, 11, 8, hour: 10)      // 7d 0h
 
     XCTAssertFalse(TaskFade.shouldFade(
       isOpen: true, isHeading: false, isDeleted: false, isFaded: false,
       deadline: nil, scheduled: nil, hasRecurrence: false,
       isAgentTurn: false, isAssignedToClaude: false,
       touchedAt: nil, createdAt: created, created: "2026-11-01",
-      now: beforeWindow, today: "2026-11-15"
+      now: beforeWindow, today: "2026-11-08"
     ))
     XCTAssertTrue(TaskFade.shouldFade(
       isOpen: true, isHeading: false, isDeleted: false, isFaded: false,
       deadline: nil, scheduled: nil, hasRecurrence: false,
       isAgentTurn: false, isAssignedToClaude: false,
       touchedAt: nil, createdAt: created, created: "2026-11-01",
-      now: atWindow, today: "2026-11-15"
+      now: atWindow, today: "2026-11-08"
     ))
   }
 
   func testTouchedAtResetsFadeClock() {
     let created = date(2026, 10, 1)
-    let touched = date(2026, 11, 10)
+    let touched = date(2026, 11, 17)
     let now = date(2026, 11, 20)
 
     XCTAssertFalse(TaskFade.shouldFade(
@@ -114,24 +114,24 @@ final class TaskFadeTests: XCTestCase {
     XCTAssertNil(fillFresh)
     XCTAssertEqual(TaskFade.rowOpacity(fillFresh), 1.0, accuracy: 0.001)
 
-    // Midpoint (7 days): 0.5 fill
+    // Midpoint (3.5 days): 0.5 fill
     let fillMid = TaskFade.fadeFill(
       isOpen: true, isHeading: false, isDeleted: false, isFaded: false,
       deadline: nil, scheduled: nil, hasRecurrence: false,
       isAgentTurn: false, isAssignedToClaude: false, showsAgentCue: false,
       touchedAt: nil, createdAt: created, created: "2026-11-01",
-      now: date(2026, 11, 8, hour: 12), today: "2026-11-08"
+      now: date(2026, 11, 5, hour: 0), today: "2026-11-05"
     )
     XCTAssertEqual(fillMid ?? -1, 0.5, accuracy: 0.001)
     XCTAssertEqual(TaskFade.rowOpacity(fillMid), 0.775, accuracy: 0.001)
 
-    // At 14 days: 1.0 fill -> minOpacity (0.55)
+    // At 7 days: 1.0 fill -> minOpacity (0.55)
     let fillEnd = TaskFade.fadeFill(
       isOpen: true, isHeading: false, isDeleted: false, isFaded: false,
       deadline: nil, scheduled: nil, hasRecurrence: false,
       isAgentTurn: false, isAssignedToClaude: false, showsAgentCue: false,
       touchedAt: nil, createdAt: created, created: "2026-11-01",
-      now: date(2026, 11, 15, hour: 12), today: "2026-11-15"
+      now: date(2026, 11, 8, hour: 12), today: "2026-11-08"
     )
     XCTAssertEqual(fillEnd ?? -1, 1.0, accuracy: 0.001)
     XCTAssertEqual(TaskFade.rowOpacity(fillEnd), TaskFade.minOpacity, accuracy: 0.001)

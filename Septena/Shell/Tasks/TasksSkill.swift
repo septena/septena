@@ -8,7 +8,7 @@ enum TasksSkill {
       key: "tasks",
       summary: "Manage tasks, projects, and areas. Always available.",
       tools: [
-        SectionSkill.Tool("tasks_orientation",   "Start here once: the server's guide, every tool by family, and which areas have a brief",
+        SectionSkill.Tool("tasks_orientation",   "Start here each session: the person's Personal Brief (follow it), the server's guide, your access, every tool by family, and which areas have a brief",
               inputs: nil),
         SectionSkill.Tool("tasks_search",        "Find tasks by words in title or notes, with near matches. Call it before tasks_create",
               inputs: "required: query · optional: area, project, status (open|completed|all), limit"),
@@ -44,6 +44,8 @@ enum TasksSkill {
               inputs: "required: id · optional: title, checked, position"),
         SectionSkill.Tool("tasks_checklist_delete", "Remove a checklist item",
               inputs: "required: id"),
+        SectionSkill.Tool("tasks_delete",        "Delete a task. Only with delete allowed (Full access); it goes to Recently Deleted, and only the user restores it",
+              inputs: "required: id"),
         SectionSkill.Tool("tasks_area_create",   "New area, with optional notes. Ask the user first; list areas first",
               inputs: "required: title · optional: notes, emoji"),
         SectionSkill.Tool("tasks_area_update",   "Rename an area or set its emoji (null clears). Only the user deletes an area",
@@ -60,6 +62,8 @@ enum TasksSkill {
               inputs: "required: container (project|area), id, baseNoteRev, text"),
         SectionSkill.Tool("tasks_notes_write",   "Replace whole notes. Only while the brief (text above ## Log) is empty; else refused as brief_is_users",
               inputs: "required: container, id, baseNoteRev, body, why"),
+        SectionSkill.Tool("tasks_personal_brief_write", "Write the account-level Personal Brief. Only while empty after confirming with the user; else refused as brief_is_users",
+              inputs: "required: brief, why"),
         SectionSkill.Tool("tasks_notes_propose", "Suggest a new brief. The user accepts or rejects it in the app",
               inputs: "required: container, id, brief, why"),
         SectionSkill.Tool("tasks_notes_history", "Every saved version of a note, with who and why",
@@ -160,6 +164,9 @@ enum TasksSkill {
       ### History
       Every plan reads all history: finished tasks, changes and conversation turns. Any number of agents may connect. Writes have a daily count that resets at 00:00 UTC (numbers: https://septena.app/spec.md, Plans).
 
+      ### Your access
+      The person decides what each agent may do. `tasks_orientation` returns `access`: your level, the state of each kind of change (`allow`, `ask`, `off`) and your `lists`. On `ask`, a new task lands as a proposal, and a change to a task that exists waits for the person: the result carries `held`, and they apply or dismiss it in Review. Do not send it again. A change to an area or a project is refused as `ask_first`, so propose it in the task's conversation. On `off` a change is refused as `not_allowed`. Outside your lists nothing exists for you (`out_of_scope`). `tasks_delete` works only when delete is allowed. Stop, pause and accepting finished work stay the person's.
+
       ### Refusals and retries
       A refused call returns `isError` with `{ error: { code, message, hint, retryable } }` (also in `structuredContent`). `code` names the rule (`paused`, `held`, `human_accepts`, `stale`, `idempotency_conflict`, …). Follow the `hint`. Send the same call again only when `retryable` is true (`held`, `rate_limited`, `unavailable`).
 
@@ -169,7 +176,7 @@ enum TasksSkill {
       Each skill is one procedure from this brief, as a file an agent can load: `https://septena.app/skills/connect-septena/SKILL.md` (connect and check the connection), `https://septena.app/skills/add-a-task-once/SKILL.md` (search, a `from` reference, `existing` and `dismissed`, one `idempotency_key` per create), `https://septena.app/skills/work-a-task/SKILL.md` (claim, notes, turns, hand over to Review) and `https://septena.app/skills/ask-the-person/SKILL.md` (when to ask, a provider turn with structured `questions`, then wait for `user_turn` and read its `answers`; two worked examples) and `https://septena.app/skills/plan-my-day/SKILL.md` (fit Today's tasks between the person's events with start times, show the plan, write it after a yes; also the MCP prompt `plan_my_day`). This brief stays the full set of rules.
 
       ### Asking the person
-      Ask only for a decision that is theirs: a preference, an approval, a meaning you cannot settle, a choice that costs them something. Never ask what the task, the notes or your tools can tell you; decide small reversible things yourself and say so in a turn. Put every decision you need now into ONE provider turn with `questions` (1 to 4), not one turn each. Each question has a `header` (at most 12 characters, names the decision), a `question` that ends with "?" and stands alone (the person may see only the card), `multiSelect` when the choices combine, and 2 to 4 `options`, each `{label, description, recommended?}`: a label of 1 to 5 words, a one-line description with the trade-off or consequence, and your recommended option first with `recommended: true` (say why in its description). Never add an "Other" option: the app adds it. Never send `questions` with the legacy `question` and `options`: the server writes those from your first question. A break is refused as `invalid_arguments`.
+      Ask only for a decision that is theirs: a preference, an approval, a meaning you cannot settle, a choice that costs them something. Never ask what the task, the notes or your tools can tell you; decide small reversible things yourself and say so in a turn. Put every decision you need now into ONE provider turn with `questions` (1 to 4), not one turn each. Each question has a `header` (at most 12 characters, names the decision), a `question` that ends with "?" and stands alone (the person may see only the card), `multiSelect` when the choices combine, and 2 to 4 `options`, each `{label, description, recommended?}`: a label of 1 to 5 words, a one-line description with the trade-off or consequence, and, only when a fact makes one option better (a cost, a date, a rule in the notes), that option first with `recommended: true` (say which fact in its description). For a question of taste, mark none. Never add an "Other" option: the app adds it. Never send `questions` with the legacy `question` and `options`: the server writes those from your first question. A break is refused as `invalid_arguments`.
 
       The answer arrives as a `user_turn` event. Read the turn's `answers`: one `{chosen: [labels], otherText?}` per question, in your order; `otherText` is what the person typed in Other and wins over a label. Without `answers` (an older app), read `chosen` and `otherText`: they answer your first question only. A tap answer can be undone for a few seconds, so act on the `user_turn` event, never on a card you polled.
 

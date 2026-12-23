@@ -78,7 +78,6 @@ class InboxZeroMotionTracker(private val budget: InboxZeroBudget) {
         filterActive: Boolean,
         isCollapsed: Boolean,
         today: String,
-        settingEnabled: Boolean,
         reduceMotion: Boolean,
     ): Outcome {
         // §2 item 1 and §5: only on Today; leaving Today drops a running motion.
@@ -121,7 +120,7 @@ class InboxZeroMotionTracker(private val budget: InboxZeroBudget) {
             clearPending()
             if (!eligible) return Outcome()
             // §2a and §6: the announcement posts every time; the budget gates the rest.
-            if (!settingEnabled || budget.lastPlayedDay == today) return Outcome(announce = true)
+            if (budget.lastPlayedDay == today) return Outcome(announce = true)
             // A run uses the day's budget when it starts, also when undo cancels it.
             budget.lastPlayedDay = today
             if (reduceMotion) return Outcome(announce = true, playHaptic = true)

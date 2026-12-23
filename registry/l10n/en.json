@@ -92,8 +92,8 @@
       "surfaces.taskDetail.ordinals.3.title"
     ]
   },
-  "50 GB of synced files": {
-    "text": "50 GB of synced files",
+  "50 GB of attachments": {
+    "text": "50 GB of attachments",
     "paths": [
       "plans.benefits.plus.files.title",
       "plans.benefits.pro.files.title"
@@ -160,10 +160,10 @@
       "settings.pages.beta.sections.feedback.items.1.detail"
     ]
   },
-  "A task you leave alone for two weeks gets lighter, then moves to Faded. On Sunday you keep it or let it go.": {
-    "text": "A task you leave alone for two weeks gets lighter, then moves to Faded. On Sunday you keep it or let it go.",
+  "A task you haven’t touched turns lighter and moves to Faded.": {
+    "text": "A task you haven’t touched turns lighter and moves to Faded.",
     "paths": [
-      "surfaces.firstRun.tour.cards.tourFade.body"
+      "surfaces.firstRun.tour.cards.tourFade.label"
     ]
   },
   "A task your agent works on. It asks a question with two answers, you pick one, and its finished work waits for you to accept it or send it back.": {
@@ -264,6 +264,12 @@
       "surfaces.webMessages.accepted.label"
     ]
   },
+  "Access": {
+    "text": "Access",
+    "paths": [
+      "agentAccess.accessTitle"
+    ]
+  },
   "Account": {
     "text": "Account",
     "paths": [
@@ -300,6 +306,12 @@
     ],
     "paths": [
       "settings.copy.access_devices.activeNotSyncing.label"
+    ]
+  },
+  "Activity": {
+    "text": "Activity",
+    "paths": [
+      "agentAccess.activity.title"
     ]
   },
   "Add": {
@@ -377,6 +389,12 @@
       "actions.actions.do.addAndDo.title"
     ]
   },
+  "Add and change areas, projects and headings.": {
+    "text": "Add and change areas, projects and headings.",
+    "paths": [
+      "agentAccess.primitives.structure.detail"
+    ]
+  },
   "Add another sign-in method before removing your last one.": {
     "text": "Add another sign-in method before removing your last one.",
     "paths": [
@@ -414,6 +432,18 @@
     ],
     "paths": [
       "surfaces.checklistProjects.addItemToGroup"
+    ]
+  },
+  "Add new tasks. With Ask me, each one waits in your Inbox for you to keep or dismiss.": {
+    "text": "Add new tasks. With Ask me, each one waits in your Inbox for you to keep or dismiss.",
+    "paths": [
+      "agentAccess.primitives.create.detail"
+    ]
+  },
+  "Add tasks": {
+    "text": "Add tasks",
+    "paths": [
+      "agentAccess.primitives.create.title"
     ]
   },
   "Add time": {
@@ -471,6 +501,12 @@
     "text": "Adds your device, Septena version and sync status. It never includes your tasks.",
     "paths": [
       "surfaces.support.copy.diagnosticsDetail.label"
+    ]
+  },
+  "Adds, edits, schedules and moves tasks. Asks before it completes, cancels or changes areas and projects.": {
+    "text": "Adds, edits, schedules and moves tasks. Asks before it completes, cancels or changes areas and projects.",
+    "paths": [
+      "agentAccess.levels.assistant.detail"
     ]
   },
   "Advanced": {
@@ -581,6 +617,12 @@
       "widgets.copy.allDone"
     ]
   },
+  "All lists": {
+    "text": "All lists",
+    "paths": [
+      "agentAccess.lists.all"
+    ]
+  },
   "All your devices": {
     "text": "All your devices",
     "paths": [
@@ -618,6 +660,12 @@
     "text": "Allow notifications",
     "paths": [
       "surfaces.webMessages.allowNotifications.label"
+    ]
+  },
+  "Allowed": {
+    "text": "Allowed",
+    "paths": [
+      "agentAccess.states.allow.title"
     ]
   },
   "Already a task": {
@@ -690,6 +738,12 @@
       "destinations.destinations.review.groups.finished.detail"
     ]
   },
+  "An attachment row is missing file data or metadata.": {
+    "text": "An attachment row is missing file data or metadata.",
+    "paths": [
+      "settings.copy.backup_import.zipBadRow.label"
+    ]
+  },
   "Android": {
     "text": "Android",
     "paths": [
@@ -745,6 +799,12 @@
     "text": "Apple Watch",
     "paths": [
       "settings.copy.access_devices.deviceWatch.label"
+    ]
+  },
+  "Applied": {
+    "text": "Applied",
+    "paths": [
+      "agentAccess.activity.applied"
     ]
   },
   "Applies to Septena Orb and other companion displays. Calendar blocks send only start times, end times and colors.": {
@@ -826,10 +886,22 @@
       "settings.copy.device_storage.areas.label"
     ]
   },
+  "Areas and projects": {
+    "text": "Areas and projects",
+    "paths": [
+      "agentAccess.primitives.structure.title"
+    ]
+  },
   "Areas, projects, sections and notes": {
     "text": "Areas, projects, sections and notes",
     "paths": [
       "plans.fullApp.points.structure.title"
+    ]
+  },
+  "Ask me": {
+    "text": "Ask me",
+    "paths": [
+      "agentAccess.states.ask.title"
     ]
   },
   "Assign To": {
@@ -851,6 +923,12 @@
       "surfaces.webMessages.assignedToClaude.label"
     ]
   },
+  "Assistant": {
+    "text": "Assistant",
+    "paths": [
+      "agentAccess.levels.assistant.title"
+    ]
+  },
   "Attach a file once and it opens on every device.": {
     "text": "Attach a file once and it opens on every device.",
     "paths": [
@@ -868,7 +946,44 @@
     "text": "Attachments",
     "paths": [
       "settings.copy.device_storage.attachments.label",
-      "surfaces.taskAttributes.attachments.label"
+      "surfaces.taskAttributes.attachments.label",
+      "plans.outcomes.nothing_lost.rows.files.label"
+    ]
+  },
+  "Attachments are still syncing between your devices.": {
+    "text": "Attachments are still syncing between your devices.",
+    "paths": [
+      "plans.status.filesSyncing"
+    ]
+  },
+  "Attachments need Plus": {
+    "text": "Attachments need Plus",
+    "paths": [
+      "plans.upsells.file_sync.title"
+    ]
+  },
+  "Attachments not added: {count}": {
+    "text": "Attachments not added: {count}",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.backup_import.importAttachmentsSkipped.label"
+    ]
+  },
+  "Attachments on every device, and sharing with up to 10 people.": {
+    "text": "Attachments on every device, and sharing with up to 10 people.",
+    "paths": [
+      "plans.cards.plus.detail"
+    ]
+  },
+  "Attachments: {count}": {
+    "text": "Attachments: {count}",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.backup_import.importAttachments.label"
     ]
   },
   "Automatic": {
@@ -980,13 +1095,6 @@
       "surfaces.notices.items.getStarted.steps.importTasks.title"
     ]
   },
-  "Bring your team into your projects. Joining is free for them.": {
-    "text": "Bring your team into your projects. Joining is free for them.",
-    "paths": [
-      "plans.benefits.plus.people.detail",
-      "plans.benefits.pro.people.detail"
-    ]
-  },
   "Brings reminders from one list into your Inbox.": {
     "text": "Brings reminders from one list into your Inbox.",
     "paths": [
@@ -1052,7 +1160,8 @@
       "surfaces.prompts.cancelTitle",
       "surfaces.avatar.copy.cancel.label",
       "surfaces.accountSwitch.copy.cancel.label",
-      "signIn.manage.cancel"
+      "signIn.manage.cancel",
+      "agentAccess.primitives.cancel.title"
     ]
   },
   "Cancel Project": {
@@ -1095,6 +1204,12 @@
       "plans.introOffer.cancelBy"
     ]
   },
+  "Cancel tasks. A cancelled task stays in the Logbook.": {
+    "text": "Cancel tasks. A cancelled task stays in the Logbook.",
+    "paths": [
+      "agentAccess.primitives.cancel.detail"
+    ]
+  },
   "Cancelled": {
     "text": "Cancelled",
     "paths": [
@@ -1129,6 +1244,24 @@
     "text": "Change Emoji…",
     "paths": [
       "actions.actions.area.changeEmoji.title"
+    ]
+  },
+  "Change a task's title, notes, tags, steps, links and files.": {
+    "text": "Change a task's title, notes, tags, steps, links and files.",
+    "paths": [
+      "agentAccess.primitives.edit.detail"
+    ]
+  },
+  "Change undone.": {
+    "text": "Change undone.",
+    "paths": [
+      "agentAccess.activity.undone"
+    ]
+  },
+  "Change when a task shows up: Today, dates, deadlines, reminders, repeats and waiting.": {
+    "text": "Change when a task shows up: Today, dates, deadlines, reminders, repeats and waiting.",
+    "paths": [
+      "agentAccess.primitives.schedule.detail"
     ]
   },
   "Changes the server refused appear here, newest first. The server kept its own version of each.": {
@@ -1214,6 +1347,12 @@
       "plans.checkout.notice"
     ]
   },
+  "Choose Backup File…": {
+    "text": "Choose Backup File…",
+    "paths": [
+      "settings.copy.backup_import.chooseFile.label"
+    ]
+  },
   "Choose Image…": {
     "text": "Choose Image…",
     "paths": [
@@ -1250,6 +1389,12 @@
       "surfaces.checklistProjects.chooseGroup"
     ]
   },
+  "Choose what to keep": {
+    "text": "Choose what to keep",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourFade.title"
+    ]
+  },
   "Choose when agent comments notify you. You can override this for any connected agent below.": {
     "text": "Choose when agent comments notify you. You can override this for any connected agent below.",
     "paths": [
@@ -1266,6 +1411,12 @@
     "text": "Choose which lists you see and their order.",
     "paths": [
       "settings.pages.general.sections.lists.items.0.detail"
+    ]
+  },
+  "Chosen lists": {
+    "text": "Chosen lists",
+    "paths": [
+      "agentAccess.lists.chosen"
     ]
   },
   "Classic Window": {
@@ -1403,6 +1554,12 @@
       "actions.actions.app.quickFind.desktopTitle"
     ]
   },
+  "Comment": {
+    "text": "Comment",
+    "paths": [
+      "agentAccess.primitives.comment.title"
+    ]
+  },
   "Community": {
     "text": "Community",
     "paths": [
@@ -1430,7 +1587,8 @@
   "Complete": {
     "text": "Complete",
     "paths": [
-      "actions.actions.task.toggleComplete.shortTitle"
+      "actions.actions.task.toggleComplete.shortTitle",
+      "agentAccess.primitives.complete.title"
     ]
   },
   "Completed": {
@@ -1458,12 +1616,6 @@
     ],
     "paths": [
       "surfaces.webMessages.completed.label"
-    ]
-  },
-  "Completion animations": {
-    "text": "Completion animations",
-    "paths": [
-      "settings.pages.appearance.sections.appearance.items.3.label"
     ]
   },
   "Confirm": {
@@ -1833,6 +1985,12 @@
       "settings.copy.access_devices.currentDevice.label"
     ]
   },
+  "Custom set": {
+    "text": "Custom set",
+    "paths": [
+      "agentAccess.custom.title"
+    ]
+  },
   "Daily": {
     "text": "Daily",
     "paths": [
@@ -1906,7 +2064,8 @@
       "actions.actions.task.delete.title",
       "surfaces.prompts.items.deleteReminder.confirmTitle",
       "surfaces.prompts.items.deleteArea.confirmTitle",
-      "surfaces.prompts.items.deleteProject.confirmTitle"
+      "surfaces.prompts.items.deleteProject.confirmTitle",
+      "agentAccess.primitives.delete.title"
     ]
   },
   "Delete Area": {
@@ -1969,6 +2128,12 @@
     "text": "Delete from Reminders",
     "paths": [
       "settings.copy.reminders_inbox.menuDelete.label"
+    ]
+  },
+  "Delete tasks. A deleted task stays in Recently Deleted, where you can restore it.": {
+    "text": "Delete tasks. A deleted task stays in Recently Deleted, where you can restore it.",
+    "paths": [
+      "agentAccess.primitives.delete.detail"
     ]
   },
   "Delete this reminder?": {
@@ -2144,6 +2309,12 @@
       "surfaces.notices.dismissTitle"
     ]
   },
+  "Dismissed": {
+    "text": "Dismissed",
+    "paths": [
+      "agentAccess.activity.dismissed"
+    ]
+  },
   "Display a solar 24-hour ring with your calendar blocks inside Today.": {
     "text": "Display a solar 24-hour ring with your calendar blocks inside Today.",
     "paths": [
@@ -2162,6 +2333,12 @@
     "text": "Do Here",
     "paths": [
       "actions.actions.do.here.title"
+    ]
+  },
+  "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.": {
+    "text": "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.",
+    "paths": [
+      "agentAccess.levels.full.detail"
     ]
   },
   "Does what it can: a draft, a comparison. Uses the web or your Claude only when needed.": {
@@ -2314,6 +2491,12 @@
       "surfaces.taskPage.blocks.taskPage.conversation.editTaskTitle"
     ]
   },
+  "Edit tasks": {
+    "text": "Edit tasks",
+    "paths": [
+      "agentAccess.primitives.edit.title"
+    ]
+  },
   "Elevation": {
     "text": "Elevation",
     "paths": [
@@ -2389,6 +2572,12 @@
       "surfaces.prompts.error.title"
     ]
   },
+  "Every change this agent made, and every change Septena refused, newest first. Undo puts a change back while nothing has changed it since.": {
+    "text": "Every change this agent made, and every change Septena refused, newest first. Undo puts a change back while nothing has changed it since.",
+    "paths": [
+      "agentAccess.activity.detail"
+    ]
+  },
   "Every comment": {
     "text": "Every comment",
     "paths": [
@@ -2405,6 +2594,13 @@
     "text": "Every plan has the full task app",
     "paths": [
       "plans.fullApp.title"
+    ]
+  },
+  "Everyone brings their own agents to the project. Joining is free for them.": {
+    "text": "Everyone brings their own agents to the project. Joining is free for them.",
+    "paths": [
+      "plans.benefits.plus.people.detail",
+      "plans.benefits.pro.people.detail"
     ]
   },
   "Everything": {
@@ -2438,6 +2634,12 @@
     "text": "Existing items with matching IDs are kept; new items are added and synced.",
     "paths": [
       "settings.copy.backup_import.importNote.label"
+    ]
+  },
+  "Expired": {
+    "text": "Expired",
+    "paths": [
+      "agentAccess.activity.expired"
     ]
   },
   "Expires": {
@@ -2546,12 +2748,6 @@
       "settings.copy.export_formats.exportedMarkdown.label"
     ]
   },
-  "Fade inactive tasks": {
-    "text": "Fade inactive tasks",
-    "paths": [
-      "settings.pages.general.sections.lists.items.3.label"
-    ]
-  },
   "Faded": {
     "text": "Faded",
     "paths": [
@@ -2576,24 +2772,6 @@
     "paths": [
       "actions.menuBar.file.title",
       "surfaces.taskReferences.kinds.file.label"
-    ]
-  },
-  "Files": {
-    "text": "Files",
-    "paths": [
-      "plans.outcomes.nothing_lost.rows.files.label"
-    ]
-  },
-  "Files are still syncing between your devices.": {
-    "text": "Files are still syncing between your devices.",
-    "paths": [
-      "plans.status.filesSyncing"
-    ]
-  },
-  "Files need Plus": {
-    "text": "Files need Plus",
-    "paths": [
-      "plans.upsells.file_sync.title"
     ]
   },
   "Fill in": {
@@ -2698,8 +2876,8 @@
       "plans.status.free"
     ]
   },
-  "Free on all your devices. Plus adds files and your team.": {
-    "text": "Free on all your devices. Plus adds files and your team.",
+  "Free on all your devices. Plus adds attachments and sharing.": {
+    "text": "Free on all your devices. Plus adds attachments and sharing.",
     "paths": [
       "plans.headline"
     ]
@@ -2745,6 +2923,12 @@
     "text": "Full Septena tasks, areas, projects, and checklists (importable)",
     "paths": [
       "settings.copy.export_formats.exportJsonDetail.label"
+    ]
+  },
+  "Full access": {
+    "text": "Full access",
+    "paths": [
+      "agentAccess.levels.full.title"
     ]
   },
   "Gemini CLI": {
@@ -2822,6 +3006,18 @@
       "destinations.destinations.repeating.emptyState.detail"
     ]
   },
+  "Give your agent a task. Open Review to answer questions and check the finished work.": {
+    "text": "Give your agent a task. Open Review to answer questions and check the finished work.",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourAgent.body"
+    ]
+  },
+  "Give your projects context": {
+    "text": "Give your projects context",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourNotes.title"
+    ]
+  },
   "Go": {
     "text": "Go",
     "paths": [
@@ -2844,6 +3040,12 @@
     "text": "Go to Welcome to Septena and click or tap its notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here.",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.3.detail"
+    ]
+  },
+  "Goal, decisions, who's involved. Your agents read this first.": {
+    "text": "Goal, decisions, who's involved. Your agents read this first.",
+    "paths": [
+      "surfaces.placeNotes.projectPlaceholder.title"
     ]
   },
   "Got It Back": {
@@ -2935,12 +3137,6 @@
     "text": "Hide Sidebar",
     "paths": [
       "actions.actions.app.toggleSidebar.removeTitle"
-    ]
-  },
-  "Hide Sidebar Counts": {
-    "text": "Hide Sidebar Counts",
-    "paths": [
-      "actions.actions.app.toggleSidebarCounts.activeTitle"
     ]
   },
   "Hide area and project": {
@@ -3149,16 +3345,16 @@
       "surfaces.webMessages.inboxTopOfToday.label"
     ]
   },
+  "Inbox and tasks with no area": {
+    "text": "Inbox and tasks with no area",
+    "paths": [
+      "agentAccess.lists.none.title"
+    ]
+  },
   "Inbox is empty": {
     "text": "Inbox is empty",
     "paths": [
       "destinations.destinations.inbox.emptyState.title"
-    ]
-  },
-  "Inbox zero animation": {
-    "text": "Inbox zero animation",
-    "paths": [
-      "settings.pages.appearance.sections.appearance.items.4.label"
     ]
   },
   "Include": {
@@ -3400,7 +3596,7 @@
   "Learn where you usually file similar tasks.": {
     "text": "Learn where you usually file similar tasks.",
     "paths": [
-      "settings.pages.general.sections.lists.items.6.detail"
+      "settings.pages.general.sections.lists.items.2.detail"
     ]
   },
   "Leave Project": {
@@ -3409,8 +3605,8 @@
       "surfaces.sharing.copy.leave.label"
     ]
   },
-  "Leave it alone. In two weeks it turns lighter and moves to Faded in Review, and on Sunday Septena asks if you want to keep it. Don’t want to wait? Check it off now.": {
-    "text": "Leave it alone. In two weeks it turns lighter and moves to Faded in Review, and on Sunday Septena asks if you want to keep it. Don’t want to wait? Check it off now.",
+  "Leave this task untouched for a week and it will move to Faded in Review. At your weekly review, decide whether to keep it or let it go.": {
+    "text": "Leave this task untouched for a week and it will move to Faded in Review. At your weekly review, decide whether to keep it or let it go.",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.1.detail"
     ]
@@ -3493,7 +3689,8 @@
     "text": "Lists",
     "paths": [
       "settings.pages.general.sections.lists.items.0.label",
-      "settings.pages.smart_lists.title"
+      "settings.pages.smart_lists.title",
+      "agentAccess.lists.title"
     ]
   },
   "Live": {
@@ -3616,6 +3813,12 @@
       "actions.actions.notice.toggleStep.activeTitle"
     ]
   },
+  "Mark tasks and steps done.": {
+    "text": "Mark tasks and steps done.",
+    "paths": [
+      "agentAccess.primitives.complete.detail"
+    ]
+  },
   "Meat & Seafood": {
     "text": "Meat & Seafood",
     "paths": [
@@ -3710,7 +3913,8 @@
       "actions.actions.project.move.shortTitle",
       "actions.contextMenus.task.row.move.title",
       "actions.contextMenus.sidebar.area.move.title",
-      "actions.contextMenus.sidebar.project.move.title"
+      "actions.contextMenus.sidebar.project.move.title",
+      "agentAccess.primitives.organize.title"
     ]
   },
   "Move Down": {
@@ -3731,6 +3935,12 @@
     "paths": [
       "actions.actions.area.moveUp.title",
       "actions.actions.project.moveUp.title"
+    ]
+  },
+  "Move a task to another area, project or heading, or change its order.": {
+    "text": "Move a task to another area, project or heading, or change its order.",
+    "paths": [
+      "agentAccess.primitives.organize.detail"
     ]
   },
   "Move above Areas & Projects": {
@@ -4055,6 +4265,12 @@
       "destinations.destinations.faded.emptyState.title"
     ]
   },
+  "No activity yet.": {
+    "text": "No activity yet.",
+    "paths": [
+      "agentAccess.activity.empty"
+    ]
+  },
   "No agent work": {
     "text": "No agent work",
     "paths": [
@@ -4202,6 +4418,12 @@
       "plans.actions.notNow"
     ]
   },
+  "Not allowed": {
+    "text": "Not allowed",
+    "paths": [
+      "agentAccess.states.off.title"
+    ]
+  },
   "Not included": {
     "text": "Not included",
     "paths": [
@@ -4304,6 +4526,12 @@
       "surfaces.prompts.error.confirmTitle"
     ]
   },
+  "Observer": {
+    "text": "Observer",
+    "paths": [
+      "agentAccess.levels.observer.title"
+    ]
+  },
   "Offers a few options for you to pick. A harder call may use the cloud.": {
     "text": "Offers a few options for you to pick. A harder call may use the cloud.",
     "paths": [
@@ -4314,12 +4542,6 @@
     "text": "Offline",
     "paths": [
       "settings.copy.syncStatus.offline.label"
-    ]
-  },
-  "Old tasks fade": {
-    "text": "Old tasks fade",
-    "paths": [
-      "surfaces.firstRun.tour.cards.tourFade.title"
     ]
   },
   "On Automatic, every step runs on your device first. It reaches further only for steps your device can’t do (↗).": {
@@ -4387,12 +4609,6 @@
     "text": "On-device ↗",
     "paths": [
       "settings.copy.ai_explainer.runsReaches.label"
-    ]
-  },
-  "One": {
-    "text": "One",
-    "paths": [
-      "settings.keys.tasksTitleLines.options.0.title"
     ]
   },
   "One edit was rolled back and is not stored. Anything you typed just now may need retyping. Later changes still save normally.": {
@@ -4602,12 +4818,6 @@
       "surfaces.taskDateBoard.overdue.label"
     ]
   },
-  "Overdue app icon badge": {
-    "text": "Overdue app icon badge",
-    "paths": [
-      "settings.pages.general.sections.lists.items.7.label"
-    ]
-  },
   "Owner": {
     "text": "Owner",
     "paths": [
@@ -4751,22 +4961,17 @@
       "plans.labels.planned"
     ]
   },
-  "Play a short animation when you empty the Inbox.": {
-    "text": "Play a short animation when you empty the Inbox.",
-    "paths": [
-      "settings.pages.appearance.sections.appearance.items.4.detail"
-    ]
-  },
   "Plus": {
     "text": "Plus",
     "paths": [
       "plans.shortName",
+      "plans.proName",
       "plans.levels.plus.title",
       "plans.status.plus"
     ]
   },
-  "Plus adds files to your tasks and keeps them on all your devices.": {
-    "text": "Plus adds files to your tasks and keeps them on all your devices.",
+  "Plus adds attachments to your tasks and keeps them on all your devices.": {
+    "text": "Plus adds attachments to your tasks and keeps them on all your devices.",
     "paths": [
       "plans.upsells.file_sync.detail"
     ]
@@ -4774,17 +4979,18 @@
   "Plus is on for this account.": {
     "text": "Plus is on for this account.",
     "paths": [
-      "plans.paywall.ownedGrant"
+      "plans.paywall.ownedGrant",
+      "plans.paywall.ownedGrantPro"
     ]
   },
-  "Plus is on. Your files sync to all your devices.": {
-    "text": "Plus is on. Your files sync to all your devices.",
+  "Plus is on. Your attachments sync to all your devices.": {
+    "text": "Plus is on. Your attachments sync to all your devices.",
     "paths": [
       "plans.paywall.success"
     ]
   },
-  "Plus syncs files and images to all your devices.": {
-    "text": "Plus syncs files and images to all your devices.",
+  "Plus syncs attachments and images to all your devices.": {
+    "text": "Plus syncs attachments and images to all your devices.",
     "paths": [
       "plans.upsells.file_elsewhere.detail"
     ]
@@ -4795,7 +5001,8 @@
       "date"
     ],
     "paths": [
-      "plans.status.paidThrough"
+      "plans.status.paidThrough",
+      "plans.status.proThrough"
     ]
   },
   "Point the camera at the QR code on the other screen.": {
@@ -4828,8 +5035,8 @@
       "surfaces.webMessages.quickAddSubmitHint.label"
     ]
   },
-  "Preview and import a Septena JSON export": {
-    "text": "Preview and import a Septena JSON export",
+  "Preview and import a Septena JSON or .zip export": {
+    "text": "Preview and import a Septena JSON or .zip export",
     "paths": [
       "settings.copy.backup_import.importJsonDetail.label"
     ]
@@ -4869,23 +5076,7 @@
   "Pro": {
     "text": "Pro",
     "paths": [
-      "plans.proName",
       "plans.levels.pro.title"
-    ]
-  },
-  "Pro is on for this account.": {
-    "text": "Pro is on for this account.",
-    "paths": [
-      "plans.paywall.ownedGrantPro"
-    ]
-  },
-  "Pro through {date}": {
-    "text": "Pro through {date}",
-    "placeholders": [
-      "date"
-    ],
-    "paths": [
-      "plans.status.proThrough"
     ]
   },
   "Produce": {
@@ -4928,10 +5119,10 @@
       "surfaces.prompts.placesScreen.labels.areaProjectsHeading.label"
     ]
   },
-  "Projects keep their notes": {
-    "text": "Projects keep their notes",
+  "Proposes tasks and works the ones you give it. Asks before it changes anything else.": {
+    "text": "Proposes tasks and works the ones you give it. Asks before it changes anything else.",
     "paths": [
-      "surfaces.firstRun.tour.cards.tourNotes.title"
+      "agentAccess.levels.suggester.detail"
     ]
   },
   "Pulls relevant context from your own data.": {
@@ -5022,6 +5213,12 @@
       "settings.copy.export_formats.exportMarkdownDetail.label"
     ]
   },
+  "Reads your lists and comments. Changes nothing.": {
+    "text": "Reads your lists and comments. Changes nothing.",
+    "paths": [
+      "agentAccess.levels.observer.detail"
+    ]
+  },
   "Ready for review": {
     "text": "Ready for review",
     "paths": [
@@ -5074,6 +5271,12 @@
     "text": "Refreshes daily · pauses when animations are off or Battery Saver is on.",
     "paths": [
       "settings.pages.appearance.sections.appearance.items.0.parts.motion.platformDetails.0.detail"
+    ]
+  },
+  "Refused": {
+    "text": "Refused",
+    "paths": [
+      "agentAccess.activity.refused"
     ]
   },
   "Remind": {
@@ -5457,7 +5660,8 @@
   "Schedule": {
     "text": "Schedule",
     "paths": [
-      "actions.actions.task.when.shortTitle"
+      "actions.actions.task.when.shortTitle",
+      "agentAccess.primitives.schedule.title"
     ]
   },
   "Scheduled “{title}” for tomorrow": {
@@ -5681,12 +5885,7 @@
       "settings.pages.account.sections.plan.items.0.label",
       "settings.pages.plus.title",
       "plans.name",
-      "plans.cards.plus.title"
-    ]
-  },
-  "Septena Pro": {
-    "text": "Septena Pro",
-    "paths": [
+      "plans.cards.plus.title",
       "plans.cards.pro.title"
     ]
   },
@@ -5825,6 +6024,12 @@
       "plans.benefits.pro.people.title"
     ]
   },
+  "Share your work with your agents": {
+    "text": "Share your work with your agents",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourAgent.title"
+    ]
+  },
   "Shared by": {
     "text": "Shared by",
     "paths": [
@@ -5891,12 +6096,6 @@
       "actions.actions.app.toggleSidebar.addTitle"
     ]
   },
-  "Show Sidebar Counts": {
-    "text": "Show Sidebar Counts",
-    "paths": [
-      "actions.actions.app.toggleSidebarCounts.title"
-    ]
-  },
   "Show Welcome Again": {
     "text": "Show Welcome Again",
     "paths": [
@@ -5918,28 +6117,10 @@
       "settings.copy.calendar_detail.deviceToggle.label"
     ]
   },
-  "Show completed tasks": {
-    "text": "Show completed tasks",
-    "paths": [
-      "settings.pages.general.sections.lists.items.2.label"
-    ]
-  },
   "Show completed today": {
     "text": "Show completed today",
     "paths": [
       "widgets.options.showCompleted.title"
-    ]
-  },
-  "Show faded tasks": {
-    "text": "Show faded tasks",
-    "paths": [
-      "settings.pages.general.sections.lists.items.4.label"
-    ]
-  },
-  "Show faded tasks in projects and areas.": {
-    "text": "Show faded tasks in projects and areas.",
-    "paths": [
-      "settings.pages.general.sections.lists.items.4.detail"
     ]
   },
   "Show in sidebar": {
@@ -5958,6 +6139,12 @@
     "text": "Show me",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.2.discuss.options.0.label"
+    ]
+  },
+  "Show me around": {
+    "text": "Show me around",
+    "paths": [
+      "surfaces.firstRun.steps.greeting.primary.title"
     ]
   },
   "Show more": {
@@ -5979,12 +6166,6 @@
       "surfaces.logbookRhythm.expandTitle"
     ]
   },
-  "Show sidebar counts": {
-    "text": "Show sidebar counts",
-    "paths": [
-      "settings.pages.general.sections.lists.items.8.label"
-    ]
-  },
   "Show tasks in Spotlight": {
     "text": "Show tasks in Spotlight",
     "paths": [
@@ -5995,12 +6176,6 @@
     "text": "Show the feedback button",
     "paths": [
       "settings.pages.beta.sections.feedback.items.1.label"
-    ]
-  },
-  "Show weekly reflection": {
-    "text": "Show weekly reflection",
-    "paths": [
-      "settings.pages.general.sections.lists.items.5.label"
     ]
   },
   "Show {count} logged items": {
@@ -6019,12 +6194,6 @@
     "text": "Shown when non-empty",
     "paths": [
       "settings.copy.smart_lists_editor.whenNonEmpty.label"
-    ]
-  },
-  "Shows what you finished and let go of each week, at the top of the weekly sweep and in the Logbook. When it is off, Septena keeps the counts but hides them.": {
-    "text": "Shows what you finished and let go of each week, at the top of the weekly sweep and in the Logbook. When it is off, Septena keeps the counts but hides them.",
-    "paths": [
-      "settings.pages.general.sections.lists.items.5.detail"
     ]
   },
   "Shows where you were. Check it before you send: it can show your tasks.": {
@@ -6273,8 +6442,8 @@
       "surfaces.missedRepeat.options.startFresh.title"
     ]
   },
-  "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files and sharing with up to 10 people.": {
-    "text": "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced files and sharing with up to 10 people.",
+  "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced attachments and sharing with up to 10 people.": {
+    "text": "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced attachments and sharing with up to 10 people.",
     "paths": [
       "plans.subhead"
     ]
@@ -6283,6 +6452,12 @@
     "text": "Start over",
     "paths": [
       "settings.copy.import_sources.startOver.label"
+    ]
+  },
+  "Start with what’s on your mind. Choose what you’ll do today, hand a task to an agent, and find the decisions that need you in Review.": {
+    "text": "Start with what’s on your mind. Choose what you’ll do today, hand a task to an agent, and find the decisions that need you in Review.",
+    "paths": [
+      "surfaces.firstRun.steps.greeting.body"
     ]
   },
   "Start without an account": {
@@ -6358,6 +6533,12 @@
       "actions.actions.do.stop.title"
     ]
   },
+  "Stop, pause and accepting finished work stay yours at every level.": {
+    "text": "Stop, pause and accepting finished work stay yours at every level.",
+    "paths": [
+      "agentAccess.accessFooter"
+    ]
+  },
   "Stopped": {
     "text": "Stopped",
     "paths": [
@@ -6385,7 +6566,13 @@
   "Suggest where to file": {
     "text": "Suggest where to file",
     "paths": [
-      "settings.pages.general.sections.lists.items.6.label"
+      "settings.pages.general.sections.lists.items.2.label"
+    ]
+  },
+  "Suggester": {
+    "text": "Suggester",
+    "paths": [
+      "agentAccess.levels.suggester.title"
     ]
   },
   "Sunday": {
@@ -6507,6 +6694,12 @@
       "actions.actions.task.tags.title"
     ]
   },
+  "Take on a task, work it and hand it to Review.": {
+    "text": "Take on a task, work it and hand it to Review.",
+    "paths": [
+      "agentAccess.primitives.work.detail"
+    ]
+  },
   "Talk with other people who use Septena": {
     "text": "Talk with other people who use Septena",
     "paths": [
@@ -6594,8 +6787,8 @@
       "widgets.kinds.tasks.title"
     ]
   },
-  "Tasks fade after 14 days without activity and move to Review. A deadline or a date ahead keeps a task out. Open or edit a task to bring it back. You can turn this off in Settings.": {
-    "text": "Tasks fade after 14 days without activity and move to Review. A deadline or a date ahead keeps a task out. Open or edit a task to bring it back. You can turn this off in Settings.",
+  "Tasks fade after 7 days without activity and move to Review. A deadline or a date ahead keeps a task out. Open or edit a task to bring it back. You can turn this off in Settings.": {
+    "text": "Tasks fade after 7 days without activity and move to Review. A deadline or a date ahead keeps a task out. Open or edit a task to bring it back. You can turn this off in Settings.",
     "paths": [
       "surfaces.notices.items.fadeIntro.detail"
     ]
@@ -6606,22 +6799,16 @@
       "destinations.destinations.upcoming.emptyState.detail"
     ]
   },
-  "Tasks without activity for 14 days": {
-    "text": "Tasks without activity for 14 days",
+  "Tasks without activity for 7 days": {
+    "text": "Tasks without activity for 7 days",
     "paths": [
       "surfaces.notices.items.fadedPile.title"
     ]
   },
-  "Tasks without activity for 14 days appear here until you keep them or let them go.": {
-    "text": "Tasks without activity for 14 days appear here until you keep them or let them go.",
+  "Tasks without activity for 7 days appear here until you keep them or let them go.": {
+    "text": "Tasks without activity for 7 days appear here until you keep them or let them go.",
     "paths": [
       "destinations.destinations.faded.emptyState.detail"
-    ]
-  },
-  "Tasks without activity for 14 days fade out and move to Review. This applies on all your devices.": {
-    "text": "Tasks without activity for 14 days fade out and move to Review. This applies on all your devices.",
-    "paths": [
-      "settings.pages.general.sections.lists.items.3.detail"
     ]
   },
   "Tasks you assign to Claude show up in Review, grouped by where the work stands.": {
@@ -6634,6 +6821,12 @@
     "text": "Tasks you complete or let go end up here.",
     "paths": [
       "destinations.destinations.logbook.emptyState.detail"
+    ]
+  },
+  "Tasks you leave alone for a week move to Faded in Review. Choose which ones to keep and which to let go.": {
+    "text": "Tasks you leave alone for a week move to Faded in Review. Choose which ones to keep and which to let go.",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourFade.body"
     ]
   },
   "Tasks, lists, projects and areas work the same on every plan. The only caps are high ones that protect the server.": {
@@ -6665,6 +6858,30 @@
     "text": "Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way.",
     "paths": [
       "surfaces.firstRun.steps.beta.body"
+    ]
+  },
+  "That .zip file holds an unsafe file path.": {
+    "text": "That .zip file holds an unsafe file path.",
+    "paths": [
+      "settings.copy.backup_import.zipUnsafePath.label"
+    ]
+  },
+  "That .zip file is damaged or not supported.": {
+    "text": "That .zip file is damaged or not supported.",
+    "paths": [
+      "settings.copy.backup_import.zipDamaged.label"
+    ]
+  },
+  "That .zip file is too large to restore.": {
+    "text": "That .zip file is too large to restore.",
+    "paths": [
+      "settings.copy.backup_import.zipTooLarge.label"
+    ]
+  },
+  "That .zip has no septena-tasks.json.": {
+    "text": "That .zip has no septena-tasks.json.",
+    "paths": [
+      "settings.copy.backup_import.noTasksFile.label"
     ]
   },
   "That code is wrong or has expired.": {
@@ -6703,12 +6920,6 @@
       "signIn.manage.alreadyLinked"
     ]
   },
-  "The Inbox is on Today": {
-    "text": "The Inbox is on Today",
-    "paths": [
-      "surfaces.firstRun.tour.cards.tourInbox.title"
-    ]
-  },
   "The Septena beta project in your list has one task for each part to try.": {
     "text": "The Septena beta project in your list has one task for each part to try.",
     "paths": [
@@ -6719,6 +6930,12 @@
     "text": "The Shortcuts app lists every Septena action. Add them to your own shortcuts.",
     "paths": [
       "settings.pages.shortcuts.sections.actions.footer"
+    ]
+  },
+  "The areas this agent can see and change. Projects follow their area. It cannot see anything else.": {
+    "text": "The areas this agent can see and change. Projects follow their area. It cannot see anything else.",
+    "paths": [
+      "agentAccess.lists.detail"
     ]
   },
   "The brief did not load. Check your connection and open this page again.": {
@@ -6892,10 +7109,16 @@
       "plans.paywall.ownedOtherAccount"
     ]
   },
-  "This account is already set up. Your tasks are syncing to this device.": {
-    "text": "This account is already set up. Your tasks are syncing to this device.",
+  "This attachment is on another device": {
+    "text": "This attachment is on another device",
     "paths": [
-      "surfaces.firstRun.steps.done.body"
+      "plans.upsells.file_elsewhere.title"
+    ]
+  },
+  "This changed since, so nothing was undone.": {
+    "text": "This changed since, so nothing was undone.",
+    "paths": [
+      "agentAccess.activity.changed"
     ]
   },
   "This code has expired. Get a new code and try again.": {
@@ -6932,12 +7155,6 @@
     "text": "This export needs an update. Reload and try again.",
     "paths": [
       "settings.copy.export_formats.openExportUnavailable.label"
-    ]
-  },
-  "This file is on another device": {
-    "text": "This file is on another device",
-    "paths": [
-      "plans.upsells.file_elsewhere.title"
     ]
   },
   "This invite no longer works. Ask for a new link.": {
@@ -7004,18 +7221,6 @@
       "settings.keys.pccReasoning.options.2.title"
     ]
   },
-  "Three": {
-    "text": "Three",
-    "paths": [
-      "settings.keys.tasksTitleLines.options.2.title"
-    ]
-  },
-  "Three tasks. The middle one, untouched for weeks, turns lighter and moves under Faded.": {
-    "text": "Three tasks. The middle one, untouched for weeks, turns lighter and moves under Faded.",
-    "paths": [
-      "surfaces.firstRun.tour.cards.tourFade.label"
-    ]
-  },
   "Thursday": {
     "text": "Thursday",
     "paths": [
@@ -7039,13 +7244,8 @@
     "text": "Title",
     "paths": [
       "settings.keys.listSort.options.3.title",
-      "surfaces.taskDetail.fields.title"
-    ]
-  },
-  "Title lines": {
-    "text": "Title lines",
-    "paths": [
-      "settings.pages.appearance.sections.appearance.items.2.label"
+      "surfaces.taskDetail.fields.title",
+      "agentAccess.pending.fields.title"
     ]
   },
   "To show the button again, open Settings, then Beta.": {
@@ -7190,12 +7390,6 @@
       "surfaces.reviewRow.history.notify.title"
     ]
   },
-  "Two": {
-    "text": "Two",
-    "paths": [
-      "settings.keys.tasksTitleLines.options.1.title"
-    ]
-  },
   "Two months free. You save €28 against paying monthly.": {
     "text": "Two months free. You save €28 against paying monthly.",
     "paths": [
@@ -7232,7 +7426,8 @@
   "Undo": {
     "text": "Undo",
     "paths": [
-      "actions.actions.app.undo.title"
+      "actions.actions.app.undo.title",
+      "agentAccess.activity.undo"
     ]
   },
   "Undo / Redo": {
@@ -7395,6 +7590,12 @@
       "surfaces.deviceSignIn.copy.awaiting.label"
     ]
   },
+  "Waiting in Review": {
+    "text": "Waiting in Review",
+    "paths": [
+      "agentAccess.activity.waiting"
+    ]
+  },
   "Waiting on {name}": {
     "text": "Waiting on {name}",
     "placeholders": [
@@ -7500,6 +7701,7 @@
     "text": "Welcome to Septena",
     "paths": [
       "surfaces.firstRun.steps.welcome.title",
+      "surfaces.firstRun.steps.greeting.title",
       "surfaces.firstRun.starterProject.title"
     ]
   },
@@ -7527,6 +7729,12 @@
       "surfaces.prompts.text.sendBackReview.placeholder"
     ]
   },
+  "What this area covers. Your agents read this first.": {
+    "text": "What this area covers. Your agents read this first.",
+    "paths": [
+      "surfaces.placeNotes.areaPlaceholder.title"
+    ]
+  },
   "What your agents should know before they act: your current focus, preferences, and ground rules.": {
     "text": "What your agents should know before they act: your current focus, preferences, and ground rules.",
     "paths": [
@@ -7550,12 +7758,6 @@
     "text": "When dates, deadlines and repeats",
     "paths": [
       "plans.fullApp.points.dates.title"
-    ]
-  },
-  "When it needs a decision, it asks you in the task. When it finishes, you decide whether it’s done.": {
-    "text": "When it needs a decision, it asks you in the task. When it finishes, you decide whether it’s done.",
-    "paths": [
-      "surfaces.firstRun.tour.cards.tourAgent.body"
     ]
   },
   "When off, imported reminders stay in Reminders and Septena skips them next time.": {
@@ -7657,6 +7859,12 @@
       "settings.copy.ai_explainer.workTitle.label"
     ]
   },
+  "Work on tasks": {
+    "text": "Work on tasks",
+    "paths": [
+      "agentAccess.primitives.work.title"
+    ]
+  },
   "Working": {
     "text": "Working",
     "paths": [
@@ -7681,22 +7889,22 @@
       "surfaces.webMessages.replyPlaceholder.label"
     ]
   },
-  "Write context, decisions, or goals for this list…": {
-    "text": "Write context, decisions, or goals for this list…",
+  "Write down the goal, who’s involved, and what you’ve already decided. Your agents read those notes before they start.": {
+    "text": "Write down the goal, who’s involved, and what you’ve already decided. Your agents read those notes before they start.",
     "paths": [
-      "surfaces.webMessages.notesPlaceholder.label"
+      "surfaces.firstRun.tour.cards.tourNotes.body"
+    ]
+  },
+  "Write in a task's conversation and in area and project notes.": {
+    "text": "Write in a task's conversation and in area and project notes.",
+    "paths": [
+      "agentAccess.primitives.comment.detail"
     ]
   },
   "Write one line in this project’s notes": {
     "text": "Write one line in this project’s notes",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.3.title"
-    ]
-  },
-  "Write what a project is for and who’s involved. Your agent reads these notes before it starts work there.": {
-    "text": "Write what a project is for and who’s involved. Your agent reads these notes before it starts work there.",
-    "paths": [
-      "surfaces.firstRun.tour.cards.tourNotes.body"
     ]
   },
   "Year": {
@@ -7834,6 +8042,12 @@
       "settings.copy.ai_explainer.privateHeader.label"
     ]
   },
+  "Your Inbox sits inside Today": {
+    "text": "Your Inbox sits inside Today",
+    "paths": [
+      "surfaces.firstRun.tour.cards.tourInbox.title"
+    ]
+  },
   "Your Profile": {
     "text": "Your Profile",
     "paths": [
@@ -7862,12 +8076,6 @@
     "text": "Your agent sees your list and works on the tasks you give it. Anything it adds lands in your Inbox, and nothing counts as done until you say so.",
     "paths": [
       "surfaces.firstRun.steps.connectAgent.body"
-    ]
-  },
-  "Your agent works in the task": {
-    "text": "Your agent works in the task",
-    "paths": [
-      "surfaces.firstRun.tour.cards.tourAgent.title"
     ]
   },
   "Your attachments": {
@@ -7904,12 +8112,6 @@
     "text": "Your data",
     "paths": [
       "settings.pages.privacy.sections.data_locality.header"
-    ]
-  },
-  "Your files on every device, and your team in your projects.": {
-    "text": "Your files on every device, and your team in your projects.",
-    "paths": [
-      "plans.cards.plus.detail"
     ]
   },
   "Your first three weeks, by email": {
@@ -7973,6 +8175,12 @@
       "surfaces.firstRun.steps.otherDevices.title"
     ]
   },
+  "Your own mix of settings. Pick a level to replace it.": {
+    "text": "Your own mix of settings. Pick a level to replace it.",
+    "paths": [
+      "agentAccess.custom.detail"
+    ]
+  },
   "Your plan": {
     "text": "Your plan",
     "paths": [
@@ -8001,6 +8209,12 @@
     "text": "Your task is in the Inbox on Today. Add another with +.",
     "paths": [
       "surfaces.firstRun.firstSaveCue"
+    ]
+  },
+  "Your tasks are syncing to this device. You can pick up where you left off.": {
+    "text": "Your tasks are syncing to this device. You can pick up where you left off.",
+    "paths": [
+      "surfaces.firstRun.steps.done.body"
     ]
   },
   "Your tasks, areas and projects": {

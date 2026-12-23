@@ -194,7 +194,8 @@ Full guide: `docs/VERSIONING.md`. The rules that bite:
   (see "The gate" above): `git config core.hooksPath .githooks` (once per clone).
 - **Release.** `scripts/cut-release.sh` is the one cut: stamp, green check,
   Mac (`scripts/release-macos.sh`, `docs/RELEASING-MAC.md`), Android
-  (`docs/RELEASING-ANDROID.md`), TestFlight, under one tag `vX.Y.Z`. It
+  (`docs/RELEASING-ANDROID.md`), TestFlight, Linux (`docs/RELEASING-LINUX.md`), Windows (`docs/RELEASING-WINDOWS.md`),
+  under one tag `vX.Y.Z`. It
   dry-runs by default. Only mz runs it (on mz-mini), or an agent when mz says
   so in that conversation. Never in CI. The newest GitHub release must be a Mac
   release: installed copies read their update feed from it.

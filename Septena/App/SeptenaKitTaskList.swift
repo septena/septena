@@ -1434,7 +1434,7 @@ final class SeptenaKitTaskListController: NSViewController {
       loggedClearIDs = completed.map(\.id)
 
       let open = pool.filter { $0.status == .open }
-      let faded = showsFadedInLists ? LocalCache.fadedTasks(in: context, scope: filter) : []
+      let faded = LocalCache.fadedTasks(in: context, scope: filter)
       let notesRows = containerNotesRows()
       if case .project(let projectId) = filter {
         newRows = titleRows + notesRows + projectGrouped(open: open, projectId: projectId)
@@ -1456,7 +1456,7 @@ final class SeptenaKitTaskListController: NSViewController {
           // The block shows also when the area has no projects yet, so the
           // "New Project" row at its foot is always there (#706).
           let progress = areaProjects.isEmpty ? [:] : projectProgress()
-          let openCounts = SeptenaKitSidebarController.showsCounts && !areaProjects.isEmpty
+          let openCounts = !areaProjects.isEmpty
             ? LocalCache.projectOpenCounts(in: context) : [:]
           projectRows = [.header(id: "area-projects-\(areaID)",
                                  title: String(localized: "Projects",
@@ -1544,7 +1544,6 @@ final class SeptenaKitTaskListController: NSViewController {
       tagFilterActive: !activeTagFilterIDs.isEmpty,
       isCollapsed: false,
       today: DayClock.appToday,
-      settingEnabled: InboxZeroMotion.isEnabled(),
       reduceMotion: KitMotion.reduce
     )
     let preserveInboxHeader = inboxZeroOutcome.playVisualMotion
@@ -3166,18 +3165,10 @@ final class SeptenaKitTaskListController: NSViewController {
     return key == Self.todayLoggedCollapsedKey ? !member : member
   }
 
-  /// Mirrors SettingsKey.todayShowCompleted's contract: absent → on.
-  private var todayShowsCompleted: Bool {
-    UserDefaults.standard.object(forKey: SettingsKey.todayShowCompleted) == nil
-      ? true
-      : UserDefaults.standard.bool(forKey: SettingsKey.todayShowCompleted)
-  }
-
   /// Today's logged block: what was finished (or cancelled) today, newest
   /// first — the same set the Septena Today drawer's "Done" section shows
-  /// (`TasksDestinationView.reload`). Empty when the setting is off.
+  /// (`TasksDestinationView.reload`).
   private func todayLoggedRows() -> [Row] {
-    guard todayShowsCompleted else { return [] }
     let today = SeptenaDate.today
     let done = LocalCache.tasksCompleted(onDay: today, in: context)
       .sorted { ($0.completedAt ?? "") > ($1.completedAt ?? "") }
@@ -3197,13 +3188,6 @@ final class SeptenaKitTaskListController: NSViewController {
     reload(animated: false)
   }
 
-  /// Mirrors SettingsKey.tasksShowFaded's contract: absent → on.
-  private var showsFadedInLists: Bool {
-    UserDefaults.standard.object(forKey: SettingsKey.tasksShowFaded) == nil
-      ? RegistrySettings.Defaults.tasksShowFaded
-      : UserDefaults.standard.bool(forKey: SettingsKey.tasksShowFaded)
-  }
-
   private static let fadedCollapsedKey = "septena.tasks.projectFadedCollapsed"
 
   private func fadedCollapsedIds() -> Set<String> {
@@ -3212,8 +3196,7 @@ final class SeptenaKitTaskListController: NSViewController {
   }
 
   /// Collapsible faded-tasks section for projects & areas. Starts expanded
-  /// while Settings ▸ Lists ▸ Show faded tasks is on (mirrors Today's
-  /// completed footer); clicking folds or unfolds per list.
+  /// (mirrors Today's completed footer); clicking folds or unfolds per list.
   private func fadedFooterRows(faded: [SeptenaTask]) -> [Row] {
     guard let key = scopeId, !faded.isEmpty else { return [] }
     let expanded = !fadedCollapsedIds().contains(key)
@@ -8429,13 +8412,13 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     // used to show: every list but Review's Faded group.
     let fadedMark = TaskRowMarks.showsFadedMark(task, listShowsFaded: !isInFadedPile)
     checkbox.isFadedMark = fadedMark
-    // Countdown toward the 14-day fade window in every open list
+    // Countdown toward the 7-day fade window in every open list
     // (`docs/TASK_FADE_SPEC.md` §4). In Review's Faded group rows stay at
     // full opacity; inside projects and areas faded rows render visibly faded.
     if showFadedInScope {
       checkbox.tenureFill = 1.0
     } else {
-      checkbox.tenureFill = (done || !TaskRowFlags.agingEnabled || filter == .recentlyDeleted || task.deletedAt != nil || isInFadedPile)
+      checkbox.tenureFill = (done || filter == .recentlyDeleted || task.deletedAt != nil || isInFadedPile)
         ? nil : task.fadeFill()
     }
     // The whole row fades, checkbox included: same curve as `CheckableRow`.

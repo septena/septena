@@ -66,7 +66,7 @@ export function validatePlaceNotes(surfaces, caps) {
   const t = surfaces.placeNotes;
   assert(t && t.featureId in caps.capabilities, "surfaces.json: placeNotes needs a known featureId");
   assert(Number.isInteger(t.previewLines) && t.previewLines > 0, "surfaces.json: placeNotes.previewLines is not a positive integer");
-  for (const key of ["showMore", "showLess"]) {
+  for (const key of ["showMore", "showLess", "projectPlaceholder", "areaPlaceholder"]) {
     assert(typeof t[key]?.title === "string" && t[key].title.length > 0, `surfaces.json: placeNotes.${key} needs a title`);
   }
 }
@@ -463,8 +463,8 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
   lines.push("enum RegistryPlaceNotes {");
   lines.push("  /// Lines of the folded notes.");
   lines.push(`  static let previewLines = ${placeNotes.previewLines}`);
-  for (const key of ["showMore", "showLess"]) {
-    lines.push(`  static let ${key}Title: String = ${L(placeNotes[key].title, placeNotes[key], "title")}`);
+  for (const key of ["showMore", "showLess", "projectPlaceholder", "areaPlaceholder"]) {
+    lines.push(`  static let ${key}${key.endsWith("Placeholder") ? "" : "Title"}: String = ${L(placeNotes[key].title, placeNotes[key], "title")}`);
   }
   lines.push("}");
   lines.push("");

@@ -125,6 +125,10 @@ final class TaskSyncEngine {
   /// True once a pull that asked for settings finished. Until then a local
   /// setting is not sent, so a value another device already pushed wins.
   static let settingsReadyKey = "septena.taskSync.settingsReady"
+  /// Signature of `SeptenaSyncedSettings.keys` at the last completed pull.
+  /// Changes when a newer build adds a synced setting, triggering one
+  /// catch-up pull from rev 0.
+  static let settingsKeysKey = "septena.taskSync.settingsKeys"
   /// True once a pull that asked for references finished.
   static let taskRefsReadyKey = "septena.taskSync.taskRefsReady"
   /// True once a pull that asked for Do sessions finished.
@@ -238,10 +242,10 @@ final class TaskSyncEngine {
       return
     }
     guard let store = store() else { return }
-    if !settingsReady || !taskRefsReady || !doSessionsReady {
-      // Pulls before this build skipped setting, reference and Do rows, and
-      // `since` moved past them. Read everything once, so the rows another
-      // device or an agent wrote arrive.
+    if !settingsReady || !settingsKeysSynced || !taskRefsReady || !doSessionsReady {
+      // Pulls before this build skipped setting, reference, Do rows, or newly
+      // added synced setting keys, and `since` moved past them. Read everything
+      // once, so the rows another device or an agent wrote arrive.
       since = 0
     }
     hydrateAttachmentLimitState(store: store)
@@ -1101,6 +1105,9 @@ final class TaskSyncEngine {
           try await LaunchTrace.span("sync.firstPull") { try await pull(store: store) }
         }
         if !settingsReady { settingsReady = true }
+        if !settingsKeysSynced {
+          UserDefaults.standard.set(SeptenaSyncedSettings.keysSignature, forKey: Self.settingsKeysKey)
+        }
         if !taskRefsReady { taskRefsReady = true }
         if !doSessionsReady { doSessionsReady = true }
         if !statDaysReady { try await pullStatDaysOnce() }
@@ -2075,6 +2082,7 @@ final class TaskSyncEngine {
     #endif
     since = 0
     settingsReady = false
+    UserDefaults.standard.removeObject(forKey: Self.settingsKeysKey)
     // The new account's counts come with its first pull; nothing to seed.
     statsSeedChecked = true
     StatDays.shared.changed()
@@ -2097,6 +2105,12 @@ final class TaskSyncEngine {
   var settingsReady: Bool {
     get { UserDefaults.standard.bool(forKey: Self.settingsReadyKey) }
     set { UserDefaults.standard.set(newValue, forKey: Self.settingsReadyKey) }
+  }
+
+  var settingsKeysSynced: Bool {
+    !SeptenaSyncedSettings.needsCatchUpPull(
+      syncedSignature: UserDefaults.standard.string(forKey: Self.settingsKeysKey)
+    )
   }
 
   var taskRefsReady: Bool {
@@ -2160,7 +2174,7 @@ final class TaskSyncEngine {
   /// first settings pull has run; before that, `reconcileSettings` after
   /// the pull picks it up (and the backend's value wins if it has one).
   func captureSettings() {
-    guard !DemoSeedMode.isOn, settingsReady, let store = store() else { return }
+    guard !DemoSeedMode.isOn, settingsReady, settingsKeysSynced, let store = store() else { return }
     if reconcileSettings(store: store), isRunning, signedIn { scheduleSync(after: 0.8) }
     refreshPendingCount()
   }
@@ -2171,7 +2185,7 @@ final class TaskSyncEngine {
   /// something was queued.
   @discardableResult
   func reconcileSettings(store: TaskSyncStore) -> Bool {
-    guard settingsReady, !settingsRefused else { return false }
+    guard settingsReady, settingsKeysSynced, !settingsRefused else { return false }
     let current = SeptenaSyncedSettings.current()
     var queued = false
     for key in SeptenaSyncedSettings.keys {

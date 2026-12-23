@@ -4,7 +4,7 @@
 // web are the same as on Apple. No React and no DOM here: the caller passes
 // the storage.
 
-import { DESIGN_TOKENS, SETTINGS_REGISTRY } from "./generated/registries.ts";
+import { DESIGN_TOKENS } from "./generated/registries.ts";
 
 /** Device-local key with the YYYY-MM-DD day on which the motion last started (§2a). */
 export const INBOX_ZERO_LAST_DAY_KEY = "septena.ui.inboxZeroMotionLastDay";
@@ -14,8 +14,6 @@ export const INBOX_ZERO_HOLD_MS = DESIGN_TOKENS.motion.inboxZero.holdMs;
 
 /** Screen-reader text for every trigger, also when the motion does not play (§6). */
 export const INBOX_ZERO_ANNOUNCEMENT = "Inbox clear";
-
-export const INBOX_ZERO_SETTING = SETTINGS_REGISTRY.keys.inboxZeroMotionEnabled;
 
 /** The part of `Storage` the budget uses. Tests pass a plain object. */
 export interface DayStore {
@@ -60,7 +58,6 @@ export interface InboxZeroObservation {
   tagFilterActive: boolean;
   isCollapsed: boolean;
   today: string;
-  settingEnabled: boolean;
   reduceMotion: boolean;
   store: DayStore | null;
 }
@@ -168,7 +165,7 @@ export class InboxZeroMotionTracker {
       if (!eligible) return outcome;
 
       outcome.announce = true;
-      if (o.settingEnabled && !hasPlayedToday(o.today, o.store)) {
+      if (!hasPlayedToday(o.today, o.store)) {
         markPlayedToday(o.today, o.store);
         if (!o.reduceMotion) {
           outcome.playVisualMotion = true;

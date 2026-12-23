@@ -15,7 +15,8 @@ import {
   rpcResult,
   unauthorized,
 } from "../rpc.js";
-import { HELP_URL, TURN_FIELDS } from "../generated/registries.js";
+import { AGENT_ACCESS, HELP_URL, TURN_FIELDS } from "../generated/registries.js";
+import { scopeStore } from "./scopedStore.js";
 import { zId } from "../store/columns.js";
 import type { Doing, Row, TaskLinkRow } from "../store/TaskStore.js";
 import type { ShareInfo } from "../store/shares.js";
@@ -75,7 +76,7 @@ import { IDEMPOTENCY_KEY_FIELD, IDEMPOTENCY_KEY_SCHEMA, withIdempotency, zIdempo
 const ASK_GUIDE_URL = "https://septena.app/skills/ask-the-person/SKILL.md";
 
 const INSTRUCTIONS =
-  "New here? Call tasks_orientation first: it returns this guide, every tool by family, and which areas have a brief.\n\n" +
+  "New here? Call tasks_orientation first: it returns the user's Personal Brief (follow it in all your work), this guide, every tool by family, and which areas have a brief.\n\n" +
   "Septena tasks. These tools read the signed-in user's tasks, areas, projects and " +
   "task conversations in the Septena task backend, and create, change and complete " +
   "tasks and their conversations. It is the same data the user's Septena app shows, " +
@@ -98,7 +99,7 @@ const INSTRUCTIONS =
   "conversation turn, and tasks_release with one line on what you did. Ask the user only for a decision that is theirs " +
   "(a preference, an approval, a choice you cannot find out yourself): append a provider turn with `questions`, 1 to 4 " +
   "related decisions in one turn, each with a header of at most 12 characters, a question that ends with \"?\", and 2 to " +
-  "4 options with a label and a one-line description; put your recommended option first with recommended: true, and " +
+  "4 options with a label and a one-line description; mark an option recommended (put it first) only when a fact makes it better, never for a question of taste, and " +
   "never add an \"Other\" option (the app adds it). Asking ends your claim. A user_turn event tells you the answer " +
   `arrived: read its \`answers\` (one per question, in order), or \`chosen\` and \`otherText\` when it has none. Guide: ${ASK_GUIDE_URL}. ` +
   "Project and area notes are the " +
@@ -273,8 +274,9 @@ export async function previewMcpHandler(c: Context<{ Bindings: Env }>) {
         const startedAt = Date.now();
         try {
           const res = await callTool(c.env, grant, req.id, params, era);
-          logEvent("preview_tool_call", { name: params.name ?? "?", ok: true, ms: Date.now() - startedAt });
-          return res;
+          // A tool that failed answers 200 with isError, so the status says nothing.
+          logEvent("preview_tool_call", { name: params.name ?? "?", ok: !res.failed, ms: Date.now() - startedAt });
+          return res.response;
         } catch (err) {
           logEvent("preview_tool_call", {
             name: params.name ?? "?",
@@ -307,10 +309,10 @@ async function callTool(
   id: JsonRpcRequest["id"],
   params: { name?: string; arguments?: Record<string, unknown> },
   era: Era,
-): Promise<Response> {
+): Promise<{ response: Response; failed: boolean }> {
   const name = params.name ?? "";
   if (!TOOL_BY_NAME.has(name)) {
-    return rpcError(id, -32602, `Unknown tool: ${params.name}`, era, 200, { error: errorEnvelope("unknown_tool", `Unknown tool: ${params.name}`) });
+    return { response: rpcError(id, -32602, `Unknown tool: ${params.name}`, era, 200, { error: errorEnvelope("unknown_tool", `Unknown tool: ${params.name}`) }), failed: true };
   }
   // The key is not a tool argument: it is read here, once, for every write
   // tool (ADR 0050 §4), and never reaches the tool's own schema.
@@ -319,22 +321,26 @@ async function callTool(
   let key: string | undefined;
   if (write && rawKey !== undefined) {
     const k = zIdempotencyKey.safeParse(rawKey);
-    if (!k.success) return rpcResult(id, refusalPayload(errorEnvelope("invalid_arguments", `Invalid arguments: ${IDEMPOTENCY_KEY_FIELD} ${k.error.issues[0]?.message ?? "invalid"}`)), era);
+    if (!k.success) return { response: rpcResult(id, refusalPayload(errorEnvelope("invalid_arguments", `Invalid arguments: ${IDEMPOTENCY_KEY_FIELD} ${k.error.issues[0]?.message ?? "invalid"}`)), era), failed: true };
     key = k.data;
   }
-  const store = rpcStoreFor(env, grant.userId);
+  const base = rpcStoreFor(env, grant.userId);
+  // ADR 0096: this connection's access. Writes carry the connection so the
+  // store checks them; reads are cut to the agent's lists.
+  const access = grant.familyId ? await base.connectionAccess(grant.familyId) : null;
+  const store = scopeStore(base, grant.familyId ?? null, access?.areas ?? null);
   try {
     const { value, replayed } = await withIdempotency(store, key, `mcp:${name}`, args, async () => {
-      const payload = await dispatchTool(env, grant, store, name, args);
+      const payload = await dispatchTool(env, grant, store, name, args, access?.states.create === "ask");
       return { keep: write && payload.isError !== true && !payload.refused, value: payload };
     });
     const { refused: _r, ...payload } = value;
     if (replayed) logEvent("idempotent_replay", { name });
-    return rpcResult(id, payload, era);
+    return { response: rpcResult(id, payload, era), failed: payload.isError === true };
   } catch (err) {
     const envelope = envelopeFor(err);
     logEvent(err instanceof Refusal ? "tool_refused" : "tool_error", { name, code: envelope.code, error: envelope.message.slice(0, 200) });
-    return rpcResult(id, refusalPayload(envelope), era);
+    return { response: rpcResult(id, refusalPayload(envelope), era), failed: true };
   }
 }
 
@@ -377,8 +383,12 @@ async function dispatchTool(
   store: StoreRpc,
   name: string,
   rawArgs: Record<string, unknown>,
+  askBeforeCreate = false,
 ): Promise<ToolPayload> {
   const timeZone = await effectiveTimeZone(store, grant);
+  // ADR 0096: with "Ask me" on adding tasks, every new task is a proposal.
+  // The store enforces it too; this makes the result say so.
+  if (name === "tasks_create" && askBeforeCreate) rawArgs = { ...rawArgs, origin: "agent_suggestion" };
   if (Object.hasOwn(zWriteArgs, name)) {
     if (!hasScope(grant, MCP_WRITE_SCOPE)) {
       // In-band, so the connector stays connected and the model can relay it.
@@ -406,7 +416,7 @@ async function dispatchTool(
     const refusal = await gateConnectorWrite(env, grant.userId, "mcp_attachment");
     if (refusal) return refusal;
     const actor = mcpActorFor(await agentNameFor(env, store, grant));
-    const result = await addAttachment(env, store, grant.userId, actor, args.data as AttachmentAddInput);
+    const result = await addAttachment(env, store, grant.userId, actor, args.data as AttachmentAddInput, grant.familyId ?? null);
     await store.addUsage(usageKeys.connectorWrites());
     return resultPayload(result);
   }
@@ -458,7 +468,10 @@ async function dispatchTool(
       result = await listTasks(store, timeZone, a.view, a.limit as number | undefined, a.tag as string | string[] | undefined);
       break;
     case "tasks_orientation":
-      result = orientation(...(await Promise.all([store.readAreas(500), store.readDoing(), store.readSetting("personalBrief")])));
+      result = orientation(...(await Promise.all([
+        store.readAreas(500), store.readDoing(), store.readSetting("personalBrief"),
+        grant.familyId ? store.connectionAccess(grant.familyId) : Promise.resolve(null),
+      ])), hasScope(grant, MCP_WRITE_SCOPE));
       break;
     case "tasks_search":
       result = await searchTasks(store, timeZone, a as unknown as SearchArgs);
@@ -773,7 +786,10 @@ export async function listTasks(
 /// the server instructions (one copy, INSTRUCTIONS), the tools grouped by
 /// family from the served definitions, the help index, and which areas have a
 /// brief (text above `## Log` in the area notes).
-export function orientation(areas: Row[], doing: Doing | null, personalBriefRaw: unknown = null) {
+export function orientation(
+  areas: Row[], doing: Doing | null, personalBriefRaw: unknown = null,
+  access: { level: string; states: Record<string, string>; areas: string[] | null } | null = null, canWrite = true,
+) {
   const personalBrief = typeof personalBriefRaw === "string" && personalBriefRaw.trim().length > 0
     ? personalBriefRaw.trim()
     : null;
@@ -787,14 +803,25 @@ export function orientation(areas: Row[], doing: Doing | null, personalBriefRaw:
     : "write tasks, checklists and files";
   const families: Record<string, { name: string; title: string }[]> = {};
   for (const t of TOOLS) (families[family(t)] ??= []).push({ name: t.name, title: t.title ?? t.name });
+  // What this agent may do (ADR 0096). Without a connection row the store
+  // checks the default level; say so.
+  const granted = access ?? { level: AGENT_ACCESS.defaultLevel, states: { ...AGENT_ACCESS.levels.find((l) => l.id === AGENT_ACCESS.defaultLevel)!.states }, areas: null };
+  const areaTitle = new Map(areas.map((a) => [String(a.id), String(a.title ?? a.id)]));
+  const yourAccess = {
+    level: granted.level,
+    states: canWrite ? granted.states : Object.fromEntries(Object.keys(granted.states).map((k) => [k, "off"])),
+    lists: granted.areas === null ? "all" : granted.areas.map((id) => (id === AGENT_ACCESS.lists.none.id ? AGENT_ACCESS.lists.none.title : areaTitle.get(id) ?? id)),
+    rules: "allow: do it. ask: a new task lands as a proposal in the Inbox; any other change is refused with ask_first, so propose it in the task's conversation instead. off: refused with not_allowed; tell the user if it matters. Outside your lists nothing exists for you (out_of_scope). Only the user changes this, in Septena Settings, Agents.",
+  };
   return {
     personalBrief,
+    access: yourAccess,
     guide: INSTRUCTIONS,
     help: `${HELP_URL}.md`,
     asking: {
       guide: ASK_GUIDE_URL,
       when: "Ask only for a decision that is the person's: a preference, an approval, or a choice you cannot find out from the task, its notes or your tools. Decide the rest yourself and say what you decided in a turn.",
-      how: "One provider turn with `questions`: 1 to 4 related decisions together, not one turn each. Each question: `header` (at most 12 characters, names the decision), `question` (ends with \"?\", makes sense alone), `multiSelect` (true when choices combine), and 2 to 4 `options`, each with a `label` (1 to 5 words) and a `description` (the trade-off or consequence). Put your recommended option first with `recommended: true` and say why in its description. Never add an \"Other\" option: the app adds it.",
+      how: "One provider turn with `questions`: 1 to 4 related decisions together, not one turn each. Each question: `header` (at most 12 characters, names the decision), `question` (ends with \"?\", makes sense alone), `multiSelect` (true when choices combine), and 2 to 4 `options`, each with a `label` (1 to 5 words) and a `description` (the trade-off or consequence). Mark an option `recommended: true` (put it first) only when a fact makes it better: a cost, a date, a rule in the notes. Say which in its description. For a question of taste, mark none. Never add an \"Other\" option: the app adds it.",
       answer: "The answer arrives as a user_turn event. Read `answers` (one per question, in order: `chosen` labels and `otherText` when the person typed one), or `chosen` and `otherText` when the turn has no `answers`. The person can undo a tap for a few seconds, so act on the user_turn event, never on a card you polled.",
       example: {
         role: "provider",

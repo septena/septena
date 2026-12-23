@@ -7,7 +7,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -46,7 +53,12 @@ import app.septena.core.stringValue
 import app.septena.transport.AccessDevice
 import app.septena.transport.AccessHttpException
 import app.septena.transport.AccountAccess
+import app.septena.transport.AgentActivityEntry
 import app.septena.transport.AgentConnection
+import app.septena.core.AgentAccessCopy
+import app.septena.core.StructureOrder
+import app.septena.core.generated.RegistryEntityFields
+import app.septena.core.generated.RegistryEntityNames
 import app.septena.ui.ChevronRightGlyph
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -94,6 +106,75 @@ internal class AccessSettingsModel(
     /** An empty name gives the agent its client's name back. */
     fun rename(agent: AgentConnection, name: String) = perform {
         graph.access.renameAgent(agent.id, name.trim().ifEmpty { null })
+    }
+
+    /** Sets the agent's access to one registry level (ADR 0096). */
+    fun setLevel(agent: AgentConnection, level: String) = perform { graph.access.setAgentLevel(agent.id, level) }
+
+    /** Replaces the agent's lists: null for every list, else area ids (and the `none` id). */
+    fun setAreas(agent: AgentConnection, areas: List<String>?) = perform { graph.access.setAgentAreas(agent.id, areas) }
+
+    /** The open agent's Activity, newest first; null while it loads. */
+    var activity by mutableStateOf<List<AgentActivityEntry>?>(null)
+        private set
+
+    fun loadActivity(agent: AgentConnection) {
+        activity = null
+        scope.launch {
+            try {
+                activity = graph.access.agentActivity(agent.id)
+            } catch (failure: Exception) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                activity = emptyList()
+                error = failure.message ?: failure.toString()
+            }
+        }
+    }
+
+    /** The line after an Undo: undone, or changed since (ADR 0097). */
+    var undoNote by mutableStateOf<String?>(null)
+        private set
+    var undoing by mutableStateOf(false)
+        private set
+
+    /** Undoes one agent change as the person; a sync brings it back here, and the list reloads. */
+    fun undo(agent: AgentConnection, rev: Long, copy: AgentAccessCopy) {
+        if (undoing) return
+        undoing = true
+        undoNote = null
+        scope.launch {
+            try {
+                val undone = graph.access.undoAgentChange(agent.id, rev)
+                undoNote = if (undone) copy.activityUndone else copy.activityChanged
+                if (undone) graph.sync.requestSync()
+            } catch (failure: Exception) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                undoNote = failure.message ?: failure.toString()
+            } finally {
+                undoing = false
+                loadActivity(agent)
+            }
+        }
+    }
+
+    /** The account's areas as id and title, in sidebar order (`StructureOrder.orderByPosition`). */
+    var areas by mutableStateOf<List<Pair<String, String>>>(emptyList())
+        private set
+
+    fun loadAreas() {
+        scope.launch {
+            areas = StructureOrder.orderByPosition(
+                items = graph.taskStore.records(RegistryEntityNames.AREA)
+                    .filter { it.deletedAt == null }
+                    .mapNotNull { row ->
+                        row.fields[RegistryEntityFields.Area.TITLE].stringValue()?.let { title ->
+                            Triple(row.fields[RegistryEntityFields.Area.POSITION].accessNumber(), row.id, title)
+                        }
+                    },
+                position = { it.first },
+                label = { it.third },
+            ).map { it.second to it.third }
+        }
     }
 
     /** The new agent key (#86), shown once; null when none is waiting. */
@@ -257,6 +338,8 @@ internal fun AccessAgentsList(
     var pendingDisconnect by remember { mutableStateOf<AgentConnection?>(null) }
     var pickingNotificationsFor by remember { mutableStateOf<AgentConnection?>(null) }
     var openAgentId by remember { mutableStateOf<String?>(null) }
+    var agentPage by remember(openAgentId) { mutableStateOf<String?>(null) }
+    val accessCopy = remember(languageTag) { AgentAccessCopy.load(languageTag) }
     val renamePrompt = remember(languageTag) { registryPrompt(RegistryPromptIds.RENAME_AGENT, languageTag) }
     val newKeyPrompt = remember(languageTag) { registryPrompt(RegistryPromptIds.NEW_AGENT_KEY, languageTag) }
     val keyCreatedPrompt = remember(languageTag) { registryPrompt(RegistryPromptIds.AGENT_KEY_CREATED, languageTag) }
@@ -282,10 +365,9 @@ internal fun AccessAgentsList(
         headlineContent = { Text(settingsCopy(AGENTS_COPY, "title", languageTag)) },
         trailingContent = {
             when {
+                // No plan limits agents (ADR 0091 §1): the row counts them, with no slots.
                 access != null -> Text(
-                    access.agentLimit?.let { lim ->
-                        settingsCopy(AGENTS_COPY, "slotsUsed", languageTag, "used" to access.agentCount.toString(), "limit" to lim.toString())
-                    } ?: model.agentsStatus(languageTag).orEmpty(),
+                    model.agentsStatus(languageTag).orEmpty(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 model.loading -> CircularProgressIndicator()
@@ -326,15 +408,33 @@ internal fun AccessAgentsList(
         val currentOverride = notificationOverrides[agent.name]
         val currentLabel = notificationOptions.firstOrNull { it.first == currentOverride }?.second ?: notificationsDefault
         val disconnectCopy = registryPrompt(RegistryPromptIds.DISCONNECT_AGENT, languageTag, name = agent.name)
-        ModalBottomSheet(
+        // The Lists and Activity pages take the sheet's place; closing one returns to it.
+        when (agentPage) {
+            AGENT_PAGE_LISTS -> AgentListsSheet(model, agent, accessCopy, onDismiss = { agentPage = null })
+            AGENT_PAGE_ACTIVITY -> AgentActivitySheet(model, agent, accessCopy, onDismiss = { agentPage = null })
+            else -> ModalBottomSheet(
             onDismissRequest = { openAgentId = null },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
                 ListItem(
                     leadingContent = { AgentMark(agent.clientName) },
                     headlineContent = { Text(agent.name, style = MaterialTheme.typography.titleMedium) },
                     supportingContent = { Text(agentDetailLine(agent, languageTag)) },
+                )
+                HorizontalDivider()
+                AgentAccessSection(
+                    model = model,
+                    agent = agent,
+                    copy = accessCopy,
+                    onOpenLists = {
+                        model.loadAreas()
+                        agentPage = AGENT_PAGE_LISTS
+                    },
+                    onOpenActivity = {
+                        model.loadActivity(agent)
+                        agentPage = AGENT_PAGE_ACTIVITY
+                    },
                 )
                 HorizontalDivider()
                 ListItem(
@@ -357,6 +457,7 @@ internal fun AccessAgentsList(
                     modifier = Modifier.fillMaxWidth().clickable { pendingDisconnect = agent },
                 )
             }
+        }
         }
     }
     if (namingKey) {
@@ -499,6 +600,196 @@ internal fun AccessAgentsList(
     }
 }
 
+/**
+ * The agent's Access (ADR 0096): its level, the state of every primitive, then its
+ * Lists and Activity. Same parts as iOS `SeptenaAgentDetailPane` and the web agent page.
+ */
+@Composable
+private fun AgentAccessSection(
+    model: AccessSettingsModel,
+    agent: AgentConnection,
+    copy: AgentAccessCopy,
+    onOpenLists: () -> Unit,
+    onOpenActivity: () -> Unit,
+) {
+    val level = agent.level
+    val registryLevel = copy.levels.firstOrNull { it.id == level }
+    // An older server sends neither: the rows then show the level's set.
+    val states = agent.access?.states ?: registryLevel?.states.orEmpty()
+    SectionHeader(copy.accessTitle)
+    copy.levels.forEach { option ->
+        ListItem(
+            leadingContent = { RadioButton(selected = option.id == level, onClick = null) },
+            headlineContent = { Text(option.title) },
+            supportingContent = { Text(option.detail) },
+            modifier = Modifier.fillMaxWidth().clickable(enabled = option.id != level) {
+                model.setLevel(agent, option.id)
+            },
+        )
+    }
+    if (level != null && registryLevel == null) {
+        ListItem(
+            leadingContent = { RadioButton(selected = true, onClick = null) },
+            headlineContent = { Text(copy.custom.title) },
+            supportingContent = { Text(copy.custom.detail) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    copy.primitives.forEach { primitive ->
+        val state = states[primitive.id]
+        ListItem(
+            headlineContent = { Text(primitive.title) },
+            trailingContent = {
+                if (state != null) Text(copy.stateTitle(state), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    SectionFooter(copy.accessFooter)
+    ListItem(
+        headlineContent = { Text(copy.listsTitle) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    if (agent.access?.areas == null) copy.listsAll else copy.listsChosen,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ChevronRightGlyph(tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenLists),
+    )
+    ListItem(
+        headlineContent = { Text(copy.activityTitle) },
+        trailingContent = { ChevronRightGlyph(tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenActivity),
+    )
+}
+
+/**
+ * The agent's Lists: All lists, or a checklist of the account's areas in sidebar order
+ * plus the Inbox entry. Each change is saved at once. Turning All lists off starts with
+ * every list ticked, so the agent loses nothing until a list is unticked.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AgentListsSheet(
+    model: AccessSettingsModel,
+    agent: AgentConnection,
+    copy: AgentAccessCopy,
+    onDismiss: () -> Unit,
+) {
+    var chosen by remember(agent.id) { mutableStateOf(agent.access?.areas) }
+    val choices = listOf(copy.listsNoneId to copy.listsNoneTitle) + model.areas
+    fun save(next: List<String>?) {
+        chosen = next
+        model.setAreas(agent, next)
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            SectionHeader(copy.listsTitle)
+            ListItem(
+                headlineContent = { Text(copy.listsAll) },
+                trailingContent = {
+                    Switch(
+                        checked = chosen == null,
+                        onCheckedChange = { all -> save(if (all) null else choices.map { it.first }) },
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            val current = chosen
+            if (current != null) {
+                choices.forEach { (id, title) ->
+                    val ticked = id in current
+                    ListItem(
+                        leadingContent = { Checkbox(checked = ticked, onCheckedChange = null) },
+                        headlineContent = { Text(title) },
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            save(if (ticked) current - id else choices.map { it.first }.filter { it in current || it == id })
+                        },
+                    )
+                }
+            }
+            SectionFooter(copy.listsDetail)
+            AccessError(model)
+        }
+    }
+}
+
+/** The agent's Activity: every change it made and every write Septena refused, newest first. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AgentActivitySheet(
+    model: AccessSettingsModel,
+    agent: AgentConnection,
+    copy: AgentAccessCopy,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            SectionHeader(copy.activityTitle)
+            model.undoNote?.let { SectionFooter(it) }
+            SectionFooter(copy.activityDetail)
+            val entries = model.activity
+            when {
+                entries == null -> CircularProgressIndicator(modifier = Modifier.padding(16.dp))
+                entries.isEmpty() -> ListItem(
+                    headlineContent = { Text(copy.activityEmpty, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                )
+                else -> entries.forEach { entry ->
+                    val time = activityTime(entry.at)
+                    val line = if (entry.refused) {
+                        listOfNotNull(time, copy.activityRefused, entry.primitive?.let(copy::primitiveTitle)).joinToString(" · ")
+                    } else if (entry.held) {
+                        listOfNotNull(time, copy.heldTitle(entry.state)).joinToString(" · ")
+                    } else {
+                        time
+                    }
+                    val rev = entry.rev
+                    ListItem(
+                        headlineContent = { Text(entry.title?.takeIf(String::isNotBlank) ?: entry.id) },
+                        supportingContent = {
+                            Text(
+                                line,
+                                color = if (entry.refused) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
+                        trailingContent = if (entry.undoable && rev != null) {
+                            {
+                                TextButton(onClick = { model.undo(agent, rev, copy) }, enabled = !model.undoing) {
+                                    Text(copy.activityUndo)
+                                }
+                            }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+            AccessError(model)
+        }
+    }
+}
+
+/** An ISO instant as local `YYYY-MM-DD HH:mm` (24-hour); the raw text when it does not parse. */
+private fun activityTime(iso: String): String = runCatching {
+    java.time.Instant.parse(iso).atZone(java.time.ZoneId.systemDefault()).format(ACTIVITY_TIME_FORMAT)
+}.getOrDefault(iso)
+
+private val ACTIVITY_TIME_FORMAT: java.time.format.DateTimeFormatter =
+    java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", java.util.Locale.ROOT)
+
+private const val AGENT_PAGE_LISTS = "lists"
+private const val AGENT_PAGE_ACTIVITY = "activity"
+
 @Composable
 private fun AccessError(model: AccessSettingsModel) {
     model.error?.let { message ->
@@ -563,6 +854,12 @@ private fun promptChrome(field: String, languageTag: String): String {
 
 private fun String?.accessLocalized(languageTag: String): String =
     this?.let { RegistryCatalog.localizedString(it, languageTag) ?: it }.orEmpty()
+
+private fun JsonValue?.accessNumber(): Double? = when (this) {
+    is JsonValue.IntegerValue -> value.toDouble()
+    is JsonValue.DecimalValue -> value
+    else -> null
+}
 
 private const val DEVICES_SECTION = "devices"
 private const val DEVICES_COPY = "access_devices"

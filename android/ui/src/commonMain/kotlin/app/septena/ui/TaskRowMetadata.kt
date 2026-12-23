@@ -272,10 +272,7 @@ fun TaskListItem.withFade(
     conversation: TaskConversation?,
     now: Instant,
     today: LocalDate,
-    showAging: Boolean,
 ): TaskListItem {
-    // Settings ▸ Lists ▸ "Fade inactive tasks" (tasksShowAging) off: rows stay at full strength.
-    if (!showAging) return this
     // A waiting task never fades (docs/REVIEW_SPEC.md §6).
     if (snapshot.isWaiting) return this
     val isProposal = TaskProvenance.isProposal(snapshot.source, snapshot.acknowledgedAt)

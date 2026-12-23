@@ -8,77 +8,36 @@ import UserNotifications
 import AppKit
 #endif
 
-// Drives the app-icon badge from local overdue-task state.
-//
-// Reacts to: the General toggle (`septena.badge.showOverdue`) and
-// `.septenaTasksChanged` (posted after every task mutation / CK apply).
-// Recomputes via LocalCache.overdueCount — same definition the Today sidebar
-// pill uses, so the icon and the in-app pill always agree.
-//
-// The toggle lives in the SHARED App Group, not per-app UserDefaults. Septena
-// Life and Septena badge the same overdue tasks off the same CloudKit zone, so two
-// independent opt-ins meant two dock dots for one set of work — which reads as
-// twice as many overdue tasks, not as two apps. One key, one owner.
-// Cross-process propagation is not live: the other app picks up a change on
-// its next launch or foreground refresh. That is enough to keep the two from
-// disagreeing, which is the actual defect.
+// Keeps the app-icon badge clear. Septena shows no icon badge on any platform
+// (the Mac overdue dot and its setting were cut on 2026-12-16): the sidebar
+// counts carry that number. A notification can still set an iOS badge, so the
+// badge is cleared at launch and after every task change.
 
 @MainActor
 @Observable
 final class BadgeManager {
   static let shared = BadgeManager()
 
-  static let defaultsKey = "septena.badge.showOverdue"
-
   private var observer: NSObjectProtocol?
-  private var defaultsObserver: NSObjectProtocol?
-  private weak var contextRef: ModelContext?
 
   private init() {}
 
   func start(context: ModelContext) {
-    contextRef = context
-    // One-shot: carry a pre-existing per-app opt-in into the group, so an
-    // update doesn't silently reset the badge to off.
-    SeptenaAppGroup.migrateIfNeeded(key: Self.defaultsKey)
-    refresh()
-    let center = NotificationCenter.default
-    observer = center.addObserver(forName: .septenaTasksChanged,
-                                  object: nil,
-                                  queue: .main) { [weak self] _ in
-      Task { @MainActor in self?.refresh() }
-    }
-    defaultsObserver = center.addObserver(forName: UserDefaults.didChangeNotification,
-                                          object: nil,
-                                          queue: .main) { [weak self] _ in
-      Task { @MainActor in self?.refresh() }
+    // The retired opt-in lived in the shared App Group; drop it so the key
+    // does not linger.
+    SeptenaAppGroup.defaults.removeObject(forKey: "septena.badge.showOverdue")
+    clear()
+    observer = NotificationCenter.default.addObserver(forName: .septenaTasksChanged,
+                                                      object: nil,
+                                                      queue: .main) { [weak self] _ in
+      Task { @MainActor in self?.clear() }
     }
   }
 
-  func refresh() {
-    guard let context = contextRef else { return }
-    refresh(context: context)
-  }
-
-  private func refresh(context: ModelContext) {
-    let enabled = SeptenaAppGroup.defaults.bool(forKey: Self.defaultsKey)
-    #if canImport(UIKit)
-    // iOS never shows the count (see `apply`), and `overdueCount` reads every
-    // task in the store on the main actor, once per task change and once per
-    // defaults write. Skip the read.
-    apply(count: 0, enabled: enabled)
-    #else
-    let count = enabled ? LocalCache.overdueCount(in: context) : 0
-    apply(count: count, enabled: enabled)
-    #endif
-  }
-
-  private func apply(count: Int, enabled: Bool) {
+  private func clear() {
     #if canImport(AppKit)
-    NSApp.dockTile.badgeLabel = count > 0 ? "•" : nil
+    NSApp.dockTile.badgeLabel = nil
     #endif
-    // iOS app-icon badges are numeric only; we'd rather show nothing than a
-    // running count, so the badge stays cleared on UIKit platforms.
     #if canImport(UIKit)
     UNUserNotificationCenter.current().setBadgeCount(0) { _ in }
     #endif

@@ -1,27 +1,39 @@
 # Linux desktop tester checklist
 
-Issue #806, part of #773 (ADR 0062). The `Linux x64 shared desktop check` job in
-`.github/workflows/desktop.yml` builds the packages and uploads the artifact
-`septena-linux-x64-live` (14 days). It holds:
+Issue #806, part of #773 (ADR 0062). Linux is a public beta download since 2026-12-16 (#1783).
+
+## Where the packages come from
+
+- **Released builds:** `https://septena.app/linux/download/<deb|rpm|tar.gz|appimage>`, or the GitHub releases: `linux-latest` (always the
+  newest, fixed names `septena-linux-x86_64.{deb,rpm,tar.gz,AppImage}`) and `linux-v<version>` (one per version,
+  with `SHA256SUMS`). How they are made: `docs/RELEASING-LINUX.md`.
+- **Arch (and Omarchy):** `yay -S septena-bin` from the AUR. It installs the release tar.gz to `/opt/septena`,
+  with `septena` on the PATH, the menu entry and the icon. It pulls `libsecret` (`secret-tool`) and `xdg-utils`.
+- **A pull request build:** the `Linux x64` job of `.github/workflows/desktop.yml` (the reusable
+  `linux-build.yml`) uploads the artifact `septena-linux-x64-live` (14 days).
+
+A build holds:
 
 - `septena_<version>-1_amd64.deb` for Debian and Ubuntu.
 - `septena-<version>-1.x86_64.rpm` for Fedora.
-- `septena-linux-x64.tar.gz`, the portable app image (self-contained Java runtime and the shared core
-  library).
-- `Septena-x86_64.AppImage`, one file for any distro (#1342). CI builds it with a pinned appimagetool and
-  runtime, each checked by SHA-256. A Flatpak is not built.
-- `README.txt`, `source-commit.txt`, `core-version.txt`: the exact commit and shared core version. Note both
-  in every test report.
+- The portable tar.gz (`septena-linux-x64.tar.gz` in the artifact): the app image with its own Java runtime and
+  the shared core library.
+- The AppImage, one file for any distro (#1342). CI builds it with a pinned appimagetool and runtime, each checked
+  by SHA-256. A Flatpak is not built.
+- In the artifact, `README.txt`, `source-commit.txt`, `core-version.txt`: the exact commit and shared core version.
+  A release names both in its notes. Note both in every test report.
 
-The packages depend on `secret-tool` (Debian `libsecret-tools`, Fedora `libsecret`) and `xdg-open`
-(`xdg-utils`). The portable image has no package manager to pull them: install them first.
+The packages depend on `secret-tool` (Debian `libsecret-tools`, Fedora and Arch `libsecret`) and `xdg-open`
+(`xdg-utils`). The portable image and the AppImage have no package manager to pull them: install them first.
 
 Write each step as pass or fail. Keep task text, approval codes and tokens out of the report.
 
 ## 1. Install
 
-1. Debian or Ubuntu: `sudo apt install ./septena_*.deb`. Fedora: `sudo dnf install ./septena-*.rpm`.
-2. The package manager pulls `libsecret-tools` (or `libsecret`) and `xdg-utils`. Check `which secret-tool xdg-open`.
+1. Debian or Ubuntu: `sudo apt install ./septena_*.deb`. Fedora: `sudo dnf install ./septena-*.rpm`. Arch:
+   `yay -S septena-bin`.
+2. The package manager pulls `libsecret-tools` (or `libsecret`) and `xdg-utils`. Expected on Omarchy: sign-in works with
+   no extra package (gnome-keyring and libsecret are in its base). Check `which secret-tool xdg-open`.
 3. Septena is in the Office menu group of the launcher, with the Septena icon.
 
 ## 2. Launch, icon and window class
@@ -72,6 +84,6 @@ Turn the network on: the line says Synced and the task reaches another device.
 
 ## 7. Uninstall
 
-1. Debian or Ubuntu: `sudo apt remove septena`. Fedora: `sudo dnf remove septena`.
+1. Debian or Ubuntu: `sudo apt remove septena`. Fedora: `sudo dnf remove septena`. Arch: `yay -R septena-bin`.
 2. The launcher entry and the icon disappear. The data in `$XDG_DATA_HOME/septena` and the keyring item stay,
    so a reinstall signs in again with no sync from zero.

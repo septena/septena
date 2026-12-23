@@ -53,8 +53,8 @@ struct AppSettings: Codable {
   /// Per-agent comment notification overrides keyed by agent display name (#743).
   var agentCommentNotificationsByAgent: [String: String]? = nil
 
-  /// "Fade inactive tasks" (docs/TASK_FADE_SPEC.md §4). Nil → on. Mirrored
-  /// into `TaskFade.enabledDefaultsKey`, which rows read.
+  /// Retired 2026-12-16: fading is always on. Kept only so the synced key
+  /// round-trips for older clients; nothing reads it.
   var tasksShowAging: Bool? = nil
 
   /// When the weekly sweep last finished, on any device. Nil → never.
@@ -105,8 +105,8 @@ struct AppSettings: Codable {
   var companionShowInbox: Bool? = nil
   var companionDayRing: Bool? = nil
 
-  /// Settings ▸ General ▸ Lists "Show weekly reflection" (docs/USER_STATS_SPEC.md §6).
-  /// Nil = on (the registry default).
+  /// Retired 2026-12-16: the weekly reflection always shows. Kept only so
+  /// the synced key round-trips for older clients; nothing reads it.
   var showReflectionStats: Bool? = nil
 
   /// When the first-run welcome (section picker + chained onboarding) was

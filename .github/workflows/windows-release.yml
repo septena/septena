@@ -1,0 +1,154 @@
+name: Windows release
+
+# The public Windows download. Guide: docs/RELEASING-WINDOWS.md.
+#
+# Trigger: workflow_dispatch only, on `main` or on a release tag `vX.Y.Z`. scripts/cut-release.sh runs
+# `gh workflow run windows-release.yml --ref vX.Y.Z` after the Mac release, like linux-release.yml. There is no
+# tag-push trigger: the release cut is the one place that names a version, and this workflow makes the
+# `windows-v<version>` tag itself (a tag made with GITHUB_TOKEN starts no workflow, so it cannot loop).
+#
+# It publishes:
+#   - `windows-v<version>`: "Septena <version> for Windows", prerelease (0.9.x is the public beta), --latest=false.
+#     The installer and the portable zip with their version in the name, plus SHA256SUMS. A version is released
+#     once: a second run for the same VERSION stops before the build.
+#   - `windows-latest`: the rolling release, prerelease, never Latest. Its assets are replaced on each release and
+#     keep FIXED names. septena.app/windows/download/{msi,zip} redirects to them. Never rename them.
+#
+# Neither file is signed yet (#808): Windows shows a SmartScreen warning before the first start.
+# The newest Latest release must stay a Mac release (docs/RELEASING-MAC.md): installed Macs read their update feed
+# from releases/latest. The publish job checks that after it ran.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
+jobs:
+  meta:
+    name: Resolve the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve the version and check the ref
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          eval "$(node vendor/factory/version.mjs --env)"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$VERSION" ]] || { echo "::error::Tag $GITHUB_REF_NAME does not match VERSION $VERSION"; exit 1; }
+          elif [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Run this on main or on a release tag vX.Y.Z, not on $GITHUB_REF"; exit 1
+          fi
+          if gh release view "windows-v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::windows-v$VERSION exists. A version is released once: the next release cut gives Windows a new version."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Septena $VERSION for Windows from ${GITHUB_SHA::8}"
+
+  build:
+    name: Build
+    needs: meta
+    permissions:
+      contents: read
+    uses: ./.github/workflows/windows-build.yml
+    with:
+      ref: ${{ github.sha }}
+
+  publish:
+    name: Publish the GitHub releases
+    needs: [meta, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write  # report-release.sh starts site-rebuild.yml
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.meta.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: septena-windows-x64-live
+          path: art
+
+      - name: Name the assets
+        run: |
+          one() { local f; f="$(find art -maxdepth 1 -name "$1" -type f)"; test "$(printf '%s\n' "$f" | grep -c .)" -eq 1 || { echo "::error::Expected one $1"; exit 1; }; printf '%s\n' "$f"; }
+          msi="$(one 'Septena-*.msi')"
+          zip="$(one 'septena-windows-x64.zip')"
+          test "$(tr -d '\r\n' < art/source-commit.txt)" = "$GITHUB_SHA" || { echo "::error::The artifact is not from $GITHUB_SHA"; exit 1; }
+          unzip -l "$zip" | grep -q ' Septena/Septena.exe$' || { echo "::error::Septena/Septena.exe missing from the zip"; exit 1; }
+
+          mkdir -p dist latest
+          cp "$msi" "dist/Septena-${VERSION}-windows-x64.msi"
+          cp "$zip" "dist/septena-${VERSION}-windows-x64.zip"
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          cat dist/SHA256SUMS
+
+          # The fixed names of the rolling release. The site redirects to them: never rename.
+          cp "$msi" latest/septena-windows-x64.msi
+          cp "$zip" latest/septena-windows-x64.zip
+          (cd latest && sha256sum -- * > SHA256SUMS)
+
+          core="$(tr -d '\r\n' < art/core-version.txt)"
+          cat > notes.md <<EOF
+          Septena ${VERSION} for Windows x64, public beta. Built from commit \`${GITHUB_SHA::8}\`, shared core ${core}.
+
+          - **Install:** open the .msi. It installs for your user only, with no administrator prompt, and adds Septena to the Start menu.
+          - **Portable:** extract the .zip and open \`Septena\\Septena.exe\`.
+
+          The files are not signed yet, so Windows shows "Windows protected your PC". Choose **More info**, then **Run anyway**.
+
+          Checksums: \`SHA256SUMS\`. What changed: https://septena.app/changelog
+          EOF
+
+      - name: Publish windows-v${{ needs.meta.outputs.version }}
+        run: |
+          gh release create "windows-v$VERSION" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Septena $VERSION for Windows" \
+            --notes-file notes.md \
+            --prerelease \
+            --latest=false
+
+      - name: Move windows-latest to this release
+        run: |
+          title="Septena for Windows, newest ($VERSION)"
+          if gh release view windows-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/windows-latest" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            gh release edit windows-latest --repo "$GITHUB_REPOSITORY" \
+              --title "$title" --notes-file notes.md --prerelease --latest=false
+          else
+            gh release create windows-latest --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "$title" --notes-file notes.md --prerelease --latest=false
+          fi
+          gh release upload windows-latest latest/* --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Check the Mac release is still Latest
+        run: |
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          [[ "$latest" =~ ^v[0-9] ]] || { echo "::error::releases/latest is $latest, not a Mac release vX.Y.Z. Mark the Mac release Latest again."; exit 1; }
+          echo "releases/latest is $latest"
+
+      # The release commit, for its version and build number (scripts/report-release.sh).
+      - uses: actions/checkout@v4
+        with:
+          path: src
+          fetch-depth: 0
+
+      - name: Report the release status
+        working-directory: src
+        run: scripts/report-release.sh windows-latest windows || echo "::warning::The release is out, but release-status was not updated."

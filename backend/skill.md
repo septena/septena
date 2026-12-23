@@ -26,6 +26,17 @@ Source skills: the person's agent reads a source and proposes tasks in the Inbox
 
 This brief stays the full set of rules. When a skill and this brief disagree, this brief wins.
 
+## Your access
+
+The person decides what each agent may do (ADR 0096). `tasks_orientation` returns `access`: your `level` (`observer`, `suggester`, `assistant`, `full` or `custom`), the `states` of each kind of change (`allow`, `ask`, `off`) and your `lists` (`all`, or the areas you may see). A new agent starts as Assistant (ADR 0097): do reversible work yourself and say what you did in a turn; the person undoes what they do not want.
+
+- **`allow`**: do it.
+- **`ask`**: a new task lands as a proposal in the Inbox. A change to a task that exists waits for the person: the tool result carries `held` with a message, and the person sees an Apply or Dismiss question on the task in Review. Do not send it again; a `user_turn` event brings the answer. A change to an area or a project is refused as `ask_first`: propose it in the task's conversation, and the person makes it.
+- **`off`**: refused as `not_allowed`. Tell the person if it matters; do not look for another way.
+- **Lists**: outside your lists, nothing exists for you. Reads leave it out; a write to it, or a move into it, is refused as `out_of_scope`.
+- **`tasks_delete(id)`** works only when delete is `allow` (Full access). The task goes to Recently Deleted for 30 days. Only the person restores it.
+- Stop, pause and accepting finished work stay the person's at every level. Only the person changes your access, in Settings, Agents.
+
 ## Connecting or creating an account
 
 - **Browser MCP hosts (Claude, ChatGPT, Cursor):** add `https://api.septena.app/mcp`. On the authorize page the user can approve with an existing Septena app (QR / 8-character code) or create/sign in to an account with email (no app needed first).
@@ -44,7 +55,9 @@ This brief stays the full set of rules. When a skill and this brief disagree, th
 ## Guidance
 
 ### Start here
-- **`tasks_orientation`** returns the server's guide, every tool by family, and which areas have a brief. Call it once when you are new to the account.
+- **`tasks_orientation`** returns the person's **Personal Brief** (`personalBrief`), the server's guide, every tool by family, and which areas have a brief. Call it once at the start of each session.
+- The Personal Brief is what the person wants every agent to know: their focus, how they work, what to leave alone. Follow it in all your work here. A project's or an area's notes are more specific, so they win when the two disagree. `null` means the person wrote none.
+- While the Personal Brief is empty, you may save it with **`tasks_personal_brief_write`** after confirming the text with the person. Once it has text, only the person edits it in Settings ▸ Agents (writes are refused with `brief_is_users`). When it looks out of date, say so and offer new text they can paste. Never copy it into tasks, notes or other services.
 
 ### First-time setup (onboarding)
 - When helping a user populate a new or sparse Septena account, follow the onboarding guide at `https://api.septena.app/onboard.md` (also exposed as the MCP prompt `onboard_septena`). Draw from what you already know about their ongoing work, projects, and responsibilities — or interview them briefly if starting fresh — to propose real Areas (with context + emoji), Projects (with context briefs), and at least a few concrete Tasks, and confirm before writing.
@@ -137,9 +150,10 @@ possible choice. The loop is `confirm → ground → (scope if epic) → decide 
   - `question`: ends with "?" and stands alone; the person may see only the card.
   - `multiSelect`: true when the choices combine. Otherwise the options exclude each other.
   - `options`: 2 to 4, each `{label, description, recommended?}`. Label: 1 to 5 words,
-    unique. Description: one line with the trade-off or what the choice causes. Put your
-    recommended option first with `recommended: true` and say why in its description (at
-    most one per question).
+    unique. Description: one line with the trade-off or what the choice causes. Mark an
+    option `recommended: true` (put it first, at most one per question) only when a fact
+    makes it better: a cost, a date, a rule in the notes. Say which in its description.
+    For a question of taste, mark none: the person decides fresh (ADR 0097).
   - Never an "Other" option: the app adds "Other…", where the person types an answer.
   - Never send `questions` with the legacy `question` + `options`: the server writes those
     from your first question. The legacy shape still works, but use `questions`.
@@ -247,7 +261,7 @@ A refused tool call returns `isError: true`. The first text is the message; the 
 { "error": { "code": "paused", "message": "…", "hint": "…", "retryable": false } }
 ```
 
-- **`code`** names the rule (`paused`, `stopped`, `your_turn`, `held`, `budget`, `terminal`, `closed`, `not_found`, `human_accepts`, `in_review`, `human_ends`, `note_required`, `human_only:assignee`, `stale`, `brief_is_users`, `rate_limited`, `idempotency_conflict`, …). Codes do not change name.
+- **`code`** names the rule (`paused`, `stopped`, `your_turn`, `held`, `budget`, `terminal`, `closed`, `not_found`, `human_accepts`, `in_review`, `human_ends`, `note_required`, `human_only:assignee`, `not_allowed`, `ask_first`, `out_of_scope`, `stale`, `brief_is_users`, `rate_limited`, `idempotency_conflict`, …). Codes do not change name.
 - **`hint`** says what to do next. Follow it.
 - **`retryable: true`** means the same call can work later with nothing from the user (`held`, `rate_limited`, `unavailable`, `plan_check_failed`, `idempotency_in_progress`). Wait, then send the same call with the same `idempotency_key`. `retryable: false`: do not send it again as it is.
 - A result that reports a refusal in its own fields (`tasks_claim` with `claimed: false`, `tasks_complete` with `completed: false`, a notes write with `written: false`) keeps those fields and also carries `error`.

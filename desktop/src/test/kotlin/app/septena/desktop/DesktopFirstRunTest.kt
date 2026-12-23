@@ -79,7 +79,7 @@ class DesktopFirstRunTest {
     @Test fun theNewAccountPathHasTheStepsThisAppDraws() {
         for (platform in listOf("windows", "linux")) {
             val ids = DesktopFirstRun.path(FirstRunCase.NewAccount, platform, agentConnected = false, languageTag = "en").map { it.id }
-            assertEquals(listOf("connectAgent", "otherDevices", "letters"), ids)
+            assertEquals(listOf("greeting", "connectAgent", "otherDevices", "letters"), ids)
         }
     }
 
@@ -92,7 +92,7 @@ class DesktopFirstRunTest {
 
     @Test fun aConnectedAgentDropsTheConnectStep() {
         val ids = DesktopFirstRun.path(FirstRunCase.NewAccount, "windows", agentConnected = true, languageTag = "en").map { it.id }
-        assertEquals(listOf("otherDevices", "letters"), ids)
+        assertEquals(listOf("greeting", "otherDevices", "letters"), ids)
     }
 
     @Test fun theWelcomeSeenFlagSurvivesARestart() {

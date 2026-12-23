@@ -285,6 +285,7 @@ fun AreasProjectsScreen(
                                     value = notesDraft,
                                     onValueChange = { notesDraft = it },
                                     label = notesLabel,
+                                    isArea = destination is AreasProjectsDestination.Area,
                                     languageTag = languageTag,
                                     focused = notesFocused,
                                     onFocusedChange = { focused ->

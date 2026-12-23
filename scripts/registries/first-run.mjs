@@ -10,7 +10,7 @@ import { BY_KEY, L, LOpt, swiftCaseRef, swiftOptStr, swiftStr } from "./lib/swif
 // `devices` points a new account at `getUrl` (QR on a large screen, the link
 // on a phone, ADR 0076).
 // `tour`: the shape tour at the start of the welcome (ADR 0087), drawn from `firstRun.tour`.
-export const FIRST_RUN_KINDS = new Set(["intro", "createAccount", "account", "tour", "beta", "choices", "connectAgent", "devices", "letters", "finish"]);
+export const FIRST_RUN_KINDS = new Set(["intro", "createAccount", "account", "greeting", "tour", "beta", "choices", "connectAgent", "devices", "letters", "finish"]);
 // `createAccount` and `showSignIn` open the two account steps from the
 // welcome; `importTasks` opens the client's import picker (#814).
 export const FIRST_RUN_ACTIONS = new Set(["next", "finish", "signIn", "createAccount", "showSignIn", "importTasks", "importThings", "importReminders", "copySetupPrompt", "openClaudeDirectory", "copyConnectorUrl", "copy", "startLocal"]);
@@ -167,14 +167,14 @@ function validateWelcome(fr, caps, settings, { castById, rules } = {}) {
   const stepIds = new Map(fr.steps.map((st) => [st.id, st]));
   assert(fr.paths && typeof fr.paths === "object", "surfaces.json: firstRun.paths missing");
   // The order after the tour never changes: beta, agent, devices (ADR 0087 decision 4).
-  const ORDER = ["tour", "done", "beta", "connectAgent", "otherDevices", "letters"];
+  const ORDER = ["greeting", "done", "tour", "beta", "connectAgent", "otherDevices", "letters"];
   for (const name of FIRST_RUN_PATHS) {
     const pathSteps = fr.paths[name];
     assert(Array.isArray(pathSteps) && pathSteps.length > 0, `surfaces.json: firstRun.paths.${name} missing`);
     for (const id of pathSteps) assert(stepIds.has(id), `surfaces.json: firstRun.paths.${name} unknown step "${id}"`);
     const order = pathSteps.map((id) => ORDER.indexOf(id));
     assert(order.every((n) => n >= 0) && order.every((n, i) => i === 0 || n > order[i - 1]), `surfaces.json: firstRun.paths.${name} must keep the order tour, beta, connectAgent, otherDevices, letters`);
-    assert(pathSteps[0] === "tour", `surfaces.json: firstRun.paths.${name} starts with the tour`);
+    assert(pathSteps[0] === (name === "newDevice" ? "done" : "greeting") && pathSteps[1] === "tour", `surfaces.json: firstRun.paths.${name} opens with a greeting before the tour`);
   }
   assert(!fr.paths.newDevice.includes("beta"), "surfaces.json: firstRun.paths.newDevice never shows the beta step");
   assert(stepIds.get("tour")?.kind === "tour", "surfaces.json: firstRun needs a tour step of kind tour");
@@ -198,11 +198,11 @@ function validateWelcome(fr, caps, settings, { castById, rules } = {}) {
     assert((card.body.match(/[.?!](\s|$)/g) ?? []).length <= 2, `${at}: body is at most two sentences`);
     assert(!/[\u2014\u2013]/.test(card.title + card.body + card.label), `${at}: no em or en dashes in copy`);
   }
-  // The fade copy names the fade window in words.
+  // The weekly review is distinct from the age threshold. Validate explicit durations only.
   if (rules) {
-    const words = { 14: "two weeks" }[rules.fadeWindowDays];
+    const words = { 7: "a week" }[rules.fadeWindowDays];
     const fadeCopy = [...tour.cards.filter((c) => c.mini === "fade").map((c) => c.body), ...(fr.starterProject.tasks ?? []).filter((t) => tour.cards.find((c) => c.id === t.practises)?.mini === "fade").map((t) => t.detail)];
-    for (const text of fadeCopy) assert(words && text.includes(words), `surfaces.json: the fade copy must say "${words ?? `${rules.fadeWindowDays} days`}" while rules.fadeWindowDays is ${rules.fadeWindowDays}`);
+    for (const text of fadeCopy) if (/\b(?:a|two|\d+) (?:weeks?|days?)\b/i.test(text)) assert(words && text.includes(words), `surfaces.json: the fade copy must say "${words ?? `${rules.fadeWindowDays} days`}" while rules.fadeWindowDays is ${rules.fadeWindowDays}`);
   }
   if (castById) resolveTour(fr, castById);
 
@@ -302,6 +302,7 @@ export function resolveTour(fr, castById) {
       body: card.body,
       label: card.label,
       url: `${tour.link.url}#${card.anatomy}`,
+      showLink: card.showLink !== false,
       scene: scenes[card.mini](card.sample ?? {}, card.id),
     })),
   };
@@ -515,6 +516,7 @@ function swiftTour(lines, bundle) {
   lines.push("  let body: String");
   lines.push("  let label: String");
   lines.push("  let url: String");
+  lines.push("  let showLink: Bool");
   lines.push("  let scene: RegistryTourScene");
   lines.push("}");
   lines.push("");
@@ -523,7 +525,7 @@ function swiftTour(lines, bundle) {
   lines.push("  static let cards: [RegistryTourCard] = [");
   resolved.cards.forEach((card, i) => {
     const src = tour.cards[i];
-    lines.push(`    RegistryTourCard(id: ${swiftStr(card.id)}, featureId: ${swiftStr(card.featureId)}, title: ${L(card.title, src, "title")}, body: ${L(card.body, src, "body")}, label: ${L(card.label, src, "label")}, url: ${swiftStr(card.url)}, scene: ${scene(card)}),`);
+    lines.push(`    RegistryTourCard(id: ${swiftStr(card.id)}, featureId: ${swiftStr(card.featureId)}, title: ${L(card.title, src, "title")}, body: ${L(card.body, src, "body")}, label: ${L(card.label, src, "label")}, url: ${swiftStr(card.url)}, showLink: ${card.showLink}, scene: ${scene(card)}),`);
   });
   lines.push("  ]");
   lines.push(`  static let linkTitle: String = ${L(tour.link.title, tour.link, "title")}`);

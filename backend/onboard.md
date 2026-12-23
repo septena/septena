@@ -69,7 +69,11 @@ If the user mentions existing tasks elsewhere:
 - **Other apps, CSV, or pasted lists:** read what the user gives you, map it to their areas and projects, show the mapping first, and write only after they say yes.
 - **After any import:** check for imported projects with empty notes and offer to write a few lines of context for each from what the user shares.
 
-## 5. Close with one short summary
+## 5. Offer a Personal Brief
+
+`tasks_orientation` returns `personalBrief`: one text that every connected agent reads first. When it is `null`, offer to draft one from this conversation: what they are working on now, how they like agents to work, what to leave alone. Keep it under ten lines and use their own words. Show the draft, and once they confirm, save it with `tasks_personal_brief_write`. If they say no, move on.
+
+## 6. Close with one short summary
 
 Finish with a single concise summary:
 - Areas created (with emoji)

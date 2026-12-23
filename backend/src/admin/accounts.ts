@@ -200,6 +200,9 @@ export function overview(rows: AccountIndexRow[], now = Date.now()) {
   const count = (test: (r: AccountIndexRow) => boolean) => rows.filter(test).length;
   const plan = (word: PlanWord) => plans.filter((p) => p.word === word).length;
   const seen = (r: AccountIndexRow) => lastSeen(r.summary);
+  // The share that bought Plus. An account on a gift has no reason to buy, so
+  // it is in neither number; a gifted account that pays anyway counts.
+  const buyerBase = plans.filter((p, i) => p.word !== "granted" && now - (seen(rows[i]) ?? 0) < 30 * DAY_MS);
   return {
     accounts: rows.length,
     newThisWeek: count((r) => now - r.createdAt < WEEK_MS),
@@ -220,6 +223,8 @@ export function overview(rows: AccountIndexRow[], now = Date.now()) {
     trialsStarted: plans.filter((p) => p.hadTrial).length,
     trialsConverted: plans.filter((p) => p.hadTrial && p.customer).length,
     onTrial: plan("trial"),
+    buyerBase: buyerBase.length,
+    buyers: buyerBase.filter((p) => p.word === "paid" && p.customer).length,
     paid: plan("paid"),
     paidYear: plans.filter((p) => p.word === "paid" && p.period === "year").length,
     paidMonth: plans.filter((p) => p.word === "paid" && p.period === "month").length,

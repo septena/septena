@@ -69,14 +69,23 @@ type StoreMethod =
   | "readTags" | "readTagByName"
   | "readOrderTop" | "readSetting" | "push" | "captureTask" | "claim" | "release" | "agentEvents" | "history" | "head"
   | "readDoing" | "readDoSession" | "readDoSessions" | "readCompanionMeta" | "setCompanionDayBlocks"
-  | "addUsage" | "connectionName"
+  | "addUsage" | "connectionName" | "connectionAccess" | "taskAreas"
   | "readNote" | "noteRevisions" | "readContainer" | "readContainerTasks" | "readHeadings"
   | "listShares"
   | "idempotencyBegin" | "idempotencyFinish" | "idempotencyAbandon";
 export type StoreRpc = {
   [K in StoreMethod]: (...a: Parameters<TaskStore[K]>) => Promise<ReturnType<TaskStore[K]>>;
 };
-export const rpcStoreFor = (env: Env, userId: string) => storeFor(env, userId) as unknown as StoreRpc;
+/// The one place a Durable Object stub becomes a `StoreRpc`. On the stub a
+/// method is no plain function: `.bind`, `.apply` or a different `this` goes to
+/// the object as a remote call and fails, only in the Workers runtime. Here
+/// each method becomes a plain function, so a wrapper may treat it as one.
+export function rpcStoreFor(env: Env, userId: string): StoreRpc {
+  const stub = storeFor(env, userId) as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>;
+  return new Proxy({}, {
+    get: (_t, name) => (typeof name === "symbol" || name === "then" ? undefined : (...a: unknown[]) => stub[name](...a)),
+  }) as StoreRpc;
+}
 
 // ---- argument schemas (validated before anything reaches the store) ----
 
@@ -227,6 +236,9 @@ export const zWriteArgs = {
   tasks_checklist_delete: z.object({
     id: zId,
   }),
+  tasks_delete: z.object({
+    id: zId,
+  }),
 };
 export type WriteToolName = keyof typeof zWriteArgs;
 export const WRITE_TOOL_NAMES = Object.keys(zWriteArgs) as WriteToolName[];
@@ -280,6 +292,34 @@ export function agentNameFromActor(actor: string): string {
 /// live connector would give) on a missing task, an unknown container or a
 /// bad repeat rule.
 export async function runWriteTool(ctx: WriteContext, name: WriteToolName, args: Record<string, unknown>): Promise<unknown> {
+  // A change the person's Ask me setting holds (#1817) is no failure: it
+  // waits in Review. The store reports it as `held`; the tool says so, so
+  // the agent does not retry it.
+  const held: Array<{ taskId: string; seq: number }> = [];
+  const store = new Proxy(ctx.store, {
+    get(target, prop) {
+      if (typeof prop === "symbol") return Reflect.get(target, prop, target);
+      const value = (target as Record<string, unknown>)[prop];
+      if (typeof value !== "function") return value;
+      if (prop !== "push") return (...a: unknown[]) => (target as Record<string, (...b: unknown[]) => unknown>)[prop](...a);
+      return async (...a: unknown[]) => {
+        const out = await (target as unknown as Record<string, (...b: unknown[]) => Promise<{ result: { results: OpResult[] } }>>)[prop](...a);
+        for (const r of out.result.results) if (r.status === "held") held.push({ taskId: r.taskId, seq: r.seq });
+        return out;
+      };
+    },
+  });
+  const result = await runWriteToolInner({ ...ctx, store }, name, args);
+  if (held.length === 0) return result;
+  const first = held[0]!;
+  const base = result && typeof result === "object" && !Array.isArray(result) ? result as Record<string, unknown> : { result };
+  return { ...base, held: { taskId: first.taskId, seq: first.seq, message: HELD_MESSAGE } };
+}
+
+/// What an agent reads when its change waits for the person.
+export const HELD_MESSAGE = "Not applied yet: the user asks before this kind of change. It waits in their Review as a question on the task, and applies when they choose Apply. Do not send it again; a user_turn event brings the answer.";
+
+async function runWriteToolInner(ctx: WriteContext, name: WriteToolName, args: Record<string, unknown>): Promise<unknown> {
   switch (name) {
     case "tasks_create":
       return createTask(ctx, args as unknown as CreateTaskInput);
@@ -326,6 +366,8 @@ export async function runWriteTool(ctx: WriteContext, name: WriteToolName, args:
       return checklistUpdate(ctx, args as { id: string; title?: string; checked?: boolean; position?: number });
     case "tasks_checklist_delete":
       return checklistDelete(ctx, args.id as string);
+    case "tasks_delete":
+      return deleteTask(ctx, args.id as string);
   }
 }
 
@@ -345,7 +387,7 @@ export async function pushOps(ctx: WriteContext, ops: NewOp[]): Promise<void> {
   for (const r of results) {
     if (r.status === "rejected") {
       if (/unknown_task|missing_required/.test(r.reason)) throw new Refusal("not_found", "Task not found");
-      throw new Refusal(r.reason, r.reason);
+      throw new Refusal(r.reason, r.rule ? `${r.reason}: ${r.rule}` : r.reason);
     }
     if (r.status === "dropped") throw new Refusal("not_found", "Task not found");
   }
@@ -367,7 +409,7 @@ const applied = (r: OpResult | undefined) => r?.status === "applied";
 /// A rejected or dropped op on an existing task means the task is gone (or
 /// never existed): the live connector's error for that.
 export function requireApplied(r: OpResult | undefined, id: string): void {
-  if (applied(r) || r?.status === "noop") return;
+  if (applied(r) || r?.status === "noop" || r?.status === "held") return;
   if (r?.status === "dropped" || (r?.status === "rejected" && /unknown_task|missing_required/.test(r.reason))) {
     throw new Refusal("not_found", `Task not found: ${id}`);
   }
@@ -1175,6 +1217,16 @@ async function checklistDelete(ctx: WriteContext, id: string) {
   const [r] = await pushAs(store, ctx.actor, [{ op: "delete", entity: "checklistItem", id }]);
   requireApplied(r, id);
   return { id, deleted: true };
+}
+
+/// `tasks_delete` (ADR 0096): only an agent whose access allows delete. The
+/// task goes to Recently Deleted, where only the person restores it.
+async function deleteTask(ctx: WriteContext, id: string) {
+  const { store } = ctx;
+  const current = await store.readTask(id);
+  if (!current || current.task.kind === "heading") throw new Refusal("not_found", `Task not found: ${id}`);
+  await pushOps(ctx, [{ op: "delete", entity: "task", id }]);
+  return { id, deleted: true, restore: "The user can restore it from Recently Deleted for 30 days." };
 }
 
 // ---- conversations ----

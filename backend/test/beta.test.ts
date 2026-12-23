@@ -171,7 +171,7 @@ describe("POST /v1/beta/join", () => {
   });
 });
 
-describe("The Pro year follows the email", () => {
+describe("The gift year follows the email", () => {
   it("gives Pro at sign-in with the email, and the first account wins", async () => {
     const h = await harness();
     h.accounts.createBetaCode({ code: "FIRSTWAVE", label: "Friends", maxUses: 5, endsAt: null });
@@ -211,7 +211,7 @@ describe("The Pro year follows the email", () => {
     assert.equal(await setBetaLaunch(h.env, launch), true);
     assert.equal(await setBetaLaunch(h.env, launch), false, "once");
     assert.equal((await h.taskStore(userId(1))).entitlements()[0].expiresAt, betaGrantEnd(launch));
-    const launchMails = h.mails.filter((m) => m.subject === "Your year of Pro has started");
+    const launchMails = h.mails.filter((m) => m.subject === "Your year of Plus has started");
     assert.equal(launchMails.length, 2);
     assert.match(launchMails.find((m) => m.to === "cy@example.com")!.text, /isn’t on an account yet/);
 
@@ -231,7 +231,7 @@ describe("The Pro year follows the email", () => {
     h.failFor.add("cy@example.com");
     const launch = Date.UTC(2027, 2, 1);
     assert.equal(await setBetaLaunch(h.env, launch), true);
-    const subject = "Your year of Pro has started";
+    const subject = "Your year of Plus has started";
     assert.deepEqual(h.mails.filter((m) => m.subject === subject).map((m) => m.to), ["ana@example.com"]);
     assert.equal(h.accounts.betaTester("cy@example.com")!.launchMailAt, null);
     h.failFor.clear();
@@ -600,7 +600,7 @@ describe("The day-14 questions and the quotes", () => {
     const asked = h.mails.filter((m) => m.subject === STORY_SUBJECT);
     assert.equal(asked.length, 1);
     assert.doesNotMatch(asked[0].text + asked[0].html, /[—–]/);
-    assert.match(asked[0].text, /yours either way/, "the Pro year never depends on it");
+    assert.match(asked[0].text, /yours either way/, "the gift year never depends on it");
     const token = /\/beta\/story\/(bs_[A-Za-z0-9_-]{32})/.exec(asked[0].text)![1];
 
     const form = await h.call(`/beta/story/${token}`);
@@ -625,7 +625,7 @@ describe("The day-14 questions and the quotes", () => {
     assert.equal(shown[0].quote, "Keeps my agents honest.", "mz may shorten it");
     assert.equal(shown[0].name, "Ana P.");
     assert.equal(shown[0].role, "Designer");
-    assert.match(shown[0].note, /free year of Pro/, "every quote says what the tester got");
+    assert.match(shown[0].note, /free year of Plus/, "every quote says what the tester got");
     assert.ok(!JSON.stringify(shown).includes("Sync on day one"), "the private answers stay private");
 
     await post({ usedFor: "Client work", quote: "It keeps my agents honest.", name: "Ana Pereira" });

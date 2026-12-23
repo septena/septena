@@ -229,7 +229,7 @@ mz answered each question on 2026-11-23. Every answer was the proposed default.
 | Q6 | Drop on Anytime: Clear When (A6, removes the deadline) or Clear the When date (A5)? | A6 | A drop on Anytime must land in Anytime. The registry already says `clearDates`. |
 | Q7 | One "arrived on its own" cue (R8), or keep the rolled-in banner and the arrived dot separate? | One | Two definitions of one idea drift. |
 | Q8 | A later When date on a task whose deadline has arrived: does the task leave Today? (mz, 2026-11-25) | Yes. The deadline does not change and stays red in Upcoming. The task is back on Today on its When date. | The user said "not today". A row that stays looks like a failed action, and the toast says it moved. |
-| Q9 | Clear the When date on a task that is on Today because its deadline has arrived: keep the deadline (nothing changes) or delete it? (default, 2026-12-12, #1666; mz can overrule) | Delete it, as A3 does (Q2). A deadline that is later than today stays (I5). | A clear that leaves the row on Today looks like a failed action (Q8). The undo entry restores the deadline. |
+| Q9 | Clear the When date on a task that is on Today because its deadline has arrived: keep the deadline (nothing changes) or delete it? (mz, 2026-12-23, #1666) | Delete it, as A3 does (Q2). A deadline that is later than today stays (I5). | A clear that leaves the row on Today looks like a failed action (Q8). The undo entry restores the deadline. |
 
 Q8 needs a stored field because "a future When date beats the deadline" is not
 safe. A task with When Dec 10 and deadline Nov 30, both set in advance, must

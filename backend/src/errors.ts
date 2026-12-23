@@ -73,6 +73,19 @@ export const REFUSALS = {
   "human_only:agentsPaused": { retryable: false, hint: "Only the user pauses or unpauses agents." },
   "human_only:restore": { retryable: false, hint: "Only the user brings a task back from Recently Deleted." },
   human_only_do: { retryable: false, hint: "Only the user starts, changes or ends a Do." },
+  // ---- agent access (ADR 0096), enforced in the TaskStore ----
+  not_allowed: {
+    retryable: false,
+    hint: "The user turned this kind of change off for you. Do not retry. Tell the user, or propose the change in the task's conversation. tasks_orientation shows what you may do.",
+  },
+  ask_first: {
+    retryable: false,
+    hint: "The user wants to be asked before you make this kind of change. Propose it in the task's conversation (a provider turn with options); the user makes the change.",
+  },
+  out_of_scope: {
+    retryable: false,
+    hint: "This item, or the place you move it to, is outside the lists the user shares with you. Work only in the lists tasks_orientation names.",
+  },
   stale: {
     retryable: false,
     hint: "The notes changed since you read them. Read `current`, then write again on top of it with its noteRev as baseNoteRev.",
@@ -115,6 +128,7 @@ export const REFUSALS = {
   plan_check_failed: { retryable: true, hint: "Septena could not check the account's plan. Try again in a minute." },
   rate_limited: { retryable: true, hint: "Too many attempts. Wait, then try again." },
   unavailable: { retryable: true, hint: "Septena could not finish the call. Try again; with an idempotency_key a retry is safe." },
+  internal: { retryable: false, hint: "A fault in Septena, not in your request. Do not change the request and do not repeat it. Tell the user that Septena failed." },
   maintenance: { retryable: true, hint: "Septena is in maintenance. Try again in a few minutes." },
 
   // ---- agent signup & email auth (ADR 0016, ADR 0056) ----
@@ -238,14 +252,16 @@ export class Refusal extends Error {
 
 /// The envelope for anything a tool call threw. A Refusal keeps its code. A
 /// Durable Object error Cloudflare marks `retryable` (an overloaded or reset
-/// object) is `unavailable`. Any other throw is a request the tool would not
-/// run as sent.
+/// object) is `unavailable`. A TypeError or a value the runtime cannot send is
+/// our bug (`internal`): the tools throw plain Errors for a bad request. Any
+/// other throw is a request the tool would not run as sent.
 export function envelopeFor(err: unknown): ErrorEnvelope {
   if (err instanceof Refusal) return errorEnvelope(err.code, err.message);
   const message = err instanceof Error ? err.message : String(err);
   if (err && typeof err === "object" && (err as { retryable?: unknown }).retryable === true) {
     return errorEnvelope("unavailable", message);
   }
+  if (err instanceof TypeError || (err as { name?: unknown } | null)?.name === "DataCloneError") return errorEnvelope("internal", message);
   if (/\bnot found\b/i.test(message)) return errorEnvelope("not_found", message);
   return errorEnvelope("invalid_request", message);
 }

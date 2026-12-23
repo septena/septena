@@ -1,5 +1,12 @@
 package app.septena.desktop
 
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import app.septena.ui.NotesStepFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -200,6 +207,7 @@ internal fun DesktopTaskEditor(
     var title by remember(task.id) { mutableStateOf(task.title) }
     val currentNotes = task.fields[Task.NOTES].stringValue().orEmpty()
     var notes by remember(task.id) { mutableStateOf(currentNotes) }
+    val stepFocus = remember(task.id) { NotesStepFocus() }
     val copy = remember(languageTag) { TaskEditorCopy(languageTag) }
     val tagLabels = remember(languageTag) { desktopTagPickerLabels(languageTag) }
     val blocks = remember(languageTag) { desktopTaskPageBlocks(languageTag) }
@@ -316,6 +324,7 @@ internal fun DesktopTaskEditor(
                             task = task,
                             title = title,
                             notes = notes,
+                            stepFocus = stepFocus,
                             onNotesChange = { notes = it },
                             languageTag = languageTag,
                             enabled = !busy && task.deletedAt == null,
@@ -564,6 +573,7 @@ internal fun DesktopTaskEditor(
  * #1509): notes, the checklist, attachments and references. One renderer per block, never a copy.
  * The caller owns the notes text and when it saves; other kinds draw nothing.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DesktopTaskPageBlockView(
     block: TaskPageBlock,
@@ -576,18 +586,43 @@ internal fun DesktopTaskPageBlockView(
     notesEnabled: Boolean,
     extras: DesktopTaskExtras,
     notesModifier: Modifier = Modifier,
+    /** Shared by the notes and checklist blocks of one task: ↓ and ↑ between them (#355). */
+    stepFocus: NotesStepFocus,
 ) {
     val notesLabel = remember(languageTag) { TaskEditorCopy(languageTag).field(RegistryTaskDetail.Fields.NOTES) }
     when (block.kind) {
         TaskPageBlockKinds.NOTES -> Column {
-            OutlinedTextField(
-                value = notes,
-                onValueChange = onNotesChange,
+            // An OutlinedTextField drawn by hand: it gives no text layout, and ↓ needs the last line.
+            val interaction = remember { MutableInteractionSource() }
+            val hasSteps = extras.checklistItems.isNotEmpty() && extras.onRenameChecklistItem != null && enabled
+            BasicTextField(
+                value = stepFocus.value(notes),
+                onValueChange = {
+                    stepFocus.field = it
+                    if (it.text != notes) onNotesChange(it.text)
+                },
+                onTextLayout = { stepFocus.layout = it },
                 minLines = 3,
                 maxLines = 6,
                 enabled = notesEnabled,
-                label = { Text(notesLabel) },
-                modifier = notesModifier.fillMaxWidth(),
+                textStyle = LocalTextStyle.current.copy(color = MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                interactionSource = interaction,
+                modifier = notesModifier
+                    .then(stepFocus.notesModifier(hasSteps))
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                decorationBox = { field ->
+                    OutlinedTextFieldDefaults.DecorationBox(
+                        value = notes,
+                        innerTextField = field,
+                        enabled = notesEnabled,
+                        singleLine = false,
+                        visualTransformation = VisualTransformation.None,
+                        interactionSource = interaction,
+                        label = { Text(notesLabel) },
+                    )
+                },
             )
             // A starter task's button under its notes (#938), found by the task's saved title.
             val starterAction = remember(task.title, languageTag) { RegistryCatalog.starterTaskAction(task.title, languageTag) }
@@ -610,6 +645,7 @@ internal fun DesktopTaskPageBlockView(
             onDelete = extras.onDeleteChecklistItem,
             focusNewItem = extras.focusChecklistAdd,
             onNewItemFocused = extras.onChecklistAddFocused,
+            firstStepModifier = stepFocus.firstStepModifier(notes),
         )
         TaskPageBlockKinds.ATTACHMENTS -> DesktopTaskAttachmentsSection(
             heading = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),

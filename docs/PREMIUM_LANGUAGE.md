@@ -25,7 +25,8 @@ lists what a surface may sell, and every surface reads it: no Pro card, no
 plan picker, no Pro price, no pay-once offer, no "See Pro". Pro stays a
 dormant level with Plus's limits. Its mark, wordmark and wash still render
 for an account that holds a Pro grant, which reads as having everything and
-is offered nothing.
+is offered nothing. The words of that account say Plus ("Septena Plus", "Plus
+through …"): nobody can buy a plan named Pro.
 
 ## The pieces
 
@@ -33,7 +34,7 @@ is offered nothing.
 |---|---|---|---|---|
 | **Plan mark** | A rounded-square tile (corner 27% of the side, continuous). Plus: brand fill, ink glyph `plans.plus`. Pro: label-color fill, brand glyph `plans.pro` (infinity). Free has no mark. | `PlanMark` | `PlanMark` | `icons.json` |
 | **Wordmark** | "Septena" in the text color, the plan name in the brand color, same weight. | `PlanWordmark` | `PlanWordmark` | `plans.json` `cards[].title`, `shortName`, `proName` |
-| **Plan head** | Mark, wordmark, one line under it (the plan's card line, or its date: "Pro through …"). | `PlanHead` | `PlanHead` | `cards[].detail`, `status` |
+| **Plan head** | Mark, wordmark, one line under it (the plan's card line, or its date: "Plus through …"). | `PlanHead` | `PlanHead` | `cards[].detail`, `status` |
 | **Benefit row** | A 30 pt rounded tile in a soft brand tint (12% light, 16% dark) with a brand-colored glyph, a semibold title, one line of detail. Text wraps; it never truncates. | `PlanBenefitRow`, `BenefitTile` | `PlanBenefitRow` | `plans.json` `benefits` |
 | **Plan wash** | Procedural `topography` Header Wash (`seed: 7`) behind destination paid surfaces. | `PlanWash` | `PlanWashBackdrop` | `tokens.json` `fruitAccents` |
 
@@ -73,7 +74,7 @@ Code: Apple `PlanUpsellLine`, web `InlinePlanUpsell`, Android
 `planUpsellTier` and `planUpsellAction`, desktop `DesktopPlanLanguage.kt`.
 
 The Settings row that opens the plan page shows the Plus mark and "Septena
-Plus" on Free and Plus, and the Pro mark and "Septena Pro" on a Pro grant.
+Plus" on Free and Plus. A Pro grant shows the Pro mark with the same words.
 
 ## Wash
 

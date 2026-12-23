@@ -1,6 +1,8 @@
 package app.septena.desktop
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,10 +38,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import app.septena.core.AgentAccessCopy
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryActionIds
@@ -56,6 +62,7 @@ import app.septena.transport.SeptenaAccessClient
 import app.septena.transport.SeptenaSupportClient
 import app.septena.transport.SupportDiagnostics
 import app.septena.transport.SupportMessage
+import app.septena.transport.SupportScreenshot
 import app.septena.transport.SupportSendException
 import app.septena.ui.countPhrase
 import kotlinx.coroutines.CancellationException
@@ -107,6 +114,9 @@ internal class DesktopAccessModel(
         client.signOutDevice(device.sid)
     }
 
+    /** Runs one access change (ADR 0096), then reloads the agents. */
+    fun changeAccess(action: suspend () -> Unit) = perform(action)
+
     private fun perform(action: suspend () -> Unit) {
         scope.launch {
             var failed: String? = null
@@ -131,6 +141,8 @@ internal class DesktopAccessModel(
 internal fun DesktopConnectedAccessSection(
     client: SeptenaAccessClient?,
     languageTag: String,
+    /** The live areas in sidebar order, for an agent's Lists (ADR 0096). */
+    agentAreas: List<DesktopAgentArea> = emptyList(),
 ) {
     if (client == null) return
     val scope = rememberCoroutineScope()
@@ -139,6 +151,8 @@ internal fun DesktopConnectedAccessSection(
     var draftAgentName by remember { mutableStateOf("") }
     var disconnectingAgent by remember { mutableStateOf<AgentConnection?>(null) }
     var signingOutDevice by remember { mutableStateOf<AccessDevice?>(null) }
+    var openAgentId by remember { mutableStateOf<String?>(null) }
+    val accessTitle = remember(languageTag) { AgentAccessCopy.load(languageTag).accessTitle }
 
     LaunchedEffect(client) { model.refresh() }
 
@@ -165,13 +179,9 @@ internal fun DesktopConnectedAccessSection(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 if (access != null) {
-                    val countText = access.agentLimit?.let { limit ->
-                        settingsCopy("access_agents", "slotsUsed", languageTag)
-                            .replace("{used}", access.agentCount.toString())
-                            .replace("{limit}", limit.toString())
-                    } ?: countPhrase(RegistryCountPhraseIds.AGENTS, access.agentCount, languageTag)
+                    // No plan limits agents (ADR 0091 §1): the header counts them, with no slots.
                     Text(
-                        countText,
+                        countPhrase(RegistryCountPhraseIds.AGENTS, access.agentCount, languageTag),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -195,6 +205,9 @@ internal fun DesktopConnectedAccessSection(
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { openAgentId = if (openAgentId == agent.id) null else agent.id }) {
+                            Text(accessTitle)
+                        }
                         TextButton(onClick = {
                             draftAgentName = agent.name
                             renamingAgent = agent
@@ -205,6 +218,15 @@ internal fun DesktopConnectedAccessSection(
                             Text(disconnectLabel, color = MaterialTheme.colorScheme.error)
                         }
                     }
+                }
+                if (openAgentId == agent.id) {
+                    DesktopAgentAccessPanel(
+                        agent = agent,
+                        client = client,
+                        areas = agentAreas,
+                        languageTag = languageTag,
+                        onChange = model::changeAccess,
+                    )
                 }
             }
         }
@@ -521,10 +543,15 @@ internal fun DesktopContactSupportRow(
     languageTag: String,
     signedIn: Boolean = true,
     diagnosticsProvider: (() -> SupportDiagnostics?)? = null,
+    /** An account in the beta always sends diagnostics (spec §11.2). */
+    tester: Boolean = false,
     onOpenUrl: (String) -> Boolean = DesktopAwtActions::openExternalUrl,
 ) {
     if (client == null) return
+    val capture = LocalDesktopWindowCapture.current
+    val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
+    var shot by remember { mutableStateOf<ImageBitmap?>(null) }
     var unread by remember { mutableStateOf(0) }
 
     LaunchedEffect(client, supportKey, open) {
@@ -541,7 +568,13 @@ internal fun DesktopContactSupportRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OutlinedButton(onClick = { open = true }) {
+        OutlinedButton(onClick = {
+            // The picture of the window as it is now, taken before the form opens (spec §11.1).
+            scope.launch {
+                shot = capture?.capture()
+                open = true
+            }
+        }) {
             Text(desktopSupportTitle(languageTag))
         }
         if (unread > 0) {
@@ -561,8 +594,13 @@ internal fun DesktopContactSupportRow(
             languageTag = languageTag,
             signedIn = signedIn,
             diagnosticsProvider = diagnosticsProvider,
+            tester = tester,
+            initialScreenshot = shot,
             onOpenUrl = onOpenUrl,
-            onDismiss = { open = false },
+            onDismiss = {
+                open = false
+                shot = null
+            },
         )
     }
 }
@@ -615,12 +653,22 @@ internal fun DesktopContactSupportDialog(
     languageTag: String,
     signedIn: Boolean = true,
     diagnosticsProvider: (() -> SupportDiagnostics?)? = null,
+    /** Beta feedback (spec §11.2): its own title and placeholder, and diagnostics always on. */
+    beta: Boolean = false,
+    /** An account in the beta, opening the plain form: diagnostics are always on, the title stays. */
+    tester: Boolean = false,
+    /** The picture of the window the form opened over (spec §11.1). */
+    initialScreenshot: ImageBitmap? = null,
     onOpenUrl: (String) -> Boolean = DesktopAwtActions::openExternalUrl,
     /** Get help on an error notice opens the form with diagnostics on. */
     diagnosticsOnOpen: Boolean = false,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val alwaysDiagnostics = (beta || tester) && diagnosticsProvider != null
+    var screenshot by remember { mutableStateOf(initialScreenshot) }
+    var encoded by remember { mutableStateOf<SupportScreenshot?>(null) }
+    var tooLarge by remember { mutableStateOf(false) }
     var messages by remember { mutableStateOf<List<SupportMessage>>(emptyList()) }
     var text by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -629,6 +677,19 @@ internal fun DesktopContactSupportDialog(
     var loadingHistory by remember { mutableStateOf(true) }
 
     fun copy(id: DesktopSupportCopyId) = desktopSupportCopy(id, languageTag)
+
+    LaunchedEffect(screenshot) {
+        val image = screenshot
+        encoded = null
+        if (image == null) return@LaunchedEffect
+        val bytes = encodeDesktopScreenshot(image)
+        if (bytes == null) {
+            tooLarge = true
+            screenshot = null
+        } else {
+            encoded = bytes
+        }
+    }
 
     LaunchedEffect(client, supportKey) {
         loadingHistory = true
@@ -643,7 +704,9 @@ internal fun DesktopContactSupportDialog(
     }
 
     val needsEmail = !signedIn
+    // A picture still being encoded is not sent without it: Send waits for the bytes.
     val canSend = sendState != DesktopSupportSendState.Sending &&
+        (screenshot == null || encoded != null) &&
         text.isNotBlank() &&
         (!needsEmail || email.isNotBlank())
 
@@ -653,13 +716,14 @@ internal fun DesktopContactSupportDialog(
         scope.launch {
             val result = runCatching {
                 withContext(Dispatchers.IO) {
-                    val diagnostics = if (includeDiagnostics) diagnosticsProvider?.invoke() else null
+                    val diagnostics = if (includeDiagnostics || alwaysDiagnostics) diagnosticsProvider?.invoke() else null
                     client.send(
                         messageId = UUID.randomUUID().toString().lowercase(),
                         text = text.trim().take(SeptenaSupportClient.MESSAGE_MAX_CHARS),
                         email = if (needsEmail) email.trim() else null,
                         diagnostics = diagnostics,
                         supportKey = supportKey,
+                        screenshot = encoded.takeIf { screenshot != null },
                     )
                 }
             }
@@ -668,6 +732,7 @@ internal fun DesktopContactSupportDialog(
                     messages = messages + stored
                 }
                 text = ""
+                screenshot = null
                 sendState = DesktopSupportSendState.Sent
             }.onFailure { failure ->
                 val reason = (failure as? SupportSendException)?.reason ?: SupportSendException.Reason.FAILED
@@ -678,7 +743,7 @@ internal fun DesktopContactSupportDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(desktopSupportTitle(languageTag)) },
+        title = { Text(if (beta) copy(DesktopSupportCopyId.betaTitle) else desktopSupportTitle(languageTag)) },
         text = {
             Column(
                 modifier = Modifier
@@ -735,7 +800,9 @@ internal fun DesktopContactSupportDialog(
                         }
                     },
                     label = { Text(copy(DesktopSupportCopyId.messageLabel)) },
-                    placeholder = { Text(copy(DesktopSupportCopyId.messagePlaceholder)) },
+                    placeholder = {
+                        Text(copy(if (beta) DesktopSupportCopyId.betaPlaceholder else DesktopSupportCopyId.messagePlaceholder))
+                    },
                     minLines = 3,
                     maxLines = 8,
                     modifier = Modifier.fillMaxWidth(),
@@ -752,7 +819,40 @@ internal fun DesktopContactSupportDialog(
                     )
                 }
 
-                if (diagnosticsProvider != null) {
+                DesktopScreenshotSection(
+                    screenshot = screenshot,
+                    canAddWindow = initialScreenshot != null,
+                    tooLarge = tooLarge,
+                    languageTag = languageTag,
+                    onAddWindow = {
+                        tooLarge = false
+                        screenshot = initialScreenshot
+                    },
+                    onChoose = {
+                        scope.launch {
+                            val path = withContext(Dispatchers.IO) {
+                                DesktopAwtActions.chooseOpenFile(copy(DesktopSupportCopyId.screenshotChoose))
+                            } ?: return@launch
+                            val picked = decodePickedImage(path)
+                            if (picked != null) {
+                                tooLarge = false
+                                screenshot = picked
+                            }
+                        }
+                    },
+                    onRemove = {
+                        tooLarge = false
+                        screenshot = null
+                    },
+                )
+
+                if (alwaysDiagnostics) {
+                    Text(
+                        copy(DesktopSupportCopyId.betaDiagnosticsDetail),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else if (diagnosticsProvider != null) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -813,6 +913,58 @@ internal fun DesktopContactSupportDialog(
             }
         },
     )
+}
+
+/**
+ * The screenshot row (spec §11.1): a thumbnail with Remove and Choose Image, or Add Screenshot and Choose
+ * Image when none is attached. One image per message.
+ */
+@Composable
+private fun DesktopScreenshotSection(
+    screenshot: ImageBitmap?,
+    canAddWindow: Boolean,
+    tooLarge: Boolean,
+    languageTag: String,
+    onAddWindow: () -> Unit,
+    onChoose: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    fun copy(id: DesktopSupportCopyId) = desktopSupportCopy(id, languageTag)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (screenshot != null) {
+            Image(
+                bitmap = screenshot,
+                contentDescription = copy(DesktopSupportCopyId.screenshotAdd),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 160.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = onRemove) { Text(copy(DesktopSupportCopyId.screenshotRemove)) }
+                TextButton(onClick = onChoose) { Text(copy(DesktopSupportCopyId.screenshotChoose)) }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (canAddWindow) TextButton(onClick = onAddWindow) { Text(copy(DesktopSupportCopyId.screenshotAdd)) }
+                TextButton(onClick = onChoose) { Text(copy(DesktopSupportCopyId.screenshotChoose)) }
+            }
+        }
+        Text(
+            copy(DesktopSupportCopyId.screenshotDetail),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (tooLarge) {
+            Text(
+                copy(DesktopSupportCopyId.screenshotTooLarge),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
 }
 
 @Composable
@@ -894,10 +1046,12 @@ private fun desktopRegistryPrompt(id: String, languageTag: String, name: String 
 }
 
 @Suppress("EnumEntryName")
-private enum class DesktopSupportCopyId {
+internal enum class DesktopSupportCopyId {
     helpHint, helpLink, messageLabel, messagePlaceholder, emailFieldLabel, emailDetail, diagnosticsLabel,
     diagnosticsDetail, send, sending, sent, sendFailed, sendAgain, noMessages, fromYou, fromSeptena,
     emailRequired, tooManyMessages, unreadReply, closeTitle, getHelp,
+    screenshotAdd, screenshotChoose, screenshotRemove, screenshotDetail, screenshotTooLarge,
+    betaTitle, betaPlaceholder, betaDiagnosticsDetail, betaButtonLabel, betaButtonHide, betaButtonHidden,
 }
 
 private fun desktopSupportTitle(languageTag: String): String {
@@ -906,7 +1060,7 @@ private fun desktopSupportTitle(languageTag: String): String {
     return if (raw.isNotEmpty()) localized(raw, languageTag) else localized("Contact Support", languageTag)
 }
 
-private fun desktopSupportCopy(id: DesktopSupportCopyId, languageTag: String): String {
+internal fun desktopSupportCopy(id: DesktopSupportCopyId, languageTag: String): String {
     val surface = RegistryCatalog.document("surfaces").fields["support"] as? JsonValue.ObjectValue
     val entries = (surface?.fields?.get("copy") as? JsonValue.ArrayValue)?.values.orEmpty()
     val entry = entries.firstOrNull { (it as? JsonValue.ObjectValue)?.fields?.get("id").stringValue() == id.name }

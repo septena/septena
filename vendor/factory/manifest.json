@@ -1,9 +1,11 @@
 {
   "source": "https://github.com/michellzappa/factory",
-  "commit": "debebfa",
+  "commit": "3fe1de2",
   "files": {
     "changelog.mjs": "0c47697619408dbd6c59cac8d97a8b0eed076eb1593a5706cb5034511d5d96ce",
-    "features.mjs": "71d6dc87a6123a52842c68ba1102ab2dc480223a57fa262542e474831be2a688",
+    "features.mjs": "b0ea9c73d33c56369411343c61c5866f4758f595673bce7aa93fda70c4ad279c",
+    "haptics.mjs": "498bf20bffa961062f2ca62005373bff08f5b46d8862d3cfcd33b32ca7446fa5",
+    "ratings.mjs": "83f187980c3cc41bc93a34ed7fcd8802b649a00e6d2a625bb0ff0e4f7be007e5",
     "site-check.mjs": "18f8125104111415b3d5bcd081e50bb46d5cfe6389c9c98d4467566997eb76be",
     "version.mjs": "2d7df9a0dcae1ed94d8f5580ebabc7d919c217a2a6397cb25e83b7681a9768ff"
   },

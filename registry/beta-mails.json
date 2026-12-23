@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "The mails of the beta by invite code (ADR 0064, docs/BETA_ONBOARDING_SPEC.md, #1569). English, like every mail. The backend renders them (backend/src/api/beta.ts) through mailRender.ts. A block is { p }, { button, href } or { slot }. A slot is filled by the backend from data: install (the install steps for the store the tester picked, from `install`), checklist (registry/beta.json items), answers (one button per answer of the day-7 question), questions (the day-14 questions). A block with `when` shows only when that fact is true for the tester: unclaimed (the Pro year is on no account yet) or storyOpen (the day-14 questions are sent and unanswered). transactional false: the mail is a nudge, carries the unsubscribe line and the List-Unsubscribe header, and does not go to a tester who unsubscribed. The welcome, the install link and the launch mail are service mails: they carry the install steps and the Pro year. `[label](url)` is a link, `**x**` is bold. Placeholders: {email} the tester's address, {claimUrl} the plan link, {optInUrl} the Google Play opt-in link, {endDate} the end of the Pro year, {storySubject} the subject of the story mail, {url} the story link or the unsubscribe link. The install lines name the store and device on purpose: each one shows only to a tester who picked that store (scripts/lint-platform-copy.mjs ALLOW). Text went through the humanizer: no dashes, no address, no price.",
+  "description": "The mails of the beta by invite code (ADR 0064, docs/BETA_ONBOARDING_SPEC.md, #1569). English, like every mail. The backend renders them (backend/src/api/beta.ts) through mailRender.ts. A block is { p }, { button, href } or { slot }. A slot is filled by the backend from data: install (the install steps for the store the tester picked, from `install`), checklist (registry/beta.json items), answers (one button per answer of the day-7 question), questions (the day-14 questions). A block with `when` shows only when that fact is true for the tester: unclaimed (the Plus year is on no account yet) or storyOpen (the day-14 questions are sent and unanswered). transactional false: the mail is a nudge, carries the unsubscribe line and the List-Unsubscribe header, and does not go to a tester who unsubscribed. The welcome, the install link and the launch mail are service mails: they carry the install steps and the Plus year. `[label](url)` is a link, `**x**` is bold. Placeholders: {email} the tester's address, {claimUrl} the plan link, {optInUrl} the Google Play opt-in link, {endDate} the end of the Plus year, {storySubject} the subject of the story mail, {url} the story link or the unsubscribe link. The install lines name the store and device on purpose: each one shows only to a tester who picked that store (scripts/lint-platform-copy.mjs ALLOW). Text went through the humanizer: no dashes, no address, no price.",
   "install": {
     "apple": "Apple sends its own mail from TestFlight. Open it on your phone or tablet to install. On a Mac, [download the app here](https://septena.app/mac/download).",
     "android": "On Android, [open this link]({optInUrl}) on your phone while signed in to Google Play with this address. Tap Become a tester, then install Septena from Play. Google sends no mail of its own.",
@@ -37,7 +37,7 @@
           "href": "https://septena.app/support?from=beta&page=%2Fbeta#contact"
         },
         {
-          "p": "Your year of Pro starts the day Septena 1.0 comes out on the App Store. Until then, your Pro has no end date. It goes to any account you make with **{email}**. If you sign in with another address, or with Hide My Email, [open this link once to claim it]({claimUrl})."
+          "p": "Your year of Plus starts the day Septena 1.0 comes out on the App Store. Until then, your Plus has no end date. It goes to any account you make with **{email}**. If you sign in with another address, or with Hide My Email, [open this link once to claim it]({claimUrl})."
         },
         {
           "p": "Michell"
@@ -69,7 +69,7 @@
         },
         {
           "when": "unclaimed",
-          "p": "Your Pro year isn’t on an account yet. Sign in to Septena, then open the claim link in my first mail, “You’re in the Septena beta”."
+          "p": "Your Plus year isn’t on an account yet. Sign in to Septena, then open the claim link in my first mail, “You’re in the Septena beta”."
         },
         {
           "p": "Michell"
@@ -108,7 +108,7 @@
           "slot": "questions"
         },
         {
-          "p": "Answer as many as you like. The last one is the only one I may show anyone, and only if you say yes. I may shorten it. Your year of Pro is yours either way."
+          "p": "Answer as many as you like. The last one is the only one I may show anyone, and only if you say yes. I may shorten it. Your year of Plus is yours either way."
         },
         {
           "button": "Answer the questions",
@@ -124,10 +124,10 @@
     },
     "launch": {
       "transactional": true,
-      "subject": "Your year of Pro has started",
+      "subject": "Your year of Plus has started",
       "blocks": [
         {
-          "p": "Septena 1.0 is on the App Store today, and your year of Pro runs until {endDate}. Thank you for testing it with me."
+          "p": "Septena 1.0 is on the App Store today, and your year of Plus runs until {endDate}. Thank you for testing it with me."
         },
         {
           "when": "unclaimed",
@@ -146,7 +146,7 @@
   "unsubscribe": {
     "line": "To stop the beta check-ins and questions, [unsubscribe]({url}).",
     "askTitle": "Stop the beta mails?",
-    "askBody": "Mails about your Pro year and your install links still come.",
+    "askBody": "Mails about your Plus year and your install links still come.",
     "askButton": "Unsubscribe",
     "doneTitle": "You're unsubscribed",
     "doneBody": "I won't send you more beta check-ins or questions.",

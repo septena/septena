@@ -1,8 +1,12 @@
 name: Android Release
 
-# Builds signed Centaur Labs OÜ Android distribution artifacts:
-#   - Direct-download APK (signed with ANDROID_RELEASE_KEYSTORE_B64 / septena-release)
-#   - Google Play App Bundle .aab + R8 mapping (signed with ANDROID_PLAY_UPLOAD_KEYSTORE_B64)
+# Ships Septena for Android, signed by Centaur Labs OÜ:
+#   apk     tests, the direct-download APK (ANDROID_RELEASE_KEYSTORE_B64 /
+#           septena-release) and its GitHub release.
+#   play    the Google Play bundle, built, signed and uploaded by the house
+#           workflow (michellzappa/factory standards/release.md). No Play key is
+#           stored; the environment play-release holds the upload key.
+#   report  writes the release status after an open testing upload.
 #
 # Guide: docs/RELEASING-ANDROID.md.
 #
@@ -10,7 +14,8 @@ name: Android Release
 #   - workflow_dispatch on the release tag `vX.Y.Z` (scripts/cut-release.sh runs
 #     `gh workflow run android-release.yml --ref vX.Y.Z`; there is one tag per
 #     release, no `android-v*` tag). It adds the APK to that tag's GitHub
-#     Release, which the Mac release created as the latest release.
+#     Release, which the Mac release created as the latest release, and puts
+#     the bundle on Play open testing.
 #   - workflow_dispatch on a branch (dry-run artifacts, optional GitHub release,
 #     and optional upload to Google Play Console testing tracks).
 on:
@@ -29,30 +34,20 @@ on:
           - internal
           - alpha
           - beta
-      play_status:
-        description: "Google Play release status (use 'draft' before first app review)"
-        type: choice
-        default: draft
-        options:
-          - draft
-          - completed
 
 permissions:
   contents: write
+  actions: write  # report-release.sh starts site-rebuild.yml
 
 concurrency:
   group: android-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Build & sign Android release
+  apk:
+    name: Test, direct APK and GitHub release
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # A step's `if:` cannot read `secrets`; GitHub rejects the whole file
-    # ("workflow file issue"). Expose whether the Play key exists as env.
-    env:
-      HAS_PLAY_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -94,11 +89,10 @@ jobs:
         run: |
           ./gradlew --no-daemon :core:test :store:test :app:testDebugUnitTest
 
-      - name: Decode Centaur Labs release signing keys
+      - name: Decode the release signing key
         id: keys
         env:
           RELEASE_B64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_B64 }}
-          UPLOAD_B64: ${{ secrets.ANDROID_PLAY_UPLOAD_KEYSTORE_B64 }}
         run: |
           if [[ -z "$RELEASE_B64" ]]; then
             echo "::error::Secret ANDROID_RELEASE_KEYSTORE_B64 is missing. Run scripts/android-release-keystore.sh once."
@@ -107,18 +101,6 @@ jobs:
           umask 077
           printf '%s' "$RELEASE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
           echo "release_store=$RUNNER_TEMP/release.p12" >> "$GITHUB_OUTPUT"
-
-          if [[ -n "$UPLOAD_B64" ]]; then
-            printf '%s' "$UPLOAD_B64" | base64 -d > "$RUNNER_TEMP/play-upload.p12"
-            echo "upload_store=$RUNNER_TEMP/play-upload.p12" >> "$GITHUB_OUTPUT"
-            echo "upload_alias=septena-play-upload" >> "$GITHUB_OUTPUT"
-            echo "separate_upload=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::ANDROID_PLAY_UPLOAD_KEYSTORE_B64 not set; signing .aab with ANDROID_RELEASE_KEYSTORE_B64 (septena-release)."
-            echo "upload_store=$RUNNER_TEMP/release.p12" >> "$GITHUB_OUTPUT"
-            echo "upload_alias=septena-release" >> "$GITHUB_OUTPUT"
-            echo "separate_upload=false" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Build signed direct-distribution APK
         working-directory: android
@@ -150,31 +132,19 @@ jobs:
             echo "::warning::16 KB alignment check failed — cut a new core-v* release with -Wl,-z,max-page-size=16384 before uploading to Google Play."
           fi
 
-      - name: Build signed Google Play App Bundle (.aab)
-        working-directory: android
-        env:
-          ORG_GRADLE_PROJECT_septenaReleaseStorePassword: ${{ steps.keys.outputs.separate_upload == 'true' && secrets.ANDROID_PLAY_UPLOAD_KEYSTORE_PASSWORD || secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
-        run: |
-          ./gradlew --no-daemon :app:bundleRelease \
-            -PseptenaReleaseStoreFile="${{ steps.keys.outputs.upload_store }}" \
-            -PseptenaReleaseKeyAlias="${{ steps.keys.outputs.upload_alias }}"
-
-      - name: Stage Play bundle, R8 mapping, and checksums
+      - name: Stage the mapping and checksums
         run: |
           VERSION="${{ steps.meta.outputs.version }}"
           BUILD_NUM="${{ steps.meta.outputs.build_num }}"
           TAG="${{ steps.meta.outputs.tag }}"
           CERT_SHA256="${{ steps.apk.outputs.cert_sha256 }}"
 
-          AAB_SRC="$(ls android/app/build/outputs/bundle/release/*.aab | head -1)"
-          cp "$AAB_SRC" "dist/Septena-${VERSION}.aab"
-
           MAP_SRC="android/app/build/outputs/mapping/release/mapping.txt"
           if [[ -f "$MAP_SRC" ]]; then
             cp "$MAP_SRC" "dist/mapping-${VERSION}.txt"
           fi
 
-          (cd dist && sha256sum "Septena-${VERSION}.apk" "Septena-${VERSION}.aab" > SHA256SUMS.txt)
+          (cd dist && sha256sum "Septena-${VERSION}.apk" > SHA256SUMS.txt)
           APK_SHA256="$(sha256sum "dist/Septena-${VERSION}.apk" | awk '{print $1}')"
           APK_BYTES="$(stat -c %s "dist/Septena-${VERSION}.apk")"
 
@@ -205,7 +175,7 @@ jobs:
 
       - name: Clean up signing keys
         if: always()
-        run: rm -f "$RUNNER_TEMP/release.p12" "$RUNNER_TEMP/play-upload.p12"
+        run: rm -f "$RUNNER_TEMP/release.p12"
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
@@ -256,29 +226,38 @@ jobs:
               --latest=false
           fi
 
-      # Play's "What's new" comes from changelog/updates/ (house changelog tool):
-      # the Android updates since the release before VERSION (a run from main
-      # after the cut still reaches back past its own tag), at most 500
-      # characters. A release without an Android update stops here.
-      - name: Write Play release notes
-        if: inputs.play_track != '' && inputs.play_track != 'none' && env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
-        run: |
-          PREVIOUS="$(git describe --tags --match 'v*' --exclude "v$(tr -d '[:space:]' < VERSION)" --abbrev=0 HEAD^ 2>/dev/null || true)"
-          SINCE=""
-          [[ -z "$PREVIOUS" ]] || SINCE="$(git log -1 --format=%cs "$PREVIOUS")"
-          mkdir -p android/playstore/whatsnew
-          node tools/changelog.mjs --notes-since "$SINCE" --platform android --plain --max 500 \
-            > android/playstore/whatsnew/whatsnew-en-US
-          cat android/playstore/whatsnew/whatsnew-en-US
+  # A run on a release tag (scripts/cut-release.sh) always ships to Play open
+  # testing, the public listing that septena.app/download links. A branch run
+  # uses the input; "none" builds the bundle and uploads nothing.
+  play:
+    needs: apk
+    permissions:
+      contents: read
+      id-token: write
+    uses: michellzappa/factory/.github/workflows/play-release.yml@main
+    # Named, not inherited: inherit passes nothing to another organisation's workflow.
+    secrets:
+      PLAY_UPLOAD_KEYSTORE_B64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_B64 }}
+      PLAY_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+    with:
+      package: app.septena.android
+      name: Septena
+      java-version: '17'
+      prepare: scripts/play-prepare.sh
+      track: ${{ github.ref_type == 'tag' && 'beta' || (inputs.play_track != 'none' && inputs.play_track) || 'internal' }}
+      upload: ${{ github.ref_type == 'tag' || inputs.play_track != 'none' }}
 
-      - name: Upload .aab to Google Play Console
-        if: inputs.play_track != '' && inputs.play_track != 'none' && env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
-        uses: r0adkll/upload-google-play@v1
+  # Only open testing (the "beta" track) reaches the public Play listing that
+  # septena.app/download links. Internal and closed tracks report nothing.
+  report:
+    needs: play
+    if: github.ref_type == 'tag' || inputs.play_track == 'beta'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
         with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: app.septena.android
-          releaseFiles: dist/Septena-${{ steps.meta.outputs.version }}.aab
-          mappingFile: dist/mapping-${{ steps.meta.outputs.version }}.txt
-          track: ${{ inputs.play_track }}
-          status: ${{ inputs.play_status }}
-          whatsNewDirectory: android/playstore/whatsnew
+          fetch-depth: 0
+      - name: Report the release status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/report-release.sh "Google Play open testing" android || echo "::warning::The release is out, but release-status was not updated."

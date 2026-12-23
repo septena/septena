@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "description": "What each connected agent may do (ADR 0096, docs/AGENT_PERMISSIONS_SPEC.md). A primitive is one kind of change. Each has a state per agent: allow (the agent does it), ask (a new task lands as a proposal; a change to a task that exists waits as a question in Review, where the person applies or dismisses it (`pending`); a change to an area or a project is refused with ask_first), off (refused with not_allowed). `states` lists the states a primitive can take. A level is a named set of states; a new agent starts at `defaultLevel`. `legacy` is the set every agent connected before ADR 0096 keeps, so no running agent changes behavior. Reading is never a primitive: an agent reads what its lists allow (`lists`), and disconnecting is how to stop it reading at all. The backend enforces every rule in the task store (ADR 0008); the apps only render this file.",
+  "states": [
+    { "id": "allow", "title": "Allowed" },
+    { "id": "ask", "title": "Ask me" },
+    { "id": "off", "title": "Not allowed" }
+  ],
+  "primitives": [
+    { "id": "comment", "title": "Comment", "detail": "Write in a task's conversation and in area and project notes.", "states": ["allow", "off"] },
+    { "id": "create", "title": "Add tasks", "detail": "Add new tasks. With Ask me, each one waits in your Inbox for you to keep or dismiss.", "states": ["allow", "ask", "off"] },
+    { "id": "edit", "title": "Edit tasks", "detail": "Change a task's title, notes, tags, steps, links and files.", "states": ["allow", "ask", "off"] },
+    { "id": "schedule", "title": "Schedule", "detail": "Change when a task shows up: Today, dates, deadlines, reminders, repeats and waiting.", "states": ["allow", "ask", "off"] },
+    { "id": "organize", "title": "Move", "detail": "Move a task to another area, project or heading, or change its order.", "states": ["allow", "ask", "off"] },
+    { "id": "complete", "title": "Complete", "detail": "Mark tasks and steps done.", "states": ["allow", "ask", "off"] },
+    { "id": "cancel", "title": "Cancel", "detail": "Cancel tasks. A cancelled task stays in the Logbook.", "states": ["allow", "ask", "off"] },
+    { "id": "structure", "title": "Areas and projects", "detail": "Add and change areas, projects and headings.", "states": ["allow", "ask", "off"] },
+    { "id": "work", "title": "Work on tasks", "detail": "Take on a task, work it and hand it to Review.", "states": ["allow", "off"] },
+    { "id": "delete", "title": "Delete", "detail": "Delete tasks. A deleted task stays in Recently Deleted, where you can restore it.", "states": ["allow", "off"] }
+  ],
+  "levels": [
+    {
+      "id": "observer",
+      "title": "Observer",
+      "detail": "Reads your lists and comments. Changes nothing.",
+      "states": { "comment": "allow", "create": "off", "edit": "off", "schedule": "off", "organize": "off", "complete": "off", "cancel": "off", "structure": "off", "work": "off", "delete": "off" }
+    },
+    {
+      "id": "suggester",
+      "title": "Suggester",
+      "detail": "Proposes tasks and works the ones you give it. Asks before it changes anything else.",
+      "states": { "comment": "allow", "create": "ask", "edit": "ask", "schedule": "ask", "organize": "ask", "complete": "ask", "cancel": "ask", "structure": "ask", "work": "allow", "delete": "off" }
+    },
+    {
+      "id": "assistant",
+      "title": "Assistant",
+      "detail": "Adds, edits, schedules and moves tasks. Asks before it completes, cancels or changes areas and projects.",
+      "states": { "comment": "allow", "create": "allow", "edit": "allow", "schedule": "allow", "organize": "allow", "complete": "ask", "cancel": "ask", "structure": "ask", "work": "allow", "delete": "off" }
+    },
+    {
+      "id": "full",
+      "title": "Full access",
+      "detail": "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.",
+      "states": { "comment": "allow", "create": "allow", "edit": "allow", "schedule": "allow", "organize": "allow", "complete": "allow", "cancel": "allow", "structure": "allow", "work": "allow", "delete": "allow" }
+    }
+  ],
+  "defaultLevel": "assistant",
+  "legacy": { "comment": "allow", "create": "allow", "edit": "allow", "schedule": "allow", "organize": "allow", "complete": "allow", "cancel": "allow", "structure": "allow", "work": "allow", "delete": "off" },
+  "custom": { "id": "custom", "title": "Custom set", "detail": "Your own mix of settings. Pick a level to replace it." },
+  "lists": {
+    "title": "Lists",
+    "all": "All lists",
+    "chosen": "Chosen lists",
+    "none": { "id": "none", "title": "Inbox and tasks with no area" },
+    "detail": "The areas this agent can see and change. Projects follow their area. It cannot see anything else."
+  },
+  "activity": {
+    "title": "Activity",
+    "empty": "No activity yet.",
+    "refused": "Refused",
+    "detail": "Every change this agent made, and every change Septena refused, newest first. Undo puts a change back while nothing has changed it since.",
+    "undo": "Undo",
+    "undone": "Change undone.",
+    "changed": "This changed since, so nothing was undone.",
+    "waiting": "Waiting in Review",
+    "applied": "Applied",
+    "dismissed": "Dismissed",
+    "expired": "Expired"
+  },
+  "pending": {
+    "header": "Change",
+    "question": "Apply this change from {agent}?",
+    "apply": "Apply",
+    "applyDetail": "Make the change now.",
+    "dismiss": "Dismiss",
+    "dismissDetail": "Leave the task as it is.",
+    "fields": { "title": "Title", "notes": "Notes", "tags": "Tags", "today": "Today", "scheduled": "When", "deadline": "Deadline", "status": "Status", "area": "Area", "project": "Project", "heading": "Heading", "waitingOn": "Waiting on", "checked": "Step done", "text": "Step" }
+  },
+  "accessTitle": "Access",
+  "accessFooter": "Stop, pause and accepting finished work stay yours at every level."
+}

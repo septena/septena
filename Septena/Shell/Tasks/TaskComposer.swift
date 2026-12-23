@@ -879,6 +879,7 @@ struct TaskComposerCard: View {
     let editor = TaskMarkdownNotesEditor(
       text: $draft.notes, focus: $focus,
       onDone: presentation == .inline ? { saveAndCloseFromKeyboard() } : nil,
+      onDownFromLastLine: { moveFocusToFirstStep() },
       // The page shows notes as a visible text area: a taller box the whole
       // of which takes a tap. The quick edit keeps the one-line field and caps
       // growth at ~5 lines so long notes don't take over the card.
@@ -1620,6 +1621,14 @@ struct TaskComposerCard: View {
     }
     let n = order.count
     focus = order[forward ? (i + 1) % n : (i - 1 + n) % n]
+  }
+
+  /// ↓ on the last line of the notes (#355): into the first step, if one exists.
+  private func moveFocusToFirstStep() -> Bool {
+    guard let task = editingTask,
+          !LocalCache.checklistItems(forTaskID: task.id, in: modelContext).isEmpty else { return false }
+    moveFocus(from: .notes, forward: true)
+    return true
   }
 
   /// Runs the Checklist pill once for the host's ⇧⌘C (#611). Next turn, so the

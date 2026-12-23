@@ -1375,23 +1375,6 @@
       },
       "featureId": "mac.keyboard"
     },
-    "app.toggleSidebarCounts": {
-      "title": "Show Sidebar Counts",
-      "activeTitle": "Hide Sidebar Counts",
-      "icon": "action.sidebar_counts",
-      "role": "default",
-      "availability": {
-        "selection": "none",
-        "platforms": [
-          "macos",
-          "ipados",
-          "web",
-          "windows",
-          "linux"
-        ]
-      },
-      "featureId": "settings.display"
-    },
     "app.textSizeIncrease": {
       "title": "Increase Text Size",
       "icon": "action.text_size",
@@ -1968,10 +1951,6 @@
         {
           "kind": "action",
           "id": "task.toggleInfo"
-        },
-        {
-          "kind": "action",
-          "id": "app.toggleSidebarCounts"
         },
         {
           "kind": "divider"

@@ -97,6 +97,12 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0091](0091-free-for-individuals-paid-for-files-and-teams.md) | Septena is free for individuals; Plus sells synced files, Pro sells teamwork: sharing and agent control (supersedes 0023, 0075; amends 0010, 0045, 0052, 0059, 0077, 0086, 0088) | accepted, work filed as issues; §1 files and §7 enforcement amended by 0092 |
 | [0092](0092-free-has-no-files-and-every-plan-has-ceilings.md) | The free account adds no files; every plan has hard ceilings; limits turn on at 1.0 (amends 0075, 0077, 0091) | accepted |
 | [0093](0093-one-paid-plan.md) | One paid plan: Plus at €49 a year, with Pro's limits; Pro and Pay once leave sale (supersedes 0088; amends 0059, 0086, 0091, 0092) | accepted |
+| [0094](0094-personal-brief-and-turn-based-review.md) | Personal Brief, turn-based Review, and schema restraint | accepted |
+| [0095](0095-lean-settings.md) | Lean settings: a switch needs two real groups who want opposite things; nine settings cut to fixed behavior | accepted |
+| [0096](0096-agent-access-per-connection.md) | Each connected agent has its own access: a level, its lists and an activity log | accepted |
+| [0097](0097-act-on-the-reversible-ask-for-the-rest.md) | Agents act on what can be undone; they ask only for what cannot, and for taste (amends 0014, 0071, 0096) | accepted |
+| [0098](0098-trust-follows-the-record.md) | Trust follows the record: Septena offers a new level when an agent's work earns it (amends 0096) | accepted |
+| [0099](0099-one-record-of-agent-outcomes.md) | One content-free record of agent outcomes teaches agents and earns trust (extends 0063, 0082) | proposed |
 
 ## Template
 

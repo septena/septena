@@ -79,8 +79,8 @@ describe("tasks_attachment_add", () => {
 
   it("refuses a free account, also before limits are enforced (ADR 0092)", async () => {
     store.putEntitlement({ ...grantRow("grant:test", "plus", Date.now() - 1, null) }, "admin");
-    await assert.rejects(add({ text: "x" }), /Files need Plus/);
-    await assert.rejects(add({}), /Files need Plus/);
+    await assert.rejects(add({ text: "x" }), /Attachments need Plus/);
+    await assert.rejects(add({}), /Attachments need Plus/);
     assert.equal(files.size, 0);
     assert.equal(store.readAttachments("t1").length, 0);
   });

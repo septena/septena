@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.septena.core.BackupBundle
 import app.septena.core.DayClock
 import app.septena.core.DoSessionMutator
 import app.septena.core.DoStamp
@@ -94,6 +95,8 @@ internal data class DesktopTransferPreview(
     val doSessions: List<Map<String, JsonValue>> = emptyList(),
     val statDays: List<StatRow>? = null,
     val skippedCount: Int = 0,
+    /** The Export .zip the attachment bytes come from, if any. */
+    val bundle: BackupBundle? = null,
 ) {
     val areaCount: Int get() = areas.size
     val projectCount: Int get() = projects.size
@@ -157,6 +160,17 @@ internal object DesktopDataTransferCodec {
         )
     }
 
+    /** A .json backup, or an Export .zip with its attachments. */
+    fun parseFile(path: Path): Result<DesktopTransferPreview> = runCatching {
+        val head = Files.newInputStream(path).use { it.readNBytes(2) }
+        if (!BackupBundle.isZip(head)) {
+            parseEnvelope(Files.readString(path, StandardCharsets.UTF_8)).getOrThrow()
+        } else {
+            val bundle = BackupBundle.read(path.toFile())
+            parseEnvelope(bundle.json).getOrThrow().copy(bundle = bundle)
+        }
+    }
+
     /**
      * Imports areas, projects, tags, tasks, checklist items, and Do sessions into [store]
      * through the shared mutators so every row validates and syncs cleanly.
@@ -168,6 +182,7 @@ internal object DesktopDataTransferCodec {
         sourceClient: String = "Septena Desktop",
         signedIn: Boolean = false,
         replaceStatDays: (suspend (List<StatRow>) -> Unit)? = null,
+        attachments: DesktopTaskAttachmentStore? = null,
     ): Int {
         val ids = UuidTaskIdGenerator()
         val entityMutator = RegistryEntityMutator(store, clock, ids)
@@ -280,6 +295,7 @@ internal object DesktopDataTransferCodec {
             val areaId = if (projId == null) row["area"].stringValue()?.let(areaIdMap::get) else null
             val created = taskMutator.create(
                 title = title,
+                id = srcId?.takeIf(BackupBundle::isSafeId),
                 notes = row["notes"].stringValue(),
                 area = areaId,
                 project = projId,
@@ -308,6 +324,14 @@ internal object DesktopDataTransferCodec {
             imported += 1
         }
 
+        val bundle = envelope.bundle
+        if (bundle != null && attachments != null) {
+            for (file in bundle.attachments) {
+                val taskId = taskIdMap[file.taskId] ?: continue
+                if (attachments.restore(file, taskId, bundle)) imported += 1
+            }
+        }
+
         val existingChecklistIds = store.records(RegistryEntityNames.CHECKLIST_ITEM).mapTo(HashSet()) { it.id }
         for (row in envelope.checklistItems) {
             val srcId = row["id"].stringValue()
@@ -328,7 +352,8 @@ internal object DesktopDataTransferCodec {
                 is JsonValue.DecimalValue -> if (pos.value.isFinite()) fields[RegistryEntityFields.ChecklistItem.POSITION] = pos
                 else -> Unit
             }
-            entityMutator.create(RegistryEntityNames.CHECKLIST_ITEM, fields)
+            // The backup's id, so a second restore adds no copy of the step.
+            entityMutator.create(RegistryEntityNames.CHECKLIST_ITEM, fields, explicitId = srcId?.takeIf(BackupBundle::isSafeId))
             imported += 1
         }
 
@@ -450,6 +475,9 @@ internal fun DesktopDataTransferSection(
 
     fun exportCopy(id: String) = settingsCopy("export_formats", id, languageTag)
     fun importCopy(id: String) = settingsCopy("backup_import", id, languageTag)
+    fun failureText(failure: Throwable) =
+        if (failure is BackupBundle.Failure) importCopy(failure.copyId)
+        else failure.message?.takeIf { it.isNotBlank() } ?: importCopy("importFailed")
 
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (exportData != null) {
@@ -522,29 +550,24 @@ internal fun DesktopDataTransferSection(
                         }
                         scope.launch {
                             busy = true
-                            val raw = runCatching {
-                                if (onPickImportJson != null) {
-                                    onPickImportJson()
-                                } else {
-                                    withContext(Dispatchers.IO) {
-                                        Files.readString(requireNotNull(pickedPath), StandardCharsets.UTF_8)
-                                    }
+                            val parsed = if (onPickImportJson != null) {
+                                val raw = runCatching { onPickImportJson() }
+                                if (raw.isSuccess && raw.getOrNull() == null) {
+                                    busy = false
+                                    return@launch
                                 }
-                            }
-                            val rawText = raw.getOrNull()
-                            if (raw.isSuccess && rawText == null) {
-                                busy = false
-                                return@launch
-                            }
-                            val parsed = raw.mapCatching { text ->
-                                parseImport(requireNotNull(text)).getOrThrow()
+                                raw.mapCatching { parseImport(requireNotNull(it)).getOrThrow() }
+                            } else {
+                                withContext(Dispatchers.IO) {
+                                    DesktopDataTransferCodec.parseFile(requireNotNull(pickedPath))
+                                }
                             }
                             busy = false
                             parsed.onSuccess { preview ->
                                 pendingImport = preview
                                 importStatus = null
                             }.onFailure { failure ->
-                                importStatus = failure.message?.takeIf { it.isNotBlank() } ?: importCopy("importFailed")
+                                importStatus = failureText(failure)
                             }
                         }
                     }
@@ -595,6 +618,13 @@ internal fun DesktopDataTransferSection(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    preview.bundle?.attachments?.size?.takeIf { it > 0 }?.let {
+                        Text(
+                            importCopy("importAttachments").replace("{count}", it.toString()),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     if (preview.skippedCount > 0) {
                         Text(
                             importCopy("importSkipped").replace("{count}", preview.skippedCount.toString()),
@@ -625,7 +655,7 @@ internal fun DesktopDataTransferSection(
                                 importStatus = importCopy("importedCount").replace("{count}", count.toString())
                                 onImportCompleted?.invoke()
                             }.onFailure { failure ->
-                                importStatus = failure.message?.takeIf { it.isNotBlank() } ?: importCopy("importFailed")
+                                importStatus = failureText(failure)
                             }
                         }
                     },

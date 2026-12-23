@@ -238,17 +238,27 @@ export function appearanceSnapshot(mix: AppearanceMix): Record<string, number> {
 // ADR 0063). A day there is the account's local day; the page lines it up
 // with the UTC day keys of its series as is. Counts only.
 
-/// A closer needs finished tasks on this many distinct days of the window.
-export const CLOSER_MIN_DAYS = 3;
+/// A regular finisher needs finished tasks on this many distinct days of the window.
+export const REGULAR_MIN_DAYS = 3;
 export const CLOSER_WINDOW_DAYS = 7;
 
-/// A closer: an account that, in the 7 days ending `endDay`, finished tasks
-/// (`done`) on 3 or more distinct days, OR finished at least one agent task
-/// (`done_agent`: agent work the person accepted in Review).
-export function isCloser(loop: LoopDay[] | undefined, endDay: string): boolean {
+const loopWindow = (loop: LoopDay[] | undefined, endDay: string): LoopDay[] => {
   const window = new Set(lastDays(CLOSER_WINDOW_DAYS, Date.parse(`${endDay}T12:00:00Z`)));
-  const inWindow = (loop ?? []).filter((d) => window.has(d.day));
-  return inWindow.filter((d) => d.done > 0).length >= CLOSER_MIN_DAYS || inWindow.some((d) => d.doneAgent > 0);
+  return (loop ?? []).filter((d) => window.has(d.day));
+};
+
+/// A closer, the main number: an account whose person, in the 7 days ending
+/// `endDay`, created a task (`created`) AND accepted agent work in Review
+/// (`done_agent`). Use with no agent is `isRegular`, never this.
+export function isCloser(loop: LoopDay[] | undefined, endDay: string): boolean {
+  const week = loopWindow(loop, endDay);
+  return week.some((d) => d.created > 0) && week.some((d) => d.doneAgent > 0);
+}
+
+/// A regular finisher, the second number: finished tasks (`done`) on 3 or
+/// more distinct days of the same window, with or without an agent.
+export function isRegular(loop: LoopDay[] | undefined, endDay: string): boolean {
+  return loopWindow(loop, endDay).filter((d) => d.done > 0).length >= REGULAR_MIN_DAYS;
 }
 
 /// The loop numbers per day of `days`, summed over the accounts: tasks
@@ -271,6 +281,11 @@ export function closersSeries(rows: AccountIndexRow[], days: string[]): number[]
   return days.map((d) => rows.filter((r) => isCloser(r.summary?.loopDays, d)).length);
 }
 
+/// Regular finishers (`isRegular`) for the same windows.
+export function regularsSeries(rows: AccountIndexRow[], days: string[]): number[] {
+  return days.map((d) => rows.filter((r) => isRegular(r.summary?.loopDays, d)).length);
+}
+
 /// Every device and agent connected to every account, and how many of them
 /// reached the server lately (devices: 30 days, agents: 7 days).
 export function connectedTotals(rows: AccountIndexRow[], now = Date.now()) {
@@ -290,7 +305,9 @@ export function loopSnapshot(rows: AccountIndexRow[], now = Date.now()): Record<
   const week = loopSeries(rows, lastDays(CLOSER_WINDOW_DAYS, now));
   const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   return {
-    closersWeek: closersSeries(rows, [today])[0],
+    // `closersWeek` held the older, wider rule (closer or regular) until 2026-12-22.
+    agentClosersWeek: closersSeries(rows, [today])[0],
+    regularsWeek: regularsSeries(rows, [today])[0],
     closersToday: week.closersDay[week.closersDay.length - 1],
     created7d: total(week.created),
     createdAgent7d: total(week.createdAgent),

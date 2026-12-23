@@ -204,7 +204,7 @@ export const TASK_TOOLS: Tool[] = [
   {
     name: "tasks_thread_append",
     title: "Append to task conversation",
-    description: "Append one turn to a task's conversation. To ask the person, send a provider turn with `questions` (preferred): 1 to 4 related decisions in one turn, each {header (at most 12 characters), question (ends with \"?\"), multiSelect?, options: 2 to 4 of {label, description, recommended?}}. Put the recommended option first with recommended: true. Never add an \"Other\" option: the app adds it. The server also writes the legacy question and options from the first question, so never send both shapes. The legacy shape (question + plain options) still works. A user turn answers with `answers` (one {chosen: [labels], otherText?} per question, in order) or the legacy chosen/otherText, plus inReplyTo. Asking ends your claim; a user_turn event brings the answer. A confirm-step turn carrying a chosen also sets confirmedIntent: put the resolved intent sentence in note. Guide: https://septena.app/skills/ask-the-person/SKILL.md",
+    description: "Append one turn to a task's conversation. To ask the person, send a provider turn with `questions` (preferred): 1 to 4 related decisions in one turn, each {header (at most 12 characters), question (ends with \"?\"), multiSelect?, options: 2 to 4 of {label, description, recommended?}}. Mark one option recommended only when a fact makes it better (a cost, a date, a rule in the notes) and say which in its description; put it first. For a question of taste, mark none. Never add an \"Other\" option: the app adds it. The server also writes the legacy question and options from the first question, so never send both shapes. The legacy shape (question + plain options) still works. A user turn answers with `answers` (one {chosen: [labels], otherText?} per question, in order) or the legacy chosen/otherText, plus inReplyTo. Asking ends your claim; a user_turn event brings the answer. A confirm-step turn carrying a chosen also sets confirmedIntent: put the resolved intent sentence in note. Guide: https://septena.app/skills/ask-the-person/SKILL.md",
     inputSchema: threadAppendJsonSchema,
     annotations: { title: "Append to task conversation", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
@@ -270,5 +270,12 @@ export const TASK_TOOLS: Tool[] = [
     description: "Delete a checklist item from a task.",
     inputSchema: checklistDeleteJsonSchema,
     annotations: { title: "Delete checklist item", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "tasks_delete",
+    title: "Delete task",
+    description: "Delete a task. Works only when the user gave you delete (Full access; tasks_orientation shows your access). The task goes to Recently Deleted, where only the user can restore it for 30 days. You cannot delete a task you worked on or handed to Review (human_accepts). Prefer cancelling or proposing: delete only when the user asked.",
+    inputSchema: { type: "object", properties: { id: { type: "string", description: "The task id." } }, required: ["id"] },
+    annotations: { title: "Delete task", readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
 ];

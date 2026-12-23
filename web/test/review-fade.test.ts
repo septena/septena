@@ -60,10 +60,12 @@ test("the fade input marks an unaccepted proposal", () => {
   assert.equal(isProposal(task({ source: "app" })), false);
 });
 
-test("fade settings: absent or null means on", () => {
-  assert.deepEqual(fadeSettings({}), { enabled: true, sweptAt: null, dismissedOn: null });
-  assert.equal(fadeSettings({ tasksShowAging: null }).enabled, true);
-  assert.equal(fadeSettings({ tasksShowAging: false }).enabled, false);
+test("fade settings read the sweep state", () => {
+  assert.deepEqual(fadeSettings({}), { sweptAt: null, dismissedOn: null });
+  assert.deepEqual(fadeSettings({ fadeSweptAt: "2026-11-29T10:00:00Z", fadeSweepDismissedOn: "2026-11-29" }), {
+    sweptAt: "2026-11-29T10:00:00Z",
+    dismissedOn: "2026-11-29",
+  });
 });
 
 test("the weekly prompt shows on the sweep day only, until swept or dismissed", () => {

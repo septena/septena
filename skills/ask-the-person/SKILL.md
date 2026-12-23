@@ -45,7 +45,7 @@ A provider turn with `questions`:
 | `options` | Required. 2 to 4 options. Without `multiSelect` they exclude each other. |
 | `options[].label` | Required. 1 to 5 words, at most 80 characters, unique in the question. |
 | `options[].description` | Optional, but send it. One line, at most 300 characters: the trade-off or what the choice causes. |
-| `options[].recommended` | Optional. At most one option for each question. Put that option first and say why in its description. |
+| `options[].recommended` | Optional. At most one option for each question, and only when a fact makes it better: a cost, a date, a rule in the notes. Put that option first and say which fact in its description. For a question of taste (which client first, which name you like), mark none. People take a marked option most of the time, so a mark on a matter of taste replaces their choice with your guess. |
 
 Rules the server enforces (a break is refused as `invalid_arguments`, and the
 message names the field):

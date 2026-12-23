@@ -267,6 +267,8 @@ export async function settleNewAgent(
     const old = await store.otherFamiliesOfClient(grant.clientId, grant.familyId);
     const targets = new Set(old);
     if (grant.replaces && grant.replaces !== grant.familyId) targets.add(grant.replaces);
+    // The agent keeps what the user let it do (ADR 0096).
+    if (targets.size) await store.inheritAccess(grant.familyId, [...targets]);
     for (const familyId of targets) await disconnectFamily(env, grant.userId, familyId);
     if (targets.size) logEvent("mcp_agent_replaced", { replaced: targets.size });
   } catch (e) {

@@ -169,6 +169,8 @@ internal fun DesktopChecklistSection(
     /** The new-step field takes focus once (Ctrl+Shift+C), then `onNewItemFocused` runs. */
     focusNewItem: Boolean = false,
     onNewItemFocused: () -> Unit = {},
+    /** Goes on the first step's field: ↑ back to the notes (#355). */
+    firstStepModifier: Modifier = Modifier,
 ) {
     val newItemFocus = remember { FocusRequester() }
     val surfaceFields = remember(languageTag) {
@@ -196,7 +198,7 @@ internal fun DesktopChecklistSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        for (item in items) {
+        for ((index, item) in items.withIndex()) {
             val draft = drafts[item.id] ?: item.title
             var wasFocused by remember(item.id) { mutableStateOf(false) }
 
@@ -229,6 +231,7 @@ internal fun DesktopChecklistSection(
                     ),
                     modifier = Modifier
                         .weight(1f)
+                        .then(if (index == 0) firstStepModifier else Modifier)
                         .onFocusChanged { focus ->
                             if (wasFocused && !focus.isFocused) commitRename()
                             wasFocused = focus.isFocused

@@ -139,7 +139,6 @@ internal open class DesktopTaskWorkspace(
                 runCatching { TaskConversation.from(record, store.turns(record.id)) }.getOrNull()?.let { record.id to it }
             }.toMap()
         val taskRefs = store.records(RegistryEntityNames.TASK_REF).mapNotNull(TaskRefRecord::from).groupBy(TaskRefRecord::taskId)
-        val showAging = settings.value(RegistrySettingKeys.TASKS_SHOW_AGING).booleanValue() ?: true
         val sortPreferences = DesktopListSort.loadPreferences(settings)
         val lastFadeSweepAt = DesktopFadeSweepMutator.lastSweepAt(settings)
         val dismissedFadeSweepWeek = DesktopFadeSweepMutator.dismissedSweepWeek(settings)
@@ -152,7 +151,6 @@ internal open class DesktopTaskWorkspace(
             catalog = catalog,
             conversations = conversations,
             taskRefs = taskRefs,
-            showAging = showAging,
             archivedRecords = archived,
             sortPreferences = sortPreferences,
             areaRecords = areaRecords,
@@ -161,6 +159,7 @@ internal open class DesktopTaskWorkspace(
             dismissedFadeSweepWeek = dismissedFadeSweepWeek,
         ).copy(
             agentsPaused = settings.value(RegistrySettingKeys.AGENTS_PAUSED).booleanValue() == true,
+            personalBrief = settings.value(RegistrySettingKeys.PERSONAL_BRIEF).stringValue().orEmpty(),
             upsellsSeen = upsellsSeen(),
         )
     }
@@ -238,6 +237,10 @@ internal open class DesktopTaskWorkspace(
         settingsMutator.set(RegistrySettingKeys.AGENTS_PAUSED, JsonValue.BooleanValue(paused))
     }
 
+    suspend fun setPersonalBrief(text: String) {
+        settingsMutator.set(RegistrySettingKeys.PERSONAL_BRIEF, JsonValue.StringValue(text))
+    }
+
     private suspend fun upsellsSeen(): Set<String> =
         (settings.value(RegistrySettingKeys.UPSELLS_SEEN) as? JsonValue.ArrayValue)
             ?.values
@@ -251,10 +254,6 @@ internal open class DesktopTaskWorkspace(
         if (id in current) return
         val updated = (current + id).sorted().map { JsonValue.StringValue(it) }
         settingsMutator.set(RegistrySettingKeys.UPSELLS_SEEN, JsonValue.ArrayValue(updated))
-    }
-
-    suspend fun setTasksShowAging(enabled: Boolean) {
-        settingsMutator.set(RegistrySettingKeys.TASKS_SHOW_AGING, JsonValue.BooleanValue(enabled))
     }
 
     suspend fun checklistItems(taskId: String): List<DesktopChecklistItem> =

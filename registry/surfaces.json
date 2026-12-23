@@ -108,7 +108,7 @@
         "icon": "notice.weekly_sweep",
         "dismissScope": "none",
         "dismissible": false,
-        "title": "Tasks without activity for 14 days",
+        "title": "Tasks without activity for 7 days",
         "detail": "Open a task or choose Keep to bring it back, or review the list and let the rest go.",
         "primaryTitle": "Review…",
         "featureId": "lists.faded"
@@ -122,7 +122,7 @@
         "dismissScope": "device",
         "dismissible": true,
         "title": "Inactive tasks start to fade",
-        "detail": "Tasks fade after 14 days without activity and move to Review. A deadline or a date ahead keeps a task out. Open or edit a task to bring it back. You can turn this off in Settings.",
+        "detail": "Tasks fade after 7 days without activity and move to Review. A deadline or a date ahead keeps a task out. Open or edit a task to bring it back. You can turn this off in Settings.",
         "featureId": "task.aging"
       }
     ]
@@ -747,6 +747,18 @@
         ]
       },
       {
+        "id": "greeting",
+        "kind": "greeting",
+        "icon": "onboarding.welcome",
+        "title": "Welcome to Septena",
+        "body": "Start with what’s on your mind. Choose what you’ll do today, hand a task to an agent, and find the decisions that need you in Review.",
+        "skipWhen": "welcomeSeen",
+        "primary": {
+          "title": "Show me around",
+          "action": "next"
+        }
+      },
+      {
         "id": "tour",
         "kind": "tour",
         "icon": "onboarding.welcome",
@@ -898,7 +910,7 @@
         "kind": "finish",
         "icon": "onboarding.done",
         "title": "Welcome back",
-        "body": "This account is already set up. Your tasks are syncing to this device.",
+        "body": "Your tasks are syncing to this device. You can pick up where you left off.",
         "primary": {
           "title": "Open Today",
           "action": "finish"
@@ -907,15 +919,15 @@
     ],
     "paths": {
       "description": "The steps after sign-in for each case, in order (ADR 0087, FIRST_RUN_JOURNEY_SPEC §3.2). A client picks the case, then drops each step whose requires fails or whose skipWhen holds. A finish button that is not on the last screen of its path says the tour chrome continue and moves on. newAccount: signed in on this device to an account that was not set up before, also the account a local-mode device signs in to. newDevice: signed in on this device to an account that was set up before. local: start without an account on a fresh device. replay: Settings, Show welcome again, with the tour shown whatever welcomeSeen says.",
-      "newAccount": ["tour", "beta", "connectAgent", "otherDevices", "letters"],
-      "newDevice": ["tour", "done", "connectAgent", "otherDevices"],
-      "local": ["tour"],
-      "replay": ["tour", "beta", "connectAgent", "otherDevices", "letters"]
+      "newAccount": ["greeting", "tour", "beta", "connectAgent", "otherDevices", "letters"],
+      "newDevice": ["done", "tour", "connectAgent", "otherDevices"],
+      "local": ["greeting", "tour"],
+      "replay": ["greeting", "tour", "beta", "connectAgent", "otherDevices", "letters"]
     },
     "tour": {
       "description": "The shape tour at the start of the welcome (ADR 0087, FIRST_RUN_JOURNEY_SPEC §3.4). At most four cards, one idea each. mini picks the small live view a client draws: inboxBand, fade, agentTurn, projectNotes. sample names content in the cast moment (cast, moment); gen-registries resolves it into the generated tour, so no client reads registry/cast. sample.notes and sample.say are literal text for which the cast has no field. anatomy is the section id on septena.app/anatomy that the card link opens. label is the one screen-reader sentence for the mini view.",
-      "cast": "fractional",
-      "moment": "close",
+      "cast": "founder",
+      "moment": "hire",
       "link": {
         "title": "More on septena.app/anatomy",
         "url": "https://septena.app/anatomy"
@@ -943,14 +955,15 @@
           "id": "tourInbox",
           "mini": "inboxBand",
           "anatomy": "inbox",
+          "showLink": false,
           "featureId": "lists.inbox",
-          "title": "The Inbox is on Today",
+          "title": "Your Inbox sits inside Today",
           "body": "New tasks land at the top of Today, whether you add them or your agent does. Give one a project or a day and it leaves the Inbox.",
           "label": "Today with the Inbox at the top. A new task drops into the Inbox next to one your agent suggested. Below them are the tasks picked for today.",
           "sample": {
-            "inbox": ["kegs", "vat-number"],
+            "inbox": ["laptop", "harbour"],
             "capture": true,
-            "today": ["accruals", "windows"]
+            "today": ["second-call", "salary"]
           }
         },
         {
@@ -958,11 +971,11 @@
           "mini": "fade",
           "anatomy": "fade",
           "featureId": "task.aging",
-          "title": "Old tasks fade",
-          "body": "A task you leave alone for two weeks gets lighter, then moves to Faded. On Sunday you keep it or let it go.",
-          "label": "Three tasks. The middle one, untouched for weeks, turns lighter and moves under Faded.",
+          "title": "Choose what to keep",
+          "body": "Tasks you leave alone for a week move to Faded in Review. Choose which ones to keep and which to let go.",
+          "label": "A task you haven’t touched turns lighter and moves to Faded.",
           "sample": {
-            "tasks": ["accruals", "audit-pack"],
+            "tasks": ["second-call", "trial"],
             "faded": 0
           }
         },
@@ -971,8 +984,8 @@
           "mini": "agentTurn",
           "anatomy": "agents",
           "featureId": "agents.connector",
-          "title": "Your agent works in the task",
-          "body": "When it needs a decision, it asks you in the task. When it finishes, you decide whether it’s done.",
+          "title": "Share your work with your agents",
+          "body": "Give your agent a task. Open Review to answer questions and check the finished work.",
           "label": "A task your agent works on. It asks a question with two answers, you pick one, and its finished work waits for you to accept it or send it back.",
           "sample": {
             "agent": true
@@ -983,14 +996,14 @@
           "mini": "projectNotes",
           "anatomy": "places",
           "featureId": "places.projects",
-          "title": "Projects keep their notes",
-          "body": "Write what a project is for and who’s involved. Your agent reads these notes before it starts work there.",
+          "title": "Give your projects context",
+          "body": "Write down the goal, who’s involved, and what you’ve already decided. Your agents read those notes before they start.",
           "label": "A project with its notes above the tasks. Your agent reads the notes before it starts on a task.",
           "sample": {
-            "project": "Brewery forecast",
-            "tasks": ["scenarios"],
+            "project": "First support hire",
+            "tasks": ["salary"],
             "agent": true,
-            "notes": "Three cases for the bank: low, middle and high. The bookkeeper has last year’s sales by month.",
+            "notes": "First hire in customer support. My cofounder joins the second call; we want someone starting in January.",
             "say": "Read the project notes"
           }
         }
@@ -1013,7 +1026,7 @@
           "key": "fade",
           "practises": "tourFade",
           "title": "Let this task fade",
-          "detail": "Leave it alone. In two weeks it turns lighter and moves to Faded in Review, and on Sunday Septena asks if you want to keep it. Don’t want to wait? Check it off now."
+          "detail": "Leave this task untouched for a week and it will move to Faded in Review. At your weekly review, decide whether to keep it or let it go."
         },
         {
           "key": "discuss",
@@ -1961,6 +1974,12 @@
     },
     "showLess": {
       "title": "Show less"
+    },
+    "projectPlaceholder": {
+      "title": "Goal, decisions, who's involved. Your agents read this first."
+    },
+    "areaPlaceholder": {
+      "title": "What this area covers. Your agents read this first."
     }
   },
   "watch": {
@@ -2784,7 +2803,6 @@
     "agentsPausedBanner": { "label": "All agents are paused. Connected agents cannot claim or edit tasks." },
     "projectNotes": { "label": "Project notes and agent brief" },
     "areaNotes": { "label": "Area notes" },
-    "notesPlaceholder": { "label": "Write context, decisions, or goals for this list…" },
     "sectionPlaceholder": { "label": "Section title…" },
     "newTaskIn": { "label": "New task in {name}…" },
     "newTaskInHint": { "label": "New task in {name}… (press N)" },

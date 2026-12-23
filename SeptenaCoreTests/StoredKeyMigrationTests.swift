@@ -25,10 +25,10 @@ final class StoredKeyMigrationTests: XCTestCase {
   }
 
   func testKeepsFalseBool() {
-    defaults.set(false, forKey: "septena.septask.sidebarCounts")
+    defaults.set(false, forKey: "septask.diagnostics.enabled")
     StoredKeyRenames.run(in: defaults)
-    XCTAssertEqual(defaults.object(forKey: "septena.sidebarCounts") as? Bool, false)
-    XCTAssertNil(defaults.object(forKey: "septena.septask.sidebarCounts"))
+    XCTAssertEqual(defaults.object(forKey: "septena.diagnostics.enabled") as? Bool, false)
+    XCTAssertNil(defaults.object(forKey: "septask.diagnostics.enabled"))
   }
 
   func testNewValueWinsAndOldKeyGoes() {

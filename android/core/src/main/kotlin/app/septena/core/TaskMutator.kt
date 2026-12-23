@@ -24,6 +24,12 @@ class TaskMutator(
     private val sourceClient: String = "Septena Android",
 ) {
     /**
+     * Called after a write that takes a task back out of the done state or out of the list
+     * (reopen, cancel, delete). The Android host drops a pending rating prompt here.
+     */
+    var onFriction: (() -> Unit)? = null
+
+    /**
      * Inline-create drafts whose push waits for the first title (Apple's
      * `deferPush`). Every write to one stays local until a write sets a
      * non-blank title; that write releases the merged insert to the server.
@@ -62,6 +68,8 @@ class TaskMutator(
          * until its first title write, like Apple's `deferPush`.
          */
         deferPush: Boolean = false,
+        /** A restore keeps the backup's id; an existing row with it is returned unchanged. */
+        id: String? = null,
     ): TaskRecord = createTask(
         title = title,
         area = area,
@@ -76,6 +84,7 @@ class TaskMutator(
         position = position,
         addedVia = addedVia,
         deferPush = deferPush,
+        explicitId = id,
     )
 
     suspend fun createHeading(title: String, project: String, position: Double? = null, id: String? = null): TaskRecord = createTask(
@@ -719,7 +728,9 @@ class TaskMutator(
     }
 
     /** Reopens a completed or cancelled task (e.g. unchecking during the completion settle window). */
-    suspend fun reopen(id: String): TaskRecord? {
+    suspend fun reopen(id: String): TaskRecord? = reopenWrite(id).also { if (it != null) onFriction?.invoke() }
+
+    private suspend fun reopenWrite(id: String): TaskRecord? {
         val existing = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return null
         if (existing.deletedAt != null || existing.status == TaskStatus.OPEN) return null
         // A checked Checklist row reopens with the core patch: open, still undated.
@@ -975,7 +986,9 @@ class TaskMutator(
      * Cancelling one row of a repeat skips that one, not the series (#915): an open repeating task creates
      * its next row as [complete] does, in the same transaction. Apple's `cancel` does the same.
      */
-    suspend fun cancel(id: String): TaskRecord? {
+    suspend fun cancel(id: String): TaskRecord? = cancelWrite(id).also { if (it != null) onFriction?.invoke() }
+
+    private suspend fun cancelWrite(id: String): TaskRecord? {
         val changes = linkedMapOf(
             RegistryEntityFields.Task.STATUS to JsonValue.StringValue(app.septena.core.generated.RegistryEntityEnums.TaskStatus.CANCELLED),
             RegistryEntityFields.Task.COMPLETED_AT to JsonValue.StringValue(WireTimestamp.format(clock.now())),
@@ -992,7 +1005,9 @@ class TaskMutator(
         return updated
     }
 
-    suspend fun delete(id: String): TaskRecord? {
+    suspend fun delete(id: String): TaskRecord? = deleteWrite(id).also { if (it != null) onFriction?.invoke() }
+
+    private suspend fun deleteWrite(id: String): TaskRecord? {
         val existing = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return null
         if (existing.deletedAt != null) return null
         val now = clock.now()

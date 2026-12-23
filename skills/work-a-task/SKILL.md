@@ -23,6 +23,7 @@ task out of Review.
    | `paused`, `stopped` | Stop. Only the person resumes. |
    | `your_turn` | A question waits for the person. Wait for a `user_turn` event. |
    | `held` | Another agent holds it. Pick another task, or claim this one after `claimUntil`. |
+   | `not_allowed` | The person turned off work on tasks for you. Stop; tell the person if it matters. |
    | `doing` | The person works on this task now. Pick another task. |
    | `budget` | Ask the person before you continue ([ask-the-person](https://septena.app/skills/ask-the-person/SKILL.md)). |
    | `terminal`, `closed` | Only the person reopens it. |
@@ -37,8 +38,9 @@ task out of Review.
    `scope` question. Do not assume. Ask with a provider turn that has
    `questions`: every decision you need now in one turn (up to 4), each with
    a header of at most 12 characters, a question that ends with "?", and 2
-   to 4 options with a label and a one-line description. Put your
-   recommended option first with `recommended: true`, and never add an
+   to 4 options with a label and a one-line description. Mark an
+   option `recommended: true` (first) only when a fact makes it better, never
+   for a question of taste, and never add an
    "Other" option (the app adds it). Never ask what you can find out
    yourself. Then stop and wait for the `user_turn` event, and read its
    `answers`. The full guide, with examples:

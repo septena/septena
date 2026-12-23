@@ -9,6 +9,7 @@ import { zId } from "../store/columns.js";
 import type { Row } from "../store/TaskStore.js";
 import { randomId } from "../util.js";
 import { type StoreRpc, pushAs, requireApplied, rpcStoreFor } from "./writes.js";
+import { scopeStore } from "./scopedStore.js";
 import { Refusal, codeForStatus } from "../errors.js";
 
 // Files an agent puts on a task. Two ways in, one write:
@@ -158,14 +159,16 @@ export async function storeFile(
   return { attached: true, id, task_id: file.taskId, filename: file.filename, byteCount: bytes.length };
 }
 
-export async function addAttachment(env: Env, store: StoreRpc, userId: string, actor: string, a: AttachmentAddInput) {
+/// `family`: the agent's connection, carried in the upload token so the
+/// later upload is checked against the same access (ADR 0096).
+export async function addAttachment(env: Env, store: StoreRpc, userId: string, actor: string, a: AttachmentAddInput, family: string | null = null) {
   const file: FileInfo = { taskId: a.task_id, filename: a.filename, contentType: a.content_type };
   const id = `att-${randomId(12)}`;
   if (a.text !== undefined) return storeFile(env, store, userId, actor, file, new TextEncoder().encode(a.text), id);
   if (a.base64 !== undefined) return storeFile(env, store, userId, actor, file, decodeBase64(a.base64), id);
   await requireTask(store, file.taskId);
   await requireRoom(env, store, userId, 0);
-  const token = await signClaims(env, TOKEN_PREFIX, { sub: userId, act: actor, id, ...file, exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_S });
+  const token = await signClaims(env, TOKEN_PREFIX, { sub: userId, act: actor, ...(family ? { fam: family } : {}), id, ...file, exp: Math.floor(Date.now() / 1000) + TOKEN_TTL_S });
   const url = `${env.API_PUBLIC_URL}/v1/agent/upload`;
   return {
     attached: false,
@@ -174,7 +177,7 @@ export async function addAttachment(env: Env, store: StoreRpc, userId: string, a
   };
 }
 
-const zClaims = zFile.extend({ sub: z.string().min(1), act: z.string().startsWith("mcp:"), id: zId });
+const zClaims = zFile.extend({ sub: z.string().min(1), act: z.string().startsWith("mcp:"), fam: z.string().min(1).max(128).optional(), id: zId });
 
 /// `PUT /v1/agent/upload`. The token rides in the header, never in the URL:
 /// URLs reach the logs. It names the attachment id, so it works once: a used
@@ -184,12 +187,12 @@ export async function agentUpload(c: Context<{ Bindings: Env }>): Promise<Respon
   const raw = header.startsWith("Bearer ") ? await verifyClaims(c.env, TOKEN_PREFIX, header.slice(7)) : null;
   const claims = zClaims.safeParse(raw);
   if (!claims.success) return c.json({ error: "The upload token is not valid or has expired. Call tasks_attachment_add again." }, 401);
-  const { sub, act, id, ...file } = claims.data;
+  const { sub, act, fam, id, ...file } = claims.data;
   try {
     const length = Number(c.req.header("Content-Length") ?? NaN);
     if (!Number.isInteger(length) || length < 0) throw new AttachmentError("Send a Content-Length.", 411);
     if (length > MAX_AGENT_FILE_BYTES) throw new AttachmentError("The file is over 10 MB.", 413);
-    const store = rpcStoreFor(c.env, sub);
+    const store = scopeStore(rpcStoreFor(c.env, sub), fam ?? null, null);
     if (await store.hasAttachment(id)) throw new AttachmentError("This upload token is used.", 409);
     return c.json(await storeFile(c.env, store, sub, act, file, new Uint8Array(await c.req.arrayBuffer()), id));
   } catch (e) {

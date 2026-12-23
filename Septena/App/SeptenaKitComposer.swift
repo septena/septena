@@ -847,7 +847,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     checkbox.acceptCloseStart = ProposalAcceptMotion.observe(
       id: task.id, isDashed: checkbox.isDashed, isOpen: !done && task.deletedAt == nil)
     checkbox.isToday = TaskRowMarks.showsTodaySun(task, listIsToday: listIsToday, today: DayClock.appToday)
-    checkbox.tenureFill = TaskRowFlags.agingEnabled ? task.fadeFill() : nil
+    checkbox.tenureFill = task.fadeFill()
     checkbox.cornerDot = !done && !isProposal && TaskCheckboxModel.showsCornerDot(task)
 
     // Value pills only for attributes that have a value

@@ -202,11 +202,22 @@ ADR 0074 §7 and #1175.
 
 ### Alert rules
 
-mz sets these in the Cloudflare dashboard. The repo cannot create them.
+These live in the Cloudflare dashboard (Observability > Monitors); the wrangler
+login cannot create them. "Internal fault" exists since 2026-12-22 (monitor
+"Septena backend: internal fault", mail to mz). The others do not exist yet
+(#1175). In a monitor's SQL a log field is `attributes['code']`.
+
+Settings, tested 2026-12-22 on a twin monitor with real refused calls: the SQL
+holds its own range (`timestamp >= NOW() - INTERVAL '10' MINUTE`), it runs every
+minute, the threshold is above 0 and "Average over" is 1 minute. The automatic
+range covers only the last minute, so it can miss a log line that arrives late.
+The mail came 7 minutes after the last event. The monitor's "Test" button sends
+sample data: it proves the mail address, not the query.
 
 | Name | Signal | Threshold | Window | Why | Where |
 | --- | --- | --- | --- | --- | --- |
 | 5xx rate | Worker invocations with response status 500 or more, divided by all invocations | above 2% | 10 minutes | Users see failures | Workers Observability alert (query on response status), or Notifications "Workers" error rate |
+| Internal fault | Any event with `code` equal to `internal` | 1 or more | 10 minutes | A bug on our side refuses writes. The connector answers 200, so the 5xx rate stays flat (the 2026-12-19 outage) | Workers Observability alert |
 | Durable Object overload | Logs with an exception message containing `Durable Object is overloaded` | 5 or more | 5 minutes | A shard takes more load than one object can serve (ADR 0074 §7) | Workers Observability alert (query on exception message) |
 | Request budget pressure | Event `limit_would_block` or `limit_blocked` | 20 or more | 10 minutes | An account hits the per-account budget | Workers Observability alert |
 | Sweep stopped | No event `account_sweep` | 0 events | 30 minutes | The 10-minute cron does not run | Workers Observability alert (alert on zero) |

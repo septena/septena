@@ -522,7 +522,7 @@
     },
     {
       "id": "task-aging",
-      "name": "Aging fade across open lists",
+      "name": "Tasks fade after a week without activity",
       "area": "Tasks",
       "owner": "core/crates/septena-core, registry/rules.json",
       "surfaces": {
@@ -900,18 +900,15 @@
       "area": "Sync",
       "owner": "SeptenaCore/RemindersSync.swift, core/crates/septena-core",
       "surfaces": {
-        "ios": "partial",
-        "ipad": "partial",
-        "mac": "partial",
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
         "web": "no",
         "android": "no",
         "windows": "no",
         "linux": "no",
         "watch": "no"
-      },
-      "refs": [
-        "septena#588"
-      ]
+      }
     },
     {
       "id": "import-things",
@@ -1079,7 +1076,7 @@
     },
     {
       "id": "onboarding-shape-tour",
-      "name": "Welcome tour: four cards on how Septena works, with dots, Back and Skip, once on every device (ADR 0087)",
+      "name": "Welcome and guided tour with Back and Skip (ADR 0087)",
       "area": "Onboarding",
       "owner": "registry/surfaces.json",
       "surfaces": {
@@ -1291,15 +1288,11 @@
         "ipad": "ships",
         "mac": "ships",
         "web": "ships",
-        "android": "partial",
-        "windows": "partial",
-        "linux": "partial",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#1549",
-        "septena#1550"
-      ]
+      }
     },
     {
       "id": "task-times",
@@ -1467,6 +1460,38 @@
       ]
     },
     {
+      "id": "system-secure-sign-in",
+      "name": "Sign-in kept in the system's secure store (Keychain, Android Keystore, Windows DPAPI, the Secret Service keyring on Linux)",
+      "area": "System",
+      "owner": "SeptenaCore/KeychainStore.swift, android/app/src/main/kotlin/app/septena/android/auth/KeystoreSealer.kt, desktop/src/main/kotlin/app/septena/desktop/platform",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "no",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
+        "watch": "ships"
+      }
+    },
+    {
+      "id": "system-freedesktop",
+      "name": "Freedesktop desktop entry: a launcher with window class Septena, septena:// links through xdg-mime, links through xdg-open, data in XDG folders",
+      "area": "System",
+      "owner": "desktop/src/main/kotlin/app/septena/desktop/platform/linux, desktop/packaging/linux",
+      "surfaces": {
+        "ios": "no",
+        "ipad": "no",
+        "mac": "no",
+        "web": "no",
+        "android": "no",
+        "windows": "no",
+        "linux": "ships",
+        "watch": "no"
+      }
+    },
+    {
       "id": "watch-app",
       "name": "Apple Watch app",
       "area": "Watch",
@@ -1535,6 +1560,22 @@
       }
     },
     {
+      "id": "agents-access",
+      "name": "Agent access: a level, its lists and its activity, per agent",
+      "area": "Agents",
+      "owner": "registry/agent-access.json, backend/src/store/agentAccess.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
+        "watch": "no"
+      }
+    },
+    {
       "id": "settings-display",
       "name": "Display, badge and privacy preferences",
       "area": "Settings",
@@ -1555,7 +1596,7 @@
     },
     {
       "id": "support-contact",
-      "name": "Contact Support: a native form, Get help on errors, replies in the app and a push",
+      "name": "Contact Support: a native form with a screenshot, beta feedback, Get help on errors, replies in the app and a push",
       "area": "Support",
       "owner": "backend/src/support/routes.ts, registry/surfaces.json",
       "surfaces": {
@@ -1632,9 +1673,12 @@
         "web": "ships",
         "android": "ships",
         "windows": "ships",
-        "linux": "ships",
+        "linux": "partial",
         "watch": "no"
-      }
+      },
+      "refs": [
+        "septena#1786"
+      ]
     },
     {
       "id": "appearance-text-size",

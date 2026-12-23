@@ -89,9 +89,9 @@ const byName = new Map(allTools.map((t) => [t.name, t]));
 
 test("every api.septena.app tool has unique name, title, and explicit MCP ToolAnnotations", () => {
   assert.equal(byName.size, allTools.length, "duplicate tool names detected");
-  assert.equal(taskTools.length, 25, `expected 25 task tools, got ${taskTools.length}`);
+  assert.equal(taskTools.length, 26, `expected 26 task tools, got ${taskTools.length}`);
   assert.equal(agentTools.length, 5, "expected 5 agent tools");
-  assert.equal(notesTools.length, 10, "expected 10 project, area and notes tools (docs/PROJECT_NOTES_SPEC.md §5)");
+  assert.equal(notesTools.length, 11, "expected 11 project, area, personal brief and notes tools (docs/PROJECT_NOTES_SPEC.md §5, docs/PERSONAL_BRIEF_SPEC.md §2)");
 
   for (const tool of allTools) {
     assert.equal(typeof tool.name, "string", "tool.name must be string");
@@ -138,7 +138,7 @@ test("api.septena.app connector tools match issue #85 read-only and destructive 
     "tasks_activity",
     "tasks_history",
   ]);
-  const expectedDestructive = new Set(["tasks_complete", "tasks_update", "tasks_checklist_delete", "tasks_project_update", "tasks_area_update"]);
+  const expectedDestructive = new Set(["tasks_complete", "tasks_update", "tasks_checklist_delete", "tasks_delete", "tasks_project_update", "tasks_area_update"]);
   const expectedNonIdempotent = new Set([
     "tasks_attachment_add",
     "tasks_create",
