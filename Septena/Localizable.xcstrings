@@ -7674,6 +7674,48 @@
         }
       }
     },
+    "An attachment row is missing file data or metadata." : {
+      "comment" : "Generated from registry settings.copy.backup_import.zipBadRow.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei einem Anhang fehlen Dateidaten oder Metadaten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A un archivo adjunto le faltan datos o metadatos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il manque des données ou des métadonnées à une pièce jointe."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A un allegato mancano dati o metadati."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bij een bijlage ontbreken bestandsgegevens of metadata."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faltam dados ou metadados em um anexo."
+          }
+        }
+      }
+    },
     "and" : {
       "localizations" : {
         "nl" : {
@@ -9029,9 +9071,93 @@
       "comment" : "Generated from registry plans.upsells.file_sync.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Attachments not added: %lld" : {
+      "comment" : "Generated from registry settings.copy.backup_import.importAttachmentsSkipped.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht hinzugefügte Anhänge: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos adjuntos no añadidos: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pièces jointes non ajoutées : %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allegati non aggiunti: %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet toegevoegde bijlagen: %lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anexos não adicionados: %lld"
+          }
+        }
+      }
+    },
     "Attachments on every device, and sharing with up to 10 people." : {
       "comment" : "Generated from registry plans.cards.plus.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
+    },
+    "Attachments: %lld" : {
+      "comment" : "Generated from registry settings.copy.backup_import.importAttachments.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anhänge: %lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Archivos adjuntos: %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pièces jointes : %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allegati: %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bijlagen: %lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anexos: %lld"
+          }
+        }
+      }
     },
     "auth.email" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.letters.icon. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -11143,6 +11269,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escolha uma lista do Lembretes. Os lembretes em aberto aparecem na Caixa de entrada, prontos para importar."
+          }
+        }
+      }
+    },
+    "Choose Backup File…" : {
+      "comment" : "Generated from registry settings.copy.backup_import.chooseFile.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherungsdatei wählen…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir archivo de copia de seguridad…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un fichier de sauvegarde…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli il file di backup…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies reservekopiebestand…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolher arquivo de backup…"
           }
         }
       }
@@ -33656,44 +33824,44 @@
         }
       }
     },
-    "Preview and import a Septena JSON export" : {
+    "Preview and import a Septena JSON or .zip export" : {
       "comment" : "Generated from registry settings.copy.backup_import.importJsonDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Septena-JSON-Export anzeigen und importieren"
+            "value" : "Septena-Export als JSON oder .zip anzeigen und importieren"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Previsualizar e importar una exportación JSON de Septena"
+            "value" : "Previsualizar e importar una exportación de Septena en JSON o .zip"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prévisualiser et importer un export JSON de Septena"
+            "value" : "Prévisualiser et importer un export Septena JSON ou .zip"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Visualizza in anteprima e importa un’esportazione JSON di Septena"
+            "value" : "Visualizza in anteprima e importa un'esportazione Septena JSON o .zip"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Septena JSON-export bekijken en importeren"
+            "value" : "Een Septena-export (JSON of .zip) bekijken en importeren"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Visualize e importe uma exportação JSON do Septena"
+            "value" : "Visualizar e importar uma exportação do Septena em JSON ou .zip"
           }
         }
       }
@@ -44310,6 +44478,174 @@
     "Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.beta.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
+    },
+    "That .zip file holds an unsafe file path." : {
+      "comment" : "Generated from registry settings.copy.backup_import.zipUnsafePath.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese .zip-Datei enthält einen unsicheren Dateipfad."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese archivo .zip contiene una ruta de archivo no segura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier .zip contient un chemin de fichier non sûr."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file .zip contiene un percorso di file non sicuro."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat .zip-bestand bevat een onveilig bestandspad."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse .zip contém um caminho de arquivo inseguro."
+          }
+        }
+      }
+    },
+    "That .zip file is damaged or not supported." : {
+      "comment" : "Generated from registry settings.copy.backup_import.zipDamaged.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese .zip-Datei ist beschädigt oder wird nicht unterstützt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese archivo .zip está dañado o no es compatible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier .zip est endommagé ou n’est pas pris en charge."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file .zip è danneggiato o non supportato."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat .zip-bestand is beschadigd of wordt niet ondersteund."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse .zip está danificado ou não é compatível."
+          }
+        }
+      }
+    },
+    "That .zip file is too large to restore." : {
+      "comment" : "Generated from registry settings.copy.backup_import.zipTooLarge.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese .zip-Datei ist zum Wiederherstellen zu groß."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese archivo .zip es demasiado grande para restaurarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier .zip est trop volumineux pour être restauré."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file .zip è troppo grande per il ripristino."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat .zip-bestand is te groot om te herstellen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse .zip é grande demais para restaurar."
+          }
+        }
+      }
+    },
+    "That .zip has no septena-tasks.json." : {
+      "comment" : "Generated from registry settings.copy.backup_import.noTasksFile.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese .zip-Datei enthält keine septena-tasks.json."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese archivo .zip no contiene septena-tasks.json."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier .zip ne contient pas septena-tasks.json."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il file .zip non contiene septena-tasks.json."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat .zip-bestand bevat geen septena-tasks.json."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse .zip não contém septena-tasks.json."
+          }
+        }
+      }
     },
     "That code is wrong or has expired." : {
       "comment" : "Generated from registry settings.copy.sign_in_approval.invalidCode.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

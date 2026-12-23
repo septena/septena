@@ -504,11 +504,6 @@
     },
     {
       "file": "Septena/App/SeptenaDataTransfer.swift",
-      "literal": "Choose JSON File…",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/App/SeptenaDataTransfer.swift",
       "literal": "Ready to import",
       "reasonId": "predates-rule"
     },

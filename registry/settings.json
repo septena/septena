@@ -1591,7 +1591,7 @@
       },
       {
         "id": "importJsonDetail",
-        "label": "Preview and import a Septena JSON export"
+        "label": "Preview and import a Septena JSON or .zip export"
       },
       {
         "id": "importDialogTitle",
@@ -1599,7 +1599,37 @@
       },
       {
         "id": "importSummary",
+        "swiftFunction": true,
         "label": "Found {areas} areas, {projects} projects, and {tasks} tasks."
+      },
+      {
+        "id": "chooseFile",
+        "label": "Choose Backup File…"
+      },
+      {
+        "id": "zipDamaged",
+        "label": "That .zip file is damaged or not supported."
+      },
+      {
+        "id": "zipUnsafePath",
+        "label": "That .zip file holds an unsafe file path."
+      },
+      {
+        "id": "zipTooLarge",
+        "label": "That .zip file is too large to restore."
+      },
+      {
+        "id": "zipBadRow",
+        "label": "An attachment row is missing file data or metadata."
+      },
+      {
+        "id": "noTasksFile",
+        "label": "That .zip has no septena-tasks.json."
+      },
+      {
+        "id": "importAttachments",
+        "swiftFunction": true,
+        "label": "Attachments: {count}"
       },
       {
         "id": "importSkipped",
@@ -1616,6 +1646,10 @@
       {
         "id": "importedCount",
         "label": "Imported {count} items."
+      },
+      {
+        "id": "importAttachmentsSkipped",
+        "label": "Attachments not added: {count}"
       },
       {
         "id": "importFailed",

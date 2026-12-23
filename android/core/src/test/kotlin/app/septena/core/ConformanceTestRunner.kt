@@ -8,6 +8,13 @@ import java.io.File
 object ConformanceTestRunner {
     @JvmStatic
     fun main(args: Array<String>) {
+        BackupBundleTest().run {
+            readsTheFolderedBundleAndItsAttachments()
+            refusesUnsafePaths()
+            refusesAWrongCrcOrSize()
+            refusalsNameRegistryCopy()
+        }
+        println("BackupBundle tests passed")
         RegistryConformanceTest().run {
             recurrenceVectors()
             reminderVectors()

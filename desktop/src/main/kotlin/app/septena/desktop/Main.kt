@@ -2402,6 +2402,7 @@ private fun DesktopTasksContent(
             initialPage = settingsPage,
             onDeleteAccount = live?.deleteAccount,
             taskStore = workspace.taskStore,
+            attachmentStore = workspace.attachmentStore,
             onImportCompleted = {
                 work({ Unit }, writes = true) { status = savedStatus }
             },

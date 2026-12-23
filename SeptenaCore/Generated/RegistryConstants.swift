@@ -1388,8 +1388,14 @@ enum RegistrySettings {
     "export_formats.openExportSkippedOne": RegistryL10n.t("1 task could not be exported."),
     "export_formats.openExportUnavailable": RegistryL10n.t("This export needs an update. Reload and try again."),
     "backup_import.importJsonTitle": RegistryL10n.t("Import JSON backup…"),
-    "backup_import.importJsonDetail": RegistryL10n.t("Preview and import a Septena JSON export"),
+    "backup_import.importJsonDetail": RegistryL10n.t("Preview and import a Septena JSON or .zip export"),
     "backup_import.importDialogTitle": RegistryL10n.t("Import Septena backup"),
+    "backup_import.chooseFile": RegistryL10n.t("Choose Backup File…"),
+    "backup_import.zipDamaged": RegistryL10n.t("That .zip file is damaged or not supported."),
+    "backup_import.zipUnsafePath": RegistryL10n.t("That .zip file holds an unsafe file path."),
+    "backup_import.zipTooLarge": RegistryL10n.t("That .zip file is too large to restore."),
+    "backup_import.zipBadRow": RegistryL10n.t("An attachment row is missing file data or metadata."),
+    "backup_import.noTasksFile": RegistryL10n.t("That .zip has no septena-tasks.json."),
     "backup_import.importNote": RegistryL10n.t("Existing items with matching IDs are kept; new items are added and synced."),
     "backup_import.importConfirm": RegistryL10n.t("Import"),
     "backup_import.importFailed": RegistryL10n.t("Import failed."),
@@ -1422,6 +1428,8 @@ enum RegistrySettings {
   ]
   /// Copy entries with placeholders, as functions (a copy entry with `swiftFunction`: `export_formats.openExportSkippedOther` is `exportFormatsOpenExportSkippedOther(count:)`).
   static func exportFormatsOpenExportSkippedOther(count: Int) -> String { RegistryL10n.format("%lld tasks could not be exported.", english: "%lld tasks could not be exported.", args: [count]) }
+  static func backupImportImportSummary(areas: String, projects: String, tasks: String) -> String { RegistryL10n.format("Found %@ areas, %@ projects, and %@ tasks.", english: "Found %@ areas, %@ projects, and %@ tasks.", args: [areas, projects, tasks]) }
+  static func backupImportImportAttachments(count: Int) -> String { RegistryL10n.format("Attachments: %lld", english: "Attachments: %lld", args: [count]) }
 }
 
 /// Canonical smart-list IDs (`registry/destinations.json`).

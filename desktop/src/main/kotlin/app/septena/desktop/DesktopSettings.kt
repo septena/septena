@@ -203,6 +203,7 @@ internal fun DesktopSettingsDialog(
     deviceName: String,
     onDismiss: () -> Unit,
     taskStore: TaskStore? = null,
+    attachmentStore: DesktopTaskAttachmentStore? = null,
     exportData: (suspend (DesktopTransferFormat, Instant) -> String?)? = null,
     onApplyImport: (suspend (DesktopTransferPreview) -> Int)? = null,
     onImportCompleted: (() -> Unit)? = null,
@@ -276,6 +277,7 @@ internal fun DesktopSettingsDialog(
                     store = store,
                     envelope = preview,
                     signedIn = syncState != null,
+                    attachments = attachmentStore,
                 )
             }
         }

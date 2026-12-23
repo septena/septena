@@ -68,6 +68,8 @@ class TaskMutator(
          * until its first title write, like Apple's `deferPush`.
          */
         deferPush: Boolean = false,
+        /** A restore keeps the backup's id; an existing row with it is returned unchanged. */
+        id: String? = null,
     ): TaskRecord = createTask(
         title = title,
         area = area,
@@ -82,6 +84,7 @@ class TaskMutator(
         position = position,
         addedVia = addedVia,
         deferPush = deferPush,
+        explicitId = id,
     )
 
     suspend fun createHeading(title: String, project: String, position: Double? = null, id: String? = null): TaskRecord = createTask(
