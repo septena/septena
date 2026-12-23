@@ -1051,6 +1051,7 @@ private fun DesktopTasksContent(
         }
     }
 
+    // The desktop sidebar always lists every destination, so Review stays when a level offer is its only row (REVIEW_SPEC §2.3).
     val sidebarDestinations = desktopDestinations
     LaunchedEffect(live?.account, languageTag) {
         val account = live?.account ?: return@LaunchedEffect
