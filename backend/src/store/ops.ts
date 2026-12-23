@@ -106,7 +106,12 @@ export type Op =
       restore?: true;
     }
   | { clientOpId: string; op: "delete"; entity: Exclude<EntityName, "convo" | "setting">; id: string }
-  | { clientOpId: string; op: "appendTurn"; taskId: string; turn: Turn };
+  | {
+      clientOpId: string; op: "appendTurn"; taskId: string; turn: Turn;
+      /// The kind of each question in `turn.questions`, in order (ADR 0099).
+      /// Not on the wire: only the MCP connector sets it.
+      askKinds?: (string | null)[];
+    };
 
 export type OpResult =
   | { clientOpId: string; status: "applied"; rev: number; seq?: number }

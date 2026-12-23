@@ -22,7 +22,7 @@ import {
 } from "./columns.js";
 import { CoreInputError, checklistOccurrenceId, doEndWins, findIssueRefs, occurrenceId, parseRef, resolveDoSessions, taskRefId, type CoreDoSession, type CoreRef } from "../core/index.js";
 import type { Op, OpResult, PullResult, PushResult, Turn } from "./ops.js";
-import { answersIssue, askedQuestions, legacyAnswer, legacyAsk, turnQuestionIssues, zodMessage, zTurnAnswers, zTurnQuestions } from "./turnQuestions.js";
+import { answersIssue, askedQuestions, legacyAnswer, legacyAsk, turnQuestionIssues, zodMessage, zTurnAnswers, zTurnQuestions, type TurnQuestion } from "./turnQuestions.js";
 import { PLAN_TABLE, resolvePlan, type EntitlementRow, type PlanLimits } from "../entitlement/entitlement.js";
 import { CEILINGS, ceilingRule, noFilesRule, type CeilingReason } from "../limits/ceilings.js";
 import type { IcalTask } from "../ical.js";
@@ -82,6 +82,7 @@ import {
 import { advancesBySchedule, repeatOccurrence, repeatWindow, scheduledSlot } from "./repeatWindows.js";
 import { mergeNotes } from "./mergeText.js";
 import { StatBook } from "./stats.js";
+import { OutcomeBook, answerOutcome, cleanKind, cleanSource, type ProposalOutcomes, type ProposalSource, type WorkDay } from "./agentOutcomes.js";
 import type { StatClock, StatRow, StatTask } from "../core/index.js";
 import type { BetaUsage } from "./betaInvites.js";
 import { defaultAvatar, type StoredAvatar } from "./avatar.js";
@@ -301,6 +302,9 @@ const becomes = (diff: ChangeDiff, field: string, test: (v: unknown) => boolean)
 /// Agent writers (the MCP connector) carry an `mcp:` actor. Everything else
 /// (`app:<client>`) is the human.
 export const isAgentActor = (actor: string) => actor.startsWith("mcp:");
+/// The person of this account: not an agent, not another member of a shared
+/// project, not the store itself.
+const isOwnPerson = (actor: string) => !isAgentActor(actor) && !actor.startsWith("member:") && !actor.startsWith("system:");
 
 /// Guidance attached to agent write refusals, so any connector or runner knows
 /// the rule instead of retrying (ADR 0008). The text is the hint of the one
@@ -386,6 +390,12 @@ const UNDOABLE_ENTITIES = new Set(["task", "area", "project", "checklistItem", "
 /// they say when, not what.
 const UNDO_SKIPS = new Set(["touchedAt", "acknowledgedAt", "todayPosition", "updatedAt", "rev"]);
 
+/// How a person took work out of Review, by the `endState` they set.
+function reviewOutcome(endState: string | null): "accepted" | "sent_back" | null {
+  if (endState === "open") return "sent_back";
+  return endState === "agent_assisted_done" || endState === "human_done" ? "accepted" : null;
+}
+
 function clipForLog(v: unknown): unknown {
   if (typeof v === "string" && v.length > LOG_TEXT_MAX) return `${v.slice(0, LOG_TEXT_MAX)}…`;
   if (v !== null && typeof v === "object") {
@@ -453,6 +463,7 @@ export type Row = { [key: string]: Json };
 /// by pull and the MCP preview's reads.
 function decodeTurnRow(raw: Record<string, unknown>): Record<string, unknown> {
   const row: Record<string, unknown> = { ...raw };
+  delete row.askKinds; // the store's own (ADR 0099), never on the wire
   for (const [k, v] of Object.entries(row)) if (v === null) delete row[k];
   for (const k of TURN_JSON_COLUMNS) if (typeof row[k] === "string") row[k] = JSON.parse(row[k] as string);
   return row;
@@ -475,6 +486,9 @@ export interface Capture {
   allowDuplicate: boolean;
   /// An agent's own suggestion, not a user's request or a person's capture.
   suggestion: boolean;
+  /// Where a suggestion comes from, with a hashed group (ADR 0099). Needs no
+  /// `from` reference: `fromKeys` may be empty.
+  proposalSource?: ProposalSource | null;
 }
 
 /// The task a capture met: the newest one made from one of its keys.
@@ -528,6 +542,8 @@ export class TaskStore extends DurableObject<Env> {
   /// User stats (docs/USER_STATS_SPEC.md): `stat_days`, counted in the
   /// transaction of each write.
   private stats: StatBook;
+  /// How the person answered agents (ADR 0099): counts only, never synced.
+  private outcomes: OutcomeBook;
   /// The account's day and UTC offset, read at most once a minute and again
   /// after each push (a push may change `homeTimezone`).
   private statClockCache: StatClock | null = null;
@@ -553,6 +569,7 @@ export class TaskStore extends DurableObject<Env> {
     this.sessions = new SessionBook(this.sql);
     this.shares = new ShareBook(this.sql);
     this.stats = new StatBook(this.sql, { get: (k) => this.meta(k), set: (k, v) => this.setMeta(k, v) });
+    this.outcomes = new OutcomeBook(this.sql, { get: (k) => this.meta(k), set: (k, v) => this.setMeta(k, v) });
     ctx.blockConcurrencyWhile(async () => {
       this.migrate();
       if ((await ctx.storage.getAlarm()) === null) {
@@ -574,6 +591,9 @@ export class TaskStore extends DurableObject<Env> {
     // The connection (token family) behind an agent change (ADR 0096), for
     // the agent's Activity page.
     if (!changeCols.has("agent")) this.sql.exec("ALTER TABLE changes ADD COLUMN agent TEXT");
+    // The question kind an agent acted on without asking (ADR 0099), so an
+    // Undo ends that kind's streak.
+    if (!changeCols.has("askKind")) this.sql.exec("ALTER TABLE changes ADD COLUMN askKind TEXT");
     this.sql.exec("CREATE INDEX IF NOT EXISTS changes_agent ON changes(agent, rev) WHERE agent IS NOT NULL");
     this.sql.exec(`CREATE TABLE IF NOT EXISTS agent_refusals (
       seq INTEGER PRIMARY KEY AUTOINCREMENT, familyId TEXT NOT NULL, at TEXT NOT NULL,
@@ -601,6 +621,9 @@ export class TaskStore extends DurableObject<Env> {
     if (!turnCols.has("questions")) this.sql.exec("ALTER TABLE turns ADD COLUMN questions TEXT");
     if (!turnCols.has("answers")) this.sql.exec("ALTER TABLE turns ADD COLUMN answers TEXT");
     if (!turnCols.has("sourceClient")) this.sql.exec("ALTER TABLE turns ADD COLUMN sourceClient TEXT");
+    // The kind of each question in `questions`, JSON text (ADR 0099). The
+    // store's own: `decodeTurnRow` never sends it.
+    if (!turnCols.has("askKinds")) this.sql.exec("ALTER TABLE turns ADD COLUMN askKinds TEXT");
     // Widget push tokens share the table with alert tokens (docs/WIDGETS_V2_SPEC.md §5.3).
     const pushCols = new Set(
       this.sql.exec<{ name: string }>("PRAGMA table_info(push_tokens)").toArray().map((r) => r.name),
@@ -641,6 +664,120 @@ export class TaskStore extends DurableObject<Env> {
       }
       this.statClockCache = null;
     }
+    // Agent outcomes: the `work` counts the logs still show, once (ADR 0099).
+    // A store must open even when this fails.
+    try {
+      if (!this.outcomes.filled) this.ctx.storage.transactionSync(() => this.outcomes.fill(UNDOABLE_ENTITIES, UNDO_SKIPS));
+    } catch {
+      logEvent("agent_outcomes_fill_failed", { error: "unexpected" });
+      try { this.outcomes.skipFill(); } catch { /* the next start tries again */ }
+    }
+  }
+
+  // ---- agent outcomes (ADR 0099, src/store/agentOutcomes.ts) ----
+
+  /// Counts inside the transaction of the write it counts, in a savepoint of
+  /// its own: a failure takes back the count alone, never the person's write.
+  private tally(count: () => void): void {
+    try {
+      this.ctx.storage.transactionSync(count);
+    } catch {
+      logEvent("agent_outcomes_count_failed", { error: "unexpected" });
+    }
+  }
+
+  /// `changed`: an agent write that Activity can undo (`undoOpFor`).
+  private tallyChange(actor: string, now: string): void {
+    const family = isAgentActor(actor) ? this.agentFamily : null;
+    if (family) this.tally(() => this.outcomes.work(family, "changed", now));
+  }
+
+  /// A person's write of a conversation's `endState`: out of Review is
+  /// `accepted` or `sent_back`, back into Review takes that answer back.
+  private tallyReview(taskId: string, before: string | null, after: string | null, actor: string, now: string): void {
+    if (!isOwnPerson(actor) || before === after) return;
+    if (before === "needs_verify") {
+      const outcome = reviewOutcome(after);
+      if (outcome) this.tally(() => this.outcomes.work(this.handoffFamily(taskId, Number.MAX_SAFE_INTEGER), outcome, now));
+    } else if (after === "needs_verify") {
+      this.tally(() => {
+        // The write that took the work out: the newest `endState` change
+        // before this one.
+        const left = this.sql.exec<{ rev: number; at: string; actor: string; was: string | null; became: string | null }>(
+          `SELECT rev, at, actor, json_extract(diff, '$.endState[0]') AS was, json_extract(diff, '$.endState[1]') AS became
+           FROM changes WHERE entity = 'convo' AND id = ? AND json_type(diff, '$.endState') IS NOT NULL ORDER BY rev DESC LIMIT 1`, taskId,
+        ).toArray()[0];
+        const outcome = left ? reviewOutcome(left.became) : null;
+        if (left?.was !== "needs_verify" || !outcome || !isOwnPerson(left.actor)) return;
+        this.outcomes.unwork(this.handoffFamily(taskId, left.rev), outcome, left.at);
+      });
+    }
+  }
+
+  /// The connection whose write last set `needs_verify` before `rev`. A
+  /// person who takes an answer back also sets it: that is not a hand-off.
+  private handoffFamily(taskId: string, rev: number): string | null {
+    return this.sql.exec<{ agent: string | null }>(
+      `SELECT agent FROM changes WHERE entity = 'convo' AND id = ? AND rev < ? AND actor LIKE 'mcp:%'
+         AND json_extract(diff, '$.endState[1]') = 'needs_verify' ORDER BY rev DESC LIMIT 1`, taskId, rev,
+    ).toArray()[0]?.agent ?? null;
+  }
+
+  /// A person's write to a task an agent made: the answer to a proposal.
+  /// `forgetTurnDown` and the two turn-downs count on their own.
+  private tallyProposal(taskId: string, before: Record<string, unknown>, fields: Record<string, unknown>, actor: string, now: string): void {
+    if (!isOwnPerson(actor) || before.source !== "mcp") return;
+    const accepts = !before.acknowledgedAt && !!fields.acknowledgedAt;
+    const takesBack = !!before.acknowledgedAt && "acknowledgedAt" in fields && !fields.acknowledgedAt;
+    // An Undo from Activity puts a title back; it is not the person's wording.
+    const retitles = !this.undoing && "title" in fields && fields.title !== before.title;
+    if (!accepts && !takesBack && !retitles) return;
+    this.tally(() => {
+      if (accepts) this.outcomes.answer(taskId, "accepted", now);
+      if (takesBack) this.outcomes.unanswer(taskId, "accepted", now);
+      if (retitles) this.outcomes.retitle(taskId, now);
+    });
+  }
+
+  /// The person's answer to a question with kinds. A question takes one
+  /// answer: any turn after it makes a second one stale (`appendTurn`).
+  private tallyAnswer(taskId: string, turn: Turn, actor: string, now: string): void {
+    if (!isOwnPerson(actor) || turn.role !== "user" || !turn.inReplyTo) return;
+    const asked = this.sql.exec<{ questions: string | null; askKinds: string | null }>(
+      "SELECT questions, askKinds FROM turns WHERE taskId = ? AND seq = ?", taskId, turn.inReplyTo,
+    ).toArray()[0];
+    if (!asked?.askKinds || !asked.questions) return;
+    this.tally(() => {
+      const questions = JSON.parse(asked.questions!) as TurnQuestion[];
+      const kinds = JSON.parse(asked.askKinds!) as (string | null)[];
+      // A client from before `answers` answers the first question only.
+      const answers = turn.answers ?? [{ chosen: turn.chosen ? [turn.chosen] : [], otherText: turn.otherText }];
+      const family = this.sql.exec<{ agent: string | null }>(
+        "SELECT agent FROM changes WHERE entity = 'turn' AND id = ? AND op = 'append'", `${taskId}:${turn.inReplyTo}`,
+      ).toArray()[0]?.agent ?? null;
+      answers.forEach((answer, i) => {
+        const kind = kinds[i];
+        const outcome = kind && questions[i] ? answerOutcome(questions[i], answer) : null;
+        if (kind && outcome) this.outcomes.question(family, kind, outcome, now);
+      });
+    });
+  }
+
+  /// How the person answered proposals from this source, and from this group
+  /// when it names one. Null for a source or a group the store cannot hold.
+  proposalOutcomes(source: ProposalSource): ProposalOutcomes | null {
+    return this.outcomes.proposals(source);
+  }
+
+  /// The question kinds whose last answers all took the recommended option.
+  askStreaks(familyId: string): string[] {
+    return this.outcomes.streaks(familyId);
+  }
+
+  /// One connection's `work` counts per day, for the level offers (ADR 0098,
+  /// #1826). Never for an agent.
+  workOutcomes(familyId: string): WorkDay[] {
+    return this.outcomes.workDays(familyId);
   }
 
   // ---- user stats (docs/USER_STATS_SPEC.md, src/store/stats.ts) ----
@@ -1060,6 +1197,7 @@ export class TaskStore extends DurableObject<Env> {
     this.sessions.migrate();
     this.shares.migrate();
     this.stats.migrate();
+    this.outcomes.migrate();
     // The name the user gave an agent (pairing or Settings rename). Null =
     // the client's registered name.
     const connectionCols = this.sql.exec<{ name: string }>("PRAGMA table_info(connections)").toArray().map((r) => r.name);
@@ -1101,6 +1239,12 @@ export class TaskStore extends DurableObject<Env> {
 
   /// The writer's stated reason for the push in progress (push sets it).
   private reason: string | null = null;
+  /// The question kind the agent push in progress acts on (ADR 0099).
+  private askKind: string | null = null;
+  /// The proposal `captureTask` creates in this push, and the agent change an
+  /// Undo from Activity takes back in it.
+  private proposing: { taskId: string; source: NonNullable<ReturnType<typeof cleanSource>> } | null = null;
+  private undoing: { familyId: string; askKind: string | null } | null = null;
   /// The connection (token family) of the agent push in progress, its
   /// access, and the tasks it created (ADR 0096). Null outside an agent push.
   private agentFamily: string | null = null;
@@ -1124,10 +1268,10 @@ export class TaskStore extends DurableObject<Env> {
     clientOpId: string | null, actor: string, at: string, diff: ChangeDiff | null = null,
   ): void {
     this.sql.exec(
-      "INSERT INTO changes (rev, entity, id, op, fields, clientOpId, actor, at, diff, reason, agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO changes (rev, entity, id, op, fields, clientOpId, actor, at, diff, reason, agent, askKind) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       rev, entity, id, op, fields ? JSON.stringify(fields) : null, clientOpId, actor, at,
       diff && Object.keys(diff).length ? JSON.stringify(diff) : null, this.reason,
-      isAgentActor(actor) ? this.agentFamily : null,
+      isAgentActor(actor) ? this.agentFamily : null, isAgentActor(actor) ? this.askKind : null,
     );
   }
 
@@ -1221,9 +1365,11 @@ export class TaskStore extends DurableObject<Env> {
   // ---- push ----
 
   /// `agent`: the connection (token family) of an agent push. Its access
-  /// (ADR 0096) gates every op (`accessFor`).
-  push(ops: Op[], actor: string, reason: string | null = null, agent: string | null = null): PushOutcome {
-    const prevAgent = { family: this.agentFamily, access: this.agentAccess, created: this.agentCreated };
+  /// (ADR 0096) gates every op (`accessFor`). `askKind`: the question kind
+  /// the agent acts on without asking (ADR 0099).
+  push(ops: Op[], actor: string, reason: string | null = null, agent: string | null = null, askKind: string | null = null): PushOutcome {
+    const prevAgent = { family: this.agentFamily, access: this.agentAccess, created: this.agentCreated, askKind: this.askKind };
+    this.askKind = isAgentActor(actor) ? cleanKind(askKind) : null;
     this.agentFamily = isAgentActor(actor) ? agent : null;
     this.agentAccess = isAgentActor(actor) ? this.accessFor(agent) : null;
     this.agentCreated = new Set();
@@ -1234,6 +1380,7 @@ export class TaskStore extends DurableObject<Env> {
       this.agentFamily = prevAgent.family;
       this.agentAccess = prevAgent.access;
       this.agentCreated = prevAgent.created;
+      this.askKind = prevAgent.askKind;
     }
   }
 
@@ -1254,6 +1401,13 @@ export class TaskStore extends DurableObject<Env> {
         const seen = this.sql.exec<{ result: string }>("SELECT result FROM client_ops WHERE clientOpId = ?", op.clientOpId).toArray()[0];
         if (seen) return JSON.parse(seen.result) as OpResult;
         const result = this.apply(op, actor, purgedAttachmentIds, agentPushes);
+        const undone = this.undoing;
+        if (undone && result.status === "applied") {
+          this.tally(() => {
+            this.outcomes.work(undone.familyId, "undone", new Date().toISOString());
+            if (undone.askKind) this.outcomes.question(undone.familyId, undone.askKind, "undone", new Date().toISOString());
+          });
+        }
         this.sql.exec("INSERT INTO client_ops (clientOpId, result, at) VALUES (?, ?, ?)", op.clientOpId, JSON.stringify(result), Date.now());
         return result;
       }));
@@ -1307,7 +1461,7 @@ export class TaskStore extends DurableObject<Env> {
     if (op.op === "appendTurn") {
       const denied = this.agentAccess ? this.accessRefusal(op, undefined, actor, now, agentPushes) : null;
       if (denied) return denied;
-      const result = this.appendTurn(op.clientOpId, op.taskId, op.turn, actor, now, agentPushes);
+      const result = this.appendTurn(op.clientOpId, op.taskId, op.turn, actor, now, agentPushes, op.askKinds);
       if (result.status === "applied" && !isAgentActor(actor) && op.turn.role === "user" && op.turn.inReplyTo) {
         this.settlePending(op.taskId, op.turn.inReplyTo, result.seq ?? 0, purgedAttachmentIds, agentPushes, now);
       }
@@ -1383,7 +1537,11 @@ export class TaskStore extends DurableObject<Env> {
       this.log(rev, op.entity, op.id, "delete", null, op.clientOpId, actor, now, snapshot);
       if (op.entity === "attachment") purgedAttachmentIds.push(op.id);
       if (op.entity === "task") {
-        if (this.isTurnDown(row, actor)) this.rememberTurnDown(op.id, now);
+        this.tallyChange(actor, now);
+        if (this.isTurnDown(row, actor)) {
+          this.rememberTurnDown(op.id, now);
+          this.tally(() => this.outcomes.answer(op.id, "dismissed", now));
+        }
         this.tombstoneConvo(op.id, now);
         purgedAttachmentIds.push(...this.tombstoneAttachments(op.id, now));
         this.tombstoneChecklistItems(op.id, now);
@@ -1575,6 +1733,11 @@ export class TaskStore extends DurableObject<Env> {
       const colList = insertCols.map(([n]) => `"${n}"`).concat(["id", "rev", "updatedAt"]).join(", ");
       const marks = insertCols.map(() => "?").concat(["?", "?", "?"]).join(", ");
       this.sql.exec(`INSERT INTO ${spec.table} (${colList}) VALUES (${marks})`, ...values, op.id, rev, now);
+      const proposing = this.proposing;
+      if (proposing && op.entity === "task" && op.id === proposing.taskId && isAgentActor(actor)
+        && inserted.source === "mcp" && !inserted.acknowledgedAt) {
+        this.tally(() => this.outcomes.propose(op.id, proposing.source, now));
+      }
     } else {
       const sets = names.map((n) => `"${n}" = ?`).concat(["rev = ?", "updatedAt = ?"]).join(", ");
       const values = names.map((n) => encodeValue(spec.columns[n], op.fields[n]));
@@ -1583,14 +1746,23 @@ export class TaskStore extends DurableObject<Env> {
     this.countTask(op.id, statBefore, actor);
     if (sweptBefore !== undefined) this.countSweep(sweptBefore, this.readSetting("fadeSweptAt"), actor);
     if (op.entity === "task" && row && "status" in op.fields && op.fields.status !== row.status && !isAgentActor(actor)) {
-      if (op.fields.status === "cancelled" && this.isTurnDown(row, actor)) this.rememberTurnDown(op.id, now);
+      if (op.fields.status === "cancelled" && this.isTurnDown(row, actor)) {
+        this.rememberTurnDown(op.id, now);
+        // The sweep lets an expired proposal go (ADR 0039): no answer.
+        if (op.fields.dropReason !== "faded") this.tally(() => this.outcomes.answer(op.id, "dismissed", now));
+      }
       if (op.fields.status === "open") this.forgetTurnDown(op.id);
     }
+    if (op.entity === "task" && row) this.tallyProposal(op.id, row as Record<string, unknown>, op.fields, actor, now);
     const before = row ? decodeRow(spec, row as Record<string, unknown>) : null;
     // An agent's change keeps whole values, so its undo (ADR 0097) can put
     // back exactly what it replaced.
-    this.log(rev, op.entity, op.id, "upsert", names, op.clientOpId, actor, now,
-      this.diffFor(before, op.fields, (sharing && this.isShared(op.entity, op.id)) || isAgentActor(actor)));
+    const diff = this.diffFor(before, op.fields, (sharing && this.isShared(op.entity, op.id)) || isAgentActor(actor));
+    if (op.entity === "convo" && "endState" in op.fields) {
+      this.tallyReview(op.id, (row?.endState as string | null | undefined) ?? null, (op.fields.endState as string | null) ?? null, actor, now);
+    }
+    this.log(rev, op.entity, op.id, "upsert", names, op.clientOpId, actor, now, diff);
+    if (UNDOABLE_ENTITIES.has(op.entity) && Object.keys(diff).some((name) => !UNDO_SKIPS.has(name))) this.tallyChange(actor, now);
     if (noteContainer) {
       const field = NOTE_FIELD[noteContainer];
       const next = (op.fields[field] as string | null | undefined) ?? null;
@@ -2264,6 +2436,7 @@ export class TaskStore extends DurableObject<Env> {
     ).toArray()[0];
     if (row?.endState !== "needs_verify") return;
     const statBefore = this.stats.task(taskId);
+    this.tallyReview(taskId, "needs_verify", "agent_assisted_done", actor, now);
     this.writeConvoServerFields(taskId, { endState: "agent_assisted_done", endStateAt: now }, "upsert", actor, now);
     // Accepting from Review: the done counts as done with an agent.
     this.countTask(taskId, statBefore, actor);
@@ -2767,6 +2940,7 @@ export class TaskStore extends DurableObject<Env> {
     actor: string,
     now: string,
     agentPushes: AgentPush[],
+    askKinds: (string | null)[] | null = null,
   ): OpResult {
     const task = this.sql.exec<{ title: string | null; deletedAt: string | null }>(
       "SELECT title, deletedAt FROM tasks WHERE id = ?",
@@ -2805,11 +2979,17 @@ export class TaskStore extends DurableObject<Env> {
       if (v === undefined) return null;
       return (TURN_JSON_COLUMNS as readonly string[]).includes(c) && v !== null ? JSON.stringify(v) : (v as string | number | null);
     });
+    const kinds = isAgentActor(actor) && this.agentFamily ? (turn.questions ?? []).map((_, i) => cleanKind(askKinds?.[i])) : [];
     this.sql.exec(
-      `INSERT INTO turns (taskId, seq, ${TURN_COLUMNS.join(", ")}, rev, updatedAt) VALUES (?, ?, ${TURN_COLUMNS.map(() => "?").join(", ")}, ?, ?)`,
-      taskId, seq, ...values, rev, now,
+      `INSERT INTO turns (taskId, seq, ${TURN_COLUMNS.join(", ")}, askKinds, rev, updatedAt) VALUES (?, ?, ${TURN_COLUMNS.map(() => "?").join(", ")}, ?, ?, ?)`,
+      taskId, seq, ...values, kinds.some(Boolean) ? JSON.stringify(kinds) : null, rev, now,
     );
     this.log(rev, "turn", `${taskId}:${seq}`, "append", null, clientOpId, actor, now);
+    if (kinds.some(Boolean)) {
+      const family = this.agentFamily;
+      this.tally(() => { for (const kind of kinds) if (kind) this.outcomes.question(family, kind, "asked", now); });
+    }
+    this.tallyAnswer(taskId, turn, actor, now);
     if (isAgentActor(actor)) this.addWrittenIssueRefs(taskId, [turn.note, turn.question], actor, now);
     if (!isAgentActor(actor) && turn.role === "user") {
       // The human spoke: the run budget starts over.
@@ -3541,7 +3721,7 @@ export class TaskStore extends DurableObject<Env> {
   /// not created either. When only closed tasks have a key, the new task gets a
   /// `follow_up` reference to the closed one. There is no await between the
   /// lookup and the insert, so two captures of one item can never both create.
-  captureTask(ops: Op[], actor: string, capture: Capture, agent: string | null = null): CaptureOutcome {
+  captureTask(ops: Op[], actor: string, capture: Capture, agent: string | null = null, askKind: string | null = null): CaptureOutcome {
     const hit = this.captureHit(capture.fromKeys);
     if (hit?.active && !capture.allowDuplicate) {
       this.stampSeen(hit, actor);
@@ -3563,7 +3743,14 @@ export class TaskStore extends DurableObject<Env> {
         }];
       }
     }
-    const { results } = this.push(ops, actor, null, agent).result;
+    const source = capture.suggestion ? cleanSource(capture.proposalSource) : null;
+    this.proposing = source ? { taskId: capture.taskId, source } : null;
+    let results: OpResult[];
+    try {
+      results = this.push(ops, actor, null, agent, askKind).result.results;
+    } finally {
+      this.proposing = null;
+    }
     if (hit && this.liveTask(capture.taskId)) this.stampSeen(hit, actor);
     return {
       existing: null, dismissed: null, results,
@@ -3609,6 +3796,7 @@ export class TaskStore extends DurableObject<Env> {
 
   /// The user took the task back, so its items may be proposed again.
   private forgetTurnDown(taskId: string): void {
+    this.tally(() => this.outcomes.unanswer(taskId, "dismissed", new Date().toISOString()));
     this.sql.exec(
       "DELETE FROM dismissed_refs WHERE key IN (SELECT key FROM task_refs WHERE taskId = ? AND deletedAt IS NULL)", taskId,
     );
@@ -3922,6 +4110,7 @@ export class TaskStore extends DurableObject<Env> {
       const ended = this.sessions.end(sid);
       this.sql.exec("DELETE FROM devices WHERE sid = ?", sid);
       this.sql.exec("DELETE FROM connections WHERE familyId = ?", sid);
+      this.outcomes.forget(sid);
       this.sql.exec("DELETE FROM push_tokens WHERE deviceId = ?", sid);
       return ended;
     });
@@ -4237,7 +4426,8 @@ export class TaskStore extends DurableObject<Env> {
 
   /// A client that pairs again replaces its old families (oauth.ts): the new
   /// one keeps the newest old family's access, so pairing again never
-  /// changes what the agent may do.
+  /// changes what the agent may do. Its outcome counts move with it
+  /// (ADR 0099), before the old families end.
   inheritAccess(familyId: string, fromFamilies: string[]): void {
     if (fromFamilies.length === 0) return;
     const marks = fromFamilies.map(() => "?").join(", ");
@@ -4245,6 +4435,7 @@ export class TaskStore extends DurableObject<Env> {
       `SELECT access FROM connections WHERE familyId IN (${marks}) AND access IS NOT NULL ORDER BY lastUsed DESC LIMIT 1`, ...fromFamilies,
     ).toArray()[0];
     if (prior?.access) this.sql.exec("UPDATE connections SET access = ? WHERE familyId = ?", prior.access, familyId);
+    this.tally(() => this.outcomes.move(familyId, fromFamilies));
   }
 
   /// The area each task counts in (its own, else its project's), for the
@@ -4485,6 +4676,11 @@ export class TaskStore extends DurableObject<Env> {
       }
     }
     this.sql.exec("UPDATE pending_changes SET state = ?, settledAt = ? WHERE id = ?", apply ? "applied" : "dismissed", now, pending.id);
+    // A turn after the question made the change expire: a late reply is no
+    // answer to it.
+    if (answerSeq === askedSeq + 1) {
+      this.tally(() => this.outcomes.work(pending.familyId, apply ? "held_applied" : "held_dismissed", now));
+    }
   }
 
   /// One agent's Activity (spec §5): its changes and its refused writes,
@@ -4523,12 +4719,19 @@ export class TaskStore extends DurableObject<Env> {
   /// while the row still holds what the agent wrote: a later change by
   /// anyone wins, and the undo answers `changed`.
   undoAgentChange(familyId: string, rev: number, actor: string): AgentUndoResult {
-    const found = this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM changes WHERE rev = ? AND agent = ?", rev, familyId).one().n > 0;
+    const found = this.sql.exec<{ askKind: string | null }>("SELECT askKind FROM changes WHERE rev = ? AND agent = ?", rev, familyId).toArray()[0];
     if (!found) return { status: "not_found" };
     const op = this.undoOpFor(rev, familyId);
     if (op === null) return { status: "not_undoable" };
     if (op === "changed") return { status: "changed" };
-    const { result, purgedAttachmentIds } = this.push([op], actor, "undo of an agent change");
+    let outcome: PushOutcome;
+    this.undoing = { familyId, askKind: found.askKind };
+    try {
+      outcome = this.push([op], actor, "undo of an agent change");
+    } finally {
+      this.undoing = null;
+    }
+    const { result, purgedAttachmentIds } = outcome;
     const one = result.results[0];
     return one?.status === "applied" ? { status: "undone", rev: one.rev, purgedAttachmentIds } : { status: "changed" };
   }
@@ -4600,7 +4803,10 @@ export class TaskStore extends DurableObject<Env> {
   /// True when the row existed.
   forgetConnection(familyId: string): boolean {
     const had = this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM connections WHERE familyId = ?", familyId).one().n > 0;
-    this.sql.exec("DELETE FROM connections WHERE familyId = ?", familyId);
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec("DELETE FROM connections WHERE familyId = ?", familyId);
+      this.outcomes.forget(familyId);
+    });
     return had;
   }
 
@@ -5961,6 +6167,7 @@ export class TaskStore extends DurableObject<Env> {
       this.sql.exec("DELETE FROM device_versions WHERE lastSeen < ?", now - 90 * DAY_MS);
       // A key never expires: its row stays until the user revokes it.
       this.sql.exec("DELETE FROM connections WHERE lastUsed < ? AND clientId != ?", now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT);
+      this.outcomes.purge(now);
       // Day and month counters: two months covers the current month.
       this.sql.exec("DELETE FROM usage WHERE updatedAt < ?", now - 62 * DAY_MS);
     });

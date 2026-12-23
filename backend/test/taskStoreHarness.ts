@@ -155,7 +155,18 @@ export async function createTestTaskStore(existing?: DatabaseSync, envOverrides:
     storage: {
       sql: makeSqlStorage(db),
       transactionSync<T>(fn: () => T): T {
-        if (inTx) return fn();
+        if (inTx) {
+          // Nested: a savepoint, as the Workers runtime does.
+          db.exec("SAVEPOINT nested");
+          try {
+            const out = fn();
+            db.exec("RELEASE nested");
+            return out;
+          } catch (err) {
+            db.exec("ROLLBACK TO nested; RELEASE nested");
+            throw err;
+          }
+        }
         inTx = true;
         db.exec("BEGIN");
         try {
