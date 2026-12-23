@@ -116,7 +116,8 @@ agent cue (`acknowledge`).
 - **An editor draft shows A5 before the save.** The iPhone and iPad task page
   saves its draft when it closes. When ▸ Clear asks the core what A5 does to
   the task and drops the deadline from the draft at once, so the save runs A5
-  even when the task had no When date. A form for a new task saves its fields
+  even when the task had no When date. A day or Today picked before the save
+  puts the deadline back (`WhenDraft.swift`). A form for a new task saves its fields
   as given (A12).
 - **A Reminders date is a When date.** A reminder has one date and it is a
   plan. The one-way import stores it as `scheduled`, as the two-way sync does.
