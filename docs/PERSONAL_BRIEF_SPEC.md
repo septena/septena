@@ -1,8 +1,9 @@
 ---
-verified: 2026-12-22
+verified: 2026-12-23
 owns:
   - registry/entities.json
   - backend/src/shadow/mcp.ts
+  - backend/src/shadow/notes.ts
 ---
 
 # Personal Brief ("Compass") — spec
