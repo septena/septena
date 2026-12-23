@@ -7344,7 +7344,7 @@ export function SeptenaApp() {
                     }
                   }}
                   rows={5}
-                  placeholder={registryText("Write context, decisions, or goals for this list…", lang)}
+                  placeholder={registryText(SURFACES_CATALOG.placeNotes[destination.kind === "area" ? "areaPlaceholder" : "projectPlaceholder"].title, lang)}
                   className="w-full resize-y bg-transparent text-sm leading-relaxed text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
                 />
               </div>

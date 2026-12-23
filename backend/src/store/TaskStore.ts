@@ -2131,6 +2131,10 @@ export class TaskStore extends DurableObject<Env> {
     if (op.op === "upsert" && op.entity === "convo" && "convoSeenSeq" in op.fields) return "human_only:convoSeenSeq";
     if (op.op === "upsert" && op.entity === "convo" && "stoppedAt" in op.fields) return "human_only:stoppedAt";
     if (op.op === "upsert" && op.entity === "setting" && op.id === "agentsPaused") return "human_only:agentsPaused";
+    if (op.op === "upsert" && op.entity === "setting" && op.id === "personalBrief") {
+      const existing = this.readSetting("personalBrief");
+      if (typeof existing === "string" && existing.trim().length > 0) return "brief_is_users";
+    }
     if (this.readSetting("agentsPaused") === true) return "paused";
     if (op.op === "upsert" && op.entity === "project" && "context" in op.fields) return "retired:context";
     if (op.op === "upsert" && op.entity === "task") {

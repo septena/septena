@@ -7,7 +7,7 @@ installWorkerTestHooks();
 // Admin "Closing the loop" (ADR 0058 amendment): closers, the loop series,
 // the device and agent totals, and the one exclusion filter.
 
-const { closersSeries, connectedTotals, isCloser, lastDays, loopSeries, loopSnapshot } = await import("../src/admin/metrics.ts");
+const { closersSeries, connectedTotals, isCloser, isRegular, lastDays, loopSeries, loopSnapshot, regularsSeries } = await import("../src/admin/metrics.ts");
 const { atMemoryEdge, excludedAccountIds, pastFreeDevices, splitAccounts } = await import("../src/admin/accounts.ts");
 const { renderAdmin } = await import("../src/admin/page.ts");
 const { STORE_REVIEWER_ACCOUNT_ID } = await import("../src/api/storeReviewer.ts");
@@ -37,15 +37,24 @@ describe("admin Free limits (ADR 0075, ADR 0091)", () => {
 });
 
 describe("admin closing the loop", () => {
-  it("a closer finished tasks on 3 different days, or accepted one agent task, in the last 7 days", () => {
+  it("a closer created a task and accepted agent work in the last 7 days", () => {
     const today = day(0);
-    assert.equal(isCloser([loop(0, { done: 1 }), loop(2, { done: 4 }), loop(6, { done: 1 })], today), true, "3 days");
-    assert.equal(isCloser([loop(0, { done: 5 }), loop(2, { done: 4 })], today), false, "2 days, many tasks");
-    assert.equal(isCloser([loop(0, { done: 1 }), loop(2, { done: 1 }), loop(7, { done: 1 })], today), false, "third day is outside the window");
-    assert.equal(isCloser([loop(3, { done: 1, doneAgent: 1 })], today), true, "one accepted agent task");
-    assert.equal(isCloser([loop(8, { done: 1, doneAgent: 1 })], today), false, "agent task too old");
-    assert.equal(isCloser([loop(0, { created: 9, createdAgent: 9 })], today), false, "creating is not closing");
+    assert.equal(isCloser([loop(0, { created: 1 }), loop(6, { done: 1, doneAgent: 1 })], today), true, "on different days");
+    assert.equal(isCloser([loop(3, { done: 1, doneAgent: 1 })], today), false, "accepted, created nothing");
+    assert.equal(isCloser([loop(3, { createdAgent: 2, done: 1, doneAgent: 1 })], today), false, "only the agent created");
+    assert.equal(isCloser([loop(0, { created: 1 }), loop(7, { doneAgent: 1 })], today), false, "agent work too old");
+    assert.equal(isCloser([loop(7, { created: 1 }), loop(0, { doneAgent: 1 })], today), false, "created too long ago");
+    assert.equal(isCloser([0, 1, 2, 3].map((n) => loop(n, { created: 1, done: 1 })), today), false, "no agent");
     assert.equal(isCloser(undefined, today), false);
+  });
+
+  it("a regular finisher finished tasks on 3 different days in the last 7 days", () => {
+    const today = day(0);
+    assert.equal(isRegular([loop(0, { done: 1 }), loop(2, { done: 4 }), loop(6, { done: 1 })], today), true, "3 days");
+    assert.equal(isRegular([loop(0, { done: 5 }), loop(2, { done: 4 })], today), false, "2 days, many tasks");
+    assert.equal(isRegular([loop(0, { done: 1 }), loop(2, { done: 1 }), loop(7, { done: 1 })], today), false, "third day is outside the window");
+    assert.equal(isRegular([loop(3, { created: 1, done: 1, doneAgent: 1 })], today), false, "one agent task is not regular use");
+    assert.equal(isRegular(undefined, today), false);
   });
 
   it("sums created per day and counts accounts that finished a task each day", () => {
@@ -60,10 +69,15 @@ describe("admin closing the loop", () => {
     assert.deepEqual(s.closersDay, [0, 2]);
   });
 
-  it("rebuilds the weekly closers for each day from the rows", () => {
-    const rows = [row(1, summary({ loopDays: [loop(0, { done: 1 }), loop(1, { done: 1 }), loop(2, { done: 1 })] }))];
-    assert.deepEqual(closersSeries(rows as never, lastDays(3, NOW)), [0, 0, 1]);
-    assert.equal(loopSnapshot(rows as never, NOW).closersWeek, 1);
+  it("rebuilds the weekly closers and regular finishers for each day from the rows", () => {
+    const rows = [
+      row(1, summary({ loopDays: [loop(0, { done: 1 }), loop(1, { done: 1 }), loop(2, { done: 1 })] })),
+      row(2, summary({ loopDays: [loop(1, { done: 1, doneAgent: 1 }), loop(2, { created: 1 })] })),
+    ];
+    assert.deepEqual(closersSeries(rows as never, lastDays(3, NOW)), [0, 1, 1]);
+    assert.deepEqual(regularsSeries(rows as never, lastDays(3, NOW)), [0, 0, 1]);
+    assert.equal(loopSnapshot(rows as never, NOW).agentClosersWeek, 1);
+    assert.equal(loopSnapshot(rows as never, NOW).regularsWeek, 1);
   });
 
   it("counts every device and agent, and the recent ones", () => {
@@ -104,7 +118,7 @@ describe("admin closing the loop", () => {
     assert.match(table, /Show excluded accounts \(\d+\)/);
     const overview = renderAdmin("overview", view as never);
     assert.match(overview, /Closing the loop/);
-    assert.match(overview, /finished tasks on 3 or more different days, or finished at least one agent task/);
+    assert.match(overview, /created a task and accepted agent work in Review\. Regular finisher: finished tasks on 3 or more different days/);
   });
 
   it("shows each account's email and finds it by part of the address", () => {

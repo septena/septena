@@ -179,13 +179,9 @@ internal fun DesktopConnectedAccessSection(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 if (access != null) {
-                    val countText = access.agentLimit?.let { limit ->
-                        settingsCopy("access_agents", "slotsUsed", languageTag)
-                            .replace("{used}", access.agentCount.toString())
-                            .replace("{limit}", limit.toString())
-                    } ?: countPhrase(RegistryCountPhraseIds.AGENTS, access.agentCount, languageTag)
+                    // No plan limits agents (ADR 0091 §1): the header counts them, with no slots.
                     Text(
-                        countText,
+                        countPhrase(RegistryCountPhraseIds.AGENTS, access.agentCount, languageTag),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

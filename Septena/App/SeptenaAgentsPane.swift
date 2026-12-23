@@ -253,7 +253,10 @@ struct SeptenaAgentsSections: View {
               Text(Self.briefItem?.detail ?? "")
                 .font(.body)
                 .foregroundStyle(.tertiary)
+                // iOS UITextView insets text 8pt from the top; macOS NSTextView starts at 0pt.
+                #if !os(macOS)
                 .padding(.top, 8)
+                #endif
                 .padding(.leading, 5)
                 .allowsHitTesting(false)
             }
@@ -290,8 +293,10 @@ struct SeptenaAgentsSections: View {
           }
         }
         .onAppear { briefDraft = store.personalBrief }
-        .onChange(of: store.personalBrief) { _, synced in
-          if !briefFocused { briefDraft = synced }
+        .onChange(of: store.personalBrief) { previous, synced in
+          // An unedited draft follows the synced text even while focused;
+          // otherwise leaving the field would write the old text back.
+          if !briefFocused || briefDraft == previous { briefDraft = synced }
         }
         .onDisappear {
           if briefDirty { commitBrief() }

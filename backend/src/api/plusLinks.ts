@@ -10,6 +10,7 @@ import { PAGE_CSS, PAIR_TTL_MS, normalizePairCode, openApprovalCode, pairingFor 
 import { pairApproveUrl, pairQrSvg } from "../shadow/pairQr.js";
 import { storeFor } from "./session.js";
 import { FAVICON_LINK } from "../generated/brand.js";
+import { PLAN_UI } from "../generated/registries.js";
 
 // Plus links (ADR 0043): https://api.septena.app/plus/<token>.
 //
@@ -92,12 +93,11 @@ export async function revokePlusLink(env: Env, linkId: string, userId: string | 
 
 // ---- pages ----
 
-const PLAN_TITLE: Record<PaidPlanId, string> = { plus: "Plus", pro: "Pro" };
+/// A Pro grant reads as Plus to the person who gets it (ADR 0093).
+const PLAN_TITLE: Record<PaidPlanId, string> = { plus: PLAN_UI.shortName, pro: PLAN_UI.proName };
 
-const PLAN_LINE: Record<PaidPlanId, string> = {
-  plus: "It syncs your tasks and files to all your devices.",
-  pro: "It syncs your tasks and files to all your devices, and you can connect as many agents as you like.",
-};
+/// Both plans have the same limits, so both pages say the same line.
+const PLAN_LINE = "It adds attachments on every device, and sharing with up to 10 people.";
 
 const duration = (months: number | null) =>
   months === null ? "with no end date" : months % 12 === 0
@@ -155,7 +155,7 @@ export async function plusLanding(c: Ctx): Promise<Response> {
   const link = token && await accountStoreFor(c.env)?.openPlusLink(await sha256Base64Url(token));
   if (!token || !link) return endedPage();
   return page("Septena", `<h1>Someone gave you Septena ${PLAN_TITLE[link.plan]}</h1>
-  <p>Septena ${PLAN_TITLE[link.plan]} is yours ${duration(link.months)}. ${PLAN_LINE[link.plan]} You don’t need a card, and it doesn’t renew.</p>
+  <p>Septena ${PLAN_TITLE[link.plan]} is yours ${duration(link.months)}. ${PLAN_LINE} You don’t need a card, and it doesn’t renew.</p>
   ${startForm(token, `Add ${PLAN_TITLE[link.plan]} to my account`)}
   <p class="small">You need Septena on a device where you are signed in. <a href="https://septena.app">Get the app</a> first if you don’t have it, then open this link again.</p>`);
 }
@@ -214,6 +214,6 @@ export async function plusContinue(c: Ctx): Promise<Response> {
   if (!claim) return endedPage();
   c.executionCtx.waitUntil(refreshAccounts(c.env, [taken.approval.userId]));
   return page("Septena", `<h1>${PLAN_TITLE[claim.plan]} is on</h1>
-  <p>${claim.expiresAt === null ? `Your account has Septena ${PLAN_TITLE[claim.plan]}, with no end date.` : `Your account has Septena ${PLAN_TITLE[claim.plan]} until ${date(claim.expiresAt)}.`} Your other devices start syncing when you sign in on them.</p>
+  <p>${claim.expiresAt === null ? `Your account has Septena ${PLAN_TITLE[claim.plan]}, with no end date.` : `Your account has Septena ${PLAN_TITLE[claim.plan]} until ${date(claim.expiresAt)}.`} It is on every device where you sign in.</p>
   <p class="small">You can close this page. If Septena still shows the old plan, close it and open it again.</p>`);
 }

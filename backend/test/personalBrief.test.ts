@@ -41,4 +41,27 @@ describe("Personal Brief (Compass)", () => {
     assert.equal(SETTING_VALUES.personalBrief.safeParse("a".repeat(8000)).success, true);
     assert.equal(SETTING_VALUES.personalBrief.safeParse("a".repeat(8001)).success, false);
   });
+
+  it("lets an agent write an empty Personal Brief via MCP and refuses overwrites with brief_is_users", async () => {
+    const { store } = await createTestTaskStore();
+    const { runNotesTool } = await import("../src/shadow/notes.ts");
+    const ctx = { store: store as never, clientId: "client0123456789", timeZone: "Europe/Amsterdam" };
+    const first = await runNotesTool(ctx, "tasks_personal_brief_write", {
+      brief: "Focus: ship Septena cleanly.",
+      agent: "claude-chat",
+      why: "initial setup",
+    }) as { written: boolean; personalBrief?: string };
+    assert.equal(first.written, true);
+    assert.equal(first.personalBrief, "Focus: ship Septena cleanly.");
+    assert.equal(orientation([], null, store.readSetting("personalBrief")).personalBrief, "Focus: ship Septena cleanly.");
+
+    const second = await runNotesTool(ctx, "tasks_personal_brief_write", {
+      brief: "Overwritten brief",
+      agent: "claude-chat",
+      why: "try overwrite",
+    }) as { written: boolean; reason?: string };
+    assert.equal(second.written, false);
+    assert.equal(second.reason, "brief_is_users");
+    assert.equal(orientation([], null, store.readSetting("personalBrief")).personalBrief, "Focus: ship Septena cleanly.");
+  });
 });

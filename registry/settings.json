@@ -2353,9 +2353,11 @@
             "ios",
             "ipados",
             "macos",
-            "web"
+            "web",
+            "android",
+            "windows",
+            "linux"
           ],
-          "platformsReason": "mobile follow-up editor tracked in #1751",
           "items": [
             {
               "kind": "setting",

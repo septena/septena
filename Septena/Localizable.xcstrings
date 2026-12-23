@@ -9973,18 +9973,6 @@
         }
       }
     },
-    "Bring your team into your projects. Joining is free for them." : {
-      "comment" : "Generated from registry plans.benefits.plus.people.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traga sua equipe para os seus projetos. Participar é gratuito para eles."
-          }
-        }
-      }
-    },
     "Brings reminders from one list into your Inbox." : {
       "comment" : "Generated from registry importSources.sources.reminders.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -18649,6 +18637,18 @@
         }
       }
     },
+    "Everyone brings their own agents to the project. Joining is free for them." : {
+      "comment" : "Generated from registry plans.benefits.plus.people.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada pessoa traz os próprios agentes para o projeto. Participar é gratuito para elas."
+          }
+        }
+      }
+    },
     "Everything" : {
       "comment" : "Generated from registry plans.outcomes.nothing_lost.rows.memory.cells.free. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -20967,6 +20967,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obiettivo"
+          }
+        }
+      }
+    },
+    "Goal, decisions, who's involved. Your agents read this first." : {
+      "comment" : "Generated from registry surfaces.placeNotes.projectPlaceholder.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ziel, Entscheidungen, wer beteiligt ist. Deine Agenten lesen das zuerst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo, decisiones, quién participa. Tus agentes leen esto primero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objectif, décisions, personnes impliquées. Vos agents lisent ceci en premier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obiettivo, decisioni, chi è coinvolto. I tuoi agenti leggono prima questo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doel, beslissingen, wie erbij betrokken is. Je agents lezen dit eerst."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objetivo, decisões, quem participa. Seus agentes leem isto primeiro."
           }
         }
       }
@@ -33965,7 +34007,7 @@
       }
     },
     "Pro" : {
-      "comment" : "Generated from registry plans.proName. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry plans.levels.pro.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -34002,90 +34044,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pro"
-          }
-        }
-      }
-    },
-    "Pro is on for this account." : {
-      "comment" : "Generated from registry plans.paywall.ownedGrantPro. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro ist für dieses Konto aktiviert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro está activo para esta cuenta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro est activé pour ce compte."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro è attivo per questo account."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro is actief voor dit account."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Pro está ativo nesta conta."
-          }
-        }
-      }
-    },
-    "Pro through %@" : {
-      "comment" : "Generated from registry plans.status.proThrough. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro bis %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro hasta %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro jusqu’au %@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro fino al %@"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro tot %@"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro até %@"
           }
         }
       }
@@ -49216,6 +49174,48 @@
         }
       }
     },
+    "What this area covers. Your agents read this first." : {
+      "comment" : "Generated from registry surfaces.placeNotes.areaPlaceholder.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worum es in diesem Bereich geht. Deine Agenten lesen das zuerst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué abarca esta área. Tus agentes leen esto primero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que couvre ce domaine. Vos agents lisent ceci en premier."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di cosa si occupa quest'area. I tuoi agenti leggono prima questo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waar dit gebied over gaat. Je agents lezen dit eerst."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O que esta área cobre. Seus agentes leem isto primeiro."
+          }
+        }
+      }
+    },
     "What your agents should know before they act: your current focus, preferences, and ground rules." : {
       "comment" : "Generated from registry settings.pages.agents.sections.personal_brief.items.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -49919,48 +49919,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escreva uma nota ou responda nesta conversa…"
-          }
-        }
-      }
-    },
-    "Write context, decisions, or goals for this list…" : {
-      "comment" : "Generated from registry surfaces.webMessages.notesPlaceholder.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schreibe Kontext, Entscheidungen oder Ziele für diese Liste…"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escribe contexto, decisiones u objetivos para esta lista…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Écrivez le contexte, les décisions ou les objectifs de cette liste…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scrivi contesto, decisioni od obiettivi per questa lista…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schrijf context, beslissingen of doelen voor deze lijst…"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Escreva contexto, decisões ou objetivos para esta lista…"
           }
         }
       }

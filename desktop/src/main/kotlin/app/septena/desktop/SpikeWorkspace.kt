@@ -159,6 +159,7 @@ internal open class DesktopTaskWorkspace(
             dismissedFadeSweepWeek = dismissedFadeSweepWeek,
         ).copy(
             agentsPaused = settings.value(RegistrySettingKeys.AGENTS_PAUSED).booleanValue() == true,
+            personalBrief = settings.value(RegistrySettingKeys.PERSONAL_BRIEF).stringValue().orEmpty(),
             upsellsSeen = upsellsSeen(),
         )
     }
@@ -234,6 +235,10 @@ internal open class DesktopTaskWorkspace(
 
     suspend fun setAgentsPaused(paused: Boolean) {
         settingsMutator.set(RegistrySettingKeys.AGENTS_PAUSED, JsonValue.BooleanValue(paused))
+    }
+
+    suspend fun setPersonalBrief(text: String) {
+        settingsMutator.set(RegistrySettingKeys.PERSONAL_BRIEF, JsonValue.StringValue(text))
     }
 
     private suspend fun upsellsSeen(): Set<String> =

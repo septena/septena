@@ -1086,13 +1086,6 @@
       "surfaces.notices.items.getStarted.steps.importTasks.title"
     ]
   },
-  "Bring your team into your projects. Joining is free for them.": {
-    "text": "Bring your team into your projects. Joining is free for them.",
-    "paths": [
-      "plans.benefits.plus.people.detail",
-      "plans.benefits.pro.people.detail"
-    ]
-  },
   "Brings reminders from one list into your Inbox.": {
     "text": "Brings reminders from one list into your Inbox.",
     "paths": [
@@ -2594,6 +2587,13 @@
       "plans.fullApp.title"
     ]
   },
+  "Everyone brings their own agents to the project. Joining is free for them.": {
+    "text": "Everyone brings their own agents to the project. Joining is free for them.",
+    "paths": [
+      "plans.benefits.plus.people.detail",
+      "plans.benefits.pro.people.detail"
+    ]
+  },
   "Everything": {
     "text": "Everything",
     "paths": [
@@ -3031,6 +3031,12 @@
     "text": "Go to Welcome to Septena and click or tap its notes at the top. Write what you want from Septena. The line stays above the tasks, and your agent reads it before it works on a task here.",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.3.detail"
+    ]
+  },
+  "Goal, decisions, who's involved. Your agents read this first.": {
+    "text": "Goal, decisions, who's involved. Your agents read this first.",
+    "paths": [
+      "surfaces.placeNotes.projectPlaceholder.title"
     ]
   },
   "Got It Back": {
@@ -4950,6 +4956,7 @@
     "text": "Plus",
     "paths": [
       "plans.shortName",
+      "plans.proName",
       "plans.levels.plus.title",
       "plans.status.plus"
     ]
@@ -4963,7 +4970,8 @@
   "Plus is on for this account.": {
     "text": "Plus is on for this account.",
     "paths": [
-      "plans.paywall.ownedGrant"
+      "plans.paywall.ownedGrant",
+      "plans.paywall.ownedGrantPro"
     ]
   },
   "Plus is on. Your attachments sync to all your devices.": {
@@ -4984,7 +4992,8 @@
       "date"
     ],
     "paths": [
-      "plans.status.paidThrough"
+      "plans.status.paidThrough",
+      "plans.status.proThrough"
     ]
   },
   "Point the camera at the QR code on the other screen.": {
@@ -5058,23 +5067,7 @@
   "Pro": {
     "text": "Pro",
     "paths": [
-      "plans.proName",
       "plans.levels.pro.title"
-    ]
-  },
-  "Pro is on for this account.": {
-    "text": "Pro is on for this account.",
-    "paths": [
-      "plans.paywall.ownedGrantPro"
-    ]
-  },
-  "Pro through {date}": {
-    "text": "Pro through {date}",
-    "placeholders": [
-      "date"
-    ],
-    "paths": [
-      "plans.status.proThrough"
     ]
   },
   "Produce": {
@@ -5883,12 +5876,7 @@
       "settings.pages.account.sections.plan.items.0.label",
       "settings.pages.plus.title",
       "plans.name",
-      "plans.cards.plus.title"
-    ]
-  },
-  "Septena Pro": {
-    "text": "Septena Pro",
-    "paths": [
+      "plans.cards.plus.title",
       "plans.cards.pro.title"
     ]
   },
@@ -7732,6 +7720,12 @@
       "surfaces.prompts.text.sendBackReview.placeholder"
     ]
   },
+  "What this area covers. Your agents read this first.": {
+    "text": "What this area covers. Your agents read this first.",
+    "paths": [
+      "surfaces.placeNotes.areaPlaceholder.title"
+    ]
+  },
   "What your agents should know before they act: your current focus, preferences, and ground rules.": {
     "text": "What your agents should know before they act: your current focus, preferences, and ground rules.",
     "paths": [
@@ -7884,12 +7878,6 @@
     "text": "Write a note or reply in this thread…",
     "paths": [
       "surfaces.webMessages.replyPlaceholder.label"
-    ]
-  },
-  "Write context, decisions, or goals for this list…": {
-    "text": "Write context, decisions, or goals for this list…",
-    "paths": [
-      "surfaces.webMessages.notesPlaceholder.label"
     ]
   },
   "Write down the goal, who’s involved, and what you’ve already decided. Your agents read those notes before they start.": {

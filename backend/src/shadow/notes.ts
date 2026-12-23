@@ -57,6 +57,11 @@ export const zNotesArgs = {
     agent: zAgent.optional(),
     why: zWhy,
   }),
+  tasks_personal_brief_write: z.object({
+    brief: z.string().trim().min(1).max(8000),
+    agent: zAgent.optional(),
+    why: zWhy,
+  }),
   tasks_notes_propose: z.object({
     container: zContainer,
     id: zId,
@@ -175,6 +180,24 @@ export const NOTES_TOOLS: Tool[] = [
       required: ["container", "id", "baseNoteRev", "body", "why"],
     },
     annotations: { title: "Write notes", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "tasks_personal_brief_write",
+    title: "Write Personal Brief",
+    description:
+      "Write the user's account-level Personal Brief (served on `tasks_orientation` and synced across every device). " +
+      "An agent may do this only while the Personal Brief is empty, after confirming the text with the user. " +
+      "Once the Personal Brief has text it is the user's: further writes are refused as `brief_is_users`.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        brief: { type: "string", description: "The Personal Brief text (up to 8,000 characters): current focus, preferences and ground rules for agents." },
+        agent: AGENT_PROP,
+        why: { type: "string", description: "One line: why you wrote it." },
+      },
+      required: ["brief", "why"],
+    },
+    annotations: { title: "Write Personal Brief", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   {
     name: "tasks_notes_propose",
@@ -357,6 +380,18 @@ export async function runNotesTool(ctx: NotesContext, name: NotesToolName, args:
       const id = args.id as string;
       await requireNote(store, container, id);
       return writeNotes(store, actor, container, id, args.body as string, args.baseNoteRev as number, why);
+    }
+
+    case "tasks_personal_brief_write": {
+      const brief = args.brief as string;
+      const r = await pushOne(store, actor, { op: "upsert", entity: "setting", id: "personalBrief", fields: { value: brief } }, undefined, why);
+      if (r?.status === "applied" || r?.status === "noop") {
+        return { written: true, personalBrief: brief };
+      }
+      if (r?.status === "rejected") {
+        return { written: false, reason: r.reason, rule: r.rule ?? AGENT_WRITE_RULES[r.reason] };
+      }
+      throw refusalError("Personal Brief not written", r);
     }
 
     case "tasks_notes_propose": {

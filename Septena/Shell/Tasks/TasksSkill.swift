@@ -8,7 +8,7 @@ enum TasksSkill {
       key: "tasks",
       summary: "Manage tasks, projects, and areas. Always available.",
       tools: [
-        SectionSkill.Tool("tasks_orientation",   "Start here once: the server's guide, your access, every tool by family, and which areas have a brief",
+        SectionSkill.Tool("tasks_orientation",   "Start here each session: the person's Personal Brief (follow it), the server's guide, your access, every tool by family, and which areas have a brief",
               inputs: nil),
         SectionSkill.Tool("tasks_search",        "Find tasks by words in title or notes, with near matches. Call it before tasks_create",
               inputs: "required: query · optional: area, project, status (open|completed|all), limit"),
@@ -62,6 +62,8 @@ enum TasksSkill {
               inputs: "required: container (project|area), id, baseNoteRev, text"),
         SectionSkill.Tool("tasks_notes_write",   "Replace whole notes. Only while the brief (text above ## Log) is empty; else refused as brief_is_users",
               inputs: "required: container, id, baseNoteRev, body, why"),
+        SectionSkill.Tool("tasks_personal_brief_write", "Write the account-level Personal Brief. Only while empty after confirming with the user; else refused as brief_is_users",
+              inputs: "required: brief, why"),
         SectionSkill.Tool("tasks_notes_propose", "Suggest a new brief. The user accepts or rejects it in the app",
               inputs: "required: container, id, brief, why"),
         SectionSkill.Tool("tasks_notes_history", "Every saved version of a note, with who and why",

@@ -31,10 +31,14 @@ export function scopeStore(store: StoreRpc, family: string | null, areas: string
     claim: (taskId: string, holder: string, ttlMs: number, actor: string, reason: string | null) =>
       (store.claim as unknown as (...a: unknown[]) => Promise<unknown>)(taskId, holder, ttlMs, actor, reason, family),
   };
+  const forward = (target: StoreRpc, name: string) => {
+    const v = (target as Record<string, unknown>)[name];
+    return typeof v === "function" ? (...a: unknown[]) => (target as Record<string, (...b: unknown[]) => unknown>)[name](...a) : v;
+  };
   if (areas === null) {
     return new Proxy(store, {
       get(target, name: string) {
-        return (writes as Record<string, unknown>)[name] ?? (target as Record<string, unknown>)[name];
+        return (writes as Record<string, unknown>)[name] ?? forward(target, name);
       },
     });
   }
@@ -182,7 +186,7 @@ export function scopeStore(store: StoreRpc, family: string | null, areas: string
       const w = (writes as Record<string, unknown>)[name];
       if (w) return w;
       if (reads[name]) return reads[name];
-      if (PASS.has(name)) return (target as Record<string, unknown>)[name];
+      if (PASS.has(name)) return forward(target, name);
       if (name === "then") return undefined;
       return () => Promise.reject(new Refusal("out_of_scope", `${name} is not open to an agent that sees only some lists.`));
     },

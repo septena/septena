@@ -1,6 +1,6 @@
 # 0098. Trust follows the record: Septena offers a new level when an agent's work earns it
 
-- Status: proposed (2026-12-20)
+- Status: accepted (2026-12-22)
 - Date: 2026-12-20
 - Deciders: mz (agent proposed the defaults, marked *(default)*)
 - Amends: [ADR 0096](0096-agent-access-per-connection.md) (levels change only
