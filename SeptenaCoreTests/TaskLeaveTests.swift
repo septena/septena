@@ -15,13 +15,18 @@ import Testing
       let fadedAt: String?
       let dropReason: String?
       let proposal: Bool?
+      let deadline: String?
+      let deferredDeadline: String?
+      let assignedToOther: Bool?
 
       var facts: TaskLeaveFacts? {
         guard let status = TaskLeaveFacts.Status(rawValue: status) else { return nil }
         return TaskLeaveFacts(status: status, today: today, scheduled: scheduled,
                               areaId: areaId, projectId: projectId, deleted: deleted,
                               faded: fadedAt != nil, dropReason: dropReason,
-                              proposal: proposal ?? false)
+                              proposal: proposal ?? false,
+                              deadline: deadline, deferredDeadline: deferredDeadline,
+                              assignedToOther: assignedToOther ?? false)
       }
     }
     struct Destination: Decodable {

@@ -1,5 +1,7 @@
 package app.septena.core
 
+import app.septena.sharedcore.ConversationTurn
+import app.septena.sharedcore.hasUnreadInbound
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -222,6 +224,15 @@ class RegistryConformanceTest {
             val expected = case.objectAt("expected")
             assertEquals(expected.stringAt("reviewGroup"), actual.reviewGroup, case.requiredString("name"))
             assertEquals(expected.requiredBoolean("needsHumanReview"), actual.needsHumanReview, case.requiredString("name"))
+        }
+        for (caseValue in fixture.arrayAt("hasUnreadInbound")) {
+            val case = caseValue.asObject()
+            val thread = case.arrayAt("thread").map { turnValue ->
+                val turn = turnValue.asObject()
+                ConversationTurn(turn.requiredLong("seq"), turn.requiredString("role"), options = null, confidence = null)
+            }
+            val seen = case.fields["convoSeenSeq"].longValue()
+            assertEquals(case.requiredBoolean("expected"), hasUnreadInbound(thread, seen), case.requiredString("name"))
         }
     }
 

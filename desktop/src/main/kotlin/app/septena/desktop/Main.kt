@@ -72,7 +72,6 @@ import app.septena.ui.ChecklistSuggestion
 import app.septena.ui.checklistAddTyped
 import app.septena.core.Leave
 import app.septena.core.LeaveCause
-import app.septena.core.LeaveRow
 import app.septena.core.ProjectShare
 import app.septena.android.sync.SyncState
 import app.septena.core.RegistryCatalog
@@ -1534,7 +1533,7 @@ private fun DesktopTasksContent(
             today = day,
             store = leaveStore,
             pinned = { it.leave != null || it.isSettling },
-            after = { id -> withContext(Dispatchers.IO) { workspace.task(id) }?.let { LeaveRow.of(it) } },
+            after = { id -> withContext(Dispatchers.IO) { workspace.leaveRow(id) } },
             mark = { item, entry -> item.leaving(entry, lists, day, languageTag) },
         )
     }

@@ -3784,6 +3784,21 @@ public func findIssueRefs(text: String) -> [ParsedRef]  {
 })
 }
 /**
+ * Unread inbound context, the trigger of the corner dot on a task row
+ * (`taskRow.box.unread`, #1633): a provider turn has a `seq` above
+ * `convo_seen_seq`, the highest turn `seq` the person has seen. None means
+ * the person never opened the conversation, so any provider turn is unread.
+ * User turns never make a task unread.
+ */
+public func hasUnreadInbound(thread: [ConversationTurn], convoSeenSeq: Int64?) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_septena_core_fn_func_has_unread_inbound(
+        FfiConverterSequenceTypeConversationTurn.lower(thread),
+        FfiConverterOptionInt64.lower(convoSeenSeq),$0
+    )
+})
+}
+/**
  * Calls one core function by name with a JSON object and returns its result
  * as JSON. A plan or decision comes back in the vectors' JSON shape; a core
  * error comes back as `{"error": "<message>"}` so hosts can log it as data.
@@ -4043,6 +4058,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_septena_core_checksum_func_find_issue_refs() != 62982) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_septena_core_checksum_func_has_unread_inbound() != 51282) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_septena_core_checksum_func_invoke_json() != 29059) {

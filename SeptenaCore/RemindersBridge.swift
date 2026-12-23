@@ -442,7 +442,9 @@ final class RemindersAutoImporter {
       rerun = false
       let mutator = SeptenaServices.shared.taskMutator
       await bridge.runAutoImport { title, due, notes in
-        mutator.create(title: title, deadline: due, notes: notes, addedVia: .import)
+        // A reminder's date is a plan, not a promise: it becomes When, as in the
+        // two-way sync (`RemindersSync`), never a deadline (#1666).
+        mutator.create(title: title, scheduled: due, notes: notes, addedVia: .import)
       }
     } while rerun
   }

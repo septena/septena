@@ -371,6 +371,11 @@ export function conversationState(conversation: CoreConversation, now: string): 
   return callCore<CoreConversationState>("conversationState", { conversation, now });
 }
 
+/** True when an agent turn is newer than `convoSeenSeq`, the last turn the person saw (null: never opened). */
+export function hasUnreadInbound(thread: CoreConversation["thread"], convoSeenSeq: number | null): boolean {
+  return callCore<boolean>("hasUnreadInbound", { thread, convoSeenSeq });
+}
+
 // ---- References ----
 
 export interface CoreRef {

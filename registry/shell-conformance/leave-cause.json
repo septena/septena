@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Why a task left a visible list (docs/TASK_LEAVE_MOTION_SPEC.md \u00a73). Shell presentation state, not a core rule, so it lives outside registry/conformance. Run by SeptenaCoreTests (Swift TaskLeave), android/core (Kotlin TaskLeave) and web (leave.ts). `before` is the row as the list drew it; `after` is the task in the store after the change, null when the store no longer has it. Dates are calendar days; `today` is the device's day. `fadedAt` is compared only for presence. `before.proposal` is true when the list drew the row as an agent proposal (a dashed box: in the Inbox band and added by an agent); absent means false. A destination is absent for dismissed, done, cancelled, faded, deleted and none.",
+  "description": "Why a task left a visible list (docs/TASK_LEAVE_MOTION_SPEC.md \u00a73). Shell presentation state, not a core rule, so it lives outside registry/conformance. Run by SeptenaCoreTests (Swift TaskLeave), android/core (Kotlin TaskLeave) and web (leave.ts). `before` is the row as the list drew it; `after` is the task in the store after the change, null when the store no longer has it. Dates are calendar days; `today` is the device's day. `fadedAt` is compared only for presence. `before.proposal` is true when the list drew the row as an agent proposal (a dashed box: in the Inbox band and added by an agent); absent means false. `deadline`, `deferredDeadline` and `assignedToOther` are optional: an arrived deadline holds the task on Today, unless the user planned past it or another member has the task. A destination is absent for dismissed, done, cancelled, faded, deleted and none.",
   "today": "2026-12-01",
   "cases": [
     {
@@ -838,6 +838,195 @@
         "cause": "today",
         "destination": {
           "kind": "today"
+        }
+      }
+    },
+    {
+      "name": "clear When on a task its deadline held on Today",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-01"
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "anytime",
+        "destination": {
+          "kind": "anytime"
+        }
+      }
+    },
+    {
+      "name": "clear When on a task an overdue deadline held on Today",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-11-30",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-11-25"
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "anytime",
+        "destination": {
+          "kind": "anytime"
+        }
+      }
+    },
+    {
+      "name": "planned past an arrived deadline",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-01"
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-04",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-01",
+        "deferredDeadline": "2026-12-01"
+      },
+      "expected": {
+        "cause": "later",
+        "destination": {
+          "kind": "day",
+          "date": "2026-12-04"
+        }
+      }
+    },
+    {
+      "name": "a deadline set to today",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-01"
+      },
+      "expected": {
+        "cause": "today",
+        "destination": {
+          "kind": "today"
+        }
+      }
+    },
+    {
+      "name": "moved while its deadline holds it on Today",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": "p1",
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-01"
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": "p2",
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-01"
+      },
+      "expected": {
+        "cause": "moved",
+        "destination": {
+          "kind": "place",
+          "areaId": null,
+          "projectId": "p2"
+        }
+      }
+    },
+    {
+      "name": "unpinned, with an arrived deadline of a task another member has",
+      "before": {
+        "status": "open",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-01",
+        "assignedToOther": true
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-01",
+        "assignedToOther": true
+      },
+      "expected": {
+        "cause": "anytime",
+        "destination": {
+          "kind": "anytime"
         }
       }
     }

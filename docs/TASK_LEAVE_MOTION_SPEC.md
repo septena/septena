@@ -70,8 +70,11 @@ wins:
 | 9 | the area or project changed, or `before.fadedAt` set and `after.fadedAt` not set (kept from Faded), or `before` was deleted or not open and `after` is open (Restore, §5.8) | `moved` | the project, else the area, else the Inbox |
 | 10 | anything else (a tag filter, a star, a search) | `none` | none |
 
-"The day" of a task is: `today` when the Today pin is set or `scheduled <=
-today`; else the `scheduled` date; else nothing. "The day changed" compares
+"The day" of a task is: `today` when the Today pin is set, `scheduled <=
+today`, or an arrived deadline holds the task on Today; else the `scheduled`
+date; else nothing. A deadline does not hold a task that the user planned past
+it (`deferredDeadline`) or that another member has. So a clear that takes a
+due task off Today (`TASK_DATES_SPEC.md` Q9) leaves as `anytime`. "The day changed" compares
 the day of `before` and `after`. Dates compare as calendar days in the
 device's time zone (`DayClock.today` on Apple).
 

@@ -763,6 +763,8 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -793,6 +795,8 @@ fun uniffi_septena_core_checksum_func_derive_conversation(
 fun uniffi_septena_core_checksum_func_fade_fill(
 ): Short
 fun uniffi_septena_core_checksum_func_find_issue_refs(
+): Short
+fun uniffi_septena_core_checksum_func_has_unread_inbound(
 ): Short
 fun uniffi_septena_core_checksum_func_invoke_json(
 ): Short
@@ -891,6 +895,8 @@ fun uniffi_septena_core_fn_func_fade_fill(`input`: RustBuffer.ByValue,uniffi_out
 ): RustBuffer.ByValue
 fun uniffi_septena_core_fn_func_find_issue_refs(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_septena_core_fn_func_has_unread_inbound(`thread`: RustBuffer.ByValue,`convoSeenSeq`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_septena_core_fn_func_invoke_json(`function`: RustBuffer.ByValue,`inputJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_septena_core_fn_func_next_occurrence_dates(`task`: RustBuffer.ByValue,`nextScheduled`: RustBuffer.ByValue,`now`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1075,6 +1081,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_septena_core_checksum_func_find_issue_refs() != 62982.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_septena_core_checksum_func_has_unread_inbound() != 51282.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_septena_core_checksum_func_invoke_json() != 29059.toShort()) {
@@ -3740,6 +3749,22 @@ public object FfiConverterSequenceTypeParsedRef: FfiConverterRustBuffer<List<Par
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_septena_core_fn_func_find_issue_refs(
         FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Unread inbound context, the trigger of the corner dot on a task row
+         * (`taskRow.box.unread`, #1633): a provider turn has a `seq` above
+         * `convo_seen_seq`, the highest turn `seq` the person has seen. None means
+         * the person never opened the conversation, so any provider turn is unread.
+         * User turns never make a task unread.
+         */ fun `hasUnreadInbound`(`thread`: List<ConversationTurn>, `convoSeenSeq`: kotlin.Long?): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_septena_core_fn_func_has_unread_inbound(
+        FfiConverterSequenceTypeConversationTurn.lower(`thread`),FfiConverterOptionalLong.lower(`convoSeenSeq`),_status)
 }
     )
     }

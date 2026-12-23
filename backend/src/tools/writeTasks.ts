@@ -193,7 +193,7 @@ export const updateTaskJsonSchema = {
       description: "true puts the task on Today (a When date goes). false takes it off Today: with `scheduled` it moves to that day and keeps its deadline; alone it also clears a When date or deadline that has already arrived, as the app's Remove from Today does.",
     },
     starred: { type: "boolean", description: "Set or clear the Important / Star marker." },
-    scheduled: { type: ["string", "null"], description: "YYYY-MM-DD, or null to clear" },
+    scheduled: { type: ["string", "null"], description: "YYYY-MM-DD, or null to clear. null takes the task off Today: a deadline that is due or overdue and holds it there is cleared too, a later one stays." },
     start_time: { type: ["string", "null"], description: "Optional start time HH:MM (24-hour), or null to clear." },
     duration_minutes: { type: ["integer", "null"], minimum: 5, maximum: 1440, description: "Optional duration in minutes (5..1440), or null to clear." },
     time_zone: { type: ["string", "null"], description: "Optional IANA time zone, or null for floating local time." },

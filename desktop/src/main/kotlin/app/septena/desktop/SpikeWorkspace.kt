@@ -9,6 +9,7 @@ import app.septena.core.AgentAnswer
 import app.septena.core.AgentQuestions
 import app.septena.core.DoSessionMutator
 import app.septena.core.JsonValue
+import app.septena.core.LeaveRow
 import app.septena.core.ListSortPreferences
 import app.septena.core.NotesBase
 import app.septena.core.ProjectShare
@@ -168,6 +169,10 @@ internal open class DesktopTaskWorkspace(
         desktopPlaces(store.records(RegistryEntityNames.AREA), store.records(RegistryEntityNames.PROJECT), tasks ?: activeTasks())
 
     suspend fun task(id: String) = store.record(RegistryEntityNames.TASK, id)
+
+    /** The store row of [id] as the leave rule reads it (docs/TASK_LEAVE_MOTION_SPEC.md §3). */
+    suspend fun leaveRow(id: String): LeaveRow? =
+        task(id)?.let { LeaveRow.of(it, TaskSnapshot.from(it, ProjectShare.byProject(store))) }
 
     suspend fun conversation(id: String): DesktopConversation {
         val record = store.record(RegistryEntityNames.CONVO, id) ?: SyncRecord(RegistryEntityNames.CONVO, id, emptyMap())

@@ -1,36 +1,36 @@
 {
-  "version": "1.10.0",
-  "tag": "core-v1.10.0",
+  "version": "1.11.0",
+  "tag": "core-v1.11.0",
   "assets": [
     {
-      "name": "SeptenaSharedCore-1.10.0.swift",
-      "sha256": "489927f14d894240335e23fca5c1e3c58a6793fe10fa0020c8fbceb686016b98",
-      "url": "https://github.com/septena/septena/releases/download/core-v1.10.0/SeptenaSharedCore-1.10.0.swift"
+      "name": "SeptenaSharedCore-1.11.0.swift",
+      "sha256": "371d601eb524a61a3c33aadf252509c494f7ec393a132e9428b024385182958c",
+      "url": "https://github.com/septena/septena/releases/download/core-v1.11.0/SeptenaSharedCore-1.11.0.swift"
     },
     {
-      "name": "SeptenaSharedCoreFFI-1.10.0.xcframework.zip",
-      "sha256": "b3f9c359921cf024ed5365c4571abdda52b61ff4141355b521a4bfed15a748c0",
-      "url": "https://github.com/septena/septena/releases/download/core-v1.10.0/SeptenaSharedCoreFFI-1.10.0.xcframework.zip"
+      "name": "SeptenaSharedCoreFFI-1.11.0.xcframework.zip",
+      "sha256": "0c9d83c35ffecbe72993e27efbb830ee04c548afe57de10d49a1f8652fe6537a",
+      "url": "https://github.com/septena/septena/releases/download/core-v1.11.0/SeptenaSharedCoreFFI-1.11.0.xcframework.zip"
     },
     {
-      "name": "septena-core-android-jnilibs-1.10.0.zip",
-      "sha256": "ff328a6bdbbf6b2213fd0fa0e930b3e904314bf4657ec0e4bbfc719cf93f9167",
-      "url": "https://github.com/septena/septena/releases/download/core-v1.10.0/septena-core-android-jnilibs-1.10.0.zip"
+      "name": "septena-core-android-jnilibs-1.11.0.zip",
+      "sha256": "1bd59a6058208db0a8ca7534ff85e9f7de3e3d1ea4eea55776029343c18a7f39",
+      "url": "https://github.com/septena/septena/releases/download/core-v1.11.0/septena-core-android-jnilibs-1.11.0.zip"
     },
     {
-      "name": "septena-core-jvm-natives-1.10.0.jar",
-      "sha256": "9420ff01060f045f39ffdc21e998667d93ba4e1870751059e0f8dc55ad760732",
-      "url": "https://github.com/septena/septena/releases/download/core-v1.10.0/septena-core-jvm-natives-1.10.0.jar"
+      "name": "septena-core-jvm-natives-1.11.0.jar",
+      "sha256": "328532b707e254d15ce71fd1d776c9d1d223b7e049c78a1e8d1b4e5bb1580362",
+      "url": "https://github.com/septena/septena/releases/download/core-v1.11.0/septena-core-jvm-natives-1.11.0.jar"
     },
     {
-      "name": "septena-core-kotlin-1.10.0.zip",
-      "sha256": "1b3229666b2057b6acf8b3eaea09cc664a3841f1c48f84fbc4414677f72dec55",
-      "url": "https://github.com/septena/septena/releases/download/core-v1.10.0/septena-core-kotlin-1.10.0.zip"
+      "name": "septena-core-kotlin-1.11.0.zip",
+      "sha256": "0e8e4e24f0beb026bf59befc20a63f607dd24c5c058adfcaa096c3eeeb2e8e80",
+      "url": "https://github.com/septena/septena/releases/download/core-v1.11.0/septena-core-kotlin-1.11.0.zip"
     },
     {
-      "name": "septena-core-wasm-web-1.10.0.tgz",
-      "sha256": "e694c264769a46776aa08fa28b56fa8cd606da80b0f4dcfc41046603931aed0e",
-      "url": "https://github.com/septena/septena/releases/download/core-v1.10.0/septena-core-wasm-web-1.10.0.tgz"
+      "name": "septena-core-wasm-web-1.11.0.tgz",
+      "sha256": "72822e99486063d6320911d630ac36626dfaf869ced7a7d036d4c7b4cfa00a3f",
+      "url": "https://github.com/septena/septena/releases/download/core-v1.11.0/septena-core-wasm-web-1.11.0.tgz"
     }
   ]
 }

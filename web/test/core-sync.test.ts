@@ -9,6 +9,7 @@ import {
   checklistOccurrenceId,
   completedLocalDay,
   conversationState,
+  hasUnreadInbound,
   deriveConversation,
   ensureCoreReady,
   fadeFill,
@@ -168,6 +169,7 @@ describe("web shared WASM core conformance (ADR 0025 / C2)", () => {
     const convo = readFixture<{
       cases: Array<{ name: string; convo: CoreConversation; expected: { stage: string; badge: string | null; pendingReasoning: boolean } }>;
       conversationState: Array<{ name: string; convo: CoreConversation; expected: unknown }>;
+      hasUnreadInbound: Array<{ name: string; thread: CoreConversation["thread"]; convoSeenSeq: number | null; expected: boolean }>;
     }>("convo-derived.json");
     const convoNow = "2026-11-20T12:00:00Z";
     for (const tc of convo.cases) {
@@ -178,6 +180,9 @@ describe("web shared WASM core conformance (ADR 0025 / C2)", () => {
     }
     for (const tc of convo.conversationState) {
       assert.deepEqual(conversationState(tc.convo, convoNow), tc.expected, tc.name);
+    }
+    for (const tc of convo.hasUnreadInbound) {
+      assert.equal(hasUnreadInbound(tc.thread, tc.convoSeenSeq), tc.expected, tc.name);
     }
 
     // refs.json (parseRef cases)
@@ -208,6 +213,16 @@ describe("web shared WASM core conformance (ADR 0025 / C2)", () => {
     };
     const patch = applyDateAction(task, { type: "toggleToday" }, "2026-11-25", "2026-11-25T14:00:00Z");
     assert.equal(patch.today, true);
+
+    // Clear When takes an arrived deadline that holds the task on Today (task-dates.json, Q9).
+    const dates = readFixture<{
+      today: string;
+      now: string;
+      arrivedDeadline: Array<{ name: string; task: TaskRow; action: Parameters<typeof applyDateAction>[1]; expected: unknown }>;
+    }>("task-dates.json");
+    for (const tc of dates.arrivedDeadline) {
+      assert.deepEqual(applyDateAction(tc.task, tc.action, dates.today, dates.now), tc.expected, tc.name);
+    }
   });
 });
 

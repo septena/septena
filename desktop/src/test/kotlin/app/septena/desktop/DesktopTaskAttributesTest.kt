@@ -281,6 +281,29 @@ class DesktopTaskAttributesTest {
         assertNull(DesktopWaiting.formatLabel(cleared, LocalDate.of(2026, 12, 9), "en"))
     }
 
+    /** Clear When can take an arrived deadline (#1666), so a wait that does not change When must not run it. */
+    @Test
+    fun waitingWithAnUnchangedDayLeavesTheDeadlineAlone() = runBlocking {
+        for (day in listOf(null, "2026-12-05")) {
+            val store = InMemoryStore()
+            val mutator = TaskMutator(store, FixedClock(), SeqIds())
+            seedTask(
+                store,
+                extraFields = mapOf(
+                    RegistryEntityFields.Task.SCHEDULED to JsonValue.stringOrNull(day),
+                    RegistryEntityFields.Task.DEADLINE to JsonValue.StringValue("2026-12-04"),
+                ),
+            )
+
+            val waiting = checkNotNull(mutator.setWaiting("task_1", "Anna", scheduled = day, changesWhen = true))
+
+            assertEquals("Anna", DesktopWaiting.waitingOn(waiting))
+            val stored = checkNotNull(store.record(RegistryEntityNames.TASK, "task_1")).fields
+            assertEquals(day, stored[RegistryEntityFields.Task.SCHEDULED].stringValue())
+            assertEquals("2026-12-04", stored[RegistryEntityFields.Task.DEADLINE].stringValue())
+        }
+    }
+
     @Test
     fun reminderArmingAndTimeSlotMutationWithCoreNatives() = runBlocking {
         assumeCoreNatives()

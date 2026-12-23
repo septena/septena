@@ -75,6 +75,23 @@ enum TaskListRules {
 }
 
 extension SeptenaTask {
+  /// The core's answer for an editor draft of this task: does "Clear the When
+  /// date" (A5) also clear the draft's deadline, because it has arrived and
+  /// holds the task on Today (decision Q9)?
+  func clearWhenDateClearsDeadline(scheduled: String?, deadline: String?, pinned: Bool) -> Bool {
+    let draft = TaskListRules.snapshot(
+      id: id, title: title, status: status.rawValue, kind: kind, area: area, project: project,
+      created: created, createdAt: createdAt, scheduled: scheduled, deadline: deadline,
+      deferredDeadline: deferredDeadline, today: pinned, todaySetOn: todaySetOn, source: source,
+      acknowledgedAt: acknowledgedAt, starred: starred, recurrence: recurrence,
+      deletedAt: deletedAt, fadedAt: fadedAt,
+      assignedToOther: isAssignedToOther, endState: conversationEndState)
+    let patch = try? SeptenaSharedCore.applyDateAction(
+      task: draft, action: .clearWhenDate, today: SeptenaDate.today,
+      now: SharedCoreValues.instant(Date()))
+    return patch?.changed.contains("deadline") ?? false
+  }
+
   func listMembership(today: String = SeptenaDate.today,
                       now: Date = Date()) -> SeptenaSharedCore.TaskViewMembership? {
     TaskListRules.membership(
