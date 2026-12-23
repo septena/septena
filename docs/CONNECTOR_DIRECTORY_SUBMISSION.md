@@ -364,6 +364,7 @@ Audited directly from `backend/src/shadow/mcp.ts`, `backend/src/tools/taskTools.
 |---|---|---|---|---|---|---|---|
 | `tasks_notes_log` | Add to notes log | `tasks:write` | `false` | `false` | `false` | `false` | Appends one dated entry under `## Log` using optimistic concurrency (`baseNoteRev`). Appends a new entry each call (`idempotentHint: false`). |
 | `tasks_notes_write` | Write notes | `tasks:write` | `false` | `false` | `true` | `false` | Writes notes for a project or area only while its brief is empty (`baseNoteRev` required; server refuses edits to non-empty briefs with `brief_is_users`, so `destructiveHint: false`). |
+| `tasks_personal_brief_write` | Write Personal Brief | `tasks:write` | `false` | `false` | `true` | `false` | Writes the account-level Personal Brief only while empty after user confirmation (server refuses overwrites of a non-empty brief with `brief_is_users`, so `destructiveHint: false`). |
 | `tasks_notes_propose` | Propose notes brief | `tasks:write` | `false` | `false` | `true` | `false` | Saves one pending brief proposal for the user to accept or reject in the app without changing the live brief. |
 | `tasks_area_create` | Create area | `tasks:write` | `false` | `false` | `false` | `false` | Creates a new top-level area with optional emoji and notes (`idempotentHint: false`). |
 | `tasks_project_create` | Create project | `tasks:write` | `false` | `false` | `false` | `false` | Creates a new project with optional area, notes, and GitHub repo (`idempotentHint: false`). |

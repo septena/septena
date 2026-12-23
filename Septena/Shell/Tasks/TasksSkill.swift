@@ -62,6 +62,8 @@ enum TasksSkill {
               inputs: "required: container (project|area), id, baseNoteRev, text"),
         SectionSkill.Tool("tasks_notes_write",   "Replace whole notes. Only while the brief (text above ## Log) is empty; else refused as brief_is_users",
               inputs: "required: container, id, baseNoteRev, body, why"),
+        SectionSkill.Tool("tasks_personal_brief_write", "Write the account-level Personal Brief. Only while empty after confirming with the user; else refused as brief_is_users",
+              inputs: "required: brief, why"),
         SectionSkill.Tool("tasks_notes_propose", "Suggest a new brief. The user accepts or rejects it in the app",
               inputs: "required: container, id, brief, why"),
         SectionSkill.Tool("tasks_notes_history", "Every saved version of a note, with who and why",

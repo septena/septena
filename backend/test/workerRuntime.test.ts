@@ -70,6 +70,7 @@ async function callEveryTool(agent: Agent, areaId: string): Promise<Set<string>>
   await call("tasks_notes_history", notes);
   const area = { container: "area", id: areaId };
   await call("tasks_notes_write", { ...area, baseNoteRev: 0, body: "## Log\n- Written.", why: "test" });
+  await call("tasks_personal_brief_write", { brief: "Focus: ship cleanly.", why: "test" });
 
   const id = await task("Runtime task");
   await call("tasks_update", { id, title: "Edited", notes_append: "A line.", tags: ["runtime"], refs: [{ key: "https://septena.app/help" }] });

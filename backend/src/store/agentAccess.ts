@@ -94,6 +94,7 @@ const NOTE_FIELDS: Record<string, string> = { project: "notes", area: "context" 
 export interface OpShape {
   op: "upsert" | "delete" | "appendTurn";
   entity?: string;
+  id?: string;
   fields?: Record<string, unknown>;
 }
 
@@ -148,6 +149,8 @@ export function primitivesFor(op: OpShape, isNew: boolean, ofNewTask: boolean, k
       return ofNewTask ? ["create"] : ["edit"];
     case "tag":
       return ["edit"];
+    case "setting":
+      return op.id === "personalBrief" ? ["comment"] : ["__human__" as Primitive];
     default:
       // Settings, Do sessions and anything new: the person's alone unless
       // this map names it (ADR 0096 §4).

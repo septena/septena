@@ -9889,18 +9889,6 @@
         }
       }
     },
-    "Bring your team into your projects. Joining is free for them." : {
-      "comment" : "Generated from registry plans.benefits.plus.people.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Traga sua equipe para os seus projetos. Participar é gratuito para eles."
-          }
-        }
-      }
-    },
     "Brings reminders from one list into your Inbox." : {
       "comment" : "Generated from registry importSources.sources.reminders.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -33930,48 +33918,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pro"
-          }
-        }
-      }
-    },
-    "Pro is on for this account." : {
-      "comment" : "Generated from registry plans.paywall.ownedGrantPro. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro ist für dieses Konto aktiviert."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro está activo para esta cuenta."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro est activé pour ce compte."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro è attivo per questo account."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pro is actief voor dit account."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Pro está ativo nesta conta."
           }
         }
       }
