@@ -1646,6 +1646,10 @@
         "label": "Imported {count} items."
       },
       {
+        "id": "importAttachmentsSkipped",
+        "label": "Attachments not added: {count}"
+      },
+      {
         "id": "importFailed",
         "label": "Import failed."
       }

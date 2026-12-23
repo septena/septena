@@ -2,11 +2,13 @@ package app.septena.core
 
 import app.septena.core.generated.RegistryEntityLimits
 import java.io.ByteArrayOutputStream
+import java.io.EOFException
 import java.io.File
 import java.io.OutputStream
 import java.text.Normalizer
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
+import java.util.zip.ZipException
 import java.util.zip.ZipFile
 
 /** One file of an Export .zip, as the `attachment_files` list describes it. */
@@ -33,19 +35,27 @@ class BackupBundle private constructor(
 ) {
     /** Writes one attachment's checked bytes to [target]. */
     fun copyTo(attachment: BackupAttachmentFile, target: OutputStream) {
-        ZipFile(archive).use { zip ->
-            val entry = zip.getEntry(attachment.entryName) ?: error(DAMAGED)
-            copy(zip, entry, RegistryEntityLimits.MAX_ATTACHMENT_BYTES, target)
+        readingZip {
+            ZipFile(archive).use { zip ->
+                val entry = zip.getEntry(attachment.entryName) ?: refuse(DAMAGED)
+                copy(zip, entry, RegistryEntityLimits.MAX_ATTACHMENT_BYTES, target)
+            }
         }
     }
+
+    /** A refused archive. [copyId] is its registry string in settings copy `backup_import`. */
+    class Failure(val copyId: String, cause: Throwable? = null) : Exception(copyId, cause)
 
     companion object {
         const val MAX_ARCHIVE_BYTES = 2L * 1024 * 1024 * 1024
         private const val MAX_JSON_BYTES = 256L * 1024 * 1024
         private const val MAX_ENTRIES = 20_000
         private const val JSON_NAME = "septena-tasks.json"
-        private const val DAMAGED = "That .zip file is damaged or not supported."
-        private const val BAD_ROW = "An attachment row is missing file data or metadata."
+        private const val DAMAGED = "zipDamaged"
+        private const val UNSAFE_PATH = "zipUnsafePath"
+        private const val TOO_LARGE = "zipTooLarge"
+        private const val BAD_ROW = "zipBadRow"
+        private const val NO_TASKS_FILE = "noTasksFile"
         private val SAFE_ID = Regex("^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$")
         private val DRIVE = Regex("^.:.*")
 
@@ -58,6 +68,19 @@ class BackupBundle private constructor(
             path.isNotEmpty() && !path.startsWith("/") && !DRIVE.matches(path) && '\\' !in path &&
                 '\u0000' !in path && ".." !in path.split('/')
 
+        private fun refuse(copyId: String): Nothing = throw Failure(copyId)
+
+        /** What `java.util.zip` throws on a broken archive, as [DAMAGED]. */
+        private inline fun <T> readingZip(body: () -> T): T = try {
+            body()
+        } catch (e: ZipException) {
+            throw Failure(DAMAGED, e)
+        } catch (e: EOFException) {
+            throw Failure(DAMAGED, e)
+        } catch (e: IllegalArgumentException) {
+            throw Failure(DAMAGED, e)
+        }
+
         private fun nfc(text: String) = Normalizer.normalize(text, Normalizer.Form.NFC)
 
         private fun copy(zip: ZipFile, entry: ZipEntry, limit: Long, target: OutputStream) {
@@ -69,49 +92,49 @@ class BackupBundle private constructor(
                     val count = source.read(buffer)
                     if (count < 0) break
                     total += count
-                    require(total <= limit) { "That .zip file is too large to restore." }
+                    if (total > limit) refuse(TOO_LARGE)
                     crc.update(buffer, 0, count)
                     target.write(buffer, 0, count)
                 }
             }
-            require(total == entry.size && crc.value == entry.crc) { DAMAGED }
+            if (total != entry.size || crc.value != entry.crc) refuse(DAMAGED)
         }
 
-        /** Throws when the archive is unsafe, too large, damaged or not an Export. */
-        fun read(archive: File): BackupBundle {
-            require(archive.length() <= MAX_ARCHIVE_BYTES) { "That .zip file is too large to restore." }
+        /** Throws [Failure] when the archive is unsafe, too large, damaged or not an Export. */
+        fun read(archive: File): BackupBundle = readingZip {
+            if (archive.length() > MAX_ARCHIVE_BYTES) refuse(TOO_LARGE)
             ZipFile(archive).use { zip ->
-                require(zip.size() <= MAX_ENTRIES) { "That .zip file is too large to restore." }
+                if (zip.size() > MAX_ENTRIES) refuse(TOO_LARGE)
                 val entries = HashMap<String, ZipEntry>()
                 for (entry in zip.entries()) {
-                    require(isSafePath(entry.name)) { "That .zip file holds an unsafe file path." }
-                    if (!entry.isDirectory) require(entries.put(nfc(entry.name), entry) == null) { DAMAGED }
+                    if (!isSafePath(entry.name)) refuse(UNSAFE_PATH)
+                    if (!entry.isDirectory && entries.put(nfc(entry.name), entry) != null) refuse(DAMAGED)
                 }
                 // Export puts one folder around the bundle; a re-zipped folder may not.
                 val name = entries.keys.singleOrNull {
                     val parts = it.split('/')
                     parts.last() == JSON_NAME && parts.size <= 2 && parts.first() != "__MACOSX"
-                } ?: error("That .zip has no septena-tasks.json.")
+                } ?: refuse(NO_TASKS_FILE)
                 val prefix = name.removeSuffix(JSON_NAME)
                 val bytes = ByteArrayOutputStream()
                 copy(zip, entries.getValue(name), MAX_JSON_BYTES, bytes)
                 val json = bytes.toString("UTF-8")
 
-                val root = JsonValue.parse(json) as? JsonValue.ObjectValue ?: error("That file isn’t valid JSON.")
+                val root = runCatching { JsonValue.parse(json) }.getOrNull() as? JsonValue.ObjectValue ?: refuse(DAMAGED)
                 val manifest = root.fields["attachment_files"]
-                val rows = if (manifest == null) emptyList() else (manifest as? JsonValue.ArrayValue)?.values ?: error(BAD_ROW)
+                val rows = if (manifest == null) emptyList() else (manifest as? JsonValue.ArrayValue)?.values ?: refuse(BAD_ROW)
                 val discard = object : OutputStream() {
                     override fun write(b: Int) = Unit
                     override fun write(b: ByteArray, off: Int, len: Int) = Unit
                 }
                 val attachments = rows.map { value ->
-                    val row = (value as? JsonValue.ObjectValue)?.fields ?: error(BAD_ROW)
-                    fun text(key: String) = row[key].stringValue()?.takeIf(String::isNotEmpty) ?: error(BAD_ROW)
+                    val row = (value as? JsonValue.ObjectValue)?.fields ?: refuse(BAD_ROW)
+                    fun text(key: String) = row[key].stringValue()?.takeIf(String::isNotEmpty) ?: refuse(BAD_ROW)
                     val path = text("path")
-                    require(path.startsWith("attachments/") && isSafePath(path)) { BAD_ROW }
-                    val entry = entries[nfc(prefix + path)] ?: error(BAD_ROW)
+                    if (!path.startsWith("attachments/") || !isSafePath(path)) refuse(BAD_ROW)
+                    val entry = entries[nfc(prefix + path)] ?: refuse(BAD_ROW)
                     val id = text("id")
-                    require(isSafeId(id)) { BAD_ROW }
+                    if (!isSafeId(id)) refuse(BAD_ROW)
                     copy(zip, entry, RegistryEntityLimits.MAX_ATTACHMENT_BYTES, discard)
                     BackupAttachmentFile(
                         id = id,
@@ -128,7 +151,7 @@ class BackupBundle private constructor(
                         entryName = entry.name,
                     )
                 }
-                return BackupBundle(archive, json, attachments)
+                BackupBundle(archive, json, attachments)
             }
         }
     }

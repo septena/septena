@@ -681,6 +681,7 @@
   "That .zip file is too large to restore.": "Ese archivo .zip es demasiado grande para restaurarlo.",
   "An attachment row is missing file data or metadata.": "A un archivo adjunto le faltan datos o metadatos.",
   "Attachments: {count}": "Archivos adjuntos: {count}",
+  "Attachments not added: {count}": "Archivos adjuntos no añadidos: {count}",
   "Prices include VAT where it applies. Outside the euro area, the App Store charges its matching local price.": "Los precios incluyen IVA cuando corresponde. Fuera de la zona euro, el App Store cobra el precio local equivalente.",
   "Print / Ink": "Impresión / tinta",
   "Privacy & Data": "Privacidad y datos",

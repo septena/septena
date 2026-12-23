@@ -77,6 +77,7 @@ import {
   parseImportFile,
   type ParsedBackupPreview,
 } from "@/lib/export";
+import { BackupZipError } from "@/lib/zip";
 import { OPEN_EXPORT_FUNCTIONS, buildOpenExport, type OpenFormat } from "@/lib/openExport";
 import { ChangelogModal } from "./ChangelogModal";
 import { SIDEBAR_DESTINATIONS, destinationInfo } from "@/lib/destinations";
@@ -738,7 +739,10 @@ export function SettingsModal({
     try {
       setImportPreview(await parseImportFile(file));
     } catch (err) {
-      setImportError(err instanceof Error ? err.message : settingsCopy("backup_import", "importFailed", lang));
+      setImportError(
+        err instanceof BackupZipError ? settingsCopy("backup_import", err.copyId, lang)
+          : err instanceof Error ? err.message : settingsCopy("backup_import", "importFailed", lang),
+      );
     }
   };
 
@@ -747,8 +751,12 @@ export function SettingsModal({
     setImporting(true);
     setImportError(null);
     try {
-      const imported = await engine.importBackup(importPreview);
-      setImportStatus(settingsCopy("backup_import", "importedCount", lang, { count: String(imported) }));
+      const { imported, skippedAttachments } = await engine.importBackup(importPreview);
+      const status = [settingsCopy("backup_import", "importedCount", lang, { count: String(imported) })];
+      if (skippedAttachments > 0) {
+        status.push(settingsCopy("backup_import", "importAttachmentsSkipped", lang, { count: String(skippedAttachments) }));
+      }
+      setImportStatus(status.join(" "));
       setImportPreview(null);
     } catch (err) {
       setImportError(err instanceof Error ? err.message : settingsCopy("backup_import", "importFailed", lang));

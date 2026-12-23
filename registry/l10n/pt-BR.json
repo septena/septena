@@ -719,6 +719,7 @@
   "That .zip file is too large to restore.": "Esse .zip é grande demais para restaurar.",
   "An attachment row is missing file data or metadata.": "Faltam dados ou metadados em um anexo.",
   "Attachments: {count}": "Anexos: {count}",
+  "Attachments not added: {count}": "Anexos não adicionados: {count}",
   "Prices include VAT where it applies. In the US, prices are the same numbers in USD plus applicable local sales tax. Elsewhere, the App Store and Google Play charge their matching local price.": "Os preços incluem IVA onde aplicável. Nos EUA, os preços mantêm os mesmos valores em USD mais impostos locais sobre vendas. Nos demais países, a App Store e o Google Play cobram o preço local equivalente.",
   "Prices include VAT where it applies. Outside the euro area, the App Store charges its matching local price.": "Os preços incluem IVA quando aplicável. Fora da zona do euro, a App Store cobra o preço local correspondente.",
   "Print / Ink": "Impressão / Tinta",

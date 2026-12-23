@@ -1,6 +1,7 @@
 package app.septena.desktop
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import app.septena.core.BackupBundle
 import app.septena.core.DayClock
 import app.septena.core.DoSessionMutator
 import app.septena.core.JsonValue
@@ -190,6 +191,16 @@ class DesktopDataAndSettingsTest {
         ).getOrThrow()
         assertEquals(1, preview.taskCount)
         assertEquals(2, preview.skippedCount)
+    }
+
+    @Test
+    fun parseFileRefusesADamagedZipWithRegistryCopy() {
+        val zip = tempDir.resolve("damaged.zip")
+        Files.writeString(zip, "PK, then no archive")
+        val failure = DesktopDataTransferCodec.parseFile(zip).exceptionOrNull() as BackupBundle.Failure
+        val english = settingsCopy("backup_import", failure.copyId, "en")
+        assertEquals("That .zip file is damaged or not supported.", english)
+        assertTrue(settingsCopy("backup_import", failure.copyId, "nl") != english)
     }
 
     @Test

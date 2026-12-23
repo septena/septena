@@ -474,6 +474,9 @@ internal fun DesktopDataTransferSection(
 
     fun exportCopy(id: String) = settingsCopy("export_formats", id, languageTag)
     fun importCopy(id: String) = settingsCopy("backup_import", id, languageTag)
+    fun failureText(failure: Throwable) =
+        if (failure is BackupBundle.Failure) importCopy(failure.copyId)
+        else failure.message?.takeIf { it.isNotBlank() } ?: importCopy("importFailed")
 
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (exportData != null) {
@@ -563,7 +566,7 @@ internal fun DesktopDataTransferSection(
                                 pendingImport = preview
                                 importStatus = null
                             }.onFailure { failure ->
-                                importStatus = failure.message?.takeIf { it.isNotBlank() } ?: importCopy("importFailed")
+                                importStatus = failureText(failure)
                             }
                         }
                     }
@@ -651,7 +654,7 @@ internal fun DesktopDataTransferSection(
                                 importStatus = importCopy("importedCount").replace("{count}", count.toString())
                                 onImportCompleted?.invoke()
                             }.onFailure { failure ->
-                                importStatus = failure.message?.takeIf { it.isNotBlank() } ?: importCopy("importFailed")
+                                importStatus = failureText(failure)
                             }
                         }
                     },

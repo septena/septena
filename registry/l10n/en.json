@@ -962,6 +962,15 @@
       "plans.upsells.file_sync.title"
     ]
   },
+  "Attachments not added: {count}": {
+    "text": "Attachments not added: {count}",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.backup_import.importAttachmentsSkipped.label"
+    ]
+  },
   "Attachments on every device, and sharing with up to 10 people.": {
     "text": "Attachments on every device, and sharing with up to 10 people.",
     "paths": [

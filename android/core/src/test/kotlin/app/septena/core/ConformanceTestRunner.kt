@@ -12,6 +12,7 @@ object ConformanceTestRunner {
             readsTheFolderedBundleAndItsAttachments()
             refusesUnsafePaths()
             refusesAWrongCrcOrSize()
+            refusalsNameRegistryCopy()
         }
         println("BackupBundle tests passed")
         RegistryConformanceTest().run {

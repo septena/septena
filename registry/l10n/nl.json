@@ -681,6 +681,7 @@
   "That .zip file is too large to restore.": "Dat .zip-bestand is te groot om te herstellen.",
   "An attachment row is missing file data or metadata.": "Bij een bijlage ontbreken bestandsgegevens of metadata.",
   "Attachments: {count}": "Bijlagen: {count}",
+  "Attachments not added: {count}": "Niet toegevoegde bijlagen: {count}",
   "Prices include VAT where it applies. Outside the euro area, the App Store charges its matching local price.": "Prijzen zijn inclusief btw waar dat van toepassing is. Buiten het eurogebied brengt de App Store de bijbehorende lokale prijs in rekening.",
   "Print / Ink": "Afdruk / Inkt",
   "Privacy & Data": "Privacy en gegevens",

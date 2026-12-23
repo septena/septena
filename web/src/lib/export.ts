@@ -1,4 +1,4 @@
-import { isSafeZipPath, readZipEntries, readZipFile } from "./zip.ts";
+import { BackupZipError, isSafeZipPath, readZipEntries, readZipFile } from "./zip.ts";
 import type {
   AreaRow,
   ChecklistItemRow,
@@ -181,7 +181,7 @@ const SAFE_ID = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/;
 export async function parseImportFile(file: Blob): Promise<ParsedBackupPreview> {
   const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
   if (head[0] !== 0x50 || head[1] !== 0x4b) return parseImportJson(await file.text());
-  if (file.size > 2 * 1024 ** 3) throw new Error("That .zip file is too large to restore.");
+  if (file.size > 2 * 1024 ** 3) throw new BackupZipError("zipTooLarge");
 
   const zip = new Uint8Array(await file.arrayBuffer());
   const entries = readZipEntries(zip);
@@ -191,12 +191,18 @@ export async function parseImportFile(file: Blob): Promise<ParsedBackupPreview> 
     const parts = name.split("/");
     return parts[parts.length - 1] === json && parts.length <= 2 && parts[0] !== "__MACOSX";
   });
-  if (names.length !== 1) throw new Error("That .zip has no septena-tasks.json.");
+  if (names.length !== 1) throw new BackupZipError("noTasksFile");
   const prefix = names[0].slice(0, -json.length);
   const text = new TextDecoder().decode(await readZipFile(zip, entries.get(names[0])!, MAX_BACKUP_JSON_BYTES));
+  let root: Record<string, unknown> | null;
+  try {
+    root = JSON.parse(text) as Record<string, unknown> | null;
+  } catch {
+    throw new BackupZipError("zipDamaged");
+  }
   const preview = parseImportJson(text);
-  const manifest = (JSON.parse(text) as Record<string, unknown>).attachment_files ?? [];
-  if (!Array.isArray(manifest)) throw new Error("An attachment row is missing file data or metadata.");
+  const manifest = root?.attachment_files ?? [];
+  if (!Array.isArray(manifest)) throw new BackupZipError("zipBadRow");
 
   const attachments: BackupAttachment[] = [];
   for (const row of asArray(manifest)) {
@@ -209,7 +215,7 @@ export async function parseImportFile(file: Blob): Promise<ParsedBackupPreview> 
       typeof id !== "string" || !SAFE_ID.test(id) || typeof taskID !== "string" || !taskID ||
       typeof filename !== "string" || !filename || typeof contentType !== "string" || !contentType || !entry
     ) {
-      throw new Error("An attachment row is missing file data or metadata.");
+      throw new BackupZipError("zipBadRow");
     }
     await readZipFile(zip, entry, MAX_ATTACHMENT_BYTES);
     attachments.push({

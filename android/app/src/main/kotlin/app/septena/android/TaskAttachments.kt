@@ -144,7 +144,7 @@ class TaskAttachmentStore(
         val part = File.createTempFile("restore", ".part", target.parentFile)
         try {
             part.outputStream().use { bundle.copyTo(file, it) }
-            if (!part.renameTo(target)) throw IOException("The file could not be saved")
+            if (!part.renameTo(target)) throw IOException()
         } finally {
             part.delete()
         }

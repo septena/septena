@@ -384,6 +384,8 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
     var busy by remember { mutableStateOf(false) }
 
     fun copy(id: String, vararg args: Pair<String, String>) = settingsCopy(BACKUP_IMPORT, id, languageTag, *args)
+    fun failureText(failure: Throwable) =
+        if (failure is BackupBundle.Failure) copy(failure.copyId) else failure.message ?: copy("importFailed")
 
     val importJsonLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -392,14 +394,14 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
         scope.launch {
             busy = true
             val parsed = withContext(Dispatchers.IO) {
-                runCatching { readBackup(context, uri, copy("importFailed"), copy("zipTooLarge")) }
+                runCatching { readBackup(context, uri, copy("importFailed")) }
             }
             busy = false
             parsed.onSuccess { env ->
                 pendingImport = env
                 statusMessage = null
             }.onFailure {
-                statusMessage = it.message ?: copy("importFailed")
+                statusMessage = failureText(it)
             }
         }
     }
@@ -453,7 +455,7 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
                                 statusMessage = msg
                                 Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                             }.onFailure {
-                                statusMessage = it.message ?: copy("importFailed")
+                                statusMessage = failureText(it)
                             }
                         }
                     },
@@ -489,7 +491,7 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
 }
 
 /** A .json backup, or an Export .zip staged in the cache (one at a time) so it can be read by entry. */
-private fun readBackup(context: Context, uri: Uri, failed: String, tooLarge: String): ParsedTransferEnvelope {
+private fun readBackup(context: Context, uri: Uri, failed: String): ParsedTransferEnvelope {
     val input = context.contentResolver.openInputStream(uri) ?: error(failed)
     input.buffered().use { source ->
         source.mark(2)
@@ -506,7 +508,7 @@ private fun readBackup(context: Context, uri: Uri, failed: String, tooLarge: Str
                 val count = source.read(buffer)
                 if (count < 0) break
                 total += count
-                require(total <= BackupBundle.MAX_ARCHIVE_BYTES) { tooLarge }
+                if (total > BackupBundle.MAX_ARCHIVE_BYTES) throw BackupBundle.Failure("zipTooLarge")
                 target.write(buffer, 0, count)
             }
         }

@@ -1775,7 +1775,8 @@ export class WebSyncEngine {
     this.broadcastChange();
   }
 
-  async importBackup(preview: ParsedBackupPreview): Promise<number> {
+  /** `skippedAttachments`: files of the backup the server did not take. */
+  async importBackup(preview: ParsedBackupPreview): Promise<{ imported: number; skippedAttachments: number }> {
     await ensureCoreReady();
     const snap = this.state.snapshot;
     const existingAreas = new Set(snap.areas.map((a) => a.id));
@@ -1919,22 +1920,30 @@ export class WebSyncEngine {
     if (mutations.length > 0) {
       await this.commit(mutations, ops);
     }
-    return count + (await this.restoreAttachments(preview.attachments ?? []));
+    const files = await this.restoreAttachments(preview.attachments ?? []);
+    return { imported: count + files.added, skippedAttachments: files.skipped };
   }
 
   /**
    * Adds the files of an Export .zip under their own ids, so a second restore
-   * adds nothing. A row whose bytes never arrived gets them again. Throws at
-   * the first refused file; the tasks above are already restored.
+   * adds nothing. A row whose bytes never arrived gets them again. The tasks
+   * are already restored here, so a refused file is skipped and counted, never
+   * thrown. A plan without file sync, or an ended session, skips the rest.
    */
-  private async restoreAttachments(files: BackupAttachment[]): Promise<number> {
-    if (!files.length) return 0;
+  private async restoreAttachments(files: BackupAttachment[]): Promise<{ added: number; skipped: number }> {
+    if (!files.length) return { added: 0, skipped: 0 };
     // The tasks go to the server before their files.
     await this.syncNow();
     let added = 0;
+    let skipped = 0;
+    let refused = false;
     for (const f of files) {
       const existing = this.state.snapshot.attachments.find((a) => a.id === f.id);
       if (existing && (existing.deletedAt || existing.uploadedAt)) continue;
+      if (refused) {
+        skipped++;
+        continue;
+      }
       const fields = {
         taskId: f.taskId,
         filename: f.filename,
@@ -1943,21 +1952,30 @@ export class WebSyncEngine {
         position: f.position,
         createdAt: f.createdAt ?? new Date().toISOString(),
       };
-      const res = await this.api.push([
-        { clientOpId: newClientOpId(), op: "upsert", entity: "attachment", id: f.id, fields, queuedAt: Date.now() },
-      ]);
-      const rejected = res.results.find((r) => r.status === "rejected");
-      if (rejected && rejected.status === "rejected") throw new Error(rejected.reason);
-      const bytes = new Uint8Array(await f.read());
-      await this.api.uploadAttachmentBytes(f.id, new File([bytes], f.filename, { type: f.contentType }));
-      const row: AttachmentRow = { id: f.id, ...fields, uploadedAt: new Date().toISOString() };
-      await this.store.commitLocalAndQueue([{ entity: "attachment", action: "put", id: f.id, row }], []);
-      added++;
+      try {
+        const res = await this.api.push([
+          { clientOpId: newClientOpId(), op: "upsert", entity: "attachment", id: f.id, fields, queuedAt: Date.now() },
+        ]);
+        const result = res.results[0];
+        if (result?.status === "rejected") {
+          refused = result.reason === ATTACHMENTS_NOT_IN_PLAN;
+          skipped++;
+          continue;
+        }
+        const bytes = new Uint8Array(await f.read());
+        await this.api.uploadAttachmentBytes(f.id, new File([bytes], f.filename, { type: f.contentType }));
+        const row: AttachmentRow = { id: f.id, ...fields, uploadedAt: new Date().toISOString() };
+        await this.store.commitLocalAndQueue([{ entity: "attachment", action: "put", id: f.id, row }], []);
+        added++;
+      } catch (err) {
+        refused = err instanceof ApiError && (err.status === 401 || err.code === ATTACHMENTS_NOT_IN_PLAN);
+        skipped++;
+      }
     }
     await this.reloadFromDisk();
     this.broadcastChange();
     this.scheduleSync();
-    return added;
+    return { added, skipped };
   }
 
   // ---- Areas & Projects ----

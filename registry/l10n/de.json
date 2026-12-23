@@ -681,6 +681,7 @@
   "That .zip file is too large to restore.": "Diese .zip-Datei ist zum Wiederherstellen zu groß.",
   "An attachment row is missing file data or metadata.": "Bei einem Anhang fehlen Dateidaten oder Metadaten.",
   "Attachments: {count}": "Anhänge: {count}",
+  "Attachments not added: {count}": "Nicht hinzugefügte Anhänge: {count}",
   "Prices include VAT where it applies. Outside the euro area, the App Store charges its matching local price.": "Preise enthalten gegebenenfalls Mehrwertsteuer. Außerhalb des Euroraums berechnet der App Store den entsprechenden lokalen Preis.",
   "Print / Ink": "Druck / Tinte",
   "Privacy & Data": "Datenschutz und Daten",
