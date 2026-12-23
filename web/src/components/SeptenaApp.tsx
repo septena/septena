@@ -3866,10 +3866,16 @@ export function SeptenaApp() {
     [leaveChipOf, leaveSnap],
   );
 
+  // The leave rule reads who has the task: a deadline holds only your own tasks on Today (§3).
+  const leaveRowOf = useCallback(
+    (task: TaskRow): TaskRow =>
+      task.assignedTo ? { ...task, assignedToOther: isAssignedToOther(task, shareForTask(task)) } : task,
+    [shareForTask],
+  );
   // An undo, or another device, that puts a leaving task back cancels its leave (§5.2).
   const taskByIdForLeave = useMemo(
-    () => new Map(syncState.snapshot.tasks.map((t) => [t.id, t])),
-    [syncState.snapshot.tasks],
+    () => new Map(syncState.snapshot.tasks.map((t) => [t.id, leaveRowOf(t)])),
+    [leaveRowOf, syncState.snapshot.tasks],
   );
   useEffect(() => {
     leave.reconcile((id) => taskByIdForLeave.get(id) ?? null, todayYMD);
@@ -3942,7 +3948,7 @@ export function SeptenaApp() {
     for (const [id, row] of prev.rows) {
       // A pinned row that is gone has finished its settle or its exit.
       if (rows.has(id) || row.pinned) continue;
-      vanished.push({ id, before: row.task, proposal: row.proposal });
+      vanished.push({ id, before: leaveRowOf(row.task), proposal: row.proposal });
     }
     if (vanished.length === 0) return;
 
@@ -3976,7 +3982,7 @@ export function SeptenaApp() {
       if (chip) words.push(chip.announce);
     }
     if (words.length > 0) setLeaveAnnouncement(words.join(". "));
-  }, [bootPhase, leave, leaveListKey, leaveSnap, onScreenTasks, settle, settleSnap, snapshotForArrival, taskByIdForLeave, todayYMD]);
+  }, [bootPhase, leave, leaveListKey, leaveRowOf, leaveSnap, onScreenTasks, settle, settleSnap, snapshotForArrival, taskByIdForLeave, todayYMD]);
 
   // Remote moments (docs/HAPTICS_SPEC.md §3.1, lib/remoteMoments.ts): after a
   // sync, an agent reply pops the row's corner dot and a hand-back slides the

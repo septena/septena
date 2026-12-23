@@ -2447,7 +2447,7 @@ final class SeptenaKitTaskListController: NSViewController {
     importingReminderID = id
     reload()
     let created = mutator.create(title: pair.view.title,
-                                 deadline: pair.view.dueDate,
+                                 scheduled: pair.view.dueDate,
                                  notes: pair.view.notes, addedVia: .import)
     try? RemindersBridge.shared.finishImport([pair.reminder])
     reminderPairs.removeAll { $0.view.id == id }
@@ -2462,7 +2462,7 @@ final class SeptenaKitTaskListController: NSViewController {
       ids: [created.id], mutator: mutator,
       rebuild: { [mutator] in
         [mutator.create(title: pair.view.title,
-                        deadline: pair.view.dueDate,
+                        scheduled: pair.view.dueDate,
                         notes: pair.view.notes, addedVia: .import).id]
       })
     showRemindersImported(ids: [created.id])
@@ -2478,7 +2478,7 @@ final class SeptenaKitTaskListController: NSViewController {
     var createdIDs: [String] = []
     for pair in pairs {
       createdIDs.append(mutator.create(title: pair.view.title,
-                                       deadline: pair.view.dueDate,
+                                       scheduled: pair.view.dueDate,
                                        notes: pair.view.notes, addedVia: .import).id)
     }
     try? RemindersBridge.shared.finishImport(pairs.map(\.reminder))
@@ -2491,7 +2491,7 @@ final class SeptenaKitTaskListController: NSViewController {
       rebuild: { [mutator] in
         pairs.map { pair in
           mutator.create(title: pair.view.title,
-                         deadline: pair.view.dueDate,
+                         scheduled: pair.view.dueDate,
                          notes: pair.view.notes, addedVia: .import).id
         }
       })

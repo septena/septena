@@ -272,7 +272,7 @@ class TaskMutator(
         return result
     }
 
-    /** A2 for a day (a day on or before today is A1), A5 for none. */
+    /** A2 for a day (a day on or before today is A1), A5 for none (an arrived deadline that holds the task on Today goes too, Q9). */
     suspend fun schedule(
         id: String,
         day: String?,
@@ -893,7 +893,8 @@ class TaskMutator(
      * wait: the name is trimmed, and `waitingSince` becomes today when the task had no wait. A null
      * or blank name ends the wait and clears both fields. With [changesWhen], [scheduled] is the day to
      * chase and becomes the When date in the same gesture through the date action: a day schedules
-     * the task, null clears When. Without it, When stays as it is (Got It Back, an agent's rename). Only the gesture layer calls
+     * the task, null clears When, and a day equal to the When date writes no date, as on Apple and web (Clear can take an
+     * arrived deadline, #1666). Without it, When stays as it is (Got It Back, an agent's rename). Only the gesture layer calls
      * this, so the caller records the undo step and stamps the fade clock (a wait ends a fade).
      */
     suspend fun setWaiting(id: String, on: String?, scheduled: String? = null, changesWhen: Boolean = false): TaskRecord? {
@@ -912,6 +913,7 @@ class TaskMutator(
         if (name != null) changes[RegistryEntityFields.Task.FADED_AT] = JsonValue.Null
         val updated = updateFields(id, changes) ?: return null
         if (name == null || !changesWhen) return updated
+        if (scheduled == existing.fields[RegistryEntityFields.Task.SCHEDULED].stringValue()) return updated
         return setWhen(id, scheduled)
     }
 

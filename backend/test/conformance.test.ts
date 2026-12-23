@@ -205,6 +205,9 @@ describe("Conformance: task-dates.json (core WASM in the Worker, D4 #291)", () =
   for (const c of fixture.actions) {
     check(`action: ${c.name}`, c.expected, () => applyDateAction(c.task, c.action, fixture.today, fixture.now));
   }
+  for (const c of fixture.arrivedDeadline) {
+    check(`arrivedDeadline: ${c.name}`, c.expected, () => applyDateAction(c.task, c.action, fixture.today, fixture.now));
+  }
   for (const c of fixture.normalize) {
     check(`normalize: ${c.name}`, c.expected, () => normalizeTaskDates(c.task, fixture.today));
   }
@@ -247,6 +250,12 @@ describe("Conformance: convo-derived.json (backend awaitsReasoning)", () => {
         subtasks: [],
       };
       assert.equal(awaitsReasoning(convo), c.expected.pendingReasoning, "awaitsReasoning");
+    });
+  }
+
+  for (const c of fixture.hasUnreadInbound) {
+    it(`hasUnreadInbound: ${c.name}`, () => {
+      assert.equal(callCore("hasUnreadInbound", { thread: c.thread, convoSeenSeq: c.convoSeenSeq }), c.expected);
     });
   }
 });

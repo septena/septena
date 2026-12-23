@@ -30,7 +30,10 @@ extension TaskLeaveFacts {
               deleted: task.deletedAt != nil,
               faded: task.fadedAt != nil,
               dropReason: task.dropReason,
-              proposal: task.isProposalBox)
+              proposal: task.isProposalBox,
+              deadline: task.deadline,
+              deferredDeadline: task.deferredDeadline,
+              assignedToOther: task.isAssignedToOther)
   }
 }
 
