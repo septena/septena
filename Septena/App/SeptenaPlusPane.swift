@@ -108,7 +108,7 @@ struct SeptenaPlusPane: View {
     .sheet(isPresented: $showingSheet) { SeptenaPlusSheet() }
   }
 
-  /// The line under the account's wordmark: its date ("Pro through …"), or the plan's card line when the status would
+  /// The line under the account's wordmark: its date ("Plus through …"), or the plan's card line when the status would
   /// only repeat the plan's name.
   private func headLine(_ tier: PlanTier) -> String? {
     guard let line = status.statusLine, line != tier.title else { return tier.card?.detail }

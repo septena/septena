@@ -27,7 +27,7 @@ const REF_RE = /^[a-z0-9-]+#\d+$/;
 const NEEDS_REF = ['partial', 'planned'];
 const TOP_FIELDS = ['surfaces', 'features'];
 const SURFACE_FIELDS = ['id', 'name', 'job', 'paths'];
-const FEATURE_FIELDS = ['id', 'name', 'area', 'owner', 'surfaces', 'notes', 'refs'];
+const FEATURE_FIELDS = ['id', 'name', 'area', 'summary', 'owner', 'surfaces', 'notes', 'refs'];
 
 /** features.config.json. Every key is optional. */
 export function readConfig(root) {
@@ -78,8 +78,9 @@ export function mapProblems(map) {
     if (!isText(f.area)) p.push(`${at}: area is required`);
     if (f.owner !== undefined && !isText(f.owner)) p.push(`${at}: owner is a non-empty string`);
     if (f.notes !== undefined && !isText(f.notes)) p.push(`${at}: notes is a non-empty string`);
+    if (f.summary !== undefined && !isText(f.summary)) p.push(`${at}: summary is a non-empty string`);
     for (const key of Object.keys(f)) if (!FEATURE_FIELDS.includes(key)) p.push(`${at}: unknown field "${key}"`);
-    for (const key of ['name', 'area', 'owner', 'notes']) {
+    for (const key of ['name', 'area', 'summary', 'owner', 'notes']) {
       if (typeof f[key] === 'string' && f[key].includes('—')) p.push(`${at}: no em dashes in ${key}`);
     }
 
@@ -122,10 +123,12 @@ export function render(map, { source = 'features.json' } = {}) {
     '',
   ];
   const areas = [...new Set(map.features.map((f) => f.area))];
+  // A map with summaries names its last column for them. A map without keeps "Notes".
+  const last = map.features.some((f) => f.summary) ? 'What it does' : 'Notes';
   for (const area of areas) {
-    out.push(`## ${area}`, '', `| Feature | ${map.surfaces.map((s) => cell(s.name)).join(' | ')} | Notes |`, `|---|${map.surfaces.map(() => ':-:').join('|')}|---|`);
+    out.push(`## ${area}`, '', `| Feature | ${map.surfaces.map((s) => cell(s.name)).join(' | ')} | ${last} |`, `|---|${map.surfaces.map(() => ':-:').join('|')}|---|`);
     for (const f of map.features.filter((x) => x.area === area)) {
-      const notes = [f.notes, ...(f.refs ?? []).length ? [(f.refs ?? []).join(', ')] : []].filter(Boolean).join(' ');
+      const notes = [f.summary, f.notes, ...(f.refs ?? []).length ? [(f.refs ?? []).join(', ')] : []].filter(Boolean).join(' ');
       out.push(`| ${cell(f.name)} | ${map.surfaces.map((s) => MARKS[f.surfaces[s.id]] ?? '?').join(' | ')} | ${cell(notes)} |`);
     }
     out.push('');

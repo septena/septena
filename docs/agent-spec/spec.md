@@ -83,6 +83,7 @@ Required on create: `title`, `status`. Can be deleted.
 | `fadedAt` | stamp | may be null |
 | `waitingOn` | text, ≤ 80 | may be null |
 | `waitingSince` | day | may be null |
+| `convoSeenSeq` | integer | may be null |
 | `dropReason` | text, ≤ 16 | may be null |
 | `effort` | text, ≤ 16 | may be null |
 | `assignedTo` | text, ≤ 64 | may be null |
@@ -294,7 +295,7 @@ A `provider` turn asks with `questions`, a list of 1 to 4:
 | `options` | Required. 2 to 4 items: `{label, description?, recommended?}`. |
 | `options[].label` | Required. At most 80 characters, unique in the question. Never "Other": the client adds Other. |
 | `options[].description` | Optional. At most 300 characters. The trade-off or what the choice causes. |
-| `options[].recommended` | Optional. At most one option in a question. Put it first. |
+| `options[].recommended` | Optional. At most one option in a question, only when a fact makes it better; never for a question of taste. Put it first. |
 
 A turn has `questions` or the legacy `question` with `options`, never both. The server writes the legacy `question` (the first question's text, with " (+n more)" when there are more) and `options` (the first question's labels), so a client that reads only those still shows the first question.
 
@@ -343,7 +344,6 @@ No plan limits how many agents connect, and every plan reads all history (ADR 00
 |---|---|---|---|---|---|
 | Free | No limit | 5,000 | 10,000 | None | 1 |
 | Plus | No limit | 20,000 | 100,000 | 50 GB | 10 |
-| Pro | No limit | 20,000 | 100,000 | 50 GB | 10 |
 
 - The daily change count protects the server. It resets at 00:00 UTC. Past it, a write is refused with `plan_limit`, and the message states the number. Reads still work.
 - A plan with no file room (the free account) adds no file: `tasks_attachment_add` and an attachment row are refused with `attachments_not_in_plan`. Files the account already has stay readable.
@@ -402,6 +402,9 @@ The table comes from `backend/src/errors.ts`, the one table of codes. A code wit
 | `human_only:agentsPaused` | no | Only the user pauses or unpauses agents. |
 | `human_only:restore` | no | Only the user brings a task back from Recently Deleted. |
 | `human_only_do` | no | Only the user starts, changes or ends a Do. |
+| `not_allowed` | no | The user turned this kind of change off for you. Do not retry. Tell the user, or propose the change in the task's conversation. tasks_orientation shows what you may do. |
+| `ask_first` | no | The user wants to be asked before you make this kind of change. Propose it in the task's conversation (a provider turn with options); the user makes the change. |
+| `out_of_scope` | no | This item, or the place you move it to, is outside the lists the user shares with you. Work only in the lists tasks_orientation names. |
 | `stale` | no | The notes changed since you read them. Read `current`, then write again on top of it with its noteRev as baseNoteRev. |
 | `brief_is_users` | no | The text above `## Log` is the user's brief. Append a dated entry under `## Log`, or propose a new brief for the user to accept. |
 | `retired:context` | no | Project context is retired (ADR 0012). Write the project's notes instead. |
@@ -429,6 +432,7 @@ The table comes from `backend/src/errors.ts`, the one table of codes. A code wit
 | `plan_check_failed` | yes | Septena could not check the account's plan. Try again in a minute. |
 | `rate_limited` | yes | Too many attempts. Wait, then try again. |
 | `unavailable` | yes | Septena could not finish the call. Try again; with an idempotency_key a retry is safe. |
+| `internal` | no | A fault in Septena, not in your request. Do not change the request and do not repeat it. Tell the user that Septena failed. |
 | `maintenance` | yes | Septena is in maintenance. Try again in a few minutes. |
 | `email_signin_off` | no | Email sign-in is turned off on this server. Connect through an existing Septena app instead. |
 | `email_send_failed` | yes | Septena could not send the confirmation email. Try again in a minute. |
@@ -471,7 +475,7 @@ The conformance vectors are the cases every Septena implementation passes: the a
 | [`reminders.json`](https://septena.app/spec/conformance/reminders.json) | `shiftReminderForRecurrence` (6), `shiftReminderOnReschedule` (5), `shouldArmReminder` (8) |
 | [`stats.json`](https://septena.app/spec/conformance/stats.json) | `classifyTaskTransition` (43), `classifySettingsTransition` (6), `applyStatDeltas` (5), `backfillStats` (2), `summarizeStats` (9) |
 | [`sync-engine.json`](https://septena.app/spec/conformance/sync-engine.json) | `pullPage` (7), `pullRow` (13), `pushResponse` (7), `rejectionReason` (7) |
-| [`task-dates.json`](https://septena.app/spec/conformance/task-dates.json) | `actions` (53), `normalize` (13), `nextOccurrence` (2) |
+| [`task-dates.json`](https://septena.app/spec/conformance/task-dates.json) | `actions` (52), `arrivedDeadline` (6), `normalize` (13), `nextOccurrence` (2) |
 | [`task-fade.json`](https://septena.app/spec/conformance/task-fade.json) | `rowOpacity` (6), `shouldFade` (17) |
 | [`task-views.json`](https://septena.app/spec/conformance/task-views.json) | `cases` (39) |
 

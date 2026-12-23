@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-12
+verified: 2026-12-16
 owns:
   - scripts/testflight-distribute.mjs
   - scripts/release-macos.sh

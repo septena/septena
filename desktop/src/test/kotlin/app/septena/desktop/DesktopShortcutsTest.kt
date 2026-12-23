@@ -129,10 +129,7 @@ class DesktopShortcutsTest {
             DesktopShortcut.Action(DesktopShortcutAction.KeyboardShortcuts),
             desktopShortcutFor(Key.Slash, isShiftPressed = true),
         )
-        assertEquals(
-            DesktopShortcut.Action(DesktopShortcutAction.ToggleSidebarCounts),
-            desktopShortcutFor(Key.B, isShiftPressed = true),
-        )
+        assertNull(desktopShortcutFor(Key.B, isShiftPressed = true))
         assertNull(desktopShortcutFor(Key.B, isShiftPressed = false))
         assertEquals(
             DesktopShortcut.Action(DesktopShortcutAction.StartDo),
@@ -151,6 +148,12 @@ class DesktopShortcutsTest {
             DesktopShortcut.Action(DesktopShortcutAction.OpenReminder),
             desktopShortcutFor(Key.R, isAltPressed = true),
         )
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.BetaFeedback),
+            desktopShortcutFor(Key.F, isAltPressed = true),
+        )
+        assertNull(desktopShortcutFor(Key.F))
+        assertNull(desktopShortcutFor(Key.F, isAltPressed = true, isShiftPressed = true))
         assertNull(desktopShortcutFor(Key.R))
         assertNull(desktopShortcutFor(Key.R, isAltPressed = true, isShiftPressed = true))
         assertNull(desktopShortcutFor(Key.R, isAltPressed = true, isMetaPressed = true))

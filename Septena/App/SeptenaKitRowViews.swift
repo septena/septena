@@ -1916,9 +1916,6 @@ final class KitClearedBurst: NSView {
 
   static func play(in host: NSView) {
     guard !KitMotion.reduce else { return }
-    let enabled = UserDefaults.standard.object(forKey: SettingsKey.loggingAnimationsEnabled) as? Bool
-      ?? RegistrySettings.Defaults.loggingAnimationsEnabled
-    guard enabled else { return }
     host.subviews.compactMap { $0 as? KitClearedBurst }.forEach { $0.finish() }
     let burst = KitClearedBurst(frame: host.bounds, color: SeptenaKitTheme.checkboxFill)
     burst.autoresizingMask = [.width, .height]

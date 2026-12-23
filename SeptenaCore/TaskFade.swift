@@ -20,11 +20,6 @@ enum TaskFade {
   /// stays above a 4.5:1 contrast ratio, so a faded title is still readable.
   static let minOpacity: Double = RegistryRules.fadeMinOpacity
 
-  /// Device mirror of the synced setting `tasksShowAging`, so rows read it
-  /// without a decode (`SettingsMirror.setFadeEnabled`). Absent → enabled by
-  /// default (`docs/TASK_FADE_SPEC.md` §11).
-  static let enabledDefaultsKey = "septena.tasks.showAging"
-
   /// Persisted timestamp of the last completed weekly sweep.
   static let lastSweepAtKey = "septena.fade.lastSweepAt"
   /// Persisted anchor (Sunday start-of-day) of a dismissed sweep banner so
@@ -34,10 +29,6 @@ enum TaskFade {
   /// Gregorian weekday for the weekly sweep (1 = Sunday, default per §5 & §11).
   static let sweepWeekday: Int = RegistryRules.fadeSweepWeekday
 
-  /// Whether task fading (visual countdown + daily fade pass) is turned on.
-  static var isEnabled: Bool {
-    UserDefaults.standard.object(forKey: enabledDefaultsKey) as? Bool ?? true
-  }
 
   /// Row content opacity for a fade fill (0…1, nil = not fading): full at
   /// 0, `minOpacity` at 1. Applied to the checkbox too; it stays tappable.

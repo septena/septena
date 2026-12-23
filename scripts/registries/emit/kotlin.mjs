@@ -516,6 +516,7 @@ export function generateKotlinCore(bundle) {
     signIn: bundle.signIn,
     conformance: bundle.conformance,
     interop: bundle.interop,
+    agentAccess: bundle.agentAccess,
     localizations: bundle.translations,
   })) {
     const value = JSON.stringify(document);

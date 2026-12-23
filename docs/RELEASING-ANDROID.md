@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-05
+verified: 2026-12-17
 owns:
   - .github/workflows/android.yml
   - scripts/android-tester-keystore.sh
@@ -55,7 +55,7 @@ certificate fingerprints (never passwords):
 | Keystore | Alias | GitHub secrets | Purpose |
 |---|---|---|---|
 | `septena-android-release.p12` | `septena-release` | `ANDROID_RELEASE_KEYSTORE_B64`, `ANDROID_RELEASE_KEYSTORE_PASSWORD` | Signs public direct-download APKs (and can be enrolled into Play App Signing via PEPK) |
-| `septena-android-play-upload.p12` | `septena-play-upload` | `ANDROID_PLAY_UPLOAD_KEYSTORE_B64`, `ANDROID_PLAY_UPLOAD_KEYSTORE_PASSWORD` | Signs `.aab` bundles uploaded to Google Play Console |
+| `septena-android-play-upload.p12` | `septena-play-upload` | `PLAY_UPLOAD_KEYSTORE_B64`, `PLAY_UPLOAD_KEYSTORE_PASSWORD` (environment `play-release`) | Signs `.aab` bundles uploaded to Google Play Console |
 
 **Back up both `.p12` files and their Keychain passwords into 1Password
 immediately.** Losing `septena-android-release.p12` strands every direct-APK
@@ -87,19 +87,15 @@ in the Play Console web UI (which permanently locks `app.septena.android`):
 
 1. Trigger **Actions → Android Release → Run workflow** (`play_track: none`,
    `publish_github_release: false`).
-2. Download the `septena-android-release-<version>` artifact and upload
-   `Septena-<version>.aab` (plus `mapping-<version>.txt`) to Play Console's
-   **Internal testing** track.
+2. Download the `play-bundle` artifact and upload the `.aab` to Play Console's
+   **Internal testing** track. Play reads the R8 mapping from the bundle.
 3. Fill in store listing copy, Data Safety, permissions, and graphics from
    `docs/PLAYSTORE.md` and `appstore/playstore/` in the private `michellzappa/studio` repo.
-4. To enable automated CI uploads for every subsequent release:
-   - Create a service account in Google Cloud Console with a JSON key.
-   - Enable the **Google Play Android Developer API** in that Cloud project.
-   - In Play Console (**Users and permissions → Invite new users**), grant the
-     service account *Release to testing tracks* (and optionally *Release to
-     production*) for `Septena`.
-   - Save the JSON key as GitHub Actions secret
-     `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
+4. Give CI its sign-in (no Play key): a service account, a Workload Identity
+   provider for this repo and its `play-release` environment, the account
+   invited in Play Console with *Release to testing tracks*, and the variables
+   `PLAY_WIF_PROVIDER` and `PLAY_SERVICE_ACCOUNT` in that environment
+   (factory `standards/release.md`).
 
 ---
 
@@ -120,12 +116,22 @@ scripts/cut-release.sh --ship --only android
 ```
 
 [`.github/workflows/android-release.yml`](../.github/workflows/android-release.yml)
-runs `:core:test`, `:store:test`, and `:app:testDebugUnitTest`, builds both the
-signed direct APK (`Septena-0.9.0.apk` + `Septena.apk`) and the signed Play App
-Bundle (`Septena-0.9.0.aab` + `mapping-0.9.0.txt`), verifies the APK signature
-and 16 KB ELF page alignment (`scripts/check-android-16kb.sh`), uploads all
-files as a 30-day workflow artifact, and adds the files to the tag's GitHub Release (the Mac release made it).
-On a run with no release for the tag it creates one with **`--latest=false`**.
+has three jobs. `apk` runs `:core:test`, `:store:test` and
+`:app:testDebugUnitTest`, builds the signed direct APK (`Septena-0.9.0.apk` +
+`Septena.apk`), verifies its signature and 16 KB ELF page alignment
+(`scripts/check-android-16kb.sh`), keeps the files as a 30-day artifact and
+adds them to the tag's GitHub Release (the Mac release made it). On a run with
+no release for the tag it creates one with **`--latest=false`**. `play` calls
+the house workflow (factory `standards/release.md`), which builds, signs and
+uploads the Play App Bundle; `scripts/play-prepare.sh` writes the release
+notes. `report` records an open testing release.
+A run on a release tag always uploads to Play open testing (track `beta`,
+status `completed`), whatever the inputs say, so every release reaches the
+public Play listing. A branch run uses the inputs. A run that uploads to Play
+open testing also writes `android.json` to the prerelease
+`release-status`, for the version line on septena.app/download
+(`docs/VERSIONING.md`). Other runs report nothing: the download page links the
+Play listing, not the APK.
 
 > **Why `--latest=false` is mandatory:** installed Mac copies read
 > `https://septena.app/mac/appcast.xml`, which redirects to `/releases/latest`
@@ -134,14 +140,12 @@ On a run with no release for the tag it creates one with **`--latest=false`**.
 
 ### Uploading to Google Play from CI
 
-Once the first manual `.aab` is in Play Console and
-`GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` is set, run **Actions → Android Release →
-Run workflow** and select:
-
-- `play_track`: `internal` (or `alpha` / `beta`)
-- `play_status`: `draft` while the app is still in Play Console draft state
-  (Google Play rejects `completed` API uploads before the first review), or
-  `completed` once the app is published.
+No Play key is stored. GitHub signs in to Google through Workload Identity
+Federation, and the environment `play-release` (`main` and `v*` tags only)
+holds the upload key. On a branch run of **Android Release**, select
+`play_track`: `internal`, `alpha` or `beta`; `none` builds the bundle and
+uploads nothing. While Play still lists an app as a draft, the upload is saved
+as a draft release where Play asks for that.
 
 ### The Android beta (ADR 0064 amendment 4)
 
@@ -165,15 +169,11 @@ The first `.aab` goes into Play Console by hand, signed with the upload key.
 
 As set up on 2026-12-02:
 
-- Google Cloud project `septena-release` (org `centaur-labs.io`) holds two
-  service accounts: `play-publisher` (CI uploads, key in the GitHub secret
-  `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`) and `beta-groups` (manager of the group
-  `septena-android-beta` (on the Centaur Labs Google domain), key in the Worker secret
-  `PLAY_GROUPS_SA_JSON`).
-- The console could not save a downloaded key file, so each key was made
-  locally (`openssl req -x509 -newkey rsa:2048`), its certificate was pasted
-  under **Keys > Add key > Upload existing key**, and the JSON was built by
-  hand with the key id the console showed.
+- Google Cloud project `septena-release` (org `centaur-labs.io`) holds the
+  service accounts `play-publisher` (CI uploads, no key: Workload Identity
+  Federation, pool `github`, provider `septena`) and `beta-groups` (manager of
+  the group `septena-android-beta` on the Centaur Labs Google domain, key in
+  the Worker secret `PLAY_GROUPS_SA_JSON`).
 - `PLAY_GROUP_NAME` and `PLAY_OPTIN_URL` are plain vars in
   `backend/wrangler.toml`.
 - The Play email list `Septena Android beta` (Internal testing > Testers)

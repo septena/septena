@@ -1,6 +1,7 @@
 package app.septena.desktop
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import app.septena.core.BackupBundle
 import app.septena.core.DayClock
 import app.septena.core.DoSessionMutator
 import app.septena.core.JsonValue
@@ -12,7 +13,6 @@ import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
-import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
 import app.septena.store.SqlDelightTaskStore
 import app.septena.store.db.SeptenaDatabase
@@ -23,6 +23,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -194,28 +195,55 @@ class DesktopDataAndSettingsTest {
     }
 
     @Test
-    fun syncedAndDeviceDisplaySettingsReadAndWriteCleanly() = runBlocking {
+    fun aSecondRestoreOfAnExportZipAddsNothing() = runBlocking {
+        // The fixture web, Apple and Android read too.
+        val fixture = generateSequence(Path.of("").toAbsolutePath()) { it.parent }
+            .map { it.resolve("web/test/fixtures/export-bundle.zip") }
+            .first(Files::isRegularFile)
         val store = openInMemoryStore()
-        val prefsStore = DesktopPreferencesStore(tempDir.resolve("prefs.properties"))
-        val model = DesktopSyncedDisplaySettings(store = store, preferencesStore = prefsStore)
+        val clock = FixedClock()
+        val root = tempDir.resolve("attachments")
+        val attachments = DesktopTaskAttachmentStore(root, store, RegistryEntityMutator(store, clock, UuidTaskIdGenerator()), clock)
+        suspend fun restore(): Int = DesktopDataTransferCodec.applyImport(
+            store, DesktopDataTransferCodec.parseFile(fixture).getOrThrow(), clock, attachments = attachments,
+        )
+        suspend fun rows() = listOf(
+            RegistryEntityNames.AREA, RegistryEntityNames.TASK, RegistryEntityNames.CHECKLIST_ITEM, RegistryEntityNames.ATTACHMENT,
+        ).flatMap { store.records(it) }
+        fun files() = Files.walk(root).use { paths ->
+            paths.filter(Files::isRegularFile).map { it to Files.getLastModifiedTime(it) }.toList()
+        }
 
-        val initial = model.load()
-        assertEquals(DesktopDisplaySettings(), initial)
+        assertEquals("area, task, step and attachment", 4, restore())
+        val firstRows = rows()
+        val firstFiles = files()
+        assertEquals(4, firstRows.size)
+        assertEquals("septena\n".repeat(50), Files.readString(firstFiles.single().first))
 
-        var prefs = model.set(RegistrySettingKeys.TASKS_SHOW_AGING, JsonValue.BooleanValue(false))
-        prefs = model.set(RegistrySettingKeys.TODAY_SHOW_COMPLETED, JsonValue.BooleanValue(false), prefs)
-        prefs = model.set(RegistrySettingKeys.TASKS_SHOW_FADED, JsonValue.BooleanValue(false), prefs)
-        prefs = model.set(RegistrySettingKeys.SIDEBAR_COUNTS, JsonValue.BooleanValue(false), prefs)
-        prefs = model.set(RegistrySettingKeys.TASKS_TITLE_LINES, JsonValue.IntegerValue(3), prefs)
+        assertEquals(0, restore())
+        assertEquals(firstRows, rows())
+        assertEquals(firstFiles, files())
+        assertTrue("the user's own file stays", Files.exists(fixture))
+    }
 
-        val reloaded = model.load(prefsStore.load())
-        assertFalse(reloaded.tasksShowAging)
-        assertFalse(reloaded.todayShowCompleted)
-        assertFalse(reloaded.tasksShowFaded)
-        assertFalse(reloaded.sidebarCounts)
-        assertEquals(3, reloaded.tasksTitleLines)
-        assertEquals(JsonValue.BooleanValue(false), model.value(RegistrySettingKeys.TASKS_SHOW_AGING, prefs))
-        assertEquals(JsonValue.IntegerValue(3), model.value(RegistrySettingKeys.TASKS_TITLE_LINES, prefs))
+    @Test
+    fun parseFileRefusesADamagedZipWithRegistryCopy() {
+        val zip = tempDir.resolve("damaged.zip")
+        Files.writeString(zip, "PK, then no archive")
+        val failure = DesktopDataTransferCodec.parseFile(zip).exceptionOrNull() as BackupBundle.Failure
+        val english = settingsCopy("backup_import", failure.copyId, "en")
+        assertEquals("That .zip file is damaged or not supported.", english)
+        assertTrue(settingsCopy("backup_import", failure.copyId, "nl") != english)
+    }
+
+    @Test
+    fun betaFeedbackButtonPreferenceDefaultsOnAndRoundTrips() {
+        val store = DesktopPreferencesStore(tempDir.resolve("beta-prefs.properties"))
+        assertTrue(store.load().betaFeedbackButton)
+        store.save(DesktopPreferences(betaFeedbackButton = false))
+        assertFalse(store.load().betaFeedbackButton)
+        store.save(DesktopPreferences(betaFeedbackButton = true))
+        assertTrue(store.load().betaFeedbackButton)
     }
 
     @Test

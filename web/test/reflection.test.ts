@@ -1,7 +1,7 @@
 import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { ensureCoreReady } from "../src/lib/core/index.ts";
-import { RHYTHM_WEEKS, logbookRhythm, reflectionShown, rhythmStartLabel, weeklyReflection } from "../src/lib/reflection.ts";
+import { RHYTHM_WEEKS, logbookRhythm, rhythmStartLabel, weeklyReflection } from "../src/lib/reflection.ts";
 
 before(async () => {
   await ensureCoreReady();
@@ -33,11 +33,6 @@ describe("weekly reflection", () => {
     assert.deepEqual(r, { done: 0, letGo: 0, note: null });
   });
 
-  it("is shown unless the setting is off", () => {
-    assert.equal(reflectionShown({}), true);
-    assert.equal(reflectionShown({ showReflectionStats: true }), true);
-    assert.equal(reflectionShown({ showReflectionStats: false }), false);
-  });
 });
 
 describe("logbook rhythm", () => {

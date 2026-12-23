@@ -610,7 +610,6 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         val now = graph.clock.now()
         val today = graph.clock.today(now)
         val metadataCatalog = TaskRowMetadataCatalog.load(graph.taskStore)
-        val showAging = graph.fadesInactiveTasks()
         val conversations = graph.conversations()
         val allTaskRecords = graph.taskStore.records(RegistryEntityNames.TASK)
             .asSequence()
@@ -662,7 +661,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 isFadingOut = settleEntry?.fadingOut == true,
                 hasOpenQuestion = task.status == RegistryEntityEnums.TaskStatus.OPEN &&
                     conversations[record.id]?.hasOpenProviderQuestion == true,
-            ).withFade(task, conversations[record.id], now, today, showAging)
+            ).withFade(task, conversations[record.id], now, today)
             return PlaceTaskRow(
                 id = record.id,
                 title = task.title,

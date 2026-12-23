@@ -17,8 +17,6 @@ import app.septena.android.AndroidAppGraph
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.UserStats
-import app.septena.core.booleanValue
-import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistrySurfaceIds
 import app.septena.core.stringValue
 import kotlinx.coroutines.Dispatchers
@@ -63,10 +61,8 @@ internal data class WeeklyReflectionCopy(
     }
 }
 
-/** This week's reflection, or null while `showReflectionStats` is off (the counts stay). */
+/** This week's reflection. Always shown; the retired `showReflectionStats` key is ignored. */
 internal suspend fun AndroidAppGraph.weeklyReflection(copy: WeeklyReflectionCopy): WeeklyReflection? {
-    val shows = syncedSettings.value(RegistrySettingKeys.SHOW_REFLECTION_STATS).booleanValue() ?: true
-    if (!shows) return null
     val summary = UserStats.summarize(taskStore.statDays(), clock.today(clock.now()))
     val week = summary.weeks.firstOrNull()
     return WeeklyReflection(

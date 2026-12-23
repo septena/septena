@@ -1148,18 +1148,68 @@ api.post("/access/keys", async (c) => {
   return c.json(created, 201, { "Cache-Control": "no-store" });
 });
 
-/// Renames an agent. `name: null` goes back to the client's registered name.
-export const zRenameConnectionBody = z.object({ name: zAgentName.nullable() }).strict();
+/// Renames an agent (`name: null` goes back to the client's registered
+/// name), and sets what it may do (ADR 0096): `level` sets every state,
+/// `states` then overrides some, `areas` replaces its lists (`null` = all).
+/// Only an app session reaches this route: an agent never raises its own
+/// access.
+const zAccessState = z.enum(["allow", "ask", "off"]);
+export const zRenameConnectionBody = z.object({
+  name: zAgentName.nullable().optional(),
+  level: z.string().regex(/^[a-z]{1,32}$/).optional(),
+  states: z.record(z.string().regex(/^[a-z]{1,32}$/), zAccessState).optional(),
+  areas: z.array(z.string().min(1).max(128)).max(500).nullable().optional(),
+}).strict().refine((b) => Object.keys(b).length > 0, "empty body");
 
 api.patch("/access/connections/:id", async (c) => {
   const id = zFamilyId.safeParse(c.req.param("id"));
   const body = zRenameConnectionBody.safeParse(await c.req.json().catch(() => null));
   if (!id.success || !body.success) return c.json({ error: "invalid_request" }, 400);
   const userId = c.get("userId");
-  const had = await storeFor(c.env, userId).renameConnection(id.data, body.data.name);
-  if (!had) return c.json({ error: "not_found" }, 404);
-  logEvent("access_connection_renamed", { userId, by: c.get("actor") });
+  const store = storeFor(c.env, userId);
+  const { name, ...access } = body.data;
+  if (name !== undefined) {
+    const had = await store.renameConnection(id.data, name);
+    if (!had) return c.json({ error: "not_found" }, 404);
+    logEvent("access_connection_renamed", { userId, by: c.get("actor") });
+  }
+  if (access.level !== undefined || access.states !== undefined || access.areas !== undefined) {
+    const ok = await store.setConnectionAccess(id.data, access);
+    if (!ok) return c.json({ error: (await store.connectionAccess(id.data)) ? "invalid_request" : "not_found" }, (await store.connectionAccess(id.data)) ? 400 : 404);
+    logEvent("access_connection_access_set", { userId, by: c.get("actor"), level: access.level ?? null, scoped: Array.isArray(access.areas) });
+  }
   return c.body(null, 204);
+});
+
+/// One agent's Activity (ADR 0096): its changes and its refused writes,
+/// newest first.
+api.get("/access/connections/:id/activity", async (c) => {
+  const id = zFamilyId.safeParse(c.req.param("id"));
+  if (!id.success) return c.json({ error: "invalid_request" }, 400);
+  const limit = Number(c.req.query("limit") ?? 100);
+  const store = storeFor(c.env, c.get("userId"));
+  if (!(await store.connectionAccess(id.data))) return c.json({ error: "not_found" }, 404);
+  const entries = await store.connectionActivity(id.data, Number.isFinite(limit) ? limit : 100, c.req.query("held") === "1");
+  return c.json({ entries }, 200, { "Cache-Control": "no-store" });
+});
+
+/// Undo one change an agent made, from its Activity page (ADR 0097). The
+/// person's write: it syncs like any other change. 409 `changed` when the
+/// row moved on since the agent's change.
+api.post("/access/connections/:id/activity/:rev/undo", async (c) => {
+  const id = zFamilyId.safeParse(c.req.param("id"));
+  const rev = z.coerce.number().int().positive().safeParse(c.req.param("rev"));
+  if (!id.success || !rev.success) return c.json({ error: "invalid_request" }, 400);
+  const userId = c.get("userId");
+  const store = storeFor(c.env, userId);
+  const r = await store.undoAgentChange(id.data, rev.data, c.get("actor"));
+  if (r.status === "not_found") return c.json({ error: "not_found" }, 404);
+  if (r.status !== "undone") return c.json({ error: r.status }, 409);
+  if (r.purgedAttachmentIds.length) {
+    c.executionCtx.waitUntil(c.env.ATTACHMENTS.delete(r.purgedAttachmentIds.map((a) => attachmentKey(userId, a))));
+  }
+  logEvent("access_activity_undone", { userId, by: c.get("actor") });
+  return c.json({ rev: r.rev }, 200, { "Cache-Control": "no-store" });
 });
 
 // ---- sync entitlement (docs/SYNC_SUBSCRIPTION_SPEC.md §5–§6) ----

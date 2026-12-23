@@ -21,18 +21,11 @@ enum InboxZeroMotion {
   static let checkmarkSymbol = "checkmark"
 
   /// VoiceOver confirmation posted whenever the §2 trigger fires — even when
-  /// the visual setting is off, Reduce Motion is on, or today's budget is used
+  /// Reduce Motion is on, or today's budget is used
   /// (spec §2a, §6).
   static var announcementText: String {
     String(localized: "Inbox clear",
            comment: "VoiceOver announcement when the user empties the Inbox on Today")
-  }
-
-  /// Whether Settings ▸ Display ▸ "Inbox zero animation" is enabled on this
-  /// device (spec §7; default true).
-  static func isEnabled(in defaults: UserDefaults = .standard) -> Bool {
-    defaults.object(forKey: RegistrySettings.StorageKey.inboxZeroMotionEnabled) as? Bool
-      ?? RegistrySettings.Defaults.inboxZeroMotionEnabled
   }
 
   /// True when the once-a-day motion budget for `today` (`DayClock.today`)
@@ -121,7 +114,6 @@ struct InboxZeroMotionTracker {
                         tagFilterActive: Bool,
                         isCollapsed: Bool,
                         today: String,
-                        settingEnabled: Bool,
                         reduceMotion: Bool,
                         defaults: UserDefaults = .standard) -> Outcome {
     var outcome = Outcome()
@@ -191,7 +183,7 @@ struct InboxZeroMotionTracker {
       // Spec §2a & §6: VoiceOver always announces when §2 triggers.
       outcome.announceVoiceOver = true
 
-      if settingEnabled, !InboxZeroMotion.hasPlayedToday(today, in: defaults) {
+      if !InboxZeroMotion.hasPlayedToday(today, in: defaults) {
         InboxZeroMotion.markPlayedToday(today, in: defaults)
         outcome.playHaptic = true
         if !reduceMotion {

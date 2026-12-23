@@ -493,6 +493,29 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
     assert.equal(metrics.trialsConverted, 1);
   });
 
+  it("measures who bought Plus without the accounts that got it as a gift", () => {
+    const now = Date.UTC(2026, 11, 22);
+    const DAY = 86_400_000;
+    const account = (id: string, seenDaysAgo: number, ...entitlements: object[]) => ({
+      userId: id, createdAt: now - 60 * DAY, refreshedAt: now, providers: ["apple"], plusLinks: [],
+      summary: { devices: [{ lastSeen: now - seenDaysAgo * DAY }], agents: [], entitlements },
+    });
+    const row = (source: string, environment: string | null, plan: string | null = null) =>
+      ({ id: `${source}:x`, source, productId: "com.septena.tasks.sync.annual", environment, plan, status: "active", signedAt: now - DAY, expiresAt: now + 30 * DAY, revokedAt: null });
+    const metrics = overview([
+      account("free", 1),
+      account("bought", 1, row("apple", "Production")),
+      account("gift", 1, row("grant", null, "pro")),
+      account("gift-and-bought", 1, row("grant", null, "pro"), row("stripe", "Production")),
+      account("sandbox", 1, row("apple", "Sandbox")),
+      account("bought-but-gone", 40, row("apple", "Production")),
+      account("free-but-gone", 40),
+    ] as never, now);
+    assert.equal(metrics.granted, 1);
+    assert.equal(metrics.buyerBase, 4, "free, bought, gift-and-bought and sandbox; no gift, nobody gone");
+    assert.equal(metrics.buyers, 2, "a sandbox purchase is a test");
+  });
+
   it("reconciles RevenueCat subscriber state via REST API helper, deduplicates against webhooks, handles TRANSFER revocations, and guards unconfigured endpoint", async () => {
     const h = await makeHarness();
     const futureIso = new Date(NOW + 30 * 86_400_000).toISOString();

@@ -6,6 +6,8 @@
 **Scope:** **Septena (the task app)** across iOS, iPadOS, macOS, Web (`#21`), Android (`#20`), and Windows (`#136`). (Septena Life moved out of this repo in ADR 0017.)
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
+> **2026-12-16 ([ADR 0095](adr/0095-lean-settings.md)):** `todayShowCompleted`, `tasksShowFaded`, `tasksShowAging`, `showReflectionStats`, `badgeShowOverdue`, `sidebarCounts`, `tasksTitleLines`, `loggingAnimationsEnabled` and `inboxZeroMotionEnabled` are cut to fixed behavior. Rows below that name them are history.
+
 **The top level (2026-11-27, mz: "top level needs to feel ordered and predictable"). This block wins over everything below it.**
 - The top level holds **only navigation rows**, one per place, never a toggle or an inline setting. Every setting lives on a page. `gen-registries.mjs` fails when a `rootGroups` item is not a `pageLink`.
 - Seven places, in this order on every platform: **Account, General, Appearance, Agents, Connections, Privacy & Data, About**. Mobile (iOS, iPadOS, Android) shows the account card, then six rows. Desktop (macOS, Web, Windows) shows seven sidebar tabs.

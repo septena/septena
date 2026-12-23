@@ -21,7 +21,7 @@ import {
 } from "../core/index.ts";
 import { evaluateConversation, groupTurnsByTask } from "../conversation.ts";
 import { resolveDo } from "../doing.ts";
-import { fadeInput, fadeSettings, isProposal, type FadeClock } from "../fade.ts";
+import { fadeInput, isProposal, type FadeClock } from "../fade.ts";
 import { nextStructurePosition } from "../listOrder.ts";
 import { ATTACHMENTS_NOT_IN_PLAN, clampCeilingFields, isQuietRejection } from "../ceilings.ts";
 import { FILE_UPSELL_ID } from "../plans.ts";
@@ -39,7 +39,7 @@ import {
 } from "./accountSwitch.ts";
 import { clearStarterMark, readStarterMark, starterToDrop } from "./starterOnSignIn.ts";
 import { LocalStore, pendingFieldsFor, turnSyntheticId, type LocalMutation } from "../store/db.ts";
-import type { ParsedBackupPreview } from "../export.ts";
+import type { ParsedBackupPreview, BackupAttachment } from "../export.ts";
 import type {
   AreaRow,
   AttachmentRow,
@@ -1775,7 +1775,8 @@ export class WebSyncEngine {
     this.broadcastChange();
   }
 
-  async importBackup(preview: ParsedBackupPreview): Promise<number> {
+  /** `skippedAttachments`: files of the backup the server did not take. */
+  async importBackup(preview: ParsedBackupPreview): Promise<{ imported: number; skippedAttachments: number }> {
     await ensureCoreReady();
     const snap = this.state.snapshot;
     const existingAreas = new Set(snap.areas.map((a) => a.id));
@@ -1919,7 +1920,62 @@ export class WebSyncEngine {
     if (mutations.length > 0) {
       await this.commit(mutations, ops);
     }
-    return count;
+    const files = await this.restoreAttachments(preview.attachments ?? []);
+    return { imported: count + files.added, skippedAttachments: files.skipped };
+  }
+
+  /**
+   * Adds the files of an Export .zip under their own ids, so a second restore
+   * adds nothing. A row whose bytes never arrived gets them again. The tasks
+   * are already restored here, so a refused file is skipped and counted, never
+   * thrown. A plan without file sync, or an ended session, skips the rest.
+   */
+  private async restoreAttachments(files: BackupAttachment[]): Promise<{ added: number; skipped: number }> {
+    if (!files.length) return { added: 0, skipped: 0 };
+    // The tasks go to the server before their files.
+    await this.syncNow();
+    let added = 0;
+    let skipped = 0;
+    let refused = false;
+    for (const f of files) {
+      const existing = this.state.snapshot.attachments.find((a) => a.id === f.id);
+      if (existing && (existing.deletedAt || existing.uploadedAt)) continue;
+      if (refused) {
+        skipped++;
+        continue;
+      }
+      const fields = {
+        taskId: f.taskId,
+        filename: f.filename,
+        contentType: f.contentType,
+        byteCount: f.byteCount,
+        position: f.position,
+        createdAt: f.createdAt ?? new Date().toISOString(),
+      };
+      try {
+        const res = await this.api.push([
+          { clientOpId: newClientOpId(), op: "upsert", entity: "attachment", id: f.id, fields, queuedAt: Date.now() },
+        ]);
+        const result = res.results[0];
+        if (result?.status === "rejected") {
+          refused = result.reason === ATTACHMENTS_NOT_IN_PLAN;
+          skipped++;
+          continue;
+        }
+        const bytes = new Uint8Array(await f.read());
+        await this.api.uploadAttachmentBytes(f.id, new File([bytes], f.filename, { type: f.contentType }));
+        const row: AttachmentRow = { id: f.id, ...fields, uploadedAt: new Date().toISOString() };
+        await this.store.commitLocalAndQueue([{ entity: "attachment", action: "put", id: f.id, row }], []);
+        added++;
+      } catch (err) {
+        refused = err instanceof ApiError && (err.status === 401 || err.code === ATTACHMENTS_NOT_IN_PLAN);
+        skipped++;
+      }
+    }
+    await this.reloadFromDisk();
+    this.broadcastChange();
+    this.scheduleSync();
+    return { added, skipped };
   }
 
   // ---- Areas & Projects ----
@@ -2524,14 +2580,12 @@ export class WebSyncEngine {
   /**
    * The daily fade pass (docs/TASK_FADE_SPEC.md §4), as Android's
    * TaskMutator.runFadePass. It runs after a full sync, so it sees the touches
-   * of other devices first, once per app day. A failed sync or a pass that the
-   * setting turned off leaves the day open. It never writes `touchedAt` and is
+   * of other devices first, once per app day. A failed sync leaves the day open. It never writes `touchedAt` and is
    * not on the undo stack.
    */
   private async runFadePassIfDue(): Promise<void> {
     if (this.stopped && !this.localOnly) return;
     const snap = await this.store.loadSnapshot();
-    if (!fadeSettings(snap.settings).enabled) return;
     const clock: FadeClock = {
       now: new Date().toISOString(),
       today: localTodayYMD(),

@@ -20,7 +20,6 @@ internal enum class DesktopShortcutAction {
     TextSizeDecrease,
     TextSizeReset,
     KeyboardShortcuts,
-    ToggleSidebarCounts,
     StartDo,
     /** task.addChecklistItem (Ctrl+Shift+C): the selected task's editor with the new-step field focused (#1481). */
     AddChecklistItem,
@@ -28,6 +27,8 @@ internal enum class DesktopShortcutAction {
     OpenTags,
     /** task.reminder (Ctrl+Alt+R): the selected task's editor with the Reminder dialog open (#1508). */
     OpenReminder,
+    /** app.betaFeedback (Ctrl+Alt+F): beta feedback for a tester. */
+    BetaFeedback,
 }
 
 /** Resolved desktop keyboard shortcut: an app action or a smart-list index (0..8). */
@@ -78,8 +79,12 @@ internal fun desktopShortcutFor(
     isShiftPressed: Boolean = false,
     isQuickFind: Boolean = false,
 ): DesktopShortcut? {
-    if (type == KeyEventType.KeyDown && isCtrlPressed && isAltPressed && !isMetaPressed && !isShiftPressed && key == Key.R) {
-        return DesktopShortcut.Action(DesktopShortcutAction.OpenReminder)
+    if (type == KeyEventType.KeyDown && isCtrlPressed && isAltPressed && !isMetaPressed && !isShiftPressed) {
+        when (key) {
+            Key.R -> return DesktopShortcut.Action(DesktopShortcutAction.OpenReminder)
+            Key.F -> return DesktopShortcut.Action(DesktopShortcutAction.BetaFeedback)
+            else -> Unit
+        }
     }
     if (type != KeyEventType.KeyDown || !isCtrlPressed || isAltPressed || isMetaPressed) return null
     if (isQuickFind) return DesktopShortcut.Action(DesktopShortcutAction.QuickFind)
@@ -87,7 +92,6 @@ internal fun desktopShortcutFor(
         return when (key) {
             Key.Equals, Key.Plus, Key.NumPadAdd -> DesktopShortcut.Action(DesktopShortcutAction.TextSizeIncrease)
             Key.Slash -> DesktopShortcut.Action(DesktopShortcutAction.KeyboardShortcuts)
-            Key.B -> DesktopShortcut.Action(DesktopShortcutAction.ToggleSidebarCounts)
             Key.C -> DesktopShortcut.Action(DesktopShortcutAction.AddChecklistItem)
             Key.T -> DesktopShortcut.Action(DesktopShortcutAction.OpenTags)
             else -> null

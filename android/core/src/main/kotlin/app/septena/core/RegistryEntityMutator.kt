@@ -12,12 +12,13 @@ class RegistryEntityMutator(
     private val clock: DayClock,
     private val ids: TaskIdGenerator,
 ) {
-    suspend fun create(entity: String, fields: Map<String, JsonValue>): SyncRecord {
+    /** [explicitId]: a restore keeps the backup's id, so a second restore adds nothing. */
+    suspend fun create(entity: String, fields: Map<String, JsonValue>, explicitId: String? = null): SyncRecord {
         require(entity in RegistryEntityNames.all) { "Unknown registry entity '$entity'" }
         require(entity != RegistryEntityNames.TASK && entity != RegistryEntityNames.SETTING && entity != RegistryEntityNames.CONVO) {
             "Use the entity-specific mutator for '$entity'"
         }
-        val id = ids.nextTaskId()
+        val id = explicitId ?: ids.nextTaskId()
         // Titles and notes past their ceiling are cut here, before the op is queued (ADR 0092).
         val completeFields = EntityTextLimits.clampFields(entity, defaultFields(entity) + fields)
         RegistryValidator.requireValidUpsert(entity, id, completeFields, insert = true)

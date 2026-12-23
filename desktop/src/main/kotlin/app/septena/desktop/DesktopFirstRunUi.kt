@@ -339,6 +339,11 @@ private fun FirstRunDialog(
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        if (step.kind == "greeting" || step.kind == "finish") {
+                            remember { loadDesktopWindowIcon() }?.let { icon ->
+                                androidx.compose.foundation.Image(icon, null, Modifier.size(104.dp))
+                            }
+                        }
                         Text(step.title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                         if (step.body.isNotEmpty()) {
                             Text(

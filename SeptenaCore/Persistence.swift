@@ -1769,8 +1769,8 @@ enum LocalCache {
 
   @MainActor
   /// Open faded tasks belonging to a project or directly to an area, sorted
-  /// most-recently-faded-first. Used by project and area pages when the global
-  /// `tasksShowFaded` setting is on; kept separate from `tasks(in:filter:)` so
+  /// most-recently-faded-first. Used by project and area pages; kept
+  /// separate from `tasks(in:filter:)` so
   /// counts, progress rings, and open-list queries never include faded rows.
   static func fadedTasks(in context: ModelContext, scope filter: TaskFilter) -> [SeptenaTask] {
     let rows: [TaskEntity]

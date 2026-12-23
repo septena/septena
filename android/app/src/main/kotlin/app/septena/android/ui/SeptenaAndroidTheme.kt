@@ -38,10 +38,8 @@ import app.septena.core.generated.RegistryInsertionMark
 import app.septena.core.generated.RegistryLeaveMotion
 import app.septena.core.generated.RegistryRemoteMomentMotion
 import app.septena.core.generated.RegistrySymbolMotion
-import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryTaskRowIds
 import app.septena.core.generated.RegistryPointerHover
-import app.septena.android.SeptenaAndroidApp
 import app.septena.ui.ClearedMotionConfig
 import app.septena.ui.CompletionMotionConfig
 import app.septena.ui.LeaveMotionConfig
@@ -203,21 +201,13 @@ internal fun textScaleFactor(step: Int): Float {
 
 /**
  * The canonical completion motion (`RegistryCompletionMotion`, `RegistryClearedMotion`).
- * Decorative motion is off when the "Completion animations" setting is off or the
- * system animator scale is 0 (Remove animations), read again on each resume.
+ * Decorative motion is off only when the system animator scale is 0 (Remove animations),
+ * read again on each resume.
  */
 @Composable
 private fun rememberCompletionMotion(): CompletionMotionConfig {
-    val context = LocalContext.current
-    val deviceSettings = remember(context) {
-        (context.applicationContext as? SeptenaAndroidApp)?.let { it.graph.deviceSettings }
-    }
-    val settingsVersion = deviceSettings?.changes?.collectAsState()?.value
     val systemAnimations = rememberSystemAnimationsOn()
-    val settingOn = remember(settingsVersion, deviceSettings) {
-        deviceSettings?.bool(RegistrySettingKeys.LOGGING_ANIMATIONS_ENABLED) ?: true
-    }
-    val enabled = systemAnimations && settingOn
+    val enabled = systemAnimations
     return remember(enabled, systemAnimations) {
         CompletionMotionConfig(
             fadeOutMs = RegistryCompletionMotion.FADE_OUT_MS,

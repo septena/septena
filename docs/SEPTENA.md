@@ -246,10 +246,8 @@ Septena Studio uses Pitaya.
   notification names so an app never re-fetches off its own send. Carries no
   data — CloudKit stays the only data path; foreground refresh remains the
   correctness guarantee (a suspended sibling misses the ring).
-- **Badge decision**: `SettingsKey.badgeShowOverdue` is device-local
-  UserDefaults, so each app opts into the overdue badge independently
-  (default off). Enabling it in both apps double-badges — acceptable;
-  user-resolvable; no cross-app coordination built.
+- **Badge decision**: no app icon badge on any platform since 2026-12-16
+  ([ADR 0095](adr/0095-lean-settings.md)); `BadgeManager` only clears it.
 
 ## P3 Findings (2026-07-02)
 

@@ -79,6 +79,7 @@ import app.septena.core.generated.RegistryActionIds
 import app.septena.ui.CheckmarkGlyph
 import app.septena.ui.ChevronLeftGlyph
 import app.septena.ui.DoGlyph
+import app.septena.ui.NotesStepFocus
 import app.septena.ui.DoStopGlyph
 import app.septena.ui.TaskListItem
 import kotlinx.coroutines.delay
@@ -238,6 +239,7 @@ internal fun DesktopDoScreen(
     val extras = details?.let(detailsExtras)
     val savedNotes = details?.task?.fields?.get(Task.NOTES).stringValue().orEmpty()
     var notesDraft by remember(details?.task?.id, savedNotes) { mutableStateOf(savedNotes) }
+    val stepFocus = remember(details?.task?.id) { NotesStepFocus() }
     val lengths = DesktopDoScreenRules.lengthChoices(copy.lengths, screen?.durationMinutes)
 
     fun pickLength(value: Int?) {
@@ -386,6 +388,7 @@ internal fun DesktopDoScreen(
                                     task = details.task,
                                     title = details.task.title,
                                     notes = notesDraft,
+                                    stepFocus = stepFocus,
                                     onNotesChange = { notesDraft = it },
                                     languageTag = languageTag,
                                     enabled = !busy && details.task.deletedAt == null,

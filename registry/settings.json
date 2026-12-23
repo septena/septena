@@ -498,7 +498,8 @@
         "windows",
         "linux"
       ],
-      "featureId": "fade.sweep"
+      "featureId": "fade.sweep",
+      "ui": false
     },
     "spotlightEnabled": {
       "scope": "device",
@@ -575,22 +576,6 @@
       ],
       "featureId": "settings.display"
     },
-    "todayShowCompleted": {
-      "scope": "device",
-      "storageKey": "septena.today.showCompleted",
-      "type": "bool",
-      "default": true,
-      "platforms": [
-        "ios",
-        "ipados",
-        "macos",
-        "web",
-        "android",
-        "windows",
-        "linux"
-      ],
-      "featureId": "lists.today"
-    },
     "todayGroupByList": {
       "scope": "device",
       "storageKey": "septena.today.groupByList",
@@ -622,7 +607,8 @@
         "windows",
         "linux"
       ],
-      "featureId": "task.aging"
+      "featureId": "task.aging",
+      "ui": false
     },
     "fadeSweptAt": {
       "scope": "synced",
@@ -658,51 +644,6 @@
       ],
       "featureId": "fade.sweep"
     },
-    "tasksShowFaded": {
-      "scope": "device",
-      "storageKey": "septena.tasks.showFaded",
-      "type": "bool",
-      "default": true,
-      "platforms": [
-        "ios",
-        "ipados",
-        "macos",
-        "web",
-        "android",
-        "windows",
-        "linux"
-      ],
-      "featureId": "task.aging"
-    },
-    "tasksTitleLines": {
-      "scope": "device",
-      "storageKey": "septena.tasks.titleLines",
-      "type": "int",
-      "min": 1,
-      "max": 3,
-      "default": 2,
-      "options": [
-        {
-          "value": "1",
-          "title": "One"
-        },
-        {
-          "value": "2",
-          "title": "Two"
-        },
-        {
-          "value": "3",
-          "title": "Three"
-        }
-      ],
-      "platforms": [
-        "ios",
-        "ipados",
-        "android",
-        "watchos"
-      ],
-      "featureId": "settings.display"
-    },
     "tasksFilingSuggestions": {
       "scope": "device",
       "storageKey": "septena.tasks.filingSuggestions",
@@ -735,47 +676,6 @@
       ],
       "featureId": "calendar.events"
     },
-    "badgeShowOverdue": {
-      "scope": "device",
-      "storageKey": "septena.badge.showOverdue",
-      "sharedAppGroup": true,
-      "type": "bool",
-      "default": false,
-      "platforms": [
-        "macos"
-      ],
-      "featureId": "settings.display"
-    },
-    "loggingAnimationsEnabled": {
-      "scope": "device",
-      "storageKey": "septena.ui.loggingAnimations",
-      "type": "bool",
-      "default": true,
-      "platforms": [
-        "ios",
-        "ipados",
-        "macos",
-        "web",
-        "android",
-        "windows",
-        "linux"
-      ],
-      "featureId": "settings.display"
-    },
-    "inboxZeroMotionEnabled": {
-      "scope": "device",
-      "storageKey": "septena.ui.inboxZeroMotion",
-      "type": "bool",
-      "default": true,
-      "platforms": [
-        "ios",
-        "ipados",
-        "macos",
-        "android",
-        "web"
-      ],
-      "featureId": "settings.display"
-    },
     "textSizeStep": {
       "scope": "device",
       "storageKey": "septena.display.textSizeStep",
@@ -793,20 +693,6 @@
         "linux"
       ],
       "featureId": "appearance.text-size"
-    },
-    "sidebarCounts": {
-      "scope": "device",
-      "storageKey": "septena.sidebarCounts",
-      "legacyStorageKey": "septena.septask.sidebarCounts",
-      "type": "bool",
-      "default": true,
-      "platforms": [
-        "macos",
-        "web",
-        "windows",
-        "linux"
-      ],
-      "featureId": "settings.display"
     },
     "aiMode": {
       "scope": "device",
@@ -1122,14 +1008,38 @@
       }
     ],
     "open_changelog": [
-      { "id": "title", "label": "Version history" },
-      { "id": "loading", "label": "Loading updates…" },
-      { "id": "failed", "label": "Couldn't load the version history." },
-      { "id": "retry", "label": "Try again" },
-      { "id": "new", "label": "Added" },
-      { "id": "improved", "label": "Improved" },
-      { "id": "fixed", "label": "Fixed" },
-      { "id": "removed", "label": "Removed" }
+      {
+        "id": "title",
+        "label": "Version history"
+      },
+      {
+        "id": "loading",
+        "label": "Loading updates…"
+      },
+      {
+        "id": "failed",
+        "label": "Couldn't load the version history."
+      },
+      {
+        "id": "retry",
+        "label": "Try again"
+      },
+      {
+        "id": "new",
+        "label": "Added"
+      },
+      {
+        "id": "improved",
+        "label": "Improved"
+      },
+      {
+        "id": "fixed",
+        "label": "Fixed"
+      },
+      {
+        "id": "removed",
+        "label": "Removed"
+      }
     ],
     "ai_explainer": [
       {
@@ -1681,7 +1591,7 @@
       },
       {
         "id": "importJsonDetail",
-        "label": "Preview and import a Septena JSON export"
+        "label": "Preview and import a Septena JSON or .zip export"
       },
       {
         "id": "importDialogTitle",
@@ -1689,7 +1599,37 @@
       },
       {
         "id": "importSummary",
+        "swiftFunction": true,
         "label": "Found {areas} areas, {projects} projects, and {tasks} tasks."
+      },
+      {
+        "id": "chooseFile",
+        "label": "Choose Backup File…"
+      },
+      {
+        "id": "zipDamaged",
+        "label": "That .zip file is damaged or not supported."
+      },
+      {
+        "id": "zipUnsafePath",
+        "label": "That .zip file holds an unsafe file path."
+      },
+      {
+        "id": "zipTooLarge",
+        "label": "That .zip file is too large to restore."
+      },
+      {
+        "id": "zipBadRow",
+        "label": "An attachment row is missing file data or metadata."
+      },
+      {
+        "id": "noTasksFile",
+        "label": "That .zip has no septena-tasks.json."
+      },
+      {
+        "id": "importAttachments",
+        "swiftFunction": true,
+        "label": "Attachments: {count}"
       },
       {
         "id": "importSkipped",
@@ -1706,6 +1646,10 @@
       {
         "id": "importedCount",
         "label": "Imported {count} items."
+      },
+      {
+        "id": "importAttachmentsSkipped",
+        "label": "Attachments not added: {count}"
       },
       {
         "id": "importFailed",
@@ -2193,49 +2137,9 @@
             },
             {
               "kind": "setting",
-              "key": "todayShowCompleted",
-              "label": "Show completed tasks"
-            },
-            {
-              "kind": "setting",
-              "key": "tasksShowAging",
-              "label": "Fade inactive tasks",
-              "detail": "Tasks without activity for 14 days fade out and move to Review. This applies on all your devices."
-            },
-            {
-              "kind": "setting",
-              "key": "tasksShowFaded",
-              "label": "Show faded tasks",
-              "detail": "Show faded tasks in projects and areas."
-            },
-            {
-              "kind": "setting",
-              "key": "showReflectionStats",
-              "label": "Show weekly reflection",
-              "detail": "Shows what you finished and let go of each week, at the top of the weekly sweep and in the Logbook. When it is off, Septena keeps the counts but hides them."
-            },
-            {
-              "kind": "setting",
               "key": "tasksFilingSuggestions",
               "label": "Suggest where to file",
               "detail": "Learn where you usually file similar tasks."
-            },
-            {
-              "kind": "setting",
-              "key": "badgeShowOverdue",
-              "label": "Overdue app icon badge",
-              "platforms": [
-                "macos"
-              ],
-              "platformsReason": "Dock icon badge"
-            },
-            {
-              "kind": "setting",
-              "key": "sidebarCounts",
-              "label": "Show sidebar counts",
-              "platforms": [
-                "web"
-              ]
             }
           ]
         },
@@ -2417,34 +2321,6 @@
               "kind": "setting",
               "key": "textSizeStep",
               "label": "Text Size"
-            },
-            {
-              "kind": "setting",
-              "key": "tasksTitleLines",
-              "label": "Title lines",
-              "platforms": [
-                "ios",
-                "ipados",
-                "android"
-              ]
-            },
-            {
-              "kind": "setting",
-              "key": "loggingAnimationsEnabled",
-              "label": "Completion animations"
-            },
-            {
-              "kind": "setting",
-              "key": "inboxZeroMotionEnabled",
-              "label": "Inbox zero animation",
-              "detail": "Play a short animation when you empty the Inbox.",
-              "platforms": [
-                "ios",
-                "ipados",
-                "macos",
-                "android",
-                "web"
-              ]
             }
           ]
         }
@@ -2483,9 +2359,11 @@
             "ios",
             "ipados",
             "macos",
-            "web"
+            "web",
+            "android",
+            "windows",
+            "linux"
           ],
-          "platformsReason": "mobile follow-up editor tracked in #1751",
           "items": [
             {
               "kind": "setting",

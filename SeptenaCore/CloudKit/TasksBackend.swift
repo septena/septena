@@ -1860,7 +1860,6 @@ final class CloudKitTasksBackend {
   /// window (14 days). Never stamps `touchedAt` and never registers undo.
   @discardableResult
   func runFadePass(now explicitNow: Date? = nil, today explicitToday: String? = nil) -> Int {
-    guard TaskFade.isEnabled else { return 0 }
     let now = explicitNow ?? DayClock.appNow
     let today = explicitToday ?? DayClock.appToday
     let descriptor = FetchDescriptor<TaskEntity>(

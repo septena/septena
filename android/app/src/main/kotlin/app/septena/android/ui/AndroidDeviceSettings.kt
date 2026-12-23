@@ -69,19 +69,5 @@ class AndroidDeviceSettings(context: Context) {
         return read(key, definition).booleanValue() ?: false
     }
 
-    /** The bool this device stored for [key], or null when the user never set it here. */
-    fun storedBool(key: String): Boolean? {
-        val storageKey = RegistryCatalog.setting(key)?.let { readKey(key, it) } ?: key
-        return if (preferences.contains(storageKey)) preferences.getBoolean(storageKey, false) else null
-    }
-
-    /** Forgets what this device stored for [key]: the account holds it now. */
-    fun forget(key: String) {
-        val definition = RegistryCatalog.setting(key)
-        val editor = preferences.edit().remove(definition?.string("storageKey") ?: key)
-        definition?.string("legacyStorageKey")?.let { editor.remove(it) }
-        editor.apply()
-    }
-
     private fun JsonValue.ObjectValue.string(key: String): String? = fields[key].stringValue()
 }

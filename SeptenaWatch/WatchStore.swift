@@ -143,15 +143,6 @@ final class WatchStore {
       ?? RegistrySettings.Defaults.todayGroupByList
   }
 
-  /// Task title lines, as the phone has them.
-  var taskTitleLines: Int {
-    _ = settingsRevision
-    let lines = UserDefaults.standard.object(forKey: RegistrySettings.StorageKey.tasksTitleLines) as? Int
-      ?? RegistrySettings.Defaults.tasksTitleLines
-    let allowed = (RegistrySettings.optionsByKey["tasksTitleLines"] ?? []).compactMap { Int($0.value) }
-    return allowed.contains(lines) ? lines : RegistrySettings.Defaults.tasksTitleLines
-  }
-
   /// Also on disk (`undoable.json`) while the window is open: watchOS
   /// suspends the app when the wrist drops.
   struct Undoable: Codable, Equatable {

@@ -126,7 +126,7 @@ internal object Welcome {
                 title = text(f["title"]),
                 body = text(f["body"]),
                 label = text(f["label"]),
-                url = f["url"].stringValue().orEmpty(),
+                url = if (f["showLink"].booleanValue() == false) "" else f["url"].stringValue().orEmpty(),
                 scene = scene,
             )
         }
@@ -152,7 +152,7 @@ internal object Welcome {
 
     /** The index Skip moves to: past the tour on a tour card, the next screen on a step. */
     fun skipTarget(screens: List<WelcomeScreen>, from: Int): Int {
-        if (from !in screens.indices || screens[from] !is WelcomeScreen.Tour) return from + 1
+        if (from !in screens.indices) return from + 1
         var next = from + 1
         while (next < screens.size && screens[next] is WelcomeScreen.Tour) next++
         return next

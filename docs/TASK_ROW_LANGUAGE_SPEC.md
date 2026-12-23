@@ -315,7 +315,7 @@ The checkbox never reports a claim, queued work or the Review count.
 
 The rule lives in the shared core: `has_unread_inbound(thread, convoSeenSeq)` is
 true when a provider turn has a `seq` above `convoSeenSeq`, the highest turn
-`seq` the person has seen (core 1.10.0, #1675; vectors in `convo-derived.json` ›
+`seq` the person has seen (core 1.11.0, #1675; vectors in `convo-derived.json` ›
 `hasUnreadInbound`). The synced `convoSeenSeq` field and the draw sites follow
 in #1676 and #1677.
 

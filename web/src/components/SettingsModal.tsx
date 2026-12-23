@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { LocalModeCard } from "./LocalModeCard";
+import { ToggleRow } from "./ToggleRow";
+import { AgentAccessPanel } from "./AgentAccessPanel";
 import { BetaCardRestore, type BetaController } from "./BetaCard";
 import { localMoment, localMomentForSettingsPage } from "@/lib/localMode";
 import {
@@ -72,13 +74,13 @@ import {
   exportAsCsv,
   exportAsJson,
   exportAsMarkdown,
-  parseImportJson,
+  parseImportFile,
   type ParsedBackupPreview,
 } from "@/lib/export";
+import { BackupZipError } from "@/lib/zip";
 import { OPEN_EXPORT_FUNCTIONS, buildOpenExport, type OpenFormat } from "@/lib/openExport";
 import { ChangelogModal } from "./ChangelogModal";
 import { SIDEBAR_DESTINATIONS, destinationInfo } from "@/lib/destinations";
-import { fadeSettings } from "@/lib/fade";
 import type { HeaderTextureStyle } from "@/lib/headerWash";
 import type { WebDisplayPrefs } from "@/lib/prefs";
 import { ApiError, CLIENT_VERSION, type SeptenaApiClient } from "@/lib/api/client";
@@ -102,7 +104,6 @@ import { avatarCopy } from "@/lib/avatar";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { copyToClipboard } from "@/lib/clipboard";
 import { CONNECT_EXPLAINER, ChoiceMark, DirectoryButton, LISTED_DIRECTORIES, OTHER_AGENT_CHOICES, RegistrySvgMark, choiceCopyValue } from "./AgentConnect";
-import { reflectionShown } from "@/lib/reflection";
 
 export type SettingsTab = (typeof SETTINGS_REGISTRY.desktopTabs)[number]["id"];
 
@@ -313,42 +314,6 @@ function settingsCopy(
     }
   }
   return text;
-}
-
-function ToggleRow({
-  label,
-  detail,
-  checked,
-  onChange,
-}: {
-  label: string;
-  detail?: string;
-  checked: boolean;
-  onChange: (next: boolean) => void;
-}) {
-  return (
-    <label className="flex cursor-pointer items-center justify-between gap-3 py-2.5">
-      <div className="min-w-0">
-        <p className="text-xs font-medium text-[var(--text-primary)]">{label}</p>
-        {detail && <p className="text-[11px] text-[var(--text-secondary)]">{detail}</p>}
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-          checked ? "bg-[var(--accent)]" : "bg-[var(--border-subtle)]"
-        }`}
-      >
-        <span
-          className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
-            checked ? "translate-x-4.5" : "translate-x-0.5"
-          }`}
-        />
-      </button>
-    </label>
-  );
 }
 
 export function SettingsModal({
@@ -772,10 +737,12 @@ export function SettingsModal({
     setImportError(null);
     setImportStatus(null);
     try {
-      const text = await file.text();
-      setImportPreview(parseImportJson(text));
+      setImportPreview(await parseImportFile(file));
     } catch (err) {
-      setImportError(err instanceof Error ? err.message : settingsCopy("backup_import", "importFailed", lang));
+      setImportError(
+        err instanceof BackupZipError ? settingsCopy("backup_import", err.copyId, lang)
+          : err instanceof Error ? err.message : settingsCopy("backup_import", "importFailed", lang),
+      );
     }
   };
 
@@ -784,8 +751,12 @@ export function SettingsModal({
     setImporting(true);
     setImportError(null);
     try {
-      const imported = await engine.importBackup(importPreview);
-      setImportStatus(settingsCopy("backup_import", "importedCount", lang, { count: String(imported) }));
+      const { imported, skippedAttachments } = await engine.importBackup(importPreview);
+      const status = [settingsCopy("backup_import", "importedCount", lang, { count: String(imported) })];
+      if (skippedAttachments > 0) {
+        status.push(settingsCopy("backup_import", "importAttachmentsSkipped", lang, { count: String(skippedAttachments) }));
+      }
+      setImportStatus(status.join(" "));
       setImportPreview(null);
     } catch (err) {
       setImportError(err instanceof Error ? err.message : settingsCopy("backup_import", "importFailed", lang));
@@ -984,51 +955,6 @@ export function SettingsModal({
             onChange={(v) => onChangePref("todayGroupByList", v)}
           />
         );
-      case "todayShowCompleted":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={prefs.todayShowCompleted}
-            onChange={(v) => onChangePref("todayShowCompleted", v)}
-          />
-        );
-      case "tasksShowAging":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={fadeSettings(snapshot.settings).enabled}
-            onChange={(v) => void engine.setSetting("tasksShowAging", v)}
-          />
-        );
-      case "showReflectionStats":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={reflectionShown(snapshot.settings)}
-            onChange={(v) => void engine.setSetting("showReflectionStats", v)}
-          />
-        );
-      case "tasksShowFaded":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={prefs.tasksShowFaded}
-            onChange={(v) => onChangePref("tasksShowFaded", v)}
-          />
-        );
-      case "sidebarCounts":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={prefs.sidebarCounts}
-            onChange={(v) => onChangePref("sidebarCounts", v)}
-          />
-        );
       case "betaFeedbackButton":
         return (
           <ToggleRow
@@ -1036,24 +962,6 @@ export function SettingsModal({
             detail={detail}
             checked={prefs.betaFeedbackButton}
             onChange={(v) => onChangePref("betaFeedbackButton", v)}
-          />
-        );
-      case "loggingAnimationsEnabled":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={prefs.loggingAnimationsEnabled}
-            onChange={(v) => onChangePref("loggingAnimationsEnabled", v)}
-          />
-        );
-      case "inboxZeroMotionEnabled":
-        return (
-          <ToggleRow
-            label={label}
-            detail={detail}
-            checked={prefs.inboxZeroMotionEnabled}
-            onChange={(v) => onChangePref("inboxZeroMotionEnabled", v)}
           />
         );
       case "tasksFilingSuggestions":
@@ -1989,6 +1897,14 @@ export function SettingsModal({
                               {settingsCopy("access_agents", "notificationsFooter", lang)}
                             </p>
                           </div>
+                          <AgentAccessPanel
+                            conn={conn}
+                            api={api}
+                            areas={snapshot.areas}
+                            lang={lang}
+                            readOnly={Boolean(planPreview) || conn.id.startsWith("preview-")}
+                            onChanged={loadAccess}
+                          />
                           {isRenaming ? (
                             <form
                               onSubmit={async (e) => {
@@ -2574,7 +2490,7 @@ export function SettingsModal({
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="application/json,.json"
+                  accept="application/json,.json,application/zip,.zip"
                   onChange={(e) => void handlePickImportFile(e)}
                   className="hidden"
                 />
@@ -2603,6 +2519,13 @@ export function SettingsModal({
                       tasks: String(importPreview.tasks.length),
                     })}
                   </p>
+                  {(importPreview.attachments?.length ?? 0) > 0 && (
+                    <p className="text-[var(--text-secondary)]">
+                      {settingsCopy("backup_import", "importAttachments", lang, {
+                        count: String(importPreview.attachments?.length),
+                      })}
+                    </p>
+                  )}
                   {importPreview.skippedNonTaskCount > 0 && (
                     <p className="text-[var(--text-secondary)]">
                       {settingsCopy("backup_import", "importSkipped", lang, {

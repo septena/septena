@@ -25,7 +25,7 @@ import { MAIL_BRAND, renderMail, type Block, type Mail } from "./mailRender.js";
 //
 // POST /v1/beta/join from septena.app/beta: check the code, add the email to
 // the TestFlight group (Apple sends its own invite), write the tester, make
-// the tester's Pro plan link, send the welcome mail. The thank-you follows
+// the tester's plan link (a Pro grant, which reads as Plus, ADR 0093), send the welcome mail. The thank-you follows
 // the email: `grantBetaAtSignIn` claims that link for the account that signs
 // in with the address, and the link in the mail covers every other case.
 
@@ -887,7 +887,7 @@ function storyForm(token: string, story: BetaStory | null, error?: string): Resp
   <textarea id="${q.key}" name="${q.key}" maxlength="${q.key === "quote" ? QUOTE_MAX : TEXT_MAX}">${v(q.key)}</textarea>`).join("\n");
   const styles = BETA_NAME_STYLES.map((s) => `<label class="choice"><input type="radio" name="nameStyle" value="${s}"${s === style ? " checked" : ""}> ${escapeHtml(NAME_STYLE_LABEL[s])}</label>`).join("");
   return answerPage("Septena", `<h1>Four questions about your two weeks</h1>
-  <p>Answer as many as you like. Your year of Pro is yours either way.</p>
+  <p>Answer as many as you like. Your year of Plus is yours either way.</p>
   ${error ? `<p class="err">${escapeHtml(error)}</p>` : ""}
   <form method="post" action="/beta/story/${token}">
   ${fields}
@@ -958,7 +958,7 @@ export async function publicTestimonials(c: Ctx): Promise<Response> {
   const quotes = (await accountStoreFor(c.env)?.betaPublicQuotes()) ?? [];
   const origin = c.req.header("Origin") ?? "";
   const allow: Record<string, string> = ORIGINS.has(origin) || DEV_ORIGIN.test(origin) ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" } : {};
-  return c.json({ testimonials: quotes.map((q) => ({ ...q, note: "Beta tester, given a free year of Pro" })) }, 200, {
+  return c.json({ testimonials: quotes.map((q) => ({ ...q, note: "Beta tester, given a free year of Plus" })) }, 200, {
     ...allow, "Cache-Control": "public, max-age=300",
   });
 }

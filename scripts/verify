@@ -99,6 +99,7 @@ area_lint() {
   step "registry-tests" "node --test scripts/registries/*.test.mjs" "node --test scripts/registries/*.test.mjs"
   step "changelog-format" "node vendor/factory/changelog.mjs --check" "node vendor/factory/changelog.mjs --check"
   step "feature-map" "node vendor/factory/features.mjs --check" "node vendor/factory/features.mjs --check"
+  step "ratings-prompt" "node vendor/factory/ratings.mjs --check" "node vendor/factory/ratings.mjs --check"
   step "retired-name" "rename the old app name to Septena, or add the file with a reason to the allowlist named in lint-retired-name.mjs" "node scripts/lint-retired-name.mjs"
   area_docs
 }

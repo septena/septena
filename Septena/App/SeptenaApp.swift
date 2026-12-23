@@ -47,6 +47,8 @@ struct SeptenaApp: App {
     SeptenaLaunchMetrics.shared.start()
     // Before any sign-in can run: another account's sign-in asks first (#575).
     SeptenaAccountSwitchPrompt.install()
+    // Record install/launch timestamp for store rating prompt pacing (#1813).
+    RatingPromptController.shared.noteLaunch()
   }
 
   var body: some Scene {

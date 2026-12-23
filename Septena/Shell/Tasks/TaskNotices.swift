@@ -46,7 +46,7 @@ struct TaskNotice: Identifiable, Equatable {
     case rolledIn
     /// Weekly sweep prompt: tasks faded since the last sweep (docs/TASK_FADE_SPEC.md §5).
     case weeklySweep
-    /// Explainer: untouched tasks fade over 14 days (docs/TASK_FADE_SPEC.md §4).
+    /// Explainer: untouched tasks fade over 7 days (docs/TASK_FADE_SPEC.md §4).
     case fadeIntro
     /// The first-run checklist (Septena): steps drawn like task rows that
     /// tick off as the user does them.
@@ -478,7 +478,7 @@ enum TaskNotices {
 
   private static func explainers(pool: [SeptenaTask]) -> [TaskNotice] {
     var out: [TaskNotice] = []
-    if !hasSeen(.fadeIntro), TaskRowFlags.agingEnabled,
+    if !hasSeen(.fadeIntro),
        pool.contains(where: { $0.fadeFill() != nil }) {
       out.append(notice(.fadeIntro))
     }

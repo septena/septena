@@ -73,6 +73,13 @@ internal data class DesktopDeletePrompt(
 
 /** Area & Project notes helpers backed by [PlaceNotes] and [RegistryEntityMutator]. */
 internal object DesktopPlaceNotes {
+    /** What empty notes say: what to write, and that agents read it first (`placeNotes`). */
+    fun placeholder(isArea: Boolean, languageTag: String): String {
+        val fields = RegistryCatalog.surface(RegistrySurfaceIds.PLACE_NOTES)?.fields
+        val text = fields?.get(if (isArea) "areaPlaceholder" else "projectPlaceholder") as? JsonValue.ObjectValue
+        return placeLocalized(text?.fields?.get("title").stringValue().orEmpty(), languageTag)
+    }
+
     fun previewLineLimit(): Int =
         RegistryCatalog.surface(RegistrySurfaceIds.PLACE_NOTES)
             ?.fields?.get("previewLines")?.longValue()?.toInt()
@@ -370,9 +377,7 @@ internal fun DesktopPlaceNotesCard(
     val headerLabel = remember(isArea, languageTag) {
         placeLocalized(if (isArea) "Area notes" else "Project notes and agent brief", languageTag)
     }
-    val placeholder = remember(languageTag) {
-        placeLocalized("Write context, decisions, or goals for this list…", languageTag)
-    }
+    val placeholder = remember(isArea, languageTag) { DesktopPlaceNotes.placeholder(isArea, languageTag) }
     val showToggleLabel = remember(expanded, languageTag) {
         val surface = RegistryCatalog.surface(RegistrySurfaceIds.PLACE_NOTES)?.fields
         val key = if (expanded) "showLess" else "showMore"
@@ -474,9 +479,7 @@ internal fun DesktopPlaceNotesDialog(
     val title = remember(isArea, languageTag) {
         placeLocalized(if (isArea) "Area notes" else "Project notes and agent brief", languageTag)
     }
-    val placeholder = remember(languageTag) {
-        placeLocalized("Write context, decisions, or goals for this list…", languageTag)
-    }
+    val placeholder = remember(isArea, languageTag) { DesktopPlaceNotes.placeholder(isArea, languageTag) }
     val saveLabel = remember(languageTag) {
         RegistryCatalog.actionTitle(RegistryActionIds.PLACE_SAVE_NOTES, languageTag = languageTag).orEmpty()
     }

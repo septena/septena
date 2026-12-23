@@ -447,6 +447,7 @@ fun TaskHomeScreen(
             if (result == SnackbarResult.ActionPerformed) {
                 val undone = runCatching {
                     withContext(Dispatchers.IO) {
+                        graph.ratingPrompt.cancelPending()
                         graph.taskUndoHistory.undo(graph.taskMutator, graph.conversationMutator, graph.registryEntityMutator)
                     }
                 }.getOrDefault(false)
@@ -757,6 +758,7 @@ fun TaskHomeScreen(
                 shortcutScope.launch {
                     val undone = runCatching {
                         withContext(Dispatchers.IO) {
+                            graph.ratingPrompt.cancelPending()
                             graph.taskUndoHistory.undo(graph.taskMutator, graph.conversationMutator, graph.registryEntityMutator)
                         }
                     }.getOrDefault(false)
@@ -2991,10 +2993,6 @@ private fun rememberInboxZeroMotion(
     state: TaskHomeUiState,
     destinationId: String?,
 ): InboxHeaderMotion {
-    val deviceSettingsVersion by graph.deviceSettings.changes.collectAsStateWithLifecycle()
-    val settingOn = remember(deviceSettingsVersion) {
-        graph.deviceSettings.bool(RegistrySettingKeys.INBOX_ZERO_MOTION_ENABLED)
-    }
     val systemAnimationsOn = rememberSystemAnimationsOn()
     val haptics = rememberSeptenaHaptics()
     val view = LocalView.current
@@ -3011,7 +3009,6 @@ private fun rememberInboxZeroMotion(
             isToday = isToday,
             inboxIds = inboxIds,
             filterActive = state.starredOnly,
-            settingEnabled = settingOn,
             reduceMotion = !systemAnimationsOn,
         )
         if (outcome.cancelInFlightMotion) {

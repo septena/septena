@@ -1,0 +1,259 @@
+name: Linux Release
+
+# The public Linux download and the AUR package septena-bin (#1783). Guide: docs/RELEASING-LINUX.md.
+#
+# Trigger: workflow_dispatch only, on `main` or on a release tag `vX.Y.Z`. scripts/cut-release.sh runs
+# `gh workflow run linux-release.yml --ref vX.Y.Z` after the Mac release, like android-release.yml. There is no
+# tag-push trigger: the release cut is the one place that names a version, and this workflow makes the
+# `linux-v<version>` tag itself (a tag made with GITHUB_TOKEN starts no workflow, so it cannot loop).
+#
+# It publishes:
+#   - `linux-v<version>`: "Septena <version> for Linux", prerelease (0.9.x is the public beta), --latest=false.
+#     The packages with their version in the name, plus SHA256SUMS. A version is released once: a second run for
+#     the same VERSION stops before the build.
+#   - `linux-latest`: the rolling release, prerelease, never Latest. Its assets are replaced on each release and
+#     keep FIXED names. septena.app/linux/download/{deb,rpm,tar.gz,appimage} redirects to them. Never rename them:
+#       septena-linux-x86_64.deb  septena-linux-x86_64.rpm  septena-linux-x86_64.tar.gz  septena-linux-x86_64.AppImage
+#   - The AUR package septena-bin, pushed with the secret AUR_SSH_KEY. Without the secret, the job skips with a
+#     notice; the GitHub releases are out already.
+#
+# The newest Latest release must stay a Mac release (docs/RELEASING-MAC.md): installed Macs read their update feed
+# from releases/latest. The publish job checks that after it ran.
+on:
+  workflow_dispatch:
+    inputs:
+      aur_only:
+        description: "Only push the AUR package for this VERSION's existing linux-v release (for example after the AUR key was registered)."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-release
+  cancel-in-progress: false
+
+jobs:
+  meta:
+    name: Resolve the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve the version and check the ref
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUR_ONLY: ${{ inputs.aur_only }}
+        run: |
+          eval "$(node vendor/factory/version.mjs --env)"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$VERSION" ]] || { echo "::error::Tag $GITHUB_REF_NAME does not match VERSION $VERSION"; exit 1; }
+          elif [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
+            echo "::error::Run this on main or on a release tag vX.Y.Z, not on $GITHUB_REF"; exit 1
+          fi
+          if gh release view "linux-v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if [[ "$AUR_ONLY" != "true" ]]; then
+              echo "::error::linux-v$VERSION exists. A version is released once: the next release cut gives Linux a new version."
+              exit 1
+            fi
+          elif [[ "$AUR_ONLY" == "true" ]]; then
+            echo "::error::aur_only needs the release linux-v$VERSION, and it does not exist."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Septena $VERSION for Linux from ${GITHUB_SHA::8}"
+
+  build:
+    name: Build
+    needs: meta
+    if: ${{ !inputs.aur_only }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/linux-build.yml
+    with:
+      ref: ${{ github.sha }}
+
+  publish:
+    name: Publish the GitHub releases
+    needs: [meta, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write  # report-release.sh starts site-rebuild.yml
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.meta.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: septena-linux-x64-live
+          path: art
+
+      - name: Name the assets
+        run: |
+          one() { local f; f="$(find art -maxdepth 1 -name "$1" -type f)"; test "$(printf '%s\n' "$f" | grep -c .)" -eq 1 || { echo "::error::Expected one $1"; exit 1; }; printf '%s\n' "$f"; }
+          deb="$(one 'septena_*_amd64.deb')"
+          rpm="$(one 'septena-*.x86_64.rpm')"
+          tgz="$(one 'septena-linux-x64.tar.gz')"
+          app="$(one 'Septena-x86_64.AppImage')"
+          test "$(cat art/source-commit.txt)" = "$GITHUB_SHA" || { echo "::error::The artifact is not from $GITHUB_SHA"; exit 1; }
+          # The AUR package installs these from the tar.gz.
+          listing="$(tar -tzf "$tgz")"
+          for f in Septena/bin/Septena Septena/septena.desktop Septena/septena.png Septena/LICENSE; do
+            printf '%s\n' "$listing" | grep -qx "$f" || { echo "::error::$f missing from the tar.gz"; exit 1; }
+          done
+
+          mkdir -p dist latest
+          cp "$deb" "$rpm" dist/
+          cp "$tgz" "dist/septena-${VERSION}-linux-x86_64.tar.gz"
+          cp "$app" "dist/Septena-${VERSION}-x86_64.AppImage"
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          cat dist/SHA256SUMS
+
+          # The fixed names of the rolling release. The site redirects to them: never rename.
+          cp "$deb" latest/septena-linux-x86_64.deb
+          cp "$rpm" latest/septena-linux-x86_64.rpm
+          cp "$tgz" latest/septena-linux-x86_64.tar.gz
+          cp "$app" latest/septena-linux-x86_64.AppImage
+          (cd latest && sha256sum -- * > SHA256SUMS)
+
+          core="$(cat art/core-version.txt)"
+          cat > notes.md <<EOF
+          Septena ${VERSION} for Linux x64, public beta. Built from commit \`${GITHUB_SHA::8}\`, shared core ${core}.
+
+          - **Debian, Ubuntu:** \`sudo apt install ./septena_*.deb\`
+          - **Fedora:** \`sudo dnf install ./septena-*.rpm\`
+          - **Arch:** \`yay -S septena-bin\` (AUR)
+          - **Any distro:** the AppImage. \`chmod +x\` it, then run it. It needs FUSE 2, or run it with \`--appimage-extract-and-run\`.
+          - **Portable:** the tar.gz. Extract it and run \`Septena/bin/Septena\`. It needs \`secret-tool\` and \`xdg-open\`.
+
+          Checksums: \`SHA256SUMS\`. What changed: https://septena.app/changelog
+          EOF
+
+      - name: Publish linux-v${{ needs.meta.outputs.version }}
+        run: |
+          gh release create "linux-v$VERSION" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Septena $VERSION for Linux" \
+            --notes-file notes.md \
+            --prerelease \
+            --latest=false
+
+      - name: Move linux-latest to this release
+        run: |
+          title="Septena for Linux, newest ($VERSION)"
+          if gh release view linux-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/linux-latest" -f sha="$GITHUB_SHA" -F force=true >/dev/null
+            gh release edit linux-latest --repo "$GITHUB_REPOSITORY" \
+              --title "$title" --notes-file notes.md --prerelease --latest=false
+          else
+            gh release create linux-latest --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" --title "$title" --notes-file notes.md --prerelease --latest=false
+          fi
+          gh release upload linux-latest latest/* --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Check the Mac release is still Latest
+        run: |
+          latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+          [[ "$latest" =~ ^v[0-9] ]] || { echo "::error::releases/latest is $latest, not a Mac release vX.Y.Z. Mark the Mac release Latest again."; exit 1; }
+          echo "releases/latest is $latest"
+
+      # The release commit, for its version and build number (scripts/report-release.sh).
+      - uses: actions/checkout@v4
+        with:
+          path: src
+          fetch-depth: 0
+
+      - name: Report the release status
+        working-directory: src
+        run: scripts/report-release.sh linux-latest linux || echo "::warning::The release is out, but release-status was not updated."
+
+  aur:
+    name: Push the AUR package septena-bin
+    needs: [meta, publish]
+    if: ${{ always() && needs.meta.result == 'success' && (needs.publish.result == 'success' || (inputs.aur_only && needs.publish.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.meta.outputs.version }}
+      # A step's `if:` cannot read `secrets`: expose whether the key exists as env.
+      HAS_AUR_KEY: ${{ secrets.AUR_SSH_KEY != '' }}
+      # The AUR's published ED25519 host key fingerprint (https://aur.archlinux.org, home page footer).
+      AUR_HOST_FINGERPRINT: "SHA256:RFzBCUItH9LZS0cKB5UE6ceAYhBD5C8GeOBip8Z11+4"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write the PKGBUILD
+        run: |
+          gh release download "linux-v$VERSION" --repo "$GITHUB_REPOSITORY" -D rel \
+            -p "septena-$VERSION-linux-x86_64.tar.gz" -p SHA256SUMS
+          (cd rel && grep " septena-$VERSION-linux-x86_64.tar.gz\$" SHA256SUMS | sha256sum -c -)
+          sha="$(sha256sum "rel/septena-$VERSION-linux-x86_64.tar.gz" | awk '{print $1}')"
+          desktop/packaging/linux/aur/render.sh "$VERSION" "$sha" aur-out
+
+      # A real makepkg run in Arch: it downloads the tar.gz from the release URL, checks the SHA-256, builds the
+      # package and writes .SRCINFO. It needs no AUR key, so it runs on every release.
+      - name: Build the package with makepkg in Arch
+        run: |
+          docker run --rm -v "$PWD/aur-out:/out" archlinux:base-devel bash -euo pipefail -c '
+            useradd -m builder
+            cp /out/PKGBUILD /home/builder/
+            chown -R builder /home/builder
+            su builder -c "cd ~ && makepkg --printsrcinfo > .SRCINFO && makepkg --nodeps --noconfirm"
+            pkg="$(ls /home/builder/septena-bin-*-x86_64.pkg.tar.zst)"
+            files="$(pacman -Qlpq "$pkg")"
+            for f in /usr/bin/septena-desktop /opt/septena/bin/Septena /usr/share/applications/septena.desktop \
+                     /usr/share/pixmaps/septena.png /usr/share/licenses/septena-bin/LICENSE; do
+              printf "%s\n" "$files" | grep -qx "$f" || { echo "$f missing from $pkg"; exit 1; }
+            done
+            cp /home/builder/.SRCINFO /out/.SRCINFO
+            chmod 644 /out/.SRCINFO
+          '
+          cat aur-out/.SRCINFO
+
+      - name: Skip without the AUR key
+        if: env.HAS_AUR_KEY != 'true'
+        run: echo "::notice::AUR_SSH_KEY is not set. Skipped the AUR push; the GitHub releases are out."
+
+      - name: Push to the AUR
+        if: env.HAS_AUR_KEY == 'true'
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          ( umask 077; printf '%s\n' "$AUR_SSH_KEY" > ~/.ssh/aur )
+          # Trust only the host key with the published fingerprint: no StrictHostKeyChecking=no.
+          ssh-keyscan -t ed25519 aur.archlinux.org > "$RUNNER_TEMP/aur-host" 2>/dev/null
+          seen="$(ssh-keygen -lf "$RUNNER_TEMP/aur-host" | awk '{print $2}')"
+          [[ "$seen" == "$AUR_HOST_FINGERPRINT" ]] || { echo "::error::AUR host key fingerprint is $seen, expected $AUR_HOST_FINGERPRINT"; exit 1; }
+          cp "$RUNNER_TEMP/aur-host" ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+
+          if ! git -c init.defaultBranch=master clone ssh://aur@aur.archlinux.org/septena-bin.git aur-repo; then
+            echo "::warning::The AUR refused AUR_SSH_KEY. Add its public key to the AUR account (docs/RELEASING-LINUX.md), then run this workflow again with aur_only."
+            exit 0
+          fi
+          cp aur-out/PKGBUILD aur-out/.SRCINFO aur-repo/
+          cd aur-repo
+          git add PKGBUILD .SRCINFO
+          if git diff --cached --quiet; then
+            echo "::notice::septena-bin $VERSION is on the AUR already."
+            exit 0
+          fi
+          git -c user.name="Septena release" -c user.email= commit -q -m "Update to $VERSION"
+          git push origin HEAD:master
+          echo "::notice::Pushed septena-bin $VERSION: https://aur.archlinux.org/packages/septena-bin"
+
+      - name: Remove the AUR key
+        if: always()
+        run: rm -f ~/.ssh/aur

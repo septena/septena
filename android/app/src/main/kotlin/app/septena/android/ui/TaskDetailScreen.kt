@@ -103,6 +103,7 @@ import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.stringValue
+import app.septena.ui.NotesStepFocus
 import app.septena.ui.AgentSparkleBubbleGlyph
 import app.septena.ui.BellSmallGlyph
 import app.septena.ui.CalendarSmallGlyph
@@ -282,6 +283,7 @@ fun TaskDetailScreen(
     var hasLoaded by remember(taskId) { mutableStateOf(false) }
     var titleDraft by remember(taskId) { mutableStateOf("") }
     var notesDraft by remember(taskId) { mutableStateOf("") }
+    val stepFocus = remember(taskId) { NotesStepFocus() }
     // What the drafts were loaded from: an edit another member made meanwhile is not a change here.
     var titleBase by remember(taskId) { mutableStateOf("") }
     var notesBase by remember(taskId) { mutableStateOf("") }
@@ -1190,12 +1192,16 @@ fun TaskDetailScreen(
                                                 )
                                             }
                                             BasicTextField(
-                                                value = notesDraft,
+                                                value = stepFocus.value(notesDraft),
                                                 onValueChange = {
-                                                    notesDraft = it.take(RegistryEntityLimits.NOTES_MAX.toInt())
-                                                    textIsDirty = true
-                                                    saveFailed = false
+                                                    stepFocus.field = it
+                                                    if (it.text != notesDraft) {
+                                                        notesDraft = it.text.take(RegistryEntityLimits.NOTES_MAX.toInt())
+                                                        textIsDirty = true
+                                                        saveFailed = false
+                                                    }
                                                 },
+                                                onTextLayout = { stepFocus.layout = it },
                                                 enabled = textEditable,
                                                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                                                     fontSize = 15.sp,
@@ -1208,7 +1214,8 @@ fun TaskDetailScreen(
                                                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .semantics { contentDescription = notesLabel },
+                                                    .semantics { contentDescription = notesLabel }
+                                                    .then(stepFocus.notesModifier(hasSteps = data?.checklist.orEmpty().isNotEmpty())),
                                             )
                                         }
                                     }
@@ -1587,6 +1594,7 @@ fun TaskDetailScreen(
                                         ) {
                                             ChecklistRow(
                                                 item = item,
+                                                fieldModifier = if (index == 0) stepFocus.firstStepModifier(notesDraft) else Modifier,
                                                 title = checklistDrafts[item.id] ?: item.title,
                                                 emptyTitle = labels.field(RegistryTaskDetail.Fields.CHECKLIST_ITEM),
                                                 toggleLabel = toggleChecklistAction,
@@ -2243,6 +2251,8 @@ internal fun ChecklistRow(
     /** A step just added by Add Checklist Item: its field takes focus once, then `onAutoFocused` runs. */
     autoFocus: Boolean = false,
     onAutoFocused: () -> Unit = {},
+    /** Goes on the title field; the first step carries the ↑ back to the notes. */
+    fieldModifier: Modifier = Modifier,
 ) {
     var wasFocused by remember(item.id) { mutableStateOf(false) }
     val focusRequester = remember(item.id) { FocusRequester() }
@@ -2293,6 +2303,7 @@ internal fun ChecklistRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(focusRequester)
+                    .then(fieldModifier)
                     .onFocusChanged { focus ->
                         onFocusChange(focus.isFocused)
                         if (wasFocused && !focus.isFocused) onCommitTitle()

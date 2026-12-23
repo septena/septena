@@ -7,7 +7,8 @@ proposed are marked *(default)*.
 
 Model: the questions Claude asks in Claude Code. Each question has a short
 header chip and 2 to 4 options. Each option has a label and a one-line
-description, and the first option can be marked Recommended. The person can
+description, and the first option can be marked Recommended when a fact
+makes it better (ADR 0097: never for a question of taste). The person can
 also choose "Other" and type an answer. Several questions come as one set,
 and the person submits them together.
 
@@ -25,7 +26,7 @@ A provider turn can carry `questions`, a list of 1 to 4 questions.
 | `options` | list | Required. 2 to 4 items. |
 | `options[].label` | text | Required. At most 80 characters. Unique inside the question. Never "Other": the client adds Other. |
 | `options[].description` | text | Optional. At most 300 characters. One line that says what the choice means or costs. |
-| `options[].recommended` | boolean | Optional. At most one option in a question. The client shows a "Recommended" mark on it. |
+| `options[].recommended` | boolean | Optional. At most one option in a question. The client shows a "Recommended" mark on it. Agents set it only when a fact makes the option better, never for a question of taste (ADR 0097). |
 
 The server checks these rules and refuses a turn that breaks them
 (`invalid_input`, with the field in the message). A provider turn has either
@@ -165,8 +166,9 @@ translated in every language):
 - `backend/skill.md`, `TasksSkill.swift`, `skills/ask-the-person/SKILL.md`
   and `docs/agent-spec/spec.src.md` describe the new shape: 1 to 4
   questions, a header of at most 12 characters, 2 to 4 options, each with a
-  label and a description, the recommended option first with
-  `recommended: true`, `multiSelect` when choices combine, and no "Other"
+  label and a description, a recommended option first with
+  `recommended: true` only when a fact makes it better (ADR 0097),
+  `multiSelect` when choices combine, and no "Other"
   option.
 - An agent reads `answers` when present, and the legacy `chosen` and
   `otherText` when absent.
@@ -176,3 +178,31 @@ translated in every language):
 iPhone, iPad, Mac (AppKit), Android, Windows and web ship sections 2 to 4 in
 the same change. Watch Review shows every question and submits the set together.
 A multi-select or multi-question alert opens the form without quick choices.
+
+## 8. A question the person always answers the same way stops *(ADR 0097)*
+
+A Recommended mark is a default, and people take defaults. When the person
+takes the recommended option for one kind of question again and again, the
+question costs attention and decides nothing. The agent then acts and says so.
+Every rule below is a *(default)*; mz can overrule it.
+
+- **Kind.** A question can carry `kind`: a short stable key the agent picks
+  for a type of decision (`file-meeting-task`, `book-venue`), at most 40
+  characters, `[a-z0-9-]`. A question without `kind` is never counted.
+- **Counts.** The store counts per connection and kind, over 90 days: asked,
+  recommended taken, another option taken, Other typed, and acted-on changes
+  the person undid. Counts only, no text (ADR 0063). The account's own agents
+  read them; admin never does.
+- **Streak.** A kind has a streak when its last 5 answers took the
+  recommended option, with no Other and no undo in between.
+- **Act.** For a kind with a streak, the agent does the recommended thing
+  itself, when its access allows it (ADR 0096), and writes one provider turn:
+  what it did, and that the person picked this the last 5 times. It never
+  acts on a streak for an outward action, money or deletion: those always
+  ask.
+- **Reset.** An undo of such a change, or an answer other than the
+  recommended one, sets the streak back to 0, and the agent asks again.
+- **Where.** `tasks_orientation` and `tasks_claim` return `askStreaks`: the
+  kinds with a streak for this connection. Storage, shapes and phases:
+  `AGENT_SURFACE_SPEC.md`, "Outcomes" (ADR 0099, #1037).
+

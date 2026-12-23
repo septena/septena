@@ -273,7 +273,7 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
     return group != .faded
   }
 
-  /// Countdown progress (0…1) toward the 14-day fade window (`TaskFade.fadeFill`).
+  /// Countdown progress (0…1) toward the 7-day fade window (`TaskFade.fadeFill`).
   /// Drives whole-row opacity in every open task list.
   func fadeFill(today: String = SeptenaDate.today, now: Date = Date()) -> Double? {
     TaskFade.fadeFill(
@@ -1475,6 +1475,12 @@ enum SeptenaDate {
 
   /// Wall-clock "HH:mm" right now.
   static var nowHHMM: String { timeFormatter.string(from: Date()) }
+
+  /// "2026-12-19 17:17": an instant as an ISO day and 24-hour time, in the
+  /// local time zone. For logs and activity rows.
+  static func stamp(_ d: Date) -> String {
+    "\(formatter.string(from: d)) \(timeFormatter.string(from: d))"
+  }
 
   /// Wall-clock "HH:mm:ss" right now. Used where sub-minute ordering matters
   /// (e.g. several events logged in the same minute) and to match the hosted

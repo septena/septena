@@ -225,21 +225,6 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
   /// The shape `StructureCache.snapshot(in:)` returns.
   private typealias StructureSnapshot = (areas: [Area], projects: [Project])
 
-  /// Mirrors `SettingsKey.septenaSidebarCounts`'s contract: absent → on.
-  static var showsCounts: Bool {
-    UserDefaults.standard.object(forKey: SettingsKey.septenaSidebarCounts) == nil
-      ? true
-      : UserDefaults.standard.bool(forKey: SettingsKey.septenaSidebarCounts)
-  }
-
-  /// View ▸ Show Sidebar Counts — flips the setting and redraws every row
-  /// (a rebuild isn't needed, the counts are already computed; only the
-  /// badge text visibility changes).
-  func toggleShowsCounts() {
-    UserDefaults.standard.set(!Self.showsCounts, forKey: SettingsKey.septenaSidebarCounts)
-    outlineView.reloadData()
-  }
-
   /// Refresh native sidebar cells and their width-dependent row heights after
   /// the app-wide macOS text-size setting changes.
   func refreshTextSize() {
@@ -1276,7 +1261,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
         cell.sharedMark.setAccessibilityLabel(share.membersLabel)
       }
     }
-    cell.badge.stringValue = Self.showsCounts ? (node.count.map(String.init) ?? "") : ""
+    cell.badge.stringValue = node.count.map(String.init) ?? ""
 
     if node.children.isEmpty {
       cell.disclosure.isHidden = true

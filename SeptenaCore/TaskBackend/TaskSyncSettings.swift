@@ -25,6 +25,15 @@ import os
 enum SeptenaSyncedSettings {
   static let keys = RegistrySettings.syncedKeys
 
+  /// Canonical signature of the synced keys this build knows about. When a
+  /// newer build adds a key, the signature changes and `TaskSyncEngine` runs
+  /// one catch-up pull from rev 0 so values already on the backend arrive.
+  static let keysSignature = keys.sorted().joined(separator: ",")
+
+  static func needsCatchUpPull(syncedSignature: String?) -> Bool {
+    syncedSignature != keysSignature
+  }
+
   /// The blob. `v1`: the shape is `AppSettings`' own JSON.
   static let storeKey = "septena.syncedSettings.v1"
 
@@ -39,7 +48,7 @@ enum SeptenaSyncedSettings {
   /// so a previous account's preferences cannot leak into the next account.
   static func clearLocal() {
     UserDefaults.standard.removeObject(forKey: storeKey)
-    for key in [TaskFade.enabledDefaultsKey, TaskFade.lastSweepAtKey, TaskFade.dismissedSweepWeekKey] {
+    for key in [TaskFade.lastSweepAtKey, TaskFade.dismissedSweepWeekKey] {
       UserDefaults.standard.removeObject(forKey: key)
     }
   }

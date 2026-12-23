@@ -1,6 +1,6 @@
 # 0064. The beta is by invite code, and the thank-you follows the email
 
-- Status: accepted (2026-11-28), amended 2026-11-28 (seeded project, measured use; the day-14 questions and quotes); decision 7 (the checklist is a project) superseded by [ADR 0079](0079-welcome-first-the-beta-checklist-is-not-a-project.md), amended 2026-12-04 (the beta screen stays); decision 5 amended 2026-12-06 (the year starts at the App Store 1.0 release); decision 1 and the seeded-project rule amended by [ADR 0078](0078-every-new-account-is-in-the-beta.md) (every new account is in the beta, the code is a gift)
+- Status: accepted (2026-11-28), amended 2026-11-28 (seeded project, measured use; the day-14 questions and quotes); decision 7 (the checklist is a project) superseded by [ADR 0079](0079-welcome-first-the-beta-checklist-is-not-a-project.md), amended 2026-12-04 (the beta screen stays); decision 5 amended 2026-12-06 (the year starts at the App Store 1.0 release); decision 1 and the seeded-project rule amended by [ADR 0078](0078-every-new-account-is-in-the-beta.md) (every new account is in the beta, the code is a gift); amended 2026-12-22 (the gift is named Plus)
 - Date: 2026-11-28
 - Deciders: mz (product), agent (mechanism)
 - Extends: [ADR 0043](0043-plus-links-and-a-counts-only-admin-page.md) (plan links, admin page),
@@ -185,3 +185,14 @@ on 2026-12-06:
 22. **Copy names the App Store release.** The `/beta` page, the terms, the
     welcome mail and the launch mail say that the year starts when Septena
     1.0 comes out on the App Store, and that Pro has no end date until then.
+
+## Amendment 8 (2026-12-22): the gift is named Plus
+
+One paid plan is on sale, Plus ([ADR 0093](0093-one-paid-plan.md)), and Pro
+has the same limits. A gift named after a plan that nobody can buy confuses
+the tester. mz decided on 2026-12-22:
+
+23. **Every surface says "a year of Plus"**: `/beta`, the terms, the mails,
+    the claim page, the note under a quote, and the plan in the apps. The
+    grant row keeps the code id `pro`, its limits and its dates. The words of
+    a Pro grant come from `registry/plans.json`, so every platform follows.

@@ -1,0 +1,66 @@
+name: Release status
+
+# What the public TestFlight link installs now, for the version line on
+# septena.app/download (scripts/report-release.sh). The iOS build goes to
+# TestFlight testers only after Apple's beta review, hours after the upload, so
+# the TestFlight workflow cannot report it. This job asks App Store Connect for
+# the newest approved build in "Public beta" every 3 hours and writes ios.json
+# and ipados.json (one build serves iPhone and iPad) to the release
+# `release-status`. An unchanged build writes nothing.
+#
+# The other lanes report themselves when they ship: release-macos.sh (Mac
+# download), linux-release.yml, android-release.yml (Play open testing) and
+# web.yml (web app).
+
+on:
+  schedule:
+    - cron: "41 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: write
+
+concurrency:
+  group: release-status
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: TestFlight build in Public beta
+    runs-on: ubuntu-latest
+    environment: apple-release
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+      ASC_APP_ID: "6836809027"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts/report-release.sh
+            scripts/testflight-live.mjs
+            scripts/lib/app-store-connect.mjs
+            registry/capabilities.json
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Report the live iOS build
+        run: |
+          if [ -z "$APPLE_API_KEY" ]; then
+            echo "::notice::The App Store Connect secrets are not set; nothing reported."
+            exit 0
+          fi
+          live="$(node scripts/testflight-live.mjs)"
+          if [ -z "$live" ]; then
+            echo "::notice::No approved build in Public beta."
+            exit 0
+          fi
+          # shellcheck disable=SC2086
+          scripts/report-release.sh $live TestFlight ios ipados

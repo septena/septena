@@ -19,7 +19,9 @@ enum TaskJSONTransfer {
     let section: String
     let exportedAt: String?
     let appVersion: String?
-    let tables: [String: [[String: Any]]]
+    var tables: [String: [[String: Any]]]
+    /// The Export .zip the attachment rows read their bytes from, if any.
+    var bundle: ZipArchive? = nil
 
     var areaCount: Int { tables["area"]?.count ?? 0 }
     var projectCount: Int { tables["project"]?.count ?? 0 }
@@ -300,6 +302,26 @@ enum TaskJSONTransfer {
     )
   }
 
+  // MARK: - Bundle
+
+  /// A backup file: the JSON envelope, or an Export .zip that holds it.
+  static func parseBackup(_ data: Data) throws -> Envelope {
+    ZipArchive.looksLikeZip(data) ? try parseBundle(data) : try parseEnvelope(data)
+  }
+
+  /// Checks every attachment before anything is written, so a bad archive
+  /// restores nothing (docs/DATA_EXPORT_SPEC.md §3.2).
+  static func parseBundle(_ data: Data) throws -> Envelope {
+    let zip = try ZipArchive(data: data)
+    let found = try zip.exportBundle(maxAttachmentBytes: Int(TaskAttachmentFiles.maxBytes))
+    var envelope = try parseEnvelope(found.json)
+    if !found.attachmentRows.isEmpty {
+      envelope.tables["task_attachment"] = found.attachmentRows
+      envelope.bundle = zip
+    }
+    return envelope
+  }
+
   // MARK: - Apply
 
   /// Adds the backup's areas, projects, tasks and local attachment files to the
@@ -312,6 +334,19 @@ enum TaskJSONTransfer {
                     engine: CKEngine? = nil) throws -> ApplyResult {
     let context = context ?? LocalStore.shared.container.mainContext
     let engine = engine ?? SeptenaServices.shared.ckEngine
+    // A .zip restore is all rows or none, so its files never outlive their rows.
+    // The rollback drops every unsaved change in the context, so earlier edits
+    // are saved first. A plain JSON import keeps its own rules.
+    let isBundle = doc.bundle != nil
+    if isBundle, context.hasChanges { try StoreHealth.saveOrThrow(context, op: "TaskJSONTransfer.apply") }
+    var writtenFiles: [URL] = []
+    var saved = false
+    defer {
+      if isBundle, !saved {
+        context.rollback()
+        for url in writtenFiles { try? FileManager.default.removeItem(at: url) }
+      }
+    }
     var result = ApplyResult(areas: 0, projects: 0, tasks: 0, attachments: 0, skipped: doc.skippedRowCount)
     var areaIDs: [String] = []
     var projectIDs: [String] = []
@@ -358,7 +393,8 @@ enum TaskJSONTransfer {
     }
     if let rows = doc.tables["task_attachment"] {
       for r in rows {
-        guard let id = try upsertAttachment(r, context: context) else { continue }
+        guard let id = try upsertAttachment(r, bundle: doc.bundle, context: context,
+                                            written: &writtenFiles) else { continue }
         attachmentIDs.append(id)
         result.attachments += 1
       }
@@ -391,6 +427,7 @@ enum TaskJSONTransfer {
     }
 
     try StoreHealth.saveOrThrow(context, op: "TaskJSONTransfer.apply")
+    saved = true
 
     // `stat_days` (docs/DATA_EXPORT_SPEC.md §3.1): a device without an account
     // takes the rows as they are. A signed-in device never does: the
@@ -567,15 +604,22 @@ enum TaskJSONTransfer {
     return id
   }
 
-  private static func upsertAttachment(_ r: [String: Any], context: ModelContext) throws -> String? {
-    guard let id = nonEmptyString(r["id"]),
+  private static func upsertAttachment(_ r: [String: Any], bundle: ZipArchive?,
+                                       context: ModelContext,
+                                       written: inout [URL]) throws -> String? {
+    var bytes: Data?
+    if let bundle, let path = r["zipPath"] as? String, let entry = bundle.entry(path) {
+      bytes = try bundle.contents(entry, limit: Int(TaskAttachmentFiles.maxBytes))
+    } else if let encoded = r["dataBase64"] as? String {
+      bytes = Data(base64Encoded: encoded)
+    }
+    guard let id = nonEmptyString(r["id"]), ZipArchive.isSafeID(id),
           let taskID = nonEmptyString(r["taskID"]),
           let filename = nonEmptyString(r["filename"]),
           let contentType = nonEmptyString(r["contentType"]),
-          let encoded = r["dataBase64"] as? String,
-          let data = Data(base64Encoded: encoded)
+          let data = bytes
     else {
-      throw TransferError.malformed("An attachment row is missing file data or metadata.")
+      throw ZipArchive.Failure.badRow
     }
     guard Int64(data.count) <= TaskAttachmentFiles.maxBytes else {
       throw TransferError.malformed("Attachment \(filename) is larger than 25 MB.")
@@ -596,7 +640,13 @@ enum TaskJSONTransfer {
       entity.createdAt = date
     }
     let owned = TaskAttachmentFiles.ownedFilename(id: id, original: filename)
-    try data.write(to: TaskAttachmentFiles.directory.appendingPathComponent(owned), options: .atomic)
+    let target = TaskAttachmentFiles.directory.appendingPathComponent(owned)
+    // A file already there stays as it is: it is not this restore's to
+    // rewrite, or to delete on rollback.
+    if !FileManager.default.fileExists(atPath: target.path) {
+      try data.write(to: target, options: .atomic)
+      written.append(target)
+    }
     entity.localFilename = owned
     return id
   }
@@ -1493,7 +1543,7 @@ struct SeptenaImportPane: View {
     #endif
     .fileImporter(
       isPresented: $showingFilePicker,
-      allowedContentTypes: [.json],
+      allowedContentTypes: [.json, .zip],
       allowsMultipleSelection: false
     ) { handleFileImport($0) }
   }
@@ -1508,7 +1558,7 @@ struct SeptenaImportPane: View {
       Button {
         showingFilePicker = true
       } label: {
-        Label("Choose JSON File…", systemImage: "doc.badge.plus")
+        Label(RegistrySettings.copy("backup_import", "chooseFile"), systemImage: "doc.badge.plus")
       }
 
       if let doc = importDoc {
@@ -1532,9 +1582,15 @@ struct SeptenaImportPane: View {
     VStack(alignment: .leading, spacing: 8) {
       Text("Ready to import")
         .font(.septenaLabel)
-      Text("\(doc.taskCount) tasks · \(doc.projectCount) projects · \(doc.areaCount) areas · \(doc.attachmentCount) attachments")
+      Text(RegistrySettings.backupImportImportSummary(
+        areas: "\(doc.areaCount)", projects: "\(doc.projectCount)", tasks: "\(doc.taskCount)"))
         .font(.septenaCaption)
         .foregroundStyle(.secondary)
+      if doc.attachmentCount > 0 {
+        Text(RegistrySettings.backupImportImportAttachments(count: doc.attachmentCount))
+          .font(.septenaCaption)
+          .foregroundStyle(.secondary)
+      }
       if doc.skippedRowCount > 0 {
         Text("\(doc.skippedRowCount) non-task rows will be skipped.")
           .font(.septenaCaption)
@@ -1556,8 +1612,9 @@ struct SeptenaImportPane: View {
       guard let url = try result.get().first else { return }
       let access = url.startAccessingSecurityScopedResource()
       defer { if access { url.stopAccessingSecurityScopedResource() } }
-      let data = try Data(contentsOf: url)
-      importDoc = try TaskJSONTransfer.parseEnvelope(data)
+      // Mapped, so a large .zip stays on disk until each file is read.
+      let data = try Data(contentsOf: url, options: .mappedIfSafe)
+      importDoc = try TaskJSONTransfer.parseBackup(data)
       importMessage = nil
       importIsError = false
     } catch {

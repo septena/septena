@@ -38,15 +38,53 @@ data class AgentConnection(
     val scope: String?,
     val createdAtMs: Long,
     val lastUsedMs: Long,
+    /** The access level id (ADR 0096), `custom` for a set of its own; null from an older server. */
+    val level: String? = null,
+    /** What the agent may do; null from an older server. */
+    val access: AgentAccess? = null,
 )
+
+/** One agent's access (ADR 0096): a state per primitive and the lists it reaches. */
+data class AgentAccess(
+    /** Primitive id to `allow`, `ask` or `off`. */
+    val states: Map<String, String>,
+    /** Area ids the agent reaches (`none` = Inbox and tasks with no area); null = every list. */
+    val areas: List<String>?,
+)
+
+/** One row of an agent's Activity (`GET /v1/access/connections/:id/activity`), newest first. */
+data class AgentActivityEntry(
+    /** `change`, `held` or `refused`. */
+    val kind: String,
+    /** ISO 8601 instant. */
+    val at: String,
+    val entity: String,
+    val id: String,
+    val op: String?,
+    val code: String?,
+    val primitive: String?,
+    val title: String?,
+    /** The change's revision; null for a refused write. */
+    val rev: Long? = null,
+    /** True while Undo can put this change back (ADR 0097). */
+    val undoable: Boolean = false,
+    /** A held change's state (#1817): `pending`, `expired`, `applied` or `dismissed`. */
+    val state: String? = null,
+) {
+    val refused: Boolean get() = kind == KIND_REFUSED
+    val held: Boolean get() = kind == KIND_HELD
+
+    companion object {
+        const val KIND_REFUSED = "refused"
+        const val KIND_HELD = "held"
+    }
+}
 
 data class AccountAccess(
     val devices: List<AccessDevice>,
     val connections: List<AgentConnection>,
     /** `agents.count`; an old server leaves it out, so it falls back to the number of connections. */
     val agentCount: Int,
-    /** `agents.limit`: the plan's agent slots, null for no limit (Pro) or an old server. */
-    val agentLimit: Int? = null,
 )
 
 /** One row of `GET /v1/entitlement` `entitlements` (ADR 0026). */
@@ -201,6 +239,8 @@ class SeptenaAccessClient(
                 scope = connection.fields["scope"].stringValue(),
                 createdAtMs = connection.fields["createdAt"].longValue() ?: 0L,
                 lastUsedMs = connection.fields["lastUsed"].longValue() ?: 0L,
+                level = connection.fields["level"].stringValue(),
+                access = (connection.fields["access"] as? JsonValue.ObjectValue)?.let(::parseAgentAccess),
             )
         }
         val agents = json.fields["agents"] as? JsonValue.ObjectValue
@@ -208,7 +248,6 @@ class SeptenaAccessClient(
             devices = devices,
             connections = connections,
             agentCount = agents?.fields?.get("count").longValue()?.toInt() ?: connections.size,
-            agentLimit = agents?.fields?.get("limit").longValue()?.toInt(),
         )
     }
 
@@ -226,6 +265,71 @@ class SeptenaAccessClient(
         val trimmed = name?.trim()?.take(MAX_AGENT_NAME)?.takeIf(String::isNotEmpty)
         val body = JsonValue.ObjectValue(mapOf("name" to JsonValue.stringOrNull(trimmed))).canonicalJson()
         request("/v1/access/connections/${connectionId.pathSegment()}", "PATCH", body)
+    }
+
+    /** Sets every state to a level's set (ADR 0096). */
+    suspend fun setAgentLevel(connectionId: String, level: String) {
+        patchConnection(connectionId, mapOf("level" to JsonValue.StringValue(level)))
+    }
+
+    /** Overrides some primitive states; the agent's level becomes `custom` when they differ from it. */
+    suspend fun setAgentStates(connectionId: String, states: Map<String, String>) {
+        patchConnection(
+            connectionId,
+            mapOf("states" to JsonValue.ObjectValue(states.mapValues { JsonValue.StringValue(it.value) })),
+        )
+    }
+
+    /** Replaces the agent's lists: null for every list, else area ids (`none` = Inbox and no area). */
+    suspend fun setAgentAreas(connectionId: String, areas: List<String>?) {
+        val value: JsonValue = areas?.let { ids -> JsonValue.ArrayValue(ids.map { JsonValue.StringValue(it) }) }
+            ?: JsonValue.stringOrNull(null)
+        patchConnection(connectionId, mapOf("areas" to value))
+    }
+
+    /** One agent's changes and refused writes, newest first. */
+    suspend fun agentActivity(connectionId: String, limit: Int = 100): List<AgentActivityEntry> {
+        val json = JsonValue.parse(
+            request("/v1/access/connections/${connectionId.pathSegment()}/activity?limit=$limit&held=1", "GET", body = null),
+        ) as? JsonValue.ObjectValue ?: error("Expected a JSON object")
+        return json.array("entries").mapNotNull { raw ->
+            val entry = (raw as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
+            AgentActivityEntry(
+                kind = entry["kind"].stringValue() ?: return@mapNotNull null,
+                at = entry["at"].stringValue() ?: return@mapNotNull null,
+                entity = entry["entity"].stringValue().orEmpty(),
+                id = entry["id"].stringValue().orEmpty(),
+                op = entry["op"].stringValue(),
+                code = entry["code"].stringValue(),
+                primitive = entry["primitive"].stringValue(),
+                title = entry["title"].stringValue(),
+                rev = entry["rev"].longValue(),
+                undoable = entry["undoable"].booleanValue() ?: false,
+                state = entry["state"].stringValue(),
+            )
+        }
+    }
+
+    /**
+     * Undoes one change an agent made, as the person (ADR 0097). False when the
+     * row changed since, so nothing was undone.
+     */
+    suspend fun undoAgentChange(connectionId: String, rev: Long): Boolean = try {
+        request("/v1/access/connections/${connectionId.pathSegment()}/activity/$rev/undo", "POST", body = null)
+        true
+    } catch (e: AccessHttpException) {
+        if (e.statusCode == HttpURLConnection.HTTP_CONFLICT) false else throw e
+    }
+
+    private suspend fun patchConnection(connectionId: String, fields: Map<String, JsonValue>) {
+        request("/v1/access/connections/${connectionId.pathSegment()}", "PATCH", JsonValue.ObjectValue(fields).canonicalJson())
+    }
+
+    private fun parseAgentAccess(json: JsonValue.ObjectValue): AgentAccess {
+        val states = (json.fields["states"] as? JsonValue.ObjectValue)?.fields.orEmpty()
+            .mapNotNull { (key, value) -> value.stringValue()?.let { key to it } }.toMap()
+        val areas = (json.fields["areas"] as? JsonValue.ArrayValue)?.values?.mapNotNull { it.stringValue() }
+        return AgentAccess(states = states, areas = areas)
     }
 
     /**

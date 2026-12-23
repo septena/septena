@@ -63,7 +63,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | References: the email, link, issue or task that a task is about | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Per-task change history | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Who added a task: you or a named agent, on the row and the task page | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Aging fade across open lists | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
+| Tasks fade after a week without activity | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Checklists inside a task | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Tags | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Share a task (title and notes) through the system share sheet | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1528 |
@@ -134,7 +134,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Two-way sync with Apple Reminders lists | ◐ | ◐ | ◐ | – | – | – | – | – | septena#588 |
+| Two-way sync with Apple Reminders lists | ✓ | ✓ | ✓ | – | – | – | – | – |  |
 | Sync through api.septena.app | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | septena#1385 |
 
 ## AI
@@ -153,13 +153,14 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Source skills: your agent proposes tasks from the apps you use | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Stop one task, pause all agents | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Connected agents: list, name, disconnect | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
+| Agent access: a level, its lists and its activity, per agent | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 
 ## Onboarding
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | First run: a welcome with Create account and Sign in, for a new account the beta screen, connect your agent and your other devices with the starter project (its agent task has a button to Settings ▸ Agents), Welcome back for an existing one, then Today | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Welcome tour: four cards on how Septena works, with dots, Back and Skip, once on every device (ADR 0087) | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1419 |
+| Welcome and guided tour with Back and Skip (ADR 0087) | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1419 |
 
 ## Account
 
@@ -174,7 +175,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Sign in with an email code (creates an account) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Sign in by approval from another signed-in device | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Signed-in devices: see each device and sign one out | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Plans in the app: see your plan and its limits, and upgrade | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | ◐ | – | septena#1549, septena#1550 |
+| Plans in the app: see your plan and its limits, and upgrade | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 
 ## Widgets
 
@@ -192,6 +193,8 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Siri and Shortcuts actions | ✓ | ✓ | ✓ | – | – | – | – | – |  |
 | Find tasks, projects and areas in system search | ✓ | ✓ | ✓ | – | ○ | ○ | ○ | – | septena#1553, septena#1554, septena#1555 |
+| Sign-in kept in the system's secure store (Keychain, Android Keystore, Windows DPAPI, the Secret Service keyring on Linux) | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ |  |
+| Freedesktop desktop entry: a launcher with window class Septena, septena:// links through xdg-mime, links through xdg-open, data in XDG folders | – | – | – | – | – | – | ✓ | – |  |
 
 ## Watch
 
@@ -216,7 +219,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Contact Support: a native form, Get help on errors, replies in the app and a push | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
+| Contact Support: a native form with a screenshot, beta feedback, Get help on errors, replies in the app and a push | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Community: a link to GitHub Discussions in Settings ▸ About | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 
 ## Appearance
@@ -225,5 +228,5 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Accent colors (Colorful and the fruit accents) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Header textures with intensity and slow drift | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1499 |
-| Light, dark or system appearance | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
+| Light, dark or system appearance | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | – | septena#1786 |
 | Text size | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |

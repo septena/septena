@@ -41,14 +41,12 @@ struct TaskFadeSweepSheet: View {
   var body: some View {
     NavigationStack {
       VStack(spacing: 0) {
-        // This week's Done and Let go lead the sweep (#56). Hidden with the
-        // setting off; Let the rest go updates it in place.
-        if StatDays.isShown {
-          WeeklyReflectionHeader()
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
-            .padding(.bottom, 4)
-        }
+        // This week's Done and Let go lead the sweep (#56). Let the rest go
+        // updates it in place.
+        WeeklyReflectionHeader()
+          .padding(.horizontal, 16)
+          .padding(.top, 12)
+          .padding(.bottom, 4)
         if remaining.isEmpty {
           allKeptView
         } else {

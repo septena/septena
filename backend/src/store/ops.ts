@@ -111,6 +111,9 @@ export type Op =
 export type OpResult =
   | { clientOpId: string; status: "applied"; rev: number; seq?: number }
   | { clientOpId: string; status: "noop" }
+  /// An agent change that waits for the person (ADR 0096 Ask me, #1817): a
+  /// question turn on the task at `seq` asks to apply or dismiss it.
+  | { clientOpId: string; status: "held"; taskId: string; seq: number }
   | { clientOpId: string; status: "dropped"; rev: number; reason: "deleted" }
   | {
       clientOpId: string; status: "rejected"; reason: string; rule?: string;

@@ -216,3 +216,5 @@ for _ in $(seq 24); do
 done
 [[ "$LIVE" -eq 1 ]] || die "the release is public, but https://septena.app/mac/appcast.xml does not match dist/appcast.xml"
 echo "Published https://github.com/$REPO/releases/tag/$TAG"
+# The version line on septena.app/download. A failure here leaves the release as it is.
+scripts/report-release.sh "Developer ID" macos || echo "warning: the release is out, but release-status was not updated" >&2

@@ -7,19 +7,11 @@ import Foundation
 // MARK: - Default keys
 
 enum SettingsKey {
-  static let badgeShowOverdue = RegistrySettings.StorageKey.badgeShowOverdue
-  static let todayShowCompleted = RegistrySettings.StorageKey.todayShowCompleted
   /// Whether Today groups open tasks under area / project headers. Absent → on
   /// (grouped). Off → a single flat list under Inbox with list name as each
   /// row's subtitle, sorted by due urgency (`SeptenaTask.compareNextPageOrder`).
   /// Read by `TaskListView` and `TasksDestinationView`.
   static let todayGroupByList = RegistrySettings.StorageKey.todayGroupByList
-  /// Whether the AppKit shell's sidebar shows its trailing count badges.
-  /// Absent → on. Currently read only by `SeptenaKitSidebarController`
-  /// (View ▸ Show Sidebar Counts) — kept in the shared registry rather than
-  /// local to that file on the chance the SwiftUI sidebar wants the same
-  /// toggle later.
-  static let septenaSidebarCounts = RegistrySettings.StorageKey.sidebarCounts
   /// `Node.key`s of the AppKit sidebar's folded-shut areas (a `[String]`).
   /// Device-local view state, deliberately not synced — which areas you keep
   /// open is a per-window habit, not account data. NSOutlineView tracks
@@ -55,20 +47,6 @@ enum SettingsKey {
   /// Settings → Integrations, so the default can't surprise-prompt). Read by
   /// `TaskListView`.
   static let tasksShowCalendarEvents = RegistrySettings.StorageKey.tasksShowCalendarEvents
-  /// Whether open Today tasks fade the longer they sit on Today undone
-  /// (`SeptenaTask.todayTenureFill` → `TaskFade.rowOpacity`).
-  /// Absent → on. Read by `TaskCheckboxModel`.
-  static let tasksShowAging = RegistrySettings.StorageKey.tasksShowAging
-  /// Whether faded tasks appear as a collapsible faded section inside
-  /// projects and areas. Absent → on. Read by `TaskListView` and
-  /// `SeptenaKitTaskListController`.
-  static let tasksShowFaded = RegistrySettings.StorageKey.tasksShowFaded
-  /// How many lines a task row's title may occupy before it truncates, on
-  /// iPhone / iPad. 1 = the old single line, 2 = the default, 3 = long titles
-  /// stay readable at the cost of taller rows. Absent → 2. Read by `TaskRow`.
-  /// iOS only: the AppKit rows are a fixed-height table (`SeptenaKitTheme.rowHeight`)
-  /// where titles truncate by design.
-  static let tasksTitleLines = RegistrySettings.StorageKey.tasksTitleLines
   /// Whether the on-device classifier suggests where to file inbox tasks
   /// (`SuggestionEngine` → inbox chips, context-menu "Move to…", composer
   /// "Suggested list" chip). Absent → on. Read by `TaskListView` / composer.
@@ -77,17 +55,6 @@ enum SettingsKey {
   /// regular / macOS). Persisted locally so ⌘/ and the system sidebar
   /// controls survive relaunch. Raw values: `all`, `detailOnly`.
   static let tasksSidebarVisibility = "septena.tasks.sidebarVisibility"
-  /// Master switch for the per-log "commit flourish" animations (the
-  /// `CommitMotion` / `LogCommitOverlay` celebrations that play when you log
-  /// something). Absent → on. Off suppresses every logging animation
-  /// app-wide; the commit haptic + VoiceOver confirmation still fire, exactly
-  /// like Reduce Motion. Read by `CommitFlourish` and `LogCommitOverlay`.
-  static let loggingAnimationsEnabled = RegistrySettings.StorageKey.loggingAnimationsEnabled
-  /// Toggle for the Inbox zero header animation on Today
-  /// (`docs/INBOX_ZERO_MOTION_SPEC.md`, #298). Device-local, default on.
-  /// Independent of `loggingAnimationsEnabled`: off stops the header symbol
-  /// effects and the extra haptic while keeping the VoiceOver announcement.
-  static let inboxZeroMotionEnabled = RegistrySettings.StorageKey.inboxZeroMotionEnabled
   /// Whether the user is a paying *supporter*. The whole app is free — this
   /// flag unlocks NOTHING functional; it only drives cosmetics (the avatar
   /// foil ring and the "Supporter" badge). It's a local @AppStorage *mirror*

@@ -26,11 +26,12 @@ import { answersIssue, askedQuestions, legacyAnswer, legacyAsk, turnQuestionIssu
 import { PLAN_TABLE, resolvePlan, type EntitlementRow, type PlanLimits } from "../entitlement/entitlement.js";
 import { CEILINGS, ceilingRule, noFilesRule, type CeilingReason } from "../limits/ceilings.js";
 import type { IcalTask } from "../ical.js";
-import { DOMAIN_RULES, ENTITY_ENUMS, ENTITY_LIMITS, SETTINGS_REGISTRY, TURN_FIELDS } from "../generated/registries.js";
+import { AGENT_ACCESS, DOMAIN_RULES, ENTITY_ENUMS, ENTITY_LIMITS, SETTINGS_REGISTRY, TURN_FIELDS } from "../generated/registries.js";
 import { MCP_REFRESH_TTL_S } from "../shadow/tokens.js";
 import { logEvent, randomId } from "../util.js";
 import { RequestWindow, type RequestCount } from "../limits/requestBudget.js";
 import { REFUSALS, type RefusalCode } from "../errors.js";
+import { NO_AREA as NO_AREA_ID, areaInScope, cleanAreas, cleanStates, defaultAccess, legacyAccess, levelOf, levelStates, parseAccess, primitivesFor, stateFor, type AgentAccess, type Primitive } from "./agentAccess.js";
 import {
   sendAgentPushes,
   sendSyncPushes,
@@ -89,7 +90,7 @@ import { NO_RETENTION_STAMPS, RETENTION_META, type RetentionStamps } from "./ret
 
 /// Task fields only the app writes (docs/TASK_FADE_SPEC.md §3): the fade
 /// clock and its outcome. An agent cannot keep a task alive by touching it.
-const APP_ONLY_TASK_FIELDS = ["touchedAt", "deferCount", "fadedAt", "dropReason", "effort"] as const;
+const APP_ONLY_TASK_FIELDS = ["touchedAt", "deferCount", "fadedAt", "dropReason", "effort", "convoSeenSeq"] as const;
 
 /// Per changed field: [before, after]. `null` means absent / cleared.
 export type ChangeDiff = Record<string, [unknown, unknown]>;
@@ -200,7 +201,7 @@ export interface AccessSummary {
   deviceLimit: number | null;
   /// The agents: one row per connected app (an MCP token family). `name` is
   /// the name the user gave it, else the name the client registered with.
-  connections: { id: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number }[];
+  connections: { id: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number; level: string; access: AgentAccess }[];
   /// The agent count (every row in `connections`). `limit` is always null:
   /// no plan limits agents (ADR 0075).
   agents: { count: number; limit: number | null };
@@ -223,7 +224,24 @@ export interface ChangeEntry {
 /// not a transient error to retry.
 export type ClaimRefusal =
   | "not_found" | "closed" | "terminal" | "stopped" | "paused"
-  | "your_turn" | "held" | "budget" | "doing";
+  | "your_turn" | "held" | "budget" | "doing" | "not_allowed";
+
+/// What an undo of an agent's change did (ADR 0097): `changed` means the
+/// person or another writer changed the row since, so the undo would
+/// overwrite their work; `not_undoable` covers a change with nothing to put
+/// back (a conversation turn, a row gone for good).
+export type AgentUndoResult =
+  | { status: "undone"; rev: number; purgedAttachmentIds: string[] }
+  | { status: "not_found" | "changed" | "not_undoable" };
+
+/// One row of an agent's Activity page (ADR 0096).
+export type AgentActivityEntry =
+  | { kind: "change"; at: string; entity: string; id: string; op: string; rev: number; fields: string[] | null; title: string | null; undoable: boolean }
+  /// A change that waits for the person, or did (#1817). `state` is
+  /// `pending` while its question is the task's last turn, `expired` when a
+  /// newer turn replaced it, else `applied` or `dismissed`.
+  | { kind: "held"; at: string; entity: "task"; id: string; seq: number; state: "pending" | "expired" | "applied" | "dismissed"; fields: string[]; title: string | null }
+  | { kind: "refused"; at: string; entity: string; id: string; code: string; primitive: string | null; title: string | null };
 
 export type ClaimResult =
   | { ok: true; holder: string; claimUntil: string; renewed: boolean; runsSinceUser: number }
@@ -291,6 +309,7 @@ const AGENT_WRITE_CODES = [
   "stopped", "stale", "brief_is_users", "paused", "retired:context", "human_only_do", "human_accepts",
   "human_ends", "in_review", "note_required", "closed", "human_only:assignee",
   "human_only:stoppedAt", "human_only:agentsPaused", "human_only:restore",
+  "not_allowed", "ask_first", "out_of_scope",
 ] as const satisfies readonly RefusalCode[];
 export const AGENT_WRITE_RULES: Record<string, string> = Object.fromEntries(
   AGENT_WRITE_CODES.map((code) => [code, REFUSALS[code].hint]),
@@ -351,6 +370,22 @@ export function agentMayWriteNotes(before: string | null, after: string | null):
 }
 
 /// Long text (notes, artifacts) is cut in the log; the row itself keeps it.
+/// True when an undo plan is an op to run (not null, not `changed`).
+const isOp = (x: Op | "changed" | null): x is Op => x !== null && x !== "changed";
+
+/// True for a value `clipForLog` cut short: it cannot be put back.
+function isClipped(v: unknown): boolean {
+  return typeof v === "string" && v.length === LOG_TEXT_MAX + 1 && v.endsWith("…");
+}
+
+/// The rows an agent's change can be undone on (ADR 0097). A conversation
+/// turn and a setting are not: a turn is a message, and settings stay the
+/// person's.
+const UNDOABLE_ENTITIES = new Set(["task", "area", "project", "checklistItem", "taskRef"]);
+/// Stamps an undo neither checks nor puts back: any touch moves them, and
+/// they say when, not what.
+const UNDO_SKIPS = new Set(["touchedAt", "acknowledgedAt", "todayPosition", "updatedAt", "rev"]);
+
 function clipForLog(v: unknown): unknown {
   if (typeof v === "string" && v.length > LOG_TEXT_MAX) return `${v.slice(0, LOG_TEXT_MAX)}…`;
   if (v !== null && typeof v === "object") {
@@ -536,6 +571,24 @@ export class TaskStore extends DurableObject<Env> {
     );
     if (!changeCols.has("diff")) this.sql.exec("ALTER TABLE changes ADD COLUMN diff TEXT");
     if (!changeCols.has("reason")) this.sql.exec("ALTER TABLE changes ADD COLUMN reason TEXT");
+    // The connection (token family) behind an agent change (ADR 0096), for
+    // the agent's Activity page.
+    if (!changeCols.has("agent")) this.sql.exec("ALTER TABLE changes ADD COLUMN agent TEXT");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS changes_agent ON changes(agent, rev) WHERE agent IS NOT NULL");
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS agent_refusals (
+      seq INTEGER PRIMARY KEY AUTOINCREMENT, familyId TEXT NOT NULL, at TEXT NOT NULL,
+      entity TEXT NOT NULL, entityId TEXT NOT NULL, code TEXT NOT NULL, primitive TEXT
+    )`);
+    this.sql.exec("CREATE INDEX IF NOT EXISTS agent_refusals_family ON agent_refusals(familyId, seq)");
+    // Agent changes that wait for the person (Ask me, #1817). `seq` is the
+    // question turn on the task; `ops` the held ops, applied as they were.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS pending_changes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, familyId TEXT NOT NULL, actor TEXT NOT NULL,
+      taskId TEXT NOT NULL, seq INTEGER NOT NULL, ops TEXT NOT NULL,
+      state TEXT NOT NULL DEFAULT 'pending', at TEXT NOT NULL, settledAt TEXT
+    )`);
+    this.sql.exec("CREATE INDEX IF NOT EXISTS pending_changes_turn ON pending_changes(taskId, seq)");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS pending_changes_family ON pending_changes(familyId, id)");
     const convoCols = new Set(
       this.sql.exec<{ name: string }>("PRAGMA table_info(convos)").toArray().map((r) => r.name),
     );
@@ -1021,6 +1074,12 @@ export class TaskStore extends DurableObject<Env> {
     // alpha-2, from request.cf.country). Never an IP or a city (/privacy).
     if (!deviceCols.includes("country")) this.sql.exec("ALTER TABLE devices ADD COLUMN country TEXT");
     if (!connectionCols.includes("label")) this.sql.exec("ALTER TABLE connections ADD COLUMN label TEXT");
+    // What the agent may do (ADR 0096). Every agent connected before it
+    // keeps what it could do (`legacy`), so no running agent changes.
+    if (!connectionCols.includes("access")) {
+      this.sql.exec("ALTER TABLE connections ADD COLUMN access TEXT");
+      this.sql.exec("UPDATE connections SET access = ?", JSON.stringify(legacyAccess()));
+    }
   }
 
   // ---- rev counter ----
@@ -1042,6 +1101,17 @@ export class TaskStore extends DurableObject<Env> {
 
   /// The writer's stated reason for the push in progress (push sets it).
   private reason: string | null = null;
+  /// The connection (token family) of the agent push in progress, its
+  /// access, and the tasks it created (ADR 0096). Null outside an agent push.
+  private agentFamily: string | null = null;
+  private agentAccess: AgentAccess | null = null;
+  private agentCreated = new Set<string>();
+  /// The question each task got in this push for a held change: a second
+  /// held op on the same task joins it (`holdChange`).
+  private heldThisPush = new Map<string, { id: number; seq: number }>();
+  /// True while a held change is applied for the person who said Apply: the
+  /// agent rules were checked when it was held.
+  private settling = false;
   /// Live row counts for the abuse ceilings (ADR 0092), read once per push
   /// and kept current while it runs, so a 500-op import counts each table
   /// once. Keys: a table, or `table:taskId` for a per-task count.
@@ -1054,9 +1124,10 @@ export class TaskStore extends DurableObject<Env> {
     clientOpId: string | null, actor: string, at: string, diff: ChangeDiff | null = null,
   ): void {
     this.sql.exec(
-      "INSERT INTO changes (rev, entity, id, op, fields, clientOpId, actor, at, diff, reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO changes (rev, entity, id, op, fields, clientOpId, actor, at, diff, reason, agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       rev, entity, id, op, fields ? JSON.stringify(fields) : null, clientOpId, actor, at,
       diff && Object.keys(diff).length ? JSON.stringify(diff) : null, this.reason,
+      isAgentActor(actor) ? this.agentFamily : null,
     );
   }
 
@@ -1149,7 +1220,24 @@ export class TaskStore extends DurableObject<Env> {
 
   // ---- push ----
 
-  push(ops: Op[], actor: string, reason: string | null = null): PushOutcome {
+  /// `agent`: the connection (token family) of an agent push. Its access
+  /// (ADR 0096) gates every op (`accessFor`).
+  push(ops: Op[], actor: string, reason: string | null = null, agent: string | null = null): PushOutcome {
+    const prevAgent = { family: this.agentFamily, access: this.agentAccess, created: this.agentCreated };
+    this.agentFamily = isAgentActor(actor) ? agent : null;
+    this.agentAccess = isAgentActor(actor) ? this.accessFor(agent) : null;
+    this.agentCreated = new Set();
+    this.heldThisPush = new Map();
+    try {
+      return this.pushInner(ops, actor, reason);
+    } finally {
+      this.agentFamily = prevAgent.family;
+      this.agentAccess = prevAgent.access;
+      this.agentCreated = prevAgent.created;
+    }
+  }
+
+  private pushInner(ops: Op[], actor: string, reason: string | null): PushOutcome {
     const purgedAttachmentIds: string[] = [];
     const agentPushes: AgentPush[] = [];
     const prevRev = this.meta("rev");
@@ -1207,7 +1295,7 @@ export class TaskStore extends DurableObject<Env> {
     agentPushes: AgentPush[],
   ): OpResult {
     const now = new Date().toISOString();
-    if (isAgentActor(actor)) {
+    if (isAgentActor(actor) && !this.settling) {
       const refusal = this.agentRefusal(op);
       if (refusal) {
         const rule = AGENT_WRITE_RULES[refusal];
@@ -1216,7 +1304,15 @@ export class TaskStore extends DurableObject<Env> {
           : { clientOpId: op.clientOpId, status: "rejected", reason: refusal };
       }
     }
-    if (op.op === "appendTurn") return this.appendTurn(op.clientOpId, op.taskId, op.turn, actor, now, agentPushes);
+    if (op.op === "appendTurn") {
+      const denied = this.agentAccess ? this.accessRefusal(op, undefined, actor, now, agentPushes) : null;
+      if (denied) return denied;
+      const result = this.appendTurn(op.clientOpId, op.taskId, op.turn, actor, now, agentPushes);
+      if (result.status === "applied" && !isAgentActor(actor) && op.turn.role === "user" && op.turn.inReplyTo) {
+        this.settlePending(op.taskId, op.turn.inReplyTo, result.seq ?? 0, purgedAttachmentIds, agentPushes, now);
+      }
+      return result;
+    }
 
     const spec: EntitySpec = ENTITIES[op.entity];
     let row: Record<string, SqlStorageValue> | undefined = this.sql.exec(`SELECT * FROM ${spec.table} WHERE id = ?`, op.id).toArray()[0];
@@ -1255,6 +1351,11 @@ export class TaskStore extends DurableObject<Env> {
         if (row) this.sql.exec("UPDATE tasks SET rev = ? WHERE id = ?", this.nextRev(), op.id);
         return { clientOpId: op.clientOpId, status: "noop" };
       }
+    }
+
+    if (this.agentAccess) {
+      const denied = this.accessRefusal(op, row as Record<string, unknown> | undefined, actor, now, agentPushes);
+      if (denied) return denied;
     }
 
     const sharing = this.shares.any();
@@ -1318,6 +1419,13 @@ export class TaskStore extends DurableObject<Env> {
     if (op.entity === "setting" && op.id === "listSort" && op.fields.patch !== undefined) {
       const stored = row ? decodeRow(spec, row as Record<string, unknown>).value ?? null : null;
       op.fields = { value: mergeListSort(stored, op.fields.patch as Record<string, string | null>) };
+    }
+    // The seen marker only moves forward (#1676): a device that has not
+    // pulled yet must not bring back a corner dot another device cleared.
+    if (op.entity === "task" && row && "convoSeenSeq" in op.fields) {
+      const stored = row.convoSeenSeq;
+      const next = op.fields.convoSeenSeq;
+      if (typeof stored === "number" && (typeof next !== "number" || next < stored)) delete op.fields.convoSeenSeq;
     }
     const names = Object.keys(op.fields);
     // Columns only the store writes, set when the row is inserted.
@@ -1453,6 +1561,11 @@ export class TaskStore extends DurableObject<Env> {
 
     const statBefore = this.statBefore(op.entity, op.id, op.fields);
     const sweptBefore = op.entity === "setting" && op.id === "fadeSweptAt" ? this.readSetting("fadeSweptAt") : undefined;
+    // A delayed completion from another device cannot reopen a reviewed week.
+    if (typeof sweptBefore === "string" && typeof op.fields.value === "string"
+      && Date.parse(op.fields.value) < Date.parse(sweptBefore)) {
+      return { clientOpId: op.clientOpId, status: "noop" };
+    }
     const rev = this.nextRev();
     const cols = Object.entries(spec.columns);
     if (!row) {
@@ -1474,8 +1587,10 @@ export class TaskStore extends DurableObject<Env> {
       if (op.fields.status === "open") this.forgetTurnDown(op.id);
     }
     const before = row ? decodeRow(spec, row as Record<string, unknown>) : null;
+    // An agent's change keeps whole values, so its undo (ADR 0097) can put
+    // back exactly what it replaced.
     this.log(rev, op.entity, op.id, "upsert", names, op.clientOpId, actor, now,
-      this.diffFor(before, op.fields, sharing && this.isShared(op.entity, op.id)));
+      this.diffFor(before, op.fields, (sharing && this.isShared(op.entity, op.id)) || isAgentActor(actor)));
     if (noteContainer) {
       const field = NOTE_FIELD[noteContainer];
       const next = (op.fields[field] as string | null | undefined) ?? null;
@@ -2016,6 +2131,10 @@ export class TaskStore extends DurableObject<Env> {
     if (op.op === "upsert" && op.entity === "convo" && "convoSeenSeq" in op.fields) return "human_only:convoSeenSeq";
     if (op.op === "upsert" && op.entity === "convo" && "stoppedAt" in op.fields) return "human_only:stoppedAt";
     if (op.op === "upsert" && op.entity === "setting" && op.id === "agentsPaused") return "human_only:agentsPaused";
+    if (op.op === "upsert" && op.entity === "setting" && op.id === "personalBrief") {
+      const existing = this.readSetting("personalBrief");
+      if (typeof existing === "string" && existing.trim().length > 0) return "brief_is_users";
+    }
     if (this.readSetting("agentsPaused") === true) return "paused";
     if (op.op === "upsert" && op.entity === "project" && "context" in op.fields) return "retired:context";
     if (op.op === "upsert" && op.entity === "task") {
@@ -2803,9 +2922,20 @@ export class TaskStore extends DurableObject<Env> {
   /// stopped it, when agents are paused, the human stopped the task, a
   /// question waits for the human, another holder's lease is live, or the
   /// run budget since the last human turn is spent.
-  claim(taskId: string, holder: string, ttlMs: number, actor: string, reason: string | null): ClaimResult {
+  claim(taskId: string, holder: string, ttlMs: number, actor: string, reason: string | null, agent: string | null = null): ClaimResult {
     const result = this.ctx.storage.transactionSync((): ClaimResult => {
       if (this.readSetting("agentsPaused") === true) return { ok: false, reason: "paused" };
+      if (isAgentActor(actor)) {
+        // ADR 0096: taking on a task is the `work` primitive, inside the agent's lists.
+        const access = this.accessFor(agent);
+        const scoped = this.taskArea(taskId);
+        if (scoped.exists && !areaInScope(access, scoped.area)) return { ok: false, reason: "not_found" };
+        const { state } = stateFor(access, ["work"]);
+        if (state !== "allow") {
+          if (agent) this.noteAgentRefusal(agent, "task", taskId, "not_allowed", "work");
+          return { ok: false, reason: "not_allowed" };
+        }
+      }
       const task = this.sql.exec<{ status: string; deletedAt: string | null }>("SELECT status, deletedAt FROM tasks WHERE id = ?", taskId).toArray()[0];
       if (!task || task.deletedAt) return { ok: false, reason: "not_found" };
       if (task.status !== "open") return { ok: false, reason: "closed" };
@@ -3411,7 +3541,7 @@ export class TaskStore extends DurableObject<Env> {
   /// not created either. When only closed tasks have a key, the new task gets a
   /// `follow_up` reference to the closed one. There is no await between the
   /// lookup and the insert, so two captures of one item can never both create.
-  captureTask(ops: Op[], actor: string, capture: Capture): CaptureOutcome {
+  captureTask(ops: Op[], actor: string, capture: Capture, agent: string | null = null): CaptureOutcome {
     const hit = this.captureHit(capture.fromKeys);
     if (hit?.active && !capture.allowDuplicate) {
       this.stampSeen(hit, actor);
@@ -3433,7 +3563,7 @@ export class TaskStore extends DurableObject<Env> {
         }];
       }
     }
-    const { results } = this.push(ops, actor).result;
+    const { results } = this.push(ops, actor, null, agent).result;
     if (hit && this.liveTask(capture.taskId)) this.stampSeen(hit, actor);
     return {
       existing: null, dismissed: null, results,
@@ -4061,14 +4191,409 @@ export class TaskStore extends DurableObject<Env> {
     }
   }
 
+  // ---- agent access (ADR 0096, docs/AGENT_PERMISSIONS_SPEC.md) ----
+
+  /// The access of one connection. A push that names no connection comes
+  /// from a token minted before token families (and from tests): it keeps
+  /// what agents could do before ADR 0096 (`legacy`). A named connection
+  /// with no row reads as the default level (fail closed).
+  accessFor(familyId: string | null): AgentAccess {
+    if (!familyId) return legacyAccess();
+    const row = this.sql.exec<{ access: string | null }>("SELECT access FROM connections WHERE familyId = ?", familyId).toArray()[0];
+    return row ? parseAccess(row.access) : defaultAccess();
+  }
+
+  /// The connection's access as the apps and the agent see it.
+  connectionAccess(familyId: string): { level: string; states: AgentAccess["states"]; areas: string[] | null } | null {
+    const row = this.sql.exec<{ access: string | null }>("SELECT access FROM connections WHERE familyId = ?", familyId).toArray()[0];
+    if (!row) return null;
+    const access = parseAccess(row.access);
+    return { level: levelOf(access.states), ...access };
+  }
+
+  /// Changes one agent's access. Only an app session reaches this (routes.ts
+  /// /v1/access/*): an agent never raises its own. `level` sets every state;
+  /// `states` then overrides; `areas` replaces the lists (unknown areas are
+  /// dropped). False when the connection is not in this store, or the level
+  /// is unknown.
+  setConnectionAccess(familyId: string, patch: { level?: string; states?: Record<string, unknown>; areas?: string[] | null }): boolean {
+    const row = this.sql.exec<{ access: string | null }>("SELECT access FROM connections WHERE familyId = ?", familyId).toArray()[0];
+    if (!row) return false;
+    const access = parseAccess(row.access);
+    if (patch.level !== undefined) {
+      const states = levelStates(patch.level);
+      if (!states) return false;
+      access.states = states;
+    }
+    if (patch.states !== undefined) access.states = cleanStates({ ...access.states, ...patch.states });
+    if (patch.areas !== undefined) {
+      const wanted = cleanAreas(patch.areas);
+      access.areas = wanted === null ? null : wanted.filter((id) => id === NO_AREA_ID
+        || this.sql.exec("SELECT 1 FROM areas WHERE id = ? AND deletedAt IS NULL", id).toArray().length > 0);
+    }
+    this.sql.exec("UPDATE connections SET access = ? WHERE familyId = ?", JSON.stringify(access), familyId);
+    return true;
+  }
+
+  /// A client that pairs again replaces its old families (oauth.ts): the new
+  /// one keeps the newest old family's access, so pairing again never
+  /// changes what the agent may do.
+  inheritAccess(familyId: string, fromFamilies: string[]): void {
+    if (fromFamilies.length === 0) return;
+    const marks = fromFamilies.map(() => "?").join(", ");
+    const prior = this.sql.exec<{ access: string | null }>(
+      `SELECT access FROM connections WHERE familyId IN (${marks}) AND access IS NOT NULL ORDER BY lastUsed DESC LIMIT 1`, ...fromFamilies,
+    ).toArray()[0];
+    if (prior?.access) this.sql.exec("UPDATE connections SET access = ? WHERE familyId = ?", prior.access, familyId);
+  }
+
+  /// The area each task counts in (its own, else its project's), for the
+  /// connector's scoped reads. A task the store does not hold is left out.
+  taskAreas(ids: string[]): Record<string, string | null> {
+    const out: Record<string, string | null> = {};
+    for (const id of ids.slice(0, 5_000)) {
+      const t = this.taskArea(id);
+      if (t.exists) out[id] = t.area;
+    }
+    return out;
+  }
+
+  /// The area a task counts in: its own, else its project's. `exists` is
+  /// false for a task the store does not hold.
+  private taskArea(taskId: string): { exists: boolean; area: string | null } {
+    const row = this.sql.exec<{ area: string | null; project: string | null }>(
+      "SELECT area, project FROM tasks WHERE id = ? AND deletedAt IS NULL", taskId,
+    ).toArray()[0];
+    if (!row) return { exists: false, area: null };
+    return { exists: true, area: row.project ? this.projectArea(row.project) : row.area };
+  }
+
+  private projectArea(projectId: string): string | null {
+    return this.sql.exec<{ area: string | null }>("SELECT area FROM projects WHERE id = ?", projectId).toArray()[0]?.area ?? null;
+  }
+
+  /// The effective area of a task row after `fields` land on it.
+  private nextTaskArea(row: Record<string, unknown> | undefined, fields: Record<string, unknown>): string | null {
+    const project = ("project" in fields ? fields.project : row?.project) as string | null | undefined;
+    const area = ("area" in fields ? fields.area : row?.area) as string | null | undefined;
+    return project ? this.projectArea(project) : area ?? null;
+  }
+
+  /// The areas an op touches, before and after it: each must be in scope.
+  private opAreas(op: Op, row: Record<string, unknown> | undefined): (string | null)[] {
+    if (op.op === "appendTurn") return [this.taskArea(op.taskId).area];
+    const fields = op.op === "upsert" ? op.fields : {};
+    switch (op.entity) {
+      case "task": {
+        const before = row && !row.deletedAt ? [this.nextTaskArea(row, {})] : [];
+        return op.op === "upsert" ? [...before, this.nextTaskArea(row, fields)] : before;
+      }
+      case "area":
+        return [op.id];
+      case "project": {
+        const before = row ? [(row.area as string | null) ?? null] : [];
+        return op.op === "upsert" && "area" in fields ? [...before, (fields.area as string | null) ?? null] : before.length ? before : [null];
+      }
+      case "convo":
+        return [this.taskArea(op.id).area];
+      case "checklistItem": {
+        const taskId = this.checklistItemTaskId(op);
+        return taskId ? [this.taskArea(taskId).area] : [];
+      }
+      case "taskRef": {
+        const taskId = this.taskRefTaskId(op);
+        return taskId ? [this.taskArea(taskId).area] : [];
+      }
+      case "attachment": {
+        const taskId = (fields.taskId as string | undefined) ?? (row?.taskId as string | undefined);
+        return taskId ? [this.taskArea(taskId).area] : [];
+      }
+      default:
+        return [];
+    }
+  }
+
+  /// The task an op hangs off, when that task was made in this push.
+  private opOfNewTask(op: Op): boolean {
+    if (op.op === "appendTurn") return false;
+    if (op.entity === "checklistItem") return this.agentCreated.has(this.checklistItemTaskId(op) ?? "");
+    if (op.entity === "taskRef") return this.agentCreated.has(this.taskRefTaskId(op) ?? "");
+    if (op.entity === "attachment" && op.op === "upsert") return this.agentCreated.has((op.fields.taskId as string | undefined) ?? "");
+    return false;
+  }
+
+  /// The access check of one agent op (spec §3, §4). Returns the rejected
+  /// result, or null to go on. An Ask me on a new task turns it into a
+  /// proposal in place.
+  private accessRefusal(
+    op: Op, row: Record<string, unknown> | undefined, actor: string, now: string, agentPushes: AgentPush[],
+  ): OpResult | null {
+    const access = this.agentAccess!;
+    const entity = op.op === "appendTurn" ? "task" : op.entity;
+    const entityId = op.op === "appendTurn" ? op.taskId : op.id;
+    const reject = (code: "not_allowed" | "ask_first" | "out_of_scope", primitive: Primitive | null): OpResult => {
+      if (this.agentFamily) this.noteAgentRefusal(this.agentFamily, entity, entityId, code, primitive);
+      const hint = AGENT_WRITE_RULES[code];
+      return {
+        clientOpId: op.clientOpId, status: "rejected", reason: code,
+        rule: primitive ? `${hint} (${primitive})` : hint,
+      };
+    };
+    const isNew = op.op !== "appendTurn" && (!row || !!row.deletedAt);
+    const kind = (row?.kind as string | null | undefined) ?? null;
+    const needs = primitivesFor(op as Parameters<typeof primitivesFor>[0], isNew, this.opOfNewTask(op), kind);
+    for (const area of this.opAreas(op, row)) {
+      if (!areaInScope(access, area)) return reject("out_of_scope", null);
+    }
+    const { state, primitive } = stateFor(access, needs);
+    if (state === "off") return reject("not_allowed", primitive);
+    if (state === "ask") {
+      // A new task waits as a proposal. A change to a task that exists waits
+      // as a question in Review (spec §3, #1817). Areas, projects and
+      // headings have no task to ask on, so they stay refused.
+      const newTask = op.op === "upsert" && op.entity === "task" && isNew && needs.length === 1 && needs[0] === "create";
+      if (!newTask) {
+        const taskId = needs.includes("structure") ? null : this.heldTaskId(op, isNew);
+        const held = taskId && this.agentFamily ? this.holdChange(op, taskId, actor, now, agentPushes) : null;
+        return held ?? reject("ask_first", primitive);
+      }
+      const fields = op.fields as Record<string, unknown>;
+      delete fields.acknowledgedAt;
+      delete fields.todayPosition;
+      if (fields.today === true) fields.today = false;
+      delete fields.todaySetOn;
+    }
+    if (op.op === "upsert" && op.entity === "task" && isNew) this.agentCreated.add(op.id);
+    return null;
+  }
+
+  /// Keeps one refused agent op for the agent's Activity page: at most 500
+  /// per agent and 90 days.
+  private noteAgentRefusal(familyId: string, entity: string, entityId: string, code: string, primitive: string | null): void {
+    const now = new Date();
+    this.sql.exec(
+      "INSERT INTO agent_refusals (familyId, at, entity, entityId, code, primitive) VALUES (?, ?, ?, ?, ?, ?)",
+      familyId, now.toISOString(), entity, entityId, code, primitive,
+    );
+    this.sql.exec(
+      "DELETE FROM agent_refusals WHERE familyId = ? AND (seq <= (SELECT seq FROM agent_refusals WHERE familyId = ? ORDER BY seq DESC LIMIT 1 OFFSET 500) OR at < ?)",
+      familyId, familyId, new Date(now.getTime() - 90 * 86_400_000).toISOString(),
+    );
+  }
+
+  /// The task a held op asks on: the task itself, or the task its step,
+  /// link or file hangs off. Null when there is no live task to ask on.
+  private heldTaskId(op: Op, isNew: boolean): string | null {
+    if (op.op === "appendTurn") return null;
+    const taskId = op.entity === "task" ? (isNew ? null : op.id)
+      : op.entity === "checklistItem" ? this.checklistItemTaskId(op)
+      : op.entity === "taskRef" ? this.taskRefTaskId(op)
+      : op.entity === "attachment" && op.op === "upsert" ? (op.fields.taskId as string | undefined) ?? null
+      : null;
+    if (!taskId) return null;
+    const task = this.sql.exec<{ deletedAt: string | null; kind: string | null }>("SELECT deletedAt, kind FROM tasks WHERE id = ?", taskId).toArray()[0];
+    return task && !task.deletedAt && task.kind !== "heading" ? taskId : null;
+  }
+
+  /// Holds an agent op that needs Ask me (spec §3, #1817). The op is kept in
+  /// `pending_changes`, and a question turn on the task asks the person to
+  /// apply or dismiss it, so it shows in Review on every device. More held
+  /// ops on the same task in the same push join that question. Null when the
+  /// question cannot be written (the turn ceiling), so the caller refuses.
+  private holdChange(op: Op, taskId: string, actor: string, now: string, agentPushes: AgentPush[]): OpResult | null {
+    const copy = AGENT_ACCESS.pending;
+    const same = this.heldThisPush.get(taskId);
+    if (same) {
+      const row = this.sql.exec<{ ops: string }>("SELECT ops FROM pending_changes WHERE id = ?", same.id).one();
+      const ops = [...(JSON.parse(row.ops) as Op[]), op];
+      this.sql.exec("UPDATE pending_changes SET ops = ? WHERE id = ?", JSON.stringify(ops), same.id);
+      this.sql.exec("UPDATE turns SET note = ?, rev = ?, updatedAt = ? WHERE taskId = ? AND seq = ?",
+        this.heldNote(ops), this.nextRev(), now, taskId, same.seq);
+      return { clientOpId: op.clientOpId, status: "held", taskId, seq: same.seq };
+    }
+    const agent = (this.agentFamily && this.connectionName(this.agentFamily)) || this.agentActorDisplayName(actor) || actor;
+    const turn: Turn = {
+      role: "provider",
+      step: "decide",
+      provider: this.agentActorDisplayName(actor),
+      questions: [{
+        header: copy.header,
+        question: copy.question.replace("{agent}", agent),
+        options: [
+          { label: copy.apply, description: copy.applyDetail },
+          { label: copy.dismiss, description: copy.dismissDetail },
+        ],
+      }],
+      note: this.heldNote([op]),
+      ts: now,
+    };
+    const asked = this.appendTurn(`${op.clientOpId}:held`, taskId, turn, actor, now, agentPushes);
+    if (asked.status !== "applied" || !asked.seq) return null;
+    this.sql.exec(
+      "INSERT INTO pending_changes (familyId, actor, taskId, seq, ops, at) VALUES (?, ?, ?, ?, ?, ?)",
+      this.agentFamily, actor, taskId, asked.seq, JSON.stringify([op]), now,
+    );
+    const id = Number(this.sql.exec<{ id: number }>("SELECT last_insert_rowid() AS id").one().id);
+    this.heldThisPush.set(taskId, { id, seq: asked.seq });
+    return { clientOpId: op.clientOpId, status: "held", taskId, seq: asked.seq };
+  }
+
+  /// The note under a held change's question: one line per field it
+  /// changes, with the new value where it is short text.
+  private heldNote(ops: Op[]): string {
+    const labels = AGENT_ACCESS.pending.fields as Record<string, string>;
+    const lines: string[] = [];
+    for (const op of ops) {
+      if (op.op !== "upsert") {
+        if (op.op === "delete") lines.push(`- ${labels.text}: ${this.titleOf(op.entity, op.id) ?? ""}`.trimEnd());
+        continue;
+      }
+      for (const [name, value] of Object.entries(op.fields)) {
+        const label = labels[name];
+        if (!label) continue;
+        let shown: string | null = null;
+        if ((name === "area" || name === "project") && typeof value === "string") shown = this.titleOf(name, value);
+        else if (typeof value === "string") shown = value.length > 200 ? `${value.slice(0, 200)}…` : value;
+        else if (Array.isArray(value)) shown = value.filter((v) => typeof v === "string").join(", ");
+        lines.push(shown ? `- ${label}: ${shown}` : `- ${label}`);
+      }
+    }
+    return [...new Set(lines)].join("\n");
+  }
+
+  /// Settles a held change when the person answers its question: Apply runs
+  /// the held ops as the agent's change (so Activity lists it and Undo can
+  /// take it back); any other answer dismisses it.
+  private settlePending(taskId: string, askedSeq: number, answerSeq: number, purgedAttachmentIds: string[], agentPushes: AgentPush[], now: string): void {
+    const pending = this.sql.exec<{ id: number; familyId: string; actor: string; ops: string }>(
+      "SELECT id, familyId, actor, ops FROM pending_changes WHERE taskId = ? AND seq = ? AND state = 'pending'", taskId, askedSeq,
+    ).toArray()[0];
+    if (!pending) return;
+    const answer = this.sql.exec<{ chosen: string | null }>("SELECT chosen FROM turns WHERE taskId = ? AND seq = ?", taskId, answerSeq).toArray()[0];
+    const apply = answer?.chosen?.trim() === AGENT_ACCESS.pending.apply;
+    if (apply) {
+      const prev = { family: this.agentFamily, access: this.agentAccess, settling: this.settling };
+      this.agentFamily = pending.familyId;
+      this.agentAccess = null;
+      this.settling = true;
+      try {
+        for (const op of JSON.parse(pending.ops) as Op[]) this.apply(op, pending.actor, purgedAttachmentIds, agentPushes);
+      } finally {
+        this.agentFamily = prev.family;
+        this.agentAccess = prev.access;
+        this.settling = prev.settling;
+      }
+    }
+    this.sql.exec("UPDATE pending_changes SET state = ?, settledAt = ? WHERE id = ?", apply ? "applied" : "dismissed", now, pending.id);
+  }
+
+  /// One agent's Activity (spec §5): its changes and its refused writes,
+  /// newest first, each with the title of the task, area or project.
+  /// `withHeld` adds held changes (#1817): a client that predates them
+  /// cannot read the kind, so it gets the list without them.
+  connectionActivity(familyId: string, limit: number, withHeld = false): AgentActivityEntry[] {
+    const n = Math.max(1, Math.min(limit, 200));
+    const changes = this.sql.exec<{ rev: number; at: string; entity: string; id: string; op: string; fields: string | null }>(
+      "SELECT rev, at, entity, id, op, fields FROM changes WHERE agent = ? ORDER BY rev DESC LIMIT ?", familyId, n,
+    ).toArray().map((r): AgentActivityEntry => ({
+      kind: "change", at: r.at, entity: r.entity, id: r.id, op: r.op, rev: r.rev,
+      fields: r.fields ? (JSON.parse(r.fields) as string[]) : null, title: this.titleOf(r.entity, r.id),
+      undoable: isOp(this.undoOpFor(r.rev, familyId)),
+    }));
+    const held = !withHeld ? [] : this.sql.exec<{ at: string; taskId: string; seq: number; state: string; ops: string; latest: number | null }>(
+      "SELECT p.at, p.taskId, p.seq, p.state, p.ops, (SELECT MAX(seq) FROM turns t WHERE t.taskId = p.taskId) AS latest FROM pending_changes p WHERE p.familyId = ? ORDER BY p.id DESC LIMIT ?", familyId, n,
+    ).toArray().map((r): AgentActivityEntry => ({
+      kind: "held", at: r.at, entity: "task", id: r.taskId, seq: r.seq,
+      state: r.state === "pending" ? (r.latest === r.seq ? "pending" : "expired") : (r.state as "applied" | "dismissed"),
+      fields: [...new Set((JSON.parse(r.ops) as Op[]).flatMap((op) => (op.op === "upsert" ? Object.keys(op.fields) : [])))],
+      title: this.titleOf("task", r.taskId),
+    }));
+    const refused = this.sql.exec<{ at: string; entity: string; entityId: string; code: string; primitive: string | null }>(
+      "SELECT at, entity, entityId, code, primitive FROM agent_refusals WHERE familyId = ? ORDER BY seq DESC LIMIT ?", familyId, n,
+    ).toArray().map((r): AgentActivityEntry => ({
+      kind: "refused", at: r.at, entity: r.entity, id: r.entityId, code: r.code, primitive: r.primitive,
+      title: this.titleOf(r.entity, r.entityId),
+    }));
+    return [...changes, ...held, ...refused].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, n);
+  }
+
+  /// Undoes one change an agent made (ADR 0097), as the person: the row's
+  /// fields go back to their values before the change, a row the agent
+  /// added goes to Recently Deleted, and a task it deleted comes back. Only
+  /// while the row still holds what the agent wrote: a later change by
+  /// anyone wins, and the undo answers `changed`.
+  undoAgentChange(familyId: string, rev: number, actor: string): AgentUndoResult {
+    const found = this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM changes WHERE rev = ? AND agent = ?", rev, familyId).one().n > 0;
+    if (!found) return { status: "not_found" };
+    const op = this.undoOpFor(rev, familyId);
+    if (op === null) return { status: "not_undoable" };
+    if (op === "changed") return { status: "changed" };
+    const { result, purgedAttachmentIds } = this.push([op], actor, "undo of an agent change");
+    const one = result.results[0];
+    return one?.status === "applied" ? { status: "undone", rev: one.rev, purgedAttachmentIds } : { status: "changed" };
+  }
+
+  /// The op that undoes change `rev` of agent `familyId`: null when the
+  /// change has nothing to undo, `changed` when the row moved on since.
+  private undoOpFor(rev: number, familyId: string): Op | "changed" | null {
+    const c = this.sql.exec<{ entity: string; id: string; op: string; diff: string | null }>(
+      "SELECT entity, id, op, diff FROM changes WHERE rev = ? AND agent = ?", rev, familyId,
+    ).toArray()[0];
+    if (!c || !UNDOABLE_ENTITIES.has(c.entity)) return null;
+    const entity = c.entity as Exclude<EntityName, "convo" | "setting">;
+    const spec: EntitySpec = ENTITIES[entity];
+    const row = this.sql.exec(`SELECT * FROM ${spec.table} WHERE id = ?`, c.id).toArray()[0] as Record<string, unknown> | undefined;
+    if (!row) return null;
+    const clientOpId = `undo:${rev}:${crypto.randomUUID()}`;
+    const later = this.sql.exec<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM changes WHERE entity = ? AND id = ? AND rev > ?", c.entity, c.id, rev,
+    ).one().n > 0;
+    if (c.op === "delete") {
+      if (entity !== "task" || !row.deletedAt) return null;
+      if (later) return "changed";
+      return { clientOpId, op: "upsert", entity: "task", id: c.id, fields: { touchedAt: new Date().toISOString() }, restore: true };
+    }
+    if (c.op !== "upsert" || !c.diff || row.deletedAt) return null;
+    const diff = JSON.parse(c.diff) as ChangeDiff;
+    const added = this.sql.exec<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM changes WHERE entity = ? AND id = ? AND rev < ?", c.entity, c.id, rev,
+    ).one().n === 0;
+    if (added) return later ? "changed" : { clientOpId, op: "delete", entity, id: c.id };
+    const now = decodeRow(spec, row);
+    const fields: Record<string, unknown> = {};
+    for (const [name, [prev, next]] of Object.entries(diff)) {
+      if (UNDO_SKIPS.has(name)) continue;
+      if (!(name in spec.columns) || isClipped(prev) || isClipped(next)) return null;
+      if (JSON.stringify(now[name] ?? null) !== JSON.stringify(next ?? null)) return "changed";
+      fields[name] = prev;
+    }
+    return Object.keys(fields).length ? { clientOpId, op: "upsert", entity, id: c.id, fields } : null;
+  }
+
+  /// The title an Activity row shows: the task's, else the task a part
+  /// hangs off, else the area's or project's. Null when gone for good.
+  private titleOf(entity: string, id: string): string | null {
+    const one = (sql: string) => this.sql.exec<{ title: string | null }>(sql, id).toArray()[0]?.title ?? null;
+    switch (entity) {
+      case "task": return one("SELECT title FROM tasks WHERE id = ?");
+      case "area": return one("SELECT title FROM areas WHERE id = ?");
+      case "project": return one("SELECT title FROM projects WHERE id = ?");
+      case "convo": return one("SELECT title FROM tasks WHERE id = ?");
+      case "checklistItem": return one("SELECT t.title AS title FROM checklist_items c JOIN tasks t ON t.id = c.taskId WHERE c.id = ?");
+      case "taskRef": return one("SELECT t.title AS title FROM task_refs r JOIN tasks t ON t.id = r.taskId WHERE r.id = ?");
+      case "attachment": return one("SELECT t.title AS title FROM attachments a JOIN tasks t ON t.id = a.taskId WHERE a.id = ?");
+      default: return null;
+    }
+  }
+
   /// Notes an MCP token family (a connected app such as Claude). Called on
   /// every issue and refresh rotation, so `lastUsed` moves about hourly.
   /// `label` is the name the user gave the agent at pairing; a refresh passes
   /// none and keeps the stored one.
   recordConnection(familyId: string, clientId: string, clientName: string, scope: string, now = Date.now(), label: string | null = null): void {
     this.sql.exec(
-      "INSERT INTO connections (familyId, clientId, clientName, scope, createdAt, lastUsed, label) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(familyId) DO UPDATE SET lastUsed = excluded.lastUsed, scope = excluded.scope, clientName = excluded.clientName, label = COALESCE(excluded.label, connections.label)",
-      familyId, clientId, clientName, scope, now, now, label,
+      "INSERT INTO connections (familyId, clientId, clientName, scope, createdAt, lastUsed, label, access) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(familyId) DO UPDATE SET lastUsed = excluded.lastUsed, scope = excluded.scope, clientName = excluded.clientName, label = COALESCE(excluded.label, connections.label)",
+      familyId, clientId, clientName, scope, now, now, label, JSON.stringify(defaultAccess()),
     );
   }
 
@@ -4116,8 +4641,8 @@ export class TaskStore extends DurableObject<Env> {
   accessSummary(currentSid: string | null, cap: number | null, now = Date.now()): AccessSummary {
     const devices = this.deviceSummary(cap, now);
     const firstSeen = new Map(this.sql.exec<{ sid: string; firstSeen: number }>("SELECT sid, firstSeen FROM devices").toArray().map((r) => [r.sid, r.firstSeen]));
-    const connections = this.sql.exec<{ familyId: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number }>(
-      "SELECT familyId, COALESCE(label, clientName) AS name, clientName, scope, createdAt, lastUsed FROM connections WHERE lastUsed > ? OR clientId = ? ORDER BY lastUsed DESC", now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT,
+    const connections = this.sql.exec<{ familyId: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number; access: string | null }>(
+      "SELECT familyId, COALESCE(label, clientName) AS name, clientName, scope, createdAt, lastUsed, access FROM connections WHERE lastUsed > ? OR clientId = ? ORDER BY lastUsed DESC", now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT,
     ).toArray();
     // A widget session sits under the device that minted it (#1119), not in
     // its own row. With its parent not in the list, it keeps its own row, so
@@ -4144,7 +4669,10 @@ export class TaskStore extends DurableObject<Env> {
         widgets: widgets.get(d.sid) ?? [],
       })),
       deviceLimit: cap,
-      connections: connections.map((r) => ({ id: r.familyId, name: r.name, clientName: r.clientName, scope: r.scope, createdAt: r.createdAt, lastUsed: r.lastUsed })),
+      connections: connections.map((r) => {
+        const access = parseAccess(r.access);
+        return { id: r.familyId, name: r.name, clientName: r.clientName, scope: r.scope, createdAt: r.createdAt, lastUsed: r.lastUsed, level: levelOf(access.states), access };
+      }),
       // No plan limits agents (ADR 0075). `limit` stays null for older apps.
       agents: { count: connections.length, limit: null },
     };
@@ -5419,6 +5947,15 @@ export class TaskStore extends DurableObject<Env> {
       this.sql.exec("DELETE FROM client_ops WHERE at < ?", now - CLIENT_OP_TTL_MS);
       this.sql.exec("DELETE FROM idempotency_keys WHERE at < ?", now - IDEMPOTENCY_TTL_MS);
       this.sql.exec("DELETE FROM changes WHERE at < ?", new Date(now - CHANGE_LOG_TTL_MS).toISOString());
+      // A held change holds the proposed text: it goes with its task, and with
+      // the change log once it is answered or a newer turn made it stale. One
+      // that still waits for an answer stays.
+      this.sql.exec("DELETE FROM pending_changes WHERE taskId NOT IN (SELECT id FROM tasks)");
+      this.sql.exec(
+        `DELETE FROM pending_changes WHERE COALESCE(settledAt, at) < ?
+         AND (state != 'pending' OR seq < (SELECT MAX(t.seq) FROM turns t WHERE t.taskId = pending_changes.taskId))`,
+        new Date(now - CHANGE_LOG_TTL_MS).toISOString(),
+      );
       this.sessions.purge(now);
       this.sql.exec("DELETE FROM devices WHERE sid NOT IN (SELECT sid FROM sessions WHERE sid IS NOT NULL)");
       this.sql.exec("DELETE FROM device_versions WHERE lastSeen < ?", now - 90 * DAY_MS);

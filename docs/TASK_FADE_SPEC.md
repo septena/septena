@@ -79,7 +79,7 @@ carry-over row. Each adds 1 to `deferCount` and also stamps `touchedAt`.
 A task fades when all of these are true:
 
 - status is `open`, and it is not a heading;
-- `now − (touchedAt ?? createdAt)` ≥ the fade window (14 days *(default)*);
+- `now − (touchedAt ?? createdAt)` ≥ the fade window (7 full days in core 1.10, 14 days on earlier clients);
 - it has no `deadline`;
 - its `scheduled` date is nil or in the past;
 - it has no recurrence rule;
@@ -88,6 +88,12 @@ A task fades when all of these are true:
 - its conversation is not on the agent's turn, and `assignee` is not `claude`.
 - its conversation's `endState` is not `decomposed`: a tracked task is in no
   list (ADR 0066).
+
+A week means seven elapsed days from the last touch, independent of the
+weekly review day. A task added just before review gets the same full week
+as any other task. Keeping a task starts a fresh week. The weekly review
+uses the synced completion timestamp to avoid asking twice. The release
+switches clients and the server together when they pin core 1.10.
 
 A fading task gets `fadedAt = now`. It leaves every list, every count, Next
 and the badge. It shows only in the Faded pile. The fade pass runs once per
@@ -131,8 +137,9 @@ has a When date ahead, waits on the user, or is assigned to Claude. A push that
 carries its own `touchedAt` is trusted. The app waits for a sync before its
 pass, so this is the second guard.
 
-"Fade inactive tasks" is one setting per account (`tasksShowAging`), and so is
-the sweep state (`fadeSweptAt`, `fadeSweepDismissedOn`).
+Fading is always on ([ADR 0095](adr/0095-lean-settings.md), 2026-12-16): the
+"Fade inactive tasks" setting (`tasksShowAging`) is retired. The sweep state
+(`fadeSweptAt`, `fadeSweepDismissedOn`) stays one value per account.
 
 ### 4.2 Projects (mz, 2026-11-25: "ask on review")
 
@@ -184,8 +191,11 @@ Dropped tasks show in the logbook with a "let go" label, distinct from done.
 ## 6. Today at rollover
 
 ADR 0006 removes silent carry-over. ADR 0014 gives Today two rollover modes,
-one per account: **Ask** (default, renamed from "Review" so Review stays
-reserved for agent work awaiting acceptance) and **Clean slate** (My Day).
+one per account: **Clean slate** (My Day, the default since ADR 0097) and
+**Ask** (renamed from "Review" so Review stays reserved for agent work
+awaiting acceptance). ADR 0097 moved the default: a "carry over?" row every
+morning is a prompt people learn to tap through, and Clean slate loses
+nothing, so it needs no prompt.
 
 ### 6.1 Scope: pins only
 
@@ -233,7 +243,7 @@ Every other surface (Today, Next, widgets, the watch, Septena) calls it.
 clear it lazily on the next user write to that task, through the mutator.
 It never runs a sweep that writes every stale pin.
 
-### 6.3 Ask (default)
+### 6.3 Ask
 
 A carry-over row is a stale pin, shown in the Inbox band with a carry-over
 label. It is a second membership rule for the band, next to
@@ -252,7 +262,7 @@ record undo at the gesture.
 
 This reuses the band. No new container, no second selection style.
 
-### 6.4 Clean slate (My Day)
+### 6.4 Clean slate (My Day, default)
 
 A stale pin leaves Today at the day key change and goes nowhere visible: the
 task stays in its area, project or Inbox, with its other fields unchanged. It
@@ -265,7 +275,7 @@ defer. The user pins it again to bring it back.
 |---|---|
 | Key | `todayRollover` in the synced settings registry (`SETTING_VALUES`, `backend/src/store/columns.ts`) |
 | Values | `"ask"`, `"cleanSlate"` |
-| Default | `null` reads as `"ask"` |
+| Default | `null` reads as `"cleanSlate"` (ADR 0097) |
 | Sync | Per account, through the `settings` table, so every device shows the same Today |
 | Septena Life | Settings ▸ Tasks, "At the start of each day" |
 | Septena | Settings ▸ General, "At the start of each day" |
@@ -279,10 +289,14 @@ would show two different Todays.
 Existing users have pins with `todaySetOn` from earlier days, or nil. On the
 first day key after the update, all of them are stale at once:
 
+- In Clean slate (the default), they all leave Today at once. The tasks stay
+  in their lists. A user who relied on long-lived pins sees a short Today, once.
 - In Ask, they all arrive in the band. A user with many old pins gets one
   long band, once.
-- A one-time notice above the band explains it *(default)*: one line, a
-  link to the setting, dismissed per account. Reuse the notice slot in
+- A one-time notice on Today explains it in both modes *(default)*: one
+  line ("Today starts empty each day. Your tasks are still in their lists."
+  in Clean slate, before the humanizer), a link to the setting, dismissed per
+  account. Reuse the notice slot in
   `TaskNotices.swift` and the dismissed-day pattern of `rolledInDismissedOn`.
   No new notice style.
 
@@ -406,7 +420,7 @@ server (the in-app server was removed on 2026-11-21).
 
 | Question | Default |
 |---|---|
-| Fade window | 14 days |
+| Fade window | 7 full days after the last touch in core 1.10 |
 | Do tasks with a `deadline` ever fade? | Never (decided 2026-11-25, §4.1) |
 | Do projects fade? | They dim, and the review asks (decided 2026-11-25, §4.2) |
 | Do tasks inside an active project fade? | Yes, same rule |
@@ -414,7 +428,7 @@ server (the in-app server was removed on 2026-11-21).
 | What a dropped task becomes | status `cancelled` + `dropReason`, shown in the logbook |
 | Defers before the stuck question | 3 |
 | Carry-over on Saturday and Sunday too | Yes |
-| Rollover mode default for new and existing users | Ask (ADR 0014, decided) |
+| Rollover mode default for new and existing users | Clean slate (ADR 0097, decided 2026-12-19; was Ask in ADR 0014) |
 | Rollover as a read rule (no midnight write) | Yes (§6.2) |
 | One-time notice for the first long band | Yes (§6.6) |
 | Clean slate clears stale pins in storage | Lazily, on the next user write only |

@@ -4,7 +4,7 @@ import type { PlusLink, PlusLinkUse } from "../store/plusLinks.js";
 import { deviceLabel, lastSeen, overview, planView } from "./accounts.js";
 import type { SignupRow, SignupView } from "./signups.js";
 import {
-  CLOSER_MIN_DAYS, SERIES_DAYS, accountCountry, agentMix, appearanceMix, change, countryMix, countryName, clientMix, closersSeries, connectedTotals, loopSeries, releaseAdoption, cumulative, lastDays, perDay, providerMix, snapshotSeries, weeklyCohorts, windowChange,
+  REGULAR_MIN_DAYS, SERIES_DAYS, accountCountry, agentMix, appearanceMix, change, countryMix, countryName, clientMix, closersSeries, connectedTotals, loopSeries, regularsSeries, releaseAdoption, cumulative, lastDays, perDay, providerMix, snapshotSeries, weeklyCohorts, windowChange,
   type MetricDay, type Tally,
 } from "./metrics.js";
 import type { Row as TrafficRow, TrafficResult } from "./plausible.js";
@@ -380,14 +380,15 @@ function growthSection(v: AdminView): string {
   </div>
   <div class="tiles" style="margin-top:8px">
     ${tile(o.activeToday, "active today (DAU)")}${tile(pct(stick), "DAU / MAU")}${tile(pct(ratio(o.activated, o.accounts)), "activated")}
-    ${tile(pct(ratio(o.activeThisMonth, o.accounts)), "of accounts active in 30 days")}${tile(pct(ratio(o.trialsConverted, o.trialsStarted)), "trial to paid")}
+    ${tile(pct(ratio(o.activeThisMonth, o.accounts)), "of accounts active in 30 days")}${tile(pct(ratio(o.buyers, o.buyerBase)), `bought Plus, of ${o.buyerBase} active in 30 days without a gift`)}${tile(pct(ratio(o.trialsConverted, o.trialsStarted)), "trial to paid")}
     ${tile(o.withAgent, "with an agent")}${tile(o.agentChangesWeek, "agent changes, 7 days")}${tile(o.pastFreeDevices, `past the free ${FREE_DEVICES} devices`)}${tile(o.atMemoryEdge, "on Free at the memory edge")}
   </div>
   <p class="dim">Accounts and signups reach back to the first day. Active, activated and paying are kept once a day since ${esc(v.history[0]?.day ?? "today")}, so their change shows after a week. Activated: completed at least one task.${v.excluded?.size ? " The excluded account is out of every number here; daily snapshots taken before 2026-12-04 still count it (accounts, signups and the loop series are rebuilt from the rows and do not)." : ""}</p>`;
 }
 
 /// Closing the loop: tasks created per day (people and agents), accounts
-/// that finished a task per day, the weekly closers, and every device and
+/// that finished a task per day, the weekly closers (the main number), the
+/// regular finishers (the second number), and every device and
 /// agent connected. From each account's loopDays (stat_days, ADR 0063).
 function loopSection(v: AdminView): string {
   const days = lastDays(SERIES_DAYS, v.now);
@@ -399,10 +400,14 @@ function loopSection(v: AdminView): string {
   const closers = closersSeries(v.accounts, days);
   const closersNow = closers[closers.length - 1];
   const closersBefore = closers[closers.length - 8] ?? null;
+  const regulars = regularsSeries(v.accounts, days);
+  const regularsNow = regulars[regulars.length - 1];
+  const regularsBefore = regulars[regulars.length - 8] ?? null;
   const c = connectedTotals(v.accounts, v.now);
   const today = (xs: number[]) => xs[xs.length - 1] ?? 0;
   return `<div class="kpis">
     ${kpi("Closers, 7 days", closersNow, closers, days, closersBefore === null ? undefined : { abs: closersNow - closersBefore, rel: closersBefore === 0 ? null : (closersNow - closersBefore) / closersBefore, label: "vs 7 days ago" })}
+    ${kpi("Regular finishers, 7 days", regularsNow, regulars, days, regularsBefore === null ? undefined : { abs: regularsNow - regularsBefore, rel: regularsBefore === 0 ? null : (regularsNow - regularsBefore) / regularsBefore, label: "vs 7 days ago" })}
     ${kpi("Created by people, 7 days", people.now, s.created, days, { abs: people.now - people.before, rel: people.pct, label: "vs the 7 days before" })}
     ${kpi("Created by agents, 7 days", agents.now, s.createdAgent, days, { abs: agents.now - agents.before, rel: agents.pct, label: "vs the 7 days before" })}
     ${kpi("Finished a task today", today(s.closersDay), s.closersDay, days)}
@@ -416,8 +421,9 @@ function loopSection(v: AdminView): string {
     <div class="chart"><b>Tasks created by agents per day</b>${bars(s.createdAgent, days, "tasks")}</div>
     <div class="chart"><b>Accounts that finished a task, per day</b>${bars(s.closersDay, days, "accounts")}</div>
     <div class="chart"><b>Closers, 7 days ending each day</b>${bars(closers, days, "accounts")}</div>
+    <div class="chart"><b>Regular finishers, 7 days ending each day</b>${bars(regulars, days, "accounts")}</div>
   </div>
-  <p class="dim">Closer: an account that, in the last 7 days, finished tasks on ${CLOSER_MIN_DAYS} or more different days, or finished at least one agent task (agent work it accepted in Review). Days are each account’s own day; each account’s counts are up to a day old, so today is partial. Created leaves out headings; agents’ tasks count apart.</p>`;
+  <p class="dim">Closer, the main number: in the last 7 days the person created a task and accepted agent work in Review. Regular finisher: finished tasks on ${REGULAR_MIN_DAYS} or more different days, with or without an agent. Days are each account’s own day; each account’s counts are up to a day old, so today is partial. Created leaves out headings; agents’ tasks count apart.</p>`;
 }
 
 function funnelsSection(v: AdminView): string {
@@ -594,7 +600,7 @@ const itemTitle = (title: string) => title.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1
 /// known to us, so it is not a step.
 export const BETA_FUNNEL: { label: string; at: (t: BetaTesterStats) => number | null }[] = [
   { label: "Joined", at: (t) => t.joinedAt },
-  { label: "Signed in (Pro on an account)", at: (t) => t.grantedAt },
+  { label: "Signed in (plan on an account)", at: (t) => t.grantedAt },
   { label: "First own task added", at: (t) => t.usage?.firstTaskAt ?? null },
   { label: "First task completed", at: (t) => t.usage?.firstDoneAt ?? null },
   { label: "3+ active days in week 1", at: (t) => t.usage?.week1ThirdDayAt ?? null },
@@ -619,9 +625,9 @@ function betaCard(b: NonNullable<AdminView["beta"]>, now: number): string {
       <td><span class="${state === "open" ? "ok" : "dim"}">${state}</span></td><td>${c.endsAt === null ? "no end" : day(c.endsAt)}</td><td>${day(c.createdAt)}</td><td>${close}</td></tr>`;
   });
   const launch = b.launchAt !== null
-    ? `<p>App Store 1.0 release day: <b>${day(b.launchAt)}</b>. Every beta Pro grant ends 12 months after it.</p>`
+    ? `<p>App Store 1.0 release day: <b>${day(b.launchAt)}</b>. Every beta grant ends 12 months after it.</p>`
     : `<form method="post" action="/admin/beta/launch"><label>App Store 1.0 release day<input name="day" type="date" required></label>
-  <details><summary>Set the App Store 1.0 release day</summary><p class="dim">This writes the end date on every beta grant and mails every tester “Your year of Pro has started”. It happens once.</p><button class="primary">Set it and send the mail</button></details></form>`;
+  <details><summary>Set the App Store 1.0 release day</summary><p class="dim">This writes the end date on every beta grant and mails every tester “Your year of Plus has started”. It happens once.</p><button class="primary">Set it and send the mail</button></details></form>`;
 
   // The funnel, in total and per code.
   const groups = [{ name: "All", testers: b.testers }, ...b.codes.map((c) => ({ name: c.label, testers: b.testers.filter((t) => t.codeId === c.id) }))];
@@ -661,7 +667,7 @@ function betaCard(b: NonNullable<AdminView["beta"]>, now: number): string {
   <label>Ends<input name="ends" type="date" value="${new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)}"></label>
   <button class="primary">Make a code</button>
 </form>
-<div style="margin-top:14px">${table(["Code", "Label", "Joined", "Pro on an account", "State", "Ends", "Made", ""], rows, "No codes yet.")}</div>
+<div style="margin-top:14px">${table(["Code", "Label", "Joined", "Plan on an account", "State", "Ends", "Made", ""], rows, "No codes yet.")}</div>
 <h3>Activation</h3>
 ${table(["Step", ...groups.map((g) => g.name)], funnelRows, "No testers yet.")}
 <p class="dim">Each step counts the testers who reached every step before it. The small number is the share of the step above that reached this one.</p>
@@ -676,13 +682,13 @@ ${table(["Item", "Did it", "Ticked it"], itemRows, "No items.")}
 <h3>One question on day 7</h3>
 <div class="tiles">${BETA_ANSWERS.map((a) => tile(per(a), ANSWER_WORDS[a])).join("")}${tile(share, "very disappointed (bar: 40%)")}</div>
 <h3>Every tester</h3>
-${table(["Tester", "Code", "Joined", "Pro on account", "Did", "Ticked", "Active days w1", "Agent loops", "Day 7", ""], b.testers.map((t) => testerRow(t, codeLabel(b, t.codeId))), "No testers yet.")}
+${table(["Tester", "Code", "Joined", "Plan on account", "Did", "Ticked", "Active days w1", "Agent loops", "Day 7", ""], b.testers.map((t) => testerRow(t, codeLabel(b, t.codeId))), "No testers yet.")}
 <p class="dim">Did and Ticked count the checklist items, out of ${BETA_CHECKLIST.items.length}. Open a row for the items, the steps and the weeks.</p>
 <h3>One tester</h3>
 <form method="post" action="/admin/beta/tester"><label>Tester email<input name="email" type="email" maxlength="254" required></label><button class="primary">Look up</button></form>
 ${b.lookup ? betaLookup(b.lookup, now) : ""}
 <div style="margin-top:14px">${launch}</div>`,
-    "A person joins on septena.app/beta with their email and a code. Apple sends the TestFlight invite; Septena sends the welcome mail with their Pro link. Counts only: what testers did and when, never what they wrote.");
+    "A person joins on septena.app/beta with their email and a code. Apple sends the TestFlight invite; Septena sends the welcome mail with their plan link. Counts only: what testers did and when, never what they wrote.");
 }
 
 /// The day-14 answers. mz reads all four, shortens the quote when it is

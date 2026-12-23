@@ -1,6 +1,6 @@
 # 0071. Agent questions work like Claude's: structured questions and an Answer page
 
-- Status: accepted (2026-11-30)
+- Status: accepted (2026-11-30); amended by [ADR 0097](0097-act-on-the-reversible-ask-for-the-rest.md)
 - Date: 2026-11-30
 - Deciders: mz (agent proposed the details, marked *(default)* in the spec)
 - Amends: [AGENT_PROMPT_SPEC.md](../AGENT_PROMPT_SPEC.md) (the open question),
