@@ -102,6 +102,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0096](0096-agent-access-per-connection.md) | Each connected agent has its own access: a level, its lists and an activity log | accepted |
 | [0097](0097-act-on-the-reversible-ask-for-the-rest.md) | Agents act on what can be undone; they ask only for what cannot, and for taste (amends 0014, 0071, 0096) | accepted |
 | [0098](0098-trust-follows-the-record.md) | Trust follows the record: Septena offers a new level when an agent's work earns it (amends 0096) | accepted |
+| [0099](0099-one-record-of-agent-outcomes.md) | One content-free record of agent outcomes teaches agents and earns trust (extends 0063, 0082) | proposed |
 
 ## Template
 

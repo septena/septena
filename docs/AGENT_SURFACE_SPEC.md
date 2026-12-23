@@ -164,6 +164,130 @@ proposal expiry and plan limits apply as for the connector.
 Order: WM0, then WM1 and WM3 in parallel, then WM2. No site, store or help
 copy names WebMCP until it ships outside an origin trial.
 
+## Outcomes: what agents learn from the answers
+
+Status: proposed ([ADR 0099](adr/0099-one-record-of-agent-outcomes.md)). Not
+built. One record serves proposals, questions (`AGENT_QUESTIONS_SPEC.md` §8)
+and level offers (ADR 0098, #1826).
+
+### Record
+
+Three TaskStore tables. None of them syncs.
+
+| Table | Columns | Holds |
+|---|---|---|
+| `agent_outcomes` | `holder`, `day`, `scope`, `key`, `outcome`, `count`; all but `count` are the primary key | The counts. `day` is a UTC day. `holder` is the connection's `familyId`, or empty for the account. |
+| `agent_runs` | `holder`, `scope`, `key`, `run`, `at` | The current run: answers in a row that match. `at` is the last answer. |
+| `proposal_sources` | `taskId`, `source`, `groupHash`, `at`, `outcome`, `outcomeDay`, `retitled` | Links a proposal to its group, so its answer, a title change or a restore finds the right row. Working state, not part of the record. |
+
+| Scope | Holder | Key | Outcomes |
+|---|---|---|---|
+| `work` | connection | empty | `changed`, `undone`, `accepted`, `sent_back`, `held_applied`, `held_dismissed` |
+| `question` | connection | the question's `kind` | `asked`, `recommended`, `other_option`, `other_typed`, `undone` |
+| `proposal` | account | `<source>`, and `<source>:<groupHash>` when a group is given | `accepted`, `dismissed`, `retitled` |
+
+The store counts in the same transaction as the write it counts:
+
+- **`changed`:** an agent write that Activity can undo (task, area, project,
+  step, reference). A conversation turn and a hand-off do not count.
+- **`undone`:** an Undo from Activity (`undoAgentChange`), for the connection
+  that made the change.
+- **`accepted`, `sent_back`:** a person takes work out of Finished work. The
+  count goes to the connection whose write last set `needs_verify`. Without
+  one, nothing is counted.
+- **`held_*`:** the answer to a held change (`settlePending`). An expired one
+  is not counted.
+- **Questions:** only a question with a `kind`. Each question in a set counts
+  on its own. An answer with `otherText` is `other_typed`. `recommended` means
+  that the person chose exactly the recommended option. Only the first answer
+  counts. A run grows on `recommended`; any other answer, or an undo of a
+  change with that `ask_kind`, sets it to 0.
+- **Proposals:** only a task created with `origin: agent_suggestion` and a
+  `proposal_source`. `accepted` is the first person's write that sets
+  `acknowledgedAt`: the app has no separate Accept event. `dismissed` is the
+  turn-down that also writes `dismissed_refs`. `retitled` is a person's first
+  title change, at most 7 days after the accept. A proposal that expires
+  (ADR 0039) is not counted. A run grows on `dismissed` and an accept sets it
+  to 0.
+- **Taken back:** when the person undoes a dismissal, an accept or a send-back
+  in the app, the store subtracts it from its day and sets the run to 0.
+
+**Group.** The agent names it, because a reference key does not hold it:
+
+| `source` | `group` |
+|---|---|
+| `email` | the sender's domain, never an address |
+| `meetings` | the id of the meeting series |
+| `chat` | the id of the channel |
+| `issues` | `owner/repo` |
+
+The Worker trims and lowercases the group (1 to 200 characters) and refuses an
+`email` group with `@`. It stores HMAC-SHA-256 over the user id, the source and
+the group, cut to 128 bits, with a key derived from `SESSION_SIGNING_KEY`. The
+plain value goes into no table, log or result.
+
+**Retention.** The daily housekeeping deletes `agent_outcomes` rows by `day`,
+`agent_runs` rows by `at` and `proposal_sources` rows by `at` after 90 days.
+Pairing again moves a connection's rows to the new `familyId`, next to
+`inheritAccess`. A disconnect deletes them. Deleting the account deletes all.
+
+### Shapes
+
+`tasks_create` and `tasks_find_by_ref` take an optional `proposal_source`:
+
+```json
+{ "source": "email", "group": "example.com" }
+```
+
+`tasks_find_by_ref` then also returns `outcomes`. `group` is absent when the
+call names none:
+
+```json
+{
+  "outcomes": {
+    "windowDays": 90,
+    "source": { "accepted": 14, "dismissed": 9, "retitled": 3 },
+    "group": { "accepted": 0, "dismissed": 3, "retitled": 0, "dismissedInARow": 3 }
+  }
+}
+```
+
+A connection that cannot see "Inbox and tasks with no area" (ADR 0096) gets no
+`outcomes`: that is where proposals land.
+
+`questions[].kind` is optional: at most 40 characters, `[a-z0-9-]`.
+`tasks_orientation` and `tasks_claim` return the kinds whose run is 5 or more
+for this connection, and no counts:
+
+```json
+{ "askStreaks": ["file-meeting-task"] }
+```
+
+A write tool takes an optional `ask_kind`: the streak the agent acts on. The
+store keeps it on the change (`changes.askKind`), so an Undo resets that kind.
+
+### Skill rule
+
+- Send `proposal_source` on `tasks_find_by_ref` and on `tasks_create`. Leave
+  `group` out for a shared mail provider: its domain covers many people.
+- **`group.dismissedInARow` is 3 or more: propose nothing from that group.**
+  Say in the report how many items you skipped. An explicit request from the
+  person wins.
+- Never skip a whole source on its totals. When it has more `dismissed` than
+  `accepted`, propose only items with a date or a person who waits.
+- A kind in `askStreaks`: do the recommended thing, send `ask_kind`, and write
+  one turn that says so. Outward actions, money and deletion always ask.
+- A `kind` names a type of decision. Never put a person, a company or a task
+  in it.
+
+### Phases
+
+- **LO1 Store counters.** Tables, counting, retention, pair and disconnect.
+  #1826 can start after it.
+- **LO2 MCP fields.** `proposal_source`, `outcomes`, `kind`, `askStreaks`,
+  `ask_kind`, and the agent spec.
+- **LO3 Skill text.** The skills, `backend/skill.md` and `TasksSkill.swift`.
+
 ## Order
 
 AS1 first: the other site pages get their twin for free. AS3 before AS5,
@@ -180,4 +304,12 @@ before AS12 (the client pages show what an agent reaches). Group 3 after AS1.
 | First skills | The four in AS6 *(default)* |
 | Quiz | Extend the list-keeper quiz, no second quiz *(default)* |
 | Terms of use text | Needs mz (legal) |
+| Outcomes: where agents read them | Fields on tools they already call, no new tool *(default)* |
+| Outcomes: window | 90 days *(default)* |
+| Outcomes: who shares proposal counts | All agents of the account; work and questions stay per connection *(default)* |
+| Outcomes: sender domain and series | Personal text: a keyed hash, never the plain value *(default)* |
+| Outcomes: when a group is muted | 3 dismissals in a row *(default)* |
+| Outcomes: question streak | 5 recommended answers in a row (`AGENT_QUESTIONS_SPEC.md` §8) *(default)* |
+| Outcomes: old data | LO1 fills `work` once from the change log and the held changes; questions and proposals start at zero *(default)* |
+| Outcomes: a screen to see or clear the record | None: it expires, and a disconnect clears an agent's part *(default)* |
 | Audience pages | Which audiences: decided in the Starlings workspace first |
