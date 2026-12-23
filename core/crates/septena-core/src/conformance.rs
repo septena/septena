@@ -95,6 +95,11 @@ pub fn run_conformance(fixture: String, json: String) -> Result<ConformanceRepor
                 let input = json!({ "task": case["task"], "action": case["action"], "today": today, "now": now });
                 run.check("actions", case, "applyDateAction", input, false);
             }
+            // Its own section: a pinned core older than the Q9 rule skips it (#1666).
+            for case in cases(&doc, "arrivedDeadline") {
+                let input = json!({ "task": case["task"], "action": case["action"], "today": today, "now": now });
+                run.check("arrivedDeadline", case, "applyDateAction", input, false);
+            }
             for case in cases(&doc, "normalize") {
                 let input = json!({ "task": case["task"], "today": today });
                 run.check("normalize", case, "normalizeTaskDates", input, false);
