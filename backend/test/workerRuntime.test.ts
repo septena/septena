@@ -134,6 +134,24 @@ describe("the Worker in the Workers runtime", () => {
     await callEveryTool(agent, area);
   });
 
+  // The counts sit in a savepoint inside the write's transaction, and a
+  // failure there is only logged: this proves that the runtime takes it.
+  it("counts agent outcomes (ADR 0099)", async () => {
+    const userId = "u_runtime_outcomes_1234567890";
+    const agent = await connect(userId);
+    const { result } = await rpc(agent, "tools/call", { name: "tasks_create", arguments: { title: "Work", origin: "user_request" } });
+    const id = JSON.parse(result.content[0].text).id as string;
+    await rpc(agent, "tools/call", { name: "tasks_set_endstate", arguments: { id, endState: "needs_verify", note: "Check it." } });
+    const store = storeFor(await server.getWorker().getEnv() as never, userId);
+    const human = async (entity: "convo" | "task", fields: Json) => store.push([{ clientOpId: `runtime-${entity}-${Object.keys(fields)}-${fields.endState ?? ""}`, op: "upsert", entity, id, fields }], "app:test");
+    await human("convo", { endState: "open" });
+    await human("convo", { endState: "needs_verify" });
+    await human("task", { status: "done" });
+    const days = await store.workOutcomes(agent.id);
+    const total = (k: "changed" | "accepted" | "sent_back") => days.reduce((n, d) => n + d[k], 0);
+    assert.deepEqual([total("changed"), total("accepted"), total("sent_back")], [1, 1, 0]);
+  });
+
   it("runs the task verbs of the watch, the widgets and the companion", async () => {
     const { app } = await connect("u_runtime_rest_1234567890");
     const post = async (path: string, body: Json = {}) => {

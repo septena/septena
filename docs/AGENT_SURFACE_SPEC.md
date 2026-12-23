@@ -166,8 +166,9 @@ copy names WebMCP until it ships outside an origin trial.
 
 ## Outcomes: what agents learn from the answers
 
-Status: proposed ([ADR 0099](adr/0099-one-record-of-agent-outcomes.md)). Not
-built. One record serves proposals, questions (`AGENT_QUESTIONS_SPEC.md` §8)
+Status: proposed ([ADR 0099](adr/0099-one-record-of-agent-outcomes.md)). LO1
+is built (#1847, `backend/src/store/agentOutcomes.ts`); LO2 and LO3 are not.
+One record serves proposals, questions (`AGENT_QUESTIONS_SPEC.md` §8)
 and level offers (ADR 0098, #1826).
 
 ### Record
@@ -178,7 +179,11 @@ Three TaskStore tables. None of them syncs.
 |---|---|---|
 | `agent_outcomes` | `holder`, `day`, `scope`, `key`, `outcome`, `count`; all but `count` are the primary key | The counts. `day` is a UTC day. `holder` is the connection's `familyId`, or empty for the account. |
 | `agent_runs` | `holder`, `scope`, `key`, `run`, `at` | The current run: answers in a row that match. `at` is the last answer. |
-| `proposal_sources` | `taskId`, `source`, `groupHash`, `at`, `outcome`, `outcomeDay`, `retitled` | Links a proposal to its group, so its answer, a title change or a restore finds the right row. Working state, not part of the record. |
+| `proposal_sources` | `taskId`, `source`, `groupHash`, `at`, `outcome`, `outcomeDay`, `retitled` | `at` is when the agent proposed it. Links a proposal to its group, so its answer, a title change or a restore finds the right row. Working state, not part of the record. |
+
+Two columns on tables that exist hold a question kind: `changes.askKind`, and
+`turns.askKinds` (one per question, so the answer finds its kind). The store
+strips both from every read, so neither syncs.
 
 | Scope | Holder | Key | Outcomes |
 |---|---|---|---|
@@ -186,15 +191,22 @@ Three TaskStore tables. None of them syncs.
 | `question` | connection | the question's `kind` | `asked`, `recommended`, `other_option`, `other_typed`, `undone` |
 | `proposal` | account | `<source>`, and `<source>:<groupHash>` when a group is given | `accepted`, `dismissed`, `retitled` |
 
-The store counts in the same transaction as the write it counts:
+The store counts in the same transaction as the write it counts, in a
+savepoint of its own. When a count fails, the store takes back that count,
+logs the failure with no detail, and keeps the person's write. "A person" is
+the account's own person, never another member of a shared project. `work` and
+`question` count only for a connection that still exists, so a late answer to
+an agent that was disconnected, or that paired again since, counts nothing.
 
 - **`changed`:** an agent write that Activity can undo (task, area, project,
-  step, reference). A conversation turn and a hand-off do not count.
+  step, reference). A conversation turn, a hand-off and a write that changes
+  no value do not count.
 - **`undone`:** an Undo from Activity (`undoAgentChange`), for the connection
   that made the change.
 - **`accepted`, `sent_back`:** a person takes work out of Finished work. The
   count goes to the connection whose write last set `needs_verify`. Without
-  one, nothing is counted.
+  one, nothing is counted. A person who takes an answer back also sets
+  `needs_verify`; that is no hand-off, so the store looks past it.
 - **`held_*`:** the answer to a held change (`settlePending`). An expired one
   is not counted.
 - **Questions:** only a question with a `kind`. Each question in a set counts
@@ -205,12 +217,16 @@ The store counts in the same transaction as the write it counts:
 - **Proposals:** only a task created with `origin: agent_suggestion` and a
   `proposal_source`. `accepted` is the first person's write that sets
   `acknowledgedAt`: the app has no separate Accept event. `dismissed` is the
-  turn-down that also writes `dismissed_refs`. `retitled` is a person's first
-  title change, at most 7 days after the accept. A proposal that expires
-  (ADR 0039) is not counted. A run grows on `dismissed` and an accept sets it
+  turn-down that also writes `dismissed_refs`; it counts for a proposal with
+  no `from` reference too. `retitled` is a person's first title change, at
+  most 7 UTC days after the accept (the table keeps the day, not the time).
+  A title that an Undo from Activity puts back is not one. A proposal that
+  expires (ADR 0039) is not counted, nor is one that the weekly sweep then
+  lets go (`dropReason: faded`). A run grows on `dismissed` and an accept sets it
   to 0.
 - **Taken back:** when the person undoes a dismissal, an accept or a send-back
   in the app, the store subtracts it from its day and sets the run to 0.
+  `work` has no run: ADR 0098 reads its day counts. A `retitled` stays.
 
 **Group.** The agent names it, because a reference key does not hold it:
 
@@ -224,12 +240,22 @@ The store counts in the same transaction as the write it counts:
 The Worker trims and lowercases the group (1 to 200 characters) and refuses an
 `email` group with `@`. It stores HMAC-SHA-256 over the user id, the source and
 the group, cut to 128 bits, with a key derived from `SESSION_SIGNING_KEY`. The
-plain value goes into no table, log or result.
+plain value goes into no table, log or result. The store takes the hash as 32
+lowercase hex digits. When it gets anything else, it creates the task and
+keeps no source.
 
 **Retention.** The daily housekeeping deletes `agent_outcomes` rows by `day`,
-`agent_runs` rows by `at` and `proposal_sources` rows by `at` after 90 days.
+`agent_runs` rows by `at` and `proposal_sources` rows by `at` after 90 days. It
+also deletes the rows of a connection that expired.
 Pairing again moves a connection's rows to the new `familyId`, next to
 `inheritAccess`. A disconnect deletes them. Deleting the account deletes all.
+The encrypted backup and the operator's account move copy the whole store, so
+they carry these tables too; neither reads them.
+
+**Old data.** The first start after LO1 fills `changed`, `undone` and `held_*`
+from the logs, for the connections that exist: the 20 used last, and at most
+10,000 changes for each. `accepted` and `sent_back` start at zero. A failed
+fill is skipped, and the store opens.
 
 ### Shapes
 
@@ -283,7 +309,10 @@ store keeps it on the change (`changes.askKind`), so an Undo resets that kind.
 ### Phases
 
 - **LO1 Store counters.** Tables, counting, retention, pair and disconnect.
-  #1826 can start after it.
+  Store inputs for LO2: `captureTask` takes `proposalSource` (with no
+  `from` reference too), `push` and `captureTask` take `askKind`, and an
+  `appendTurn` op takes `askKinds`. #1826 can start after it and reads
+  `workOutcomes`.
 - **LO2 MCP fields.** `proposal_source`, `outcomes`, `kind`, `askStreaks`,
   `ask_kind`, and the agent spec.
 - **LO3 Skill text.** The skills, `backend/skill.md` and `TasksSkill.swift`.
@@ -310,6 +339,6 @@ before AS12 (the client pages show what an agent reaches). Group 3 after AS1.
 | Outcomes: sender domain and series | Personal text: a keyed hash, never the plain value *(default)* |
 | Outcomes: when a group is muted | 3 dismissals in a row *(default)* |
 | Outcomes: question streak | 5 recommended answers in a row (`AGENT_QUESTIONS_SPEC.md` §8) *(default)* |
-| Outcomes: old data | LO1 fills `work` once from the change log and the held changes; questions and proposals start at zero *(default)* |
+| Outcomes: old data | LO1 fills `changed`, `undone` and `held_*` once from the change log and the held changes; everything else starts at zero *(default)* |
 | Outcomes: a screen to see or clear the record | None: it expires, and a disconnect clears an agent's part *(default)* |
 | Audience pages | Which audiences: decided in the Starlings workspace first |
