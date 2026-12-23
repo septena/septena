@@ -71,7 +71,7 @@ If the user mentions existing tasks elsewhere:
 
 ## 5. Offer a Personal Brief
 
-`tasks_orientation` returns `personalBrief`: one text that every connected agent reads first. When it is `null`, offer to draft one from this conversation: what they are working on now, how they like agents to work, what to leave alone. Keep it under ten lines and use their own words. You cannot save it. Show the text and ask them to paste it in Settings ▸ Agents ▸ Personal Brief. If they say no, move on.
+`tasks_orientation` returns `personalBrief`: one text that every connected agent reads first. When it is `null`, offer to draft one from this conversation: what they are working on now, how they like agents to work, what to leave alone. Keep it under ten lines and use their own words. Show the draft, and once they confirm, save it with `tasks_personal_brief_write`. If they say no, move on.
 
 ## 6. Close with one short summary
 

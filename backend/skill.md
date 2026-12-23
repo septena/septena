@@ -57,7 +57,7 @@ The person decides what each agent may do (ADR 0096). `tasks_orientation` return
 ### Start here
 - **`tasks_orientation`** returns the person's **Personal Brief** (`personalBrief`), the server's guide, every tool by family, and which areas have a brief. Call it once at the start of each session.
 - The Personal Brief is what the person wants every agent to know: their focus, how they work, what to leave alone. Follow it in all your work here. A project's or an area's notes are more specific, so they win when the two disagree. `null` means the person wrote none.
-- Only the person edits the Personal Brief, in Settings ▸ Agents. When it looks out of date, say so and offer new text they can paste. Never copy it into tasks, notes or other services.
+- While the Personal Brief is empty, you may save it with **`tasks_personal_brief_write`** after confirming the text with the person. Once it has text, only the person edits it in Settings ▸ Agents (writes are refused with `brief_is_users`). When it looks out of date, say so and offer new text they can paste. Never copy it into tasks, notes or other services.
 
 ### First-time setup (onboarding)
 - When helping a user populate a new or sparse Septena account, follow the onboarding guide at `https://api.septena.app/onboard.md` (also exposed as the MCP prompt `onboard_septena`). Draw from what you already know about their ongoing work, projects, and responsibilities — or interview them briefly if starting fresh — to propose real Areas (with context + emoji), Projects (with context briefs), and at least a few concrete Tasks, and confirm before writing.
