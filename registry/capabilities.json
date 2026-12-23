@@ -2139,10 +2139,8 @@
       "title": "Level offers: Septena suggests one level up or down from an agent's record",
       "owner": "registry/agent-access.json, backend/src/store/levelOffers.ts",
       "agent": "none",
-      "docs": [
-        "agent-controls"
-      ],
-      "mini": "none",
+      "docs": { "pending": "https://github.com/septena/site/issues/523", "since": "2026-12-23" },
+      "mini": { "pending": "https://github.com/septena/site/issues/523", "since": "2026-12-23" },
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
