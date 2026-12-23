@@ -112,6 +112,10 @@ take it back. Any other answer dismisses it. A newer turn on the task makes
 the question stale (the turn rule), so a late answer is refused and the
 change stays unapplied (`expired` in Activity).
 
+The daily purge deletes a held change with its task. An answered or expired
+one goes after `changeLogTtlDays`, as the change log does. One that still
+waits for an answer stays.
+
 ## 4. Lists (area scope)
 
 A task is in scope when its area is in `areas`. Its area is `task.area`, else
