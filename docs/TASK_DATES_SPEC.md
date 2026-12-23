@@ -113,6 +113,15 @@ agent cue (`acknowledge`).
   does not hold it there, the action pins it. A row on Today does not vanish
   because its deadline moved. A6 runs this rule and then removes the pin, so
   Clear When always ends in Anytime.
+- **An editor draft shows A5 before the save.** The iPhone and iPad task page
+  saves its draft when it closes. When ▸ Clear asks the core what A5 does to
+  the task and drops the deadline from the draft at once, so the save runs A5
+  even when the task had no When date. A form for a new task saves its fields
+  as given (A12).
+- **A Reminders date is a When date.** A reminder has one date and it is a
+  plan. The one-way import stores it as `scheduled`, as the two-way sync does.
+  A source with a real deadline keeps it (Things, Todoist), and Microsoft To
+  Do's due date is a deadline (`MOVING_IN_SPEC.md`).
 - **The fixed-repeat prompt.** A2 and A1 on a fixed repeating task ask "this
   occurrence or the whole series". The answer is an input to the action
   (`RecurrenceRescheduleMode`). Every surface that triggers A1 or A2 asks; no

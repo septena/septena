@@ -21,6 +21,10 @@ struct TaskDraft: Equatable {
   var recurrence: Recurrence? = nil
   var areaId: String? = nil
   var projectId: String? = nil
+  /// Clear in the When picker took the deadline too, because it had arrived
+  /// and held the task on Today (TASK_DATES_SPEC A5, Q9). The save then runs
+  /// that action, even when the task had no When date to clear.
+  private(set) var clearedHeldDeadline = false
 
   var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
   var trimmedNotes: String { notes.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -63,13 +67,21 @@ struct TaskDraft: Equatable {
 
   // MARK: - When mutations (mutually exclusive)
 
-  mutating func setToday() { onToday = true; scheduled = nil }
+  mutating func setToday() { onToday = true; scheduled = nil; clearedHeldDeadline = false }
   mutating func setScheduled(_ date: Date) {
     let day = Calendar.current.startOfDay(for: date)
     if Calendar.current.isDateInToday(day) { setToday() }
-    else { onToday = false; scheduled = day }
+    else { onToday = false; scheduled = day; clearedHeldDeadline = false }
   }
-  mutating func clearWhen() {
+  /// `task` is the task under edit; nil while composing a new one, whose
+  /// fields are saved as given (A12).
+  mutating func clearWhen(editing task: SeptenaTask? = nil) {
+    if let task, task.clearWhenDateClearsDeadline(
+      scheduled: SeptenaDate.format(scheduled), deadline: SeptenaDate.format(deadline),
+      pinned: onToday) {
+      deadline = nil
+      clearedHeldDeadline = true
+    }
     onToday = false
     scheduled = nil
     startTime = nil
@@ -195,10 +207,10 @@ struct TaskDraft: Equatable {
 
     // Date fields go through the spec §4 actions (`TaskDateActions`), in
     // When → deadline → time slot order, so each sees the fields before it.
-    // Turning Today off here is "clear the When date" (A5), not Remove from
-    // Today (A3): the deadline is its own field in this editor, and A3 would
-    // delete an overdue one behind the user's back.
-    if storedScheduled != prior.storedScheduled || pinToday != prior.pinToday {
+    // Turning Today off here is "clear the When date" (A5): a deadline that
+    // has arrived goes with it (Q9), and `clearWhen` shows that in the draft.
+    if storedScheduled != prior.storedScheduled || pinToday != prior.pinToday
+      || clearedHeldDeadline {
       if pinToday {
         mutator.apply(.putOnToday, to: id)
       } else if let storedScheduled {
@@ -207,7 +219,9 @@ struct TaskDraft: Equatable {
         mutator.apply(.clearWhenDate, to: id)
       }
     }
-    if deadline != prior.deadline {
+    // The A5 above removed the stored deadline, so a day picked again is
+    // written even when it equals the old one.
+    if deadline != prior.deadline || clearedHeldDeadline {
       mutator.apply(.setDeadline(deadline), to: id)
     }
     if reminder != prior.reminder {

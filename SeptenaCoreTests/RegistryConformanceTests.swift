@@ -1,4 +1,5 @@
 import Foundation
+import SeptenaSharedCore
 import Testing
 
 /// Executes the language-neutral golden fixtures under `registry/conformance/*.json`
@@ -234,7 +235,18 @@ import Testing
       let convo: ConvoInput
       let expected: Expected
     }
+    struct UnreadCase: Decodable {
+      struct Turn: Decodable {
+        let seq: Int64
+        let role: String
+      }
+      let name: String
+      let thread: [Turn]
+      let convoSeenSeq: Int64?
+      let expected: Bool
+    }
     let cases: [Case]
+    let hasUnreadInbound: [UnreadCase]
   }
 
   @Test func convoDerivedConformance() throws {
@@ -267,6 +279,13 @@ import Testing
       #expect(stageName == c.expected.stage, "stage failed for: \(c.name)")
       #expect(badgeName == c.expected.badge, "badge failed for: \(c.name)")
       #expect(derived.pendingReasoning == c.expected.pendingReasoning, "pendingReasoning failed for: \(c.name)")
+    }
+    for c in fixture.hasUnreadInbound {
+      let thread = c.thread.map {
+        ConversationTurn(sequence: $0.seq, role: $0.role, options: nil, confidence: nil)
+      }
+      #expect(SeptenaSharedCore.hasUnreadInbound(thread: thread, convoSeenSeq: c.convoSeenSeq) == c.expected,
+              "hasUnreadInbound failed for: \(c.name)")
     }
   }
 
