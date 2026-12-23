@@ -385,10 +385,6 @@
       "reason": "Discuss conversation parity on Android is tracked as partial in capabilities.json.",
       "issue": "#242"
     },
-    "RegistryEntityFields.Tag.COLOR": {
-      "reason": "Tag color swatches are not rendered on Android yet.",
-      "issue": "#367"
-    },
     "RegistryEntityFields.Area.NOTE_REV": {
       "reason": "Area notes revision history is not rendered on Android yet.",
       "issue": "#367"

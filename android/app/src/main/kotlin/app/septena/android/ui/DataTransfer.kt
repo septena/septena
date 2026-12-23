@@ -238,6 +238,45 @@ object TaskDataTransferCodec {
             if (srcId != null) projectIdMap[srcId] = targetId
         }
 
+        // Tags keep the backup's id, so task.tags still point at them and a second restore adds none.
+        // A live tag with that id, or with the same name, is reused (as Apple).
+        val tagIdMap = linkedMapOf<String, String>()
+        val allTagIds = store.records(RegistryEntityNames.TAG).mapTo(HashSet()) { it.id }
+        val liveTags = store.records(RegistryEntityNames.TAG).filter { it.deletedAt == null }
+        val liveTagIds = liveTags.mapTo(HashSet()) { it.id }
+        val tagsByName = liveTags
+            .associateBy { it.fields[RegistryEntityFields.Tag.NAME].stringValue()?.lowercase().orEmpty() }
+            .toMutableMap()
+        for (row in envelope.tags) {
+            val name = row[RegistryEntityFields.Tag.NAME].stringValue()?.trim()
+                ?.take(RegistryEntityLimits.TAG_NAME_MAX.toInt())?.takeIf(String::isNotEmpty) ?: continue
+            val srcId = row["id"].stringValue()?.takeIf(BackupBundle::isSafeId)
+            val targetId = when {
+                srcId != null && srcId in liveTagIds -> srcId
+                tagsByName[name.lowercase()] != null -> tagsByName.getValue(name.lowercase()).id
+                srcId != null && srcId in allTagIds -> continue // deleted on this device: stays deleted
+                else -> {
+                    val fields = linkedMapOf<String, JsonValue>(RegistryEntityFields.Tag.NAME to JsonValue.StringValue(name))
+                    row[RegistryEntityFields.Tag.COLOR].stringValue()?.takeIf(String::isNotBlank)?.let {
+                        fields[RegistryEntityFields.Tag.COLOR] = JsonValue.StringValue(it.take(32))
+                    }
+                    when (val position = row[RegistryEntityFields.Tag.POSITION]) {
+                        // The registry holds a whole number here.
+                        is JsonValue.IntegerValue -> fields[RegistryEntityFields.Tag.POSITION] = position
+                        is JsonValue.DecimalValue -> if (position.value.isFinite()) {
+                            fields[RegistryEntityFields.Tag.POSITION] = JsonValue.IntegerValue(Math.round(position.value))
+                        }
+                        else -> Unit
+                    }
+                    imported += 1
+                    entities.create(RegistryEntityNames.TAG, fields, explicitId = srcId).also {
+                        tagsByName[name.lowercase()] = it
+                    }.id
+                }
+            }
+            row["id"].stringValue()?.let { tagIdMap[it] = targetId }
+        }
+
         val taskIdMap = linkedMapOf<String, String>()
         val existingTaskIds = store.records(RegistryEntityNames.TASK).mapTo(HashSet()) { it.id }
         for (row in envelope.tasks) {
@@ -260,6 +299,11 @@ object TaskDataTransferCodec {
                 deadline = row["deadline"].stringValue(),
                 addedVia = TaskAddedVia.IMPORT,
             )
+            val mappedTags = (row[RegistryEntityFields.Task.TAGS] as? JsonValue.ArrayValue)?.values.orEmpty()
+                .mapNotNull { it.stringValue()?.let(tagIdMap::get) }
+                .distinct()
+                .take(RegistryEntityLimits.MAX_TAGS_PER_TASK.toInt())
+            if (mappedTags.isNotEmpty()) tasks.setTags(created.id, mappedTags)
             if (row["starred"].booleanValue() == true) {
                 tasks.setStarred(created.id, true)
             }
@@ -267,6 +311,30 @@ object TaskDataTransferCodec {
                 tasks.complete(created.id)
             }
             if (srcId != null) taskIdMap[srcId] = created.id
+            imported += 1
+        }
+
+        // Steps keep the backup's id, so a second restore adds no copy.
+        val existingStepIds = store.records(RegistryEntityNames.CHECKLIST_ITEM).mapTo(HashSet()) { it.id }
+        for (row in envelope.checklistItems) {
+            val srcId = row["id"].stringValue()?.takeIf(BackupBundle::isSafeId) ?: continue
+            if (srcId in existingStepIds) continue
+            val taskId = (row[RegistryEntityFields.ChecklistItem.TASK_ID] ?: row["taskID"]).stringValue()
+                ?.let(taskIdMap::get) ?: continue
+            val title = row[RegistryEntityFields.ChecklistItem.TITLE].stringValue()?.trim()
+                ?.takeIf(String::isNotEmpty) ?: continue
+            val fields = linkedMapOf<String, JsonValue>(
+                RegistryEntityFields.ChecklistItem.TASK_ID to JsonValue.StringValue(taskId),
+                RegistryEntityFields.ChecklistItem.TITLE to JsonValue.StringValue(title),
+                RegistryEntityFields.ChecklistItem.CHECKED to
+                    JsonValue.BooleanValue(row[RegistryEntityFields.ChecklistItem.CHECKED].booleanValue() == true),
+            )
+            when (val position = row[RegistryEntityFields.ChecklistItem.POSITION]) {
+                is JsonValue.IntegerValue -> fields[RegistryEntityFields.ChecklistItem.POSITION] = JsonValue.DecimalValue(position.value.toDouble())
+                is JsonValue.DecimalValue -> if (position.value.isFinite()) fields[RegistryEntityFields.ChecklistItem.POSITION] = position
+                else -> Unit
+            }
+            entities.create(RegistryEntityNames.CHECKLIST_ITEM, fields, explicitId = srcId)
             imported += 1
         }
 
@@ -458,6 +526,17 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
                             "tasks" to env.tasks.size.toString(),
                         ),
                     )
+                    listOfNotNull(
+                        env.tags.size.takeIf { it > 0 }?.let { "${RegistryCatalog.localizedString("Tags", languageTag) ?: "Tags"}: $it" },
+                        env.checklistItems.size.takeIf { it > 0 }
+                            ?.let { "${RegistryCatalog.localizedString("Checklist", languageTag) ?: "Checklist"}: $it" },
+                    ).takeIf { it.isNotEmpty() }?.let {
+                        Text(
+                            it.joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     env.bundle?.attachments?.size?.takeIf { it > 0 }?.let {
                         Text(copy("importAttachments", "count" to it.toString()))
                     }

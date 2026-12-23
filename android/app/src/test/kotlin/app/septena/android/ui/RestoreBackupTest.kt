@@ -17,6 +17,7 @@ import app.septena.core.SyncTurn
 import app.septena.core.TaskMutator
 import app.septena.core.TaskStore
 import app.septena.core.UuidTaskIdGenerator
+import app.septena.core.generated.RegistryEntityNames
 import app.septena.transport.SeptenaTaskBackendClient
 import app.septena.transport.SyncCredentials
 import kotlinx.coroutines.runBlocking
@@ -93,7 +94,8 @@ class RestoreBackupTest {
             ).also { envelope.discard() }
         }
 
-        assertEquals("area, task and attachment", 3, restore())
+        assertEquals("area, task, step and attachment", 4, restore())
+        assertEquals("the step keeps the backup id", "t1", store.rows[RegistryEntityNames.CHECKLIST_ITEM to "c1"]?.fields?.get("taskId")?.let { (it as JsonValue.StringValue).value })
         val file = File(directory, "files/attachments/a1/note.txt")
         assertEquals("septena\n".repeat(50), file.readText())
         val rows = store.rows.toMap()
@@ -106,6 +108,47 @@ class RestoreBackupTest {
         assertEquals(written, file.lastModified())
         assertEquals(1, file.parentFile!!.listFiles()!!.size)
         assertEquals("no staged .zip is left", 0, staging.listFiles()!!.size)
+    }
+
+    @Test
+    fun aStepAndATagComeBackWithTheirIdsOnce() = runBlocking {
+        val store = MemoryStore()
+        val ids = UuidTaskIdGenerator()
+        val entities = RegistryEntityMutator(store, clock, ids)
+        val doSessions = DoSessionMutator(store, clock, ids)
+        val context = object : ContextWrapper(null) {
+            override fun getFilesDir() = File(directory, "files")
+            override fun getCacheDir() = File(directory, "cache")
+            override fun getContentResolver(): ContentResolver? = null
+        }
+        val attachments = TaskAttachmentStore(context, store, entities, clock, SeptenaTaskBackendClient(offline, "test"))
+        val backup = """{"septena_export_version":1,"section":"tasks","tables":{
+            "tag":[{"id":"tg1","name":"Errand","color":"yuzu","position":2.0}],
+            "task":[{"id":"t1","title":"Task","tags":["tg1"]}],
+            "checklist_item":[{"id":"c1","taskID":"t1","title":"Step","checked":true,"position":2}]}}"""
+        suspend fun restore(): Int {
+            val envelope = readBackup(backup.byteInputStream(), staging)
+            return TaskDataTransferCodec.applyEnvelope(
+                envelope, store, entities, TaskMutator(store, clock, ids, doSessions), doSessions, attachments, replaceStatDays = {},
+            )
+        }
+
+        assertEquals("tag, task and step", 3, restore())
+        val tag = store.rows[RegistryEntityNames.TAG to "tg1"]!!
+        assertEquals(JsonValue.StringValue("Errand"), tag.fields["name"])
+        assertEquals("the order of the tags stays", JsonValue.IntegerValue(2), tag.fields["position"])
+        val step = store.rows[RegistryEntityNames.CHECKLIST_ITEM to "c1"]!!
+        assertEquals(JsonValue.StringValue("t1"), step.fields["taskId"])
+        assertEquals(JsonValue.BooleanValue(true), step.fields["checked"])
+        assertEquals(JsonValue.ArrayValue(listOf(JsonValue.StringValue("tg1"))), store.rows[RegistryEntityNames.TASK to "t1"]!!.fields["tags"])
+        val rows = store.rows.toMap()
+        val writes = store.writes
+
+        assertEquals(0, restore())
+        assertEquals(rows, store.rows)
+        assertEquals("nothing queued for sync", writes, store.writes)
+        assertEquals(1, store.rows.keys.count { it.first == RegistryEntityNames.TAG })
+        assertEquals(1, store.rows.keys.count { it.first == RegistryEntityNames.CHECKLIST_ITEM })
     }
 
     @Test
