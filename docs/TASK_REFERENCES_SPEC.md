@@ -349,6 +349,10 @@ thin clients (`backend/src/api/tasksRest.ts`) gets the same fields.
   full references, to keep lists small.
 - New `tasks_find_by_ref(key)`: the tasks that point at a key, active first.
   Accepts a key, a URL or a `message://` link.
+- `tasks_create` and `tasks_find_by_ref`: `proposal_source?: {source, group?}`,
+  where a proposal comes from. `tasks_find_by_ref` then also returns
+  `outcomes`, how the person answered earlier proposals from there
+  (`AGENT_SURFACE_SPEC.md`, "Outcomes"). MCP only.
 - New `tasks_ref_seen(key, email_key?, date?)`: an agent that reads mail
   reports a new message on a thread (§6.2, §6.3). It changes nothing else.
 - `artifact.refs` keeps its shape. A string that parses as a key renders as a

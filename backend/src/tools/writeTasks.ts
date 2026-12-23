@@ -121,6 +121,22 @@ const refsJsonSchema = {
   },
 } as const;
 
+/** Where a proposal comes from (ADR 0099, docs/AGENT_SURFACE_SPEC.md "Outcomes"). */
+export const proposalSourceJsonSchema = {
+  type: "object",
+  required: ["source"],
+  properties: {
+    source: { type: "string", enum: ["email", "meetings", "chat", "issues"], description: "The kind of place the item comes from." },
+    group: {
+      type: "string",
+      minLength: 1,
+      maxLength: 200,
+      description:
+        "Who or what in it: the sender's domain for email (never an address), the id of the meeting series, the id of the channel, or owner/repo. Leave it out for a shared mail provider: its domain covers many people. Septena keeps only a keyed hash of it.",
+    },
+  },
+} as const;
+
 export const createTaskJsonSchema = {
   type: "object",
   required: ["title"],
@@ -172,6 +188,10 @@ export const createTaskJsonSchema = {
       enum: ["user_request", "agent_suggestion"],
       description:
         "Provenance. user_request = the user explicitly asked (lands committed, placed where specified). agent_suggestion = you surfaced it proactively (lands unratified in the inbox to review). Omit to use this connection's default (the gateway defaults to a proposal — secure by default).",
+    },
+    proposal_source: {
+      ...proposalSourceJsonSchema,
+      description: "Optional, for a proposal: where you found it. Septena counts how the user answers, and tasks_find_by_ref returns the counts as `outcomes`. Send the same value on both calls. Ignored for a user_request.",
     },
   },
 } as const;
@@ -675,6 +695,7 @@ export const threadAppendJsonSchema = {
             properties: {
               header: { type: "string", maxLength: 12, description: "A short chip that names the decision, such as \"Auth method\"." },
               question: { type: "string", description: "The full question. It ends with \"?\" and makes sense alone." },
+              kind: { type: "string", pattern: "^[a-z0-9-]{1,40}$", description: "Optional. A short stable name for this type of decision, such as \"file-meeting-task\". Never a person, a company or a task. When the user takes your recommended option 5 times in a row, the kind comes back in askStreaks." },
               multiSelect: { type: "boolean", description: "True when the person can pick more than one option. Default false." },
               options: {
                 type: "array",

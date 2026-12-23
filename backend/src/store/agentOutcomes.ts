@@ -54,9 +54,12 @@ type SourceRow = { source: string; groupHash: string | null; outcome: string | n
 const dayOf = (iso: string) => iso.slice(0, 10);
 const cutoff = (now: number) => new Date(now - OUTCOME_WINDOW_DAYS * DAY_MS).toISOString();
 
-/// A question kind (`file-meeting-task`), or null when it is not one.
+/// A question kind: `file-meeting-task`.
+export const QUESTION_KIND = /^[a-z0-9-]{1,40}$/;
+
+/// A question kind, or null when it is not one.
 export function cleanKind(kind: unknown): string | null {
-  return typeof kind === "string" && /^[a-z0-9-]{1,40}$/.test(kind) ? kind : null;
+  return typeof kind === "string" && QUESTION_KIND.test(kind) ? kind : null;
 }
 
 /// A proposal source the store may keep, or null. A group that is not a hash

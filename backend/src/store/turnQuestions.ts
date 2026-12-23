@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ENTITY_LIMITS } from "../generated/registries.js";
+import { QUESTION_KIND } from "./agentOutcomes.js";
 
 // Structured agent questions on a conversation turn (ADR 0071,
 // docs/AGENT_QUESTIONS_SPEC.md §1). A provider turn carries `questions`, a
@@ -18,14 +19,16 @@ export const zTurnQuestionOption = z.object({
   recommended: z.boolean().nullable().optional(),
 }).strict();
 
-export const zTurnQuestion = z.object({
+const questionShape = z.object({
   header: z.string().trim().min(1).max(ENTITY_LIMITS.turnHeaderMax),
   question: z.string().trim().min(1).max(ENTITY_LIMITS.turnQuestionMax),
   multiSelect: z.boolean().nullable().optional(),
   options: z.array(zTurnQuestionOption)
     .min(ENTITY_LIMITS.turnQuestionMinOptions)
     .max(ENTITY_LIMITS.turnQuestionMaxOptions),
-}).strict().superRefine((q, ctx) => {
+}).strict();
+
+function refineQuestion(q: z.infer<typeof questionShape>, ctx: z.RefinementCtx): void {
   const seen = new Set<string>();
   q.options.forEach((o, i) => {
     const key = o.label.trim().toLowerCase();
@@ -40,9 +43,20 @@ export const zTurnQuestion = z.object({
   if (q.options.filter((o) => o.recommended === true).length > 1) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["options"], message: "at most one option in a question is recommended" });
   }
-});
+}
 
+/// A question as the store keeps it and every client reads it.
+export const zTurnQuestion = questionShape.superRefine(refineQuestion);
 export const zTurnQuestions = z.array(zTurnQuestion).min(1).max(ENTITY_LIMITS.turnMaxQuestions);
+
+/// A question kind: the type of decision, never a person or a company
+/// (docs/AGENT_QUESTIONS_SPEC.md §8).
+export const zQuestionKind = z.string().regex(QUESTION_KIND, "expected 1 to 40 characters of a-z, 0-9 and -");
+/// A question as an agent asks it. The connector takes `kind` off and gives
+/// it to the store next to the turn, so no client ever gets the field.
+export const zAskedQuestions = z.array(questionShape.extend({ kind: zQuestionKind.nullable().optional() }).superRefine(refineQuestion))
+  .min(1).max(ENTITY_LIMITS.turnMaxQuestions);
+export type AskedQuestion = z.infer<typeof zAskedQuestions>[number];
 
 export const zTurnAnswer = z.object({
   chosen: z.array(z.string().trim().min(1).max(ENTITY_LIMITS.turnOptionLabelMax))

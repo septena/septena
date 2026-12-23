@@ -8,7 +8,8 @@ import { advancesBySchedule } from "../store/repeatWindows.js";
 import { storeFor } from "../api/session.js";
 import { MAX_CHECKLIST_ITEMS_PER_TASK, MAX_REFS_PER_TASK, MAX_TAGS_PER_TASK, TAG_NAME_MAX, zId } from "../store/columns.js";
 import { zPushBody, type Op, type OpResult } from "../store/ops.js";
-import { refineTurnQuestions, zTurnAnswers, zTurnQuestions } from "../store/turnQuestions.js";
+import { type AskedQuestion, refineTurnQuestions, zAskedQuestions, zTurnAnswers } from "../store/turnQuestions.js";
+import type { ProposalSource } from "../store/agentOutcomes.js";
 import { AGENT_WRITE_RULES, isAgentActor, type Row, type TaskStore } from "../store/TaskStore.js";
 import { Refusal } from "../errors.js";
 import {
@@ -72,6 +73,7 @@ type StoreMethod =
   | "addUsage" | "connectionName" | "connectionAccess" | "taskAreas"
   | "readNote" | "noteRevisions" | "readContainer" | "readContainerTasks" | "readHeadings"
   | "listShares"
+  | "proposalOutcomes" | "askStreaks"
   | "idempotencyBegin" | "idempotencyFinish" | "idempotencyAbandon";
 export type StoreRpc = {
   [K in StoreMethod]: (...a: Parameters<TaskStore[K]>) => Promise<ReturnType<TaskStore[K]>>;
@@ -189,7 +191,7 @@ export const zWriteArgs = {
       options: z.array(z.string()).optional(),
       chosen: z.string().optional(),
       otherText: z.string().optional(),
-      questions: zTurnQuestions.optional(),
+      questions: zAskedQuestions.optional(),
       answers: zTurnAnswers.optional(),
       inReplyTo: z.number().int().positive().optional(),
       note: z.string().optional(),
@@ -257,6 +259,8 @@ export interface WriteContext {
   /// "Codex"): the agent a task created over MCP names as its author
   /// (`sourceClient`). Absent or blank = the registry fallback name.
   agentName?: string;
+  /// Where a proposed task comes from, its group already hashed (ADR 0099).
+  proposalSource?: ProposalSource | null;
 }
 
 /// The registry's name for an agent author when the connection has no
@@ -397,7 +401,13 @@ export async function pushOps(ctx: WriteContext, ops: NewOp[]): Promise<void> {
 function mintOps(ops: NewOp[]): Op[] {
   const base = `mcp-${randomId(12)}`;
   const withIds = ops.map((op, i) => ({ ...op, clientOpId: `${base}-${i}` })) as Op[];
-  const parsed = zPushBody.safeParse({ ops: withIds });
+  // `askKinds` is the store's own field, not on the wire (ADR 0099).
+  const wire = withIds.map((op) => {
+    if (op.op !== "appendTurn") return op;
+    const { askKinds: _kinds, ...rest } = op;
+    return rest;
+  });
+  const parsed = zPushBody.safeParse({ ops: wire });
   if (!parsed.success) {
     throw new Error(`Invalid task fields: ${parsed.error.issues.slice(0, 5).map((i) => `${i.path.slice(2).join(".")} ${i.message}`).join("; ")}`);
   }
@@ -723,14 +733,17 @@ async function createTask(ctx: WriteContext, input: CreateTaskInput) {
   refs.forEach((ref, i) => ops.push(refInsert(id, taskRefId(id, ref.ref.key, 0), ref, (i + 1) * ORDER_GAP, now)));
 
   // A task made from an item outside Septena: the store checks for one that
-  // exists in the same call as the insert (§6.2).
+  // exists in the same call as the insert (§6.2). A proposal that names its
+  // source goes the same way, so the store can count the answer.
   const fromKeys = refs.filter((ref) => ref.role === "from").map((ref) => ref.ref.key);
   let results: OpResult[];
   let followUp: { id: string; title: string } | null = null;
-  if (fromKeys.length > 0) {
+  const suggestion = !plan.committed && !ctx.source;
+  const proposalSource = suggestion ? ctx.proposalSource ?? null : null;
+  if (fromKeys.length > 0 || proposalSource) {
     const outcome = await store.captureTask(
       mintOps(ops), ctx.actor ?? MCP_ACTOR,
-      { taskId: id, fromKeys, allowDuplicate: input.allow_duplicate === true, suggestion: !plan.committed && !ctx.source },
+      { taskId: id, fromKeys, allowDuplicate: input.allow_duplicate === true, suggestion, proposalSource },
     );
     if (outcome.existing) {
       const { id: existingId, title, status, area, project, keys } = outcome.existing;
@@ -1236,6 +1249,9 @@ async function threadAppend(
   input: { id: string; turn: Omit<ConvoTurn, "seq" | "ts"> & { ts?: string } },
 ) {
   const t = input.turn;
+  // The kinds go next to the turn, never in it: no client gets them.
+  const asked = t.questions as AskedQuestion[] | undefined;
+  const askKinds = asked?.map((q) => q.kind ?? null);
   const turn = dropUndefined({
     role: t.role,
     step: t.step,
@@ -1245,14 +1261,14 @@ async function threadAppend(
     options: t.options,
     chosen: t.chosen,
     otherText: t.otherText,
-    questions: t.questions,
+    questions: asked?.map(({ kind: _kind, ...q }) => q),
     answers: t.answers,
     inReplyTo: t.inReplyTo,
     note: t.note,
     sourceClient: t.role === "provider" ? (ctx.source?.sourceClient ?? agentSourceClient(ctx.agentName)) : undefined,
     ts: t.ts ?? new Date().toISOString(),
   });
-  const ops: NewOp[] = [{ op: "appendTurn", taskId: input.id, turn }];
+  const ops: NewOp[] = [{ op: "appendTurn", taskId: input.id, turn, ...(askKinds?.some(Boolean) ? { askKinds } : {}) }];
   const confirmedIntent = confirmedIntentFor(t);
   if (confirmedIntent !== undefined) {
     ops.push({ op: "upsert", entity: "convo", id: input.id, fields: { confirmedIntent } });

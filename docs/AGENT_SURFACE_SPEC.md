@@ -167,7 +167,8 @@ copy names WebMCP until it ships outside an origin trial.
 ## Outcomes: what agents learn from the answers
 
 Status: proposed ([ADR 0099](adr/0099-one-record-of-agent-outcomes.md)). LO1
-is built (#1847, `backend/src/store/agentOutcomes.ts`); LO2 and LO3 are not.
+is built (#1847, `backend/src/store/agentOutcomes.ts`), and so is LO2 (#1848,
+`backend/src/shadow/proposalSource.ts` and `mcp.ts`); LO3 is not.
 One record serves proposals, questions (`AGENT_QUESTIONS_SPEC.md` §8)
 and level offers (ADR 0098, #1826).
 
@@ -244,6 +245,12 @@ plain value goes into no table, log or result. The store takes the hash as 32
 lowercase hex digits. When it gets anything else, it creates the task and
 keeps no source.
 
+The connector hashes the group before the store, and before the hash of the
+body that an idempotency key keeps: a plain hash of a domain can be guessed. A
+refusal names the field and never repeats the value. When the signing key is
+missing or malformed, a call with a group runs without its `proposal_source`:
+the task is created, nothing is counted, and there is no `outcomes`.
+
 **Retention.** The daily housekeeping deletes `agent_outcomes` rows by `day`,
 `agent_runs` rows by `at` and `proposal_sources` rows by `at` after 90 days. It
 also deletes the rows of a connection that expired.
@@ -281,9 +288,12 @@ call names none:
 A connection that cannot see "Inbox and tasks with no area" (ADR 0096) gets no
 `outcomes`: that is where proposals land.
 
-`questions[].kind` is optional: at most 40 characters, `[a-z0-9-]`.
+`questions[].kind` is optional: at most 40 characters, `[a-z0-9-]`. The
+connector takes it off the question and gives it to the store next to the turn
+(`askKinds`). It is not in the stored `questions`, `tasks_thread_get`, sync or
+`/v1`, and a sync push with a `kind` is still refused.
 `tasks_orientation` and `tasks_claim` return the kinds whose run is 5 or more
-for this connection, and no counts:
+for this connection, and no counts. With no such kind, the field is absent:
 
 ```json
 { "askStreaks": ["file-meeting-task"] }
@@ -291,6 +301,9 @@ for this connection, and no counts:
 
 A write tool takes an optional `ask_kind`: the streak the agent acts on. The
 store keeps it on the change (`changes.askKind`), so an Undo resets that kind.
+Five write tools do not take it: `tasks_claim`, `tasks_release` and
+`tasks_thread_append` carry out no decision, and `tasks_delete` and
+`tasks_checklist_delete` always ask *(default)*.
 
 ### Skill rule
 
