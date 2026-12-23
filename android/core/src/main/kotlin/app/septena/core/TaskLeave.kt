@@ -55,18 +55,28 @@ data class LeaveRow(
     val dropReason: String? = null,
     /** The list drew the row as an agent proposal (a dashed box). Read from `before` only. */
     val proposal: Boolean = false,
+    /** An arrived deadline holds the task on Today, unless the user planned past it or another member has the task. */
+    val deadline: LocalDate? = null,
+    val deferredDeadline: LocalDate? = null,
+    val assignedToOther: Boolean = false,
 ) {
     companion object {
         fun of(task: TaskSnapshot, dropReason: String? = null): LeaveRow = LeaveRow(
             status = task.status,
             today = task.today,
-            scheduled = task.scheduled?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            scheduled = day(task.scheduled),
             areaId = task.area,
             projectId = task.project,
             deleted = task.deletedAt != null,
             hasFadedAt = task.fadedAt != null,
             dropReason = dropReason,
+            deadline = day(task.deadline),
+            deferredDeadline = day(task.deferredDeadline),
+            assignedToOther = task.assignedToOther,
         )
+
+        private fun day(value: String?): LocalDate? =
+            value?.take(10)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
         /** The store row [record] (with its parsed [task] when the caller has one), or null when it is no task. */
         fun of(record: SyncRecord, task: TaskSnapshot? = null): LeaveRow? {
@@ -110,12 +120,18 @@ object TaskLeave {
         return Leave(LeaveCause.NONE)
     }
 
-    /** Today when the Today pin is set or the date is today or past; else the date; else none. */
+    /** Today when the Today pin is set, the date is today or past, or an arrived deadline holds it there; else the date; else none. */
     fun day(row: LeaveRow, today: LocalDate): LocalDate? = when {
-        row.today -> today
+        row.today || isHeldByDeadline(row, today) -> today
         row.scheduled == null -> null
         !row.scheduled.isAfter(today) -> today
         else -> row.scheduled
+    }
+
+    private fun isHeldByDeadline(row: LeaveRow, today: LocalDate): Boolean {
+        val deadline = row.deadline ?: return false
+        val deferred = row.scheduled != null && row.deferredDeadline == deadline
+        return !row.assignedToOther && !deferred && !deadline.isAfter(today)
     }
 
     /**

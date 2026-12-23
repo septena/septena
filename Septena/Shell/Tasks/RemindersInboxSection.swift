@@ -345,7 +345,7 @@ struct RemindersInboxSection: View {
     defer { importingID = nil }
     let created = mutator.create(
       title: pair.view.title,
-      deadline: pair.view.dueDate,
+      scheduled: pair.view.dueDate,
       notes: pair.view.notes,
       addedVia: .import
     )
@@ -357,7 +357,7 @@ struct RemindersInboxSection: View {
       ids: [created.id], mutator: mutator,
       rebuild: { [mutator] in
         [mutator.create(title: pair.view.title,
-                        deadline: pair.view.dueDate,
+                        scheduled: pair.view.dueDate,
                         notes: pair.view.notes, addedVia: .import).id]
       })
     showDone(ids: [created.id])
@@ -386,7 +386,7 @@ struct RemindersInboxSection: View {
     for pair in batch {
       let created = mutator.create(
         title: pair.view.title,
-        deadline: pair.view.dueDate,
+        scheduled: pair.view.dueDate,
         notes: pair.view.notes,
         addedVia: .import
       )
@@ -404,7 +404,7 @@ struct RemindersInboxSection: View {
         rebuild: { [mutator] in
           batch.map { pair in
             mutator.create(title: pair.view.title,
-                           deadline: pair.view.dueDate,
+                           scheduled: pair.view.dueDate,
                            notes: pair.view.notes, addedVia: .import).id
           }
         })

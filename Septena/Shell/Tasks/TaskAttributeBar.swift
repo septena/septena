@@ -885,7 +885,7 @@ struct TaskAttributeBar: View {
           }
         }
       ) { date in
-        if let date { draft.setScheduled(date) } else { draft.clearWhen() }
+        if let date { draft.setScheduled(date) } else { draft.clearWhen(editing: discussTask) }
       }
     case .deadline:
       DatePickerSheet(title: attr.label, attribute: .deadline,

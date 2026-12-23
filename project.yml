@@ -756,6 +756,8 @@ targets:
       - path: SeptenaCore/Generated/RegistryConstants.swift
       - path: SeptenaCore/NavigationHistory.swift
       - path: SeptenaCore/TaskLeave.swift
+      - path: SeptenaCore/TaskDateAction.swift
+      - path: SeptenaCore/WhenDraft.swift
       - path: SeptenaCore/Import/Adapters/TodoistRepeatParser.swift
       - path: SeptenaCore/Import/ImportFill.swift
       - path: SeptenaCore/RemindersSyncPlan.swift

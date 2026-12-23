@@ -33,6 +33,9 @@ class TaskLeaveTest {
         hasFadedAt = json.stringAt("fadedAt") != null,
         dropReason = json.stringAt("dropReason"),
         proposal = json.booleanAt("proposal") == true,
+        deadline = json.stringAt("deadline")?.let(LocalDate::parse),
+        deferredDeadline = json.stringAt("deferredDeadline")?.let(LocalDate::parse),
+        assignedToOther = json.booleanAt("assignedToOther") == true,
     )
 
     private fun destination(json: JsonValue.ObjectValue?): LeaveDestination? = when (json?.requiredString("kind")) {

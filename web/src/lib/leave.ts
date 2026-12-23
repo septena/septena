@@ -46,6 +46,13 @@ export interface LeaveTask {
   dropReason: string | null;
   /** The list drew the row as an agent proposal (a dashed box). Read from `before` only. */
   proposal?: boolean;
+  /**
+   * An arrived deadline holds the task on Today, unless the user planned past
+   * it (`deferredDeadline`) or another member has the task.
+   */
+  deadline?: string | null;
+  deferredDeadline?: string | null;
+  assignedToOther?: boolean;
 }
 
 /** `proposal`: whether the list drew the row as a dashed proposal box (`isProposalBox`). */
@@ -60,13 +67,22 @@ export function leaveTaskOf(row: TaskRow, proposal = false): LeaveTask {
     fadedAt: row.fadedAt ?? null,
     dropReason: row.dropReason ?? null,
     proposal,
+    deadline: row.deadline ?? null,
+    deferredDeadline: row.deferredDeadline ?? null,
+    assignedToOther: Boolean(row.assignedToOther),
   };
 }
 
-/** "The day" of a task (§3): today for the pin or a date on or before today, else the date, else none. */
+function heldByDeadline(t: LeaveTask, today: string): boolean {
+  const deadline = t.deadline ? t.deadline.slice(0, 10) : null;
+  if (deadline === null || deadline > today || t.assignedToOther) return false;
+  return !(t.scheduled && t.deferredDeadline?.slice(0, 10) === deadline);
+}
+
+/** "The day" of a task (§3): today for the pin, a date on or before today or an arrived deadline that holds it there, else the date, else none. */
 function dayOf(t: LeaveTask, today: string): string | null {
   const scheduled = t.scheduled ? t.scheduled.slice(0, 10) : null;
-  if (t.today || (scheduled !== null && scheduled <= today)) return today;
+  if (t.today || (scheduled !== null && scheduled <= today) || heldByDeadline(t, today)) return today;
   return scheduled;
 }
 

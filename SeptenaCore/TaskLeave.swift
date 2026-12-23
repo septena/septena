@@ -87,6 +87,11 @@ struct TaskLeaveFacts: Hashable, Sendable {
   /// The list drew the row as an agent proposal (a dashed box). Read from
   /// `before` only: a proposal that is dropped or deleted is `dismissed`.
   var proposal: Bool = false
+  /// A deadline that has arrived holds the task on Today, unless the user
+  /// planned past it (`deferredDeadline`) or another member has the task.
+  var deadline: String? = nil
+  var deferredDeadline: String? = nil
+  var assignedToOther: Bool = false
 }
 
 enum TaskLeaveRule {
@@ -135,13 +140,20 @@ enum TaskLeaveRule {
 
   enum Day: Hashable { case today, date(String), none }
 
-  /// "The day" of a task: today when the Today pin is set or `scheduled <=
-  /// today`, else the `scheduled` date, else nothing. `YYYY-MM-DD` strings
-  /// compare as calendar days.
+  /// "The day" of a task: today when the Today pin is set, `scheduled <=
+  /// today` or an arrived deadline holds it there; else the `scheduled` date,
+  /// else nothing. `YYYY-MM-DD` strings compare as calendar days.
   static func day(of facts: TaskLeaveFacts, today: String) -> Day {
-    if facts.today { return .today }
+    if facts.today || isHeldByDeadline(facts, today: today) { return .today }
     guard let raw = facts.scheduled, !raw.isEmpty else { return .none }
     let scheduled = String(raw.prefix(10))
     return scheduled <= String(today.prefix(10)) ? .today : .date(scheduled)
+  }
+
+  private static func isHeldByDeadline(_ facts: TaskLeaveFacts, today: String) -> Bool {
+    guard !facts.assignedToOther, let deadline = facts.deadline?.prefix(10), !deadline.isEmpty,
+          deadline <= today.prefix(10) else { return false }
+    let deferred = facts.scheduled?.isEmpty == false && facts.deferredDeadline?.prefix(10) == deadline
+    return !deferred
   }
 }

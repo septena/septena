@@ -163,6 +163,9 @@ class TaskLeaveStoreTest {
         hasFadedAt = json["fadedAt"].stringValue() != null,
         dropReason = json["dropReason"].stringValue(),
         proposal = json["proposal"].booleanValue() == true,
+        deadline = json["deadline"].stringValue()?.let(LocalDate::parse),
+        deferredDeadline = json["deferredDeadline"].stringValue()?.let(LocalDate::parse),
+        assignedToOther = json["assignedToOther"].booleanValue() == true,
     )
 
     /** The vectors from the repo root, wherever Gradle runs the test from. */

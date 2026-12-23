@@ -30,10 +30,11 @@ task typed into the Septena Inbox is not sent to Reminders *(default)*.
 Turning a list off ends the links. It deletes nothing on either side.
 
 The one-way import (the Inbox band, "Remove from Reminders after import")
-stays as it was. When the source list is also synced, the band leaves it
-alone (`RemindersBridge.sourceList()` returns nil): the sync brings its
-reminders in. A reminder that the one-way import already took, or that the
-person ignored, is never imported again by the sync.
+is separate. It also stores the reminder's date as `scheduled` (§4). When the
+source list is also synced, the band leaves it alone
+(`RemindersBridge.sourceList()` returns nil): the sync brings its reminders
+in. A reminder that the one-way import already took, or that the person
+ignored, is never imported again by the sync.
 
 ## 2. Where it runs
 
