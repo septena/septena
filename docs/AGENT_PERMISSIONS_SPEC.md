@@ -3,6 +3,7 @@ verified: 2026-12-19
 owns:
   - registry/agent-access.json
   - backend/src/store/agentAccess.ts
+  - backend/src/store/levelOffers.ts
   - backend/src/shadow/scopedStore.ts
   - backend/src/shadow/writes.ts
 ---
@@ -162,6 +163,11 @@ token cannot.
   agent's change keeps whole values in the log, so the undo restores text of
   any length; a change logged before ADR 0097 with clipped text is not
   undoable.
+- `POST /v1/access/connections/:id/offer` (ADR 0098, §10): the person's answer
+  to a level offer. Body `{ "offer": "<id>", "answer": "allow" | "not_now" }`.
+  200 `{ level }`; a repeat of an answer that landed returns the same. 409
+  `offer_ended` when the offer no longer holds, 409 `paused` while Pause all
+  agents is on, 404 for a connection that is gone.
 
 ## 6. MCP
 
@@ -215,7 +221,41 @@ task, the Personal Brief setting, and every setting: no level lifts them.
 | P3 | Trust for a session: Ask me stops asking for 8 hours, ends on Pause | #1818 |
 | P4 | Per-primitive editor (Custom by hand) and activity export | #1819 |
 | P5 | The wake stream and webhooks cut to the agent's lists (today they send task ids, no content) | #1820 |
-| P6 | Trust follows the record: Septena offers one level up or down from the agent's record (ADR 0098, proposed) | #1826 |
+| P6 | Trust follows the record: Septena offers one level up or down from the agent's record (ADR 0098), §10 | #1826 (shipped) |
+
+## 10. Level offers (ADR 0098)
+
+Septena reads an agent's record and offers to move it one level. The person
+answers in Review (`REVIEW_SPEC.md` §2.3). No other path changes a level by
+itself. The numbers are `offer.bar` in `registry/agent-access.json`; the rules
+are in `backend/src/store/levelOffers.ts`.
+
+- **Up:** at least 20 changes in 30 days, and in those days no undo, no
+  finished work sent back, and every held change applied. A held change that
+  waits, was dismissed or ran out blocks the offer.
+- **Down:** 3 undos of its changes in 7 days. Down wins when both hold.
+- **At most one offer per agent in 30 days,** counted from the offer and from
+  the answer. A level the person sets by hand ends an open offer and keeps the
+  next "up" away for 30 days.
+- **No offer** for an agent on Custom, past the first or the last level, or up
+  for a pairing without write access.
+- **The record belongs to one connection.** A new pairing starts empty: what it
+  inherits (`inheritAccess`) is left out of the count. The 30 quiet days carry
+  over.
+- **Allow** checks again: the offer is the open one, the level is the one it
+  was made for, the connection lives and the record still meets the bar. Then
+  it moves one level. The same answer twice changes nothing.
+- **Stop and Pause all agents win.** While all agents are paused, no offer
+  shows and Allow is refused. The offer comes back with Resume.
+- **Only the signed-in person** sees or answers an offer. It is not in the
+  change log, in Review over MCP, in the agent's counts or events, or in
+  `tasks_orientation`.
+- **Counts only** (ADR 0063). `agent_level_offers` holds the connection, the
+  levels, the direction, a count and the times. A disconnect deletes its row;
+  deleting the account deletes all.
+- **Sync:** a pull with `levelOffers=1` carries `levelOffers`, the whole list,
+  on every page. Without the flag the key is never sent, so an older app sees
+  nothing new.
 
 ## Open questions
 

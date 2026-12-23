@@ -26,7 +26,8 @@ Review organizes its 8 groups around **whose turn it is** (ADR 0094, 2026-12-15)
 so active decisions never blend into passive status monitoring:
 
 1. **Your turn** — items waiting on your call (`Questions`, `Finished work`) or
-   your weekly keep-or-let-go decision (`Faded`). Only `Questions` and
+   your weekly keep-or-let-go decision (`Faded`). A level offer (§2.3) sits
+   here too. Only `Questions` and
    `Finished work` count in the Review badge (`waitsOnUser`).
 2. **Agent's turn** — work currently held by an agent (`Working`, `Queued`,
    `Stopped`). Visually quieter, never counted in the badge.
@@ -201,6 +202,27 @@ drill-down and back-navigation:
       inspector with Send back field focused).
     - `⌘⇧G` *(default)*: **Got It Back** on a `Waiting` row.
     - `⌘⇧R` *(default)*: **Resume** on a `Stopped` row.
+
+### 2.3 Level offers (ADR 0098)
+
+Septena can offer to move an agent one level up or down from its record
+(`AGENT_PERMISSIONS_SPEC.md` §10). The offer is a group of its own in Your
+turn, **Agent access**, after `Finished work` and before `Faded`. Copy is
+`registry/agent-access.json` `offer`.
+
+- **The row is the Review row** (§2.1) with no task behind it. Headline: the
+  record in one line. Secondary line: the level it would move to and what that
+  level does, up to 4 lines, so the person reads all of it before a tap. Meta
+  line: the level now.
+- **Allow** (prominent) and **Not now** (plain). Both work for up and for
+  down: Allow on a "move it down" row lowers the level. The row leaves when the
+  server answered. When the offer ended meanwhile, one line says so.
+- **The row opens nothing**, has no menu and cannot be selected. It is not in
+  the triage queue (§2.2).
+- **Not in the badge** *(default)*: it can wait. It does count as something in
+  Your turn, so the clear state and the empty state do not show with it, and
+  Review stays in the sidebar.
+- **It arrives and leaves with the list's row motion.**
 
 ## 3. Rules the store enforces
 

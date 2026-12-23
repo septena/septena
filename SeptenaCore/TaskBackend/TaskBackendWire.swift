@@ -228,6 +228,39 @@ struct BackendPullResponse: Decodable, Sendable {
   /// docs/USER_STATS_SPEC.md §5.1). Present when `since` is 0 or the rows
   /// changed after `since`; the client then replaces its whole table.
   let statDays: [StatDayRow]?
+  /// Every open level offer (`levelOffers=1`, ADR 0098). Nil when the server
+  /// sent none: no change.
+  let levelOffers: LevelOfferList?
+}
+
+/// An offer to move one agent a level up or down (ADR 0098). The server
+/// decides it; the person answers in Review.
+struct LevelOffer: Decodable, Equatable, Identifiable, Sendable {
+  let id: String
+  /// The connection the offer is about.
+  let connection: String
+  let agent: String
+  /// `up` or `down`.
+  let direction: String
+  let from: String
+  let to: String
+  let count: Int
+  let days: Int
+}
+
+/// The offers of a pull page. An offer this build cannot read is left out: it
+/// must never fail the pull that carries the tasks.
+struct LevelOfferList: Decodable, Sendable {
+  let offers: [LevelOffer]
+
+  private struct Entry: Decodable {
+    let offer: LevelOffer?
+    init(from decoder: any Decoder) throws { offer = try? LevelOffer(from: decoder) }
+  }
+
+  init(from decoder: any Decoder) throws {
+    offers = ((try? [Entry](from: decoder)) ?? []).compactMap(\.offer)
+  }
 }
 
 /// One `stat_days` row: a content-free count for one local day and metric

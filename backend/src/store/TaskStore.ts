@@ -82,6 +82,7 @@ import {
 import { advancesBySchedule, repeatOccurrence, repeatWindow, scheduledSlot } from "./repeatWindows.js";
 import { mergeNotes } from "./mergeText.js";
 import { StatBook } from "./stats.js";
+import { LevelOffers, type OfferAnswer } from "./levelOffers.js";
 import { OutcomeBook, answerOutcome, cleanKind, cleanSource, type ProposalOutcomes, type ProposalSource, type WorkDay } from "./agentOutcomes.js";
 import type { StatClock, StatRow, StatTask } from "../core/index.js";
 import type { BetaUsage } from "./betaInvites.js";
@@ -544,6 +545,9 @@ export class TaskStore extends DurableObject<Env> {
   private stats: StatBook;
   /// How the person answered agents (ADR 0099): counts only, never synced.
   private outcomes: OutcomeBook;
+  private offers: LevelOffers;
+  /// Something an offer rests on changed in this push (`refreshOffers`).
+  private offersDirty = false;
   /// The account's day and UTC offset, read at most once a minute and again
   /// after each push (a push may change `homeTimezone`).
   private statClockCache: StatClock | null = null;
@@ -570,6 +574,7 @@ export class TaskStore extends DurableObject<Env> {
     this.shares = new ShareBook(this.sql);
     this.stats = new StatBook(this.sql, { get: (k) => this.meta(k), set: (k, v) => this.setMeta(k, v) });
     this.outcomes = new OutcomeBook(this.sql, { get: (k) => this.meta(k), set: (k, v) => this.setMeta(k, v) });
+    this.offers = new LevelOffers(this.sql, this.outcomes);
     ctx.blockConcurrencyWhile(async () => {
       this.migrate();
       if ((await ctx.storage.getAlarm()) === null) {
@@ -679,6 +684,7 @@ export class TaskStore extends DurableObject<Env> {
   /// Counts inside the transaction of the write it counts, in a savepoint of
   /// its own: a failure takes back the count alone, never the person's write.
   private tally(count: () => void): void {
+    this.offersDirty = true;
     try {
       this.ctx.storage.transactionSync(count);
     } catch {
@@ -1198,6 +1204,7 @@ export class TaskStore extends DurableObject<Env> {
     this.shares.migrate();
     this.stats.migrate();
     this.outcomes.migrate();
+    this.offers.migrate();
     // The name the user gave an agent (pairing or Settings rename). Null =
     // the client's registered name.
     const connectionCols = this.sql.exec<{ name: string }>("PRAGMA table_info(connections)").toArray().map((r) => r.name);
@@ -1396,21 +1403,26 @@ export class TaskStore extends DurableObject<Env> {
       ? ops.flatMap((op) => (op.op === "delete" && op.entity === "project" && this.shares.forProject(op.id) ? [op.id] : []))
       : []);
     let results: OpResult[];
+    let offersChanged = false;
     try {
-      results = this.ctx.storage.transactionSync(() => ops.map((op) => {
-        const seen = this.sql.exec<{ result: string }>("SELECT result FROM client_ops WHERE clientOpId = ?", op.clientOpId).toArray()[0];
-        if (seen) return JSON.parse(seen.result) as OpResult;
-        const result = this.apply(op, actor, purgedAttachmentIds, agentPushes);
-        const undone = this.undoing;
-        if (undone && result.status === "applied") {
-          this.tally(() => {
-            this.outcomes.work(undone.familyId, "undone", new Date().toISOString());
-            if (undone.askKind) this.outcomes.question(undone.familyId, undone.askKind, "undone", new Date().toISOString());
-          });
-        }
-        this.sql.exec("INSERT INTO client_ops (clientOpId, result, at) VALUES (?, ?, ?)", op.clientOpId, JSON.stringify(result), Date.now());
-        return result;
-      }));
+      results = this.ctx.storage.transactionSync(() => {
+        const applied = ops.map((op) => {
+          const seen = this.sql.exec<{ result: string }>("SELECT result FROM client_ops WHERE clientOpId = ?", op.clientOpId).toArray()[0];
+          if (seen) return JSON.parse(seen.result) as OpResult;
+          const result = this.apply(op, actor, purgedAttachmentIds, agentPushes);
+          const undone = this.undoing;
+          if (undone && result.status === "applied") {
+            this.tally(() => {
+              this.outcomes.work(undone.familyId, "undone", new Date().toISOString());
+              if (undone.askKind) this.outcomes.question(undone.familyId, undone.askKind, "undone", new Date().toISOString());
+            });
+          }
+          this.sql.exec("INSERT INTO client_ops (clientOpId, result, at) VALUES (?, ?, ?)", op.clientOpId, JSON.stringify(result), Date.now());
+          return result;
+        });
+        if (this.offersDirty) offersChanged = this.refreshOffers();
+        return applied;
+      });
     } finally {
       this.reason = null;
       this.doomedShares.clear();
@@ -1418,6 +1430,7 @@ export class TaskStore extends DurableObject<Env> {
     }
     if (sharing) this.kickShares();
     const appliedThrough = this.meta("rev");
+    if (offersChanged && !results.some((r) => r.status === "applied")) this.broadcast(appliedThrough);
     if (results.some((r) => r.status === "applied")) {
       this.broadcast(appliedThrough);
       if (appliedThrough > prevRev && !isAgentActor(actor)) {
@@ -1718,6 +1731,7 @@ export class TaskStore extends DurableObject<Env> {
     }
 
     const statBefore = this.statBefore(op.entity, op.id, op.fields);
+    if (op.entity === "setting" && op.id === "agentsPaused") this.offersDirty = true;
     const sweptBefore = op.entity === "setting" && op.id === "fadeSweptAt" ? this.readSetting("fadeSweptAt") : undefined;
     // A delayed completion from another device cannot reopen a reviewed week.
     if (typeof sweptBefore === "string" && typeof op.fields.value === "string"
@@ -3329,6 +3343,56 @@ export class TaskStore extends DurableObject<Env> {
     if (operations.length) this.push(operations, "system:repeat");
   }
 
+  // ---- level offers (ADR 0098, src/store/levelOffers.ts) ----
+
+  /// The connections that can hold an offer: `accessSummary`'s live ones.
+  private liveConnections(now: number): { familyId: string; name: string; scope: string; access: string | null }[] {
+    return this.sql.exec<{ familyId: string; name: string; scope: string; access: string | null }>(
+      "SELECT familyId, COALESCE(label, clientName) AS name, scope, access FROM connections WHERE lastUsed > ? OR clientId = ?", now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT,
+    ).toArray();
+  }
+
+  /// Brings the offers up to date, in a savepoint of its own: an offer never
+  /// costs the person a write. True when the apps have something new to pull;
+  /// the rev moves then, so their nudge does not look old. No `changes` row:
+  /// an agent reads that log.
+  private refreshOffers(recount = false): boolean {
+    this.offersDirty = false;
+    try {
+      return this.ctx.storage.transactionSync(() => {
+        const now = Date.now();
+        const changed = this.offers.refresh(this.liveConnections(now), this.readSetting("agentsPaused") === true, now, recount);
+        if (changed) this.nextRev();
+        return changed;
+      });
+    } catch {
+      logEvent("agent_level_offers_failed", { error: "unexpected" });
+      return false;
+    }
+  }
+
+  private refreshOffersNow(): void {
+    if (this.refreshOffers()) this.broadcast(this.meta("rev"));
+  }
+
+  /// The person's answer to a level offer. Only an app session reaches this
+  /// (routes.ts /v1/access/*). Allow moves the agent one level, and only while
+  /// the offer still holds: same level, live connection, agents not paused,
+  /// and a record that still meets the bar.
+  answerLevelOffer(familyId: string, offerId: string, answer: OfferAnswer): { status: "ok"; level: string } | { status: "not_found" | "expired" | "paused" } {
+    const now = Date.now();
+    const out = this.ctx.storage.transactionSync((): { status: "ok"; level: string } | { status: "not_found" | "expired" | "paused" } => {
+      const connection = this.liveConnections(now).find((c) => c.familyId === familyId);
+      if (!connection) return { status: "not_found" };
+      const r = this.offers.answer(connection, offerId, answer, this.readSetting("agentsPaused") === true, now);
+      if (r.status === "expired" || r.status === "paused") return { status: r.status };
+      if (r.status === "allowed") this.writeConnectionAccess(familyId, { level: r.to });
+      return { status: "ok", level: this.connectionAccess(familyId)!.level };
+    });
+    this.refreshOffersNow();
+    return out;
+  }
+
   // ---- pull ----
 
   /// `includeSettings`: the client syncs the `setting` entity. Clients built
@@ -3338,9 +3402,12 @@ export class TaskStore extends DurableObject<Env> {
   /// `includeStatDays`: the page carries `statDays`, every `stat_days` row,
   /// when they changed after `since` (or `since` is 0). The client replaces
   /// its own copy with it. Clients never push these rows.
+  /// `includeLevelOffers`: every page carries `levelOffers`, often empty. It
+  /// is no synced entity, so a client that predates it never sees one.
   pull(
     since: number, limit: number, includeSettings = false, includeChecklists = false, includeTags = false,
     includeRefs = false, includeDoSessions = false, supportsRepeatWindows = true, includeStatDays = false,
+    includeLevelOffers = false,
   ): PullResult {
     this.reconcileRepeats();
     const n = Math.min(Math.max(limit, 1), MAX_PULL);
@@ -3394,6 +3461,7 @@ export class TaskStore extends DurableObject<Env> {
       nextSince,
       hasMore: merged.length > n,
       ...(includeStatDays && (since === 0 || this.stats.rev() > since) ? { statDays: this.stats.rows() } : {}),
+      ...(includeLevelOffers ? { levelOffers: this.offers.list() } : {}),
     };
   }
 
@@ -4114,6 +4182,7 @@ export class TaskStore extends DurableObject<Env> {
       this.sql.exec("DELETE FROM push_tokens WHERE deviceId = ?", sid);
       return ended;
     });
+    this.refreshOffersNow();
     for (const sub of [...this.sseSubscribers]) if (sub.sid === sid) sub.close();
     for (const ws of this.ctx.getWebSockets(sessionTag(sid))) {
       try { ws.close(1008, "signed out"); } catch { /* already closed */ }
@@ -4406,6 +4475,18 @@ export class TaskStore extends DurableObject<Env> {
   /// dropped). False when the connection is not in this store, or the level
   /// is unknown.
   setConnectionAccess(familyId: string, patch: { level?: string; states?: Record<string, unknown>; areas?: string[] | null }): boolean {
+    const before = JSON.stringify(this.connectionAccess(familyId)?.states);
+    const ok = this.ctx.storage.transactionSync(() => {
+      if (!this.writeConnectionAccess(familyId, patch)) return false;
+      // The person set it by hand: that ends an offer (ADR 0098).
+      if (JSON.stringify(this.connectionAccess(familyId)?.states) !== before) this.offers.handSet(familyId, Date.now());
+      return true;
+    });
+    if (ok) this.refreshOffersNow();
+    return ok;
+  }
+
+  private writeConnectionAccess(familyId: string, patch: { level?: string; states?: Record<string, unknown>; areas?: string[] | null }): boolean {
     const row = this.sql.exec<{ access: string | null }>("SELECT access FROM connections WHERE familyId = ?", familyId).toArray()[0];
     if (!row) return false;
     const access = parseAccess(row.access);
@@ -4435,7 +4516,12 @@ export class TaskStore extends DurableObject<Env> {
       `SELECT access FROM connections WHERE familyId IN (${marks}) AND access IS NOT NULL ORDER BY lastUsed DESC LIMIT 1`, ...fromFamilies,
     ).toArray()[0];
     if (prior?.access) this.sql.exec("UPDATE connections SET access = ? WHERE familyId = ?", prior.access, familyId);
-    this.tally(() => this.outcomes.move(familyId, fromFamilies));
+    this.tally(() => {
+      const own = this.outcomes.workDays(familyId);
+      this.outcomes.move(familyId, fromFamilies);
+      this.offers.move(familyId, fromFamilies, own, Date.now());
+    });
+    this.refreshOffersNow();
   }
 
   /// The area each task counts in (its own, else its project's), for the
@@ -4626,6 +4712,7 @@ export class TaskStore extends DurableObject<Env> {
     );
     const id = Number(this.sql.exec<{ id: number }>("SELECT last_insert_rowid() AS id").one().id);
     this.heldThisPush.set(taskId, { id, seq: asked.seq });
+    this.offersDirty = true;
     return { clientOpId: op.clientOpId, status: "held", taskId, seq: asked.seq };
   }
 
@@ -4807,6 +4894,7 @@ export class TaskStore extends DurableObject<Env> {
       this.sql.exec("DELETE FROM connections WHERE familyId = ?", familyId);
       this.outcomes.forget(familyId);
     });
+    this.refreshOffersNow();
     return had;
   }
 
@@ -4815,7 +4903,10 @@ export class TaskStore extends DurableObject<Env> {
   renameConnection(familyId: string, label: string | null): boolean {
     const clean = label?.trim() || null;
     const had = this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM connections WHERE familyId = ?", familyId).one().n > 0;
-    if (had) this.sql.exec("UPDATE connections SET label = ? WHERE familyId = ?", clean, familyId);
+    if (had) {
+      this.sql.exec("UPDATE connections SET label = ? WHERE familyId = ?", clean, familyId);
+      this.refreshOffersNow();
+    }
     return had;
   }
 
@@ -6171,6 +6262,7 @@ export class TaskStore extends DurableObject<Env> {
       // Day and month counters: two months covers the current month.
       this.sql.exec("DELETE FROM usage WHERE updatedAt < ?", now - 62 * DAY_MS);
     });
+    this.refreshOffers(true);
     if (this.meta("rev") > revBefore) this.broadcast(this.meta("rev"));
     await this.ctx.storage.setAlarm(now + DAY_MS);
     await this.flushAgentNotificationDigest();

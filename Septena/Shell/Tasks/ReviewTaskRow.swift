@@ -150,7 +150,7 @@ struct ReviewTaskRow: View {
   }
 
   /// The touch target of inline Review actions.
-  private static var actionMinHeight: CGFloat {
+  static var actionMinHeight: CGFloat {
     #if os(iOS)
     return 44
     #else
@@ -171,24 +171,11 @@ struct ReviewTaskRow: View {
         if hasTopPills {
           topPillStrip
         }
-        Text(headlineText)
-          .font(.septenaTaskTitle)
-          .foregroundStyle(.primary)
-          .lineLimit(headlineLineLimit)
-          .fixedSize(horizontal: false, vertical: true)
-        if let secondary = secondaryText {
-          Text(secondary)
-            .font(.septenaMeta)
-            .foregroundStyle(Theme.inkSecondary)
-            .lineLimit(decisionHeadline != nil ? 1 : RegistryReviewRow.contextMaxLines)
-            .truncationMode(decisionHeadline != nil ? .middle : .tail)
-        }
-        if let meta = metaLine {
-          Text(meta)
-            .font(.septenaMeta)
-            .foregroundStyle(Theme.inkSecondary.opacity(0.85))
-            .lineLimit(1)
-        }
+        ReviewRowText(headline: headlineText, headlineLines: headlineLineLimit,
+                      secondary: secondaryText,
+                      secondaryLines: decisionHeadline != nil ? 1 : RegistryReviewRow.contextMaxLines,
+                      secondaryTruncation: decisionHeadline != nil ? .middle : .tail,
+                      meta: metaLine)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .contentShape(Rectangle())
@@ -229,18 +216,10 @@ struct ReviewTaskRow: View {
 
       if let onAccept, let onSendBack {
         // Same order as the task page's agent prompt: Accept, then Send back.
-        HStack(spacing: 8) {
-          Button(RegistryActions.title(.taskAcceptReview), action: onAccept)
-            .glassProminentButtonStyleCompat()
-            .controlSize(.regular)
-            .frame(minHeight: Self.actionMinHeight)
-            .contentShape(Rectangle())
-          Button(RegistryActions.title(.taskSendBackReview), action: onSendBack)
-            .glassButtonStyleCompat()
-            .controlSize(.regular)
-            .frame(minHeight: Self.actionMinHeight)
-            .contentShape(Rectangle())
-        }
+        ReviewRowDecision(primaryTitle: RegistryActions.title(.taskAcceptReview),
+                          secondaryTitle: RegistryActions.title(.taskSendBackReview),
+                          minHeight: Self.actionMinHeight,
+                          onPrimary: onAccept, onSecondary: onSendBack)
       } else if let inline = inlineQuestion, let onQuickAnswer {
         inlineOptionsView(turn: inline.turn, question: inline.question, onQuickAnswer: onQuickAnswer)
       } else if group == .questions, let turn = openQuestionTurn, !turn.askedQuestions.isEmpty {
@@ -417,5 +396,87 @@ struct ReviewTaskRow: View {
         .buttonStyle(.plain)
       }
     }
+  }
+}
+
+/// The three text lines of a Review row: headline, context, meta.
+private struct ReviewRowText: View {
+  let headline: String
+  let headlineLines: Int?
+  let secondary: String?
+  let secondaryLines: Int
+  let secondaryTruncation: Text.TruncationMode
+  let meta: String?
+
+  var body: some View {
+    Text(headline)
+      .font(.septenaTaskTitle)
+      .foregroundStyle(.primary)
+      .lineLimit(headlineLines)
+      .fixedSize(horizontal: false, vertical: true)
+    if let secondary {
+      Text(secondary)
+        .font(.septenaMeta)
+        .foregroundStyle(Theme.inkSecondary)
+        .lineLimit(secondaryLines)
+        .truncationMode(secondaryTruncation)
+    }
+    if let meta {
+      Text(meta)
+        .font(.septenaMeta)
+        .foregroundStyle(Theme.inkSecondary.opacity(0.85))
+        .lineLimit(1)
+    }
+  }
+}
+
+/// The two buttons of a Review row: the one that says yes first.
+private struct ReviewRowDecision: View {
+  let primaryTitle: String
+  let secondaryTitle: String
+  let minHeight: CGFloat
+  let onPrimary: () -> Void
+  let onSecondary: () -> Void
+
+  var body: some View {
+    HStack(spacing: 8) {
+      Button(primaryTitle, action: onPrimary)
+        .glassProminentButtonStyleCompat()
+        .controlSize(.regular)
+        .frame(minHeight: minHeight)
+        .contentShape(Rectangle())
+      Button(secondaryTitle, action: onSecondary)
+        .glassButtonStyleCompat()
+        .controlSize(.regular)
+        .frame(minHeight: minHeight)
+        .contentShape(Rectangle())
+    }
+  }
+}
+
+/// A level offer in Review (ADR 0098, docs/REVIEW_SPEC.md §2.3): the Review
+/// row with no task behind it, so only its two buttons act.
+struct LevelOfferRow: View {
+  let copy: LevelOffer.Copy
+  let isAnswering: Bool
+  let onAnswer: (Bool) -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      VStack(alignment: .leading, spacing: 5) {
+        ReviewRowText(headline: copy.record, headlineLines: 2, secondary: copy.next,
+                      secondaryLines: LevelOffer.contextMaxLines, secondaryTruncation: .tail,
+                      meta: copy.now)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      ReviewRowDecision(primaryTitle: RegistryAgentAccess.Offer.allow,
+                        secondaryTitle: RegistryAgentAccess.Offer.dismiss,
+                        minHeight: ReviewTaskRow.actionMinHeight,
+                        onPrimary: { onAnswer(true) }, onSecondary: { onAnswer(false) })
+        .disabled(isAnswering)
+    }
+    .padding(.horizontal, 14)
+    .padding(.vertical, 14)
+    .accessibilityElement(children: .contain)
   }
 }

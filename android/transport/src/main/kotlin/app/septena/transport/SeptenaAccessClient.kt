@@ -1,6 +1,7 @@
 package app.septena.transport
 
 import app.septena.core.JsonValue
+import app.septena.core.LevelOffer
 import app.septena.core.booleanValue
 import app.septena.core.generated.RegistryLinks
 import app.septena.core.stringValue
@@ -319,6 +320,23 @@ class SeptenaAccessClient(
         true
     } catch (e: AccessHttpException) {
         if (e.statusCode == HttpURLConnection.HTTP_CONFLICT) false else throw e
+    }
+
+    /**
+     * The person's answer to a level offer (ADR 0098). [allow] moves the agent one level; false is
+     * Not now. False when the offer no longer holds, so nothing changed.
+     */
+    suspend fun answerLevelOffer(offer: LevelOffer, allow: Boolean): Boolean = try {
+        val body = JsonValue.ObjectValue(
+            mapOf(
+                "offer" to JsonValue.StringValue(offer.id),
+                "answer" to JsonValue.StringValue(if (allow) "allow" else "not_now"),
+            ),
+        )
+        request("/v1/access/connections/${offer.connection.pathSegment()}/offer", "POST", body.canonicalJson())
+        true
+    } catch (e: AccessHttpException) {
+        if (e.statusCode == HttpURLConnection.HTTP_CONFLICT || e.statusCode == HttpURLConnection.HTTP_NOT_FOUND) false else throw e
     }
 
     private suspend fun patchConnection(connectionId: String, fields: Map<String, JsonValue>) {

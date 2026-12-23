@@ -2135,6 +2135,23 @@
       "linux": "ships",
       "watchos": "not_applicable"
     },
+    "agents.level-offers": {
+      "title": "Level offers: Septena suggests one level up or down from an agent's record",
+      "owner": "registry/agent-access.json, backend/src/store/levelOffers.ts",
+      "agent": "none",
+      "docs": [
+        "agent-controls"
+      ],
+      "mini": "none",
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "ships",
+      "android": "ships",
+      "windows": "ships",
+      "linux": "ships",
+      "watchos": "not_applicable"
+    },
     "settings.display": {
       "title": "Display, badge and privacy preferences",
       "owner": "registry/settings.json",

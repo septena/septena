@@ -129,7 +129,7 @@ describe("task reads", () => {
 function emptySnapshot(partial: Partial<StoreSnapshot> = {}): StoreSnapshot {
   return {
     tasks: [], areas: [], projects: [], checklistItems: [], tags: [], taskRefs: [], convos: [], turns: [],
-    attachments: [], doSessions: [], settings: {}, statDays: [], outbox: [], cursor: 0, userId: "u1", lastSyncedAt: null,
+    attachments: [], doSessions: [], settings: {}, statDays: [], levelOffers: [], outbox: [], cursor: 0, userId: "u1", lastSyncedAt: null,
     ...partial,
   };
 }
