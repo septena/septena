@@ -478,6 +478,15 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
   /// See `TaskInbox`.
   var isUnfiled: Bool { TaskInbox.isUnfiled(area: area, project: project) }
 
+  /// Filed directly in this place: the project, or the area with no project.
+  /// Both nil asks for the Inbox. The Move menu leaves out a place that holds
+  /// every target already, and the quick editor hides a list pill that names
+  /// the page (docs/TASK_ROW_MENU_SPEC.md, docs/TASK_DISCLOSURE_SPEC.md).
+  func isFiled(area areaID: String?, project projectID: String?) -> Bool {
+    guard let projectID else { return project == nil && area == areaID }
+    return project == projectID
+  }
+
   /// Inbox member — see `TaskInbox.contains`. DTO mirror of
   /// `TaskEntity.isInInbox`.
   var isInInbox: Bool {
@@ -1252,6 +1261,17 @@ enum TaskFilter: Equatable, Hashable {
   case recentlyDeleted
   case project(String)
   case area(String)
+
+  /// True on the page of the place itself: the project, or the area with no
+  /// project. The quick editor then hides the list pill, which would only
+  /// repeat the page's title (docs/TASK_DISCLOSURE_SPEC.md, #1859).
+  func isPlace(area areaID: String?, project projectID: String?) -> Bool {
+    switch self {
+    case .project(let id): return projectID == id
+    case .area(let id): return projectID == nil && areaID == id
+    default: return false
+    }
+  }
 
   var serverView: String {
     switch self {

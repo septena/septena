@@ -131,6 +131,7 @@ import app.septena.ui.FILING_SUGGESTION_MENU_ID
 import app.septena.ui.LocalTaskMoveMenu
 import app.septena.ui.PlaceGlyph
 import app.septena.ui.TaskMoveMenu
+import app.septena.ui.taskPlaceKey
 import app.septena.ui.TaskMoveTarget
 import app.septena.ui.isProject
 import app.septena.ui.projectIconKind
@@ -841,10 +842,8 @@ fun TaskHomeScreen(
         }
     }
     // The row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md): Inbox, areas, then top-level projects.
-    val taskMoveMenu = remember(state.areas, state.projects, state.inboxTasks, state.tasks, state.location, inboxTitle, languageTag) {
+    val taskMoveMenu = remember(state.areas, state.projects, inboxTitle, languageTag) {
         val areaIds = state.areas.mapNotNull { (it.location as? TaskHomeLocation.Area)?.id }.toSet()
-        val onInbox = (state.location as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.INBOX
-        val inboxIds = (state.inboxTasks + if (onInbox) state.tasks else emptyList()).map(TaskListItem::id).toSet()
         TaskMoveMenu(
             inbox = TaskMoveTarget(TaskMoveTarget.Kind.Inbox, null, inboxTitle, PlaceGlyph.Inbox),
             places = state.areas.mapNotNull { item ->
@@ -854,7 +853,6 @@ fun TaskHomeScreen(
                 val project = item.location as? TaskHomeLocation.Project ?: return@mapNotNull null
                 TaskMoveTarget(TaskMoveTarget.Kind.Project, project.id, project.title, item.placeGlyph ?: PlaceGlyph.None)
             },
-            isInInbox = { it in inboxIds },
             onMove = { taskId, target ->
                 homeViewModel.armMovedLine(movedToastMessage(1, target.title, languageTag))
                 when (target.kind) {
@@ -1785,6 +1783,12 @@ private fun TaskHomeScaffold(
             areaId = null,
             projectId = null,
             showsCurrent = false,
+            // Read once: the move changes the rows, and the picked row stays while the dialog holds.
+            showsInbox = remember {
+                val inbox = taskPlaceKey(null, null)
+                val picked = (state.visibleTasks + state.agendaTasks).filter { it.id in state.selectedIds }
+                picked.isEmpty() || picked.any { it.placeKey != inbox }
+            },
             areas = state.areas,
             projects = state.projects,
             labels = formLabels,
@@ -2194,6 +2198,11 @@ private fun TaskHomeScaffold(
                             revealAttribute = inlineReveal?.takeIf { it.first == task.id }?.second,
                             onRevealConsumed = onInlineRevealConsumed,
                             canAssign = task.canAssign,
+                            pagePlaceKey = when (val page = state.location) {
+                                is TaskHomeLocation.Area -> taskPlaceKey(page.id, null)
+                                is TaskHomeLocation.Project -> taskPlaceKey(null, page.id)
+                                is TaskHomeLocation.SmartList -> null
+                            },
                             onTaskAction = { actionId -> onTaskAction(task.id, actionId) },
                             boxMarks = task.taskBoxMarks(
                                 showTodayIndicator = !onTodayList,

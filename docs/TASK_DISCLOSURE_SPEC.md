@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-05
+verified: 2026-12-23
 owns:
   - web/src/lib/taskPage.ts
 ---
@@ -38,7 +38,9 @@ The registry holds the tiers. The shells draw them.
 Rules:
 
 1. A set attribute shows as a value pill, whatever its tier. A pill with no
-   value never shows.
+   value never shows. One exception: on the page of an area or project, the
+   list pill hides while it names that page (#1859). It shows again when the
+   task goes to another list, and Move… in ⋯ changes the list.
 2. The When pill sums up the time group: the When day (or Today) and time,
    the deadline flag and date (red when due), a bell for a reminder and the
    repeat mark. A tap opens the When picker.

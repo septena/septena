@@ -390,15 +390,18 @@ final class CloudKitTasksBackend {
 
   // MARK: Mutations
 
+  /// `id`: only for a caller whose id is the same on every device
+  /// (`RemindersSyncPlanner.taskID`) and that checked it is free.
   @discardableResult
-  func create(title: String, area: String?, project: String?,
+  func create(id fixedID: String? = nil,
+              title: String, area: String?, project: String?,
               scheduled: Date?, deadline: Date?, today: Bool,
               notes: String?, source: String = TaskSource.app,
               addedVia: TaskAddedVia = .typed,
               acknowledged: Bool = false,
               deferPush: Bool = false,
               atBottom: Bool = false) -> SeptenaTask {
-    let id = uniqueTaskID()
+    let id = fixedID ?? uniqueTaskID()
     let todayIso = SeptenaDate.today
     let effectiveArea = project != nil ? nil : area
     // Trim at the write boundary so every caller (Siri dictation, MCP, Reminders

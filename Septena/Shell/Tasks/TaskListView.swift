@@ -796,7 +796,7 @@ struct TaskListView: View {
         referenceTargetId: $referenceTargetId,
         areas: areas,
         projects: projects,
-        currentTask: currentTask,
+        currentTask: presentedTask,
         currentScheduled: currentScheduled,
         currentRecurrence: currentRecurrence,
         applyWhen: applyWhenToSelection,
@@ -814,7 +814,7 @@ struct TaskListView: View {
         get: { waitingTargetId != nil },
         set: { if !$0 { waitingTargetId = nil } }
       )) {
-        if let id = waitingTargetId, let task = currentTask(id: id) {
+        if let task = presentedTask(id: waitingTargetId) {
           WaitingOnSheet(task: task, today: clock.today) { name, checkBack in
             TaskWaitingActions.save(task: task, name: name, checkBack: checkBack)
             Task { await load() }
@@ -1346,7 +1346,7 @@ struct TaskListView: View {
 
   @ViewBuilder
   private func pushedTaskPage(_ id: String) -> some View {
-    if let task = currentTask(id: id) {
+    if let task = presentedTask(id: id) {
       TaskComposerCard(
         mode: .edit(task),
         areas: areas,
@@ -1369,7 +1369,7 @@ struct TaskListView: View {
   /// existing task expands inline in its row (`expandedEditId`), not here.
   private var composerMode: TaskComposerCard.Mode? {
     if creating { return .create(filter) }
-    if !usesPushNavigation, let task = currentTask(id: pageTaskId) { return .edit(task) }
+    if !usesPushNavigation, let task = presentedTask(id: pageTaskId) { return .edit(task) }
     return nil
   }
 
@@ -4230,7 +4230,19 @@ struct TaskListView: View {
     guard let id else { return nil }
     // Include `triageItems` and `fadedScopeItems` — Inbox rows on Today and
     // faded rows in projects/areas are real, selectable rows outside `items`.
-    return (triageItems + items + fadedScopeItems).first(where: { $0.id == id })
+    if let task = (triageItems + items + fadedScopeItems).first(where: { $0.id == id }) { return task }
+    // Today's "Needs your call" rows come from Review, not from `items`.
+    guard filter == .today, let task = LocalCache.task(id: id, in: modelContext),
+          task.reviewGroup == .questions || task.reviewGroup == .finished else { return nil }
+    return task
+  }
+
+  /// The task a page or sheet shows. It reads the store when the row is in no
+  /// list, so a page that is open never goes blank when its task leaves the
+  /// list (#1857). `currentTask` stays the test for "this row is on screen".
+  private func presentedTask(id: String?) -> SeptenaTask? {
+    guard let id else { return nil }
+    return currentTask(id: id) ?? LocalCache.task(id: id, in: modelContext)
   }
 
   // MARK: - Keyboard navigation
@@ -5047,6 +5059,7 @@ struct TaskListView: View {
       deferredCreate: draftEditIds.contains(task.id),
       allowsHeadingPrefix: isProjectFilter,
       checklistProjectId: draftEditIds.contains(task.id) ? checklistProjectId : nil,
+      pageFilter: filter,
       onClose: { collapseEdit() },
       onToggleComplete: { toggle(task) },
       titleMatchID: "edit-title-\(task.id)",

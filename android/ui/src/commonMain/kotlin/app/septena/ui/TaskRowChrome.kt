@@ -1314,7 +1314,7 @@ fun SeptenaContextMenu(
             val placeGroups = listOf(
                 listOfNotNull(suggested),
                 moveMenu.sections,
-                listOfNotNull(moveMenu.inbox.takeUnless { moveMenu.isInInbox(task.id) }) + moveMenu.places,
+                moveMenu.destinations(task.placeKey),
             ).filter { it.isNotEmpty() }
             placeGroups.forEach { targets ->
                 band()

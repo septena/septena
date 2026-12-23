@@ -108,6 +108,8 @@ export interface TaskRowItemProps {
   membership: CoreMembership;
   opacity: number;
   containerLabel?: string | null;
+  /** The open page is the task's own list: the inline editor's list pill would repeat its title (#1859). */
+  hidesListPill?: boolean;
   /** Opens the list that `containerLabel` names (the row's area or project). */
   onOpenContainer?: () => void;
   selected: boolean;
@@ -1225,7 +1227,7 @@ export function TaskDetailEditor({
               {task.recurrenceUnit && <Repeat className="ml-1 h-3.5 w-3.5" aria-label={attributeLabel("repeat", lang)} />}
             </button>
           )}
-          {container && (
+          {container && !props.hidesListPill && (
             <button type="button" title={attributeLabel("list", lang)} onClick={() => revealAttribute("list")} className={pillClass}>
               <RegistryIcon token="action.move" className="h-3.5 w-3.5" />
               <span className="max-w-[160px] truncate text-[var(--text-primary)]">{container}</span>
