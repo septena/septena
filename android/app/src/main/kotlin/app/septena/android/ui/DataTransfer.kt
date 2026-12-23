@@ -261,7 +261,8 @@ object TaskDataTransferCodec {
                         fields[RegistryEntityFields.Tag.COLOR] = JsonValue.StringValue(it.take(32))
                     }
                     when (val position = row[RegistryEntityFields.Tag.POSITION]) {
-                        is JsonValue.IntegerValue -> fields[RegistryEntityFields.Tag.POSITION] = position
+                        is JsonValue.IntegerValue -> fields[RegistryEntityFields.Tag.POSITION] = JsonValue.DecimalValue(position.value.toDouble())
+                        is JsonValue.DecimalValue -> if (position.value.isFinite()) fields[RegistryEntityFields.Tag.POSITION] = position
                         else -> Unit
                     }
                     imported += 1
