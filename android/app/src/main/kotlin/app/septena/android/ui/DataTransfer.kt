@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,15 +28,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.septena.android.AndroidAppGraph
+import app.septena.android.TaskAttachmentStore
 import app.septena.core.BackupBundle
 import app.septena.core.DoSession
+import app.septena.core.DoSessionMutator
 import app.septena.core.DoStamp
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
+import app.septena.core.RegistryEntityMutator
 import app.septena.core.SyncRecord
 import app.septena.core.TaskAddedVia
 import app.septena.core.StatRow
 import app.septena.core.TaskExportCodec
+import app.septena.core.TaskMutator
 import app.septena.core.TaskStore
 import app.septena.core.UserStats
 import app.septena.core.WireTimestamp
@@ -50,6 +55,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.InputStream
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -69,7 +75,14 @@ data class ParsedTransferEnvelope(
     val skippedCount: Int,
     /** The Export .zip the attachment bytes come from, if any. */
     val bundle: BackupBundle? = null,
+    /** This app's copy of that .zip. The user's own file is never deleted. */
+    val stagedArchive: File? = null,
 ) {
+    /** Deletes the staged .zip, after the import or when it is cancelled. */
+    fun discard() {
+        stagedArchive?.delete()
+    }
+
     val supportedCount: Int
         get() = areas.size + projects.size + tasks.size + tags.size + checklistItems.size + doSessions.size
 }
@@ -158,10 +171,28 @@ object TaskDataTransferCodec {
     }
 
     /** Imports areas, projects, and tasks through the normal mutators so every row syncs cleanly. */
-    suspend fun applyEnvelope(graph: AndroidAppGraph, envelope: ParsedTransferEnvelope): Int {
+    suspend fun applyEnvelope(graph: AndroidAppGraph, envelope: ParsedTransferEnvelope): Int = applyEnvelope(
+        envelope,
+        store = graph.taskStore,
+        entities = graph.registryEntityMutator,
+        tasks = graph.taskMutator,
+        doSessions = graph.doSessions,
+        attachments = graph.attachments,
+        replaceStatDays = { if (!graph.credentials.signedIn.value) graph.taskStore.replaceStatDays(it) },
+    )
+
+    suspend fun applyEnvelope(
+        envelope: ParsedTransferEnvelope,
+        store: TaskStore,
+        entities: RegistryEntityMutator,
+        tasks: TaskMutator,
+        doSessions: DoSessionMutator,
+        attachments: TaskAttachmentStore,
+        replaceStatDays: suspend (List<StatRow>) -> Unit,
+    ): Int {
         var imported = 0
         val areaIdMap = linkedMapOf<String, String>()
-        val existingAreas = graph.taskStore.records(RegistryEntityNames.AREA)
+        val existingAreas = store.records(RegistryEntityNames.AREA)
             .filter { it.deletedAt == null }
             .associateBy { it.fields[RegistryEntityFields.Area.TITLE].stringValue()?.lowercase().orEmpty() }
 
@@ -177,13 +208,13 @@ object TaskDataTransferCodec {
                     fields[RegistryEntityFields.Area.EMOJI] = JsonValue.StringValue(it)
                 }
                 imported += 1
-                graph.registryEntityMutator.create(RegistryEntityNames.AREA, fields).id
+                entities.create(RegistryEntityNames.AREA, fields).id
             }
             if (srcId != null) areaIdMap[srcId] = targetId
         }
 
         val projectIdMap = linkedMapOf<String, String>()
-        val existingProjects = graph.taskStore.records(RegistryEntityNames.PROJECT)
+        val existingProjects = store.records(RegistryEntityNames.PROJECT)
             .filter { it.deletedAt == null }
             .associateBy { it.fields[RegistryEntityFields.Project.TITLE].stringValue()?.lowercase().orEmpty() }
 
@@ -202,13 +233,13 @@ object TaskDataTransferCodec {
                     fields[RegistryEntityFields.Project.NOTES] = JsonValue.StringValue(it)
                 }
                 imported += 1
-                graph.registryEntityMutator.create(RegistryEntityNames.PROJECT, fields).id
+                entities.create(RegistryEntityNames.PROJECT, fields).id
             }
             if (srcId != null) projectIdMap[srcId] = targetId
         }
 
         val taskIdMap = linkedMapOf<String, String>()
-        val existingTaskIds = graph.taskStore.records(RegistryEntityNames.TASK).mapTo(HashSet()) { it.id }
+        val existingTaskIds = store.records(RegistryEntityNames.TASK).mapTo(HashSet()) { it.id }
         for (row in envelope.tasks) {
             val srcId = row["id"].stringValue()
             if (srcId != null && srcId in existingTaskIds) {
@@ -218,7 +249,7 @@ object TaskDataTransferCodec {
             val title = row["title"].stringValue()?.trim()?.takeIf(String::isNotEmpty) ?: continue
             val projId = row["project"].stringValue()?.let(projectIdMap::get)
             val areaId = if (projId == null) row["area"].stringValue()?.let(areaIdMap::get) else null
-            val created = graph.taskMutator.create(
+            val created = tasks.create(
                 title = title,
                 id = srcId?.takeIf(BackupBundle::isSafeId),
                 notes = row["notes"].stringValue(),
@@ -230,10 +261,10 @@ object TaskDataTransferCodec {
                 addedVia = TaskAddedVia.IMPORT,
             )
             if (row["starred"].booleanValue() == true) {
-                graph.taskMutator.setStarred(created.id, true)
+                tasks.setStarred(created.id, true)
             }
             if (row["status"].stringValue() == RegistryEntityEnums.TaskStatus.DONE) {
-                graph.taskMutator.complete(created.id)
+                tasks.complete(created.id)
             }
             if (srcId != null) taskIdMap[srcId] = created.id
             imported += 1
@@ -244,19 +275,17 @@ object TaskDataTransferCodec {
             val taskId = (row[TaskExportCodec.DO_SESSION_TASK_KEY] ?: row[RegistryEntityFields.DoSession.TASK_ID]).stringValue()
                 ?.let(taskIdMap::get) ?: continue
             val fields = importedDoSession(row, taskId) ?: continue
-            if (graph.doSessions.importEnded(id, fields)) imported += 1
+            if (doSessions.importEnded(id, fields)) imported += 1
         }
         envelope.bundle?.let { bundle ->
             for (file in bundle.attachments) {
                 val taskId = taskIdMap[file.taskId] ?: continue
-                if (graph.attachments.restore(file, taskId, bundle)) imported += 1
+                if (attachments.restore(file, taskId, bundle)) imported += 1
             }
         }
         // A device without an account takes the file's counts as they are; they replace what the
         // import's own task writes just counted. A signed-in device never writes them: the server counts.
-        if (envelope.statDays != null && !graph.credentials.signedIn.value) {
-            graph.taskStore.replaceStatDays(envelope.statDays)
-        }
+        if (envelope.statDays != null) replaceStatDays(envelope.statDays)
         return imported
     }
 }
@@ -387,6 +416,15 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
     fun failureText(failure: Throwable) =
         if (failure is BackupBundle.Failure) copy(failure.copyId) else failure.message ?: copy("importFailed")
 
+    fun cancelImport() {
+        pendingImport?.discard()
+        pendingImport = null
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { if (!busy) pendingImport?.discard() }
+    }
+
     val importJsonLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -408,7 +446,7 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
 
     pendingImport?.let { env ->
         AlertDialog(
-            onDismissRequest = { if (!busy) pendingImport = null },
+            onDismissRequest = { if (!busy) cancelImport() },
             title = { Text(copy("importDialogTitle")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -447,7 +485,7 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
                                 withContext(Dispatchers.IO) { TaskDataTransferCodec.applyEnvelope(graph, env) }
                             }
                             busy = false
-                            pendingImport = null
+                            cancelImport()
                             result.onSuccess { count ->
                                 graph.sync.noteLocalChange()
                                 graph.sync.requestSync()
@@ -464,7 +502,7 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
                 }
             },
             dismissButton = {
-                TextButton(enabled = !busy, onClick = { pendingImport = null }) {
+                TextButton(enabled = !busy, onClick = { cancelImport() }) {
                     Text(promptCancelTitle(languageTag))
                 }
             },
@@ -476,6 +514,9 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
             headlineContent = { Text(copy("importJsonTitle"), color = MaterialTheme.colorScheme.primary) },
             supportingContent = { Text(copy("importJsonDetail")) },
             modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
+                // One restore at a time: a new pick drops the pending one and any file a past run left.
+                cancelImport()
+                stagingDirectory(context).deleteRecursively()
                 importJsonLauncher.launch(arrayOf("application/json", "application/zip", "text/plain", "*/*"))
             },
         )
@@ -490,17 +531,26 @@ internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
     }
 }
 
-/** A .json backup, or an Export .zip staged in the cache (one at a time) so it can be read by entry. */
+private fun stagingDirectory(context: Context) = File(context.cacheDir, "restore-backup")
+
+/** A .json backup, or an Export .zip staged in the cache so it can be read by entry. */
 private fun readBackup(context: Context, uri: Uri, failed: String): ParsedTransferEnvelope {
     val input = context.contentResolver.openInputStream(uri) ?: error(failed)
-    input.buffered().use { source ->
-        source.mark(2)
-        val head = ByteArray(2).also { source.read(it) }
-        source.reset()
-        if (!BackupBundle.isZip(head)) {
-            return TaskDataTransferCodec.parseEnvelope(source.bufferedReader().readText()).getOrThrow()
-        }
-        val staged = File(context.cacheDir, "restore-backup.zip")
+    return input.use { readBackup(it, stagingDirectory(context)) }
+}
+
+/** Each .zip gets its own file in [staging], deleted here when the backup is refused. */
+internal fun readBackup(input: InputStream, staging: File): ParsedTransferEnvelope {
+    val source = input.buffered()
+    source.mark(2)
+    val head = ByteArray(2).also { source.read(it) }
+    source.reset()
+    if (!BackupBundle.isZip(head)) {
+        return TaskDataTransferCodec.parseEnvelope(source.bufferedReader().readText()).getOrThrow()
+    }
+    staging.mkdirs()
+    val staged = File.createTempFile("backup", ".zip", staging)
+    try {
         staged.outputStream().use { target ->
             val buffer = ByteArray(64 * 1024)
             var total = 0L
@@ -513,7 +563,10 @@ private fun readBackup(context: Context, uri: Uri, failed: String): ParsedTransf
             }
         }
         val bundle = BackupBundle.read(staged)
-        return TaskDataTransferCodec.parseEnvelope(bundle.json).getOrThrow().copy(bundle = bundle)
+        return TaskDataTransferCodec.parseEnvelope(bundle.json).getOrThrow().copy(bundle = bundle, stagedArchive = staged)
+    } catch (failure: Throwable) {
+        staged.delete()
+        throw failure
     }
 }
 

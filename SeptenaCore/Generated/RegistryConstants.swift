@@ -1428,6 +1428,8 @@ enum RegistrySettings {
   ]
   /// Copy entries with placeholders, as functions (a copy entry with `swiftFunction`: `export_formats.openExportSkippedOther` is `exportFormatsOpenExportSkippedOther(count:)`).
   static func exportFormatsOpenExportSkippedOther(count: Int) -> String { RegistryL10n.format("%lld tasks could not be exported.", english: "%lld tasks could not be exported.", args: [count]) }
+  static func backupImportImportSummary(areas: String, projects: String, tasks: String) -> String { RegistryL10n.format("Found %@ areas, %@ projects, and %@ tasks.", english: "Found %@ areas, %@ projects, and %@ tasks.", args: [areas, projects, tasks]) }
+  static func backupImportImportAttachments(count: Int) -> String { RegistryL10n.format("Attachments: %lld", english: "Attachments: %lld", args: [count]) }
 }
 
 /// Canonical smart-list IDs (`registry/destinations.json`).

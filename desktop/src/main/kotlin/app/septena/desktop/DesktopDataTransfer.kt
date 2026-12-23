@@ -352,7 +352,8 @@ internal object DesktopDataTransferCodec {
                 is JsonValue.DecimalValue -> if (pos.value.isFinite()) fields[RegistryEntityFields.ChecklistItem.POSITION] = pos
                 else -> Unit
             }
-            entityMutator.create(RegistryEntityNames.CHECKLIST_ITEM, fields)
+            // The backup's id, so a second restore adds no copy of the step.
+            entityMutator.create(RegistryEntityNames.CHECKLIST_ITEM, fields, explicitId = srcId?.takeIf(BackupBundle::isSafeId))
             imported += 1
         }
 

@@ -334,12 +334,15 @@ enum TaskJSONTransfer {
                     engine: CKEngine? = nil) throws -> ApplyResult {
     let context = context ?? LocalStore.shared.container.mainContext
     let engine = engine ?? SeptenaServices.shared.ckEngine
-    // All rows or none: keep earlier edits, then undo this restore on any error.
-    if context.hasChanges { try StoreHealth.saveOrThrow(context, op: "TaskJSONTransfer.apply") }
+    // A .zip restore is all rows or none, so its files never outlive their rows.
+    // The rollback drops every unsaved change in the context, so earlier edits
+    // are saved first. A plain JSON import keeps its own rules.
+    let isBundle = doc.bundle != nil
+    if isBundle, context.hasChanges { try StoreHealth.saveOrThrow(context, op: "TaskJSONTransfer.apply") }
     var writtenFiles: [URL] = []
     var saved = false
     defer {
-      if !saved {
+      if isBundle, !saved {
         context.rollback()
         for url in writtenFiles { try? FileManager.default.removeItem(at: url) }
       }
@@ -1579,9 +1582,15 @@ struct SeptenaImportPane: View {
     VStack(alignment: .leading, spacing: 8) {
       Text("Ready to import")
         .font(.septenaLabel)
-      Text("\(doc.taskCount) tasks · \(doc.projectCount) projects · \(doc.areaCount) areas · \(doc.attachmentCount) attachments")
+      Text(RegistrySettings.backupImportImportSummary(
+        areas: "\(doc.areaCount)", projects: "\(doc.projectCount)", tasks: "\(doc.taskCount)"))
         .font(.septenaCaption)
         .foregroundStyle(.secondary)
+      if doc.attachmentCount > 0 {
+        Text(RegistrySettings.backupImportImportAttachments(count: doc.attachmentCount))
+          .font(.septenaCaption)
+          .foregroundStyle(.secondary)
+      }
       if doc.skippedRowCount > 0 {
         Text("\(doc.skippedRowCount) non-task rows will be skipped.")
           .font(.septenaCaption)

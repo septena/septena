@@ -23,6 +23,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -191,6 +192,38 @@ class DesktopDataAndSettingsTest {
         ).getOrThrow()
         assertEquals(1, preview.taskCount)
         assertEquals(2, preview.skippedCount)
+    }
+
+    @Test
+    fun aSecondRestoreOfAnExportZipAddsNothing() = runBlocking {
+        // The fixture web, Apple and Android read too.
+        val fixture = generateSequence(Path.of("").toAbsolutePath()) { it.parent }
+            .map { it.resolve("web/test/fixtures/export-bundle.zip") }
+            .first(Files::isRegularFile)
+        val store = openInMemoryStore()
+        val clock = FixedClock()
+        val root = tempDir.resolve("attachments")
+        val attachments = DesktopTaskAttachmentStore(root, store, RegistryEntityMutator(store, clock, UuidTaskIdGenerator()), clock)
+        suspend fun restore(): Int = DesktopDataTransferCodec.applyImport(
+            store, DesktopDataTransferCodec.parseFile(fixture).getOrThrow(), clock, attachments = attachments,
+        )
+        suspend fun rows() = listOf(
+            RegistryEntityNames.AREA, RegistryEntityNames.TASK, RegistryEntityNames.CHECKLIST_ITEM, RegistryEntityNames.ATTACHMENT,
+        ).flatMap { store.records(it) }
+        fun files() = Files.walk(root).use { paths ->
+            paths.filter(Files::isRegularFile).map { it to Files.getLastModifiedTime(it) }.toList()
+        }
+
+        assertEquals("area, task, step and attachment", 4, restore())
+        val firstRows = rows()
+        val firstFiles = files()
+        assertEquals(4, firstRows.size)
+        assertEquals("septena\n".repeat(50), Files.readString(firstFiles.single().first))
+
+        assertEquals(0, restore())
+        assertEquals(firstRows, rows())
+        assertEquals(firstFiles, files())
+        assertTrue("the user's own file stays", Files.exists(fixture))
     }
 
     @Test

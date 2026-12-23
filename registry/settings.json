@@ -1599,6 +1599,7 @@
       },
       {
         "id": "importSummary",
+        "swiftFunction": true,
         "label": "Found {areas} areas, {projects} projects, and {tasks} tasks."
       },
       {
@@ -1627,6 +1628,7 @@
       },
       {
         "id": "importAttachments",
+        "swiftFunction": true,
         "label": "Attachments: {count}"
       },
       {
