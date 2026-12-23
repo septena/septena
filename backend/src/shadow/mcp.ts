@@ -89,7 +89,12 @@ const INSTRUCTIONS =
   "you made the task from: a second create from the same item returns the task that exists (placement `existing`), and an item " +
   "whose proposal the user turned down is not created (placement `dismissed`): do not propose it again. Several tasks from one " +
   "item (a meeting, a mail with several asks): give each its own key `item:<source key or URL>#<part>`; tasks_find_by_ref " +
-  "with the source key lists the parts that exist and the parts turned down. To read a source and propose tasks, use the " +
+  "with the source key lists the parts that exist and the parts turned down. For your own suggestion from mail, meetings, " +
+  "chat or issues, send `proposal_source` {source, group?} to tasks_find_by_ref and tasks_create. A group is a sender's domain " +
+  "(not a shared mail provider's), a meeting series id, a channel id or owner/repo, never an address or a person's name. Read " +
+  "`outcomes` before you propose: when `group.dismissedInARow` is 3 or more, propose nothing from that group and say how many " +
+  "items you skipped, unless the user asks for it. When `source` has more `dismissed` than `accepted`, propose only items with " +
+  "a date or a person who waits; never skip a whole source. To read a source and propose tasks, use the " +
   "propose_from_* prompts or the skills at https://septena.app/skills/.\n\n" +
   "Septena sets no limit on parallel calls. Some agent hosts refuse calls beyond their own limit (for example " +
   "\"too many calls already running\"): create many tasks one after another or in small groups. Every write tool " +
@@ -103,7 +108,9 @@ const INSTRUCTIONS =
   "(a preference, an approval, a choice you cannot find out yourself): append a provider turn with `questions`, 1 to 4 " +
   "related decisions in one turn, each with a header of at most 12 characters, a question that ends with \"?\", and 2 to " +
   "4 options with a label and a one-line description; mark an option recommended (put it first) only when a fact makes it better, never for a question of taste, and " +
-  "never add an \"Other\" option (the app adds it). Asking ends your claim. A user_turn event tells you the answer " +
+  "never add an \"Other\" option (the app adds it). Give a question that can come back a `kind` (the type of decision, never a person, a company " +
+  "or a task). For a kind in `askStreaks` (tasks_orientation, tasks_claim), do the recommended thing without asking, send " +
+  "`ask_kind` with the write and say so in one turn; outward actions, money and deletion always ask. Asking ends your claim. A user_turn event tells you the answer " +
   `arrived: read its \`answers\` (one per question, in order), or \`chosen\` and \`otherText\` when it has none. Guide: ${ASK_GUIDE_URL}. ` +
   "Project and area notes are the " +
   "context for every decision: tasks_claim returns them; read them before you act, and record decisions and " +
@@ -866,8 +873,8 @@ export function orientation(
     help: `${HELP_URL}.md`,
     asking: {
       guide: ASK_GUIDE_URL,
-      when: "Ask only for a decision that is the person's: a preference, an approval, or a choice you cannot find out from the task, its notes or your tools. Decide the rest yourself and say what you decided in a turn.",
-      how: "One provider turn with `questions`: 1 to 4 related decisions together, not one turn each. Each question: `header` (at most 12 characters, names the decision), `question` (ends with \"?\", makes sense alone), `multiSelect` (true when choices combine), and 2 to 4 `options`, each with a `label` (1 to 5 words) and a `description` (the trade-off or consequence). Mark an option `recommended: true` (put it first) only when a fact makes it better: a cost, a date, a rule in the notes. Say which in its description. For a question of taste, mark none. Never add an \"Other\" option: the app adds it.",
+      when: "Ask only for a decision that is the person's: a preference, an approval, or a choice you cannot find out from the task, its notes or your tools. Decide the rest yourself and say what you decided in a turn. For a question kind in `askStreaks`, do the recommended thing, send `ask_kind` with the write and say so in one turn. Outward actions, money and deletion always ask.",
+      how: "One provider turn with `questions`: 1 to 4 related decisions together, not one turn each. Each question: `header` (at most 12 characters, names the decision), `question` (ends with \"?\", makes sense alone), `kind` (optional: the type of decision, never a person, a company or a task), `multiSelect` (true when choices combine), and 2 to 4 `options`, each with a `label` (1 to 5 words) and a `description` (the trade-off or consequence). Mark an option `recommended: true` (put it first) only when a fact makes it better: a cost, a date, a rule in the notes. Say which in its description. For a question of taste, mark none. Never add an \"Other\" option: the app adds it.",
       answer: "The answer arrives as a user_turn event. Read `answers` (one per question, in order: `chosen` labels and `otherText` when the person typed one), or `chosen` and `otherText` when the turn has no `answers`. The person can undo a tap for a few seconds, so act on the user_turn event, never on a card you polled.",
       example: {
         role: "provider",

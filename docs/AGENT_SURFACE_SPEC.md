@@ -168,7 +168,8 @@ copy names WebMCP until it ships outside an origin trial.
 
 Status: proposed ([ADR 0099](adr/0099-one-record-of-agent-outcomes.md)). LO1
 is built (#1847, `backend/src/store/agentOutcomes.ts`), and so is LO2 (#1848,
-`backend/src/shadow/proposalSource.ts` and `mcp.ts`); LO3 is not.
+`backend/src/shadow/proposalSource.ts` and `mcp.ts`). The skill text of LO3 (#1849) is
+in this repo; the agents guide on the site is not written yet.
 One record serves proposals, questions (`AGENT_QUESTIONS_SPEC.md` §8)
 and level offers (ADR 0098, #1826).
 

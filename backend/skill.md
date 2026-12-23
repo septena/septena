@@ -106,6 +106,7 @@ A task can point at up to 20 items: an email, a mail thread, a calendar event, a
 - **One item, one task.** When an active task has the same `from` key, `tasks_create` creates nothing and returns that task with `placement: "existing"` and `matched_keys`. Tell the user it exists; do not create it again. Pass `allow_duplicate: true` only when the user wants a second task. When only a closed task (done, cancelled or faded) has the key, the new task gets a `follow_up` reference to it, returned as `follow_up`. Other roles never block.
 - **Turned down stays turned down.** When the user deletes or drops your proposal before accepting it, a new suggestion with the same `from` key creates nothing and returns `placement: "dismissed"`. Do not propose it again, and do not reword it. `tasks_find_by_ref` says `dismissed: true` for such a key. A `user_request` is never blocked, and `allow_duplicate: true` overrides when the user asks.
 - **Several tasks from one item.** A meeting or a mail can hold several things to do. Give each its own key: `item:<source key or URL>#<part>`, where the part is a slug of a few lowercase words joined by `-` that name the thing (`item:https://notes.granola.ai/d/abc#send-the-deck`). The duplicate check and the turned-down memory then hold per part. `tasks_find_by_ref` with the source key also returns `items` (the tasks made from its parts, each with `part`) and `dismissed_parts`. Reuse a part for the same thing, and never propose a dismissed part again with other words.
+- **Learn from the answers.** When your suggestion comes from mail, meetings, chat or issues, send `proposal_source: {source, group?}` to `tasks_find_by_ref` and `tasks_create`. `source` is `email`, `meetings`, `chat` or `issues`. `group` is the sender's domain, the meeting series id, the channel id or `owner/repo`, never an address or a person's name; leave it out for a shared mail provider or when the tool gives none. `tasks_find_by_ref` then returns `outcomes`, the user's answers to earlier proposals. `group.dismissedInARow` is 3 or more: propose nothing from that group and say how many items you skipped. `source` has more `dismissed` than `accepted`: propose only items with a date or a person who waits. Never skip a whole source on its totals. An explicit request from the user wins.
 - Set `snapshot.title` when you know it. Septena never fetches a title. Never put message text in a snapshot.
 - `tasks_update`: `refs` adds, or updates by key; `refs_remove: [key]` removes. The other references stay.
 - **`tasks_find_by_ref(key)`** answers "which tasks point at this?", open tasks first. Call it before you create a task from an email, an issue or a page.
@@ -154,11 +155,17 @@ possible choice. The loop is `confirm → ground → (scope if epic) → decide 
     option `recommended: true` (put it first, at most one per question) only when a fact
     makes it better: a cost, a date, a rule in the notes. Say which in its description.
     For a question of taste, mark none: the person decides fresh (ADR 0097).
+  - `kind`: optional, the type of decision (`reply-tone`; `a-z`, `0-9`, `-`, at most 40
+    characters). Never a person, a company or a task.
   - Never an "Other" option: the app adds "Other…", where the person types an answer.
   - Never send `questions` with the legacy `question` + `options`: the server writes those
     from your first question. The legacy shape still works, but use `questions`.
   A break of these rules is refused as `invalid_arguments`, naming the field. Example:
   `{"role":"provider","step":"decide","questions":[{"header":"Venue","question":"Which venue should I book for the March offsite?","options":[{"label":"Lisbon","description":"Direct flights for all 8 people. Fits the budget.","recommended":true},{"label":"Berlin","description":"Shorter travel for 5 people, 1,200 EUR over the budget."}]}]}`.
+- **When the person always takes your recommendation.** `tasks_orientation` and `tasks_claim`
+  return `askStreaks` when that happened several times in a row for a question `kind`. For a
+  kind in that list, do the recommended thing without asking, send `ask_kind` with the write,
+  and say so in one turn. Outward actions, money and deletion always ask.
 - **Reading the answer.** A `user_turn` event in `tasks_agent_events` means the person
   answered; then read `tasks_thread_get`. Their turn has `inReplyTo` and `answers`: one
   `{chosen: [labels], otherText?}` per question, in your order (`otherText` is what they
