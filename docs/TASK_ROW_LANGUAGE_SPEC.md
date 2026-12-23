@@ -313,6 +313,12 @@ Defense in depth: connection default = floor, `origin` = refinement, description
 Use the [decision inbox read rule](DECISION_INBOX_SPEC.md#reading).
 The checkbox never reports a claim, queued work or the Review count.
 
+The rule lives in the shared core: `has_unread_inbound(thread, convoSeenSeq)` is
+true when a provider turn has a `seq` above `convoSeenSeq`, the highest turn
+`seq` the person has seen (core 1.11.0, #1675; vectors in `convo-derived.json` ›
+`hasUnreadInbound`). The synced `convoSeenSeq` field and the draw sites follow
+in #1676 and #1677.
+
 ### 3.6 What changes vs today (delta summary)
 
 - `TaskCheckbox`: add the readiness `form` (solid/dashed/dot/done); **remove**
