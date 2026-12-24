@@ -25,6 +25,20 @@ Decide yourself, and say what you decided in a turn, when:
   answer it. Never ask what you can find out.
 - the choice is reversible and small, and either answer is fine.
 - the notes record an earlier decision on the same question.
+- `askStreaks` lists the kind of the question (below).
+
+## When the person always takes your recommendation
+
+Give a question that can come back a `kind`: the type of decision, for example
+`reply-tone`. Use the same `kind` each time. Never put a person, a company or a
+task in it.
+
+`tasks_orientation` and `tasks_claim` return `askStreaks` when the person took
+your recommended option for a kind several times in a row. For a kind in that
+list, do not ask: do the recommended thing, send `ask_kind: "<kind>"` with the
+write that does it, and write one turn that says what you did. When the person
+undoes it, the streak ends and you ask again. A send, a post, a payment, a
+deletion or anything else outside Septena always needs a question.
 
 ## Batch related decisions
 
@@ -41,6 +55,7 @@ A provider turn with `questions`:
 | --- | --- |
 | `header` | Required. At most 12 characters. Names the decision ("Venue", "Auth method"). The app shows it as a chip and in the progress row. |
 | `question` | Required. The full question. Ends with "?". It stands alone: the person may see only this card, so name the thing ("Which venue for the March offsite?", not "Which one?"). |
+| `kind` | Optional. The type of decision: `a-z`, `0-9` and `-`, at most 40 characters ("reply-tone"). Never a person, a company or a task. |
 | `multiSelect` | Optional, false by default. True when the choices combine (days that work, items to include). Then the options need not exclude each other. |
 | `options` | Required. 2 to 4 options. Without `multiSelect` they exclude each other. |
 | `options[].label` | Required. 1 to 5 words, at most 80 characters, unique in the question. |

@@ -32,7 +32,10 @@ task out of Review.
 3. **Read the context.** The claim returns the project and area notes with
    their `noteRev`. Read them before you decide anything. Read the
    conversation with `tasks_thread_get`. Before you continue work that an
-   earlier run started, read `tasks_activity(id)`.
+   earlier run started, read `tasks_activity(id)`. The claim can also return
+   `askStreaks`: for a question kind in that list, do the recommended thing, send
+   `ask_kind` with the write, and say so in one turn. Outward actions, money and
+   deletion always ask.
 4. **Confirm the meaning.** When the task has no `confirmedIntent`, ask with a
    `confirm` question first. When the task turns out to be large, ask with a
    `scope` question. Do not assume. Ask with a provider turn that has

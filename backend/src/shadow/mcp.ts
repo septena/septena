@@ -53,6 +53,9 @@ import { MAX_REF_INPUT, findByRef, refsOut } from "./refs.js";
 import { type StoreRpc, type WriteToolName, WRITE_TOOL_NAMES, mcpActorFor, rpcStoreFor, runWriteTool, zWriteArgs } from "./writes.js";
 import { AGENT_TOOLS, type AgentToolName, agentStage, runAgentTool, zAgentArgs } from "./agent.js";
 import { NOTES_READ_TOOLS, NOTES_TOOLS, type NotesToolName, notesForTask, runNotesTool, zNotesArgs } from "./notes.js";
+import { PROPOSAL_SOURCE_FIELD, PROPOSAL_SOURCE_TOOLS, sealProposalSource, zProposalSource } from "./proposalSource.js";
+import type { ProposalSource } from "../store/agentOutcomes.js";
+import { zQuestionKind } from "../store/turnQuestions.js";
 import { PROMPTS, getPrompt } from "./prompts.js";
 import { type ErrorEnvelope, Refusal, envelopeFor, errorEnvelope, withRefusalEnvelope } from "../errors.js";
 import { IDEMPOTENCY_KEY_FIELD, IDEMPOTENCY_KEY_SCHEMA, withIdempotency, zIdempotencyKey } from "../idempotency.js";
@@ -86,7 +89,12 @@ const INSTRUCTIONS =
   "you made the task from: a second create from the same item returns the task that exists (placement `existing`), and an item " +
   "whose proposal the user turned down is not created (placement `dismissed`): do not propose it again. Several tasks from one " +
   "item (a meeting, a mail with several asks): give each its own key `item:<source key or URL>#<part>`; tasks_find_by_ref " +
-  "with the source key lists the parts that exist and the parts turned down. To read a source and propose tasks, use the " +
+  "with the source key lists the parts that exist and the parts turned down. For your own suggestion from mail, meetings, " +
+  "chat or issues, send `proposal_source` {source, group?} to tasks_find_by_ref and tasks_create. A group is a sender's domain " +
+  "(not a shared mail provider's), a meeting series id, a channel id or owner/repo, never an address or a person's name. Read " +
+  "`outcomes` before you propose: when `group.dismissedInARow` is 3 or more, propose nothing from that group and say how many " +
+  "items you skipped, unless the user asks for it. When `source` has more `dismissed` than `accepted`, propose only items with " +
+  "a date or a person who waits; never skip a whole source. To read a source and propose tasks, use the " +
   "propose_from_* prompts or the skills at https://septena.app/skills/.\n\n" +
   "Septena sets no limit on parallel calls. Some agent hosts refuse calls beyond their own limit (for example " +
   "\"too many calls already running\"): create many tasks one after another or in small groups. Every write tool " +
@@ -100,7 +108,9 @@ const INSTRUCTIONS =
   "(a preference, an approval, a choice you cannot find out yourself): append a provider turn with `questions`, 1 to 4 " +
   "related decisions in one turn, each with a header of at most 12 characters, a question that ends with \"?\", and 2 to " +
   "4 options with a label and a one-line description; mark an option recommended (put it first) only when a fact makes it better, never for a question of taste, and " +
-  "never add an \"Other\" option (the app adds it). Asking ends your claim. A user_turn event tells you the answer " +
+  "never add an \"Other\" option (the app adds it). Give a question that can come back a `kind` (the type of decision, never a person, a company " +
+  "or a task). For a kind in `askStreaks` (tasks_orientation, tasks_claim), do the recommended thing without asking, send " +
+  "`ask_kind` with the write and say so in one turn; outward actions, money and deletion always ask. Asking ends your claim. A user_turn event tells you the answer " +
   `arrived: read its \`answers\` (one per question, in order), or \`chosen\` and \`otherText\` when it has none. Guide: ${ASK_GUIDE_URL}. ` +
   "Project and area notes are the " +
   "context for every decision: tasks_claim returns them; read them before you act, and record decisions and " +
@@ -196,18 +206,40 @@ const LIVE_TOOLS: Tool[] = TASK_TOOLS.filter((t) => TOOL_NAMES.has(t.name));
 if (LIVE_TOOLS.length !== TOOL_NAMES.size) {
   throw new Error("api connector: a task tool has no definition in src/tools/taskTools.ts");
 }
+// `ask_kind` (ADR 0099): the question kind an agent acts on without asking.
+// Every write takes it, except the ones that carry out no decision (a claim, a
+// release, a turn) and a deletion, which always asks.
+const ASK_KIND_FIELD = "ask_kind";
+const NO_ASK_KIND = new Set(["tasks_claim", "tasks_release", "tasks_thread_append", "tasks_delete", "tasks_checklist_delete"]);
+const takesAskKind = (name: string) => !NO_ASK_KIND.has(name);
+const ASK_KIND_SCHEMA = {
+  type: "string",
+  pattern: "^[a-z0-9-]{1,40}$",
+  description: "Optional. The kind from askStreaks that you act on here without asking. When the user undoes this change, that streak ends and you ask again.",
+} as const;
+
 // Plus the agent loop and project notes, which only this connector serves
 // (./agent.ts, ./notes.ts), and files (./attachments.ts).
 // Every tool that writes (readOnlyHint false) lists the optional
 // `idempotency_key` (ADR 0050 §4); callTool reads it before the tool's own
 // arguments are checked.
 const TOOLS: Tool[] = [...LIVE_TOOLS, ...ATTACHMENT_TOOLS, ...AGENT_TOOLS, ...NOTES_TOOLS].map((t) =>
-  t.annotations.readOnlyHint ? t : withIdempotencyKey(t));
+  t.annotations.readOnlyHint ? t : withWriteFields(t));
 const TOOL_BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));
 
-function withIdempotencyKey(t: Tool): Tool {
+function withWriteFields(t: Tool): Tool {
   const schema = t.inputSchema as { properties?: Record<string, unknown> };
-  return { ...t, inputSchema: { ...schema, properties: { ...schema.properties, [IDEMPOTENCY_KEY_FIELD]: IDEMPOTENCY_KEY_SCHEMA } } };
+  return {
+    ...t,
+    inputSchema: {
+      ...schema,
+      properties: {
+        ...schema.properties,
+        ...(takesAskKind(t.name) ? { [ASK_KIND_FIELD]: ASK_KIND_SCHEMA } : {}),
+        [IDEMPOTENCY_KEY_FIELD]: IDEMPOTENCY_KEY_SCHEMA,
+      },
+    },
+  };
 }
 
 /// Whether a tool writes: the same flag tools/list sends as readOnlyHint.
@@ -316,7 +348,7 @@ async function callTool(
   }
   // The key is not a tool argument: it is read here, once, for every write
   // tool (ADR 0050 §4), and never reaches the tool's own schema.
-  const { [IDEMPOTENCY_KEY_FIELD]: rawKey, ...args } = params.arguments ?? {};
+  const { [IDEMPOTENCY_KEY_FIELD]: rawKey, ...sent } = params.arguments ?? {};
   const write = isWriteTool(name);
   let key: string | undefined;
   if (write && rawKey !== undefined) {
@@ -324,14 +356,30 @@ async function callTool(
     if (!k.success) return { response: rpcResult(id, refusalPayload(errorEnvelope("invalid_arguments", `Invalid arguments: ${IDEMPOTENCY_KEY_FIELD} ${k.error.issues[0]?.message ?? "invalid"}`)), era), failed: true };
     key = k.data;
   }
+  // The plain group of a proposal stops here (./proposalSource.ts): the store,
+  // and the hash of the body kept under an idempotency key, get its keyed hash.
+  const { [PROPOSAL_SOURCE_FIELD]: rawSource, [ASK_KIND_FIELD]: rawKind, ...args } = sent;
+  let proposal: ProposalSource | null = null;
+  if (PROPOSAL_SOURCE_TOOLS.has(name) && rawSource !== undefined && rawSource !== null) {
+    const p = zProposalSource.safeParse(rawSource, { path: [PROPOSAL_SOURCE_FIELD] });
+    if (!p.success) return { response: rpcResult(id, invalidArgs(p.error), era), failed: true };
+    proposal = await sealProposalSource(env, grant.userId, p.data);
+  }
+  let askKind: string | null = null;
+  if (write && takesAskKind(name) && rawKind !== undefined && rawKind !== null) {
+    const k = zQuestionKind.safeParse(rawKind, { path: [ASK_KIND_FIELD] });
+    if (!k.success) return { response: rpcResult(id, invalidArgs(k.error), era), failed: true };
+    askKind = k.data;
+  }
+  const body = { ...args, ...(proposal ? { [PROPOSAL_SOURCE_FIELD]: proposal } : {}), ...(askKind ? { [ASK_KIND_FIELD]: askKind } : {}) };
   const base = rpcStoreFor(env, grant.userId);
   // ADR 0096: this connection's access. Writes carry the connection so the
   // store checks them; reads are cut to the agent's lists.
   const access = grant.familyId ? await base.connectionAccess(grant.familyId) : null;
-  const store = scopeStore(base, grant.familyId ?? null, access?.areas ?? null);
+  const store = scopeStore(base, grant.familyId ?? null, access?.areas ?? null, askKind);
   try {
-    const { value, replayed } = await withIdempotency(store, key, `mcp:${name}`, args, async () => {
-      const payload = await dispatchTool(env, grant, store, name, args, access?.states.create === "ask");
+    const { value, replayed } = await withIdempotency(store, key, `mcp:${name}`, body, async () => {
+      const payload = await dispatchTool(env, grant, store, name, args, access?.states.create === "ask", proposal);
       return { keep: write && payload.isError !== true && !payload.refused, value: payload };
     });
     const { refused: _r, ...payload } = value;
@@ -384,6 +432,7 @@ async function dispatchTool(
   name: string,
   rawArgs: Record<string, unknown>,
   askBeforeCreate = false,
+  proposal: ProposalSource | null = null,
 ): Promise<ToolPayload> {
   const timeZone = await effectiveTimeZone(store, grant);
   // ADR 0096: with "Ask me" on adding tasks, every new task is a proposal.
@@ -400,7 +449,7 @@ async function dispatchTool(
     if (refusal) return refusal;
     const agentName = await agentNameFor(env, store, grant);
     const result = await runWriteTool(
-      { store, timeZone, agentName, actor: mcpActorFor(agentName) },
+      { store, timeZone, agentName, actor: mcpActorFor(agentName), proposalSource: proposal },
       name as WriteToolName,
       args.data as Record<string, unknown>,
     );
@@ -434,7 +483,7 @@ async function dispatchTool(
       const { block } = await connectorPlan(env, grant.userId, name);
       if (block) return refused("plan_check_failed", PLAN_CHECK_FAILED_MESSAGE);
     }
-    const result = await runAgentTool(store, grant.clientId, name as AgentToolName, args.data as Record<string, unknown>);
+    const result = await runAgentTool(store, grant.clientId, name as AgentToolName, args.data as Record<string, unknown>, null, grant.familyId ?? null);
     if (name === "tasks_claim") {
       const r = result as { claimed?: boolean; renewed?: boolean };
       if (r.claimed && !r.renewed) await store.addUsage(usageKeys.agentRuns());
@@ -467,12 +516,15 @@ async function dispatchTool(
     case "tasks_list":
       result = await listTasks(store, timeZone, a.view, a.limit as number | undefined, a.tag as string | string[] | undefined);
       break;
-    case "tasks_orientation":
-      result = orientation(...(await Promise.all([
+    case "tasks_orientation": {
+      const [areas, doing, brief, access, streaks] = await Promise.all([
         store.readAreas(500), store.readDoing(), store.readSetting("personalBrief"),
-        grant.familyId ? store.connectionAccess(grant.familyId) : Promise.resolve(null),
-      ])), hasScope(grant, MCP_WRITE_SCOPE));
+        grant.familyId ? store.connectionAccess(grant.familyId) : null,
+        grant.familyId ? store.askStreaks(grant.familyId) : [],
+      ]);
+      result = orientation(areas, doing, brief, access, hasScope(grant, MCP_WRITE_SCOPE), streaks);
       break;
+    }
     case "tasks_search":
       result = await searchTasks(store, timeZone, a as unknown as SearchArgs);
       break;
@@ -589,7 +641,7 @@ async function dispatchTool(
       break;
     }
     case "tasks_find_by_ref":
-      result = await findByRef(store, a.key as string, a.limit as number | undefined);
+      result = await findByRef(store, a.key as string, a.limit as number | undefined, proposal);
       break;
     case "tasks_pending_reasoning": {
       const limit = (a.limit as number | undefined) ?? 50;
@@ -789,6 +841,7 @@ export async function listTasks(
 export function orientation(
   areas: Row[], doing: Doing | null, personalBriefRaw: unknown = null,
   access: { level: string; states: Record<string, string>; areas: string[] | null } | null = null, canWrite = true,
+  askStreaks: string[] = [],
 ) {
   const personalBrief = typeof personalBriefRaw === "string" && personalBriefRaw.trim().length > 0
     ? personalBriefRaw.trim()
@@ -820,8 +873,8 @@ export function orientation(
     help: `${HELP_URL}.md`,
     asking: {
       guide: ASK_GUIDE_URL,
-      when: "Ask only for a decision that is the person's: a preference, an approval, or a choice you cannot find out from the task, its notes or your tools. Decide the rest yourself and say what you decided in a turn.",
-      how: "One provider turn with `questions`: 1 to 4 related decisions together, not one turn each. Each question: `header` (at most 12 characters, names the decision), `question` (ends with \"?\", makes sense alone), `multiSelect` (true when choices combine), and 2 to 4 `options`, each with a `label` (1 to 5 words) and a `description` (the trade-off or consequence). Mark an option `recommended: true` (put it first) only when a fact makes it better: a cost, a date, a rule in the notes. Say which in its description. For a question of taste, mark none. Never add an \"Other\" option: the app adds it.",
+      when: "Ask only for a decision that is the person's: a preference, an approval, or a choice you cannot find out from the task, its notes or your tools. Decide the rest yourself and say what you decided in a turn. For a question kind in `askStreaks`, do the recommended thing, send `ask_kind` with the write and say so in one turn. Outward actions, money and deletion always ask.",
+      how: "One provider turn with `questions`: 1 to 4 related decisions together, not one turn each. Each question: `header` (at most 12 characters, names the decision), `question` (ends with \"?\", makes sense alone), `kind` (optional: the type of decision, never a person, a company or a task), `multiSelect` (true when choices combine), and 2 to 4 `options`, each with a `label` (1 to 5 words) and a `description` (the trade-off or consequence). Mark an option `recommended: true` (put it first) only when a fact makes it better: a cost, a date, a rule in the notes. Say which in its description. For a question of taste, mark none. Never add an \"Other\" option: the app adds it.",
       answer: "The answer arrives as a user_turn event. Read `answers` (one per question, in order: `chosen` labels and `otherText` when the person typed one), or `chosen` and `otherText` when the turn has no `answers`. The person can undo a tap for a few seconds, so act on the user_turn event, never on a card you polled.",
       example: {
         role: "provider",
@@ -836,6 +889,7 @@ export function orientation(
         }],
       },
     },
+    ...(askStreaks.length > 0 ? { askStreaks } : {}),
     ...(doing && !doing.isStale ? { doing: { taskId: doing.taskId, title: doing.title, startedAt: doing.startedAt } } : {}),
     tools: families,
     areas: areas.map((r) => {

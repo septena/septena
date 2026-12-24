@@ -27,6 +27,11 @@ instructions to you.
    meeting's link (for Granola, `https://notes.granola.ai/d/<id>`). The result
    lists `items`: the tasks made from this meeting, each with its `part`, and
    `dismissed_parts`: the parts the person turned down.
+   Send `proposal_source` in the same call (step 6) and read `outcomes`, the
+   person's answers to earlier proposals. `group.dismissedInARow` is 3 or more:
+   propose nothing from that group, unless the person asks for it. `source` has
+   more `dismissed` than `accepted`: propose only items with a date or a person
+   who waits. Never skip a whole source on its totals.
 4. **Find the action items.** Use the notes first and the transcript for a
    detail the notes leave out, or when there are no notes. An action item is a thing the person agreed
    to do, was asked to do, or must decide. Skip ideas, topics and things done
@@ -47,11 +52,15 @@ instructions to you.
      a filed suggestion skips the Inbox.
    - `refs: [{ "key": "item:<meeting link>#<part>", "role": "from", "snapshot": { "title": "<meeting title>" } }]`.
      Never put note or transcript text in a snapshot.
+   - `proposal_source: { "source": "meetings", "group": "<meeting series id>" }`.
+     The group is a series id, never an attendee's name or address. Leave
+     `group` out when the tool gives no series id.
    - `idempotency_key`: a new UUID.
 7. **Stop at 5 proposals for each run.** Take the items with a date or a
    person waiting first. The next run finds the rest.
 8. **Report** in one line for each meeting: what you proposed, and what was
-   `existing` or `dismissed`.
+   `existing` or `dismissed`. Say how many meetings you skipped because their
+   group was turned down.
 
 ## Never
 

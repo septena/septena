@@ -10,6 +10,7 @@ import {
   getTaskJsonSchema,
   moveToTodayJsonSchema,
   pendingReasoningJsonSchema,
+  proposalSourceJsonSchema,
   setAcceptanceJsonSchema,
   setArtifactJsonSchema,
   setAssigneeJsonSchema,
@@ -89,6 +90,10 @@ export const findByRefJsonSchema = {
   properties: {
     key: { type: "string", minLength: 1, description: "A reference key, a web URL or a message:// link." },
     limit: { type: "integer", minimum: 1, maximum: 200, default: 50 },
+    proposal_source: {
+      ...proposalSourceJsonSchema,
+      description: "Optional: where the item comes from. The result then has `outcomes`, how the user answered earlier proposals from there. Send the same value on tasks_create.",
+    },
   },
   required: ["key"],
 } as const;
@@ -105,7 +110,7 @@ export const TASK_TOOLS: Tool[] = [
   {
     name: "tasks_orientation",
     title: "How to work here",
-    description: "Call this first when you connect. Returns the user's account-level personalBrief (focus, values and ground rules, when set), how to work in Septena (the workflow and house rules), every tool grouped by family with when to use it, and the user's areas with whether each has a brief. Some hosts show the server instructions late or never; this tool returns the same text on demand.",
+    description: "Call this first when you connect. Returns the user's account-level personalBrief (focus, values and ground rules, when set), how to work in Septena (the workflow and house rules), every tool grouped by family with when to use it, and the user's areas with whether each has a brief. `askStreaks`, when present, lists the question kinds you may stop asking (see tasks_claim). Some hosts show the server instructions late or never; this tool returns the same text on demand.",
     inputSchema: { type: "object", properties: {} },
     annotations: { title: "How to work here", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
@@ -119,7 +124,7 @@ export const TASK_TOOLS: Tool[] = [
   {
     name: "tasks_find_by_ref",
     title: "Find tasks by reference",
-    description: "Which tasks point at this email, thread, event, GitHub issue, web page or task? Pass a reference key, a web URL or a message:// link; every spelling of one item finds the same tasks. Open tasks come first, then done, cancelled and faded ones. Call it before you create a task from an item. Returns {key, kind, tasks, total}. For a source that gives several tasks (a meeting, a mail with several asks), each task has its own `item:<source key>#<part>` key: with the source key the result also has `items` (each task made from a part, with its `part`) and `dismissed_parts` (parts the user turned down). Reuse an existing part for the same thing, and do not propose a dismissed one again.",
+    description: "Which tasks point at this email, thread, event, GitHub issue, web page or task? Pass a reference key, a web URL or a message:// link; every spelling of one item finds the same tasks. Open tasks come first, then done, cancelled and faded ones. Call it before you create a task from an item. Returns {key, kind, tasks, total}. For a source that gives several tasks (a meeting, a mail with several asks), each task has its own `item:<source key>#<part>` key: with the source key the result also has `items` (each task made from a part, with its `part`) and `dismissed_parts` (parts the user turned down). Reuse an existing part for the same thing, and do not propose a dismissed one again. Before you propose, pass `proposal_source`: the result then has `outcomes` for the last 90 days, with accepted, dismissed and retitled counts for the source, and for the group when you name one, plus the group's `dismissedInARow`. At 3 or more in a row, propose nothing from that group unless the user asks.",
     inputSchema: findByRefJsonSchema,
     annotations: { title: "Find tasks by reference", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
@@ -155,7 +160,7 @@ export const TASK_TOOLS: Tool[] = [
   {
     name: "tasks_create",
     title: "Create task",
-    description: "Create a new Septena task. Call tasks_search first so you do not create a duplicate. Returns the new id and its placement. Pass `refs` to point the task at the email, issue, event or page it is about or comes from. With a `from` reference that an active task already has, nothing is created: the result is that task with placement `existing` (pass `allow_duplicate: true` to create it anyway). When only a closed task has it, the new task gets a `follow_up` reference to that one. A suggestion from an item whose proposal the user turned down is not created: placement `dismissed`. Do not propose it again. Several tasks from one item: give each its own `item:<source key or URL>#<part>` key. A suggestion with an area or project is filed at once (placement `filed`) and skips the Inbox; `today` on it is dropped (`today_dropped: true`). To propose into the Inbox, leave area, project and today empty. Set `origin` to declare provenance: `user_request` when the user explicitly asked (lands committed, placed where specified) or `agent_suggestion` when you surfaced it yourself (lands as a PROPOSAL in the user's inbox to review). Omit → Septena files it as a proposal (secure by default). Septena sets no limit on parallel calls, but some hosts do: for many tasks, create them in sequence or small groups, and pass an `idempotency_key` so a retry of the same create returns the first result instead of a second task.",
+    description: "Create a new Septena task. Call tasks_search first so you do not create a duplicate. Returns the new id and its placement. Pass `refs` to point the task at the email, issue, event or page it is about or comes from. With a `from` reference that an active task already has, nothing is created: the result is that task with placement `existing` (pass `allow_duplicate: true` to create it anyway). When only a closed task has it, the new task gets a `follow_up` reference to that one. A suggestion from an item whose proposal the user turned down is not created: placement `dismissed`. Do not propose it again. Several tasks from one item: give each its own `item:<source key or URL>#<part>` key. A suggestion with an area or project is filed at once (placement `filed`) and skips the Inbox; `today` on it is dropped (`today_dropped: true`). To propose into the Inbox, leave area, project and today empty. Set `origin` to declare provenance: `user_request` when the user explicitly asked (lands committed, placed where specified) or `agent_suggestion` when you surfaced it yourself (lands as a PROPOSAL in the user's inbox to review). Omit → Septena files it as a proposal (secure by default). On a proposal, pass `proposal_source` so Septena can count how the user answers it. Septena sets no limit on parallel calls, but some hosts do: for many tasks, create them in sequence or small groups, and pass an `idempotency_key` so a retry of the same create returns the first result instead of a second task.",
     inputSchema: createTaskJsonSchema,
     annotations: { title: "Create task", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
@@ -204,7 +209,7 @@ export const TASK_TOOLS: Tool[] = [
   {
     name: "tasks_thread_append",
     title: "Append to task conversation",
-    description: "Append one turn to a task's conversation. To ask the person, send a provider turn with `questions` (preferred): 1 to 4 related decisions in one turn, each {header (at most 12 characters), question (ends with \"?\"), multiSelect?, options: 2 to 4 of {label, description, recommended?}}. Mark one option recommended only when a fact makes it better (a cost, a date, a rule in the notes) and say which in its description; put it first. For a question of taste, mark none. Never add an \"Other\" option: the app adds it. The server also writes the legacy question and options from the first question, so never send both shapes. The legacy shape (question + plain options) still works. A user turn answers with `answers` (one {chosen: [labels], otherText?} per question, in order) or the legacy chosen/otherText, plus inReplyTo. Asking ends your claim; a user_turn event brings the answer. A confirm-step turn carrying a chosen also sets confirmedIntent: put the resolved intent sentence in note. Guide: https://septena.app/skills/ask-the-person/SKILL.md",
+    description: "Append one turn to a task's conversation. To ask the person, send a provider turn with `questions` (preferred): 1 to 4 related decisions in one turn, each {header (at most 12 characters), question (ends with \"?\"), multiSelect?, options: 2 to 4 of {label, description, recommended?}}. Mark one option recommended only when a fact makes it better (a cost, a date, a rule in the notes) and say which in its description; put it first. For a question of taste, mark none. Never add an \"Other\" option: the app adds it. Give a question you ask often a `kind`, so Septena can tell you when to stop asking it. The server also writes the legacy question and options from the first question, so never send both shapes. The legacy shape (question + plain options) still works. A user turn answers with `answers` (one {chosen: [labels], otherText?} per question, in order) or the legacy chosen/otherText, plus inReplyTo. Asking ends your claim; a user_turn event brings the answer. A confirm-step turn carrying a chosen also sets confirmedIntent: put the resolved intent sentence in note. Guide: https://septena.app/skills/ask-the-person/SKILL.md",
     inputSchema: threadAppendJsonSchema,
     annotations: { title: "Append to task conversation", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },

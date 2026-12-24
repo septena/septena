@@ -3,7 +3,8 @@
 // The connector wraps the store for every tool call. The wrap does two
 // things:
 // 1. It names the connection on every write (`push`, `captureTask`,
-//    `claim`), so the store checks the agent's access. The rules live in the
+//    `claim`), so the store checks the agent's access, and the question kind
+//    the call acts on (`ask_kind`, ADR 0099). The rules live in the
 //    store (ADR 0008); this file never decides a write.
 // 2. For an agent that sees only some lists, it filters every read to those
 //    lists. A method it does not know is refused (fail closed), so a new read
@@ -20,14 +21,14 @@ type Any = (...args: never[]) => Promise<unknown>;
 /// idempotency and the connection's own rows.
 const PASS = new Set<string>([
   "readTags", "readTagByName", "readOrderTop", "readSetting", "head", "addUsage", "connectionName", "connectionAccess",
-  "isDismissed", "newRefId", "hasAttachment", "attachmentBytes", "finishUpload", "release",
+  "isDismissed", "newRefId", "hasAttachment", "attachmentBytes", "finishUpload", "release", "askStreaks",
   "idempotencyBegin", "idempotencyFinish", "idempotencyAbandon",
 ]);
 
-export function scopeStore(store: StoreRpc, family: string | null, areas: string[] | null): StoreRpc {
+export function scopeStore(store: StoreRpc, family: string | null, areas: string[] | null, askKind: string | null = null): StoreRpc {
   const writes = {
-    push: (ops: unknown, actor: string, reason?: string | null) => (store.push as unknown as (...a: unknown[]) => Promise<unknown>)(ops, actor, reason ?? null, family),
-    captureTask: (ops: unknown, actor: string, capture: unknown) => (store.captureTask as unknown as (...a: unknown[]) => Promise<unknown>)(ops, actor, capture, family),
+    push: (ops: unknown, actor: string, reason?: string | null) => (store.push as unknown as (...a: unknown[]) => Promise<unknown>)(ops, actor, reason ?? null, family, askKind),
+    captureTask: (ops: unknown, actor: string, capture: unknown) => (store.captureTask as unknown as (...a: unknown[]) => Promise<unknown>)(ops, actor, capture, family, askKind),
     claim: (taskId: string, holder: string, ttlMs: number, actor: string, reason: string | null) =>
       (store.claim as unknown as (...a: unknown[]) => Promise<unknown>)(taskId, holder, ttlMs, actor, reason, family),
   };
@@ -135,6 +136,9 @@ export function scopeStore(store: StoreRpc, family: string | null, areas: string
       const res = await (store.findItemsOf as Any)(...(a as never[])) as { tasks: Row[]; dismissedParts: string[] };
       return { ...res, tasks: await filterRows(res.tasks) };
     },
+    // Proposals land in the Inbox: an agent that cannot see it does not learn
+    // how the person answers them (ADR 0099).
+    proposalOutcomes: async (source: Parameters<StoreRpc["proposalOutcomes"]>[0]) => (areaOk(null) ? store.proposalOutcomes(source) : null),
     agentEvents: async (...a: unknown[]) => {
       const res = await (store.agentEvents as Any)(...(a as never[])) as { events: { taskId: string | null }[]; nextSince: number };
       const ok = await okIds(res.events.flatMap((e) => (e.taskId ? [e.taskId] : [])));
