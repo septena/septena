@@ -53,6 +53,7 @@ extension TaskSyncEngine {
         // The account's `stat_days`, when the server sent them: this device
         // counts nothing while signed in (docs/USER_STATS_SPEC.md §5.1).
         if let rows = page.statDays { StatDays.shared.replaceAll(with: rows) }
+        if let list = page.levelOffers { LevelOffers.shared.replaceAll(with: list.offers) }
         cursor = page.nextSince
         since = cursor   // only after the page was saved
         pages += 1

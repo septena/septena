@@ -94,7 +94,9 @@ class AccountWorkspace internal constructor(
         .stateIn(scope, SharingStarted.Eagerly, activeAccount.value == accountId)
 
     val reviewAlerts = kotlinx.coroutines.flow.MutableSharedFlow<app.septena.core.ReviewAlert>(extraBufferCapacity = 10)
-    val sync = SyncController(TaskSyncEngine(store, link.transport, clock) { reviewAlerts.tryEmit(it) }, scope)
+    /** The open level offers of this account (ADR 0098), as the last pull sent them. */
+    val levelOffers = app.septena.core.LevelOfferBoard()
+    val sync = SyncController(TaskSyncEngine(store, link.transport, clock, levelOffers) { reviewAlerts.tryEmit(it) }, scope)
 
     private val liveSync: SyncLiveCoordinator? = link.connectSocket?.let { connect ->
         SyncLiveCoordinator(

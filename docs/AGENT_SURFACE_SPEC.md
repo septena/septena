@@ -256,7 +256,8 @@ the task is created, nothing is counted, and there is no `outcomes`.
 `agent_runs` rows by `at` and `proposal_sources` rows by `at` after 90 days. It
 also deletes the rows of a connection that expired.
 Pairing again moves a connection's rows to the new `familyId`, next to
-`inheritAccess`. A disconnect deletes them. Deleting the account deletes all.
+`inheritAccess`. A level offer (ADR 0098) leaves the moved counts out: its
+record starts with the pairing. A disconnect deletes them. Deleting the account deletes all.
 The encrypted backup and the operator's account move copy the whole store, so
 they carry these tables too; neither reads them.
 

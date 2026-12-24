@@ -119,6 +119,9 @@ final class SeptenaKitTaskListController: NSViewController {
     case tagFilterBar(tags: [TaskTag], active: [String], share: ProjectShare? = nil, activeAssignee: TaskAssigneeFilter? = nil)
     case projectTarget(id: String, title: String, glyph: ProjectGlyph, count: Int)
     case task(SeptenaTask, suggestion: SuggestionEngine.Suggestion?)
+    /// An offer to move an agent one level (ADR 0098, docs/REVIEW_SPEC.md
+    /// §2.3). Not selectable: it carries no task, and only its buttons act.
+    case levelOffer(LevelOffer)
     case event(Event)
     /// `detail`: Review's Faded subtitle. Faded has no header there, so its
     /// toggle carries it (docs/REVIEW_SPEC.md §2). Nil elsewhere.
@@ -170,6 +173,7 @@ final class SeptenaKitTaskListController: NSViewController {
       case .tagFilterBar: return "tag-filter-bar"
       case .projectTarget(let id, _, _, _): return "project-target:" + id
       case .task(let task, _): return task.id
+      case .levelOffer(let offer): return "level-offer:" + offer.id
       case .event(let event): return "e:" + event.id
       case .fadedFooter: return "faded-footer"
       case .trackedFooter: return "tracked-footer"
@@ -223,7 +227,7 @@ final class SeptenaKitTaskListController: NSViewController {
       case .notice(let notice): return !notice.steps.isEmpty
       // Rides the Inbox card with the reminder rows it acts on.
       case .importAllReminders: return true
-      case .projectTarget, .event, .newProject, .reminder: return true
+      case .projectTarget, .event, .levelOffer, .newProject, .reminder: return true
       // Get started steps read as tasks, so they ride a card like tasks.
       case .noticeStep: return true
       case .task(let task, _): return !task.isHeading
@@ -982,7 +986,7 @@ final class SeptenaKitTaskListController: NSViewController {
     let indexes = IndexSet(rows.indices.filter { idx in
       guard idx < tableView.numberOfRows else { return false }
       switch rows[idx] {
-      case .containerNotes, .notesProposal: return true
+      case .containerNotes, .notesProposal, .levelOffer: return true
       default: return false
       }
     })
@@ -2552,7 +2556,7 @@ final class SeptenaKitTaskListController: NSViewController {
         ids.insert(task.id)
       case .header, .loggedFooter, .fadedFooter, .trackedFooter,
            .screenTitle, .logbookBar, .tagFilterBar, .projectTarget, .newProject, .containerNotes,
-           .notice, .noticeStep, .doNotice, .event, .notesProposal, .sortIndicator, .weeklyReflection:
+           .notice, .noticeStep, .doNotice, .event, .levelOffer, .notesProposal, .sortIndicator, .weeklyReflection:
         return ids
       }
     }
@@ -2735,8 +2739,10 @@ final class SeptenaKitTaskListController: NSViewController {
     let hasAgentTurn = agentTurnGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
     let hasOthersTurn = othersTurnGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
 
+    let offers = LevelOffers.shared.offers
+
     var result: [Row] = []
-    if hasNeedsYou || hasFaded || hasAgentTurn || hasOthersTurn {
+    if hasNeedsYou || !offers.isEmpty || hasFaded || hasAgentTurn || hasOthersTurn {
       result.append(.header(id: "review-turn-yours",
                             title: RegistryReviewRow.turnYoursTitle,
                             icon: .titleOnly,
@@ -2744,7 +2750,7 @@ final class SeptenaKitTaskListController: NSViewController {
                             detail: nil))
     }
 
-    if !hasNeedsYou && (hasFaded || hasAgentTurn || hasOthersTurn) {
+    if !hasNeedsYou && offers.isEmpty && (hasFaded || hasAgentTurn || hasOthersTurn) {
       result.append(.header(id: "review-clear-state",
                             title: RegistryReviewRow.clearStateTitle,
                             icon: .titleOnly,
@@ -2760,6 +2766,15 @@ final class SeptenaKitTaskListController: NSViewController {
                               detail: group.group?.detail))
         result += tasks.map(taskRow)
       }
+    }
+
+    if !offers.isEmpty {
+      result.append(.header(id: "review-level-offers",
+                            title: RegistryAgentAccess.Offer.title,
+                            icon: .titleOnly,
+                            count: offers.count,
+                            detail: RegistryAgentAccess.Offer.detail))
+      result += offers.map { .levelOffer($0) }
     }
 
     if hasFaded {
@@ -6566,6 +6581,8 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       }
       return SeptenaKitTheme.rowHeight
         + (taskContext(for: task) == nil ? 0 : SeptenaKitTaskCell.subtitleExtra)
+    case .levelOffer(let offer):
+      return KitReviewTaskCell.height(for: offer, width: tableView.bounds.width)
     case .event: return SeptenaKitTheme.rowHeight
     // Blank band above it as tall as a group title, so the footer reads as
     // its own section, not glued to the last task (mz, 2026-11-20).
@@ -7562,6 +7579,15 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       cell.onTap = { [weak self] in self?.importReminder(item.id) }
       return cell
 
+    case .levelOffer(let offer):
+      let identifier = NSUserInterfaceItemIdentifier("levelOfferCell")
+      let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitReviewTaskCell
+        ?? KitReviewTaskCell(identifier: identifier)
+      cell.configure(with: offer)
+      cell.onAccept = { [weak self] _ in self?.answerLevelOffer(offer, allow: true) }
+      cell.onSendBack = { [weak self] _ in self?.answerLevelOffer(offer, allow: false) }
+      return cell
+
     case .task(let task, _):
       if task.id == composingTaskId {
         let identifier = NSUserInterfaceItemIdentifier("composerCell")
@@ -7672,6 +7698,15 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     guard let task = LocalCache.task(id: id, in: context), task.status == .open else { return }
     TaskUndo.acceptReview(id: id, mutator: mutator)
     reload()
+  }
+
+  /// Allow or Not now on a level offer (ADR 0098). The server decides; the
+  /// row leaves when it answered.
+  private func answerLevelOffer(_ offer: LevelOffer, allow: Bool) {
+    Task { [weak self] in
+      let outcome = await LevelOffers.shared.answer(offer, allow: allow)
+      if let note = LevelOffers.note(for: outcome, allow: allow) { self?.showToast(note, undo: nil) }
+    }
   }
 
   /// Send back from a Review row: the row does not open a field of its own.

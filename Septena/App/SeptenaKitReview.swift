@@ -313,6 +313,39 @@ final class KitReviewTaskCell: NSTableCellView {
     setAccessibilityLabel([titleLabel.stringValue, secondary, meta].compactMap { $0 }.joined(separator: ". "))
   }
 
+  /// A level offer (ADR 0098, docs/REVIEW_SPEC.md §2.3): the row with no task
+  /// behind it. Its own reuse identifier, so the parts a task row hides or
+  /// retitles never leak in.
+  func configure(with offer: LevelOffer) {
+    guard let copy = offer.copy else { return }
+    taskId = offer.id
+    acceptButton.title = RegistryAgentAccess.Offer.allow
+    acceptButton.bezelColor = AppearancePreferences.shared.accentNSColor
+    sendBackButton.title = RegistryAgentAccess.Offer.dismiss
+    titleLabel.stringValue = copy.record
+    titleLabel.maximumNumberOfLines = 2
+    contextLabel.stringValue = copy.next
+    contextLabel.maximumNumberOfLines = LevelOffer.contextMaxLines
+    metaLabel.stringValue = copy.now
+    for view in [pillStack, linkButton, artifactButton, singleActionButton, optionsStack] as [NSView] {
+      view.isHidden = true
+    }
+    setAccessibilityElement(true)
+    setAccessibilityRole(.group)
+    setAccessibilityLabel([copy.record, copy.next, copy.now].joined(separator: ". "))
+  }
+
+  static func height(for offer: LevelOffer, width: CGFloat) -> CGFloat {
+    guard let copy = offer.copy else { return SeptenaKitTheme.rowHeight }
+    let w = textWidth(for: width)
+    return verticalPad
+      + textHeight(copy.record, font: SeptenaKitTheme.taskTitle, width: w, maxLines: 2)
+      + stackSpacing + textHeight(copy.next, font: SeptenaKitTheme.meta, width: w, maxLines: LevelOffer.contextMaxLines)
+      + stackSpacing + metaLineHeight
+      + stackSpacing + buttonRowHeight
+      + verticalPad
+  }
+
   override func accessibilityChildren() -> [Any]? {
     var children: [Any] = []
     if !linkButton.isHidden { children.append(linkButton) }
@@ -512,6 +545,10 @@ final class KitReviewTaskCell: NSTableCellView {
     return ceil(probe.intrinsicContentSize.height)
   }()
 
+  private static var metaLineHeight: CGFloat {
+    ceil(SeptenaKitTheme.meta.ascender - SeptenaKitTheme.meta.descender) + 2
+  }
+
   private static func textWidth(for rowWidth: CGFloat) -> CGFloat {
     let inset = SeptenaKitLayout.inset(for: max(rowWidth, 360))
     return max(160, rowWidth - inset * 2 - innerPad * 2)
@@ -551,7 +588,7 @@ final class KitReviewTaskCell: NSTableCellView {
                                      maxLines: decision != nil ? 1 : RegistryReviewRow.contextMaxLines)
     }
     if metaLine(task: task, group: group, contextText: contextText, content: content) != nil {
-      h += stackSpacing + ceil(SeptenaKitTheme.meta.ascender - SeptenaKitTheme.meta.descender) + 2
+      h += stackSpacing + metaLineHeight
     }
     if link != nil || urlItem != nil {
       h += stackSpacing + max(16, ceil(SeptenaKitTheme.chip.ascender - SeptenaKitTheme.chip.descender) + 4)

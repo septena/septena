@@ -101,7 +101,7 @@ type PushResult = { status: "applied" } | { status: "rejected"; reason: string }
 async function restoreTwoFiles(push: (id: string) => PushResult, upload: (id: string) => void = () => {}) {
   const snap = {
     tasks: [], areas: [], projects: [], checklistItems: [], tags: [], taskRefs: [], convos: [], turns: [],
-    attachments: [], doSessions: [], settings: {}, statDays: [], outbox: [], cursor: 0, userId: "u1", lastSyncedAt: null,
+    attachments: [], doSessions: [], settings: {}, statDays: [], levelOffers: [], outbox: [], cursor: 0, userId: "u1", lastSyncedAt: null,
   } as StoreSnapshot;
   const store = {
     loadSnapshot: async () => structuredClone(snap),

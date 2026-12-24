@@ -50,7 +50,7 @@ function snapshot(patch: Partial<StoreSnapshot> = {}): StoreSnapshot {
     attachments: [],
     doSessions: [],
     settings: {},
-    statDays: [],
+    statDays: [], levelOffers: [],
     outbox: [
       op("o-p", { entity: "project", id: "p1" }),
       op("o-t1", { entity: "task", id: "t1" }),

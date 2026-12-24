@@ -116,6 +116,8 @@ data class SyncPullPage(
      * when the rows changed after `since`. The store replaces its whole table with it. Null: no change.
      */
     val statDays: List<StatRow>? = null,
+    /** `levelOffers=1` (ADR 0098): every open level offer. Null: the server sent none, no change. */
+    val levelOffers: List<LevelOffer>? = null,
     val alerts: List<ReviewAlert> = emptyList(),
 )
 

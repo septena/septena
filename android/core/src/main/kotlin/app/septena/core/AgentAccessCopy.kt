@@ -11,6 +11,20 @@ data class AgentAccessPrimitive(val id: String, val title: String, val detail: S
 /** A named set of primitive states (`agent-access.json` `levels`). */
 data class AgentAccessLevel(val id: String, val title: String, val detail: String, val states: Map<String, String>)
 
+/** The level offer in Review (`agent-access.json` `offer`, ADR 0098). The sentences keep their `{tokens}`. */
+data class AgentAccessOfferCopy(
+    val title: String,
+    val detail: String,
+    val up: String,
+    val down: String,
+    val upNext: String,
+    val downNext: String,
+    val now: String,
+    val allow: String,
+    val dismiss: String,
+    val ended: String,
+)
+
 /**
  * The copy and sets of `registry/agent-access.json` (ADR 0096), localized. The backend
  * enforces every rule; the app only renders this.
@@ -42,6 +56,7 @@ data class AgentAccessCopy(
     val activityExpired: String,
     val accessTitle: String,
     val accessFooter: String,
+    val offer: AgentAccessOfferCopy,
 ) {
     fun stateTitle(id: String): String = stateTitles[id] ?: id
 
@@ -57,6 +72,25 @@ data class AgentAccessCopy(
     /** The title of [levelId]: a registry level, or the custom set. */
     fun levelTitle(levelId: String): String =
         levels.firstOrNull { it.id == levelId }?.title ?: custom.title
+
+    /** The row of [levelOffer], or null for a level or a direction this build does not know. */
+    fun offerLines(levelOffer: LevelOffer): LevelOfferLines? {
+        val from = levels.firstOrNull { it.id == levelOffer.from } ?: return null
+        val to = levels.firstOrNull { it.id == levelOffer.to } ?: return null
+        val (record, next) = when (levelOffer.direction) {
+            "up" -> offer.up to offer.upNext
+            "down" -> offer.down to offer.downNext
+            else -> return null
+        }
+        return LevelOfferLines(
+            // The agent's name goes in last: it is the only text the registry did not write.
+            record = record.replace("{count}", levelOffer.count.toString())
+                .replace("{days}", levelOffer.days.toString())
+                .replace("{agent}", levelOffer.agent),
+            next = next.replace("{level}", to.title).replace("{detail}", to.detail),
+            now = offer.now.replace("{level}", from.title),
+        )
+    }
 
     companion object {
         private val cache = ConcurrentHashMap<String, AgentAccessCopy>()
@@ -100,6 +134,7 @@ data class AgentAccessCopy(
             val lists = doc.fields["lists"].obj()
             val none = lists?.fields?.get("none").obj()
             val activity = doc.fields["activity"].obj()
+            val offer = doc.fields["offer"].obj()
             return AgentAccessCopy(
                 stateTitles = states,
                 primitives = primitives,
@@ -129,6 +164,18 @@ data class AgentAccessCopy(
                 activityExpired = l(activity?.str("expired")),
                 accessTitle = l(doc.str("accessTitle")),
                 accessFooter = l(doc.str("accessFooter")),
+                offer = AgentAccessOfferCopy(
+                    title = l(offer?.str("title")),
+                    detail = l(offer?.str("detail")),
+                    up = l(offer?.str("up")),
+                    down = l(offer?.str("down")),
+                    upNext = l(offer?.str("upNext")),
+                    downNext = l(offer?.str("downNext")),
+                    now = l(offer?.str("now")),
+                    allow = l(offer?.str("allow")),
+                    dismiss = l(offer?.str("dismiss")),
+                    ended = l(offer?.str("ended")),
+                ),
             )
         }
     }

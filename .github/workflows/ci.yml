@@ -62,6 +62,30 @@ jobs:
       - name: Install XcodeGen
         run: command -v xcodegen >/dev/null || brew install xcodegen
 
+      # The mini keeps DerivedData between runs. Xcode does not rebuild the
+      # module of the shared core when a new pin replaces its header, so every
+      # run after a pin failed ("SeptenaSharedCoreFFI.h has been modified since
+      # the module file"). Delete this checkout's DerivedData when the pin
+      # differs from the last run on this runner. The other runner on the mini
+      # has its own checkout path, so its folder stays.
+      - name: Drop the build cache of another core pin
+        if: runner.environment == 'self-hosted'
+        run: |
+          marker="$HOME/Library/Caches/septena-ci/core-pin-$(printf %s "$GITHUB_WORKSPACE" | shasum | cut -c1-12)"
+          pin="$(shasum -a 256 core/release/release.json | cut -d' ' -f1)"
+          if [ "$(cat "$marker" 2>/dev/null || true)" != "$pin" ]; then
+            for info in "$HOME"/Library/Developer/Xcode/DerivedData/Septena-*/info.plist; do
+              [ -f "$info" ] || continue
+              path="$(/usr/libexec/PlistBuddy -c 'Print :WorkspacePath' "$info" 2>/dev/null || true)"
+              if [ "$path" = "$GITHUB_WORKSPACE/Septena.xcodeproj" ]; then
+                echo "Core pin changed: deleting $(dirname "$info")"
+                rm -rf "$(dirname "$info")"
+              fi
+            done
+            mkdir -p "$(dirname "$marker")"
+            printf %s "$pin" > "$marker"
+          fi
+
       # scripts/verify --only apple (#1144) runs, in order: xcodegen generate
       # (project.yml is the source of truth; the committed .xcodeproj is not
       # diff-checked because XcodeGen output is not byte-stable), the version
