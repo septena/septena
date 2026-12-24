@@ -115,6 +115,8 @@ data class TaskListItem(
     /** Set while the row leaves the list for another place (docs/TASK_LEAVE_MOTION_SPEC.md); the list pins it. */
     val leave: TaskLeaveMark? = null,
     val isOnToday: Boolean = false,
+    /** Where the task is filed; null when the builder did not say. The Move submenu leaves that place out. */
+    val filing: app.septena.core.TaskMovePlaces.Filing? = null,
     val isStarred: Boolean = false,
     val isFaded: Boolean = false,
     /** An agent handed the task over for the user to check, so its row menu offers Accept. */

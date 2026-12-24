@@ -34,6 +34,8 @@ final class SeptenaKitMovePicker {
   /// Project ▸ Move… (`project.move`): only No Area and the areas, because a
   /// project files under an area, never under another project.
   private var areasOnly = false
+  /// Every task being moved is already unfiled: the list leaves Inbox out (`TaskMovePlaces`).
+  private var hidesInbox = false
 
   private lazy var surface: KitFilterSurface = {
     let surface = KitFilterSurface(
@@ -66,9 +68,10 @@ final class SeptenaKitMovePicker {
   /// navigation title exactly). `anchor` decides the tier: pass the row's rect
   /// when exactly one row is moving, `.window` otherwise. `areasOnly` limits
   /// the list to No Area and the areas (Project ▸ Move…).
-  func show(current: KitMoveMenu.Destination?, title: String, anchor: KitSurfaceAnchor,
-            areasOnly: Bool = false) {
+  func show(current: KitMoveMenu.Destination?, title: String, hidesInbox: Bool = false,
+            anchor: KitSurfaceAnchor, areasOnly: Bool = false) {
     currentDestination = current
+    self.hidesInbox = hidesInbox
     self.areasOnly = areasOnly
     reloadProgress()
     // `show` clears the query, which reloads the rows through `onQueryChanged`.
@@ -86,7 +89,8 @@ final class SeptenaKitMovePicker {
     let snapshot = StructureCache.snapshot(in: context)
     let entries = areasOnly
       ? KitMoveMenu.areaDestinations(areas: snapshot.areas)
-      : KitMoveMenu.pickerDestinations(areas: snapshot.areas, projects: snapshot.projects)
+      : KitMoveMenu.pickerDestinations(areas: snapshot.areas, projects: snapshot.projects,
+                                     hidesInbox: hidesInbox)
     allRows = entries
       .map { entry in
         Row(title: entry.title, destination: entry.target, emoji: entry.emoji,

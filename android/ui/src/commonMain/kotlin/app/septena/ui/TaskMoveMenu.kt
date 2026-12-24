@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import app.septena.core.TaskMovePlaces
 
 /**
  * The glyph of a place (Inbox, area, project, section) wherever a list names one: the
@@ -67,10 +68,24 @@ data class TaskMoveMenu(
     val places: List<TaskMoveTarget>,
     /** No Section, then each section of the project. Empty off a project page. */
     val sections: List<TaskMoveTarget> = emptyList(),
-    /** True for a task in the Inbox: the submenu leaves Inbox out. */
-    val isInInbox: (String) -> Boolean = { false },
     val onMove: (taskId: String, target: TaskMoveTarget) -> Unit,
-)
+) {
+    /**
+     * Inbox, areas and top-level projects, without the place the task is already in
+     * (`TaskMovePlaces`). A task with no known filing keeps every place.
+     */
+    fun placesFor(filing: TaskMovePlaces.Filing?): List<TaskMoveTarget> {
+        val filings = listOfNotNull(filing)
+        return (listOf(inbox) + places).filterNot { target ->
+            when (target.kind) {
+                TaskMoveTarget.Kind.Inbox -> TaskMovePlaces.hidesInbox(filings)
+                TaskMoveTarget.Kind.Area -> target.id != null && TaskMovePlaces.hidesArea(target.id, filings)
+                TaskMoveTarget.Kind.Project -> target.id != null && TaskMovePlaces.hidesProject(target.id, filings)
+                TaskMoveTarget.Kind.Section -> false
+            }
+        }
+    }
+}
 
 val LocalTaskMoveMenu = compositionLocalOf<TaskMoveMenu?> { null }
 

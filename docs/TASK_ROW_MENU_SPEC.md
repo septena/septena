@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-15
+verified: 2026-12-24
 owns:
   - registry/actions.json
   - Septena/Shell/Tasks/TaskListContextMenu.swift
@@ -78,6 +78,10 @@ away however long the list is; #1665), then the sections of the current project 
 only), the filing suggestion ("Suggested: <list>", only when the top group does not already show
 it; an Inbox task or an area's own task, as on every platform), Inbox, areas and top-level projects.
 On iOS the submenu keeps this order when it opens upward (`menuOrder(.fixed)`).
+No Move list offers the place every selected task is already in (#1860): Inbox for an unfiled
+task (on Today too), the task's own area (no project) or project. One rule, `TaskMovePlaces`
+(Apple core, Android core, `web/src/lib/taskMovePlaces.ts`, the desktop Move dialog). The
+pickers still check-mark the current area or project; they only leave Inbox out.
 The Move… picker draws rows `movePicker.rowHeight` tall with no gap
 (`registry/tokens.json`), keeps a touch target of `movePicker.touchTarget` on touch
 screens, shows the tapped row selected for `movePicker.selectedHoldMs`, then closes.

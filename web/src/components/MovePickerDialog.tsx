@@ -39,13 +39,20 @@ interface MovePickerDialogProps {
 export function MovePickerDialog({
   title,
   subtitle,
-  targets,
+  targets: liveTargets,
   currentId,
   searchPlaceholder,
   onPick,
   onClose,
 }: MovePickerDialogProps) {
   const [query, setQuery] = useState("");
+  // The pick moves the tasks, which changes the list (an Inbox row leaves or returns). The
+  // list holds as it was at the pick, so no row vanishes under the pointer while the dialog holds.
+  const heldTargets = useRef(liveTargets);
+  // The row just picked (undefined: none yet; null is the "no container" row).
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  if (picked === undefined) heldTargets.current = liveTargets;
+  const targets = heldTargets.current;
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? targets.filter((t) => t.title.toLowerCase().includes(q)) : targets;
@@ -55,8 +62,6 @@ export function MovePickerDialog({
   const activeIndex = Math.min(active, Math.max(rows.length - 1, 0));
   useEscapeToClose(true, onClose);
 
-  // The row just picked (undefined: none yet; null is the "no container" row).
-  const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 

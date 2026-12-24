@@ -95,6 +95,7 @@ import app.septena.core.TaskRecord
 import app.septena.core.TaskRefRecord
 import app.septena.core.asTaskRecord
 import app.septena.core.generated.RegistryActionIds
+import app.septena.core.TaskMovePlaces
 import app.septena.core.generated.RegistryMovePicker
 import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryEntityEnums
@@ -2221,7 +2222,7 @@ private fun DesktopTasksContent(
         }
     }
     movingTask?.let { id ->
-        MoveTaskDialog(outline, busy, error, languageTag, onDismiss = { movingTask = null }) { place ->
+        MoveTaskDialog(outline, moveFilings(lists, setOf(id)), busy, error, languageTag, onDismiss = { movingTask = null }) { place ->
             leaveStore.noteLocal(listOf(id))
             work({ workspace.move(id, place.location) }) {
                 // The toolbar's Undo reverses the move; the dialog holds a moment on the picked row.
@@ -2234,7 +2235,7 @@ private fun DesktopTasksContent(
         }
     }
     batchMoving?.let { ids ->
-        MoveTaskDialog(outline, busy, error, languageTag, onDismiss = { batchMoving = null }) { place ->
+        MoveTaskDialog(outline, moveFilings(lists, ids), busy, error, languageTag, onDismiss = { batchMoving = null }) { place ->
             leaveStore.noteLocal(ids)
             work({ workspace.batchMove(ids, place.location) }) {
                 selectionController.clear()
@@ -2729,6 +2730,7 @@ private fun EditNameDialog(
 @Composable
 private fun MoveTaskDialog(
     places: List<DesktopPlace>,
+    filings: List<TaskMovePlaces.Filing>,
     busy: Boolean,
     error: String?,
     languageTag: String,
@@ -2749,7 +2751,16 @@ private fun MoveTaskDialog(
             Column {
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
-                    items(listOf(inbox) + places, key = { it.location.key() }) { destination ->
+                    // The place every moved task is already in is not offered (`TaskMovePlaces`).
+                    val offered = (listOf(inbox) + places).filterNot { place ->
+                        when (val location = place.location) {
+                            is DesktopLocation.Smart -> TaskMovePlaces.hidesInbox(filings)
+                            is DesktopLocation.Area -> TaskMovePlaces.hidesArea(location.id, filings)
+                            is DesktopLocation.Project -> TaskMovePlaces.hidesProject(location.id, filings)
+                            is DesktopLocation.Section -> false
+                        }
+                    }
+                    items(offered, key = { it.location.key() }) { destination ->
                         val key = destination.location.key()
                         // Rows sit with no gap, `movePicker.rowHeight` tall (registry tokens.json).
                         Row(
@@ -2775,6 +2786,10 @@ private fun MoveTaskDialog(
         },
     )
 }
+
+/** Where each task is filed, for the Move dialog. A task the lists do not know is left out. */
+private fun moveFilings(lists: DesktopTaskLists, ids: Set<String>): List<TaskMovePlaces.Filing> =
+    ids.mapNotNull { lists.snapshotsById[it] }.map { TaskMovePlaces.Filing(it.area, it.project) }
 
 private fun placeIndent(place: DesktopPlace): Int = when {
     place.location is DesktopLocation.Section -> 28

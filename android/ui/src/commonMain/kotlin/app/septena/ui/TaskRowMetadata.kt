@@ -218,6 +218,7 @@ fun buildTaskListItem(
     return TaskListItem(
         id = record.id,
         title = snapshot.title,
+        filing = app.septena.core.TaskMovePlaces.Filing(snapshot.area, snapshot.project),
         agentName = agent,
         canAssign = share != null,
         assigneeName = assignee,

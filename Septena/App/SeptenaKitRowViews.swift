@@ -1047,9 +1047,10 @@ enum KitMoveMenu {
 
   /// Full Move picker list — Inbox, loose projects, then each area with
   /// its active projects nested. Mirrors `MovePickerSheet`'s hierarchy.
-  static func pickerDestinations(areas: [Area], projects: [Project]) -> [PickerRow] {
+  static func pickerDestinations(areas: [Area], projects: [Project],
+                                 hidesInbox: Bool = false) -> [PickerRow] {
     let active = projects.filter { $0.status == .active }
-    var rows: [PickerRow] = [
+    var rows: [PickerRow] = hidesInbox ? [] : [
       PickerRow(title: TaskFilter.triage.title,
                 target: .none, emoji: nil, indent: false, projectId: nil)
     ]

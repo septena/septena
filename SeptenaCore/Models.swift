@@ -1565,6 +1565,28 @@ enum TaskInbox {
   }
 }
 
+/// Which places a Move list leaves out: the place every selected task is
+/// already in. One rule for the row menu's Move submenu and the Move pickers.
+/// Mirrors: Android `TaskMovePlaces.kt`, web `lib/taskMovePlaces.ts`,
+/// desktop `DesktopPlaces.kt`. A project holds its tasks with no area of their
+/// own, so an area is "where the task is" only when no project is set.
+enum TaskMovePlaces {
+  typealias Filing = (area: String?, project: String?)
+
+  /// Inbox is the place of an unfiled task, on Today or not.
+  static func hidesInbox(_ filings: [Filing]) -> Bool {
+    !filings.isEmpty && filings.allSatisfy { TaskInbox.isUnfiled(area: $0.area, project: $0.project) }
+  }
+
+  static func hidesArea(_ id: String, _ filings: [Filing]) -> Bool {
+    !filings.isEmpty && filings.allSatisfy { $0.project == nil && $0.area == id }
+  }
+
+  static func hidesProject(_ id: String, _ filings: [Filing]) -> Bool {
+    !filings.isEmpty && filings.allSatisfy { $0.project == id }
+  }
+}
+
 /// The text the row menu's Share… hands to the system share sheet
 /// (`task.share`, docs/TASK_ROW_MENU_SPEC.md). One builder for both shells,
 /// so iOS and the Mac share the same words.

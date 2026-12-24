@@ -82,7 +82,7 @@ struct TaskListModalPresenter: ViewModifier {
         let firstId = moveTargetIds.first
         let target = currentTask(firstId)
         let hidesInboxTarget = !moveTargetIds.isEmpty
-          && moveTargetIds.allSatisfy { currentTask($0)?.isInTriageBand == true }
+          && TaskMovePlaces.hidesInbox(moveTargetIds.compactMap { currentTask($0) }.map { (area: $0.area, project: $0.project) })
         MovePickerSheet(
           areas: areas,
           projects: projects,
@@ -423,25 +423,28 @@ struct TaskListRowContextMenu: View {
         })
       nodes.append(.divider(id: "suggested.divider"))
     }
-    if !target.tasks.allSatisfy(\.isInTriageBand) {
+    let filings = target.tasks.map { (area: $0.area, project: $0.project) }
+    if !TaskMovePlaces.hidesInbox(filings) {
       nodes.append(RegistryMenuEntry.slot(
         id: "inbox", title: TaskFilter.triage.title,
         sfSymbol: RegistryIcons.sfSymbol(for: "list.inbox")) {
           onMoveTo(target, nil, nil)
         })
     }
-    if !moveAreas.isEmpty || !moveTopProjects.isEmpty {
+    let shownAreas = moveAreas.filter { !TaskMovePlaces.hidesArea($0.id, filings) }
+    let shownProjects = moveTopProjects.filter { !TaskMovePlaces.hidesProject($0.id, filings) }
+    if !shownAreas.isEmpty || !shownProjects.isEmpty {
       let progressByProject = LocalCache.projectCompletionRatios(
         in: LocalStore.shared.container.mainContext)
       nodes.append(.divider(id: "destinations.divider"))
-      for area in moveAreas {
+      for area in shownAreas {
         nodes.append(RegistryMenuEntry.slot(
           id: "area.\(area.id)", title: area.title,
           listIcon: .area(emoji: area.emoji)) {
           onMoveTo(target, area.id, nil)
         })
       }
-      for project in moveTopProjects {
+      for project in shownProjects {
         nodes.append(RegistryMenuEntry.slot(
           id: "project.\(project.id)", title: project.title,
           listIcon: .project(ProjectGlyph(project, ratios: progressByProject))) {

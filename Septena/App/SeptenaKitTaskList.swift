@@ -3635,6 +3635,7 @@ final class SeptenaKitTaskListController: NSViewController {
     let current = single ? currentMoveDestination(for: selection[0]) : nil
     pendingMoveIDs = selection.map(\.id)
     movePicker.show(current: current, title: title,
+                    hidesInbox: TaskMovePlaces.hidesInbox(selection.map { (area: $0.area, project: $0.project) }),
                     anchor: single ? (anchor ?? selectedRowAnchor ?? .window) : .window)
   }
 
@@ -5906,7 +5907,8 @@ final class SeptenaKitTaskListController: NSViewController {
       nodes.append(suggested)
       nodes.append(.divider(id: "suggested.divider"))
     }
-    if !selection.allSatisfy(\.isInTriageBand) {
+    let filings = selection.map { (area: $0.area, project: $0.project) }
+    if !TaskMovePlaces.hidesInbox(filings) {
       nodes.append(RegistryMenuEntry.slot(
         id: "inbox", title: TaskFilter.triage.title,
         sfSymbol: RegistryIcons.sfSymbol(for: "list.inbox")) { [weak self] in
@@ -5914,15 +5916,17 @@ final class SeptenaKitTaskListController: NSViewController {
         })
     }
     let topLevel = snapshot.projects.filter { $0.area == nil && $0.status == .active }
-    if !snapshot.areas.isEmpty || !topLevel.isEmpty {
+    let shownAreas = snapshot.areas.filter { !TaskMovePlaces.hidesArea($0.id, filings) }
+    let shownProjects = topLevel.filter { !TaskMovePlaces.hidesProject($0.id, filings) }
+    if !shownAreas.isEmpty || !shownProjects.isEmpty {
       nodes.append(.divider(id: "destinations.divider"))
-      for area in snapshot.areas {
+      for area in shownAreas {
         let title = (area.emoji?.isEmpty == false) ? "\(area.emoji ?? "")  \(area.title)" : area.title
         nodes.append(RegistryMenuEntry.slot(id: "area.\(area.id)", title: title) { [weak self] in
           self?.move(to: .area(area.id))
         })
       }
-      for project in topLevel {
+      for project in shownProjects {
         nodes.append(RegistryMenuEntry.slot(
           id: "project.\(project.id)", title: project.title,
           sfSymbol: RegistryIcons.sfSymbol(for: "place.project")) { [weak self] in

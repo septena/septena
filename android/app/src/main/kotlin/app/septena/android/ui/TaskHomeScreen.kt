@@ -841,10 +841,8 @@ fun TaskHomeScreen(
         }
     }
     // The row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md): Inbox, areas, then top-level projects.
-    val taskMoveMenu = remember(state.areas, state.projects, state.inboxTasks, state.tasks, state.location, inboxTitle, languageTag) {
+    val taskMoveMenu = remember(state.areas, state.projects, inboxTitle, languageTag) {
         val areaIds = state.areas.mapNotNull { (it.location as? TaskHomeLocation.Area)?.id }.toSet()
-        val onInbox = (state.location as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.INBOX
-        val inboxIds = (state.inboxTasks + if (onInbox) state.tasks else emptyList()).map(TaskListItem::id).toSet()
         TaskMoveMenu(
             inbox = TaskMoveTarget(TaskMoveTarget.Kind.Inbox, null, inboxTitle, PlaceGlyph.Inbox),
             places = state.areas.mapNotNull { item ->
@@ -854,7 +852,6 @@ fun TaskHomeScreen(
                 val project = item.location as? TaskHomeLocation.Project ?: return@mapNotNull null
                 TaskMoveTarget(TaskMoveTarget.Kind.Project, project.id, project.title, item.placeGlyph ?: PlaceGlyph.None)
             },
-            isInInbox = { it in inboxIds },
             onMove = { taskId, target ->
                 homeViewModel.armMovedLine(movedToastMessage(1, target.title, languageTag))
                 when (target.kind) {

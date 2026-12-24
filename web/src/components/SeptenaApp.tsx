@@ -227,6 +227,7 @@ import { LevelOfferGroup, useShownLevelOffers } from "./LevelOfferGroup";
 import { trackedLink } from "@/lib/tracked";
 import { reviewAge, reviewContext, reviewMeta } from "@/lib/reviewRow";
 import { MovePickerDialog } from "./MovePickerDialog";
+import { hidesArea, hidesInbox, hidesProject } from "@/lib/taskMovePlaces";
 import { JoinShareModal } from "./JoinShareModal";
 import { ShareProjectModal } from "./ShareProjectModal";
 import { findProjectByShareId } from "@/lib/sharing";
@@ -4435,8 +4436,7 @@ export function SeptenaApp() {
     }
 
     const destinations: ContextMenuEntry[] = [];
-    const allInTriage = menuTaskIds.every((id) => evaluatedById.get(id)?.membership.inTriageBand);
-    if (!allInTriage) {
+    if (!hidesInbox(menuTasks)) {
       destinations.push({
         kind: "item",
         label: registryText(INBOX_TITLE, lang),
@@ -4446,14 +4446,14 @@ export function SeptenaApp() {
     }
     if (destinations.length) groups.push(destinations);
     const places: ContextMenuEntry[] = [
-      ...activeAreas.map((a) => ({
+      ...activeAreas.filter((a) => !hidesArea(a.id, menuTasks)).map((a) => ({
         kind: "item" as const,
         label: a.title,
         glyph: placeGlyph("area", a.id, 12),
         onSelect: () => void moveTasksWithUndo(menuTasks, { area: a.id, project: null }, a.title),
       })),
       ...activeProjects
-        .filter((p) => !p.area)
+        .filter((p) => !p.area && !hidesProject(p.id, menuTasks))
         .map((p) => ({
           kind: "item" as const,
           label: p.title,
@@ -8440,7 +8440,7 @@ export function SeptenaApp() {
             )}
             subtitle={single ? single.title : undefined}
             targets={[
-              { id: null, title: registryText(INBOX_TITLE, lang) },
+              ...(hidesInbox(moving) ? [] : [{ id: null, title: registryText(INBOX_TITLE, lang) }]),
               ...activeAreas.map((a) => ({ id: `area:${a.id}`, title: a.title, emoji: a.emoji, glyph: a.emoji ? undefined : placeGlyph("area", a.id) })),
               ...activeProjects.map((p) => ({
                 id: `project:${p.id}`,
