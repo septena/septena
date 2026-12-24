@@ -154,6 +154,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Stop one task, pause all agents | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Connected agents: list, name, disconnect | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Agent access: a level, its lists and its activity, per agent | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
+| Level offers: Septena suggests one level up or down from an agent's record | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 
 ## Onboarding
 

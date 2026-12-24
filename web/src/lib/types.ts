@@ -77,6 +77,21 @@ export const zStatRow = z.object({
 });
 export type StatRow = z.infer<typeof zStatRow>;
 
+// One offer to move an agent one level (ADR 0098). `levelOffers=1` puts the
+// whole list on every page; the client replaces its copy and never pushes it.
+export const zLevelOffer = z.object({
+  id: z.string(),
+  connection: z.string(),
+  agent: z.string(),
+  direction: z.string(),
+  from: z.string(),
+  to: z.string(),
+  count: z.number().int(),
+  days: z.number().int(),
+  at: z.string(),
+});
+export type LevelOffer = z.infer<typeof zLevelOffer>;
+
 export const zPullResponse = z.object({
   alerts: z.array(z.object({ id: z.string(), title: z.string(), kind: z.string() })).optional(),
   resetRequired: z.literal(true).optional(),
@@ -90,6 +105,8 @@ export const zPullResponse = z.object({
   hasMore: z.boolean(),
   // `statDays=1`: every stat row, present only when they changed after `since`.
   statDays: z.array(zStatRow).optional(),
+  // A shape this build cannot read must not stop the sync.
+  levelOffers: z.array(zLevelOffer).optional().catch(undefined),
 });
 export type PullResponse = z.infer<typeof zPullResponse>;
 
@@ -739,6 +756,8 @@ export interface StoreSnapshot {
   settings: Record<string, unknown>;
   /** The account's `stat_days`, replaced whole by each pull that carries them. */
   statDays: StatRow[];
+  /** Level offers for Review, replaced whole by each pull. */
+  levelOffers: LevelOffer[];
   outbox: OutboxOp[];
   cursor: number;
   userId: string | null;

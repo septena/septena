@@ -20,6 +20,11 @@ import app.septena.core.RegistryActionContext
 import app.septena.core.RegistryActionResolver
 import app.septena.core.RegistryCatalog
 import app.septena.core.ReviewGroupIds
+import app.septena.core.generated.RegistryPromptIds
+import app.septena.core.WriteRefusals
+import app.septena.core.RefusedWriteNotice
+import app.septena.core.LevelOffer
+import app.septena.core.AgentAccessCopy
 import app.septena.core.SmartListResolver
 import app.septena.core.SmartListSection
 import app.septena.core.StructureOrder
@@ -134,6 +139,8 @@ data class TaskHomeUiState(
     val canQuickAdd: Boolean = false,
     val canComplete: Boolean = false,
     val agentsPaused: Boolean = false,
+    /** Review ▸ Agent access: the open level offers this build can show (ADR 0098). */
+    val levelOffers: List<LevelOffer> = emptyList(),
     /** Open agent requests: the rows of Review. */
     val reviewCount: Int = 0,
     /** When each open agent request (Review or question) came in. */
@@ -208,6 +215,7 @@ private data class LoadedTaskHome(
     val canQuickAdd: Boolean,
     val canComplete: Boolean,
     val agentsPaused: Boolean,
+    val levelOffers: List<LevelOffer> = emptyList(),
     val reviewCount: Int = 0,
     /** When each open agent request (Review or question) came in. */
     val agentRequestTimes: List<java.time.Instant> = emptyList(),
@@ -233,6 +241,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     private val starredOnly = MutableStateFlow(false)
     private val selectedIds = MutableStateFlow<Set<String>>(emptySet())
     private val errorMessage = MutableStateFlow<String?>(null)
+    /** One answer at a time, so a double tap sends one. */
+    private var answeringLevelOffer = false
     private val _dayCleared = MutableStateFlow(0)
     /**
      * Goes up once each time a completion clears the last open task on Today and
@@ -284,7 +294,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         graph.sync.dataVersion,
         graph.deviceSettings.changes,
         graph.taskLeave.state,
-    ) { selected, _, _, leaves ->
+        graph.levelOffers.offers,
+    ) { selected, _, _, leaves, _ ->
         selected to leaves
     }.mapLatest { (selected, leaves) ->
         withContext(Dispatchers.IO) { load(selected, leaves) }
@@ -337,6 +348,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             canQuickAdd = home.canQuickAdd,
             canComplete = home.canComplete,
             agentsPaused = home.agentsPaused,
+            levelOffers = home.levelOffers,
             reviewCount = home.reviewCount,
             agentRequestTimes = home.agentRequestTimes,
             starredOnly = applyStar,
@@ -1275,6 +1287,27 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         completeTask(id, playHaptic = false)
     }
 
+    /** Allow or Not now on a level offer (ADR 0098). The server decides; the row leaves when it answered. */
+    fun answerLevelOffer(offer: LevelOffer, allow: Boolean) {
+        if (answeringLevelOffer) return
+        answeringLevelOffer = true
+        viewModelScope.launch {
+            val languageTag = Locale.getDefault().toLanguageTag()
+            try {
+                val saved = graph.access.answerLevelOffer(offer, allow)
+                graph.levelOffers.answered(offer.id)
+                errorMessage.value = AgentAccessCopy.load(languageTag).offer.ended.takeIf { allow && !saved }
+                graph.sync.requestSync()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                errorMessage.value = WriteRefusals.prompt(RefusedWriteNotice(RegistryPromptIds.CHANGE_NOT_SAVED), languageTag).title
+            } finally {
+                answeringLevelOffer = false
+            }
+        }
+    }
+
     private fun completeTask(id: String, playHaptic: Boolean) {
         if (graph.taskLeave.isSettling(id)) {
             graph.taskLeave.cancel(id)
@@ -1756,6 +1789,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         var upcomingCount = 0
         var repeatingCount = 0
         var anytimeCount = 0
+        val offerCopy = AgentAccessCopy.load(Locale.getDefault().toLanguageTag())
+        val levelOffers = graph.levelOffers.offers.value.filter { offerCopy.offerLines(it) != null }
         var reviewCount = 0
         val agentRequestTimes = mutableListOf<java.time.Instant>()
         var agentCount = 0
@@ -1887,6 +1922,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
         val nonEmptyDestinations = buildSet {
             if (reviewCount > 0 || agentCount > 0 || waitingCount > 0 || trackedCount > 0 || fadedCount > 0 ||
+                // A level offer is not in the badge either, but it waits here (ADR 0098).
+                levelOffers.isNotEmpty() ||
                 (selected as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.REVIEW
             ) {
                 add(RegistryDestinationIds.REVIEW)
@@ -2364,6 +2401,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             canQuickAdd = canQuickAdd,
             canComplete = canComplete,
             agentsPaused = agentsPaused,
+            levelOffers = levelOffers,
             reviewCount = reviewCount,
             agentRequestTimes = agentRequestTimes,
             fadedSweepItems = sortedFadedSweep,

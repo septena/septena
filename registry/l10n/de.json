@@ -1080,5 +1080,22 @@
   "€49 a year": "49 € pro Jahr",
   "{price} a year": "{price} pro Jahr",
   "{price} a month": "{price} pro Monat",
-  "{price} a year, first week free": "{price} pro Jahr, erste Woche gratis"
+  "{price} a year, first week free": "{price} pro Jahr, erste Woche gratis",
+  "Agent access": "Agentenzugriff",
+  "You decide what each agent may do.": "Du entscheidest, was jeder Agent darf.",
+  "{agent} made {count} changes in {days} days. You undid none.": "{agent} hat in {days} Tagen {count} Änderungen gemacht. Du hast keine davon rückgängig gemacht.",
+  "You undid {count} changes from {agent} in {days} days.": "Du hast in {days} Tagen {count} Änderungen von {agent} rückgängig gemacht.",
+  "Move it up to {level}? {detail}": "Hochstufen zu „{level}“? {detail}",
+  "Move it down to {level}? {detail}": "Herabstufen zu „{level}“? {detail}",
+  "Now: {level}": "Jetzt: {level}",
+  "Allow": "Erlauben",
+  "This offer has ended.": "Dieses Angebot ist nicht mehr gültig.",
+  "Observer": "Beobachter",
+  "Reads your lists and comments. Changes nothing.": "Liest deine Listen und kommentiert. Ändert nichts.",
+  "Suggester": "Vorschlagender",
+  "Proposes tasks and works the ones you give it. Asks before it changes anything else.": "Schlägt Aufgaben vor und bearbeitet die, die du ihm gibst. Fragt, bevor er etwas anderes ändert.",
+  "Assistant": "Assistent",
+  "Adds, edits, schedules and moves tasks. Asks before it completes, cancels or changes areas and projects.": "Fügt Aufgaben hinzu, bearbeitet, plant und verschiebt sie. Fragt, bevor er Aufgaben abschließt oder abbricht oder Bereiche und Projekte ändert.",
+  "Full access": "Voller Zugriff",
+  "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.": "Kann alles, was du kannst, auch löschen. Stoppen, Pausieren und das Annehmen fertiger Arbeit bleiben bei dir."
 }

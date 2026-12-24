@@ -582,6 +582,7 @@ export class SeptenaApiClient {
       doSessions: "1",
       repeatWindows: "1",
       statDays: "1",
+      levelOffers: "1",
     });
     const res = await this.authedFetch(`/v1/sync/pull?${qs.toString()}`, { method: "GET" });
     if (!res.ok) {
@@ -808,6 +809,23 @@ export class SeptenaApiClient {
       throw new ApiError(res.status, err.error ?? "agent_undo_failed", err.message, raw);
     }
     return "undone";
+  }
+
+  /** The person's answer to a level offer (POST /v1/access/connections/:id/offer, ADR 0098).
+   *  `ended`: the offer no longer holds, so nothing changed. */
+  async answerLevelOffer(connection: string, offer: string, answer: "allow" | "not_now"): Promise<"saved" | "ended"> {
+    const res = await this.authedFetch(`/v1/access/connections/${encodeURIComponent(connection)}/offer`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ offer, answer }),
+    });
+    if (res.status === 409 || res.status === 404) return "ended";
+    if (!res.ok) {
+      const raw = await res.text().catch(() => "");
+      const err = parseErr(raw);
+      throw new ApiError(res.status, err.error ?? "level_offer_failed", err.message, raw);
+    }
+    return "saved";
   }
 
   async inspectPairingCode(code: string): Promise<{ kind: "connector" | "device"; client: string; expiresIn: number }> {

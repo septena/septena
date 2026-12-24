@@ -78,6 +78,7 @@ import {
   GENERIC_EMPTY_STATE,
   SETTINGS_REGISTRY,
   SURFACES_CATALOG,
+  AGENT_ACCESS,
   registryText,
   PLAN_UI,
 } from "@/lib/generated/registries";
@@ -177,6 +178,7 @@ import type {
   SessionResponse,
   SmartDestination,
   TaskRow,
+  LevelOffer,
 } from "@/lib/types";
 import { nextIsoDay } from "@/lib/upcomingGroups";
 import { AccountSwitchDialog, type AccountSwitchChoice } from "./AccountSwitchDialog";
@@ -221,6 +223,7 @@ import { DoAfterDone, DoNotice, DoScreen, DoStopNote } from "./DoScreen";
 import { currentDo, readFullSession, writeFullSession } from "@/lib/doing";
 import { WaitingOnDialog } from "./WaitingOnDialog";
 import { ReviewRow } from "./ReviewRow";
+import { LevelOfferGroup, useShownLevelOffers } from "./LevelOfferGroup";
 import { trackedLink } from "@/lib/tracked";
 import { reviewAge, reviewContext, reviewMeta } from "@/lib/reviewRow";
 import { MovePickerDialog } from "./MovePickerDialog";
@@ -746,6 +749,20 @@ export function SeptenaApp() {
     if (infoToastTimerRef.current) clearTimeout(infoToastTimerRef.current);
     infoToastTimerRef.current = setTimeout(() => setInfoToast(null), TOAST_DURATION_MS);
   }, []);
+
+  // Level offers (ADR 0098): Review shows them under Your turn, out of the badge.
+  const levelOffers = useShownLevelOffers(syncState.snapshot.levelOffers, prefs.language);
+  const answerLevelOffer = useCallback(
+    async (offer: LevelOffer, answer: "allow" | "not_now") => {
+      try {
+        const result = await engine.answerLevelOffer(offer, answer);
+        if (result === "ended" && answer === "allow") showToast(registryText(AGENT_ACCESS.offer.ended, prefs.language));
+      } catch {
+        showToast(registryText(SURFACES_CATALOG.prompts.items.find((p) => p.id === "changeNotSaved")?.title ?? "", prefs.language));
+      }
+    },
+    [engine, prefs.language, showToast],
+  );
 
   const handleChangePref = useCallback(
     <K extends keyof WebDisplayPrefs>(key: K, value: WebDisplayPrefs[K]) => {
@@ -1690,7 +1707,7 @@ export function SeptenaApp() {
     const isEmpty = (id: SmartDestination) =>
       // Agent work in progress and the Faded group keep Review in the sidebar, but they are not in the badge.
       (id === "review"
-        ? smartCounts.counts.review + smartCounts.counts.agent + smartCounts.counts.faded
+        ? smartCounts.counts.review + smartCounts.counts.agent + smartCounts.counts.faded + levelOffers.length
         : smartCounts.counts[id]) === 0;
 
     const orderedIds: SmartDestination[] = [
@@ -1721,6 +1738,7 @@ export function SeptenaApp() {
     return { top, bottom, all: [...top, ...bottom] };
   }, [
     destination,
+    levelOffers.length,
     smartCounts.counts,
     syncState.snapshot.settings.smartListHidden,
     syncState.snapshot.settings.smartListOrder,
@@ -7613,6 +7631,7 @@ export function SeptenaApp() {
               : listedTasks.length === 0 && projectHeadings.length === 0
               && completedTodayTasks.length === 0 && savedCheckedItems.length === 0
               && todayCallEntries.length === 0
+              && !(destination.kind === "smart" && destination.id === "review" && levelOffers.length > 0)
               && inboxZeroPhase === "idle" ? (
               <div className="py-16 text-center">
                 <p className="text-sm font-medium text-[var(--text-secondary)]">{pageMeta.emptyTitle}</p>
@@ -7849,14 +7868,26 @@ export function SeptenaApp() {
                   };
                   return (
                     <>
-                      {(needsYou.length > 0 || hasOtherTurns) &&
+                      {(needsYou.length > 0 || levelOffers.length > 0 || hasOtherTurns) &&
                         renderTurnDivider(SURFACES_CATALOG.reviewRow.turns.yours.title, true)}
-                      {needsYou.length === 0 && hasOtherTurns ? (
+                      {needsYou.length === 0 && levelOffers.length === 0 && hasOtherTurns ? (
                         <div className="flex items-center gap-2 px-1 py-2 text-[13px] text-[var(--text-secondary)]">
                           <span>{registryText(SURFACES_CATALOG.reviewRow.clearState.title, lang)}</span>
                         </div>
                       ) : (
                         needsYou.map(renderGroup)
+                      )}
+                      {levelOffers.length > 0 && (
+                        <LevelOfferGroup
+                          offers={levelOffers}
+                          lang={lang}
+                          live={arrivalsLive}
+                          header={renderGroupHeader({
+                            title: AGENT_ACCESS.offer.title, detail: AGENT_ACCESS.offer.detail, items: [],
+                          })}
+                          cardClass={taskCardClass}
+                          onAnswer={answerLevelOffer}
+                        />
                       )}
                       {fadedGroup.map(renderGroup)}
                       {agentTurn.length > 0 && (

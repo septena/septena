@@ -69,6 +69,8 @@ class UrlConnectionSyncTransport(
             "repeatWindows=1",
             // The account's user stats, read-only (docs/USER_STATS_SPEC.md §5.1).
             "statDays=1",
+            // Offers to move an agent one level (ADR 0098).
+            "levelOffers=1",
         ).joinToString("&")
         return SyncWireCodec.decodePullPage(request(path, "GET", body = null))
     }

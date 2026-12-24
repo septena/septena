@@ -108,6 +108,30 @@ describe("agent keys", () => {
     assert.equal(byAgent.status, 401, "an agent cannot mint keys");
   });
 
+  // ADR 0098: only the signed-in person answers a level offer.
+  it("lets the app answer a level offer, and refuses the agent's own key", async () => {
+    const h = await harness();
+    const { res, app } = await makeKey(h, { name: "agent" });
+    const k = await res.json() as { id: string; key: string };
+    h.db.prepare("INSERT INTO agent_outcomes VALUES (?, ?, 'work', '', 'changed', 20)").run(k.id, new Date().toISOString().slice(0, 10));
+    h.store.renameConnection(k.id, "Agent");
+    const pull = async (token: string) => api.request("https://api.septena.app/sync/pull?levelOffers=1", { headers: { Authorization: `Bearer ${token}` } }, h.e);
+    assert.equal((await pull(k.key)).status, 401);
+    const [offer] = h.store.pull(0, 1, true, true, true, true, true, true, false, true).levelOffers!;
+    const answer = (token: string, body: unknown) => api.request(`https://api.septena.app/access/connections/${k.id}/offer`, {
+      method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify(body),
+    }, h.e);
+    for (const value of ["allow", "not_now"]) assert.equal((await answer(k.key, { offer: offer.id, answer: value })).status, 401);
+    assert.equal(h.store.connectionAccess(k.id)!.level, "assistant");
+    assert.equal((await answer(app.accessToken, { offer: offer.id, answer: "yes" })).status, 400);
+    assert.equal((await answer(app.accessToken, { offer: crypto.randomUUID(), answer: "allow" })).status, 409);
+    const ok = await answer(app.accessToken, { offer: offer.id, answer: "allow" });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(await ok.json(), { level: "full" });
+    assert.equal((await answer(app.accessToken, { offer: offer.id, answer: "allow" })).status, 200);
+    assert.equal(h.store.connectionAccess(k.id)!.level, "full");
+  });
+
   it("refuses a forged, altered or foreign key", async () => {
     const h = await harness();
     const k = await (await makeKey(h, { name: "agent" })).res.json() as { key: string };

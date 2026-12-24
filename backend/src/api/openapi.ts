@@ -37,6 +37,7 @@ import {
   zEntitlementAppleBody,
   zWebCheckoutBody,
   zFamilyId,
+  zLevelOfferAnswerBody,
   zIcalUpdateBody,
   zPushTokenDeleteBody,
   zPushTokenRegisterBody,
@@ -170,7 +171,7 @@ export const ROUTES: RouteDoc[] = [
 
   // ---- sync ----
   { method: "POST", path: "/sync/push", tag: "sync", auth: "app", summary: "Push a batch of operations. Each op carries a client op id, so a retry applies nothing twice.", body: zPushBody, ok: { 200: "A result per op." } },
-  { method: "GET", path: "/sync/pull", tag: "sync", auth: "app", summary: "Pull the changes after a revision.", query: zSyncPullQuery, ok: { 200: "A page of changes." } },
+  { method: "GET", path: "/sync/pull", tag: "sync", auth: "app", summary: "Pull the changes after a revision. With `levelOffers=1`, every page also carries the agent level offers the person sees (ADR 0098).", query: zSyncPullQuery, ok: { 200: "A page of changes." } },
   { method: "POST", path: "/sync/ws-ticket", tag: "sync", auth: "app", summary: "A one-use ticket for a browser WebSocket.", ok: { 200: "The ticket." } },
   { method: "GET", path: "/sync/ws", tag: "sync", auth: "app", summary: "The live sync WebSocket. A browser sends `?ticket=` from /sync/ws-ticket.", stream: "websocket", ok: { 101: "Switching to WebSocket." } },
   { method: "GET", path: "/changes/decisions", tag: "sync", auth: "app", summary: "Review answers and handoff outcomes, newest first.", query: zDecisionPage, ok: { 200: "Decisions with task id, title, rev, actor, at, kind, request and outcome." } },
@@ -188,6 +189,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "PATCH", path: "/access/connections/:id", tag: "account", auth: "app", summary: "Rename an agent connection, or set what it may do: a level, single states, and the areas it sees (ADR 0096). Only an app session reaches this route.", params: { id: zFamilyId }, body: zRenameConnectionBody, ok: { 204: "Saved." } },
   { method: "GET", path: "/access/connections/:id/activity", tag: "account", auth: "app", summary: "One agent's activity: its changes and its refused writes, newest first (ADR 0096). With `held=1`, also its held changes and their state (#1817).", params: { id: zFamilyId }, query: z.object({ limit: z.coerce.number().int().positive().max(200).optional(), held: z.enum(["1"]).optional() }), ok: { 200: "The entries." } },
   { method: "POST", path: "/access/connections/:id/activity/:rev/undo", tag: "account", auth: "app", summary: "Undo one change an agent made, as the person (ADR 0097). 409 when the row changed since.", params: { id: zFamilyId, rev: z.coerce.number().int().positive() }, ok: { 200: "Undone; the new rev." } },
+  { method: "POST", path: "/access/connections/:id/offer", tag: "account", auth: "app", summary: "Answer a level offer (ADR 0098): `allow` moves the agent one level, `not_now` hides the offer for 30 days. 409 `offer_ended` when it no longer holds, `paused` while agents are paused.", params: { id: zFamilyId }, body: zLevelOfferAnswerBody, ok: { 200: "The agent's level." } },
   { method: "POST", path: "/access/keys", tag: "account", auth: "app", summary: "Make an agent key with read or write access.", body: zCreateKeyBody, ok: { 201: "The key. It is shown once." } },
   { method: "POST", path: "/devices/push-token", tag: "account", auth: "app", summary: "Register a push token for this device.", body: zPushTokenRegisterBody, ok: { 200: "Registered." } },
   { method: "DELETE", path: "/devices/push-token", tag: "account", auth: "app", summary: "Remove a push token.", body: zPushTokenDeleteBody, ok: { 204: "Removed." } },

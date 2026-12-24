@@ -251,7 +251,9 @@ apply again. So a retry after a lost response is safe.
 row changed after `since`, plus tombstones, plus `nextSince` and `hasMore`.
 The client stores `nextSince` only after it saved the batch to SwiftData.
 With `statDays=1` a page also carries `statDays`, every user stats row, when
-they changed after `since` (`docs/USER_STATS_SPEC.md` §5.1).
+they changed after `since` (`docs/USER_STATS_SPEC.md` §5.1). With
+`levelOffers=1` every page carries `levelOffers`, the open level offers
+(`docs/AGENT_PERMISSIONS_SPEC.md` §10).
 
 ### 6.3 Live nudge
 

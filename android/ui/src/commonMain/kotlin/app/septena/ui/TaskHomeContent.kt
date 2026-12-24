@@ -1,5 +1,9 @@
 package app.septena.ui
 
+import app.septena.core.AgentAccessCopy
+import app.septena.core.AgentAccessOfferCopy
+import app.septena.core.LevelOffer
+import app.septena.core.ReviewGroupIds
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -216,6 +220,8 @@ data class ReviewRowContent(
     val meta: String,
     val contextMaxLines: Int = 2,
     val showsActions: Boolean = false,
+    /** False on a row with no page and no menu (a level offer): only its buttons act. */
+    val opens: Boolean = true,
     /** Review ▸ Tracked / Finished / Questions: the issue or bare URL link under the meta line. */
     val linkUrl: String? = null,
     /** The title of [linkUrl]; the URL itself when null. */
@@ -517,6 +523,9 @@ fun TaskHomeContent(
     reviewSendBackTitle: String = "",
     onAcceptReview: ((String) -> Unit)? = null,
     onSendBackReview: ((String) -> Unit)? = null,
+    /** Review's level offers (ADR 0098): their own group after the ones that wait on the person. */
+    levelOffers: List<LevelOffer> = emptyList(),
+    onAnswerLevelOffer: ((LevelOffer, Boolean) -> Unit)? = null,
     /** Folded groups drawn after the rows, in order (Review: Tracked, then Faded). */
     collapsibleGroups: List<CollapsibleTaskGroup> = emptyList(),
     onOpenCollapsibleTask: ((String) -> Unit)? = null,
@@ -687,8 +696,11 @@ fun TaskHomeContent(
                 )
             }
 
+            val offerCopy = AgentAccessCopy.load(decisionLanguage)
+            val offerRows = if (onAnswerLevelOffer == null) emptyList() else levelOfferRows(levelOffers, offerCopy)
             val hasUpcomingAgenda = isUpcoming && calendarEvents.isNotEmpty()
             if (hasLoaded && tasks.isEmpty() && inboxTasks.isEmpty() && agendaTasks.isEmpty() && collapsibleGroups.isEmpty() &&
+                offerRows.isEmpty() &&
                 !hasUpcomingAgenda && emptyTitle.isNotBlank()
             ) {
                 item(key = "empty-state") {
@@ -866,6 +878,19 @@ fun TaskHomeContent(
                     onSendBackReview = onSendBackReview,
                     expandedTaskId = expandedTaskId,
                     expandedTaskContent = expandedTaskContent,
+                    // Review: the offers sit between the groups that wait on the person and the rest.
+                    afterPersonsTurn = if (offerRows.isEmpty()) null else {
+                        {
+                            levelOfferGroup(
+                                rows = offerRows,
+                                copy = offerCopy.offer,
+                                completeTitle = completeTitle,
+                                isDark = isDarkTheme,
+                                hasActiveTexture = hasActiveTexture,
+                                onAnswer = { offer, allow -> onAnswerLevelOffer?.invoke(offer, allow) },
+                            )
+                        }
+                    },
                 )
             }
 
@@ -948,6 +973,8 @@ private fun LazyListScope.taskCardRows(
     onSendBackReview: ((String) -> Unit)? = null,
     expandedTaskId: String? = null,
     expandedTaskContent: (@Composable (task: TaskListItem, position: TaskCardPosition, modifier: Modifier) -> Unit)? = null,
+    /** Drawn once, after the last Review group that waits on the person. */
+    afterPersonsTurn: (LazyListScope.() -> Unit)? = null,
 ) {
     // Compute contiguous card runs so each group paints continuous rounded glass card slices.
     val positions = computeCardPositions(tasks)
@@ -956,6 +983,8 @@ private fun LazyListScope.taskCardRows(
     // so completing the first task moved the header and the rows apart.
     val headerRuns = mutableMapOf<String, Int>()
     var runStart = 0
+    val personsTurnEnd = if (afterPersonsTurn == null) -1 else tasks.indexOfLast(TaskListItem::isPersonsTurn) + 1
+    if (personsTurnEnd == 0) afterPersonsTurn?.invoke(this)
     while (runStart < tasks.size) {
         val start = runStart
         val header = tasks[start].resolvedGroup()
@@ -1063,6 +1092,68 @@ private fun LazyListScope.taskCardRows(
                 )
             }
         }
+        if (runStart == personsTurnEnd) afterPersonsTurn?.invoke(this)
+    }
+}
+
+/** A row of a Review group that waits on the person ([ReviewGroupIds.BADGE]). */
+private fun TaskListItem.isPersonsTurn(): Boolean = group?.key?.substringAfterLast(':') in ReviewGroupIds.BADGE
+
+/** The Review row of each offer this build can read (ADR 0098, docs/REVIEW_SPEC.md §2.3). */
+private fun levelOfferRows(offers: List<LevelOffer>, copy: AgentAccessCopy): List<Pair<LevelOffer, TaskListItem>> =
+    offers.mapNotNull { offer ->
+        val lines = copy.offerLines(offer) ?: return@mapNotNull null
+        offer to TaskListItem(
+            id = offer.id,
+            title = lines.record,
+            reviewRow = ReviewRowContent(
+                context = lines.next,
+                meta = lines.now,
+                contextMaxLines = LEVEL_OFFER_CONTEXT_LINES,
+                showsActions = true,
+                opens = false,
+            ),
+        )
+    }
+
+/** Room for the whole meaning of the level, which is what the person allows. */
+private const val LEVEL_OFFER_CONTEXT_LINES = 4
+
+/** Review ▸ Agent access: one row per offer, with Allow and Not now. */
+private fun LazyListScope.levelOfferGroup(
+    rows: List<Pair<LevelOffer, TaskListItem>>,
+    copy: AgentAccessOfferCopy,
+    completeTitle: String,
+    isDark: Boolean,
+    hasActiveTexture: Boolean,
+    onAnswer: (LevelOffer, Boolean) -> Unit,
+) {
+    item(key = "level-offer-header") {
+        TaskGroupHeaderRow(
+            header = TaskGroupHeader(key = "level-offers", title = copy.title, detail = copy.detail),
+            modifier = taskListMotion(),
+        )
+    }
+    itemsIndexed(rows, key = { _, (offer, _) -> "level-offer:${offer.id}" }) { index, (offer, row) ->
+        ReviewTaskCardRow(
+            task = row,
+            position = cardPosition(index, rows.size),
+            completeTitle = completeTitle,
+            canComplete = false,
+            acceptTitle = copy.allow,
+            sendBackTitle = copy.dismiss,
+            isDark = isDark,
+            hasActiveTexture = hasActiveTexture,
+            rowMenuGroups = emptyList(),
+            rowMenuAccessibilityLabel = "",
+            selection = TaskSelection(),
+            onOpenTask = {},
+            onComplete = {},
+            onAccept = { onAnswer(offer, true) },
+            onSendBack = { onAnswer(offer, false) },
+            onTaskAction = { _, _ -> },
+            modifier = taskListMotion(),
+        )
     }
 }
 

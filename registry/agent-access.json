@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "What each connected agent may do (ADR 0096, docs/AGENT_PERMISSIONS_SPEC.md). A primitive is one kind of change. Each has a state per agent: allow (the agent does it), ask (a new task lands as a proposal; a change to a task that exists waits as a question in Review, where the person applies or dismisses it (`pending`); a change to an area or a project is refused with ask_first), off (refused with not_allowed). `states` lists the states a primitive can take. A level is a named set of states; a new agent starts at `defaultLevel`. `legacy` is the set every agent connected before ADR 0096 keeps, so no running agent changes behavior. Reading is never a primitive: an agent reads what its lists allow (`lists`), and disconnecting is how to stop it reading at all. The backend enforces every rule in the task store (ADR 0008); the apps only render this file.",
+  "description": "What each connected agent may do (ADR 0096, docs/AGENT_PERMISSIONS_SPEC.md). A primitive is one kind of change. Each has a state per agent: allow (the agent does it), ask (a new task lands as a proposal; a change to a task that exists waits as a question in Review, where the person applies or dismisses it (`pending`); a change to an area or a project is refused with ask_first), off (refused with not_allowed). `states` lists the states a primitive can take. A level is a named set of states; a new agent starts at `defaultLevel`. `legacy` is the set every agent connected before ADR 0096 keeps, so no running agent changes behavior. Reading is never a primitive: an agent reads what its lists allow (`lists`), and disconnecting is how to stop it reading at all. `offer` is the level offer in Review (ADR 0098): `bar` holds its numbers, which only the backend reads, and the rest is the row's copy. The backend enforces every rule in the task store (ADR 0008); the apps only render this file.",
   "states": [
     { "id": "allow", "title": "Allowed" },
     { "id": "ask", "title": "Ask me" },
@@ -75,6 +75,19 @@
     "dismiss": "Dismiss",
     "dismissDetail": "Leave the task as it is.",
     "fields": { "title": "Title", "notes": "Notes", "tags": "Tags", "today": "Today", "scheduled": "When", "deadline": "Deadline", "status": "Status", "area": "Area", "project": "Project", "heading": "Heading", "waitingOn": "Waiting on", "checked": "Step done", "text": "Step" }
+  },
+  "offer": {
+    "bar": { "upDays": 30, "upChanges": 20, "downDays": 7, "downUndos": 3, "quietDays": 30 },
+    "title": "Agent access",
+    "detail": "You decide what each agent may do.",
+    "up": "{agent} made {count} changes in {days} days. You undid none.",
+    "down": "You undid {count} changes from {agent} in {days} days.",
+    "upNext": "Move it up to {level}? {detail}",
+    "downNext": "Move it down to {level}? {detail}",
+    "now": "Now: {level}",
+    "allow": "Allow",
+    "dismiss": "Not now",
+    "ended": "This offer has ended."
   },
   "accessTitle": "Access",
   "accessFooter": "Stop, pause and accepting finished work stay yours at every level."

@@ -24,6 +24,8 @@ export interface ReviewRowProps {
   decisionHeadline?: boolean;
   /** Secondary line: task title when inverted, else context line. */
   context: string | null;
+  /** Lines the context may take; the registry's number when omitted. */
+  contextMaxLines?: number;
   meta: string;
   /** Text-only agent pill (e.g. "Claude Code", "From your Claude"). No sparkles. */
   agentLabel?: string | null;
@@ -45,7 +47,8 @@ export interface ReviewRowProps {
   selectionMarks: boolean;
   selectLabel: string;
   onToggleSelect: () => void;
-  onRowClick: (e: React.MouseEvent) => void;
+  /** A row with no page to open (a level offer) has none: only its buttons act. */
+  onRowClick?: (e: React.MouseEvent) => void;
   /** A double-click opens the task; a single mouse click only selects it (#1414). */
   onRowDoubleClick?: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
@@ -94,14 +97,20 @@ export function ReviewRow(props: ReviewRowProps) {
           onClick={props.onRowClick}
           onDoubleClick={props.onRowDoubleClick}
           onContextMenu={props.onContextMenu}
-          role="button"
-          tabIndex={0}
+          role={props.onRowClick ? "button" : undefined}
+          tabIndex={props.onRowClick ? 0 : undefined}
           style={{ opacity: props.opacity }}
           onKeyDown={(e) => {
-            if (e.key === "Enter") props.onRowClick(e as unknown as React.MouseEvent);
+            if (e.key === "Enter") props.onRowClick?.(e as unknown as React.MouseEvent);
           }}
-          className={`group relative flex w-full cursor-pointer items-start gap-2.5 px-3.5 py-3.5 text-left transition-colors ${
-            props.selected || props.multiSelected ? "bg-[var(--bg-selected)]" : "hover:bg-[var(--bg-hover)]"
+          className={`group relative flex w-full items-start gap-2.5 px-3.5 py-3.5 text-left transition-colors ${
+            props.onRowClick ? "cursor-pointer" : ""
+          } ${
+            props.selected || props.multiSelected
+              ? "bg-[var(--bg-selected)]"
+              : props.onRowClick
+                ? "hover:bg-[var(--bg-hover)]"
+                : ""
           }`}
         >
           {props.selectionMarks && (
@@ -170,7 +179,7 @@ export function ReviewRow(props: ReviewRowProps) {
                     : {
                         display: "-webkit-box",
                         WebkitBoxOrient: "vertical",
-                        WebkitLineClamp: CONTEXT_CLAMP,
+                        WebkitLineClamp: props.contextMaxLines ?? CONTEXT_CLAMP,
                         overflow: "hidden",
                       }
                 }

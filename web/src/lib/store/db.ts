@@ -7,6 +7,7 @@ import type {
   OutboxOp,
   ProjectRow,
   StatRow,
+  LevelOffer,
   StoreSnapshot,
   SyncedEntity,
   TagRow,
@@ -263,6 +264,7 @@ export class LocalStore {
       doSessions,
       settings,
       statDays,
+      levelOffers: (meta.get("levelOffers") as LevelOffer[] | undefined) ?? [],
       outbox,
       cursor: typeof meta.get("cursor") === "number" ? (meta.get("cursor") as number) : 0,
       userId: typeof meta.get("userId") === "string" ? (meta.get("userId") as string) : null,
@@ -358,6 +360,7 @@ export class LocalStore {
     nextSince: number,
     syncedAt: number,
     statDays?: StatRow[],
+    levelOffers?: LevelOffer[],
   ): Promise<void> {
     const db = await this.db();
     const tx = db.transaction([...ALL_DATA_STORES, STORES.meta], "readwrite");
@@ -372,6 +375,7 @@ export class LocalStore {
     }
 
     if (statDays) this.putStatDays(tx, statDays);
+    if (levelOffers) tx.objectStore(STORES.meta).put({ key: "levelOffers", value: levelOffers });
 
     const meta = tx.objectStore(STORES.meta);
     meta.put({ key: "cursor", value: nextSince });
@@ -420,6 +424,15 @@ export class LocalStore {
     const db = await this.db();
     const tx = db.transaction([STORES.meta], "readwrite");
     tx.objectStore(STORES.meta).put({ key: "doSessionsPulled", value: true });
+    await txDone(tx);
+  }
+
+  async removeLevelOffer(id: string): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction([STORES.meta], "readwrite");
+    const meta = tx.objectStore(STORES.meta);
+    const row = await reqPromise<{ key: string; value: LevelOffer[] } | undefined>(meta.get("levelOffers"));
+    if (row) meta.put({ key: "levelOffers", value: row.value.filter((o) => o.id !== id) });
     await txDone(tx);
   }
 
