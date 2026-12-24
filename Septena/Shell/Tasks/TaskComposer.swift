@@ -83,6 +83,8 @@ struct TaskComposerCard: View {
   /// While the user types, the core's matches show under the title: a checked
   /// row to reopen, an active row as On list, and Add "…" for the typed text.
   var checklistProjectId: String? = nil
+  /// The list this editor is open in, for the attribute bar (#1859).
+  var pageFilter: TaskFilter? = nil
   /// Inline collapse hook — how the form asks its host row to fold shut (Return
   /// to save, etc.). The scaffold/`.adaptiveDetail` owns closing in `.drawer`.
   let onClose: (() -> Void)?
@@ -253,6 +255,7 @@ struct TaskComposerCard: View {
        presentation: Presentation = .drawer, deferredCreate: Bool = false,
        allowsHeadingPrefix: Bool = false,
        checklistProjectId: String? = nil,
+       pageFilter: TaskFilter? = nil,
        onClose: (() -> Void)? = nil,
        onToggleComplete: (() -> Void)? = nil,
        titleMatchID: String? = nil, checkboxMatchID: String? = nil,
@@ -277,6 +280,7 @@ struct TaskComposerCard: View {
     self.deferredCreate = deferredCreate
     self.allowsHeadingPrefix = allowsHeadingPrefix
     self.checklistProjectId = checklistProjectId
+    self.pageFilter = pageFilter
     self.onClose = onClose
     self.onToggleComplete = onToggleComplete
     self.titleMatchID = titleMatchID
@@ -629,7 +633,8 @@ struct TaskComposerCard: View {
         offeredKinds: pageDepth == .inline ? offeredBlockKinds : nil,
         revealedKinds: $revealedKinds,
         contentKinds: $contentKinds,
-        quickActions: wrappedQuickActions
+        quickActions: wrappedQuickActions,
+        pageFilter: pageFilter
       ))
     case .checklist, .attachments, .references:
       return AnyView(EmptyView()) // rendered by the attribute bar, see `.attributes`

@@ -45,11 +45,14 @@ export function MovePickerDialog({
   onPick,
   onClose,
 }: MovePickerDialogProps) {
+  // The rows as they were when the picker opened: the move changes the tasks,
+  // and the picked row must stay while the picker holds.
+  const [shownTargets] = useState(targets);
   const [query, setQuery] = useState("");
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? targets.filter((t) => t.title.toLowerCase().includes(q)) : targets;
-  }, [targets, query]);
+    return q ? shownTargets.filter((t) => t.title.toLowerCase().includes(q)) : shownTargets;
+  }, [shownTargets, query]);
   const currentIndex = rows.findIndex((t) => t.id === currentId);
   const [active, setActive] = useState(currentIndex >= 0 ? currentIndex : 0);
   const activeIndex = Math.min(active, Math.max(rows.length - 1, 0));

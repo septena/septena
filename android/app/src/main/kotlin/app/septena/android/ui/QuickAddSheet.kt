@@ -315,6 +315,8 @@ fun TaskListPickerDialog(
     areaId: String?,
     projectId: String?,
     showsCurrent: Boolean = true,
+    /** False when every task is in the Inbox already (#1860). */
+    showsInbox: Boolean = true,
     areas: List<TaskHomeNavigationItem>,
     projects: List<TaskHomeNavigationItem>,
     labels: TaskFormLabels,
@@ -342,7 +344,7 @@ fun TaskListPickerDialog(
         title = { Text(title) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                ListChoice(labels.inbox, PlaceGlyph.Inbox, selected = isSelected(null, null, showsCurrent && areaId == null && projectId == null)) { choose(null, null) }
+                if (showsInbox) ListChoice(labels.inbox, PlaceGlyph.Inbox, selected = isSelected(null, null, showsCurrent && areaId == null && projectId == null)) { choose(null, null) }
                 if (areas.isNotEmpty()) {
                     ListGroupTitle(labels.area)
                     areas.forEach { item ->

@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-05
+verified: 2026-12-23
 owns:
   - SeptenaCore/RemindersSync.swift
   - SeptenaCore/RemindersSyncPlan.swift
@@ -54,6 +54,14 @@ A linked task carries a `from` reference with the key
 unknown kinds are kept). A new reminder whose key is on a task links to that
 task instead of making a second one (ADR 0031 duplicate check). This is how a
 second device joins without duplicates.
+
+The task id comes from the reminder too (`RemindersSyncPlanner.taskID`, a hash
+of the key). Two devices that import one reminder before either has the other's
+task write the same row (#1856). The one-way Inbox import uses the same id and
+goes through the same call (`TaskMutator.importReminder`). A signed-in device
+syncs before an automatic Inbox import, so an import never writes the
+reminder's first text over an edit made on another device. When it cannot
+sync, the reminders wait.
 
 A task with a `reminders:` key and no link on this device is never sent to
 Reminders again: another device has its reminder, or had one.
@@ -127,5 +135,5 @@ Every rule biases toward keeping data.
 | Question | Default |
 |---|---|
 | Completing a repeating reminder in the Reminders app moves it to the next date; Septena reads that as a reschedule, not a completion, so the Logbook gets no entry. | Accept. |
-| Two devices that pair the same list before the Septena sync reaches the second one can each import the same reminder once. | Accept; the key links later ones. |
+| Two devices that pair the same list before the Septena sync reaches the second one each import the same reminder. | Solved: both write the same task id (§3). |
 | Pairings are per device. | Accept; list ids are per device. |

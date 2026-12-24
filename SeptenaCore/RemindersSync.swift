@@ -468,8 +468,23 @@ private struct Runner {
     guard let reminder = ekByID[reminderID], let externalID = reminder.calendarItemExternalIdentifier else { return }
     let reminderItem = RemindersSync.itemForRunner(reminder)
     let f = reminderItem.fields
-    let task = mutator.create(title: f.title, project: projectID, scheduled: SeptenaDate.parse(f.day),
-                              notes: f.notes, addedVia: .import)
+    let task: SeptenaTask
+    switch mutator.importReminder(externalID: externalID, title: f.title, project: projectID,
+                                  scheduled: SeptenaDate.parse(f.day), notes: f.notes) {
+    case .created(let new):
+      task = new
+    case .existing(let old) where old.deletedAt == nil:
+      // Another device imported it. Link to that task; the next pass merges
+      // what differs.
+      wrote = true
+      addKey(taskID: old.id, externalID: externalID, listID: listID)
+      records.append(RemindersSyncRecord(taskID: old.id, reminderID: reminderID, externalID: externalID,
+                                         listID: listID, base: f))
+      return
+    case .existing, .gone:
+      task = mutator.create(title: f.title, project: projectID, scheduled: SeptenaDate.parse(f.day),
+                            notes: f.notes, addedVia: .import)
+    }
     wrote = true
     var base = f
     if f.time != nil { mutator.setTimeSlot(id: task.id, startTime: f.time, durationMinutes: nil) }

@@ -2221,7 +2221,8 @@ private fun DesktopTasksContent(
         }
     }
     movingTask?.let { id ->
-        MoveTaskDialog(outline, busy, error, languageTag, onDismiss = { movingTask = null }) { place ->
+        val showsInbox = remember(id) { !lists.allInInbox(setOf(id)) }
+        MoveTaskDialog(outline, showsInbox, busy, error, languageTag, onDismiss = { movingTask = null }) { place ->
             leaveStore.noteLocal(listOf(id))
             work({ workspace.move(id, place.location) }) {
                 // The toolbar's Undo reverses the move; the dialog holds a moment on the picked row.
@@ -2234,7 +2235,8 @@ private fun DesktopTasksContent(
         }
     }
     batchMoving?.let { ids ->
-        MoveTaskDialog(outline, busy, error, languageTag, onDismiss = { batchMoving = null }) { place ->
+        val showsInbox = remember(ids) { !lists.allInInbox(ids) }
+        MoveTaskDialog(outline, showsInbox, busy, error, languageTag, onDismiss = { batchMoving = null }) { place ->
             leaveStore.noteLocal(ids)
             work({ workspace.batchMove(ids, place.location) }) {
                 selectionController.clear()
@@ -2729,6 +2731,8 @@ private fun EditNameDialog(
 @Composable
 private fun MoveTaskDialog(
     places: List<DesktopPlace>,
+    /** False when every task is in the Inbox already (#1860). */
+    showsInbox: Boolean,
     busy: Boolean,
     error: String?,
     languageTag: String,
@@ -2749,7 +2753,7 @@ private fun MoveTaskDialog(
             Column {
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
-                    items(listOf(inbox) + places, key = { it.location.key() }) { destination ->
+                    items(listOfNotNull(inbox.takeIf { showsInbox }) + places, key = { it.location.key() }) { destination ->
                         val key = destination.location.key()
                         // Rows sit with no gap, `movePicker.rowHeight` tall (registry tokens.json).
                         Row(

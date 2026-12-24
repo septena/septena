@@ -107,6 +107,8 @@ data class TaskListItem(
     val subtitle: String? = null,
     /** The list [subtitle] names, as a group target key (`area:<id>` / `project:<id>`). */
     val subtitleTargetKey: String? = null,
+    /** Where the task is filed ([taskPlaceKey]). Null when the row does not say. */
+    val placeKey: String? = null,
     val isCompleted: Boolean = false,
     /** True while a just-completed row lingers in place during the standard settle window. */
     val isSettling: Boolean = false,

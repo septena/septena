@@ -343,15 +343,17 @@ struct RemindersInboxSection: View {
   private func importOne(_ pair: (reminder: EKReminder, view: ImportedReminder)) async {
     importingID = pair.view.id
     defer { importingID = nil }
-    let created = mutator.create(
+    let result = mutator.importReminderByHand(
+      externalID: pair.view.externalID,
       title: pair.view.title,
       scheduled: pair.view.dueDate,
-      notes: pair.view.notes,
-      addedVia: .import
+      notes: pair.view.notes
     )
     try? bridge.finishImport([pair.reminder])
     pairs.removeAll { $0.view.id == pair.view.id }
     TaskNotices.completeStep(.importTasks)
+    // Another device's task: Undo here must not take it back.
+    guard let created = result.created else { onImported(); return }
     TaskUndo.recordCreate(
       name: String(localized: "Import Reminder", comment: "Undo action"),
       ids: [created.id], mutator: mutator,
@@ -381,16 +383,20 @@ struct RemindersInboxSection: View {
     defer { bulkImporting = false }
     let batch = pairs
     var createdIDs: [String] = []
+    var imported: [ImportedReminder] = []
     var succeeded: [EKReminder] = []
     var succeededIDs: Set<String> = []
     for pair in batch {
-      let created = mutator.create(
+      let result = mutator.importReminderByHand(
+        externalID: pair.view.externalID,
         title: pair.view.title,
         scheduled: pair.view.dueDate,
-        notes: pair.view.notes,
-        addedVia: .import
+        notes: pair.view.notes
       )
-      createdIDs.append(created.id)
+      if let created = result.created {
+        createdIDs.append(created.id)
+        imported.append(pair.view)
+      }
       succeeded.append(pair.reminder)
       succeededIDs.insert(pair.view.id)
     }
@@ -398,16 +404,16 @@ struct RemindersInboxSection: View {
       try? bridge.finishImport(succeeded)
       pairs.removeAll { succeededIDs.contains($0.view.id) }
       TaskNotices.completeStep(.importTasks)
-      TaskUndo.recordCreate(
-        name: String(localized: "Import Reminders", comment: "Undo action"),
-        ids: createdIDs, mutator: mutator,
-        rebuild: { [mutator] in
-          batch.map { pair in
-            mutator.create(title: pair.view.title,
-                           scheduled: pair.view.dueDate,
-                           notes: pair.view.notes, addedVia: .import).id
-          }
-        })
+      if !createdIDs.isEmpty {
+        TaskUndo.recordCreate(
+          name: String(localized: "Import Reminders", comment: "Undo action"),
+          ids: createdIDs, mutator: mutator,
+          rebuild: { [mutator, imported] in
+            imported.map {
+              mutator.create(title: $0.title, scheduled: $0.dueDate, notes: $0.notes, addedVia: .import).id
+            }
+          })
+      }
       showDone(ids: createdIDs)
       onImported()
     }

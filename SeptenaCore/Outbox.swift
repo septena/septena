@@ -78,6 +78,57 @@ final class TaskMutator {
                                deferPush: deferPush, atBottom: atBottom)
   }
 
+  /// What `importReminder` did with a reminder.
+  enum ReminderImport {
+    /// The reminder is a new task.
+    case created(SeptenaTask)
+    /// A task made from this reminder is already here: another device imported
+    /// it first. It can be done or in Recently Deleted.
+    case existing(SeptenaTask)
+    /// The task made from this reminder was deleted for good.
+    case gone
+
+    var created: SeptenaTask? {
+      if case .created(let task) = self { return task }
+      return nil
+    }
+  }
+
+  /// The one way a reminder becomes a task. The task id comes from the
+  /// reminder, so a second device finds the first device's task, or writes the
+  /// same row (#1856). A reminder without an external id gets a random id.
+  func importReminder(externalID: String?, title: String, project: String? = nil,
+                      scheduled: Date? = nil, notes: String?) -> ReminderImport {
+    guard let cloudBackend else {
+      preconditionFailure("TaskMutator.importReminder called before SeptenaServices.shared.start()")
+    }
+    var fixedID: String?
+    if let externalID, !externalID.isEmpty {
+      let id = RemindersSyncPlanner.taskID(externalID: externalID)
+      if let entity = cloudBackend.fetch(id: id) { return .existing(SeptenaTask(entity)) }
+      guard TaskSyncEngine.shared.canRevive(.task, id) else { return .gone }
+      fixedID = id
+    }
+    return .created(cloudBackend.create(
+      id: fixedID, title: EntityTextLimit.title(title), area: nil, project: project,
+      scheduled: scheduled, deadline: nil, today: false,
+      notes: EntityTextLimit.notes(notes), addedVia: .import))
+  }
+
+  /// Import, asked for by the person. A live task from the same reminder
+  /// stands for it. When that task was deleted, the person wants it again, so
+  /// it is made as a new task.
+  func importReminderByHand(externalID: String?, title: String, scheduled: Date?,
+                            notes: String?) -> ReminderImport {
+    let result = importReminder(externalID: externalID, title: title, scheduled: scheduled, notes: notes)
+    switch result {
+    case .created: return result
+    case .existing(let task) where task.deletedAt == nil: return result
+    case .existing, .gone:
+      return .created(create(title: title, scheduled: scheduled, notes: notes, addedVia: .import))
+    }
+  }
+
   func isProjectChecklistItem(id: String) -> Bool {
     guard let cloudBackend, let entity = cloudBackend.fetch(id: id) else { return false }
     return cloudBackend.isProjectChecklistItem(entity)

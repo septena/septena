@@ -76,6 +76,11 @@ internal data class DesktopTaskLists(
         is DesktopLocation.Smart -> rows(location.id)
         else -> byPlace[location].orEmpty()
     }
+
+    /** Every task is filed nowhere, so a move to the Inbox does nothing (#1860). */
+    fun allInInbox(ids: Set<String>): Boolean = ids.isNotEmpty() && ids.all { id ->
+        snapshotsById[id]?.let { it.area == null && it.project == null } == true
+    }
 }
 
 internal fun desktopTaskLists(

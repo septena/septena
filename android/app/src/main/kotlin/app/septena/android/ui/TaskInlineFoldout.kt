@@ -124,6 +124,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import app.septena.core.generated.RegistrySymbolMotion
 import app.septena.ui.symbolMotion
+import app.septena.ui.taskPlaceKey
 
 /**
  * Things-style expand-in-place task foldout (`TaskPageDepths.INLINE`, ADR 0029):
@@ -159,6 +160,8 @@ internal fun TaskInlineFoldout(
     isStillOpen: () -> Boolean = { false },
     /** Called at each user write and completion, before it runs (Inbox zero, spec §2 item 3). */
     onUserWrite: () -> Unit = {},
+    /** The open area or project page (`taskPlaceKey`): the list pill hides when it names that page (#1859). */
+    pagePlaceKey: String? = null,
     /** The marks the row drew in its box before it opened: the box keeps them (ADR 0068, #1091). */
     boxMarks: TaskBoxMarks? = null,
     /**
@@ -1199,7 +1202,7 @@ internal fun TaskInlineFoldout(
                                     if (repeatUnit != null) RepeatSmallGlyph(tint = accent, size = 12.dp)
                                 }
                             }
-                            if (listShortValue != null) {
+                            if (listShortValue != null && taskPlaceKey(rawAreaId, selectedProjectId) != pagePlaceKey) {
                                 InlineAttributePill(
                                     label = listShortValue,
                                     isSet = true,

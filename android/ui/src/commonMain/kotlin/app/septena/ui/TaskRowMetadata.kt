@@ -225,6 +225,7 @@ fun buildTaskListItem(
         waitingText = waitingText,
         subtitle = subtitle,
         subtitleTargetKey = subtitleTargetKey,
+        placeKey = taskPlaceKey(snapshot.area, snapshot.project),
         isCompleted = snapshot.status == RegistryEntityEnums.TaskStatus.DONE ||
             snapshot.status == RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED,
         isOnToday = membership.isOnToday,

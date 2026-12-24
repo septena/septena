@@ -82,7 +82,7 @@ struct TaskListModalPresenter: ViewModifier {
         let firstId = moveTargetIds.first
         let target = currentTask(firstId)
         let hidesInboxTarget = !moveTargetIds.isEmpty
-          && moveTargetIds.allSatisfy { currentTask($0)?.isInTriageBand == true }
+          && moveTargetIds.allSatisfy { currentTask($0)?.isUnfiled == true }
         MovePickerSheet(
           areas: areas,
           projects: projects,
@@ -364,10 +364,10 @@ struct TaskListRowContextMenu: View {
     }
   }
 
-  /// The buttons a Review row shows, as menu entries (#1773): a Questions row's
-  /// answers and Other…, or Answer… for a question that needs the page, and
-  /// Resume on a Stopped row. Accept, Send Back and Got It Back are registry
-  /// actions above this slot.
+  /// The buttons a Review row shows, as menu entries (#1773): Submit ▸ with a
+  /// Questions row's answers and Other… (#1858), or Submit for a question that
+  /// needs the page, and Resume on a Stopped row. Accept, Send Back and Got It
+  /// Back are registry actions above this slot.
   private var reviewActionNodes: [RegistryMenuNode] {
     guard let task = single, let group = task.reviewGroup else { return [] }
     switch group {
@@ -381,7 +381,9 @@ struct TaskListRowContextMenu: View {
         if let other = RegistryPrompts.text[.conversationOther]?.title {
           nodes.append(RegistryMenuEntry.slot(id: "answer.other", title: other) { onOpenDetail(task) })
         }
-        return nodes + [.divider(id: "answers.divider")]
+        return [.submenu(id: "answers", title: RegistrySurfaces.agentPromptSubmitTitle,
+                         sfSymbol: nil, children: nodes),
+                .divider(id: "answers.divider")]
       }
       return [RegistryMenuEntry.slot(id: "answer.open", title: RegistrySurfaces.agentPromptSubmitTitle) {
         onOpenDetail(task)
@@ -411,7 +413,8 @@ struct TaskListRowContextMenu: View {
 
   /// The Move submenu's destinations: the filing suggestion first (the same
   /// pick as the row's chip; single task only, a pick is ranked for one
-  /// title), then Inbox, every area and every top-level project.
+  /// title), then Inbox, every area and every top-level project. A place that
+  /// holds every target already is left out (#1860).
   private var moveDestinations: [RegistryMenuNode] {
     var nodes: [RegistryMenuNode] = []
     if filingChip == nil, let suggestion = rankedSuggestions?.first, let task = single {
@@ -423,25 +426,31 @@ struct TaskListRowContextMenu: View {
         })
       nodes.append(.divider(id: "suggested.divider"))
     }
-    if !target.tasks.allSatisfy(\.isInTriageBand) {
+    if !target.tasks.allSatisfy(\.isUnfiled) {
       nodes.append(RegistryMenuEntry.slot(
         id: "inbox", title: TaskFilter.triage.title,
         sfSymbol: RegistryIcons.sfSymbol(for: "list.inbox")) {
           onMoveTo(target, nil, nil)
         })
     }
-    if !moveAreas.isEmpty || !moveTopProjects.isEmpty {
+    let areas = moveAreas.filter { area in
+      !target.tasks.allSatisfy { $0.isFiled(area: area.id, project: nil) }
+    }
+    let projects = moveTopProjects.filter { project in
+      !target.tasks.allSatisfy { $0.isFiled(area: nil, project: project.id) }
+    }
+    if !areas.isEmpty || !projects.isEmpty {
       let progressByProject = LocalCache.projectCompletionRatios(
         in: LocalStore.shared.container.mainContext)
       nodes.append(.divider(id: "destinations.divider"))
-      for area in moveAreas {
+      for area in areas {
         nodes.append(RegistryMenuEntry.slot(
           id: "area.\(area.id)", title: area.title,
           listIcon: .area(emoji: area.emoji)) {
           onMoveTo(target, area.id, nil)
         })
       }
-      for project in moveTopProjects {
+      for project in projects {
         nodes.append(RegistryMenuEntry.slot(
           id: "project.\(project.id)", title: project.title,
           listIcon: .project(ProjectGlyph(project, ratios: progressByProject))) {

@@ -227,6 +227,7 @@ import { LevelOfferGroup, useShownLevelOffers } from "./LevelOfferGroup";
 import { trackedLink } from "@/lib/tracked";
 import { reviewAge, reviewContext, reviewMeta } from "@/lib/reviewRow";
 import { MovePickerDialog } from "./MovePickerDialog";
+import { allFiledIn, isPageOf } from "../lib/places";
 import { JoinShareModal } from "./JoinShareModal";
 import { ShareProjectModal } from "./ShareProjectModal";
 import { findProjectByShareId } from "@/lib/sharing";
@@ -4435,8 +4436,8 @@ export function SeptenaApp() {
     }
 
     const destinations: ContextMenuEntry[] = [];
-    const allInTriage = menuTaskIds.every((id) => evaluatedById.get(id)?.membership.inTriageBand);
-    if (!allInTriage) {
+    // A place that holds every task already is left out (#1860).
+    if (!allFiledIn(menuTasks, null, null)) {
       destinations.push({
         kind: "item",
         label: registryText(INBOX_TITLE, lang),
@@ -4446,14 +4447,14 @@ export function SeptenaApp() {
     }
     if (destinations.length) groups.push(destinations);
     const places: ContextMenuEntry[] = [
-      ...activeAreas.map((a) => ({
+      ...activeAreas.filter((a) => !allFiledIn(menuTasks, a.id, null)).map((a) => ({
         kind: "item" as const,
         label: a.title,
         glyph: placeGlyph("area", a.id, 12),
         onSelect: () => void moveTasksWithUndo(menuTasks, { area: a.id, project: null }, a.title),
       })),
       ...activeProjects
-        .filter((p) => !p.area)
+        .filter((p) => !p.area && !allFiledIn(menuTasks, null, p.id))
         .map((p) => ({
           kind: "item" as const,
           label: p.title,
@@ -4518,6 +4519,7 @@ export function SeptenaApp() {
       membership,
       opacity: isDeletedView ? 0.75 : opacity,
       containerLabel,
+      hidesListPill: isPageOf(destination, task),
       onOpenContainer: openContainer,
       selected: selectedTaskId === task.id,
       multiSelected: selectedIds.has(task.id),
@@ -4766,8 +4768,13 @@ export function SeptenaApp() {
         const reviewActionEntries: ContextMenuEntry[] = (() => {
           if (reviewGroup === "questions") {
             const open = () => openTask(task, "page");
+            const submit = (SURFACES_CATALOG.taskPage.blocks.find((b) => b.kind === "conversation") as
+              | Record<string, unknown>
+              | undefined)?.submitTitle;
+            const submitLabel = registryText(typeof submit === "string" ? submit : "Submit", lang);
             if (quickQuestion) {
-              return [
+              // The answers sit under Submit, so the first level stays the task's own actions (#1858).
+              const answers: ContextMenuEntry[] = [
                 ...quickQuestion.question.options.map(
                   (opt): ContextMenuEntry => ({
                     kind: "item",
@@ -4783,16 +4790,10 @@ export function SeptenaApp() {
                   ),
                   onSelect: open,
                 },
-                { kind: "divider" },
               ];
+              return [{ kind: "submenu", label: submitLabel, items: answers }, { kind: "divider" }];
             }
-            const submit = (SURFACES_CATALOG.taskPage.blocks.find((b) => b.kind === "conversation") as
-              | Record<string, unknown>
-              | undefined)?.submitTitle;
-            return [
-              { kind: "item", label: registryText(typeof submit === "string" ? submit : "Submit", lang), onSelect: open },
-              { kind: "divider" },
-            ];
+            return [{ kind: "item", label: submitLabel, onSelect: open }, { kind: "divider" }];
           }
           if (reviewGroup === "stopped") {
             return [
@@ -8440,7 +8441,7 @@ export function SeptenaApp() {
             )}
             subtitle={single ? single.title : undefined}
             targets={[
-              { id: null, title: registryText(INBOX_TITLE, lang) },
+              ...(allFiledIn(moving, null, null) ? [] : [{ id: null, title: registryText(INBOX_TITLE, lang) }]),
               ...activeAreas.map((a) => ({ id: `area:${a.id}`, title: a.title, emoji: a.emoji, glyph: a.emoji ? undefined : placeGlyph("area", a.id) })),
               ...activeProjects.map((p) => ({
                 id: `project:${p.id}`,

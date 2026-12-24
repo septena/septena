@@ -2446,13 +2446,16 @@ final class SeptenaKitTaskListController: NSViewController {
     noteInboxGesture(ids: ["reminder:\(id)"])
     importingReminderID = id
     reload()
-    let created = mutator.create(title: pair.view.title,
-                                 scheduled: pair.view.dueDate,
-                                 notes: pair.view.notes, addedVia: .import)
+    let result = mutator.importReminderByHand(externalID: pair.view.externalID,
+                                              title: pair.view.title,
+                                              scheduled: pair.view.dueDate,
+                                              notes: pair.view.notes)
     try? RemindersBridge.shared.finishImport([pair.reminder])
     reminderPairs.removeAll { $0.view.id == id }
     importingReminderID = nil
     TaskNotices.completeStep(.importTasks)
+    // Another device's task: Undo here must not take it back.
+    guard let created = result.created else { reload(); return }
     // Undoable like any other create. Redo re-creates (purge is a real
     // delete), and it deliberately does NOT put a removed reminder back in
     // Apple Reminders: re-creating it there would be a write to another
@@ -2476,23 +2479,27 @@ final class SeptenaKitTaskListController: NSViewController {
     reload()
     let pairs = reminderPairs
     var createdIDs: [String] = []
+    var imported: [ImportedReminder] = []
     for pair in pairs {
-      createdIDs.append(mutator.create(title: pair.view.title,
-                                       scheduled: pair.view.dueDate,
-                                       notes: pair.view.notes, addedVia: .import).id)
+      let result = mutator.importReminderByHand(externalID: pair.view.externalID,
+                                                title: pair.view.title,
+                                                scheduled: pair.view.dueDate,
+                                                notes: pair.view.notes)
+      guard let created = result.created else { continue }
+      createdIDs.append(created.id)
+      imported.append(pair.view)
     }
     try? RemindersBridge.shared.finishImport(pairs.map(\.reminder))
     reminderPairs = []
     bulkImportingReminders = false
     TaskNotices.completeStep(.importTasks)
+    guard !createdIDs.isEmpty else { reload(); return }
     TaskUndo.recordCreate(
       name: String(localized: "Import Reminders", comment: "SeptenaKit: undo action"),
       ids: createdIDs, mutator: mutator,
-      rebuild: { [mutator] in
-        pairs.map { pair in
-          mutator.create(title: pair.view.title,
-                         scheduled: pair.view.dueDate,
-                         notes: pair.view.notes, addedVia: .import).id
+      rebuild: { [mutator, imported] in
+        imported.map {
+          mutator.create(title: $0.title, scheduled: $0.dueDate, notes: $0.notes, addedVia: .import).id
         }
       })
     showRemindersImported(ids: createdIDs)
@@ -5407,7 +5414,10 @@ final class SeptenaKitTaskListController: NSViewController {
     return nil
   }
 
+  /// The composer's list pill: nil on the page of that same list, where the
+  /// name repeats the title (#1859). Move… in the ⋯ menu still changes it.
   private func listName(for task: SeptenaTask) -> String? {
+    if filter.isPlace(area: task.area, project: task.project) { return nil }
     let snapshot = StructureCache.snapshot(in: context)
     if let id = task.project, let project = snapshot.projects.first(where: { $0.id == id }) {
       return project.title
@@ -5778,10 +5788,10 @@ final class SeptenaKitTaskListController: NSViewController {
     reload()
   }
 
-  /// The buttons a Review row shows, as menu entries (#1773): a Questions row's
-  /// answers and Other…, or Answer… for a question that needs the page, and
-  /// Resume on a Stopped row. Accept, Send Back and Got It Back are registry
-  /// actions above this slot.
+  /// The buttons a Review row shows, as menu entries (#1773): Submit ▸ with a
+  /// Questions row's answers and Other… (#1858), or Submit for a question that
+  /// needs the page, and Resume on a Stopped row. Accept, Send Back and Got It
+  /// Back are registry actions above this slot.
   private func reviewActionNodes(selection: [SeptenaTask]) -> [RegistryMenuNode] {
     guard filter == .review, selection.count == 1, let task = selection.first,
           let group = reviewRowGroup(task) else { return [] }
@@ -5798,7 +5808,9 @@ final class SeptenaKitTaskListController: NSViewController {
             self?.onOpenInspector?()
           })
         }
-        return nodes + [.divider(id: "answers.divider")]
+        return [.submenu(id: "answers", title: RegistrySurfaces.agentPromptSubmitTitle,
+                         sfSymbol: nil, children: nodes),
+                .divider(id: "answers.divider")]
       }
       return [RegistryMenuEntry.slot(id: "answer.open", title: RegistrySurfaces.agentPromptSubmitTitle,
                                      sfSymbol: nil) { [weak self] in
@@ -5897,8 +5909,8 @@ final class SeptenaKitTaskListController: NSViewController {
   }
 
   /// The Move submenu's destinations — the same set the SwiftUI menu shows:
-  /// the filing suggestion first, then Inbox (unless every row is already in
-  /// it), every area and every top-level project.
+  /// the filing suggestion first, then Inbox, every area and every top-level
+  /// project. A place that holds every selected row already is left out (#1860).
   private func moveDestinationNodes(selection: [SeptenaTask]) -> [RegistryMenuNode] {
     let snapshot = StructureCache.snapshot(in: context)
     var nodes: [RegistryMenuNode] = []
@@ -5906,17 +5918,23 @@ final class SeptenaKitTaskListController: NSViewController {
       nodes.append(suggested)
       nodes.append(.divider(id: "suggested.divider"))
     }
-    if !selection.allSatisfy(\.isInTriageBand) {
+    if !selection.allSatisfy(\.isUnfiled) {
       nodes.append(RegistryMenuEntry.slot(
         id: "inbox", title: TaskFilter.triage.title,
         sfSymbol: RegistryIcons.sfSymbol(for: "list.inbox")) { [weak self] in
           self?.move(to: .none)
         })
     }
-    let topLevel = snapshot.projects.filter { $0.area == nil && $0.status == .active }
-    if !snapshot.areas.isEmpty || !topLevel.isEmpty {
+    let areas = snapshot.areas.filter { area in
+      !selection.allSatisfy { $0.isFiled(area: area.id, project: nil) }
+    }
+    let topLevel = snapshot.projects.filter { project in
+      project.area == nil && project.status == .active
+        && !selection.allSatisfy { $0.isFiled(area: nil, project: project.id) }
+    }
+    if !areas.isEmpty || !topLevel.isEmpty {
       nodes.append(.divider(id: "destinations.divider"))
-      for area in snapshot.areas {
+      for area in areas {
         let title = (area.emoji?.isEmpty == false) ? "\(area.emoji ?? "")  \(area.title)" : area.title
         nodes.append(RegistryMenuEntry.slot(id: "area.\(area.id)", title: title) { [weak self] in
           self?.move(to: .area(area.id))

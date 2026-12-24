@@ -53,6 +53,22 @@ data class TaskMoveTarget(
     val glyph: PlaceGlyph,
 ) {
     enum class Kind { Inbox, Area, Project, Section }
+
+    /** The [TaskListItem.placeKey] of a task filed here; null for a section. */
+    val placeKey: String?
+        get() = when (kind) {
+            Kind.Inbox -> taskPlaceKey(null, null)
+            Kind.Area -> taskPlaceKey(id, null)
+            Kind.Project -> taskPlaceKey(null, id)
+            Kind.Section -> null
+        }
+}
+
+/** Where a task is filed: `project:<id>`, `area:<id>` (no project), or `inbox`. */
+fun taskPlaceKey(areaId: String?, projectId: String?): String = when {
+    projectId != null -> "project:$projectId"
+    areaId != null -> "area:$areaId"
+    else -> "inbox"
 }
 
 /**
@@ -67,10 +83,12 @@ data class TaskMoveMenu(
     val places: List<TaskMoveTarget>,
     /** No Section, then each section of the project. Empty off a project page. */
     val sections: List<TaskMoveTarget> = emptyList(),
-    /** True for a task in the Inbox: the submenu leaves Inbox out. */
-    val isInInbox: (String) -> Boolean = { false },
     val onMove: (taskId: String, target: TaskMoveTarget) -> Unit,
-)
+) {
+    /** Inbox, areas and projects, without the place that holds the task already (#1860). */
+    fun destinations(placeKey: String?): List<TaskMoveTarget> =
+        (listOf(inbox) + places).filter { placeKey == null || it.placeKey != placeKey }
+}
 
 val LocalTaskMoveMenu = compositionLocalOf<TaskMoveMenu?> { null }
 
