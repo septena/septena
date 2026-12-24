@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-01
+verified: 2026-12-24
 owns:
   - registry/capabilities.json
   - registry/plans.json

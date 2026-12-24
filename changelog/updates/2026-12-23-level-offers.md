@@ -3,6 +3,7 @@ id: 2026-12-23-level-offers
 date: 2026-12-23
 kind: new
 platforms: [ios, ipad, mac, android, web, windows, linux]
+feature: agents.level-offers
 refs: [septena#1826]
 ---
 
