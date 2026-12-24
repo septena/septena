@@ -2492,6 +2492,8 @@ private fun TaskHomeScaffold(
                             inboxHeaderMotion = inboxHeaderMotion,
                             settleIn = todaySettleIn,
                             onSendBackReview = if (isReviewList) onSendBackReview else null,
+                            levelOffers = if (isReviewList && listReady) state.levelOffers else emptyList(),
+                            onAnswerLevelOffer = if (isReviewList) homeViewModel::answerLevelOffer else null,
                             collapsibleGroups = listOfNotNull(
                                 // Tracked (ADR 0066): its own row menu, and a row opens the task page.
                                 state.trackedGroup?.let { header ->

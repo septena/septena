@@ -137,7 +137,9 @@ class AndroidAppGraph(application: Application) {
     val attachments = TaskAttachmentStore(application, taskStore, registryEntityMutator, clock, taskBackend)
     val accountWipe = AccountWipe(application, taskStore, attachments, taskUndoHistory)
     val reminders = TaskReminderScheduler(application, taskStore)
-    val sync = SyncController(TaskSyncEngine(taskStore, transport, clock) { reminders.notifyReview(it) }, appScope, afterSync = ::afterSync)
+    /** The open level offers of this account (ADR 0098), as the last pull sent them. */
+    val levelOffers = app.septena.core.LevelOfferBoard()
+    val sync = SyncController(TaskSyncEngine(taskStore, transport, clock, levelOffers) { reminders.notifyReview(it) }, appScope, afterSync = ::afterSync)
     private val liveSocket = SyncLiveSocket(credentials, clientVersion)
     val liveSync = SyncLiveCoordinator(
         sync = sync,
@@ -316,6 +318,7 @@ class AndroidAppGraph(application: Application) {
     /** Drops the state that belongs to one account: on sign-out, and when another account replaces this one. */
     fun forgetAccountScopedState() {
         lastFadePassDay = null
+        levelOffers.clear()
         taskStore.resetStatSeed()
         fadeSweepStore.forgetAccount()
     }

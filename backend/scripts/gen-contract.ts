@@ -26,6 +26,7 @@ const { buildOpenApi } = await import("../src/api/openapi.ts");
 const { zodToJsonSchema } = await import("../src/api/zodJsonSchema.ts");
 const { zTurn } = await import("../src/store/ops.ts");
 const { REFUSALS } = await import("../src/errors.ts");
+const { ASK_STREAK, OUTCOME_WINDOW_DAYS } = await import("../src/store/agentOutcomes.ts");
 
 const BACKEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const REPO = path.resolve(BACKEND, "..");
@@ -253,6 +254,8 @@ function buildSpec(): string {
     maxOptions: String(entities.limits.turnQuestionMaxOptions),
     labelMax: String(entities.limits.turnOptionLabelMax),
     descriptionMax: String(entities.limits.turnOptionDescriptionMax),
+    askStreak: String(ASK_STREAK),
+    outcomeDays: String(OUTCOME_WINDOW_DAYS),
   };
   const filled = source.replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
     if (!(key in fills)) throw new Error(`spec.src.md: unknown placeholder {{${key}}}`);

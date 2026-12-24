@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ENTITIES, ENTITY_NAMES, LIST_SORT_PATCH, SETTING_KEYS, SETTING_VALUES, pushableFields, zId, type EntityName } from "./columns.js";
 import { DELETABLE_ENTITIES, ENTITY_ENUMS, ENTITY_LIMITS, ENTITY_PATTERNS } from "../generated/registries.js";
+import type { LevelOffer } from "./levelOffers.js";
 import { refineTurnQuestions, zTurnAnswers, zTurnQuestions } from "./turnQuestions.js";
 
 // Wire shapes for POST /v1/sync/push (docs/SEPTENA_BACKEND.md §6.1).
@@ -146,4 +147,7 @@ export interface PullResult {
   /// sent when they changed after `since` or `since` is 0. Read-only: the
   /// client replaces its copy and never pushes them.
   statDays?: Array<{ day: string; metric: string; count: number }>;
+  /// `levelOffers=1` only (ADR 0098): the level offers the person sees now,
+  /// on every page. The client replaces its copy and never pushes them.
+  levelOffers?: LevelOffer[];
 }

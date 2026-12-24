@@ -46,6 +46,7 @@ import type {
   ChecklistItemRow,
   ConvoRow,
   DoSessionRow,
+  LevelOffer,
   MissedRepeatBehavior,
   NotSyncedItem,
   OrdinalWeekday,
@@ -128,6 +129,7 @@ const EMPTY_SNAPSHOT: StoreSnapshot = {
   doSessions: [],
   settings: {},
   statDays: [],
+  levelOffers: [],
   outbox: [],
   cursor: 0,
   userId: null,
@@ -358,6 +360,17 @@ export class WebSyncEngine {
     await this.store.replaceStatDays([]);
     await this.reloadFromDisk();
     this.broadcastChange();
+  }
+
+  /** Allow or Not now on a level offer (ADR 0098). The server decides; the row
+   *  leaves here at once and on the other devices with their next pull. */
+  async answerLevelOffer(offer: LevelOffer, answer: "allow" | "not_now"): Promise<"saved" | "ended"> {
+    const result = await this.api.answerLevelOffer(offer.connection, offer.id, answer);
+    await this.store.removeLevelOffer(offer.id);
+    await this.reloadFromDisk();
+    this.broadcastChange();
+    void this.syncNow();
+    return result;
   }
 
   clearNotSynced(): void {
@@ -2564,7 +2577,7 @@ export class WebSyncEngine {
         }
       }
 
-      await this.store.applyPulledBatch(mutations, page.nextSince, Date.now(), page.statDays);
+      await this.store.applyPulledBatch(mutations, page.nextSince, Date.now(), page.statDays, page.levelOffers);
       if (notify && !this.stopped) {
         for (const alert of page.alerts ?? []) this.onReviewAlert?.(alert.id, alert.title);
       }

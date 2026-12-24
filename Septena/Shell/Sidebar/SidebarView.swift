@@ -823,7 +823,9 @@ struct SidebarRootView: View {
     // Review also stays while selected, so accepting the last item does not
     // pull the row out from under the user. Agent work in progress is a
     // Review group (ADR 0046).
-    if reviewCount + agentCount + fadedCount > 0 || isSelected(.filter(.review)) { ids.insert(.review) }
+    // A level offer waits there too, out of the badge (ADR 0098).
+    if reviewCount + agentCount + fadedCount + LevelOffers.shared.offers.count > 0
+        || isSelected(.filter(.review)) { ids.insert(.review) }
     if starredCount > 0 { ids.insert(.starred) }
     return ids
   }

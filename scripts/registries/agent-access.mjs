@@ -1,5 +1,6 @@
 import { assert } from "./lib/common.mjs";
-import { L, swiftStr } from "./lib/swift.mjs";
+import { swiftTemplate } from "./l10n.mjs";
+import { BY_KEY, L, swiftStr } from "./lib/swift.mjs";
 
 const NO_DASH = /[–—]/;
 
@@ -52,7 +53,23 @@ export function validateAgentAccess(file) {
   assert(pd.question.includes("{agent}") && pd.question.trim().endsWith("?"), "agent-access.json: pending.question names {agent} and ends with ?");
   assert(pd.apply.toLowerCase() !== pd.dismiss.toLowerCase(), "agent-access.json: pending.apply and pending.dismiss must differ");
   assert(pd.fields && Object.values(pd.fields).every((v) => typeof v === "string" && v), "agent-access.json: pending.fields maps field names to labels");
+  // The level offer (ADR 0098): the backend reads the bar, the apps the copy.
+  const offer = file.offer;
+  assert(offer && typeof offer === "object", "agent-access.json: offer is required");
+  for (const k of ["upDays", "upChanges", "downDays", "downUndos", "quietDays"]) {
+    assert(Number.isInteger(offer.bar?.[k]) && offer.bar[k] > 0, `agent-access.json: offer.bar.${k} must be a positive integer`);
+  }
+  for (const [k, names] of Object.entries(OFFER_COPY)) {
+    assert(typeof offer[k] === "string" && offer[k] && !NO_DASH.test(offer[k]), `agent-access.json: offer.${k} needs text with no em or en dash`);
+    for (const n of names) assert(offer[k].includes(`{${n}}`), `agent-access.json: offer.${k} must name {${n}}`);
+  }
 }
+
+/// The offer's strings, each with the placeholders it must name.
+const OFFER_COPY = {
+  title: [], detail: [], up: ["agent", "count", "days"], down: ["agent", "count", "days"],
+  upNext: ["level", "detail"], downNext: ["level", "detail"], now: ["level"], allow: [], dismiss: [], ended: [],
+};
 
 /// The Activity words for a held change's state (#1817).
 const HELD_STATES = ["waiting", "applied", "dismissed", "expired"];
@@ -120,6 +137,17 @@ export function swiftAgentAccess(lines, bundle) {
   lines.push(`    static var undone: String { ${L(a.activity.undone, a.activity, "undone")} }`);
   lines.push(`    static var changed: String { ${L(a.activity.changed, a.activity, "changed")} }`);
   for (const k of HELD_STATES) lines.push(`    static var ${k}: String { ${L(a.activity[k], a.activity, k)} }`);
+  lines.push("  }");
+  lines.push("  /// The level offer in Review (ADR 0098).");
+  lines.push("  enum Offer {");
+  for (const [k, names] of Object.entries(OFFER_COPY)) {
+    if (names.length) {
+      const { params, body } = swiftTemplate(BY_KEY, a.offer[k]);
+      lines.push(`    static func ${k}(${params}) -> String { ${body} }`);
+    } else {
+      lines.push(`    static var ${k}: String { ${L(a.offer[k], a.offer, k)} }`);
+    }
+  }
   lines.push("  }");
   lines.push(`  static var accessTitle: String { ${L(a.accessTitle, a, "accessTitle")} }`);
   lines.push(`  static var accessFooter: String { ${L(a.accessFooter, a, "accessFooter")} }`);

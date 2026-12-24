@@ -599,8 +599,9 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     // `registry/destinations.json`, shared across both sidebars and title menus.
     var nonEmptyIDs = Set<RegistryDestinationID>()
     // Review also stays while selected, so accepting the last item does not
-    // yank the row away.
-    if reviewCount + agentCount + fadedCount > 0
+    // yank the row away. A level offer waits there too, out of the badge
+    // (ADR 0098).
+    if reviewCount + agentCount + fadedCount + LevelOffers.shared.offers.count > 0
         || key == KitSidebarDestination.key(for: .filter(.review)) {
       nonEmptyIDs.insert(.review)
     }

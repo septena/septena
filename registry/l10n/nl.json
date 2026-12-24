@@ -1080,5 +1080,22 @@
   "€49 a year": "€49 per jaar",
   "{price} a year": "{price} per jaar",
   "{price} a month": "{price} per maand",
-  "{price} a year, first week free": "{price} per jaar, eerste week gratis"
+  "{price} a year, first week free": "{price} per jaar, eerste week gratis",
+  "Agent access": "Toegang van agents",
+  "You decide what each agent may do.": "Jij bepaalt wat elke agent mag.",
+  "{agent} made {count} changes in {days} days. You undid none.": "{agent} deed {count} wijzigingen in {days} dagen. Je maakte er geen ongedaan.",
+  "You undid {count} changes from {agent} in {days} days.": "Je maakte in {days} dagen {count} wijzigingen van {agent} ongedaan.",
+  "Move it up to {level}? {detail}": "Verhogen naar {level}? {detail}",
+  "Move it down to {level}? {detail}": "Verlagen naar {level}? {detail}",
+  "Now: {level}": "Nu: {level}",
+  "Allow": "Toestaan",
+  "This offer has ended.": "Dit aanbod geldt niet meer.",
+  "Observer": "Waarnemer",
+  "Reads your lists and comments. Changes nothing.": "Leest je lijsten en reageert. Verandert niets.",
+  "Suggester": "Voorsteller",
+  "Proposes tasks and works the ones you give it. Asks before it changes anything else.": "Stelt taken voor en werkt aan de taken die je geeft. Vraagt het voordat er iets anders verandert.",
+  "Assistant": "Assistent",
+  "Adds, edits, schedules and moves tasks. Asks before it completes, cancels or changes areas and projects.": "Voegt taken toe, bewerkt, plant en verplaatst ze. Vraagt het voor afronden, annuleren of wijzigen van gebieden en projecten.",
+  "Full access": "Volledige toegang",
+  "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.": "Doet alles wat jij kunt, ook verwijderen. Stoppen, pauzeren en afgerond werk accepteren blijven bij jou."
 }

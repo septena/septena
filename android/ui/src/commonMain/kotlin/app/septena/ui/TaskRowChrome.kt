@@ -2388,11 +2388,13 @@ fun ReviewTaskCardRow(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .selectableTaskRow(
-                            taskId = task.id,
-                            selection = selection,
-                            onOpen = onOpenTask,
-                            onMenu = { if (rowMenuGroups.isNotEmpty()) menuExpanded = true },
+                        .then(
+                            if (!review.opens) Modifier else Modifier.selectableTaskRow(
+                                taskId = task.id,
+                                selection = selection,
+                                onOpen = onOpenTask,
+                                onMenu = { if (rowMenuGroups.isNotEmpty()) menuExpanded = true },
+                            ),
                         )
                         .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),

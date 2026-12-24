@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CoreInputError, parseRef, type CoreRef } from "../core/index.js";
 import { ENTITY_ENUMS, ENTITY_LIMITS } from "../generated/registries.js";
 import { MAX_REFS_PER_TASK, snapshotFits, zRefSnapshotFields, type RefSnapshot } from "../store/columns.js";
+import type { ProposalSource } from "../store/agentOutcomes.js";
 import type { RefHit, Row } from "../store/TaskStore.js";
 import type { StoreRpc } from "./writes.js";
 
@@ -75,14 +76,16 @@ export function refsOut(rows: Row[]) {
 }
 
 /// `tasks_find_by_ref`: the tasks that point at a key, active first, and
-/// whether the user turned down a proposal made from it.
-export async function findByRef(store: StoreRpc, input: string, limit = 50) {
+/// whether the user turned down a proposal made from it. With a `proposal`
+/// source, also how the user answered proposals from there (ADR 0099).
+export async function findByRef(store: StoreRpc, input: string, limit = 50, proposal: ProposalSource | null = null) {
   const ref = parseRefArg(input, "key");
-  const [{ tasks, total }, dismissed, items] = await Promise.all([
+  const [{ tasks, total }, dismissed, items, outcomes] = await Promise.all([
     store.findByRef(ref.key, limit),
     store.isDismissed(ref.key),
     // An item key has no parts of its own (§3.1).
     ref.kind === "item" ? null : store.findItemsOf(ref.key, limit),
+    proposal ? store.proposalOutcomes(proposal) : null,
   ]);
   const hitOut = (t: RefHit) => ({
     id: t.id, title: t.title, status: t.status,
@@ -99,5 +102,6 @@ export async function findByRef(store: StoreRpc, input: string, limit = 50) {
     ...(dismissed ? { dismissed: true } : {}),
     ...(items && items.tasks.length > 0 ? { items: items.tasks.map((t) => ({ ...hitOut(t), part: t.part })) } : {}),
     ...(items && items.dismissedParts.length > 0 ? { dismissed_parts: items.dismissedParts } : {}),
+    ...(outcomes ? { outcomes } : {}),
   };
 }

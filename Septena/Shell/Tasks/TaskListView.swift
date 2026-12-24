@@ -769,6 +769,9 @@ struct TaskListView: View {
   /// Bumped after a dismiss or a ticked checklist step so `cachedTodayNotices`
   /// re-evaluates without running SwiftData queries inside `body`.
   @State private var noticeEpoch = 0
+  /// Review's level offers (ADR 0098) as the list draws them: the store's
+  /// list, copied in with the row motion.
+  @State private var levelOffers = LevelOffers.shared.offers
   @State private var cachedTodayNotices: [TaskNotice] = []
   /// Non-nil presents the Weekly Sweep sheet (`docs/TASK_FADE_SPEC.md` §5).
   @State private var sweepSheetTasks: [SeptenaTask]? = nil
@@ -1176,6 +1179,9 @@ struct TaskListView: View {
     // Flipping the opt-in in Settings should land immediately — fetch on, clear
     // off — without waiting for the next load.
     .onChange(of: showCalendarEvents) { _, _ in refreshCalendarEvents(animated: true) }
+    .onChange(of: LevelOffers.shared.offers) { _, fresh in
+      motion.run(.easeOut(duration: 0.2)) { levelOffers = fresh }
+    }
     .onChange(of: clock.today) { _, _ in
       guard filter == .today else { return }
       Task { await load() }
@@ -2219,6 +2225,7 @@ struct TaskListView: View {
   private var showsEmptyTaskList: Bool {
     loadedFilters.contains(filter) && visibleItems.isEmpty
       && triageItems.isEmpty && !isLoading
+      && !(filter == .review && !levelOffers.isEmpty)
   }
 
   /// Inline quick-add under the title when a creatable list is empty. Today
@@ -3259,13 +3266,14 @@ struct TaskListView: View {
     let hasFaded = !fadedTasks.isEmpty
     let hasAgentTurn = agentTurnGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
     let hasOthersTurn = othersTurnGroups.contains { !(byGroup[$0]?.isEmpty ?? true) }
-    let hasYourTurn = hasNeedsYou || hasFaded
+    let hasOffers = !levelOffers.isEmpty
+    let hasYourTurn = hasNeedsYou || hasOffers || hasFaded
 
     if hasYourTurn || hasAgentTurn || hasOthersTurn {
       reviewTurnDivider(RegistryReviewRow.turnYoursTitle, topPadding: 8)
     }
 
-    if !hasNeedsYou && (hasFaded || hasAgentTurn || hasOthersTurn) {
+    if !hasNeedsYou && !hasOffers && (hasFaded || hasAgentTurn || hasOthersTurn) {
       reviewNeedsYouClearState
     } else {
       ForEach(needsYouGroups, id: \.self) { group in
@@ -3274,6 +3282,7 @@ struct TaskListView: View {
           reviewRows(tasks, group: group)
         }
       }
+      if hasOffers { levelOfferRows }
     }
 
     if hasFaded {
@@ -3361,14 +3370,22 @@ struct TaskListView: View {
   /// group's title and, under it, its subtitle (`detail`) in secondary ink.
   /// No icon. Zone 2 headers are visually quieter than Zone 1.
   private func reviewGroupHeader(_ group: ReviewGroup, isQuiet: Bool = false) -> some View {
+    reviewGroupHeader(title: group.group?.title ?? group.rawValue,
+                      detail: group.group?.detail ?? "",
+                      isQuiet: isQuiet, topPadding: Self.reviewHeaderTopPadding(isQuiet: isQuiet))
+  }
+
+  private static func reviewHeaderTopPadding(isQuiet: Bool) -> CGFloat {
     #if os(macOS)
-    let headerTopPadding: CGFloat = isQuiet ? 18 : 24
+    return isQuiet ? 18 : 24
     #else
-    let headerTopPadding: CGFloat = isQuiet ? 14 : 18
+    return isQuiet ? 14 : 18
     #endif
-    let title = group.group?.title ?? group.rawValue
-    let detail = group.group?.detail ?? ""
-    return VStack(alignment: .leading, spacing: 2) {
+  }
+
+  private func reviewGroupHeader(title: String, detail: String, isQuiet: Bool,
+                                 topPadding: CGFloat) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
       Text(title).sectionGroupHeaderTitleStyle()
         .foregroundStyle(isQuiet ? Theme.inkSecondary : Theme.inkPrimary)
         .accessibilityAddTraits(.isHeader)
@@ -3382,13 +3399,44 @@ struct TaskListView: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.leading, TaskCardMetrics.headerLeading)
     .padding(.trailing, TaskCardMetrics.margin)
-    .padding(.top, headerTopPadding)
+    .padding(.top, topPadding)
     .padding(.bottom, 8)
     .geometryGroup()
     .textCase(nil)
     .selectionDisabled()
     .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
     .transition(TaskListRowExit(fades: true))
+  }
+
+  /// Review ▸ Agent access (ADR 0098, docs/REVIEW_SPEC.md §2.3): one row per
+  /// level offer, with Allow and Not now. A row has no task, so it is not
+  /// selectable and has no menu.
+  @ViewBuilder
+  private var levelOfferRows: some View {
+    reviewGroupHeader(title: RegistryAgentAccess.Offer.title,
+                      detail: RegistryAgentAccess.Offer.detail,
+                      isQuiet: false, topPadding: Self.reviewHeaderTopPadding(isQuiet: false))
+    ForEach(Array(levelOffers.enumerated()), id: \.element.id) { idx, offer in
+      if let copy = offer.copy {
+        LevelOfferRow(copy: copy, isAnswering: LevelOffers.shared.answering == offer.id) { allow in
+          answerLevelOffer(offer, allow: allow)
+        }
+        .asListRow()
+        .taskCardChrome(TaskCardPosition(index: idx, count: levelOffers.count), isSelected: false)
+        .selectionDisabled()
+        .transition(TaskListRowExit(fades: true))
+      }
+    }
+  }
+
+  private func answerLevelOffer(_ offer: LevelOffer, allow: Bool) {
+    Haptics.commit()
+    Task {
+      let outcome = await LevelOffers.shared.answer(offer, allow: allow)
+      if let note = LevelOffers.note(for: outcome, allow: allow) {
+        toastStore.show(note, undo: nil)
+      }
+    }
   }
 
   /// The rows of every Review group but Faded: one row design

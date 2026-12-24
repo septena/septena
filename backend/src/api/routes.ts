@@ -709,6 +709,9 @@ export const zSyncPullQuery = z.object({
     // `statDays=1`: the page carries `statDays`, every user stats row, when
     // they changed after `since` (docs/USER_STATS_SPEC.md §5). Read-only.
     statDays: z.enum(["0", "1"]).default("0"),
+    // `levelOffers=1`: every page carries `levelOffers`, the offers to move an
+    // agent one level (ADR 0098). Read-only.
+    levelOffers: z.enum(["0", "1"]).default("0"),
   });
 
 api.get("/sync/pull", async (c) => {
@@ -724,6 +727,7 @@ api.get("/sync/pull", async (c) => {
     q.data.doSessions === "1",
     q.data.repeatWindows === "1",
     q.data.statDays === "1",
+    q.data.levelOffers === "1",
   ));
 });
 
@@ -1210,6 +1214,27 @@ api.post("/access/connections/:id/activity/:rev/undo", async (c) => {
   }
   logEvent("access_activity_undone", { userId, by: c.get("actor") });
   return c.json({ rev: r.rev }, 200, { "Cache-Control": "no-store" });
+});
+
+/// The person's answer to a level offer (ADR 0098): Allow moves the agent one
+/// level up or down, Not now hides the offer for 30 days. Only an app session
+/// reaches this route. 409 `offer_ended` when the offer no longer holds, and
+/// `paused` while all agents are paused. The same answer twice is fine.
+export const zLevelOfferAnswerBody = z.object({
+  offer: z.string().uuid(),
+  answer: z.enum(["allow", "not_now"]),
+}).strict();
+
+api.post("/access/connections/:id/offer", async (c) => {
+  const id = zFamilyId.safeParse(c.req.param("id"));
+  const body = zLevelOfferAnswerBody.safeParse(await c.req.json().catch(() => null));
+  if (!id.success || !body.success) return c.json({ error: "invalid_request" }, 400);
+  const userId = c.get("userId");
+  const r = await storeFor(c.env, userId).answerLevelOffer(id.data, body.data.offer, body.data.answer);
+  if (r.status === "not_found") return c.json({ error: "not_found" }, 404);
+  if (r.status !== "ok") return c.json({ error: r.status === "paused" ? "paused" : "offer_ended" }, 409);
+  logEvent("access_level_offer_answered", { userId, by: c.get("actor"), answer: body.data.answer });
+  return c.json({ level: r.level }, 200, { "Cache-Control": "no-store" });
 });
 
 // ---- sync entitlement (docs/SYNC_SUBSCRIPTION_SPEC.md §5–§6) ----

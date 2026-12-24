@@ -49,6 +49,11 @@ Tasks assigned to you show up in `tasks_pending_reasoning`. Each has a `stage`:
    (one per question, in order: `chosen` labels, and `otherText` when the
    person typed their own answer). Full guide with examples:
    https://septena.app/skills/ask-the-person/SKILL.md.
+   Give a question that can come back a `kind`: the type of decision, never a
+   person, a company or a task. For a kind that `askStreaks` lists (in
+   `tasks_claim` and `tasks_orientation`), do the recommended thing without
+   asking, send `ask_kind` with the write, and say so in one turn. Outward
+   actions, money and deletion always ask.
 5. **Hand back the result** with `tasks_set_artifact`, and a `tasks_set_handoff`
    when the person has to finish something themselves. When your part is done,
    call `tasks_set_endstate` with `needs_verify` and a note that says what to

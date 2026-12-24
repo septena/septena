@@ -7392,7 +7392,7 @@
         "tags": [
           "sync"
         ],
-        "summary": "Pull the changes after a revision.",
+        "summary": "Pull the changes after a revision. With `levelOffers=1`, every page also carries the agent level offers the person sees (ADR 0098).",
         "security": [
           {
             "appSession": []
@@ -7500,6 +7500,19 @@
           },
           {
             "name": "statDays",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ],
+              "default": "0"
+            }
+          },
+          {
+            "name": "levelOffers",
             "in": "query",
             "required": false,
             "schema": {
@@ -8692,6 +8705,104 @@
         "responses": {
           "200": {
             "description": "Undone; the new rev.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The credential is missing, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/access/connections/{id}/offer": {
+      "post": {
+        "operationId": "post_access_connections_by_id_offer",
+        "tags": [
+          "account"
+        ],
+        "summary": "Answer a level offer (ADR 0098): `allow` moves the agent one level, `not_now` hides the offer for 30 days. 409 `offer_ended` when it no longer holds, `paused` while agents are paused.",
+        "security": [
+          {
+            "appSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,64}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ErrorFormat"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "offer": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "answer": {
+                    "type": "string",
+                    "enum": [
+                      "allow",
+                      "not_now"
+                    ]
+                  }
+                },
+                "required": [
+                  "offer",
+                  "answer"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The agent's level.",
             "content": {
               "application/json": {
                 "schema": {

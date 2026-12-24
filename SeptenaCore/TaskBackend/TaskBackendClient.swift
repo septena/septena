@@ -375,7 +375,8 @@ actor TaskBackendClient {
     // `settings=1`, `checklists=1`, `tags=1`, `refs=1` & `doSessions=1`: this client syncs those entities.
     // Without them the server omits those rows so older builds decode cleanly.
     // `statDays=1`: the account's `stat_days` table (docs/USER_STATS_SPEC.md §5.1).
-    let (data, status) = try await authed(path: "/v1/sync/pull?since=\(since)&limit=\(limit)&settings=1&checklists=1&tags=1&refs=1&doSessions=1&repeatWindows=1&statDays=1",
+    // `levelOffers=1`: the open level offers (ADR 0098).
+    let (data, status) = try await authed(path: "/v1/sync/pull?since=\(since)&limit=\(limit)&settings=1&checklists=1&tags=1&refs=1&doSessions=1&repeatWindows=1&statDays=1&levelOffers=1",
                                           method: "GET", body: nil)
     guard status == 200 else { throw Self.httpError(status, data) }
     return try decode(BackendPullResponse.self, from: data, what: "pull")
@@ -636,6 +637,18 @@ actor TaskBackendClient {
     try Self.checkConnectionID(connectionID)
     let (data, status) = try await authed(path: "/v1/access/connections/\(connectionID)/activity/\(rev)/undo", method: "POST", body: nil)
     if status == 409 { return false }
+    guard status == 200 else { throw Self.httpError(status, data) }
+    return true
+  }
+
+  /// The person's answer to a level offer (ADR 0098,
+  /// `POST /v1/access/connections/:id/offer`). False when the offer no longer
+  /// holds, so nothing changed.
+  func answerLevelOffer(_ offer: LevelOffer, allow: Bool) async throws -> Bool {
+    try Self.checkConnectionID(offer.connection)
+    let body = try JSONEncoder().encode(["offer": offer.id, "answer": allow ? "allow" : "not_now"])
+    let (data, status) = try await authed(path: "/v1/access/connections/\(offer.connection)/offer", method: "POST", body: body)
+    if status == 409 || status == 404 { return false }
     guard status == 200 else { throw Self.httpError(status, data) }
     return true
   }

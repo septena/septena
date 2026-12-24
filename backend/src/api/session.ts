@@ -38,6 +38,18 @@ async function hmacKey(secret: string): Promise<CryptoKey> {
   return crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 
+/// A key for another purpose than tokens, derived from the signing key with
+/// its own label: it never verifies a token, and it says nothing about the
+/// signing key. Null when the secret is missing or malformed.
+export async function deriveSigningKey(env: Env, label: string): Promise<CryptoKey | null> {
+  try {
+    const raw = await crypto.subtle.sign("HMAC", await hmacKey(env.SESSION_SIGNING_KEY), new TextEncoder().encode(label));
+    return await crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  } catch {
+    return null;
+  }
+}
+
 async function sign(env: Env, message: string): Promise<string> {
   const sig = await crypto.subtle.sign("HMAC", await hmacKey(env.SESSION_SIGNING_KEY), new TextEncoder().encode(message));
   return `${message}.${base64url(new Uint8Array(sig))}`;

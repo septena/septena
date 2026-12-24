@@ -1080,5 +1080,22 @@
   "€49 a year": "49 € par an",
   "{price} a year": "{price} par an",
   "{price} a month": "{price} par mois",
-  "{price} a year, first week free": "{price} par an, première semaine offerte"
+  "{price} a year, first week free": "{price} par an, première semaine offerte",
+  "Agent access": "Accès des agents",
+  "You decide what each agent may do.": "Vous décidez de ce que chaque agent peut faire.",
+  "{agent} made {count} changes in {days} days. You undid none.": "{agent} a fait {count} modifications en {days} jours. Vous n’en avez annulé aucune.",
+  "You undid {count} changes from {agent} in {days} days.": "Vous avez annulé {count} modifications de {agent} en {days} jours.",
+  "Move it up to {level}? {detail}": "Le faire passer à {level} ? {detail}",
+  "Move it down to {level}? {detail}": "Le ramener à {level} ? {detail}",
+  "Now: {level}": "Actuellement : {level}",
+  "Allow": "Autoriser",
+  "This offer has ended.": "Cette offre n’est plus valable.",
+  "Observer": "Observateur",
+  "Reads your lists and comments. Changes nothing.": "Lit vos listes et commente. Ne change rien.",
+  "Suggester": "Conseiller",
+  "Proposes tasks and works the ones you give it. Asks before it changes anything else.": "Propose des tâches et travaille sur celles que vous lui confiez. Demande avant de changer autre chose.",
+  "Assistant": "Assistant",
+  "Adds, edits, schedules and moves tasks. Asks before it completes, cancels or changes areas and projects.": "Ajoute, modifie, planifie et déplace des tâches. Demande avant de terminer, d’annuler ou de changer des domaines et des projets.",
+  "Full access": "Accès complet",
+  "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.": "Fait tout ce que vous pouvez faire, y compris supprimer. Arrêter, mettre en pause et accepter le travail terminé restent entre vos mains."
 }

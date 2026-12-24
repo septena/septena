@@ -70,8 +70,10 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import app.septena.ui.ChecklistSuggestion
 import app.septena.ui.checklistAddTyped
+import app.septena.core.AgentAccessCopy
 import app.septena.core.Leave
 import app.septena.core.LeaveCause
+import app.septena.core.LevelOffer
 import app.septena.core.ProjectShare
 import app.septena.android.sync.SyncState
 import app.septena.core.RegistryCatalog
@@ -129,6 +131,7 @@ import app.septena.ui.TaskRowMenuAction
 import app.septena.desktop.platform.AuthCallback
 import app.septena.desktop.platform.AuthCallbackInbox
 import app.septena.desktop.platform.DesktopHost
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -1036,6 +1039,19 @@ private fun DesktopTasksContent(
         work({ workspace.quickFindSnapshot() }, refresh = false) { quickFind = it }
     }
 
+    val levelOffers by (live?.account?.levelOffers?.offers ?: remember { MutableStateFlow(emptyList()) }).collectAsState()
+
+    /** Allow or Not now on a level offer (ADR 0098). The server decides; the row leaves when it answered. */
+    fun answerLevelOffer(offer: LevelOffer, allow: Boolean) {
+        val session = live ?: return
+        work({ session.accessClient.answerLevelOffer(offer, allow) }, refresh = false) { saved ->
+            session.account.levelOffers.answered(offer.id)
+            session.account.sync.requestSync()
+            if (allow && !saved) status = AgentAccessCopy.load(languageTag).offer.ended
+        }
+    }
+
+    // The desktop sidebar always lists every destination, so Review stays when a level offer is its only row (REVIEW_SPEC §2.3).
     val sidebarDestinations = desktopDestinations
     LaunchedEffect(live?.account, languageTag) {
         val account = live?.account ?: return@LaunchedEffect
@@ -2002,6 +2018,8 @@ private fun DesktopTasksContent(
                     settleIn = todaySettleIn,
                     reviewAcceptTitle = actionTitle(RegistryActionIds.TASK_ACCEPT_REVIEW, languageTag),
                     onAcceptReview = { id -> handleTaskAction(id, RegistryActionIds.TASK_ACCEPT_REVIEW) },
+                    levelOffers = if (smart?.id == RegistryDestinationIds.REVIEW) levelOffers else emptyList(),
+                    onAnswerLevelOffer = ::answerLevelOffer,
                     onComplete = { id ->
                         if (smart?.id == RegistryDestinationIds.LOGBOOK) {
                             leaveStore.noteLocal(listOf(id))

@@ -1152,5 +1152,22 @@
   "{price} a year": "{price} por ano",
   "{price} a month": "{price} por mês",
   "{price} a year, first week free": "{price} por ano, primeira semana grátis",
-  "Five months free. You save €35 against paying monthly.": "Cinco meses grátis. Você economiza €35 em relação ao plano mensal."
+  "Five months free. You save €35 against paying monthly.": "Cinco meses grátis. Você economiza €35 em relação ao plano mensal.",
+  "Agent access": "Acesso dos agentes",
+  "You decide what each agent may do.": "Você decide o que cada agente pode fazer.",
+  "{agent} made {count} changes in {days} days. You undid none.": "{agent} fez {count} alterações em {days} dias. Você não desfez nenhuma.",
+  "You undid {count} changes from {agent} in {days} days.": "Você desfez {count} alterações de {agent} em {days} dias.",
+  "Move it up to {level}? {detail}": "Subir para {level}? {detail}",
+  "Move it down to {level}? {detail}": "Descer para {level}? {detail}",
+  "Now: {level}": "Agora: {level}",
+  "Allow": "Permitir",
+  "This offer has ended.": "Esta oferta não vale mais.",
+  "Observer": "Observador",
+  "Reads your lists and comments. Changes nothing.": "Lê suas listas e comenta. Não muda nada.",
+  "Suggester": "Proponente",
+  "Proposes tasks and works the ones you give it. Asks before it changes anything else.": "Propõe tarefas e trabalha nas que você passa. Pergunta antes de mudar qualquer outra coisa.",
+  "Assistant": "Assistente",
+  "Adds, edits, schedules and moves tasks. Asks before it completes, cancels or changes areas and projects.": "Adiciona, edita, agenda e move tarefas. Pergunta antes de concluir, cancelar ou mudar áreas e projetos.",
+  "Full access": "Acesso total",
+  "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.": "Faz tudo o que você pode fazer, inclusive excluir. Parar, pausar e aceitar o trabalho concluído continuam com você."
 }

@@ -16,6 +16,16 @@ the person turned down, and it replays a retried write.
    task that points at it already exists: tell the person, and do not create
    another. `dismissed: true` means the person turned down a proposal from this
    item: do not propose it again, and do not reword it.
+   For your own suggestion from mail, meetings, chat or issues, send
+   `proposal_source: { source, group }` here and in step 5. `source` is `email`,
+   `meetings`, `chat` or `issues`. `group` is the sender's domain, the meeting
+   series id, the channel id or `owner/repo`, never an address or a person's
+   name. Leave it out for a shared mail provider and when the tool gives none.
+   The result then has `outcomes`, the person's answers to earlier proposals.
+   `group.dismissedInARow` is 3 or more: propose nothing from that group, and
+   say how many items you skipped. `source` has more `dismissed` than
+   `accepted`: propose only items with a date or a person who waits. Never skip
+   a whole source on its totals. An explicit request from the person wins.
 2. **Search.** Call `tasks_search` with the words of the title. When a task
    with the same meaning exists, tell the person, or change that task with
    `tasks_update`.
@@ -28,6 +38,7 @@ the person turned down, and it replays a retried write.
 5. **Create.** Call `tasks_create` with:
    - `refs: [{ "key": "<link or key>", "role": "from", "snapshot": { "title": "<its title>" } }]`
      for the item the task comes from. Never put message text in a snapshot.
+   - `proposal_source` for your own suggestion from a source, as in step 1.
    - `idempotency_key`: a new UUID for this one create.
 6. **Read `placement`** and tell the person what happened:
 

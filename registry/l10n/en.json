@@ -528,6 +528,12 @@
       "destinations.destinations.agent.title"
     ]
   },
+  "Agent access": {
+    "text": "Agent access",
+    "paths": [
+      "agentAccess.offer.title"
+    ]
+  },
   "Agent comments": {
     "text": "Agent comments",
     "paths": [
@@ -636,6 +642,12 @@
     "paths": [
       "plans.benefits.plus.everything.detail",
       "plans.benefits.pro.everything.detail"
+    ]
+  },
+  "Allow": {
+    "text": "Allow",
+    "paths": [
+      "agentAccess.offer.allow"
     ]
   },
   "Allow browser notifications to get an alert when a task reminder is due.": {
@@ -2306,7 +2318,8 @@
   "Dismiss": {
     "text": "Dismiss",
     "paths": [
-      "surfaces.notices.dismissTitle"
+      "surfaces.notices.dismissTitle",
+      "agentAccess.pending.dismiss"
     ]
   },
   "Dismissed": {
@@ -3968,6 +3981,26 @@
       "settings.pages.data_import.sections.move_in.items.0.label"
     ]
   },
+  "Move it down to {level}? {detail}": {
+    "text": "Move it down to {level}? {detail}",
+    "placeholders": [
+      "level",
+      "detail"
+    ],
+    "paths": [
+      "agentAccess.offer.downNext"
+    ]
+  },
+  "Move it up to {level}? {detail}": {
+    "text": "Move it up to {level}? {detail}",
+    "placeholders": [
+      "level",
+      "detail"
+    ],
+    "paths": [
+      "agentAccess.offer.upNext"
+    ]
+  },
   "Move only this task, or update the repeating schedule to the new date?": {
     "text": "Move only this task, or update the repeating schedule to the new date?",
     "paths": [
@@ -4434,7 +4467,8 @@
     "text": "Not now",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.2.discuss.options.1.label",
-      "surfaces.fadeSweep.dismissTitle"
+      "surfaces.fadeSweep.dismissTitle",
+      "agentAccess.offer.dismiss"
     ]
   },
   "Not signed in": {
@@ -4515,6 +4549,15 @@
       "settings.copy.access_agents.notificationsLabel.label",
       "settings.pages.general.sections.notifications.header",
       "settings.pages.agents.sections.notifications.header"
+    ]
+  },
+  "Now: {level}": {
+    "text": "Now: {level}",
+    "placeholders": [
+      "level"
+    ],
+    "paths": [
+      "agentAccess.offer.now"
     ]
   },
   "OK": {
@@ -7169,6 +7212,12 @@
       "surfaces.logbookRhythm.details.thisMonth"
     ]
   },
+  "This offer has ended.": {
+    "text": "This offer has ended.",
+    "paths": [
+      "agentAccess.offer.ended"
+    ]
+  },
   "This photo is too big. Pick one under 5 MB.": {
     "text": "This photo is too big. Pick one under 5 MB.",
     "paths": [
@@ -7984,6 +8033,12 @@
       "surfaces.prompts.items.emptyTrash.message"
     ]
   },
+  "You decide what each agent may do.": {
+    "text": "You decide what each agent may do.",
+    "paths": [
+      "agentAccess.offer.detail"
+    ]
+  },
   "You finished {done} and let go of {letGo}.": {
     "text": "You finished {done} and let go of {letGo}.",
     "placeholders": [
@@ -8034,6 +8089,17 @@
     "text": "You stopped the agent. Resume it or take the task back.",
     "paths": [
       "destinations.destinations.review.groups.stopped.detail"
+    ]
+  },
+  "You undid {count} changes from {agent} in {days} days.": {
+    "text": "You undid {count} changes from {agent} in {days} days.",
+    "placeholders": [
+      "count",
+      "agent",
+      "days"
+    ],
+    "paths": [
+      "agentAccess.offer.down"
     ]
   },
   "Your AI, never our servers": {
@@ -8366,6 +8432,17 @@
     ],
     "paths": [
       "surfaces.firstRun.steps.connectAgent.connected.title"
+    ]
+  },
+  "{agent} made {count} changes in {days} days. You undid none.": {
+    "text": "{agent} made {count} changes in {days} days. You undid none.",
+    "placeholders": [
+      "agent",
+      "count",
+      "days"
+    ],
+    "paths": [
+      "agentAccess.offer.up"
     ]
   },
   "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.": {
