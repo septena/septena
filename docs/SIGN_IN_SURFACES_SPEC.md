@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-24
+verified: 2026-12-06
 owns:
   - registry/sign-in.json
   - scripts/gen-registries.mjs
