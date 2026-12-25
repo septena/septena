@@ -152,6 +152,45 @@ class RestoreBackupTest {
     }
 
     @Test
+    fun aLinkOnATaskComesBackWithItsIdOnce() = runBlocking {
+        val store = MemoryStore()
+        val ids = UuidTaskIdGenerator()
+        val entities = RegistryEntityMutator(store, clock, ids)
+        val doSessions = DoSessionMutator(store, clock, ids)
+        val context = object : ContextWrapper(null) {
+            override fun getFilesDir() = File(directory, "files")
+            override fun getCacheDir() = File(directory, "cache")
+            override fun getContentResolver(): ContentResolver? = null
+        }
+        val attachments = TaskAttachmentStore(context, store, entities, clock, SeptenaTaskBackendClient(offline, "test"))
+        val backup = """{"septena_export_version":1,"section":"tasks","tables":{
+            "task":[{"id":"t1","title":"Task"}],
+            "task_ref":[
+              {"id":"r1","taskID":"t1","key":"url:https://example.com/a","kind":"url","role":"from","position":1,"createdAt":"2026-12-20T10:00:00Z","snapshot":{"title":"A"}},
+              {"id":"r2","taskID":"gone","key":"url:https://example.com/b"}]}}"""
+        suspend fun restore(): Int {
+            val envelope = readBackup(backup.byteInputStream(), staging)
+            return TaskDataTransferCodec.applyEnvelope(
+                envelope, store, entities, TaskMutator(store, clock, ids, doSessions), doSessions, attachments, replaceStatDays = {},
+            )
+        }
+
+        assertEquals("task and link", 2, restore())
+        val ref = store.rows[RegistryEntityNames.TASK_REF to "r1"]!!
+        assertEquals(JsonValue.StringValue("t1"), ref.fields["taskId"])
+        assertEquals(JsonValue.StringValue("from"), ref.fields["role"])
+        assertEquals(JsonValue.StringValue("url:https://example.com/a"), ref.fields["key"])
+        assertEquals(null, store.rows[RegistryEntityNames.TASK_REF to "r2"])
+        val rows = store.rows.toMap()
+        val writes = store.writes
+
+        assertEquals(0, restore())
+        assertEquals(rows, store.rows)
+        assertEquals("nothing queued for sync", writes, store.writes)
+        assertEquals(1, store.rows.keys.count { it.first == RegistryEntityNames.TASK_REF })
+    }
+
+    @Test
     fun eachPickHasItsOwnStagedFile() {
         val first = fixture.inputStream().use { readBackup(it, staging) }
         val second = fixture.inputStream().use { readBackup(it, staging) }

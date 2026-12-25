@@ -34,6 +34,18 @@ Turn Septena's existing local JSON export (`Septena/App/SeptenaDataTransfer.swif
 - Every task column defined in `registry/entities.json` MUST be serialized in `TaskJSONTransfer.taskDict` and restored in `upsertTask` (enforced by a unit test comparing exported keys against `registry/entities.json`).
 - Table `task_ref` (`TASK_REFERENCES_SPEC.md` §9): `id`, `taskID`, `key`, `kind`, `role`, `snapshot` (object), `position`, `createdBy`, `lastSeenAt`, `createdAt`. An absent value is an absent key, as in `checklist_item`. The app's exporter reads the local store, so it writes this table from R1 on (#387), when that store has references. `GET /v1/export` (EX2) writes the same rows.
 - Table `stat_days` (`USER_STATS_SPEC.md` §2, §5): `day` (`YYYY-MM-DD`), `metric` (a `registry/stats.json` id), `count` (integer above 0). Content-free: no task id, title or container. A signed-in device writes the rows it pulled (`/v1/sync/pull?statDays=1`); a device without an account writes its local table. An import into a device without an account restores the rows as they are; a signed-in device never pushes them (the server counts its own). The account copy (`TaskStore.copyExport`) carries the table too, and account deletion removes it.
+- What each platform restores (#1854). A restore keeps the backup's ids and never adds a row twice: a second restore of the same file adds nothing, and a row deleted on the device stays deleted. A `task_ref`, `checklist_item` or `do_session` whose task is not on the device is dropped.
+
+  | Table | Apple | Android | Desktop | Web |
+  |---|---|---|---|---|
+  | `area`, `project`, `task`, `checklist_item` | yes | yes | yes | yes |
+  | `tag` | backup id; a live tag of the same name is reused | backup id; a live tag of the same name is reused | backup id; a live tag of the same name is reused | backup id |
+  | `task_ref` | yes, up to the per-task limit | yes, up to the per-task limit | yes, up to the per-task limit | yes |
+  | `do_session` | yes | yes | yes | yes |
+  | `stat_days` | signed out only | signed out only | signed out only | no: the server counts its own |
+  | attachments (Export .zip) | yes | yes | yes | yes |
+
+  `task_ref` keeps the first row for a task and key. `do_session` clamps `plannedMinutes` (1 to 240), cuts `note` at 500 characters, ends a row at `startedAt` when it has no `endedAt`, and defaults `exit` to `stopped`. A row with no valid `startedAt` is dropped.
 - Round-trip invariant: exporting a local store to JSON and importing into a fresh store via `TaskJSONTransfer.apply` (and later `#99`) produces an identical task dataset with zero lost fields.
 
 ### 3.2 Markdown (`septena-tasks-YYYY-MM-DD.md`)

@@ -92,6 +92,8 @@ internal data class DesktopTransferPreview(
     val tasks: List<Map<String, JsonValue>>,
     val tags: List<Map<String, JsonValue>>,
     val checklistItems: List<Map<String, JsonValue>>,
+    /** Table `task_ref`: the links on a task. */
+    val taskRefs: List<Map<String, JsonValue>> = emptyList(),
     val doSessions: List<Map<String, JsonValue>> = emptyList(),
     val statDays: List<StatRow>? = null,
     val skippedCount: Int = 0,
@@ -105,7 +107,7 @@ internal data class DesktopTransferPreview(
     val checklistItemCount: Int get() = checklistItems.size
     val doSessionCount: Int get() = doSessions.size
     val supportedCount: Int
-        get() = areaCount + projectCount + taskCount + tagCount + checklistItemCount + doSessionCount
+        get() = areaCount + projectCount + taskCount + tagCount + checklistItemCount + taskRefs.size + doSessionCount
 }
 
 /**
@@ -113,6 +115,12 @@ internal data class DesktopTransferPreview(
  */
 internal object DesktopDataTransferCodec {
     private val DAY_PATTERN = Regex("^\\d{4}-\\d{2}-\\d{2}$")
+    private val TASK_REF_ROLES = setOf(
+        RegistryEntityEnums.TaskRefRole.ABOUT,
+        RegistryEntityEnums.TaskRefRole.FROM,
+        RegistryEntityEnums.TaskRefRole.BLOCKED_BY,
+        RegistryEntityEnums.TaskRefRole.FOLLOW_UP,
+    )
 
     fun parseEnvelope(rawJson: String): Result<DesktopTransferPreview> = runCatching {
         val root = JsonValue.parse(rawJson) as? JsonValue.ObjectValue
@@ -154,6 +162,7 @@ internal object DesktopDataTransferCodec {
             tasks = rowsOf("task"),
             tags = rowsOf("tag"),
             checklistItems = rowsOf("checklist_item"),
+            taskRefs = rowsOf("task_ref"),
             doSessions = rowsOf(TaskExportCodec.DO_SESSION_TABLE),
             statDays = tables[TaskExportCodec.STAT_DAYS_TABLE]?.let(UserStats::rows),
             skippedCount = skipped,
@@ -252,34 +261,47 @@ internal object DesktopDataTransferCodec {
         }
 
         val tagIdMap = linkedMapOf<String, String>()
-        val existingTagsByName = store.records(RegistryEntityNames.TAG)
-            .filter { it.deletedAt == null }
+        // Tags keep the backup's id, so task.tags still point at them and a second restore adds none.
+        // A live tag with that id, or with the same name, is reused (as Apple).
+        val allTagIds = store.records(RegistryEntityNames.TAG).mapTo(HashSet()) { it.id }
+        val liveTags = store.records(RegistryEntityNames.TAG).filter { it.deletedAt == null }
+        val existingTagIds = liveTags.mapTo(HashSet()) { it.id }
+        val existingTagsByName = liveTags
             .associateBy { it.fields[RegistryEntityFields.Tag.NAME].stringValue()?.lowercase().orEmpty() }
             .toMutableMap()
-        val existingTagIds = existingTagsByName.values.mapTo(HashSet()) { it.id }
 
         for (row in envelope.tags) {
             val name = (row[RegistryEntityFields.Tag.NAME] ?: row["title"])
                 .stringValue()?.trim()?.take(RegistryEntityLimits.TAG_NAME_MAX.toInt())
                 ?.takeIf(String::isNotEmpty) ?: continue
-            val srcId = row["id"].stringValue()
-            val match = existingTagsByName[name.lowercase()]
-            val targetId = if (match != null) {
-                match.id
-            } else {
-                val fields = linkedMapOf<String, JsonValue>(
-                    RegistryEntityFields.Tag.NAME to JsonValue.StringValue(name),
-                )
-                row[RegistryEntityFields.Tag.COLOR].stringValue()?.takeIf(String::isNotBlank)?.let {
-                    fields[RegistryEntityFields.Tag.COLOR] = JsonValue.StringValue(it.take(32))
+            val srcId = row["id"].stringValue()?.takeIf(BackupBundle::isSafeId)
+            val targetId = when {
+                srcId != null && srcId in existingTagIds -> srcId
+                existingTagsByName[name.lowercase()] != null -> existingTagsByName.getValue(name.lowercase()).id
+                srcId != null && srcId in allTagIds -> continue // deleted on this device: stays deleted
+                else -> {
+                    val fields = linkedMapOf<String, JsonValue>(
+                        RegistryEntityFields.Tag.NAME to JsonValue.StringValue(name),
+                    )
+                    row[RegistryEntityFields.Tag.COLOR].stringValue()?.takeIf(String::isNotBlank)?.let {
+                        fields[RegistryEntityFields.Tag.COLOR] = JsonValue.StringValue(it.take(32))
+                    }
+                    when (val position = row[RegistryEntityFields.Tag.POSITION]) {
+                        // The registry holds a whole number here.
+                        is JsonValue.IntegerValue -> fields[RegistryEntityFields.Tag.POSITION] = position
+                        is JsonValue.DecimalValue -> if (position.value.isFinite()) {
+                            fields[RegistryEntityFields.Tag.POSITION] = JsonValue.IntegerValue(Math.round(position.value))
+                        }
+                        else -> Unit
+                    }
+                    imported += 1
+                    entityMutator.create(RegistryEntityNames.TAG, fields, explicitId = srcId).also {
+                        existingTagsByName[name.lowercase()] = it
+                        existingTagIds += it.id
+                    }.id
                 }
-                imported += 1
-                val created = entityMutator.create(RegistryEntityNames.TAG, fields)
-                existingTagsByName[name.lowercase()] = created
-                existingTagIds += created.id
-                created.id
             }
-            if (srcId != null) tagIdMap[srcId] = targetId
+            row["id"].stringValue()?.let { tagIdMap[it] = targetId }
         }
 
         val taskIdMap = linkedMapOf<String, String>()
@@ -354,6 +376,48 @@ internal object DesktopDataTransferCodec {
             }
             // The backup's id, so a second restore adds no copy of the step.
             entityMutator.create(RegistryEntityNames.CHECKLIST_ITEM, fields, explicitId = srcId?.takeIf(BackupBundle::isSafeId))
+            imported += 1
+        }
+
+        // Links keep the backup's id, so a second restore adds none. A link whose id or key is already
+        // on the task stays as it is, and one for a task that is not here is left out (as Apple).
+        val refs = store.records(RegistryEntityNames.TASK_REF)
+        val existingRefIds = refs.mapTo(HashSet()) { it.id }
+        val liveRefKeys = refs.filter { it.deletedAt == null }.mapNotNullTo(HashSet()) { r ->
+            r.fields[RegistryEntityFields.TaskRef.TASK_ID].stringValue()?.let { it to r.fields[RegistryEntityFields.TaskRef.KEY].stringValue() }
+        }
+        val refCounts = refs.filter { it.deletedAt == null }
+            .groupingBy { it.fields[RegistryEntityFields.TaskRef.TASK_ID].stringValue() }.eachCount().toMutableMap()
+        for (row in envelope.taskRefs) {
+            val srcId = row["id"].stringValue()?.takeIf(BackupBundle::isSafeId) ?: continue
+            if (srcId in existingRefIds) continue
+            val taskId = (row[RegistryEntityFields.TaskRef.TASK_ID] ?: row["taskID"]).stringValue()
+                ?.let(taskIdMap::get) ?: continue
+            val key = row[RegistryEntityFields.TaskRef.KEY].stringValue()?.takeIf(String::isNotBlank) ?: continue
+            if ((taskId to key) in liveRefKeys) continue
+            if ((refCounts[taskId] ?: 0) >= RegistryEntityLimits.MAX_REFS_PER_TASK.toInt()) continue
+            val fields = linkedMapOf<String, JsonValue>(
+                RegistryEntityFields.TaskRef.TASK_ID to JsonValue.StringValue(taskId),
+                RegistryEntityFields.TaskRef.KEY to JsonValue.StringValue(key),
+                RegistryEntityFields.TaskRef.ROLE to JsonValue.StringValue(
+                    row[RegistryEntityFields.TaskRef.ROLE].stringValue()
+                        ?.takeIf { it in TASK_REF_ROLES } ?: RegistryEntityEnums.TaskRefRole.ABOUT,
+                ),
+            )
+            // kind, createdBy and lastSeenAt are server-owned: the registry refuses them on an upsert.
+            row[RegistryEntityFields.TaskRef.CREATED_AT].stringValue()?.takeIf(String::isNotBlank)
+                ?.let { fields[RegistryEntityFields.TaskRef.CREATED_AT] = JsonValue.StringValue(it) }
+            (row[RegistryEntityFields.TaskRef.SNAPSHOT] as? JsonValue.ObjectValue)
+                ?.let { fields[RegistryEntityFields.TaskRef.SNAPSHOT] = it }
+            when (val position = row[RegistryEntityFields.TaskRef.POSITION]) {
+                is JsonValue.IntegerValue -> fields[RegistryEntityFields.TaskRef.POSITION] = JsonValue.DecimalValue(position.value.toDouble())
+                is JsonValue.DecimalValue -> if (position.value.isFinite()) fields[RegistryEntityFields.TaskRef.POSITION] = position
+                else -> Unit
+            }
+            val created = runCatching { entityMutator.create(RegistryEntityNames.TASK_REF, fields, explicitId = srcId) }.getOrNull() ?: continue
+            existingRefIds += created.id
+            liveRefKeys += taskId to key
+            refCounts[taskId] = (refCounts[taskId] ?: 0) + 1
             imported += 1
         }
 
