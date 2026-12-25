@@ -131,6 +131,7 @@ import app.septena.ui.FILING_SUGGESTION_MENU_ID
 import app.septena.ui.LocalTaskMoveMenu
 import app.septena.ui.PlaceGlyph
 import app.septena.ui.TaskMoveMenu
+import app.septena.ui.taskPlaceKey
 import app.septena.ui.TaskMoveTarget
 import app.septena.ui.isProject
 import app.septena.ui.projectIconKind
@@ -1782,6 +1783,12 @@ private fun TaskHomeScaffold(
             areaId = null,
             projectId = null,
             showsCurrent = false,
+            // Read once: the move changes the rows, and the picked row stays while the dialog holds.
+            showsInbox = remember {
+                val inbox = taskPlaceKey(null, null)
+                val picked = (state.visibleTasks + state.agendaTasks).filter { it.id in state.selectedIds }
+                picked.isEmpty() || picked.any { it.placeKey != inbox }
+            },
             areas = state.areas,
             projects = state.projects,
             labels = formLabels,
@@ -2191,6 +2198,11 @@ private fun TaskHomeScaffold(
                             revealAttribute = inlineReveal?.takeIf { it.first == task.id }?.second,
                             onRevealConsumed = onInlineRevealConsumed,
                             canAssign = task.canAssign,
+                            pagePlaceKey = when (val page = state.location) {
+                                is TaskHomeLocation.Area -> taskPlaceKey(page.id, null)
+                                is TaskHomeLocation.Project -> taskPlaceKey(null, page.id)
+                                is TaskHomeLocation.SmartList -> null
+                            },
                             onTaskAction = { actionId -> onTaskAction(task.id, actionId) },
                             boxMarks = task.taskBoxMarks(
                                 showTodayIndicator = !onTodayList,

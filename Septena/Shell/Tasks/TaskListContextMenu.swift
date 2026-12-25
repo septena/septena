@@ -364,10 +364,10 @@ struct TaskListRowContextMenu: View {
     }
   }
 
-  /// The buttons a Review row shows, as menu entries (#1773): a Questions row's
-  /// answers and Other…, or Answer… for a question that needs the page, and
-  /// Resume on a Stopped row. Accept, Send Back and Got It Back are registry
-  /// actions above this slot.
+  /// The buttons a Review row shows, as menu entries (#1773): Submit ▸ with a
+  /// Questions row's answers and Other… (#1858), or Submit for a question that
+  /// needs the page, and Resume on a Stopped row. Accept, Send Back and Got It
+  /// Back are registry actions above this slot.
   private var reviewActionNodes: [RegistryMenuNode] {
     guard let task = single, let group = task.reviewGroup else { return [] }
     switch group {
@@ -381,7 +381,9 @@ struct TaskListRowContextMenu: View {
         if let other = RegistryPrompts.text[.conversationOther]?.title {
           nodes.append(RegistryMenuEntry.slot(id: "answer.other", title: other) { onOpenDetail(task) })
         }
-        return nodes + [.divider(id: "answers.divider")]
+        return [.submenu(id: "answers", title: RegistrySurfaces.agentPromptSubmitTitle,
+                         sfSymbol: nil, children: nodes),
+                .divider(id: "answers.divider")]
       }
       return [RegistryMenuEntry.slot(id: "answer.open", title: RegistrySurfaces.agentPromptSubmitTitle) {
         onOpenDetail(task)
@@ -411,7 +413,8 @@ struct TaskListRowContextMenu: View {
 
   /// The Move submenu's destinations: the filing suggestion first (the same
   /// pick as the row's chip; single task only, a pick is ranked for one
-  /// title), then Inbox, every area and every top-level project.
+  /// title), then Inbox, every area and every top-level project. A place that
+  /// holds every target already is left out (#1860).
   private var moveDestinations: [RegistryMenuNode] {
     var nodes: [RegistryMenuNode] = []
     if filingChip == nil, let suggestion = rankedSuggestions?.first, let task = single {

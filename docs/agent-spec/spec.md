@@ -292,6 +292,7 @@ A `provider` turn asks with `questions`, a list of 1 to 4:
 | `header` | Required. At most 12 characters. Names the decision. |
 | `question` | Required. Ends with "?" and makes sense alone. |
 | `multiSelect` | Optional, false by default. True when the person can pick more than one option. |
+| `kind` | Optional, over MCP. A short stable name for this type of decision (`file-meeting-task`): at most 40 characters, `[a-z0-9-]`. Never a person, a company or a task. It is not returned with the turn. |
 | `options` | Required. 2 to 4 items: `{label, description?, recommended?}`. |
 | `options[].label` | Required. At most 80 characters, unique in the question. Never "Other": the client adds Other. |
 | `options[].description` | Optional. At most 300 characters. The trade-off or what the choice causes. |
@@ -302,6 +303,32 @@ A turn has `questions` or the legacy `question` with `options`, never both. The 
 A `user` turn answers with `inReplyTo` and `answers`, one for each question, in the same order. An answer is `{chosen, otherText?}`: `chosen` lists the picked labels (exactly one for a single-select question, one or more for multi-select, empty when the person typed in Other), and `otherText` is what the person typed. Each answer has a label or an `otherText`, and every label must be one of that question's labels. The server writes the legacy `chosen` (the first answer's labels joined by ", ") and `otherText` (the first answer's). A legacy answer with only `chosen` or `otherText` stays valid and answers the first question. A turn that breaks a rule is refused as `invalid_arguments`, and the message names the field.
 
 Read `answers` when the turn has them, else `chosen` and `otherText`. The person can undo a tap answer for a few seconds before it is written, so act on the `user_turn` event.
+
+## Learning from the answers
+
+Septena counts how the person answers an agent, for 90 days. It keeps counts, never a title or a text.
+
+**Proposals.** Send `proposal_source` on `tasks_find_by_ref` before you propose, and the same value on `tasks_create`:
+
+```json
+{ "source": "email", "group": "example.com" }
+```
+
+`source` is `email`, `meetings`, `chat` or `issues`. `group` is optional, 1 to 200 characters: the sender's domain (never an address), the id of the meeting series, the id of the channel, or `owner/repo`. Leave it out for a shared mail provider. Septena keeps only a keyed hash of the group and never returns it. `tasks_find_by_ref` then also returns `outcomes`:
+
+```json
+{
+  "outcomes": {
+    "windowDays": 90,
+    "source": { "accepted": 14, "dismissed": 9, "retitled": 3 },
+    "group": { "accepted": 0, "dismissed": 3, "retitled": 0, "dismissedInARow": 3 }
+  }
+}
+```
+
+All agents of the account share these counts. `group` is absent when the call names none. `outcomes` is absent for a connection that cannot see the Inbox. When `dismissedInARow` is 3 or more, propose nothing from that group unless the person asks.
+
+**Questions.** Give a question a `kind`. `tasks_orientation` and `tasks_claim` return `askStreaks`, the kinds where the person took the recommended option 5 or more times in a row, on questions from this connection. The field is absent when there are none. For such a kind, do the recommended thing, send the kind as `ask_kind` on that write, and say so in a turn. An undo of that change, or another answer, ends the streak. Outward actions, money and deletion always ask.
 
 ## IDs
 
@@ -500,3 +527,4 @@ The runner reads the `.json` files next to it, calls each function, and compares
 
 - **v0** (2026-11-26): first published version.
 - **v0, additive** (2026-11-30, ADR 0071): a turn gains `questions` (provider) and `answers` (user). See "Questions and answers". The legacy `question`, `options`, `chosen` and `otherText` stay, and the server fills them from the new fields. A client that ignores the new fields keeps working.
+- **v0, additive** (2026-12-23, ADR 0099): `proposal_source`, `outcomes`, `questions[].kind`, `askStreaks` and `ask_kind`. See "Learning from the answers". A call that sends none of them gets the same result as before.

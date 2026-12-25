@@ -23,6 +23,7 @@ A provider turn can carry `questions`, a list of 1 to 4 questions.
 | `header` | text | Required. At most 12 characters. The chip above the question ("Auth method"). |
 | `question` | text | Required. At most `turnQuestionMax`. Ends with a question mark *(default: not enforced)*. |
 | `multiSelect` | boolean | Optional, false by default. True: the person can pick more than one option. |
+| `kind` | text | Optional, only from an agent over MCP. A short stable name for the type of decision (§8): at most 40 characters, `[a-z0-9-]`. The store keeps it next to the turn, so no client gets it. |
 | `options` | list | Required. 2 to 4 items. |
 | `options[].label` | text | Required. At most 80 characters. Unique inside the question. Never "Other": the client adds Other. |
 | `options[].description` | text | Optional. At most 300 characters. One line that says what the choice means or costs. |

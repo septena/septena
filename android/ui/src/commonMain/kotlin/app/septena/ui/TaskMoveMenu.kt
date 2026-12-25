@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
-import app.septena.core.TaskMovePlaces
 
 /**
  * The glyph of a place (Inbox, area, project, section) wherever a list names one: the
@@ -54,6 +53,22 @@ data class TaskMoveTarget(
     val glyph: PlaceGlyph,
 ) {
     enum class Kind { Inbox, Area, Project, Section }
+
+    /** The [TaskListItem.placeKey] of a task filed here; null for a section. */
+    val placeKey: String?
+        get() = when (kind) {
+            Kind.Inbox -> taskPlaceKey(null, null)
+            Kind.Area -> taskPlaceKey(id, null)
+            Kind.Project -> taskPlaceKey(null, id)
+            Kind.Section -> null
+        }
+}
+
+/** Where a task is filed: `project:<id>`, `area:<id>` (no project), or `inbox`. */
+fun taskPlaceKey(areaId: String?, projectId: String?): String = when {
+    projectId != null -> "project:$projectId"
+    areaId != null -> "area:$areaId"
+    else -> "inbox"
 }
 
 /**
@@ -70,21 +85,9 @@ data class TaskMoveMenu(
     val sections: List<TaskMoveTarget> = emptyList(),
     val onMove: (taskId: String, target: TaskMoveTarget) -> Unit,
 ) {
-    /**
-     * Inbox, areas and top-level projects, without the place the task is already in
-     * (`TaskMovePlaces`). A task with no known filing keeps every place.
-     */
-    fun placesFor(filing: TaskMovePlaces.Filing?): List<TaskMoveTarget> {
-        val filings = listOfNotNull(filing)
-        return (listOf(inbox) + places).filterNot { target ->
-            when (target.kind) {
-                TaskMoveTarget.Kind.Inbox -> TaskMovePlaces.hidesInbox(filings)
-                TaskMoveTarget.Kind.Area -> target.id != null && TaskMovePlaces.hidesArea(target.id, filings)
-                TaskMoveTarget.Kind.Project -> target.id != null && TaskMovePlaces.hidesProject(target.id, filings)
-                TaskMoveTarget.Kind.Section -> false
-            }
-        }
-    }
+    /** Inbox, areas and projects, without the place that holds the task already (#1860). */
+    fun destinations(placeKey: String?): List<TaskMoveTarget> =
+        (listOf(inbox) + places).filter { placeKey == null || it.placeKey != placeKey }
 }
 
 val LocalTaskMoveMenu = compositionLocalOf<TaskMoveMenu?> { null }

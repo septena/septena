@@ -28,8 +28,10 @@ order; the web's Move… opens its type-to-filter picker).
 > **Changed 2026-12-15 (#1672, #1773).** The Inbox filing suggestion lives in
 > this menu only (slot `filingSuggestion`); the row draws no pill. The slot
 > `reviewActions` lists what a Review row shows as buttons and the registry
-> actions do not cover: the options of a single-select question and Other…
-> (or Answer… when the question needs the page), and Resume on a Stopped row.
+> actions do not cover: Submit ▸ with the options of a single-select question
+> and Other… (a plain Submit when the question needs the page), and Resume on a
+> Stopped row. The options are a submenu since 2026-12-23 (#1858): in the first
+> level they read like actions on the task.
 > Accept, Send Back and Got It Back are registry actions. Apple and web fill
 > the slot. Android draws no option buttons or Resume on its Review row, so it
 > has no entry to add.
@@ -77,6 +79,8 @@ Move ▸ lists, in order: Move… for the full picker (first, so it stays one ta
 away however long the list is; #1665), then the sections of the current project (project pages
 only), the filing suggestion ("Suggested: <list>", only when the top group does not already show
 it; an Inbox task or an area's own task, as on every platform), Inbox, areas and top-level projects.
+A place that holds every selected task already is left out (#1860): Inbox for tasks with no area
+and no project, also when they are on Today. The full picker leaves out Inbox by the same rule.
 On iOS the submenu keeps this order when it opens upward (`menuOrder(.fixed)`).
 No Move list offers the place every selected task is already in (#1860): Inbox for an unfiled
 task (on Today too), the task's own area (no project) or project. One rule, `TaskMovePlaces`

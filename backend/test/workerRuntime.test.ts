@@ -150,6 +150,21 @@ describe("the Worker in the Workers runtime", () => {
     const days = await store.workOutcomes(agent.id);
     const total = (k: "changed" | "accepted" | "sent_back") => days.reduce((n, d) => n + d[k], 0);
     assert.deepEqual([total("changed"), total("accepted"), total("sent_back")], [1, 1, 0]);
+
+    // The connector's own fields, through the real RPC and the real crypto.
+    const call = async (name: string, args: Json) => {
+      const { result } = await rpc(agent, "tools/call", { name, arguments: args });
+      assert.ok(!result.isError, `${name}: ${result.content[0].text}`);
+      return JSON.parse(result.content[0].text) as Json;
+    };
+    const proposal_source = { source: "email", group: "example.org" };
+    const proposal = await call("tasks_create", { title: "Proposed", proposal_source });
+    await store.push([{ clientOpId: "runtime-dismiss", op: "delete", entity: "task", id: proposal.id }], "app:test");
+    const { outcomes } = await call("tasks_find_by_ref", { key: "https://example.org/x", proposal_source });
+    assert.deepEqual([outcomes.source.dismissed, outcomes.group.dismissedInARow], [1, 1]);
+    const open = await call("tasks_create", { title: "Ask here", origin: "user_request" });
+    await call("tasks_thread_append", { id: open.id, turn: { role: "provider", step: "decide", questions: [{ header: "File", question: "File it?", kind: "file-task", options: [{ label: "Yes" }, { label: "No" }] }] } });
+    await call("tasks_update", { id: open.id, title: "Filed", ask_kind: "file-task" });
   });
 
   it("runs the task verbs of the watch, the widgets and the companion", async () => {

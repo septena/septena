@@ -399,6 +399,20 @@ final class TaskSyncEngine {
     await runSync(reconcileFirst: false)
   }
 
+  /// `syncNow`, and true when a push and a pull that ended after this call
+  /// succeeded. A run already under way counts: it is awaited, not doubled.
+  func syncNowAndConfirm() async -> Bool {
+    guard isRunning else { return false }
+    let asked = Date()
+    if isSyncing {
+      syncAgain = true
+      await withCheckedContinuation { syncWaiters[UUID()] = $0 }
+    } else {
+      await syncNow()
+    }
+    return lastSyncAt.map { $0 >= asked } ?? false
+  }
+
   /// Flushes queued edits for background App Intents so an online device pushes
   /// the task and fires agent wake events before Shortcuts suspends the process.
   /// Returns cleanly after `timeoutSeconds` if offline or slow.

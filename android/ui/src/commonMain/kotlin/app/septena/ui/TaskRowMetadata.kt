@@ -218,7 +218,6 @@ fun buildTaskListItem(
     return TaskListItem(
         id = record.id,
         title = snapshot.title,
-        filing = app.septena.core.TaskMovePlaces.Filing(snapshot.area, snapshot.project),
         agentName = agent,
         canAssign = share != null,
         assigneeName = assignee,
@@ -226,6 +225,7 @@ fun buildTaskListItem(
         waitingText = waitingText,
         subtitle = subtitle,
         subtitleTargetKey = subtitleTargetKey,
+        placeKey = taskPlaceKey(snapshot.area, snapshot.project),
         isCompleted = snapshot.status == RegistryEntityEnums.TaskStatus.DONE ||
             snapshot.status == RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED,
         isOnToday = membership.isOnToday,

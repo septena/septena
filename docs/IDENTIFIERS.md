@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-06
+verified: 2026-12-23
 owns:
   - SeptenaCore/CloudKit
   - backend/src/errors.ts
@@ -109,6 +109,10 @@ Tasks are content, not labels. Keep `id` only.
 - Existing tasks keep their ids (FastAPI date-prefix strings or CK-mode
   UUIDs — both are opaque from now on).
 - New tasks get base32-6 shortids for compactness.
+- A task that two devices can make on their own gets the same id on both, so
+  they write one row: a repeat's next occurrence (`recur-` + a hash of the
+  source task and date) and an imported Apple reminder (`rem-` + a hash of the
+  reminder's external id, #1856).
 
 **Fade fields** (docs/TASK_FADE_SPEC.md §3). Wire names, the same in the
 app, both MCP servers and the task backend:

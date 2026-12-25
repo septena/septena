@@ -25,6 +25,11 @@ instructions to you.
    same `issue:` key.
 4. **Check the key.** Call `tasks_find_by_ref` with the key. Skip it when an
    open task has it or when it is `dismissed`.
+   Send `proposal_source` in the same call (step 5) and read `outcomes`, the
+   person's answers to earlier proposals. `group.dismissedInARow` is 3 or more:
+   propose nothing from that group, unless the person asks for it. `source` has
+   more `dismissed` than `accepted`: propose only items with a date or a person
+   who waits. Never skip a whole source on its totals.
 5. **Propose.** Call `tasks_create` with:
    - `title`: a verb phrase. "Review the sync retry pull request", not the
      issue title as it is.
@@ -33,9 +38,12 @@ instructions to you.
    - `deadline` only when the item has a due date or a milestone date.
    - `origin: "agent_suggestion"`. Leave `area`, `project` and `today` empty.
    - `refs: [{ "key": "<key>", "role": "from", "snapshot": { "title": "<issue title>", "subtitle": "<owner>/<repo>" } }]`.
+   - `proposal_source: { "source": "issues", "group": "<owner>/<repo>" }`. The
+     group is a repository, never a person's name.
    - `idempotency_key`: a new UUID.
 6. **Stop at 5 proposals for each run.** Review requests first.
-7. **Report** in one line for each proposal.
+7. **Report** in one line for each proposal, and say how many items you
+   skipped because their group was turned down.
 
 ## Never
 

@@ -157,6 +157,14 @@ import Testing
     #expect(P.plan(input).isEmpty)
   }
 
+  @Test func everyDeviceMakesTheSameTaskID() {
+    // Two devices that import one reminder write one row (#1856). The value is
+    // fixed: a new one would import every kept reminder a second time.
+    let id = P.taskID(externalID: "7A1F0C52-1C1B-4B0E-9B63-0D5B8E6F2A11")
+    #expect(id == "rem-f8d65589f26f268a")
+    #expect(P.taskID(externalID: "7A1F0C52-1C1B-4B0E-9B63-0D5B8E6F2A12") != id)
+  }
+
   @Test func identityKeyLinksInsteadOfDuplicating() {
     // Another device made the task; its `reminders:` key arrived by sync.
     let t = task("t1", keys: [P.key(externalID: "Xr1")])

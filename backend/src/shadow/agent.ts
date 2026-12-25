@@ -58,7 +58,8 @@ export const AGENT_TOOLS: Tool[] = [
       "paused (the user paused all agents), stopped (the user stopped this task), your_turn (a question waits for " +
       "the user), held (another agent holds it), doing (the user does it now), budget (" + AGENT_RUN_BUDGET + " runs since the user last wrote: " +
       "ask the user before you continue), terminal or closed. A successful claim returns the task's project and area " +
-      "notes with their noteRev: read them before you act.",
+      "notes with their noteRev: read them before you act. `askStreaks`, when present, lists the question kinds you may stop asking: " +
+      "the user took your recommended option the last 5 times. Do it, send the kind as ask_kind on that write, and say so in a turn. Outward actions, money and deletion always ask.",
     inputSchema: {
       type: "object",
       properties: {
@@ -187,6 +188,8 @@ export async function runAgentTool(
   /// The plan's history window (ISO): tasks_history and tasks_activity show
   /// nothing older. null = no window.
   historySince: string | null = null,
+  /// The calling connection, for the question kinds it may stop asking.
+  familyId: string | null = null,
 ): Promise<unknown> {
   switch (name) {
     case "tasks_claim": {
@@ -197,7 +200,8 @@ export async function runAgentTool(
         // The context an agent reads before it decides anything (ADR 0012).
         const task = await store.readTask(args.id as string);
         const notes = task ? await notesForTask(store, task.task) : { project: null, area: null };
-        return { id: args.id, claimed: true, ...r, ...notes };
+        const streaks = familyId ? await store.askStreaks(familyId) : [];
+        return { id: args.id, claimed: true, ...r, ...notes, ...(streaks.length > 0 ? { askStreaks: streaks } : {}) };
       }
       return { id: args.id, claimed: false, reason: r.reason, rule: REFUSAL_RULES[r.reason], holder: r.holder, claimUntil: r.claimUntil };
     }

@@ -227,6 +227,7 @@ import { LevelOfferGroup, useShownLevelOffers } from "./LevelOfferGroup";
 import { trackedLink } from "@/lib/tracked";
 import { reviewAge, reviewContext, reviewMeta } from "@/lib/reviewRow";
 import { MovePickerDialog } from "./MovePickerDialog";
+import { isPageOf } from "../lib/places";
 import { hidesArea, hidesInbox, hidesProject } from "@/lib/taskMovePlaces";
 import { JoinShareModal } from "./JoinShareModal";
 import { ShareProjectModal } from "./ShareProjectModal";
@@ -4518,6 +4519,7 @@ export function SeptenaApp() {
       membership,
       opacity: isDeletedView ? 0.75 : opacity,
       containerLabel,
+      hidesListPill: isPageOf(destination, task),
       onOpenContainer: openContainer,
       selected: selectedTaskId === task.id,
       multiSelected: selectedIds.has(task.id),
@@ -4766,8 +4768,13 @@ export function SeptenaApp() {
         const reviewActionEntries: ContextMenuEntry[] = (() => {
           if (reviewGroup === "questions") {
             const open = () => openTask(task, "page");
+            const submit = (SURFACES_CATALOG.taskPage.blocks.find((b) => b.kind === "conversation") as
+              | Record<string, unknown>
+              | undefined)?.submitTitle;
+            const submitLabel = registryText(typeof submit === "string" ? submit : "Submit", lang);
             if (quickQuestion) {
-              return [
+              // The answers sit under Submit, so the first level stays the task's own actions (#1858).
+              const answers: ContextMenuEntry[] = [
                 ...quickQuestion.question.options.map(
                   (opt): ContextMenuEntry => ({
                     kind: "item",
@@ -4783,16 +4790,10 @@ export function SeptenaApp() {
                   ),
                   onSelect: open,
                 },
-                { kind: "divider" },
               ];
+              return [{ kind: "submenu", label: submitLabel, items: answers }, { kind: "divider" }];
             }
-            const submit = (SURFACES_CATALOG.taskPage.blocks.find((b) => b.kind === "conversation") as
-              | Record<string, unknown>
-              | undefined)?.submitTitle;
-            return [
-              { kind: "item", label: registryText(typeof submit === "string" ? submit : "Submit", lang), onSelect: open },
-              { kind: "divider" },
-            ];
+            return [{ kind: "item", label: submitLabel, onSelect: open }, { kind: "divider" }];
           }
           if (reviewGroup === "stopped") {
             return [

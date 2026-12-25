@@ -72,6 +72,13 @@ struct TaskAttributeBar: View {
   @Binding var contentKinds: Set<RegistryTaskPageBlockKind>
   /// The task actions of the quick editor's ⋯ menu (the host's handlers).
   var quickActions: TaskQuickActions? = nil
+  /// The list the quick editor is open in. On the page of the draft's own
+  /// list the list pill is hidden (#1859); Move… in ⋯ still changes it.
+  var pageFilter: TaskFilter? = nil
+
+  private var listRepeatsPage: Bool {
+    pageFilter?.isPlace(area: draft.areaId, project: draft.projectId) ?? false
+  }
 
   /// The electives. Order, label and icon come from the registry
   /// (`registry/surfaces.json` `taskAttributes`, ADR 0020) so the AppKit
@@ -205,7 +212,8 @@ struct TaskAttributeBar: View {
        offeredKinds: Set<RegistryTaskPageBlockKind>? = nil,
        revealedKinds: Binding<Set<RegistryTaskPageBlockKind>> = .constant([]),
        contentKinds: Binding<Set<RegistryTaskPageBlockKind>> = .constant([]),
-       quickActions: TaskQuickActions? = nil) {
+       quickActions: TaskQuickActions? = nil,
+       pageFilter: TaskFilter? = nil) {
     _draft = draft
     self.areas = areas
     self.projects = projects
@@ -227,6 +235,7 @@ struct TaskAttributeBar: View {
     _revealedKinds = revealedKinds
     _contentKinds = contentKinds
     self.quickActions = quickActions
+    self.pageFilter = pageFilter
     _discussStarted = State(initialValue: discussTask?.conversation.hasStarted ?? true)
   }
 
@@ -489,7 +498,7 @@ struct TaskAttributeBar: View {
         whenGroupLabel
       }
     }
-    if isSet(.list, edit: edit), let name = value(for: .list, edit: edit) {
+    if !listRepeatsPage, isSet(.list, edit: edit), let name = value(for: .list, edit: edit) {
       RailPill(isFocused: false, accent: accent, neutral: neutral,
                accessibility: "\(Attribute.list.label): \(name)", action: { select(.list) }) {
         HStack(spacing: 5) {

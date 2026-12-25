@@ -1,11 +1,11 @@
+import CryptoKit
 import Foundation
 
 // Two-way sync with Apple Reminders lists (#1352, docs/REMINDERS_SYNC_SPEC.md).
 //
 // This file is the pure part: the field mapping, the repeat-rule mapping, the
 // per-field merge and the planner that decides what each pass does. It
-// imports Foundation only, so SeptenaCoreTests runs it with plain values and
-// no EventKit. `RemindersSync.swift` reads EventKit and the local store,
+// imports no EventKit, so SeptenaCoreTests runs it with plain values. `RemindersSync.swift` reads EventKit and the local store,
 // calls `RemindersSyncPlanner.plan`, and runs each action through the task
 // mutators.
 //
@@ -315,6 +315,15 @@ enum RemindersSyncPlanner {
   static let keyPrefix = "reminders:"
 
   static func key(externalID: String) -> String { keyPrefix + externalID }
+
+  /// The id of the task a reminder becomes. Every device makes the same id
+  /// from the same reminder, so two devices that import it before either has
+  /// the other's task write one row, not two (#1856). The same idea as
+  /// `Recurrence.occurrenceID`.
+  static func taskID(externalID: String) -> String {
+    let digest = SHA256.hash(data: Data(key(externalID: externalID).utf8))
+    return "rem-" + digest.prefix(8).map { String(format: "%02x", $0) }.joined()
+  }
 
   struct ReminderItem: Hashable, Sendable {
     var id: String

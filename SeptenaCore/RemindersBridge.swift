@@ -204,21 +204,27 @@ final class RemindersBridge {
   /// One pass: fetch pending from the source list, create a Septena task per
   /// item, delete the original on success, append to the log. No-op unless
   /// the toggle is on, access is granted, and a source list is nominated.
-  func runAutoImport(using create: (String, Date?, String?) async throws -> Void) async {
+  /// `create` returns false for a reminder another device imported already: it
+  /// is finished here too, but it is no new import for the log. `ready` runs
+  /// only when a reminder waits; false leaves them for a later pass.
+  func runAutoImport(ready: () async -> Bool,
+                     using create: (ImportedReminder) async throws -> Bool) async {
     guard autoImport, access == .granted, let cal = sourceList(), !autoImporting else { return }
     autoImporting = true
     defer { autoImporting = false }
 
     let pending = await pendingReminders(in: cal)
-    guard !pending.isEmpty else { return }
+    guard !pending.isEmpty, await ready() else { return }
 
     var imported: [EKReminder] = []
     var entries: [AutoImportLogEntry] = []
     for r in pending {
-      let title = r.title ?? "Untitled"
+      let view = ImportedReminder(r)
+      let title = view.title
       do {
-        try await create(title, r.dueDateComponents?.date, r.notes)
+        let isNew = try await create(view)
         imported.append(r)
+        guard isNew else { continue }
         entries.append(AutoImportLogEntry(title: title, importedAt: Date(), succeeded: true))
       } catch {
         entries.append(AutoImportLogEntry(title: title, importedAt: Date(),
@@ -350,6 +356,8 @@ enum RemindersError: Error {
 
 struct ImportedReminder: Identifiable, Hashable {
   let id: String              // EKReminder.calendarItemIdentifier
+  /// The id every device sees for this reminder (`calendarItemExternalIdentifier`).
+  let externalID: String?
   let title: String
   let notes: String?
   let dueDate: Date?
@@ -359,6 +367,7 @@ struct ImportedReminder: Identifiable, Hashable {
 
   init(_ r: EKReminder) {
     self.id = r.calendarItemIdentifier
+    self.externalID = r.calendarItemExternalIdentifier
     self.title = r.title ?? "Untitled"
     self.notes = r.notes
     self.dueDate = r.dueDateComponents?.date
@@ -441,11 +450,24 @@ final class RemindersAutoImporter {
     repeat {
       rerun = false
       let mutator = SeptenaServices.shared.taskMutator
-      await bridge.runAutoImport { title, due, notes in
+      await bridge.runAutoImport(ready: { await self.upToDate() }) { reminder in
         // A reminder's date is a plan, not a promise: it becomes When, as in the
         // two-way sync (`RemindersSync`), never a deadline (#1666).
-        mutator.create(title: title, scheduled: due, notes: notes, addedVia: .import)
+        mutator.importReminder(externalID: reminder.externalID, title: reminder.title,
+                               scheduled: reminder.dueDate, notes: reminder.notes).created != nil
       }
     } while rerun
+  }
+
+  /// A Mac that wakes reads Reminders before it has the tasks the phone made
+  /// from them. An import then writes the reminder's first text and open state
+  /// over the phone's edits. So a signed-in device syncs first, and waits when
+  /// it cannot. A device without an account has only its own tasks.
+  private func upToDate() async -> Bool {
+    let engine = TaskSyncEngine.shared
+    guard engine.signedIn else { return true }
+    if await engine.syncNowAndConfirm() { return true }
+    schedulePass(after: .seconds(60))
+    return false
   }
 }
