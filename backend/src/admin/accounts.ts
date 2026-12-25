@@ -269,3 +269,59 @@ export function deviceLabel(d: { client: string | null; version: string | null }
   const v = deviceVersion(d);
   return v ? `${platformName(d.client)} ${v}` : `${platformName(d.client)}, older build`;
 }
+
+// ---- the users report (`GET /v1/admin/users`) ----
+
+/// Above this many accounts one request reads only the most recently active.
+const LIVE_READ_MAX = 300;
+
+/// Who uses the app now, for an operator or an agent: counts, dates and plans,
+/// never content. It reads the accounts again before it answers, so it is
+/// current to the request and does not wait for the sweep.
+export async function userReport(env: Env, includeExcluded = false, now = Date.now()) {
+  const accounts = accountStoreFor(env);
+  if (!accounts) return null;
+  const latest = (r: AccountIndexRow) => Math.max(r.createdAt, r.summary?.lastChangeAt ?? 0, lastSeen(r.summary) ?? 0);
+  const before = (await accounts.listAccounts()) as AccountIndexRow[];
+  await refreshAccounts(env, [...before].sort((a, b) => latest(b) - latest(a)).slice(0, LIVE_READ_MAX).map((r) => r.userId), now);
+  const split = splitAccounts(env, (await accounts.listAccounts()) as AccountIndexRow[]);
+  const rows = includeExcluded ? split.all : split.counted;
+  const iso = (ms: number | null | undefined) => (ms ? new Date(ms).toISOString() : null);
+  const users = rows
+    .map((r) => {
+      const s = r.summary;
+      const seenAt = Math.max(lastSeen(s) ?? 0, s?.lastChangeAt ?? 0);
+      return {
+        userId: r.userId,
+        email: s?.email ?? null,
+        createdAt: r.createdAt,
+        seenAt,
+        signedIn: s?.signedIn ?? false,
+        plan: planView(s, now).word,
+        devices: (s?.devices ?? []).map((d) => ({
+          platform: platformName(d.client), version: d.version, lastSeenAt: iso(d.lastSeen), country: d.country ?? null,
+        })),
+        agents: (s?.agents ?? []).map((a) => ({ client: a.client, lastUsedAt: iso(a.lastUsed) })),
+        openTasks: s?.openTasks ?? 0,
+        closedTasks: s?.closedTasks ?? 0,
+        tasksAdded7d: s?.userTasksAdded7d ?? 0,
+        tasksDone7d: s?.userTasksDone7d ?? 0,
+        readAt: r.refreshedAt,
+      };
+    })
+    .sort((a, b) => b.seenAt - a.seenAt);
+  const today = Date.parse(new Date(now).toISOString().slice(0, 10));
+  const activeSince = (ms: number) => users.filter((u) => u.seenAt >= now - ms).length;
+  return {
+    generatedAt: iso(now),
+    total: users.length,
+    newToday: users.filter((u) => u.createdAt >= today).length,
+    new7d: users.filter((u) => u.createdAt >= now - 7 * 86_400_000).length,
+    activeLastHour: activeSince(3_600_000),
+    active24h: activeSince(86_400_000),
+    active7d: activeSince(7 * 86_400_000),
+    users: users.map(({ createdAt, seenAt, readAt, ...u }) => ({
+      ...u, createdAt: iso(createdAt), lastSeenAt: iso(seenAt), readAt: iso(readAt),
+    })),
+  };
+}

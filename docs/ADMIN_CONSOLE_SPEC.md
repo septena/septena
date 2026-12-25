@@ -169,6 +169,14 @@ the token. On mz's laptop the token is in the keychain as
 `septena-cf/ADMIN_TOKEN`. The grant, backup, copy and reviewer routes are in
 `docs/SYNC_SUBSCRIPTION_SPEC.md` §6, `docs/backups.md` and ADR 0055.
 
+`GET /v1/admin/users` answers who uses the app now: new and active counts,
+and per account the address, plan, devices, agents, last seen and task counts
+(counts and dates, never content). It reads the accounts again before it
+answers, so it does not wait for the sweep. Above 300 accounts it reads the 300
+most recently active; `readAt` shows the age of each row. Run
+`node backend/scripts/users.mjs` (`--json` for the full answer, `--all` to
+include the excluded accounts).
+
 ### 7.1 Lifecycle mail test hook (#1570): removed
 
 The hook (`POST /v1/admin/lifecycle/:userId`) moved a test account's trial
