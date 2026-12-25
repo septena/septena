@@ -97,6 +97,14 @@
     }
   },
   "kotlin": {
+    "RegistryEntityFields.TaskRef.CREATED_BY": {
+      "reason": "Server-owned; the restore no longer sends it, so no Kotlin client reads it yet.",
+      "issue": "#1854"
+    },
+    "RegistryEntityFields.TaskRef.LAST_SEEN_AT": {
+      "reason": "Server-owned; the restore no longer sends it, so no Kotlin client reads it yet.",
+      "issue": "#1854"
+    },
     "RegistrySurfaceIds.TODAY_CALLS_BAND": {
       "reason": "Today Needs your call band ships on Web and Apple first; Android follows in #1747.",
       "issue": "#1747"

@@ -373,14 +373,9 @@ object TaskDataTransferCodec {
                         ?.takeIf { it in TASK_REF_ROLES } ?: RegistryEntityEnums.TaskRefRole.ABOUT,
                 ),
             )
-            for (field in listOf(
-                RegistryEntityFields.TaskRef.KIND,
-                RegistryEntityFields.TaskRef.CREATED_BY,
-                RegistryEntityFields.TaskRef.LAST_SEEN_AT,
-                RegistryEntityFields.TaskRef.CREATED_AT,
-            )) {
-                row[field].stringValue()?.takeIf(String::isNotBlank)?.let { fields[field] = JsonValue.StringValue(it) }
-            }
+            // kind, createdBy and lastSeenAt are server-owned: the registry refuses them on an upsert.
+            row[RegistryEntityFields.TaskRef.CREATED_AT].stringValue()?.takeIf(String::isNotBlank)
+                ?.let { fields[RegistryEntityFields.TaskRef.CREATED_AT] = JsonValue.StringValue(it) }
             (row[RegistryEntityFields.TaskRef.SNAPSHOT] as? JsonValue.ObjectValue)
                 ?.let { fields[RegistryEntityFields.TaskRef.SNAPSHOT] = it }
             when (val position = row[RegistryEntityFields.TaskRef.POSITION]) {
