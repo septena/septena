@@ -66,7 +66,7 @@ import {
 } from "../shadow/oauth.js";
 import { MCP_READ_SCOPE, MCP_WRITE_SCOPE, createAgentKey, disconnectFamily, hasScope, isMcpAccessToken, verifyMcpAccess } from "../shadow/tokens.js";
 import { pollAgentSignup, startAgentSignup, zAgentSignupPollBody, zAgentSignupStartBody } from "../shadow/agentSignup.js";
-import { refreshAccounts } from "../admin/accounts.js";
+import { refreshAccounts, userReport } from "../admin/accounts.js";
 import { deleteAvatar, getAccount, getOwnAvatarPhoto, patchAvatar, putAvatarPhoto } from "./avatar.js";
 import { MAX_AGENT_WEBHOOKS, validateWebhookUrl } from "./agentWake.js";
 import {
@@ -1615,6 +1615,14 @@ async function adminAllowed(c: Ctx): Promise<boolean> {
 
 const zUserId = z.string().regex(USER_ID_RE);
 const zGrantName = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,39}$/);
+
+// Who uses the app now (scripts/users.mjs). `?all=1` adds the excluded accounts.
+api.get("/admin/users", async (c) => {
+  if (!c.env.ADMIN_TOKEN) return c.notFound();
+  if (!(await adminAllowed(c))) return c.json({ error: "forbidden" }, 403);
+  const report = await userReport(c.env, c.req.query("all") === "1");
+  return report ? c.json(report) : c.notFound();
+});
 
 api.post("/admin/grants", async (c) => {
   if (!c.env.ADMIN_TOKEN) return c.notFound();

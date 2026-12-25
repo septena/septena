@@ -241,6 +241,7 @@ export const INTERNAL_ROUTES: Array<{ method: Method | "OPTIONS"; path: string; 
   { method: "GET", path: "/auth/oidc/:provider/start", why: "A browser redirect in the web sign-in flow, not an API call." },
   { method: "GET", path: "/auth/oidc/:provider/callback", why: "The provider's redirect back, not an API call." },
   { method: "POST", path: "/auth/oidc/:provider/callback", why: "The provider's form post back, not an API call." },
+  { method: "GET", path: "/admin/users", why: "Operator only (who uses the app, scripts/users.mjs)." },
   { method: "POST", path: "/admin/grants", why: "Operator only (X-Admin-Token)." },
   { method: "DELETE", path: "/admin/grants/:userId/:name", why: "Operator only." },
   { method: "POST", path: "/admin/reviewer/prepare", why: "Operator only." },
