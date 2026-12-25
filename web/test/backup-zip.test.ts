@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { parseImportFile } from "../src/lib/export.ts";
+import { parseImportFile, type ParsedBackupPreview } from "../src/lib/export.ts";
 import { SETTINGS_REGISTRY, registryText } from "../src/lib/generated/registries.ts";
 import { WebSyncEngine } from "../src/lib/sync/engine.ts";
 import type { LocalStore, LocalMutation } from "../src/lib/store/db.ts";
@@ -98,7 +98,7 @@ test("every refusal carries a registry string that has a translation", async () 
 type PushResult = { status: "applied" } | { status: "rejected"; reason: string };
 
 /** Restores two files into an empty account; `push` and `upload` answer for the server. */
-async function restoreTwoFiles(push: (id: string) => PushResult, upload: (id: string) => void = () => {}) {
+async function restoreTwoFiles(push: (id: string) => PushResult, upload: (id: string) => void = () => {}, extra: Partial<ParsedBackupPreview> = {}) {
   const snap = {
     tasks: [], areas: [], projects: [], checklistItems: [], tags: [], taskRefs: [], convos: [], turns: [],
     attachments: [], doSessions: [], settings: {}, statDays: [], levelOffers: [], outbox: [], cursor: 0, userId: "u1", lastSyncedAt: null,
@@ -107,7 +107,7 @@ async function restoreTwoFiles(push: (id: string) => PushResult, upload: (id: st
     loadSnapshot: async () => structuredClone(snap),
     commitLocalAndQueue: async (mutations: LocalMutation[], ops: OutboxOp[]) => {
       for (const m of mutations) {
-        const list = { area: snap.areas, task: snap.tasks, checklistItem: snap.checklistItems, attachment: snap.attachments }[m.entity as string];
+        const list = { area: snap.areas, task: snap.tasks, checklistItem: snap.checklistItems, doSession: snap.doSessions, attachment: snap.attachments }[m.entity as string];
         (list as unknown[] | undefined)?.push(m.row);
       }
       snap.outbox.push(...ops);
@@ -130,7 +130,7 @@ async function restoreTwoFiles(push: (id: string) => PushResult, upload: (id: st
   engine.stop();
   const preview = await restore(FIXTURE);
   const [file] = preview.attachments ?? [];
-  const run = () => engine.importBackup({ ...preview, attachments: [file, { ...file, id: "a2" }] });
+  const run = () => engine.importBackup({ ...preview, ...extra, attachments: [file, { ...file, id: "a2" }] });
   return { result: await run(), again: run, pushed, snap };
 }
 
@@ -156,4 +156,28 @@ test("one refused file does not stop the others, and a second restore tries it a
   full = false;
   assert.deepEqual(await again(), { imported: 1, skippedAttachments: 0 });
   assert.deepEqual(await again(), { imported: 0, skippedAttachments: 0 });
+});
+
+test("a Do session comes back once, and one without its task is dropped", async () => {
+  const backup = {
+    septena_export_version: 1,
+    tables: {
+      area: [{ id: "ar1", title: "Home" }],
+      task: [{ id: "t1", title: "One", status: "open" }],
+      do_session: [
+        { id: "d1", taskID: "t1", startedAt: "2026-12-20T09:00:00Z", plannedMinutes: 9999, exit: "" },
+        { id: "d2", taskID: "gone", startedAt: "2026-12-20T09:00:00Z" },
+        { id: "d3", taskID: "t1", startedAt: "nope" },
+      ],
+    },
+  };
+  const parsed = await parseImportFile(new Blob([JSON.stringify(backup)]));
+  assert.equal(parsed.doSessions?.length, 2);
+  const [d] = parsed.doSessions ?? [];
+  assert.deepEqual([d.plannedMinutes, d.endedAt, d.exit, d.lapsed], [240, d.startedAt, "stopped", false]);
+  const { result, again, snap } = await restoreTwoFiles(() => ({ status: "applied" }), () => {}, { doSessions: parsed.doSessions });
+  assert.ok(result.imported > 0);
+  assert.deepEqual(snap.doSessions.map((x) => x.id), ["d1"]);
+  assert.equal((await again()).imported, 0);
+  assert.deepEqual(snap.doSessions.map((x) => x.id), ["d1"]);
 });

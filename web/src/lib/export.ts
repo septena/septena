@@ -1,7 +1,9 @@
+import { ENTITY_LIMITS } from "./generated/registries.ts";
 import { BackupZipError, isSafeZipPath, readZipEntries, readZipFile } from "./zip.ts";
 import type {
   AreaRow,
   ChecklistItemRow,
+  DoSessionRow,
   ProjectRow,
   StoreSnapshot,
   TagRow,
@@ -139,6 +141,8 @@ export interface ParsedBackupPreview {
   tasks: TaskRow[];
   checklistItems: ChecklistItemRow[];
   taskRefs: TaskRefRow[];
+  /** Do history; absent in a file without it. */
+  doSessions?: DoSessionRow[];
   skippedNonTaskCount: number;
   /** Files of an Export .zip; empty for a .json backup. */
   attachments?: BackupAttachment[];
@@ -157,7 +161,7 @@ export interface BackupAttachment {
 
 /** The Apple/Android envelope (`tables`, `taskID`) in the flat shape this parser reads. */
 function fromTables(tables: Record<string, unknown>): Record<string, unknown> {
-  const { area, project, tag, task, checklist_item, task_ref, ...rest } = tables;
+  const { area, project, tag, task, checklist_item, task_ref, do_session, ...rest } = tables;
   const withTaskId = (rows: unknown) => asArray(rows).map((r) => ({ ...r, taskId: r.taskId ?? r.taskID }));
   return {
     ...rest,
@@ -167,6 +171,7 @@ function fromTables(tables: Record<string, unknown>): Record<string, unknown> {
     tasks: task,
     checklistItems: withTaskId(checklist_item),
     taskRefs: withTaskId(task_ref),
+    doSessions: withTaskId(do_session),
   };
 }
 
@@ -263,6 +268,7 @@ export function parseImportJson(rawText: string): ParsedBackupPreview {
   const rawTasks = asArray(obj.tasks);
   const rawChecklists = asArray(obj.checklistItems ?? obj.checklists);
   const rawRefs = asArray(obj.taskRefs ?? obj.refs);
+  const rawDoSessions = asArray(obj.doSessions);
 
   const areas: AreaRow[] = rawAreas
     .filter((a) => typeof a.id === "string" && typeof a.title === "string" && a.title.trim())
@@ -351,6 +357,33 @@ export function parseImportJson(rawText: string): ParsedBackupPreview {
       position: typeof r.position === "number" ? r.position : null,
     }));
 
+  const doSessions: DoSessionRow[] = rawDoSessions
+    .filter(
+      (d) =>
+        typeof d.id === "string" &&
+        typeof d.taskId === "string" &&
+        typeof d.startedAt === "string" &&
+        !Number.isNaN(Date.parse(d.startedAt)),
+    )
+    .map((d) => {
+      const endedAt = typeof d.endedAt === "string" && !Number.isNaN(Date.parse(d.endedAt)) ? d.endedAt : String(d.startedAt);
+      return {
+        id: String(d.id),
+        taskId: String(d.taskId),
+        startedAt: String(d.startedAt),
+        plannedMinutes:
+          typeof d.plannedMinutes === "number" && Number.isInteger(d.plannedMinutes)
+            ? Math.min(Math.max(d.plannedMinutes, 1), ENTITY_LIMITS.doPlannedMinutesMax)
+            : null,
+        confirmedAt: typeof d.confirmedAt === "string" ? d.confirmedAt : null,
+        endedAt,
+        exit: typeof d.exit === "string" && d.exit ? d.exit : "stopped",
+        lapsed: Boolean(d.lapsed),
+        note:
+          typeof d.note === "string" && d.note ? d.note.slice(0, ENTITY_LIMITS.doNoteMax) : null,
+      };
+    });
+
   // Count non-task top-level arrays (like legacy life-OS sections/entries) that will be skipped.
   const knownKeys = new Set([
     "version",
@@ -363,6 +396,7 @@ export function parseImportJson(rawText: string): ParsedBackupPreview {
     "checklists",
     "taskRefs",
     "refs",
+    "doSessions",
     // A signed-in account never takes stat rows from a file: the server
     // counts its own (docs/DATA_EXPORT_SPEC.md §3.1). Known, so not "skipped".
     "stat_days",
@@ -385,6 +419,7 @@ export function parseImportJson(rawText: string): ParsedBackupPreview {
     tasks,
     checklistItems,
     taskRefs,
+    doSessions,
     skippedNonTaskCount,
   };
 }

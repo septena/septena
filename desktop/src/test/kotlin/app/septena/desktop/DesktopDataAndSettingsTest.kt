@@ -178,6 +178,34 @@ class DesktopDataAndSettingsTest {
     }
 
     @Test
+    fun aLinkAndATagComeBackWithTheirIdsOnce() = runBlocking {
+        val store = openInMemoryStore()
+        val clock = FixedClock()
+        val backup = """{"septena_export_version":1,"section":"tasks","tables":{
+            "tag":[{"id":"tg1","name":"Errand","color":"yuzu","position":2}],
+            "task":[{"id":"t1","title":"Task","tags":["tg1"]}],
+            "task_ref":[
+              {"id":"r1","taskID":"t1","key":"url:https://example.com/a","kind":"url","role":"from","position":1,"snapshot":{"title":"A"}},
+              {"id":"r2","taskID":"gone","key":"url:https://example.com/b"}]}}"""
+        suspend fun restore(): Int = DesktopDataTransferCodec.applyImport(
+            store, DesktopDataTransferCodec.parseEnvelope(backup).getOrThrow(), clock,
+        )
+        suspend fun rows() = listOf(RegistryEntityNames.TAG, RegistryEntityNames.TASK, RegistryEntityNames.TASK_REF)
+            .flatMap { store.records(it) }
+
+        assertEquals("tag, task and link", 3, restore())
+        val ref = store.record(RegistryEntityNames.TASK_REF, "r1")!!
+        assertEquals("t1", ref.fields["taskId"].stringValue())
+        assertEquals("from", ref.fields["role"].stringValue())
+        assertEquals("the tag keeps the backup id", "Errand", store.record(RegistryEntityNames.TAG, "tg1")!!.fields["name"].stringValue())
+        assertEquals(null, store.record(RegistryEntityNames.TASK_REF, "r2"))
+        val firstRows = rows()
+
+        assertEquals(0, restore())
+        assertEquals(firstRows, rows())
+    }
+
+    @Test
     fun parseEnvelopeRejectsInvalidAndFutureVersionsAndCountsSkippedTables() {
         assertTrue(DesktopDataTransferCodec.parseEnvelope("not json").isFailure)
         assertTrue(DesktopDataTransferCodec.parseEnvelope("{}").isFailure)

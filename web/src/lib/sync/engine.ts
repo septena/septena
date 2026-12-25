@@ -1798,6 +1798,7 @@ export class WebSyncEngine {
     const existingTasks = new Set(snap.tasks.map((t) => t.id));
     const existingChecks = new Set(snap.checklistItems.map((c) => c.id));
     const existingRefs = new Set(snap.taskRefs.map((r) => r.id));
+    const existingDos = new Set(snap.doSessions.map((d) => d.id));
 
     const now = new Date().toISOString();
     const todayYMD = localTodayYMD();
@@ -1924,6 +1925,33 @@ export class WebSyncEngine {
         op: "upsert",
         entity: "taskRef",
         id: r.id,
+        fields,
+        queuedAt: queuedAt++,
+      });
+      count++;
+    }
+
+    // The Do history: a row whose task is not here is dropped.
+    const taskIds = new Set([...existingTasks, ...preview.tasks.map((t) => t.id)]);
+    for (const d of preview.doSessions ?? []) {
+      if (existingDos.has(d.id) || !taskIds.has(d.taskId)) continue;
+      const fields: Record<string, unknown> = {
+        taskId: d.taskId,
+        startedAt: d.startedAt,
+        plannedMinutes: d.plannedMinutes ?? null,
+        confirmedAt: d.confirmedAt ?? null,
+        endedAt: d.endedAt ?? d.startedAt,
+        exit: d.exit ?? "stopped",
+        lapsed: Boolean(d.lapsed),
+        note: d.note ?? null,
+        sourceClient: "web",
+      };
+      mutations.push({ entity: "doSession", action: "put", id: d.id, row: { ...d, ...fields } as DoSessionRow });
+      ops.push({
+        clientOpId: newClientOpId(),
+        op: "upsert",
+        entity: "doSession",
+        id: d.id,
         fields,
         queuedAt: queuedAt++,
       });

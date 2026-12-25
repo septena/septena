@@ -421,14 +421,6 @@
       "reason": "Android ships Recently Deleted but does not read the retention rule; the purge moves to the shared core.",
       "issue": "#247"
     },
-    "RegistryEntityFields.TaskRef.CREATED_BY": {
-      "reason": "Server-owned audit column not rendered on Android.",
-      "issue": "#390"
-    },
-    "RegistryEntityFields.TaskRef.LAST_SEEN_AT": {
-      "reason": "Server-owned re-capture timestamp rendered in task history.",
-      "issue": "#390"
-    },
     "RegistryRules.DO_STALE_HOURS": {
       "reason": "The shared core applies it (resolve_do_sessions).",
       "issue": "#517"
