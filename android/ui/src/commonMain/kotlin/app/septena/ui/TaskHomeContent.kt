@@ -623,7 +623,7 @@ fun TaskHomeContent(
             }
 
             if (decisionHistory != null) {
-                item(key = "decision-history") {
+                item(key = "decision-history", contentType = "decision-history") {
                     DecisionHistory(decisionHistory, onOpenTask, decisionLanguage)
                 }
             }
@@ -634,13 +634,17 @@ fun TaskHomeContent(
                 // row; it does not drag-reorder here, its time is its order.
                 val dayStartMillis = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
                 val entries = AgendaOrder.merge(calendarEvents, agendaTasks, dayStartMillis)
-                itemsIndexed(entries, key = { _, entry -> entry.key }) { index, entry ->
+                itemsIndexed(
+                    entries,
+                    key = { _, entry -> entry.key },
+                    contentType = { _, entry -> entry.javaClass.simpleName },
+                ) { index, entry ->
                     agendaRow(this, entry, cardPosition(index, entries.size))
                 }
             }
 
             if (isToday && (inboxTasks.isNotEmpty() || inboxHeaderMotion != InboxHeaderMotion.Rest)) {
-                item(key = "inbox-band-title") {
+                item(key = "inbox-band-title", contentType = "group-header") {
                     TaskGroupHeaderRow(
                         header = TaskGroupHeader(
                             key = "inbox-band",
@@ -796,14 +800,22 @@ fun TaskHomeContent(
                         val dayStartMillis = LocalDate.parse(dayIso).atStartOfDay(ZoneId.systemDefault())
                             .toInstant().toEpochMilli()
                         val entries = AgendaOrder.merge(dayEvents, dayTimed, dayStartMillis)
-                        itemsIndexed(entries, key = { _, entry -> "$dayIso:${entry.key}" }) { index, entry ->
+                        itemsIndexed(
+                            entries,
+                            key = { _, entry -> "$dayIso:${entry.key}" },
+                            contentType = { _, entry -> entry.javaClass.simpleName },
+                        ) { index, entry ->
                             agendaRow(this, entry, cardPosition(index, entries.size))
                         }
                     }
                     val dayRest = dayTasks.filter { AgendaOrder.minuteOnDay(it.second, dayIso) == null }
                     if (dayRest.isNotEmpty()) {
                         val slicePositions = List(dayRest.size) { i -> cardPosition(i, dayRest.size) }
-                        itemsIndexed(dayRest, key = { _, (_, task) -> "task:${task.id}" }) { localIdx, (globalIdx, task) ->
+                        itemsIndexed(
+                            dayRest,
+                            key = { _, (_, task) -> "task:${task.id}" },
+                            contentType = { _, (_, task) -> if (expandedTaskId == task.id) "task-expanded" else "task" },
+                        ) { localIdx, (globalIdx, task) ->
                             if (expandedTaskId == task.id && expandedTaskContent != null) {
                                 expandedTaskContent(task, slicePositions[localIdx], taskListMotion(dimsForInlineEdit = false))
                             } else {
@@ -997,7 +1009,7 @@ private fun LazyListScope.taskCardRows(
         if (header != null) {
             val run = headerRuns.getOrElse(header.key) { 0 }
             headerRuns[header.key] = run + 1
-            item(key = "$keyPrefix-group:${header.key}:$run") {
+            item(key = "$keyPrefix-group:${header.key}:$run", contentType = "group-header") {
                 val target = header.targetLocationKey
                 val headerModifier = taskListMotion()
                     .then(
@@ -1031,7 +1043,17 @@ private fun LazyListScope.taskCardRows(
                 )
             }
         }
-        itemsIndexed(tasks.subList(start, end), key = { _, task -> "$keyPrefix:${task.id}" }) { offset, task ->
+        itemsIndexed(
+            tasks.subList(start, end),
+            key = { _, task -> "$keyPrefix:${task.id}" },
+            contentType = { _, task ->
+                when {
+                    task.reviewRow != null -> "task-review"
+                    expandedTaskId == task.id -> "task-expanded"
+                    else -> "task"
+                }
+            },
+        ) { offset, task ->
             val index = start + offset
             val settleIndex = if (settleOffset >= 0) settleOffset + index else -1
             if (task.reviewRow != null) {
