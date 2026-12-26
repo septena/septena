@@ -289,6 +289,16 @@ conversation and recurrence JSON. The cost grew with the user's history.
   locked `JSONDecoder`; `SeptenaKitTaskList.projectGrouped` reuses `pool` on
   Checklist projects; and `TaskListView.upcomingBuckets()` avoids reading
   `clock.now` in `body`.
+- **Incremental foreground reconcile, batched pull prefetch, zero-empty `AnyView`, and Mac typing/event polish.**
+  `TaskSyncEngine.reconcile(store:)` runs `TaskSyncRepair` once per launch
+  reusing the fetched `tasks` array and fast-skips already-synced rows
+  (`!pendingSync` with live shadow) on subsequent >60s foregrounds;
+  `TaskSyncApply.applyPulled` batch-prefetches page `TaskEntity` rows in one
+  query; `TaskRow.trailingItem`/`dateItem` return `AnyView?` instead of
+  allocating `AnyView(EmptyView())` for inactive slots; `SidebarBehaviorModifier`
+  coalesces reloads with a `@State` `Task`; `KitComposerTextView.didChangeText()`
+  only redraws on empty↔non-empty transitions; and `KitEventCell` skips 60s
+  timers for all-day or already-ended events.
 
 ### Not done yet
 

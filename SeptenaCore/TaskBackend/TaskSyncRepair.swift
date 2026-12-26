@@ -16,8 +16,10 @@ enum TaskSyncRepair {
   /// Fixes the rows in `context` and saves once when anything changed.
   /// Returns what it changed, in order.
   @discardableResult
-  static func run(in context: ModelContext, newID: () -> String = defaultNewID) -> [Repair] {
-    guard let tasks = try? context.fetch(FetchDescriptor<TaskEntity>()) else { return [] }
+  static func run(in context: ModelContext,
+                  prefetchedTasks: [TaskEntity]? = nil,
+                  newID: () -> String = defaultNewID) -> [Repair] {
+    guard let tasks = prefetchedTasks ?? (try? context.fetch(FetchDescriptor<TaskEntity>())) else { return [] }
     var repairs: [Repair] = []
     var taken = Set(tasks.map(\.id))
 

@@ -231,6 +231,29 @@ extension TaskSyncEngine {
     var turnsByTask: [String: [[String: BackendJSON]]] = [:]
     var settings: AppSettings?
 
+    // Batch-prefetch every TaskEntity referenced by this pull page in ONE query
+    // instead of N+1 `fetchTask(id)` point fetches inside the loop.
+    var pageTaskIDSet = Set<String>()
+    for change in changes {
+      switch change.entity {
+      case .task, .convo:
+        if let id = change.row["id"]?.stringValue { pageTaskIDSet.insert(id) }
+      case .turn:
+        if let id = change.row["taskId"]?.stringValue { pageTaskIDSet.insert(id) }
+      default:
+        break
+      }
+    }
+    var tasksByID: [String: TaskEntity] = [:]
+    if !pageTaskIDSet.isEmpty {
+      let wanted = Array(pageTaskIDSet)
+      let fetched = (try? main.fetch(FetchDescriptor<TaskEntity>(
+        predicate: #Predicate { wanted.contains($0.id) }
+      ))) ?? []
+      tasksByID.reserveCapacity(fetched.count)
+      for t in fetched { tasksByID[t.id] = t }
+    }
+
     for change in changes {
       if change.entity == .turn {
         if let taskID = change.row["taskId"]?.stringValue { turnsByTask[taskID, default: []].append(change.row) }
@@ -246,10 +269,10 @@ extension TaskSyncEngine {
       switch change.entity {
       case .task:
         applyTaskRow(id, change.row, tombstone: tombstone, skip: skip, pendingDelete: pendingDelete.contains(key),
-                     shadow: shadows[key], store: store)
+                     shadow: shadows[key], store: store, tasksByID: &tasksByID)
         touchedTasks = true
       case .convo:
-        guard !tombstone, let t = fetchTask(id) else { continue }  // a convo dies with its task
+        guard !tombstone, let t = tasksByID[id] ?? fetchTask(id) else { continue }  // a convo dies with its task
         let applied = applyConvoFields(t, change.row, skip: skip)
         if case .success(.some(let (row, _))) = TaskBackendMapping.convo(taskID: id, json: t.conversationJSON) {
           recordApplied(key, applied: applied, mapped: row.fields, raw: change.row, shadow: shadows[key], store: store)
@@ -401,7 +424,7 @@ extension TaskSyncEngine {
       }
     }
     for (taskID, rows) in turnsByTask {
-      applyTurns(taskID: taskID, rows: rows, store: store)
+      applyTurns(taskID: taskID, rows: rows, store: store, task: tasksByID[taskID])
       touchedTasks = true
     }
 
@@ -421,7 +444,8 @@ extension TaskSyncEngine {
   }
 
   private func applyTaskRow(_ id: String, _ row: [String: BackendJSON], tombstone: Bool, skip: Set<String>,
-                            pendingDelete: Bool, shadow: TaskSyncShadow?, store: TaskSyncStore) {
+                            pendingDelete: Bool, shadow: TaskSyncShadow?, store: TaskSyncStore,
+                            tasksByID: inout [String: TaskEntity]) {
     let key = "task:\(id)"
     let old = shadow.map { TaskSyncJSON.decode($0.fields) } ?? [:]
     if tombstone {
@@ -430,7 +454,7 @@ extension TaskSyncEngine {
       if store.ops(entity: BackendEntity.task.rawValue, rowID: id).contains(where: {
         $0.kind == TaskSyncOpKind.upsert && TaskSyncJSON.decode($0.payload)[TaskSyncEngine.restoreKey] == .bool(true)
       }) { return }
-      if let t = fetchTask(id), t.deletedAt == nil {
+      if let t = tasksByID[id] ?? fetchTask(id), t.deletedAt == nil {
         t.deletedAt = Self.localStamp(Self.parseStamp(row["deletedAt"]?.stringValue) ?? Date())
       }
       dropQueuedOps(taskFamily: id, reason: "deleted on the backend", store: store)
@@ -441,7 +465,12 @@ extension TaskSyncEngine {
       return
     }
     if pendingDelete { return }
-    let t = fetchTask(id) ?? { let n = TaskEntity(id: id, title: ""); main.insert(n); return n }()
+    let t = tasksByID[id] ?? fetchTask(id) ?? {
+      let n = TaskEntity(id: id, title: "")
+      main.insert(n)
+      tasksByID[id] = n
+      return n
+    }()
     // A live row for a task this device knew as deleted on the backend: the
     // person restored it on another device (ADR 0084). A local delete the
     // backend has not seen keeps `_deleted` false and stays.
@@ -569,8 +598,9 @@ extension TaskSyncEngine {
   /// Thread = turns the backend confirmed, in `seq` order, then the turns
   /// this device appended and has not seen come back yet. A turn this device
   /// pushed is recognised by the seq the push returned.
-  private func applyTurns(taskID: String, rows: [[String: BackendJSON]], store: TaskSyncStore) {
-    guard let t = fetchTask(taskID) else { return }
+  private func applyTurns(taskID: String, rows: [[String: BackendJSON]], store: TaskSyncStore,
+                          task prefetchedTask: TaskEntity? = nil) {
+    guard let t = prefetchedTask ?? fetchTask(taskID) else { return }
     let key = "turns:\(taskID)"
     let shadow = store.shadow(key)
     // No turns shadow: this thread was never synced on this device (the first

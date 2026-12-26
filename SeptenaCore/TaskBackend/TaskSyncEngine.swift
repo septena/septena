@@ -96,6 +96,8 @@ final class TaskSyncEngine {
   @ObservationIgnored var needsRepairPull = false
   @ObservationIgnored private var appActive = true
   @ObservationIgnored private var lastReconcile: Date = .distantPast
+  @ObservationIgnored private var hasReconciledOnce = false
+  @ObservationIgnored private var hasRepairedThisLaunch = false
   @ObservationIgnored private var lastFixedScheduleCatchUp: Date = .distantPast
   @ObservationIgnored private var lastFixedScheduleCatchUpDay = ""
   /// The first pull of this process is a launch signpost (docs/LAUNCH_PERF.md).
@@ -537,12 +539,16 @@ final class TaskSyncEngine {
       }
       return cachedLastRowOps["\(entity):\(rowID)"]
     }
-    // Old rows the backend refuses are repaired before the first capture (#547).
-    for r in TaskSyncRepair.run(in: main) {
-      SeptenaLog.info("[TaskSync] repaired task \(r.field.rawValue): \(r.oldID) -> \(r.newID)")
-      clearBlocked(.task, r.oldID)
-    }
     let tasks = (try? main.fetch(FetchDescriptor<TaskEntity>())) ?? []
+    // Old rows the backend refuses are repaired once per launch (#547), reusing
+    // the already-fetched `tasks` array instead of scanning the table twice.
+    if !hasRepairedThisLaunch {
+      hasRepairedThisLaunch = true
+      for r in TaskSyncRepair.run(in: main, prefetchedTasks: tasks) {
+        SeptenaLog.info("[TaskSync] repaired task \(r.field.rawValue): \(r.oldID) -> \(r.newID)")
+        clearBlocked(.task, r.oldID)
+      }
+    }
     let areas = (try? main.fetch(FetchDescriptor<AreaEntity>())) ?? []
     let projects = (try? main.fetch(FetchDescriptor<ProjectEntity>())) ?? []
     let attachments = (try? main.fetch(FetchDescriptor<TaskAttachmentEntity>())) ?? []
@@ -554,11 +560,18 @@ final class TaskSyncEngine {
     for p in projects { captureProject(p.id, row: p, store: store, lookup: lookup) }
     for tag in tags { captureTag(tag.id, row: tag, store: store, lookup: lookup) }
     // Headings first, as the importer does, so members never precede them.
-    // Yield cooperatively every chunk so a large store does not hang the main thread.
+    // On launch (`!hasReconciledOnce`) diff every row so crash/extension writes
+    // are caught; on subsequent >60s foregrounds, fast-skip already-synced rows
+    // that have a live shadow and `!pendingSync` so mature logbooks don't stall
+    // `@MainActor`.
+    let incremental = hasReconciledOnce
     let sortedTasks = tasks.sorted(by: { $0.isHeading && !$1.isHeading })
     var step = 0
     for t in sortedTasks {
       if t.isDeleted || t.modelContext == nil { continue }
+      if incremental, !t.pendingSync, let s = shadows["task:\(t.id)"], !s.gone {
+        continue
+      }
       captureTask(t.id, row: t, store: store, reconciling: true, lookup: lookup,
                   lastRowOpLookup: lastRowOpLookup)
       step += 1
@@ -619,6 +632,7 @@ final class TaskSyncEngine {
       }
     }
     store.saveNow()
+    hasReconciledOnce = true
     lastReconcile = Date()
     refreshPendingCount()
   }
