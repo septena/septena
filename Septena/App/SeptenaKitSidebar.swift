@@ -512,6 +512,14 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       return
     }
     rebuildDeferredForRename = false
+    let rebuildGen = StoreWriteGeneration.current
+    let rebuildDay = SeptenaDate.today
+    let held = AgentAnswerHold.shared.heldTaskIDs
+    if key == nil, !roots.isEmpty,
+       let last = lastRebuildStamp,
+       last.gen == rebuildGen, last.day == rebuildDay, last.held == held {
+      return
+    }
     let snapshot = StructureCache.snapshot(in: context)
 
     // Counts come from one open-task fetch + memoized project ratios +
@@ -523,11 +531,10 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       }
     ))
     let dead = DeletedContainerLedger.snapshot()
-    let today = SeptenaDate.today
+    let today = rebuildDay
     let now = Date()
     let nowInstant = SharedCoreValues.instant(now)
     let shares = StructureCache.projectShares(in: context)
-    let held = AgentAnswerHold.shared.heldTaskIDs
 
     var fadedCount = 0
     var starredCount = 0
@@ -651,6 +658,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     let nextBottomKeys = Set(bottomViews.map(\.key))
     // Skip tearing down and reloading the entire NSOutlineView when every
     // visible node, count, progress ring, and group boundary is unchanged.
+    lastRebuildStamp = (rebuildGen, rebuildDay, held)
     if nextRoots.count == roots.count,
        zip(nextRoots, roots).allSatisfy({ $0.matchesTree($1) }),
        gapKeys == topLevelAreaOrProjectKeys,
@@ -697,6 +705,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
 
   /// Set when a rebuild was skipped because a rename was live.
   private var rebuildDeferredForRename = false
+  private var lastRebuildStamp: (gen: Int, day: String, held: Set<String>)?
 
   private func selectedKey() -> String? {
     guard outlineView.selectedRow >= 0,

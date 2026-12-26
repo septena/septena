@@ -220,57 +220,120 @@ final class SeptenaKitQuickFind {
     // their notes or their references. Open tasks rank ahead of completed ones inside each band.
     let tagsByID = LocalCache.tagsByID(in: context)
     let strippedTagQuery = query.hasPrefix("#") ? String(query.dropFirst()) : query
-    let refTexts = TaskRefLookup.searchTexts(in: context)
     // A pasted link: the tasks that point at the item come first, whatever way
     // the link is spelled there.
     let pointing = TaskRefLookup.taskIDs(forLink: query, in: context) ?? []
     let pointingIDs = Set(pointing)
-    var pointingHits: [String: SeptenaTask] = [:]
-    var titleHits: [SeptenaTask] = []
-    var tagHits: [SeptenaTask] = []
-    var notesHits: [SeptenaTask] = []
-    // Match on entities and build a row object only for a hit. This runs on
-    // every keystroke, and building one per task (logbook included) decoded
-    // every task's JSON each time. Same rows as `allTasks` (headings and
-    // orphans already excluded).
-    for e in LocalCache.liveAggregateEntities(in: context) {
-      if pointingIDs.contains(e.id) {
-        pointingHits[e.id] = SeptenaTask(e)
-      } else if Self.matches(e.title, query) {
-        titleHits.append(SeptenaTask(e))
-      } else if !strippedTagQuery.isEmpty, e.tagIDsJSON != nil,
-                e.tagIDs.compactMap({ tagsByID[$0]?.name }).contains(where: { Self.matches($0, strippedTagQuery) }) {
-        tagHits.append(SeptenaTask(e))
-      } else if let notes = e.notes, Self.matches(notes, query) {
-        notesHits.append(SeptenaTask(e))
-      } else if let text = refTexts[e.id], Self.matches(text, query) {
-        notesHits.append(SeptenaTask(e))
+
+    let index = searchIndex(tagsByID: tagsByID)
+    var pointingMatched: [SearchEntry] = []
+    var titleMatched: [SearchEntry] = []
+    var tagMatched: [SearchEntry] = []
+    var notesMatched: [SearchEntry] = []
+    for entry in index {
+      if pointingIDs.contains(entry.id) {
+        pointingMatched.append(entry)
+      } else if Self.matches(entry.title, query) {
+        titleMatched.append(entry)
+      } else if !strippedTagQuery.isEmpty,
+                entry.tagNames.contains(where: { Self.matches($0, strippedTagQuery) }) {
+        tagMatched.append(entry)
+      } else if let notes = entry.notes, Self.matches(notes, query) {
+        notesMatched.append(entry)
+      } else if let refText = entry.refText, Self.matches(refText, query) {
+        notesMatched.append(entry)
       }
     }
-    let openFirst: (SeptenaTask, SeptenaTask) -> Bool = { a, b in
-      (a.status == .open ? 0 : 1) < (b.status == .open ? 0 : 1)
+
+    let openFirst: (SearchEntry, SearchEntry) -> Bool = { a, b in
+      (a.isOpen ? 0 : 1) < (b.isOpen ? 0 : 1)
     }
-    found += pointing.compactMap { pointingHits[$0] }.sorted(by: openFirst).map(taskHit)
-    found += titleHits.sorted(by: openFirst).map(taskHit)
-    found += tagHits.sorted(by: openFirst).map { task in
-      let names = task.tags.compactMap { tagsByID[$0]?.name }.map { "#\($0)" }.joined(separator: " ")
-      let home = task.project.flatMap { projectTitles[$0] }
-        ?? task.area.flatMap { areaTitles[$0] }
-        ?? (task.isOnToday || task.isInTriageBand
-            ? TaskFilter.today.title
-            : TaskFilter.unscheduled.title)
-      let base = names.isEmpty ? home : "\(names) · \(home)"
-      let state = task.status != .done && task.status != .cancelled
-        ? base
-        : String(localized: "\(base) · Completed",
-                 comment: "SeptenaKit: quick find completed task subtitle")
-      return .task(task, subtitle: state)
+    let pointingOrder = Dictionary(uniqueKeysWithValues: pointing.enumerated().map { ($0.element, $0.offset) })
+    pointingMatched.sort { a, b in
+      if a.isOpen != b.isOpen { return a.isOpen }
+      return (pointingOrder[a.id] ?? Int.max) < (pointingOrder[b.id] ?? Int.max)
     }
-    found += notesHits.sorted(by: openFirst).map(taskHit)
+    titleMatched.sort(by: openFirst)
+    tagMatched.sort(by: openFirst)
+    notesMatched.sort(by: openFirst)
+
+    // Materialize `SeptenaTask` ONLY for the ≤60 rows that actually fit in the
+    // result list instead of decoding every matched task in history.
+    let remaining = max(0, 60 - found.count)
+    var picked: [(id: String, isTagHit: Bool)] = []
+    picked.reserveCapacity(remaining)
+    func appendBand(_ band: [SearchEntry], isTagHit: Bool) {
+      for entry in band {
+        if picked.count >= remaining { return }
+        picked.append((entry.id, isTagHit))
+      }
+    }
+    appendBand(pointingMatched, isTagHit: false)
+    appendBand(titleMatched, isTagHit: false)
+    appendBand(tagMatched, isTagHit: true)
+    appendBand(notesMatched, isTagHit: false)
+
+    if !picked.isEmpty {
+      let tasksByID = Dictionary(
+        uniqueKeysWithValues: LocalCache.liveTasks(ids: Set(picked.map(\.id)), in: context).map { ($0.id, $0) }
+      )
+      for item in picked {
+        guard let task = tasksByID[item.id] else { continue }
+        if item.isTagHit {
+          let names = task.tags.compactMap { tagsByID[$0]?.name }.map { "#\($0)" }.joined(separator: " ")
+          let home = task.project.flatMap { projectTitles[$0] }
+            ?? task.area.flatMap { areaTitles[$0] }
+            ?? (task.isOnToday || task.isInTriageBand
+                ? TaskFilter.today.title
+                : TaskFilter.unscheduled.title)
+          let base = names.isEmpty ? home : "\(names) · \(home)"
+          let state = task.status != .done && task.status != .cancelled
+            ? base
+            : String(localized: "\(base) · Completed",
+                     comment: "SeptenaKit: quick find completed task subtitle")
+          found.append(.task(task, subtitle: state))
+        } else {
+          found.append(taskHit(task))
+        }
+      }
+    }
 
     hits = Array(found.prefix(60))
     surface.reload()
     surface.select(0)
+  }
+
+  private struct SearchEntry {
+    let id: String
+    let title: String
+    let notes: String?
+    let tagNames: [String]
+    let refText: String?
+    let isOpen: Bool
+  }
+
+  private var cachedSearchIndex: (gen: Int, entries: [SearchEntry])?
+
+  private func searchIndex(tagsByID: [String: TaskTag]) -> [SearchEntry] {
+    let gen = StoreWriteGeneration.current
+    if let cached = cachedSearchIndex, cached.gen == gen { return cached.entries }
+    let refTexts = TaskRefLookup.searchTexts(in: context)
+    let entities = LocalCache.liveAggregateEntities(in: context)
+    var entries: [SearchEntry] = []
+    entries.reserveCapacity(entities.count)
+    for e in entities {
+      let tagNames = e.tagIDsJSON != nil ? e.tagIDs.compactMap { tagsByID[$0]?.name } : []
+      entries.append(SearchEntry(
+        id: e.id,
+        title: e.title,
+        notes: e.notes,
+        tagNames: tagNames,
+        refText: refTexts[e.id],
+        isOpen: e.statusRaw == TaskStatus.open.rawValue
+      ))
+    }
+    cachedSearchIndex = (gen, entries)
+    return entries
   }
 
   // MARK: - Choosing

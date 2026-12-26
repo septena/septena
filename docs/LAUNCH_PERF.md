@@ -335,6 +335,15 @@ conversation and recurrence JSON. The cost grew with the user's history.
   curve (`KitMotion.composerTimingFunction`), and `collapseComposer` skips the
   end-of-fold full table `reload()` on no-op closes (peek + Esc) or manual-list
   title/notes edits already applied in place.
+- **Instant Quick Find & write-gated Mac sidebar rebuilds.**
+  `TaskRefLookup.searchTexts(in:)` is memoized on `mainContext` by
+  `StoreWriteGeneration.current`; `SeptenaKitQuickFindController` builds a flat
+  write-invalidated in-memory `SearchEntry` index once per write generation and
+  materializes `SeptenaTask` only for the `<= 60` displayed hits via
+  `LocalCache.liveTasks(ids:in:)`; iOS `QuickFindView` avoids per-task tag/ref
+  string allocations when a task has neither; and `SeptenaKitSidebarController`
+  short-circuits `rebuild()` when `(StoreWriteGeneration.current, day, heldTaskIDs)`
+  is unchanged.
 
 ### Not done yet
 
