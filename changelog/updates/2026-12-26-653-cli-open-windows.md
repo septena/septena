@@ -2,7 +2,7 @@
 id: 2026-12-26-653-cli-open-windows
 date: 2026-12-26
 kind: new
-platforms: [windows]
+platforms: [mac, windows, linux]
 refs: [septena#653]
 ---
 
