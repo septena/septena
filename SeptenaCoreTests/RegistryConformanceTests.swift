@@ -319,7 +319,7 @@ import Testing
   // MARK: - Task page block order (ADR 0029, #1558)
 
   @Test func taskPageBlocksOrder() {
-    for platform in [RegistryPlatform.macos, .ipados, .ios] {
+    for platform in ["macos", "ipados", "ios"] {
       let inlineKinds = RegistrySurfaces.taskPageBlocks(.inline, on: platform).map(\.kind)
       #expect(inlineKinds == [.header, .notes, .attributes, .checklist, .attachments, .references])
 
@@ -327,7 +327,7 @@ import Testing
       #expect(inlineStartedKinds == [.header, .notes, .attributes, .checklist, .attachments, .references, .conversation])
 
       let pageKinds = RegistrySurfaces.taskPageBlocks(.page, on: platform).map(\.kind)
-      #expect(pageKinds.prefix(2) == [.header, .notes])
+      #expect(Array(pageKinds.prefix(2)) == [.header, .notes])
       #expect(pageKinds.count == 9)
 
       // At the review depth, conversation `leadsAt` places it directly after the header.
