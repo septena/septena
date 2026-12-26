@@ -262,6 +262,38 @@ class DesktopAttachmentsTest {
         assertFalse(attachmentStore.afterSync())
         assertTrue(attachmentStore.isPlanRefused(second.id))
         assertNull(store.record(RegistryEntityNames.ATTACHMENT, second.id)?.fields?.get(RegistryEntityFields.Attachment.UPLOADED_AT)?.stringValue())
+
+        // Once the plan gains file sync, 402-refused files retry and upload (#1881).
+        uploadStatusOverride = 200
+        assertFalse(attachmentStore.afterSync(fileSyncInPlan = false))
+        assertTrue(attachmentStore.afterSync(fileSyncInPlan = true))
+        assertFalse(attachmentStore.isPlanRefused(second.id))
+
+        // Transient 5xx errors are not permanently refused and retry on the next sync (#1881).
+        val thirdFile = tempDir.resolve("transient.txt")
+        Files.writeString(thirdFile, "retry me")
+        val third = attachmentStore.attachFile(task.id, thirdFile)
+        store.applyPullPage(
+            SyncPullPage(
+                changes = listOf(
+                    SyncChange(
+                        RegistryEntityNames.ATTACHMENT,
+                        third.fields + mapOf(
+                            "id" to JsonValue.StringValue(third.id),
+                            "rev" to JsonValue.IntegerValue(3L),
+                        ),
+                    ),
+                ),
+                nextSince = 3L,
+                hasMore = false,
+            ),
+            clock.now(),
+        )
+        uploadStatusOverride = 503
+        assertFalse(attachmentStore.afterSync())
+        assertFalse(attachmentStore.isPlanRefused(third.id))
+        uploadStatusOverride = 200
+        assertTrue(attachmentStore.afterSync())
     }
 
     /** A push answer: [reasonFor] names the refusal of an op, or null to apply it. */

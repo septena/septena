@@ -1496,10 +1496,13 @@ private fun DesktopTasksContent(
     LaunchedEffect(liveData?.value) {
         if (live == null || !loaded) return@LaunchedEffect
         try {
+            val fileSyncInPlan = planModel?.let { model ->
+                if (model.plan == null) null else model.isPlusOrHigher || (model.attachmentsGb ?: 0.0) > 0.0
+            }
             val (rows, currentDo, uploadedAttachments) = withContext(Dispatchers.IO) {
                 val rows = workspace.lists(languageTag)
                 val currentDo = workspace.resolveDo()
-                val uploaded = workspace.syncAttachments()
+                val uploaded = workspace.syncAttachments(fileSyncInPlan)
                 Triple(rows, currentDo, uploaded)
             }
             lists = rows

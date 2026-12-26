@@ -190,6 +190,14 @@ class TaskAttachmentStore(
 
     fun isPlanRefused(id: String): Boolean = id in planRefused
 
+    /** Clears 402 plan refusals so pending local files retry once the account's plan includes file sync (#1881). */
+    fun clearPlanRefused() {
+        if (planRefused.isEmpty()) return
+        val ids = planRefused.toList()
+        planRefused.clear()
+        refused.removeAll(ids.toSet())
+    }
+
     fun isLocalOnly(record: SyncRecord): Boolean = hasLocalCopy(record) && !isUploaded(record)
 
     fun isElsewhere(record: SyncRecord): Boolean = !hasLocalCopy(record) && !isUploaded(record)
@@ -201,7 +209,8 @@ class TaskAttachmentStore(
      * soft-deleted rows are cleaned up here too.
      * Returns true when an upload landed, so the caller pulls the new state.
      */
-    suspend fun afterSync(): Boolean {
+    suspend fun afterSync(fileSyncInPlan: Boolean? = null): Boolean {
+        if (fileSyncInPlan == true) clearPlanRefused()
         val records = store.records(RegistryEntityNames.ATTACHMENT)
         val (deleted, live) = records.partition { it.deletedAt != null }
         // Only a known tombstone frees a copy: a row that is missing for a moment
@@ -220,8 +229,10 @@ class TaskAttachmentStore(
                 landed = true
             } catch (error: TaskBackendHttpException) {
                 if (error.statusCode == HTTP_PAYMENT_REQUIRED) planRefused += record.id
-                // 404: the row is not on the server yet, so the next sync tries again.
-                if (error.statusCode != HTTP_NOT_FOUND) refused += record.id
+                // Retry 404 (row not on server yet), 429, and 5xx on the next sync (#1881).
+                if (error.statusCode in 400..499 && error.statusCode != HTTP_NOT_FOUND && error.statusCode != HTTP_TOO_MANY_REQUESTS) {
+                    refused += record.id
+                }
             }
         }
         return landed
@@ -271,6 +282,7 @@ class TaskAttachmentStore(
         const val BUFFER_BYTES = 64 * 1024
         const val HTTP_PAYMENT_REQUIRED = 402
         const val HTTP_NOT_FOUND = 404
+        const val HTTP_TOO_MANY_REQUESTS = 429
         val UNSAFE_CHARACTERS = Regex("[/\\\\:\\u0000]")
         val FILENAME_MAX = RegistryEntities.all.getValue(RegistryEntityNames.ATTACHMENT)
             .columns.getValue(RegistryEntityFields.Attachment.FILENAME).max?.toInt() ?: 512
