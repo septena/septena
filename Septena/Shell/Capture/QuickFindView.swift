@@ -301,10 +301,18 @@ struct QuickFindView: View {
       .enumerated().map { ($0.element, $0.offset) })
 
     for t in tasks where t.deletedAt == nil && !t.isHeading {   // Recently-Deleted rows + project headings aren't searchable
-      let tagText = t.tagIDs.compactMap { tagsByID[$0]?.name }.map { "\($0) #\($0)" }.joined(separator: " ")
-      let found = score(title: t.title,
-                        body: [t.notes, tagText, refTexts[t.id]].compactMap { $0 }.joined(separator: " "),
-                        tokens: tokens)
+      let refText = refTexts[t.id]
+      let body: String?
+      if t.tagIDsJSON == nil && refText == nil {
+        body = t.notes
+      } else {
+        let tagText = t.tagIDsJSON != nil
+          ? t.tagIDs.compactMap { tagsByID[$0]?.name }.map { "\($0) #\($0)" }.joined(separator: " ")
+          : ""
+        let joined = [t.notes, tagText.isEmpty ? nil : tagText, refText].compactMap { $0 }.joined(separator: " ")
+        body = joined.isEmpty ? nil : joined
+      }
+      let found = score(title: t.title, body: body, tokens: tokens)
       let s = found + (pointing[t.id].map { 10_000 - $0 } ?? 0)
       guard s > 0 else { continue }
       out.append(QuickFindHit(

@@ -35,9 +35,30 @@ enum TaskRefLookup {
     return first + second
   }
 
+  private static var searchTextsCache: (gen: Int, value: [String: String])?
+
   /// What a text search reads of each task's references: title, subtitle and
-  /// the id part of the key ("owner/repo#7").
+  /// the id part of the key ("owner/repo#7"). Memoized on `mainContext` by
+  /// `StoreWriteGeneration.current` so Quick Find never re-scans `TaskRefEntity`
+  /// on every keystroke.
   static func searchTexts(in context: ModelContext) -> [String: String] {
+    if context === LocalStore.shared.container.mainContext {
+      let gen = StoreWriteGeneration.current
+      if let hit = searchTextsCache, hit.gen == gen { return hit.value }
+      if let refIDs = RowDecorationsCache.taskIDsWithRefs(in: context), refIDs.isEmpty {
+        searchTextsCache = (gen, [:])
+        return [:]
+      }
+      let token = StoreHealth.readToken()
+      let built = buildSearchTexts(in: context)
+      guard !StoreHealth.readsFailed(since: token) else { return built }
+      searchTextsCache = (gen, built)
+      return built
+    }
+    return buildSearchTexts(in: context)
+  }
+
+  private static func buildSearchTexts(in context: ModelContext) -> [String: String] {
     Dictionary(grouping: StoreHealth.fetch(context, FetchDescriptor<TaskRefEntity>()).map { TaskRef($0) },
                by: \.taskId)
       .mapValues { refs in
