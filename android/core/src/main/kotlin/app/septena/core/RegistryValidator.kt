@@ -3,6 +3,7 @@ package app.septena.core
 import app.septena.core.generated.RegistryEntities
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityPatterns
+import java.util.concurrent.ConcurrentHashMap
 
 data class RegistryValidationIssue(val path: String, val reason: String)
 
@@ -11,9 +12,13 @@ class RegistryValidationException(val issues: List<RegistryValidationIssue>) :
 
 /** Validates outgoing rows against the same generated schema the backend consumes. */
 object RegistryValidator {
+    private val compiledPatterns = ConcurrentHashMap<String, Regex>()
+    private val idRegex: Regex = Regex(RegistryEntityPatterns.all.getValue("id"))
+
+    private fun regexFor(pattern: String): Regex = compiledPatterns.computeIfAbsent(pattern, ::Regex)
+
     fun validateId(id: String): List<RegistryValidationIssue> {
-        val pattern = RegistryEntityPatterns.all.getValue("id")
-        return if (Regex(pattern).matches(id)) emptyList()
+        return if (idRegex.matches(id)) emptyList()
         else listOf(RegistryValidationIssue("id", "does not match the registry id format"))
     }
 
@@ -95,7 +100,7 @@ object RegistryValidator {
                 val format = column.format
                 if (format != null) {
                     val pattern = RegistryEntityPatterns.all[format]
-                    if (pattern == null || !Regex(pattern).containsMatchIn(value.value)) {
+                    if (pattern == null || !regexFor(pattern).containsMatchIn(value.value)) {
                         issues += RegistryValidationIssue(path, "does not match registry format '$format'")
                     }
                 }

@@ -7,6 +7,7 @@ import app.septena.core.generated.RegistryDestinationIds
 import app.septena.sharedcore.taskViewMembership
 import java.time.Instant
 import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 import app.septena.sharedcore.TaskSnapshot as CoreTaskSnapshot
 
 /** Platform-neutral task values used by list membership and the adaptive UI. */
@@ -196,9 +197,22 @@ object TaskViewRules {
         RegistryEntityEnums.RecurrenceUnit.YEAR,
     )
 
+    private data class MembershipKey(
+        val task: CoreTaskSnapshot,
+        val today: String,
+        val nowBucket: Long,
+    )
+
+    private const val MEMBERSHIP_CACHE_LIMIT = 4096
+    private val membershipCache = ConcurrentHashMap<MembershipKey, TaskViewMembership>()
+
     fun membership(task: TaskSnapshot, today: LocalDate, now: Instant): TaskViewMembership {
-        val m = taskViewMembership(task.toCore(), today.toString(), now.toString())
-        return TaskViewMembership(
+        val coreTask = task.toCore()
+        val todayStr = today.toString()
+        val key = MembershipKey(coreTask, todayStr, now.epochSecond / 15L)
+        membershipCache[key]?.let { return it }
+        val m = taskViewMembership(coreTask, todayStr, now.toString())
+        val result = TaskViewMembership(
             isUnfiled = m.isUnfiled,
             isInboxMember = m.isInboxMember,
             inTriageBand = m.inTriageBand,
@@ -216,6 +230,9 @@ object TaskViewRules {
             upcomingDay = m.upcomingDay,
             isTracked = m.isTracked,
         )
+        if (membershipCache.size >= MEMBERSHIP_CACHE_LIMIT) membershipCache.clear()
+        membershipCache[key] = result
+        return result
     }
 
     /**

@@ -189,6 +189,9 @@ SELECT seq, client_op_id AS clientOpId, op_json AS operationJson, entity, row_id
        kind, payload_json AS payloadJson, not_before_ms AS notBeforeMs, sent
 FROM sync_outbox ORDER BY seq;
 
+countOutbox:
+SELECT COUNT(*) FROM sync_outbox;
+
 selectDueOutbox:
 SELECT seq, client_op_id AS clientOpId, op_json AS operationJson, entity, row_id AS rowId,
        kind, payload_json AS payloadJson, not_before_ms AS notBeforeMs, sent

@@ -611,9 +611,28 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         val today = graph.clock.today(now)
         val metadataCatalog = TaskRowMetadataCatalog.load(graph.taskStore)
         val conversations = graph.conversations()
+        val areaProjectIds: Set<String> = when (selected) {
+            is AreasProjectsDestination.Area -> graph.taskStore.records(RegistryEntityNames.PROJECT)
+                .asSequence()
+                .filter { it.deletedAt == null && it.fields[RegistryEntityFields.Project.AREA].stringValue() == selected.id }
+                .map { it.id }
+                .toHashSet()
+            is AreasProjectsDestination.Project -> emptySet()
+        }
+        // Scope to this Area/Project BEFORE calling JNA `isTracked` so we never
+        // evaluate unrelated tasks across the whole database.
         val allTaskRecords = graph.taskStore.records(RegistryEntityNames.TASK)
             .asSequence()
-            .filter { it.deletedAt == null }
+            .filter { record ->
+                if (record.deletedAt != null) return@filter false
+                if (record.id in settle) return@filter true
+                val taskArea = record.fields[RegistryEntityFields.Task.AREA].stringValue()
+                val taskProject = record.fields[RegistryEntityFields.Task.PROJECT].stringValue()
+                when (selected) {
+                    is AreasProjectsDestination.Project -> taskProject == selected.id
+                    is AreasProjectsDestination.Area -> taskArea == selected.id || (taskProject != null && taskProject in areaProjectIds)
+                }
+            }
             .mapNotNull { record ->
                 runCatching { record to metadataCatalog.snapshot(record) }.getOrNull()
             }

@@ -1,6 +1,7 @@
 package app.septena.android
 
 import android.app.Application
+import androidx.sqlite.db.SupportSQLiteDatabase
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import app.septena.android.auth.AppCredentials
 import app.septena.android.auth.LastAccountStore
@@ -88,6 +89,18 @@ class AndroidAppGraph(application: Application) {
         schema = SeptenaDatabase.Schema,
         context = application,
         name = "septena-android.db",
+        callback = object : AndroidSqliteDriver.Callback(SeptenaDatabase.Schema) {
+            override fun onConfigure(db: SupportSQLiteDatabase) {
+                super.onConfigure(db)
+                db.enableWriteAheadLogging()
+            }
+
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                super.onOpen(db)
+                db.execSQL("PRAGMA synchronous = NORMAL")
+                db.query("PRAGMA busy_timeout = 5000").close()
+            }
+        },
     )
     val taskStore = SqlDelightTaskStore(driver)
     val clock = SystemDayClock()
