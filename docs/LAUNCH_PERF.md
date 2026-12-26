@@ -272,6 +272,15 @@ conversation and recurrence JSON. The cost grew with the user's history.
   `AppStorageStringSetCache` memoizes `@AppStorage` `Set<String>` decodes;
   `TaskBackendMapping.convo` uses `TaskConvoDecodeCache`; and
   `TaskSyncEngine.captureSimple` uses `isCanonicallyEqual`.
+- **Batched multi-task moves, targeted delete snapshots, and O(1) structure lookups.**
+  `TasksBackend.moveToList(ids:...)` commits a batch move in ONE `TaskOrder.topPosition`
+  seek, ONE SQLite save, and ONE scoped `TaskChange.post(changedIDs)`;
+  `TaskUndo.projectDeleteSnapshot` and `areaDeleteSnapshot` query only the deleted
+  container's live rows instead of calling `LocalCache.allTasks`; `StructureCache`
+  exposes O(1) `project(id:)` / `area(id:)` lookups for `TaskRow.subtitle` and
+  `SeptenaKitTaskList.checklistMode`; `KitTagFilterBarCell` skips rebuilding glass
+  pills when unchanged; and iPad `SidebarMagicPlusOverlay` isolates toast
+  observation from `SidebarRootView`.
 
 ### Not done yet
 

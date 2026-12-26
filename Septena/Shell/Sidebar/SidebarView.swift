@@ -426,22 +426,16 @@ struct SidebarRootView: View {
       sidebarListContent()
         .background(Theme.sidebarPanelBackground)
 
-      let hideOrb = magicDraft != nil || SeptenaToastActivity.shared.hasActiveToast
-      MagicPlusOrb(
+      // Isolated in a leaf view so `SeptenaToastActivity.shared.hasActiveToast`
+      // never invalidates the entire iPad sidebar whenever a toast appears.
+      SidebarMagicPlusOverlay(
         drag: sidebarMagicPlusDrag,
-        isViewingProject: false,
-        isViewingArea: false,
+        hasMagicDraft: magicDraft != nil,
         onNewTask: { nav.startNewTaskHere() },
-        onNewSection: {},
         onNewProject: { newProjectRequest = NewProjectRequest(initialAreaId: activeAreaId) },
         onNewArea: { newAreaName = ""; showingNewArea = true },
         onJoinShared: { SeptenaSharing.presentJoin() }
       )
-      .padding(.trailing, 16)
-      .padding(.bottom, 12)
-      .opacity(hideOrb ? 0 : 1)
-      .allowsHitTesting(!hideOrb)
-      .a11yAnimation(.easeInOut(duration: 0.2), value: hideOrb)
     }
     .environment(\.magicPlusDrag, sidebarMagicPlusDrag)
     .onAppear {
@@ -2721,3 +2715,35 @@ private struct SidebarMagicDraftRow: View {
     }
   }
 }
+
+#if os(iOS)
+/// Leaf overlay for the iPad split-view Magic Plus orb so toast activity never
+/// invalidates and re-evaluates the entire sidebar list.
+private struct SidebarMagicPlusOverlay: View {
+  let drag: MagicPlusDragState
+  let hasMagicDraft: Bool
+  let onNewTask: () -> Void
+  let onNewProject: () -> Void
+  let onNewArea: () -> Void
+  let onJoinShared: () -> Void
+
+  var body: some View {
+    let hideOrb = hasMagicDraft || SeptenaToastActivity.shared.hasActiveToast
+    MagicPlusOrb(
+      drag: drag,
+      isViewingProject: false,
+      isViewingArea: false,
+      onNewTask: onNewTask,
+      onNewSection: {},
+      onNewProject: onNewProject,
+      onNewArea: onNewArea,
+      onJoinShared: onJoinShared
+    )
+    .padding(.trailing, 16)
+    .padding(.bottom, 12)
+    .opacity(hideOrb ? 0 : 1)
+    .allowsHitTesting(!hideOrb)
+    .a11yAnimation(.easeInOut(duration: 0.2), value: hideOrb)
+  }
+}
+#endif

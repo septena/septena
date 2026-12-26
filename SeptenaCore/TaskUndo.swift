@@ -688,11 +688,17 @@ enum TaskUndo {
                                     projects: ProjectsMutator,
                                     context: ModelContext) -> ProjectDeleteSnapshot? {
     guard let project = projects.snapshotForDelete(id: id) else { return nil }
+    let memberEntities = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>(
+      predicate: #Predicate {
+        $0.project == id && !$0.pendingDeletion && $0.deletedAt == nil && $0.kind != "heading"
+      }
+    ))
+    let shares = StructureCache.projectShares(in: context)
     return ProjectDeleteSnapshot(
       project: project,
       headings: LocalCache.headings(inProject: id, in: context).map(FilingSnapshot.init),
-      members: LocalCache.allTasks(in: context)
-        .filter { $0.project == id }
+      members: memberEntities
+        .map { SeptenaTask($0, projectShares: shares) }
         .map(FilingSnapshot.init))
   }
 
@@ -776,13 +782,19 @@ enum TaskUndo {
     let projectIDs = ((try? context.fetch(FetchDescriptor<ProjectEntity>(
       predicate: #Predicate { $0.area == id }
     ))) ?? []).map(\.id)
+    let memberEntities = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>(
+      predicate: #Predicate {
+        $0.area == id && !$0.pendingDeletion && $0.deletedAt == nil && $0.kind != "heading"
+      }
+    ))
+    let shares = StructureCache.projectShares(in: context)
     return AreaDeleteSnapshot(
       area: area,
       projects: projectIDs.compactMap {
         projectDeleteSnapshot(id: $0, projects: projects, context: context)
       },
-      members: LocalCache.allTasks(in: context)
-        .filter { $0.area == id }
+      members: memberEntities
+        .map { SeptenaTask($0, projectShares: shares) }
         .map(FilingSnapshot.init))
   }
 
