@@ -1639,11 +1639,15 @@ private fun TaskHomeScaffold(
     // Derive hidden calendar titles from synced settings so task edits/completions
     // (which bump `dataVersion`) do not re-query Android's CalendarContract ContentProvider
     // via Binder IPC unless hidden titles, device settings, or the calendar observer change.
-    val hiddenCalendarTitles = remember(dataVersion) {
-        (graph.syncedSettings.value(RegistrySettingKeys.CALENDAR_HIDDEN_TITLES) as? JsonValue.ArrayValue)
-            ?.values.orEmpty()
-            .mapNotNull { it.stringValue() }
-            .toSet()
+    var hiddenCalendarTitles by remember { mutableStateOf<Set<String>>(emptySet()) }
+    LaunchedEffect(dataVersion) {
+        val next = withContext(Dispatchers.IO) {
+            (graph.syncedSettings.value(RegistrySettingKeys.CALENDAR_HIDDEN_TITLES) as? JsonValue.ArrayValue)
+                ?.values.orEmpty()
+                .mapNotNull { it.stringValue() }
+                .toSet()
+        }
+        if (next != hiddenCalendarTitles) hiddenCalendarTitles = next
     }
     LaunchedEffect(destinationId, hiddenCalendarTitles, deviceSettingsVersion, calendarRefreshTick, languageTag) {
         val isTodayOrUpcoming = destinationId == RegistryDestinationIds.TODAY ||
