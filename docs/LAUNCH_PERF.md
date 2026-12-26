@@ -322,6 +322,19 @@ conversation and recurrence JSON. The cost grew with the user's history.
   attachments from `RowDecorationsCache` for a complete first frame on push;
   and `SeptenaKitTaskList` defers non-visual `refreshFilingSuggestions` past
   the table paint (computing on demand for context menus and `⌥⌘M`).
+- **Buttery inline task composer open, edit, and close.**
+  `LocalCache.checklistItems(forTaskID:in:)`, `TaskAttachmentStore.attachments(taskID:)`,
+  `LocalCache.taskRefRows(forTaskID:in:)`, and `LocalCache.hasTaskRefs(taskID:in:)`
+  short-circuit in O(1) via `RowDecorationsCache` when a task has no checklist
+  items, attachments, or references — eliminating 3–5 synchronous SQLite queries
+  on every open across Mac and iOS. `KitComposerCell` passes the loaded `task`
+  into `refreshConversation`, skips empty subview rebuilds, and uses O(1)
+  `StructureCache.project(id:)`/`area(id:)`. `SeptenaKitTaskList.beginComposing`
+  focuses immediately after the non-animated initial layout without restarting
+  `animateComposerHeight` mid-expand, uses a crisp 0.18s fast-out deceleration
+  curve (`KitMotion.composerTimingFunction`), and `collapseComposer` skips the
+  end-of-fold full table `reload()` on no-op closes (peek + Esc) or manual-list
+  title/notes edits already applied in place.
 
 ### Not done yet
 

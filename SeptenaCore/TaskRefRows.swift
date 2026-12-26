@@ -288,13 +288,19 @@ extension LocalCache {
   /// The References block of one task.
   @MainActor
   static func taskRefRows(forTaskID taskID: String, in context: ModelContext) -> [TaskRefRow] {
-    TaskRefRows.rows(for: taskRefs(forTaskID: taskID, in: context)) { id in
+    if let refIDs = RowDecorationsCache.taskIDsWithRefs(in: context), !refIDs.contains(taskID) {
+      return []
+    }
+    return TaskRefRows.rows(for: taskRefs(forTaskID: taskID, in: context)) { id in
       task(id: id, in: context).map { $0.deletedAt == nil } ?? false
     }
   }
 
   @MainActor
   static func hasTaskRefs(taskID: String, in context: ModelContext) -> Bool {
+    if let refIDs = RowDecorationsCache.taskIDsWithRefs(in: context) {
+      return refIDs.contains(taskID)
+    }
     var descriptor = FetchDescriptor<TaskRefEntity>(predicate: #Predicate { $0.taskID == taskID })
     descriptor.fetchLimit = 1
     return !StoreHealth.fetch(context, descriptor).isEmpty

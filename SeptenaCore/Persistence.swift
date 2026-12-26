@@ -2001,6 +2001,10 @@ extension ChecklistItem {
 extension LocalCache {
   @MainActor
   static func checklistItems(forTaskID taskID: String, in context: ModelContext) -> [ChecklistItem] {
+    if context === LocalStore.shared.container.mainContext,
+       checklistSummaryByTask(in: context)[taskID] == nil {
+      return []
+    }
     let rows = StoreHealth.fetch(context, FetchDescriptor<TaskChecklistItemEntity>(
       predicate: #Predicate { $0.taskID == taskID },
       sortBy: [SortDescriptor(\.position), SortDescriptor(\.createdAt), SortDescriptor(\.id)]
@@ -2439,6 +2443,7 @@ enum RowDecorationsCache {
   private static var checklistCache: (gen: Int, value: [String: (done: Int, total: Int)])?
   private static var tagsCache: (gen: Int, all: [TaskTag], byID: [String: TaskTag])?
   private static var attachmentCache: (gen: Int, value: [String: Int])?
+  private static var refTaskIDsCache: (gen: Int, value: Set<String>)?
 
   static func checklistSummaryByTask(
     in context: ModelContext,
@@ -2489,6 +2494,20 @@ enum RowDecorationsCache {
     guard !StoreHealth.readsFailed(since: token) else { return fresh }
     attachmentCache = (gen, fresh)
     return fresh
+  }
+
+  static func taskIDsWithRefs(in context: ModelContext) -> Set<String>? {
+    guard context === LocalStore.shared.container.mainContext else { return nil }
+    let gen = StoreWriteGeneration.current
+    if let hit = refTaskIDsCache, hit.gen == gen { return hit.value }
+    let token = StoreHealth.readToken()
+    var descriptor = FetchDescriptor<TaskRefEntity>()
+    descriptor.propertiesToFetch = [\.taskID]
+    let rows = StoreHealth.fetch(context, descriptor)
+    let ids = Set(rows.map(\.taskID))
+    guard !StoreHealth.readsFailed(since: token) else { return ids }
+    refTaskIDsCache = (gen, ids)
+    return ids
   }
 }
 
