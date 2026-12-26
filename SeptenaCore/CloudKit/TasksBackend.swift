@@ -1770,15 +1770,63 @@ final class CloudKitTasksBackend {
 
   /// Move a batch of tasks into an area, project, or Inbox while preserving
   /// their relative `[0, 1, 2, ...]` order at the top of the destination.
-  /// `moveToList(id:...)` stamps `TaskOrder.topPosition(in:)` per call, so
-  /// iterating in reverse lands `ids[0]` at the very top followed by `ids[1]`,
-  /// `ids[2]`, etc.
+  /// Batches all row mutations + optional MCP acknowledgements into ONE
+  /// `TaskOrder.topPosition` seek, ONE SQLite save, and ONE scoped notification.
   func moveToList(ids: [String], area: String?, project: String?, acknowledge: Bool = true) {
+    guard !ids.isEmpty else { return }
+    let targetArea = project == nil ? area : nil
+    let today = SeptenaDate.today
+    let now = Date()
+    var nextTopPosition: Double? = nil
+    var changedIDs: Set<String> = []
+    var movedHeadings: [String] = []
+
     for id in ids.reversed() {
-      moveToList(id: id, area: area, project: project)
-      if acknowledge {
-        self.acknowledge(id: id)
+      guard let entity = fetch(id: id) else { continue }
+      let ratifying = (targetArea != nil || project != nil) && entity.isInTriageBand
+      let entersNewHome = entity.area != targetArea || entity.project != project
+
+      entity.area = targetArea
+      entity.project = project
+      if entersNewHome, !entity.isHeading {
+        entity.heading = nil
+        let pos: Double
+        if let existing = nextTopPosition {
+          pos = existing - TaskOrder.gap
+        } else {
+          pos = TaskOrder.topPosition(in: context)
+        }
+        nextTopPosition = pos
+        entity.position = pos
       }
+      if ratifying {
+        entity.today = true
+        entity.todaySetOn = today
+      }
+      if acknowledge, entity.source == TaskSource.mcp, entity.acknowledgedAt == nil {
+        entity.acknowledgedAt = now
+      }
+      if entity.todayPosition != nil, entity.status == .open, !entity.isOnToday {
+        entity.todayPosition = nil
+      }
+      entity.pendingSync = true
+      changedIDs.insert(id)
+      if entity.isHeading {
+        movedHeadings.append(id)
+      }
+    }
+
+    guard !changedIDs.isEmpty else { return }
+    guard saveCounted(op: "moveToList") else {
+      SeptenaLog.error("[CK] moveToList(batch=\(changedIDs.count)) NOT pushed — local save failed and rolled back")
+      TaskChange.post(changedIDs)
+      return
+    }
+    for id in changedIDs { engine.noteTaskChange(id: id) }
+    TaskChange.post(changedIDs)
+
+    for headingID in movedHeadings {
+      rehomeHeadingMembers(headingID: headingID, toProject: project)
     }
   }
 

@@ -2220,12 +2220,33 @@ extension LocalCache {
 /// shares one ordering without re-sorting at each call site.
 @MainActor
 enum StructureCache {
-  private static var cached: (areas: [Area], projects: [Project], shares: [String: ProjectShare])?
+  private struct Entry {
+    let areas: [Area]
+    let projects: [Project]
+    let shares: [String: ProjectShare]
+    let areasByID: [String: Area]
+    let projectsByID: [String: Project]
+  }
+  private static var cached: Entry?
   private static var observerInstalled = false
 
   static func snapshot(in context: ModelContext) -> (areas: [Area], projects: [Project]) {
     let entry = load(in: context)
     return (entry.areas, entry.projects)
+  }
+
+  /// O(1) lookups against the main-context structure memo (used by `TaskRow.subtitle`
+  /// and `SeptenaKitTaskList` to avoid O(N) `.first(where:)` scans per visible row).
+  static func project(id: String, in context: ModelContext? = nil) -> Project? {
+    let ctx = context ?? LocalStore.shared.container.mainContext
+    guard ctx === LocalStore.shared.container.mainContext else { return nil }
+    return load(in: ctx).projectsByID[id]
+  }
+
+  static func area(id: String, in context: ModelContext? = nil) -> Area? {
+    let ctx = context ?? LocalStore.shared.container.mainContext
+    guard ctx === LocalStore.shared.container.mainContext else { return nil }
+    return load(in: ctx).areasByID[id]
   }
 
   /// Memoized `[projectID: ProjectShare]` map so loops over tasks resolve
@@ -2237,13 +2258,19 @@ enum StructureCache {
     return buildShares(from: LocalCache.projects(in: context))
   }
 
-  private static func load(in context: ModelContext) -> (areas: [Area], projects: [Project], shares: [String: ProjectShare]) {
+  private static func load(in context: ModelContext) -> Entry {
     installObserverIfNeeded()
     if let cached { return cached }
     let token = StoreHealth.readToken()
     let areas = TaskStructureOrder.orderedAreas(LocalCache.areas(in: context))
     let projects = TaskStructureOrder.orderedProjects(LocalCache.projects(in: context))
-    let entry = (areas: areas, projects: projects, shares: buildShares(from: projects))
+    let entry = Entry(
+      areas: areas,
+      projects: projects,
+      shares: buildShares(from: projects),
+      areasByID: Dictionary(uniqueKeysWithValues: areas.map { ($0.id, $0) }),
+      projectsByID: Dictionary(uniqueKeysWithValues: projects.map { ($0.id, $0) })
+    )
     // A failed read looks exactly like an empty store. Memoizing THAT would
     // pin an empty sidebar for the rest of the process, because only a
     // structure change drops the cache — and no structure change is coming.

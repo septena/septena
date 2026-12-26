@@ -3101,7 +3101,7 @@ final class SeptenaKitTaskListController: NSViewController {
 
   private func loggedExpandedIds() -> Set<String> {
     guard let data = UserDefaults.standard.data(forKey: Self.loggedExpandedKey) else { return [] }
-    return (try? JSONDecoder().decode(Set<String>.self, from: data)) ?? []
+    return AppStorageStringSetCache.decode(data)
   }
 
   /// Project detail partitioned by heading — mirrors
@@ -3133,7 +3133,7 @@ final class SeptenaKitTaskListController: NSViewController {
   }
 
   private func checklistMode(_ project: String) -> ProjectChecklistMode? {
-    StructureCache.snapshot(in: context).projects.first { $0.id == project }?.checklistMode
+    StructureCache.project(id: project, in: context)?.checklistMode
   }
 
   /// A Checklist's one Checked group after the active rows, built from status
@@ -10977,14 +10977,38 @@ private final class KitTagFilterBarCell: NSTableCellView {
 
   required init?(coder: NSCoder) { fatalError("KitTagFilterBarCell is code-only") }
 
+  private struct FilterBarConfig: Equatable {
+    struct Item: Equatable {
+      let id: String
+      let title: String
+    }
+    let tags: [Item]
+    let activeIDs: Set<String>
+    let shareMe: String?
+    let members: [Item]
+    let activeAssignee: TaskAssigneeFilter?
+  }
+  private var lastConfig: FilterBarConfig?
+
   override func layout() {
     let inset = SeptenaKitLayout.inset(for: bounds.width)
-    leadingConstraint.constant = inset + SeptenaKitLayout.rowLeadingPad
-    trailingConstraint.constant = -(inset + 8)
+    let lead = inset + SeptenaKitLayout.rowLeadingPad
+    let trail = -(inset + 8)
+    if leadingConstraint.constant != lead { leadingConstraint.constant = lead }
+    if trailingConstraint.constant != trail { trailingConstraint.constant = trail }
     super.layout()
   }
 
   func configure(tags: [TaskTag], activeIDs: Set<String>, share: ProjectShare? = nil, activeAssignee: TaskAssigneeFilter? = nil) {
+    let nextConfig = FilterBarConfig(
+      tags: tags.map { .init(id: $0.id, title: $0.name) },
+      activeIDs: activeIDs,
+      shareMe: share?.me,
+      members: share?.members.map { .init(id: $0.id, title: $0.name) } ?? [],
+      activeAssignee: activeAssignee
+    )
+    if nextConfig == lastConfig { return }
+    lastConfig = nextConfig
     for v in stack.arrangedSubviews {
       stack.removeArrangedSubview(v)
       v.removeFromSuperview()

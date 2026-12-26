@@ -828,10 +828,14 @@ struct TaskRow: View {
   /// Project wins over area (a task in a project implies its area), each
   /// honoring its suppression flag. Mirrors the old `TaskListView.metaLine`.
   private var subtitle: (title: String, route: Route)? {
-    if !suppressProject, let pid = task.project,
-       let p = projects.first(where: { $0.id == pid }) { return (p.title, .project(id: p.id)) }
-    if !suppressArea, let aid = task.area,
-       let a = areas.first(where: { $0.id == aid }) { return (a.title, .area(id: a.id)) }
+    if !suppressProject, let pid = task.project {
+      if let p = StructureCache.project(id: pid) { return (p.title, .project(id: p.id)) }
+      if let p = projects.first(where: { $0.id == pid }) { return (p.title, .project(id: p.id)) }
+    }
+    if !suppressArea, let aid = task.area {
+      if let a = StructureCache.area(id: aid) { return (a.title, .area(id: a.id)) }
+      if let a = areas.first(where: { $0.id == aid }) { return (a.title, .area(id: a.id)) }
+    }
     return nil
   }
 
