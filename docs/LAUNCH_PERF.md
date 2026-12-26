@@ -299,6 +299,14 @@ conversation and recurrence JSON. The cost grew with the user's history.
   coalesces reloads with a `@State` `Task`; `KitComposerTextView.didChangeText()`
   only redraws on empty↔non-empty transitions; and `KitEventCell` skips 60s
   timers for all-day or already-ended events.
+- **Single-save-per-tap fade touch & deduplicated Mac inspector refresh.**
+  `TasksBackend` stamps `touchedAt`/`fadedAt`/`deferCount` inline during
+  `update`, `complete`, `uncomplete`, `cancel`, and `moveToList`, and
+  `touch(ids:deferredIDs:)` short-circuits when `fadedAt == nil`,
+  `deferCount` is unchanged, and `touchedAt` is <60s old — eliminating the
+  second SQLite save, sync capture, and notification on every tap.
+  `SeptenaKitTaskList` also drops 7 duplicate `onStoreChanged?()` calls right
+  after `reload()`.
 
 ### Not done yet
 

@@ -3618,7 +3618,6 @@ final class SeptenaKitTaskListController: NSViewController {
     // the moved rows animate out instead of the page blinking. The
     // selection falls to the next task by id (see `reload`).
     reload()
-    onStoreChanged?()
   }
 
   /// ⌘M / ⌘⇧M — the type-to-filter Move picker (`SeptenaKitMovePicker`), the
@@ -3719,7 +3718,6 @@ final class SeptenaKitTaskListController: NSViewController {
                           context: self.context, mutator: self.mutator)
       self.refreshComposerRow(taskId: task.id)
       self.reload()
-      self.onStoreChanged?()
     }
   }
 
@@ -3730,7 +3728,6 @@ final class SeptenaKitTaskListController: NSViewController {
     TaskUndo.gotItBack(ids: targets, context: context, mutator: mutator)
     for id in targets { refreshComposerRow(taskId: id) }
     reload()
-    onStoreChanged?()
   }
 
   /// Open the type-to-filter/assign/create Tag popover (`⇧⌘T`) for the current
@@ -3752,7 +3749,6 @@ final class SeptenaKitTaskListController: NSViewController {
       guard let self else { return }
       for id in ids { self.refreshComposerRow(taskId: id) }
       self.reload()
-      self.onStoreChanged?()
     }
   }
 
@@ -3799,7 +3795,6 @@ final class SeptenaKitTaskListController: NSViewController {
     }
     refreshComposerRow(taskId: target.id)
     reload()
-    onStoreChanged?()
     return true
   }
 
@@ -3874,7 +3869,6 @@ final class SeptenaKitTaskListController: NSViewController {
     guard !repeating.isEmpty else { NSSound.beep(); return }
     for task in repeating { _ = mutator.createNextOccurrence(id: task.id) }
     reload()
-    onStoreChanged?()
   }
 
   /// ⌘↑ / ⌘↓ — move the selected task(s) one slot within their group, the
@@ -7003,7 +6997,6 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       if added > 0 {
         refreshComposerRow(taskId: targetTask.id)
         reload()
-        onStoreChanged?()
       }
       return added > 0
     }
