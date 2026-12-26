@@ -302,11 +302,11 @@ Optional: `npx wrangler secret put REVIEWER_MODE_UNTIL` with a date (YYYY-MM-DD)
 
 Audited directly from `backend/src/shadow/mcp.ts`, `backend/src/tools/taskTools.ts`, `backend/src/shadow/agent.ts`, `backend/src/shadow/notes.ts`, and `backend/test/annotations.test.mjs`.
 
-- **Total tools exposed by `tools/list`:** 40 (15 read-only, 25 write; 5 destructive; 0 open-world).
+- **Total tools exposed by `tools/list`:** 41 (16 read-only, 25 write; 5 destructive; 0 open-world).
 - **Scopes:** Read tools require `tasks:read`; write tools require `tasks:write` (in addition to `tasks:read` at `/mcp`).
 - Every tool sets `openWorldHint: false` and matches top-level `title` to `annotations.title`.
 
-### Read tools (15)
+### Read tools (16)
 
 | Tool name | Title | Scope | `readOnly` | `destructive` | `idempotent` | `openWorld` | Purpose |
 |---|---|---|---|---|---|---|---|
@@ -325,6 +325,7 @@ Audited directly from `backend/src/shadow/mcp.ts`, `backend/src/tools/taskTools.
 | `tasks_history` | Get task history | `tasks:read` | `true` | `false` | `true` | `false` | Returns field-level before/after change history for a single task. |
 | `tasks_project_get` | Get project | `tasks:read` | `true` | `false` | `true` | `false` | Reads one project with its notes, `noteRev`, parent area notes, open tasks, pending proposal, and last 10 changes. |
 | `tasks_notes_history` | Get notes history | `tasks:read` | `true` | `false` | `true` | `false` | Lists saved revisions of a project's or area's notes, with optional full revision body. |
+| `tasks_attachment_get` | Read an attached file | `tasks:read` | `true` | `false` | `true` | `false` | Reads the bytes of an uploaded file attached to a task (up to 10 MB) as MCP image, text, or embedded resource content. Refused while agents are paused or before the file uploads (`not_uploaded`). |
 
 ### Write tools: tasks, checklists and files (9)
 
@@ -337,7 +338,7 @@ Audited directly from `backend/src/shadow/mcp.ts`, `backend/src/tools/taskTools.
 | `tasks_move_to_today` | Move task to Today | `tasks:write` | `false` | `false` | `true` | `false` | Pins a task to Today and clears a future When date. |
 | `tasks_checklist_add` | Add checklist items | `tasks:write` | `false` | `false` | `false` | `false` | Appends 1-level checklist items to a task. Creates new items each call (`idempotentHint: false`). |
 | `tasks_checklist_update` | Update checklist item | `tasks:write` | `false` | `false` | `true` | `false` | Renames, checks/unchecks, or reorders a checklist item without auto-completing the parent task. |
-| `tasks_attachment_add` | Attach a file | `tasks:write` | `false` | `false` | `false` | `false` | Adds a file of up to 10 MB to a task, from the call or through a one-time upload token. Adds a new file each call (`idempotentHint: false`). It cannot read or remove files and fetches no URL. |
+| `tasks_attachment_add` | Attach a file | `tasks:write` | `false` | `false` | `false` | `false` | Adds a file of up to 10 MB to a task, from the call or through a one-time upload token. Adds a new file each call (`idempotentHint: false`). Only the user can remove files; fetches no URL. |
 | `tasks_checklist_delete` | Delete checklist item | `tasks:write` | `false` | `true` | `true` | `false` | Permanently deletes a checklist item (`destructiveHint: true`). |
 
 ### Write tools: task conversations (6)

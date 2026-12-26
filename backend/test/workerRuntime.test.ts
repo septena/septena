@@ -83,7 +83,11 @@ async function callEveryTool(agent: Agent, areaId: string): Promise<Set<string>>
   const step = (await call("tasks_get", { id })).checklist[0].id as string;
   await call("tasks_checklist_update", { id: step, checked: true });
   await call("tasks_checklist_delete", { id: step });
-  await call("tasks_attachment_add", { task_id: id, filename: "a.txt", content_type: "text/plain", data_base64: "aGk=" });
+  const att = await call("tasks_attachment_add", { task_id: id, filename: "a.txt", content_type: "text/plain", base64: "aGk=" });
+  called.add("tasks_attachment_get");
+  const attRead = await rpc(agent, "tools/call", { name: "tasks_attachment_get", arguments: { task_id: id, attachment_id: att.id } });
+  assert.ok(attRead.result && !attRead.result.isError, `tasks_attachment_get: ${attRead.error?.message ?? attRead.result?.content?.[0]?.text}`);
+  assert.equal(attRead.result.content[0].text, "hi");
 
   const worked = await task("Agent task");
   await call("tasks_set_assignee", { id: worked, assignee: "claude" });

@@ -115,6 +115,10 @@ export const REFUSALS = {
   turn_limit_exceeded: { retryable: false, hint: "The task's conversation is full. Make a new task to go on." },
   attachment_limit_exceeded: { retryable: false, hint: "The task holds the most files it can." },
   attachments_not_in_plan: { retryable: false, hint: "The account's plan adds no files. Put the content in the notes, or link it with refs." },
+  not_uploaded: {
+    retryable: true,
+    hint: "The file is only on the device that added it. It uploads at the next sync when the plan includes file sync.",
+  },
   quota_exceeded: { retryable: false, hint: "The account's attachment storage is full." },
   shared_project: { retryable: false, hint: "This project is shared. Only its owner deletes it or moves its tasks out." },
   shared_move_out: { retryable: false, hint: "Only the owner of a shared project moves its tasks out." },

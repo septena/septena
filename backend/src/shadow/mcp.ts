@@ -48,7 +48,7 @@ import {
 } from "../tools/taskShared.js";
 import { MCP_CLIENT_PREFIX, MCP_READ_SCOPE, MCP_WRITE_SCOPE, hasScope, verifyMcpAccess, type McpGrant } from "./tokens.js";
 import { getClient } from "../storage.js";
-import { ATTACHMENT_TOOLS, type AttachmentAddInput, addAttachment, attachmentsOut, zAttachmentArgs } from "./attachments.js";
+import { ATTACHMENT_TOOLS, type AttachmentAddInput, type AttachmentGetInput, addAttachment, attachmentsOut, getAttachment, zAttachmentArgs } from "./attachments.js";
 import { MAX_REF_INPUT, findByRef, refsOut } from "./refs.js";
 import { type StoreRpc, type WriteToolName, WRITE_TOOL_NAMES, mcpActorFor, rpcStoreFor, runWriteTool, zWriteArgs } from "./writes.js";
 import { AGENT_TOOLS, type AgentToolName, agentStage, runAgentTool, zAgentArgs } from "./agent.js";
@@ -468,6 +468,11 @@ async function dispatchTool(
     const result = await addAttachment(env, store, grant.userId, actor, args.data as AttachmentAddInput, grant.familyId ?? null);
     await store.addUsage(usageKeys.connectorWrites());
     return resultPayload(result);
+  }
+  if (name === "tasks_attachment_get") {
+    const args = zAttachmentArgs.tasks_attachment_get.safeParse(rawArgs);
+    if (!args.success) return invalidArgs(args.error);
+    return await getAttachment(env, store, grant.userId, args.data as AttachmentGetInput);
   }
   if (Object.hasOwn(zAgentArgs, name)) {
     // Claims and releases write; events and activity only read.

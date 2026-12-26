@@ -12,12 +12,14 @@ import { type StoreRpc, pushAs, requireApplied, rpcStoreFor } from "./writes.js"
 import { scopeStore } from "./scopedStore.js";
 import { Refusal, codeForStatus } from "../errors.js";
 
-// Files an agent puts on a task. Two ways in, one write:
+// Files on a task. Two ways in, one write (`tasks_attachment_add`):
 //   - small content in the tool call (`text` or `base64`);
 //   - a one-time upload token, for a file on the agent's machine: a model
 //     cannot write a PDF out as base64.
-// An agent cannot read a file's bytes or delete a file. The server never
-// fetches an address an agent names: a web page is a `url` reference.
+// An agent reads an uploaded file's bytes with `tasks_attachment_get` (up to
+// 10 MB; refused while agents are paused or before the device uploads it).
+// An agent cannot delete a file. The server never fetches an address an agent
+// names: a web page is a `url` reference.
 
 /// Below the apps' own limit (MAX_ATTACHMENT_BYTES): the Worker holds the
 /// bytes in memory here.
@@ -44,9 +46,14 @@ export const zAttachmentArgs = {
     text: z.string().max(MAX_AGENT_FILE_BYTES).optional(),
     base64: z.string().max(Math.ceil(MAX_AGENT_FILE_BYTES / 3) * 4 + 4).optional(),
   }).refine((a) => a.text === undefined || a.base64 === undefined, "Pass text or base64, not both."),
+  tasks_attachment_get: z.object({
+    task_id: zId,
+    attachment_id: zId,
+  }),
 };
 export type AttachmentToolName = keyof typeof zAttachmentArgs;
 export type AttachmentAddInput = z.infer<typeof zAttachmentArgs.tasks_attachment_add>;
+export type AttachmentGetInput = z.infer<typeof zAttachmentArgs.tasks_attachment_get>;
 
 export const ATTACHMENT_TOOLS: Tool[] = [
   {
@@ -70,6 +77,23 @@ export const ATTACHMENT_TOOLS: Tool[] = [
       },
     },
     annotations: { title: "Attach a file", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: "tasks_attachment_get",
+    title: "Read an attached file",
+    description:
+      "Read the bytes of a file attached to a task (up to 10 MB). Pass the `task_id` and the attachment `id` from `tasks_get`. " +
+      "Returns MCP image content for `image/*`, text for `text/*` and `application/json`, and an embedded resource blob for other types. " +
+      "Refused while agents are paused, when the file has not uploaded from its device yet (`not_uploaded`), or over 10 MB.",
+    inputSchema: {
+      type: "object",
+      required: ["task_id", "attachment_id"],
+      properties: {
+        task_id: { type: "string", description: "Task id." },
+        attachment_id: { type: "string", description: "Attachment id from tasks_get." },
+      },
+    },
+    annotations: { title: "Read an attached file", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
 ];
 
@@ -102,6 +126,80 @@ function decodeBase64(s: string): Uint8Array<ArrayBuffer> {
   } catch {
     throw new AttachmentError("base64 is not valid base64.");
   }
+}
+
+function encodeBase64(bytes: Uint8Array): string {
+  const CHUNK = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+  }
+  return btoa(binary);
+}
+
+export type AttachmentContentItem =
+  | { type: "text"; text: string }
+  | { type: "image"; data: string; mimeType: string }
+  | { type: "resource"; resource: { uri: string; mimeType: string; blob: string } };
+
+/// Reads an uploaded attachment's bytes from R2 for `tasks_attachment_get` (#1662).
+export async function getAttachment(
+  env: Env,
+  store: StoreRpc,
+  userId: string,
+  a: AttachmentGetInput,
+): Promise<{ content: AttachmentContentItem[] }> {
+  if ((await store.readSetting("agentsPaused")) === true) {
+    throw new Refusal("paused", "Agents are paused. Only the user can unpause.");
+  }
+  await requireTask(store, a.task_id);
+  const rows = await store.readAttachments(a.task_id);
+  const row = rows.find((r) => r.id === a.attachment_id);
+  if (!row) throw new AttachmentError(`Attachment not found: ${a.attachment_id}`, 404);
+  if (typeof row.uploadedAt !== "string") {
+    throw new Refusal(
+      "not_uploaded",
+      "The file is only on the device that added it. It uploads at the next sync when the plan includes file sync.",
+    );
+  }
+  const declaredBytes = typeof row.byteCount === "number" ? row.byteCount : 0;
+  if (declaredBytes > MAX_AGENT_FILE_BYTES) {
+    throw new AttachmentError("The file is over 10 MB.", 413);
+  }
+  const obj = await env.ATTACHMENTS.get(attachmentKey(userId, a.attachment_id));
+  if (!obj) throw new AttachmentError(`Attachment not found: ${a.attachment_id}`, 404);
+  const bytes = new Uint8Array(await obj.arrayBuffer());
+  if (bytes.length > MAX_AGENT_FILE_BYTES) {
+    throw new AttachmentError("The file is over 10 MB.", 413);
+  }
+  const filename = String(row.filename ?? a.attachment_id);
+  const rawType = typeof row.contentType === "string" ? row.contentType : "application/octet-stream";
+  const mimeType = rawType.split(";")[0].trim().toLowerCase() || "application/octet-stream";
+  if (mimeType.startsWith("image/")) {
+    return {
+      content: [
+        { type: "image", data: encodeBase64(bytes), mimeType },
+        { type: "text", text: `${filename} (${bytes.length} bytes, ${mimeType})` },
+      ],
+    };
+  }
+  if (mimeType.startsWith("text/") || mimeType === "application/json") {
+    return {
+      content: [{ type: "text", text: new TextDecoder().decode(bytes) }],
+    };
+  }
+  return {
+    content: [
+      {
+        type: "resource",
+        resource: {
+          uri: `septena://tasks/${a.task_id}/attachments/${a.attachment_id}`,
+          mimeType,
+          blob: encodeBase64(bytes),
+        },
+      },
+    ],
+  };
 }
 
 async function requireTask(store: StoreRpc, taskId: string): Promise<void> {
