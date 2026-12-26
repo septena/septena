@@ -67,6 +67,8 @@ struct SidebarRootView: View {
     // SwiftData + UniFFI aggregate scan until the sidebar actually appears
     // (or after the first Today frame) so cold launch stays under 400 ms.
     if UIDevice.current.userInterfaceIdiom == .phone && !LaunchPhase.shared.firstFrameDrawn {
+      _areas = State(initialValue: [])
+      _projects = State(initialValue: [])
       return
     }
     #endif
