@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-07
+verified: 2026-12-26
 owns:
   - SeptenaCore/Logging.swift
   - Septena/App/SeptenaLaunch.swift
@@ -230,6 +230,37 @@ conversation and recurrence JSON. The cost grew with the user's history.
 - **Sync reconciliation diffs without string allocations**
   (`BackendJSON.isCanonicallyEqual(to:)`, targeted shadow lookups when `<= 64`
   rows change, and `Task.yield()` every 20 rows).
+- **In-memory Keychain cache & scoped fade notifications.** `KeychainStore`
+  caches process-private reads (`accessGroup == nil`), avoiding synchronous
+  `SecItemCopyMatching` XPC on `@MainActor` during every `saveCounted`.
+  `TasksBackend.pushFadeChanges` posts scoped `TaskChange.post(Set(ids))`
+  instead of unscoped `.septenaTasksChanged`, and `TasksBackend.acknowledge`
+  only captures stack symbols when actually acknowledging an unseen MCP row.
+- **Memoized `SeptenaTask.listMembership` & indexed SwiftData queries.**
+  `SeptenaTask.listMembership` caches UniFFI results by exact input fields +
+  `today`, `TaskEntity` indexes `[\.deletedAt, \.statusRaw]`, `position`,
+  `createdAt`, `recurrenceMissed`, and `recurrenceUnit`, and child/sync tables
+  index `taskID`, `seq`, and `[\.opEntity, \.rowID]`. Multi-page sync pulls
+  post `.septenaTasksChanged` once per pull rather than once per page, and
+  post-sync `catchUpFixedSchedules()` throttles to once per minute/day.
+- **iOS 120 Hz scroll & cold-launch hygiene.** `MagicPlusRowDropModifier`,
+  `MagicPlusSectionDropModifier`, and `MagicPlusListInsertModifier` only attach
+  `.onGeometryChange(frame(in: .global))` while `drag.isDragging` is true;
+  `TaskListView` loads Today's Calls band in `performLoad()` (never in `body`)
+  and reads `clock.today` instead of `clock.now`; `TodaySnapshotWriter` runs
+  its SwiftData reads and JSON encode on a detached utility `ModelContext`;
+  iPhone starts `NavigationState.path` on `[.filter(.today)]` and defers
+  `SidebarRootView`'s aggregate scan until after the first frame; and
+  `SeptenaRootView` isolates keyboard/editor/toast overlays into leaf views.
+- **macOS AppKit scroll & typing hygiene.** `KitCardRowView` batches card
+  geometry updates, deduplicates `syncGlassBackdrop()` mask rebuilds, and uses
+  rect hit-testing on `.mouseMoved`; `KitCheckboxView` batches cell state in
+  `configureState`; `SeptenaKitTaskCell` caches `subtitleExtra` line height,
+  guards `LeaveInertStackView.isInert` accessibility posts and cursor-rect
+  invalidations, and reads prebuilt `projectTitlesByID`/`areaTitlesByID` maps;
+  `KitComposerCell` caches `titleLineHeight`/`notesMinHeight` and measures only
+  the edited text view on `textDidChange`; and `SeptenaKitInspectorController`
+  skips `refresh()` while collapsed.
 
 ### Not done yet
 

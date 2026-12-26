@@ -806,9 +806,14 @@ struct TaskRef: Identifiable, Hashable, Sendable {
   var lastSeenAt: String?
   var createdAt: Date?
 
+  private static let snapshotDecoder = OSAllocatedUnfairLock(initialState: JSONDecoder())
+
   var snapshot: TaskRefSnapshot {
-    snapshotJSON.flatMap { try? JSONDecoder().decode(TaskRefSnapshot.self, from: Data($0.utf8)) }
-      ?? TaskRefSnapshot()
+    guard let raw = snapshotJSON, !raw.isEmpty else { return TaskRefSnapshot() }
+    let data = Data(raw.utf8)
+    return Self.snapshotDecoder.withLock {
+      (try? $0.decode(TaskRefSnapshot.self, from: data)) ?? TaskRefSnapshot()
+    }
   }
 
   /// The part of `key` after the kind.

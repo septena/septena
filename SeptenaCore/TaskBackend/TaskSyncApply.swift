@@ -34,6 +34,12 @@ extension TaskSyncEngine {
   private func pull(store: TaskSyncStore, resetsSoFar: Int) async throws {
     var cursor = since
     var pages = 0
+    var anyTouchedTasks = false
+    var anyTouchedStructure = false
+    defer {
+      if anyTouchedTasks { NotificationCenter.default.post(name: .septenaTasksChanged, object: nil) }
+      if anyTouchedStructure { NotificationCenter.default.post(name: .septenaStructureChanged, object: nil) }
+    }
     while isRunning {
       let page = try await client.pull(since: cursor)
       let step = TaskSyncDecisions.pullStep(
@@ -46,10 +52,16 @@ extension TaskSyncEngine {
       case .fail(let reason):
         throw TaskBackendError.badResponse(reason)
       case .apply, .applyAndContinue:
-        guard applyPulled(page.changes, store: store) else {
+        var pageTouchedTasks = false
+        var pageTouchedStructure = false
+        guard applyPulled(page.changes, store: store, deferNotifications: true,
+                          touchedTasksOut: &pageTouchedTasks,
+                          touchedStructureOut: &pageTouchedStructure) else {
           // The local save failed and rolled back: keep `since`, read the page again.
           throw TaskBackendError.badResponse("the local store could not save pulled rows")
         }
+        anyTouchedTasks = anyTouchedTasks || pageTouchedTasks
+        anyTouchedStructure = anyTouchedStructure || pageTouchedStructure
         // The account's `stat_days`, when the server sent them: this device
         // counts nothing while signed in (docs/USER_STATS_SPEC.md §5.1).
         if let rows = page.statDays { StatDays.shared.replaceAll(with: rows) }
@@ -183,6 +195,16 @@ extension TaskSyncEngine {
   /// False when SwiftData could not save the page (it rolled back).
   @discardableResult
   func applyPulled(_ changes: [BackendPullChange], store: TaskSyncStore) -> Bool {
+    var t = false
+    var s = false
+    return applyPulled(changes, store: store, deferNotifications: false,
+                       touchedTasksOut: &t, touchedStructureOut: &s)
+  }
+
+  private func applyPulled(_ changes: [BackendPullChange], store: TaskSyncStore,
+                           deferNotifications: Bool,
+                           touchedTasksOut: inout Bool,
+                           touchedStructureOut: inout Bool) -> Bool {
     guard !changes.isEmpty else { return true }
 
     // What this device still has queued.
@@ -389,8 +411,12 @@ extension TaskSyncEngine {
       SeptenaSyncedSettings.write(settings)
       NotificationCenter.default.post(name: .septenaSettingsPulled, object: nil)
     }
-    if touchedTasks { NotificationCenter.default.post(name: .septenaTasksChanged, object: nil) }
-    if touchedStructure { NotificationCenter.default.post(name: .septenaStructureChanged, object: nil) }
+    touchedTasksOut = touchedTasks
+    touchedStructureOut = touchedStructure
+    if !deferNotifications {
+      if touchedTasks { NotificationCenter.default.post(name: .septenaTasksChanged, object: nil) }
+      if touchedStructure { NotificationCenter.default.post(name: .septenaStructureChanged, object: nil) }
+    }
     return true
   }
 

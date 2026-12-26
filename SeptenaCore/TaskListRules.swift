@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SeptenaSharedCore
 
 // List membership on Apple (C4 #250, D3 #290, ADR 0025/0027). Whether a task
@@ -92,16 +93,97 @@ extension SeptenaTask {
     return patch?.changed.contains("deadline") ?? false
   }
 
+  /// Memoized membership lookup for `SeptenaTask`. Every row render reads
+  /// 4–8 derived properties (`isOnToday`, `isOverdue`, `deadlineState`,
+  /// `todayTenureFill`, `daysOnToday`, `showsArrivedToday`, `isInTodayInbox`,
+  /// `isUpcoming`); caching by exact input fields + `today` (plus minute-rounded
+  /// `now` only for unacknowledged MCP tasks) turns calls 2..N into ~50ns hash
+  /// hits instead of crossing UniFFI each time.
+  private struct MembershipKey: Hashable {
+    let id: String
+    let status: String
+    let kind: String
+    let area: String?
+    let project: String?
+    let created: String?
+    let createdAtSec: Int
+    let scheduled: String?
+    let deadline: String?
+    let deferredDeadline: String?
+    let todayFlag: Bool
+    let todaySetOn: String?
+    let source: String?
+    let acknowledged: Bool
+    let starred: Bool
+    let recurrenceUnit: String?
+    let recurrenceAfterCompletion: Bool?
+    let deletedAt: String?
+    let faded: Bool
+    let assignedToOther: Bool
+    let endState: String?
+    let today: String
+    /// Only populated for unacknowledged MCP rows where `AgentCue.decayWindow`
+    /// depends on wall-clock `now`; 0 for all other tasks.
+    let nowMinute: Int
+  }
+
+  private struct MembershipCacheState {
+    var today: String = ""
+    var entries: [MembershipKey: SeptenaSharedCore.TaskViewMembership] = [:]
+  }
+
+  private static let membershipCache = OSAllocatedUnfairLock(initialState: MembershipCacheState())
+
   func listMembership(today: String = SeptenaDate.today,
                       now: Date = Date()) -> SeptenaSharedCore.TaskViewMembership? {
-    TaskListRules.membership(
+    let needsWallClock = source == TaskSource.mcp && acknowledgedAt == nil && createdAt != .distantPast
+    let key = MembershipKey(
+      id: id,
+      status: status.rawValue,
+      kind: kind,
+      area: area,
+      project: project,
+      created: created,
+      createdAtSec: createdAt == .distantPast ? 0 : Int(createdAt.timeIntervalSince1970),
+      scheduled: scheduled,
+      deadline: deadline,
+      deferredDeadline: deferredDeadline,
+      todayFlag: self.today,
+      todaySetOn: todaySetOn,
+      source: source,
+      acknowledged: acknowledgedAt != nil,
+      starred: starred,
+      recurrenceUnit: recurrence?.unit.rawValue,
+      recurrenceAfterCompletion: recurrence?.afterCompletion,
+      deletedAt: deletedAt,
+      faded: fadedAt != nil,
+      assignedToOther: isAssignedToOther,
+      endState: conversationEndState,
+      today: today,
+      nowMinute: needsWallClock ? Int(now.timeIntervalSince1970 / 60) : 0
+    )
+    if let hit = Self.membershipCache.withLock({ state -> SeptenaSharedCore.TaskViewMembership? in
+      guard state.today == today else { return nil }
+      return state.entries[key]
+    }) {
+      return hit
+    }
+    guard let result = TaskListRules.membership(
       TaskListRules.snapshot(
         id: id, title: title, status: status.rawValue, kind: kind, area: area, project: project,
         created: created, createdAt: createdAt, scheduled: scheduled, deadline: deadline,
         deferredDeadline: deferredDeadline, today: self.today, todaySetOn: todaySetOn, source: source, acknowledgedAt: acknowledgedAt,
         starred: starred, recurrence: recurrence, deletedAt: deletedAt, fadedAt: fadedAt,
         assignedToOther: isAssignedToOther, endState: conversationEndState),
-      today: today, now: now)
+      today: today, now: now) else { return nil }
+    Self.membershipCache.withLock { state in
+      if state.today != today || state.entries.count >= 2048 {
+        state.entries.removeAll(keepingCapacity: true)
+        state.today = today
+      }
+      state.entries[key] = result
+    }
+    return result
   }
 }
 

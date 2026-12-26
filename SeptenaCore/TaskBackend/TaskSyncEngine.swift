@@ -96,6 +96,8 @@ final class TaskSyncEngine {
   @ObservationIgnored var needsRepairPull = false
   @ObservationIgnored private var appActive = true
   @ObservationIgnored private var lastReconcile: Date = .distantPast
+  @ObservationIgnored private var lastFixedScheduleCatchUp: Date = .distantPast
+  @ObservationIgnored private var lastFixedScheduleCatchUpDay = ""
   /// The first pull of this process is a launch signpost (docs/LAUNCH_PERF.md).
   @ObservationIgnored private var firstPullTraced = false
   @ObservationIgnored private var socket: URLSessionWebSocketTask?
@@ -1143,8 +1145,17 @@ final class TaskSyncEngine {
     // delete cascade; `AreasMutator.sweepDeletedContainerOrphans`).
     await SeptenaServices.shared.areasMutator.sweepDeletedContainerOrphans()
     lastSyncAt = Date()
-    // Repeat catch-up waits for this first pull (#1378).
-    SeptenaServices.shared.taskMutator.catchUpFixedSchedules()
+    // Repeat catch-up waits for this first pull (#1378), then throttles to once per
+    // 60s or on day rollover so 0.8s debounced pushes after local edits don't run
+    // two full-table scans on @MainActor.
+    let catchUpDay = SeptenaDate.today
+    let catchUpNow = Date()
+    if catchUpDay != lastFixedScheduleCatchUpDay
+        || catchUpNow.timeIntervalSince(lastFixedScheduleCatchUp) >= 60 {
+      lastFixedScheduleCatchUpDay = catchUpDay
+      lastFixedScheduleCatchUp = catchUpNow
+      SeptenaServices.shared.taskMutator.catchUpFixedSchedules()
+    }
     SeptenaServices.shared.runFadePassIfDue()
     // A finished run means the network is back: send an avatar edit that waited (#857).
     AvatarStore.shared.flushIfPending()

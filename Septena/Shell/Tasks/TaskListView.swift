@@ -75,6 +75,9 @@ struct TaskListView: View {
   // happens when @State lags behind a prop change.
   @State private var itemsStorage: [SeptenaTask] = []
   @State private var triageStorage: [SeptenaTask] = []
+  /// Review rows for Today's "Needs your call" band, loaded in `performLoad()`
+  /// so `todayCallsBandSection` never performs a SwiftData fetch inside `body`.
+  @State private var todayCallsTasks: [SeptenaTask] = []
   @State private var fadedScopeStorage: [SeptenaTask] = []
   /// Section headings of the current project (`projectHeadingList`).
   @State private var headingsStorage: [SeptenaTask] = []
@@ -1553,16 +1556,18 @@ struct TaskListView: View {
     trackedLinks = filter == .review ? LocalCache.trackedLinkRefs(in: modelContext) : [:]
   }
 
-  private func refreshTodayNotices() {
+  @discardableResult
+  private func refreshTodayNotices() -> Bool {
     guard filter == .today else {
-      if !cachedTodayNotices.isEmpty { cachedTodayNotices = [] }
-      return
+      guard !cachedTodayNotices.isEmpty else { return false }
+      cachedTodayNotices = []
+      return true
     }
     let next = TaskNotices.today(pool: items, requiresSignIn: requiresSignIn,
                                  today: clock.today, context: modelContext)
-    if next != cachedTodayNotices {
-      cachedTodayNotices = next
-    }
+    guard next != cachedTodayNotices else { return false }
+    cachedTodayNotices = next
+    return true
   }
 
   /// Backgrounding is where an empty inline-create placeholder gets stranded
@@ -2324,8 +2329,7 @@ struct TaskListView: View {
   /// Hidden when empty; capped at `RegistryTodayCallsBand.maxRows` rows.
   @ViewBuilder
   private var todayCallsBandSection: some View {
-    let reviewTasks = LocalCache.tasks(in: modelContext, filter: .review)
-    let byGroup = ReviewGroup.grouped(reviewTasks, answered: AgentAnswerHold.shared.heldTaskIDs)
+    let byGroup = ReviewGroup.grouped(todayCallsTasks, answered: AgentAnswerHold.shared.heldTaskIDs)
     let questions = byGroup[.questions] ?? []
     let finished = byGroup[.finished] ?? []
     let total = questions.count + finished.count
@@ -6456,7 +6460,8 @@ struct TaskListView: View {
     let timed = todayAgendaTasks
     if filter == .today, !events.isEmpty || !timed.isEmpty {
       let entries = AgendaOrder.merge(events: sortedEvents(events), tasks: timed,
-                                      dayStart: Calendar.current.startOfDay(for: clock.now))
+                                      dayStart: SeptenaDate.startOfDay(for: clock.today)
+                                        ?? Calendar.current.startOfDay(for: Date()))
       groupHeader(icon: "calendar",
                   title: String(localized: "Agenda", comment: "SeptenaKit: Today calendar group"))
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
@@ -7098,6 +7103,7 @@ struct TaskListView: View {
     // historical corpus into row DTOs on every refresh.
     model.refreshProjectProgress(filter: filter, context: modelContext)
     if filter == .today {
+      todayCallsTasks = LocalCache.tasks(in: modelContext, filter: .review)
       // Re-read the Inbox and merge back any just-checked row that's still
       // settling (the `.triage` query drops done tasks), so an accepted
       // suggestion lingers struck-through and fades in place like every other
@@ -7116,6 +7122,7 @@ struct TaskListView: View {
       playLiveMomentHaptics([outcome, triageOutcome], live: leavesPlay,
                             agentReplied: !replied.isEmpty, handedBack: !handedBack.isEmpty)
     } else {
+      if !todayCallsTasks.isEmpty { todayCallsTasks = [] }
       triageStorage = []
       playLiveMomentHaptics([outcome], live: leavesPlay,
                             agentReplied: !replied.isEmpty, handedBack: !handedBack.isEmpty)
@@ -7141,10 +7148,17 @@ struct TaskListView: View {
       }
     }
     // A synced dismissal from another device lands on the next read. A notice
-    // that comes or goes with a load animates, as a dismissal does.
-    motion.run(.easeOut(duration: 0.2)) {
-      noticeEpoch &+= 1
-      refreshTodayNotices()
+    // that comes or goes with a load animates, as a dismissal does; skip the
+    // animated state bump when notices did not change.
+    let nextNotices: [TaskNotice] = filter == .today
+      ? TaskNotices.today(pool: items, requiresSignIn: requiresSignIn,
+                          today: clock.today, context: modelContext)
+      : []
+    if nextNotices != cachedTodayNotices {
+      motion.run(.easeOut(duration: 0.2)) {
+        noticeEpoch &+= 1
+        cachedTodayNotices = nextNotices
+      }
     }
     // Filing suggestions and the calendar agenda come one frame after the
     // rows (scheduleDecorationPass, docs/LAUNCH_PERF.md).

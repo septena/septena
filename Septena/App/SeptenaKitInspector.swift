@@ -1090,6 +1090,9 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   /// protection for in-progress title/notes edits; `isEditing` here just
   /// avoids pointless work while actively typing.
   func refresh() {
+    // Skip SwiftData + conversation + history reads while the inspector pane
+    // is collapsed or off-window (`show(_:)` runs fresh when it opens).
+    guard isViewLoaded, view.window != nil, !view.isHiddenOrHasHiddenAncestor else { return }
     // No blanket "is editing" bail-out any more: each text field guards
     // itself (`reloadTextIfIdle`), the conversation keeps a live reply
     // (`KitConversationView.configure`), and the read-only controls always

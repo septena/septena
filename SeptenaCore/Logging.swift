@@ -51,10 +51,14 @@ enum TaskChange {
   static let idsKey = "septena.changedTaskIDs"
 
   static func post(_ ids: String...) {
+    post(Set(ids))
+  }
+
+  static func post(_ ids: Set<String>) {
     NotificationCenter.default.post(
       name: .septenaTasksChanged,
       object: nil,
-      userInfo: [idsKey: Set(ids)]
+      userInfo: [idsKey: ids]
     )
   }
 }

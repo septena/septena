@@ -385,6 +385,9 @@ final class SeptenaKitTaskListController: NSViewController {
   /// Review ▸ Tracked: each tracked task's link (`LocalCache.trackedLinkRefs`).
   private var trackedLinks: [String: TaskRefRow] = [:]
   private var tagsByID: [String: TaskTag] = [:]
+  private var projectTitlesByID: [String: String] = [:]
+  private var areaTitlesByID: [String: String] = [:]
+  private var lastReloadAt: Date = .distantPast
   private var activeTagFilterIDs: Set<String> = []
   private var activeAssigneeFilter: TaskAssigneeFilter? = nil
 
@@ -788,8 +791,11 @@ final class SeptenaKitTaskListController: NSViewController {
         // gesture does not rebuild the whole page once per write.
         MainActor.assumeIsolated {
           guard let self else { return }
-          self.scheduleReload(locallyChanged: note.changedTaskIDs ?? [])
-          if let id = self.composingTaskId, let cell = self.composerCell(for: id) {
+          let changedIDs = note.changedTaskIDs
+          self.scheduleReload(locallyChanged: changedIDs ?? [])
+          if let id = self.composingTaskId,
+             changedIDs == nil || changedIDs!.contains(id),
+             let cell = self.composerCell(for: id) {
             cell.refreshReferences()
             cell.refreshConversation()
           }
@@ -819,6 +825,9 @@ final class SeptenaKitTaskListController: NSViewController {
     ) { [weak self] note in
       MainActor.assumeIsolated {
         guard let self, note.object as? NSWindow === self.view.window else { return }
+        // Skip the redundant second full reload fired milliseconds after
+        // `SeptenaKitWindowController.show()` already loaded the list.
+        if Date().timeIntervalSince(self.lastReloadAt) < 0.25 { return }
         self.reload()
       }
     })
@@ -1256,6 +1265,10 @@ final class SeptenaKitTaskListController: NSViewController {
       return
     }
     heldReload = false
+    lastReloadAt = Date()
+    let structureSnapshot = StructureCache.snapshot(in: context)
+    projectTitlesByID = Dictionary(uniqueKeysWithValues: structureSnapshot.projects.map { ($0.id, $0.title) })
+    areaTitlesByID = Dictionary(uniqueKeysWithValues: structureSnapshot.areas.map { ($0.id, $0.title) })
     checklistCounts = LocalCache.checklistSummaryByTask(in: context)
     attachmentCounts = SeptenaServices.shared.taskAttachmentStore.attachmentCountsByTask()
     trackedLinks = filter == .review ? LocalCache.trackedLinkRefs(in: context) : [:]
@@ -6668,26 +6681,20 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     // add-row line could be selected but never looked it.
     let taskId = rows[row].task?.id
     let composing = taskId != nil && taskId == composingTaskId
-    rowView.isComposing = composing
-    rowView.isEditingTitle = taskId != nil && taskId == editingTaskId
-    if rows[row].isCardRow {
-      rowView.isCard = true
-      // Every card row — including an open inline composer (create or edit) —
-      // rides inside its continuous card run and inherits the corner rounding
-      // of its group position (top / middle / bottom / solo), so neither the
-      // composer nor its adjacent closed rows round off mid-group (#204).
-      let previousOnCard = row > 0 && rows[row - 1].isCardRow
-      let nextOnCard = row + 1 < rows.count && rows[row + 1].isCardRow
-      rowView.isFirstInGroup = !previousOnCard
-      rowView.isLastInGroup = !nextOnCard
-    } else {
-      rowView.isCard = false
-    }
-    // Clickable rows are exactly the selectable ones (#851): tasks, New project,
-    // project targets, notices and their steps.
-    rowView.isHoverable = self.tableView(tableView, shouldSelectRow: row)
+    let editingTitle = taskId != nil && taskId == editingTaskId
+    let isCard = rows[row].isCardRow
+    let previousOnCard = isCard && row > 0 && rows[row - 1].isCardRow
+    let nextOnCard = isCard && row + 1 < rows.count && rows[row + 1].isCardRow
+    let hoverable = self.tableView(tableView, shouldSelectRow: row)
+    rowView.applyGeometry(
+      isComposing: composing,
+      isEditingTitle: editingTitle,
+      isCard: isCard,
+      isFirstInGroup: !previousOnCard,
+      isLastInGroup: !nextOnCard,
+      isHoverable: hoverable
+    )
     applySelectionJoins(rowView, atRow: row)
-    rowView.needsDisplay = true
   }
 
   /// Selection-run joins for contiguous multi-select rounding. Only joins
@@ -6731,18 +6738,25 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
   /// called from `tableViewSelectionDidChange` so contiguous multi-select
   /// corners stay continuous without a full geometry pass.
   private func refreshSelectionJoins() {
+    let selected = tableView.selectedRowIndexes
+    let showsMarks = showsSelectionMarks
     tableView.enumerateAvailableRowViews { rowView, row in
       guard let cardRow = rowView as? KitCardRowView, rows.indices.contains(row) else { return }
+      let prevAbove = cardRow.joinsSelectedAbove
+      let prevBelow = cardRow.joinsSelectedBelow
       applySelectionJoins(cardRow, atRow: row)
-      cardRow.needsDisplay = true
+      if cardRow.joinsSelectedAbove != prevAbove || cardRow.joinsSelectedBelow != prevBelow {
+        cardRow.needsDisplay = true
+      }
       // A notice draws its selection on its own fill, over the row.
       if let notice = cardRow.view(atColumn: 0) as? KitNoticeCell {
-        notice.isRowSelected = tableView.selectedRowIndexes.contains(row)
+        notice.isRowSelected = selected.contains(row)
       }
       // Select mode (#841) starts and ends with the selection, so every
       // on-screen task row re-reads its mark here.
+      let mark: Bool? = showsMarks ? selected.contains(row) : nil
       (cardRow.view(atColumn: 0) as? SeptenaKitTaskCell)?
-        .setSelectionMark(selectionMark(forRow: row))
+        .setSelectionMark(mark)
     }
   }
 
@@ -7687,7 +7701,6 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
   /// scoped pages already name their context, while grouped Today/Anytime
   /// pages use headers; the remaining surfaces keep the quiet second line.
   private func taskContext(for task: SeptenaTask) -> (title: String, target: TaskFilter)? {
-    let snapshot = StructureCache.snapshot(in: context)
     let suppressProject: Bool = switch filter {
     case .project, .unscheduled: true
     case .today: todayGroupsByList
@@ -7700,12 +7713,12 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     }
 
     if !suppressProject, let projectID = task.project,
-       let project = snapshot.projects.first(where: { $0.id == projectID }) {
-      return (project.title, .project(project.id))
+       let title = projectTitlesByID[projectID] {
+      return (title, .project(projectID))
     }
     if !suppressArea, let areaID = task.area,
-       let area = snapshot.areas.first(where: { $0.id == areaID }) {
-      return (area.title, .area(area.id))
+       let title = areaTitlesByID[areaID] {
+      return (title, .area(areaID))
     }
     return nil
   }
@@ -7853,10 +7866,16 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// same top inset either way.
   private var titleCenterConstraint: NSLayoutConstraint!
 
+  private static var cachedSubtitleExtra: (fontSize: CGFloat, value: CGFloat)?
+
   /// What a subtitle adds to `SeptenaKitTheme.rowHeight`: one meta line plus
   /// the gap above it. `heightOfRow` and the cell layout share it.
   static var subtitleExtra: CGFloat {
-    ceil(NSLayoutManager().defaultLineHeight(for: SeptenaKitTheme.meta)) + subtitleGap
+    let font = SeptenaKitTheme.meta
+    if let hit = cachedSubtitleExtra, hit.fontSize == font.pointSize { return hit.value }
+    let value = ceil(NSLayoutManager().defaultLineHeight(for: font)) + subtitleGap
+    cachedSubtitleExtra = (font.pointSize, value)
+    return value
   }
   private static let subtitleGap: CGFloat = 1
   // Content floats in a centered, max-width column (Things-style) rather than
@@ -8236,11 +8255,15 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// background (`KitCardRowView.cardPath`) draws to.
   override func layout() {
     let inset = SeptenaKitLayout.inset(for: bounds.width)
-    leadingConstraint.constant = inset + SeptenaKitLayout.rowLeadingPad
-    trailingConstraint.constant = -(inset + 8)
+    let lead = inset + SeptenaKitLayout.rowLeadingPad
+    let trail = -(inset + 8)
+    if leadingConstraint.constant != lead { leadingConstraint.constant = lead }
+    if trailingConstraint.constant != trail { trailingConstraint.constant = trail }
     super.layout()
     layoutContextHit()
   }
+
+  private var lastContextHitFrame: NSRect = .zero
 
   /// Put `contextHit` over the subtitle's text (not its full frame), so a
   /// click on the empty rest of the line still selects the row.
@@ -8252,16 +8275,23 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     let padding: CGFloat = 2
     let textWidth = ceil(subtitle.attributedStringValue.size().width) + 2 * padding
     let frame = subtitle.frame
-    contextHit.frame = NSRect(x: frame.minX, y: frame.minY,
-                              width: min(textWidth, frame.width), height: frame.height)
-    setContextHitHidden(false)
+    let nextFrame = NSRect(x: frame.minX, y: frame.minY,
+                           width: min(textWidth, frame.width), height: frame.height)
+    let frameChanged = nextFrame != lastContextHitFrame
+    if frameChanged {
+      contextHit.frame = nextFrame
+      lastContextHitFrame = nextFrame
+    }
+    setContextHitHidden(false, frameChanged: frameChanged)
   }
 
-  /// Show or hide `contextHit` and refresh the cursor rects with it. A shown
-  /// target refreshes every time, because its frame can move.
-  private func setContextHitHidden(_ hidden: Bool) {
-    guard contextHit.isHidden != hidden || !hidden else { return }
+  /// Show or hide `contextHit` and refresh cursor rects only when visibility
+  /// or frame actually changed.
+  private func setContextHitHidden(_ hidden: Bool, frameChanged: Bool = false) {
+    let visibilityChanged = contextHit.isHidden != hidden
+    guard visibilityChanged || (!hidden && frameChanged) else { return }
     contextHit.isHidden = hidden
+    if hidden { lastContextHitFrame = .zero }
     window?.invalidateCursorRects(for: self)
   }
 
@@ -8447,35 +8477,45 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     checkbox.setAccessibilityElement(true)
     title.font = SeptenaKitTheme.taskTitle
     let done = task.status != .open
-    checkbox.isDone = TaskRowMarks.boxIsDone(task)
+    let boxIsDone = TaskRowMarks.boxIsDone(task)
     // The box carries readiness and Today the same way TaskCheckbox does:
     // dashed = unratified proposal, a sun inside = on Today.
     let isProposal = task.isProposalBox
-    checkbox.isDashed = !done && isProposal
+    let isDashed = !done && isProposal
     // An accepted proposal closes its dashes (`ProposalAcceptMotion`).
-    checkbox.acceptCloseStart = ProposalAcceptMotion.observe(
-      id: task.id, isDashed: checkbox.isDashed, isOpen: !done && task.deletedAt == nil)
+    let acceptCloseStart = ProposalAcceptMotion.observe(
+      id: task.id, isDashed: isDashed, isOpen: !done && task.deletedAt == nil)
     // The same rule as `TaskCheckboxModel.isToday` (`TaskRowMarks`): no sun
     // on the Today screen itself, where every row is on Today already.
     let isInFadedPile = filter == .review && task.isFaded
     let showFadedInScope = task.isFaded && !isInFadedPile
-    checkbox.isToday = TaskRowMarks.showsTodaySun(task, listIsToday: filter == .today,
-                                                  today: DayClock.appToday)
+    let isToday = TaskRowMarks.showsTodaySun(task, listIsToday: filter == .today,
+                                             today: DayClock.appToday)
     // The faded mark in the box (`taskRow.box.faded`), where the Faded pill
     // used to show: every list but Review's Faded group.
     let fadedMark = TaskRowMarks.showsFadedMark(task, listShowsFaded: !isInFadedPile)
-    checkbox.isFadedMark = fadedMark
     // Countdown toward the 7-day fade window in every open list
     // (`docs/TASK_FADE_SPEC.md` §4). In Review's Faded group rows stay at
     // full opacity; inside projects and areas faded rows render visibly faded.
+    let tenureFill: Double?
     if showFadedInScope {
-      checkbox.tenureFill = 1.0
+      tenureFill = 1.0
     } else {
-      checkbox.tenureFill = (done || filter == .recentlyDeleted || task.deletedAt != nil || isInFadedPile)
+      tenureFill = (done || filter == .recentlyDeleted || task.deletedAt != nil || isInFadedPile)
         ? nil : task.fadeFill()
     }
+    let cornerDot = !done && !isProposal && TaskCheckboxModel.showsCornerDot(task)
+    checkbox.configureState(
+      isDone: boxIsDone,
+      isDashed: isDashed,
+      acceptCloseStart: acceptCloseStart,
+      isToday: isToday,
+      isFadedMark: fadedMark,
+      tenureFill: tenureFill,
+      cornerDot: cornerDot
+    )
     // The whole row fades, checkbox included: same curve as `CheckableRow`.
-    let fade = CGFloat(TaskFade.rowOpacity(checkbox.tenureFill))
+    let fade = CGFloat(TaskFade.rowOpacity(tenureFill))
     for view in [checkbox, title, subtitle, waitingChip, assigneeChip,
                  restoreButton, keepButton, letGoButton,
                  tagStack, attachmentGlyph, attachmentLabel, checklistGlyph, checklistLabel,
@@ -8483,7 +8523,6 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
                  repeatGlyph, starGlyph] as [NSView] {
       view.alphaValue = fade
     }
-    checkbox.cornerDot = !done && !isProposal && TaskCheckboxModel.showsCornerDot(task)
 
     var titleAttributes: [NSAttributedString.Key: Any] = [
       .font: SeptenaKitTheme.taskTitle,
@@ -11052,7 +11091,10 @@ private final class KitLogbookBarCell: NSTableCellView {
 /// does not see it, as on iPhone, iPad and Android.
 final class LeaveInertStackView: NSStackView {
   var isInert = false {
-    didSet { NSAccessibility.post(element: self, notification: .layoutChanged) }
+    didSet {
+      guard isInert != oldValue else { return }
+      NSAccessibility.post(element: self, notification: .layoutChanged)
+    }
   }
 
   override func hitTest(_ point: NSPoint) -> NSView? {
