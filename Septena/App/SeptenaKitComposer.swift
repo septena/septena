@@ -663,7 +663,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     syncAttachmentsHeight(notify: false)
     refreshReferences(notify: false)
     conversationMeasuredWidth = 0
-    refreshConversation(notify: false)
+    refreshConversation(task: task, notify: false)
     updateKeyChain()
     recomputeContentHeights(notify: false)
     refreshPills(with: task, listName: listName)
@@ -791,13 +791,22 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
 
   /// Show the conversation once it has started, re-read from the store. Also
   /// the list's answer to a task change, so an agent turn that lands while
-  /// the row is open shows at once.
-  func refreshConversation(notify: Bool = true) {
+  /// the row is open shows at once. Passing `task` skips a redundant store
+  /// fetch during initial `configure(with:)`.
+  func refreshConversation(task providedTask: SeptenaTask? = nil, notify: Bool = true) {
     guard let taskID = configuredTaskID,
-          let task = LocalCache.task(id: taskID, in: LocalStore.shared.container.mainContext) else { return }
+          let task = providedTask ?? LocalCache.task(id: taskID, in: LocalStore.shared.container.mainContext) else { return }
     // Once the conversation has started, its turns replace the notice.
     if task.conversation.hasStarted { conversationView.notice = nil }
     let started = task.conversation.hasStarted || conversationView.notice != nil
+    guard started else {
+      conversationView.isHidden = true
+      if abs(conversationHeightConstraint.constant) > 0.5 {
+        conversationHeightConstraint.constant = 0
+        if notify { onContentHeightChanged?() }
+      }
+      return
+    }
     let inBlocks = RegistrySurfaces.taskPageBlocks(.inline, on: RegistryPlatform.current,
                                                    conversationStarted: started)
       .contains { $0.kind == .conversation }
@@ -885,15 +894,14 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     whenPill.isHidden = segments.isEmpty
 
     let ctx = LocalStore.shared.container.mainContext
-    let snapshot = StructureCache.snapshot(in: ctx)
     if let projectID = task.project,
-       let project = snapshot.projects.first(where: { $0.id == projectID }) {
+       let project = StructureCache.project(id: projectID, in: ctx) {
       let glyph = ProjectGlyph(project, ratios: LocalCache.projectCompletionRatios(in: ctx))
       listPill.iconProvider = { ink in
         KitGlyph.project(glyph, tint: ink, diameter: 12)
       }
     } else if let areaID = task.area,
-              let area = snapshot.areas.first(where: { $0.id == areaID }) {
+              let area = StructureCache.area(id: areaID, in: ctx) {
       let emoji = area.emoji
       listPill.iconProvider = { _ in
         KitGlyph.area(emoji: emoji, diameter: 14)
@@ -2000,13 +2008,17 @@ final class KitChecklistView: NSView {
 
   func reload(focusItemID: String?) {
     guard let taskID else {
+      let wasEmpty = items.isEmpty && rowViews.isEmpty && isHidden
       items = []
       isHidden = true
-      rebuildRows(focusItemID: nil)
+      if !wasEmpty { rebuildRows(focusItemID: nil) }
       return
     }
-    items = LocalCache.checklistItems(forTaskID: taskID, in: context)
+    let next = LocalCache.checklistItems(forTaskID: taskID, in: context)
+    let wasEmpty = items.isEmpty && rowViews.isEmpty && isHidden
+    items = next
     isHidden = items.isEmpty
+    if wasEmpty && items.isEmpty { return }
     rebuildRows(focusItemID: focusItemID)
   }
 
@@ -2559,13 +2571,17 @@ final class KitAttachmentsView: NSView {
 
   func reload() {
     guard let taskID else {
+      let wasEmpty = items.isEmpty && isHidden && explicitUpsell == nil && !fileStillSyncing
       items = []
       isHidden = true
-      rebuild()
+      if !wasEmpty { rebuild() }
       return
     }
-    items = store.attachments(taskID: taskID)
+    let next = store.attachments(taskID: taskID)
+    let wasEmpty = items.isEmpty && isHidden && explicitUpsell == nil && !fileStillSyncing
+    items = next
     isHidden = items.isEmpty
+    if wasEmpty && items.isEmpty { return }
     rebuild()
   }
 

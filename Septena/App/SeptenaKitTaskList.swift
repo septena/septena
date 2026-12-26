@@ -385,6 +385,11 @@ final class SeptenaKitTaskListController: NSViewController {
   /// wait for the fold, whose completion reloads anyway. Direct `reload()`
   /// calls (⌘N, a list switch) still run at once.
   private var foldingComposerIDs: Set<String> = []
+  /// `StoreWriteGeneration.current` when the active composer opened, used to
+  /// skip redundant end-of-fold table reloads when nothing (or only an in-place
+  /// title/notes edit on a manual list) changed.
+  private var composerOpenWriteGen = 0
+  private var composerReloadSkippedWhileFolding = false
   private var checklistCounts: [String: (done: Int, total: Int)] = [:]
   private var attachmentCounts: [String: Int] = [:]
   /// Review ▸ Tracked: each tracked task's link (`LocalCache.trackedLinkRefs`).
@@ -1237,7 +1242,10 @@ final class SeptenaKitTaskListController: NSViewController {
       guard let self else { return }
       self.reloadWorkItem = nil
       // The fold's own completion reloads and takes the queued ids.
-      guard self.foldingComposerIDs.isEmpty else { return }
+      guard self.foldingComposerIDs.isEmpty else {
+        self.composerReloadSkippedWhileFolding = true
+        return
+      }
       self.reload()
     }
     reloadWorkItem = work
@@ -5149,26 +5157,23 @@ final class SeptenaKitTaskListController: NSViewController {
     // agent rows (same contract as SwiftUI `TaskComposer`). Disposition
     // paths (complete / when / move / today) ratify.
     if composingTaskId != nil { collapseComposer(commit: true, animated: false) }
+    guard let row = rows.firstIndex(where: { $0.task?.id == id }) else { return }
     // Opening a faded task keeps it (`docs/TASK_FADE_SPEC.md` §4): clears
-    // `fadedAt`, stamps `touchedAt`, and records undo.
-    if let existing = LocalCache.task(id: id, in: context), existing.isFaded {
+    // `fadedAt`, stamps `touchedAt`, and records undo. Read from the already
+    // loaded row instead of hitting SQLite on every open.
+    if let existing = rows[row].task, existing.isFaded {
       let snap = TaskUndo.FadedSnapshot(existing)
       mutator.keepFaded(ids: [id])
       TaskUndo.recordKeepFaded(before: [snap], mutator: mutator)
     }
+    composerOpenWriteGen = StoreWriteGeneration.current
+    composerReloadSkippedWhileFolding = false
     composingTaskId = id
-    guard let row = rows.firstIndex(where: { $0.task?.id == id }) else {
-      composingTaskId = nil
-      return
-    }
     tableView.selectRowIndexes([row], byExtendingSelection: false)
     // Swap to the composer cell first (clipped to the still-short row), then
     // animate the height open — `noteHeightOfRows` animates for view-based
     // tables when wrapped in an `NSAnimationContext` with non-zero duration.
     tableView.reloadData(forRowIndexes: [row], columnIndexes: [0])
-    if let rowView = tableView.rowView(atRow: row, makeIfNecessary: false) as? KitCardRowView {
-      applyCardGeometry(rowView, atRow: row)
-    }
     // Measure at the row's REAL width before the height animation asks
     // `heightOfRow` — `wireComposer` ran inside `viewFor:`, before the table
     // gave the cell its frame, so a title that wraps was still an unknown.
@@ -5177,33 +5182,22 @@ final class SeptenaKitTaskListController: NSViewController {
     // `animateComposerHeight` starts: otherwise its first Auto Layout pass
     // runs inside the implicit-animation context and visibly shifts the title.
     // A row the reload has just made has no view yet, so make it here.
-    if let cell = tableView.view(atColumn: 0, row: row, makeIfNecessary: true)
-        as? KitComposerCell {
+    let openedCell = tableView.view(atColumn: 0, row: row, makeIfNecessary: true) as? KitComposerCell
+    if let cell = openedCell {
       composerRowHeight = cell.expandedHeight
       NSAnimationContext.runAnimationGroup { ctx in
         ctx.duration = 0
         ctx.allowsImplicitAnimation = false
         cell.layoutSubtreeIfNeeded()
       }
+      // Focus immediately once the cell is laid out so the caret appears on
+      // frame 1 with zero run-loop delay and without restarting the height
+      // animation mid-flight.
+      if focusNotes { cell.focusNotes() } else { cell.focusTitle() }
     }
     refreshCardGeometry()
     tableView.scrollRowToVisible(row)
     animateComposerHeight(ofRow: row)
-    // Focus as soon as the cell exists so typing isn't gated on the expand.
-    DispatchQueue.main.async { [weak self] in
-      guard let self, self.composingTaskId == id,
-            let freshRow = self.rows.firstIndex(where: { $0.task?.id == id }),
-            let cell = self.tableView.view(atColumn: 0, row: freshRow, makeIfNecessary: false)
-              as? KitComposerCell
-      else { return }
-      if focusNotes { cell.focusNotes() } else { cell.focusTitle() }
-      // The row can still hold the height it had before its cell existed.
-      if self.composerRowHeight != cell.expandedHeight
-          || self.tableView.rect(ofRow: freshRow).height < cell.expandedHeight - 1 {
-        self.composerRowHeight = cell.expandedHeight
-        self.animateComposerHeight(ofRow: freshRow)
-      }
-    }
   }
 
   /// Fold the composing row back to a normal row. `commit` is false when the
@@ -5213,6 +5207,8 @@ final class SeptenaKitTaskListController: NSViewController {
   /// silently dropped.
   private func collapseComposer(commit: Bool, animated: Bool = true) {
     guard let taskId = composingTaskId else { return }
+    let wasNewTask = (taskId == pendingNewTaskId)
+    let genBeforeCommit = StoreWriteGeneration.current
     // The live cell, fetched whether or not we are the one committing: its
     // field contents are what the USER typed, and the purge decision below
     // needs that independently of whether the write reached the store.
@@ -5226,6 +5222,12 @@ final class SeptenaKitTaskListController: NSViewController {
       // fold; the reload at its end lands whatever changed meanwhile.
       composerCell.commit()
     }
+    let didWriteDuringEdit = StoreWriteGeneration.current != composerOpenWriteGen
+    let onlyCommittedSelfOnManualList = !wasNewTask
+      && !isSortedList
+      && genBeforeCommit == composerOpenWriteGen
+      && !heldReload
+      && pendingReloadIDs.isSubset(of: [taskId])
     // Resign before the height fold — a live field editor would keep edit
     // chrome attached through the shrink.
     view.window?.makeFirstResponder(tableView)
@@ -5298,8 +5300,11 @@ final class SeptenaKitTaskListController: NSViewController {
       return
     }
     // Pull the just-committed title/notes into the in-memory row so the
-    // closed cell doesn't flash the pre-edit snapshot.
-    refreshTaskRowInPlace(id: taskId)
+    // closed cell doesn't flash the pre-edit snapshot. Skip the store read
+    // completely when nothing changed while the row was open (peek + Esc).
+    if didWriteDuringEdit {
+      refreshTaskRowInPlace(id: taskId)
+    }
     // Shrink FIRST while the composer cell is still on screen — its title
     // sits in the closed-row band, so the glyphs stay put as pills clip away.
     // Swapping to the task cell *before* the shrink would center the title
@@ -5323,6 +5328,7 @@ final class SeptenaKitTaskListController: NSViewController {
       }
     }
     foldingComposerIDs.insert(taskId)
+    let genAtFoldStart = StoreWriteGeneration.current
     animateComposerHeight(ofRow: row, animated: animated, reveal: false) { [weak self] in
       guard let self else { return }
       self.foldingComposerIDs.remove(taskId)
@@ -5340,9 +5346,21 @@ final class SeptenaKitTaskListController: NSViewController {
           self.tableView.selectRowIndexes([closed], byExtendingSelection: false)
         }
       }
-      // The pin is off: anything that changed while the row was open (a sync
-      // batch, a ⌘T that took it off this list) lands now.
-      self.reload()
+      // Skip a full list diff at the end of the fold when nothing changed
+      // (peek + Esc) or only this task's title/notes changed on a manual list
+      // (`refreshTaskRowInPlace` + `reloadData(forRowIndexes:)` already landed it).
+      let externalChangeDuringFold = StoreWriteGeneration.current != genAtFoldStart
+        || self.heldReload
+        || (self.composerReloadSkippedWhileFolding && !self.pendingReloadIDs.isSubset(of: [taskId]))
+      self.composerReloadSkippedWhileFolding = false
+      if !externalChangeDuringFold && (!didWriteDuringEdit || onlyCommittedSelfOnManualList) {
+        _ = self.takePendingReloadIDs()
+        if didWriteDuringEdit { self.onStoreChanged?() }
+      } else {
+        // Anything that changed list membership, sort order, or another row
+        // while the composer was open lands now.
+        self.reload()
+      }
     }
   }
 
@@ -5380,7 +5398,7 @@ final class SeptenaKitTaskListController: NSViewController {
     }
     NSAnimationContext.runAnimationGroup({ ctx in
       ctx.duration = duration
-      ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+      ctx.timingFunction = KitMotion.composerTimingFunction
       ctx.allowsImplicitAnimation = true
       tableView.noteHeightOfRows(withIndexesChanged: [row])
     }, completionHandler: {
@@ -5473,11 +5491,10 @@ final class SeptenaKitTaskListController: NSViewController {
   /// name repeats the title (#1859). Move… in the ⋯ menu still changes it.
   private func listName(for task: SeptenaTask) -> String? {
     if filter.isPlace(area: task.area, project: task.project) { return nil }
-    let snapshot = StructureCache.snapshot(in: context)
-    if let id = task.project, let project = snapshot.projects.first(where: { $0.id == id }) {
+    if let id = task.project, let project = StructureCache.project(id: id, in: context) {
       return project.title
     }
-    if let id = task.area, let area = snapshot.areas.first(where: { $0.id == id }) {
+    if let id = task.area, let area = StructureCache.area(id: id, in: context) {
       return area.title
     }
     return nil
@@ -7833,9 +7850,11 @@ enum KitMotion {
   /// eye; the pause itself isn't motion, so it survives Reduce Motion and only
   /// the fade afterwards collapses.
   static let settleDelay: TimeInterval = TimeInterval(RegistryTokens.CompletionMotion.settleDelayMs) / 1000.0
-  /// Inline composer expand/collapse — `Theme.Motion.quick`-adjacent. Zero
-  /// under Reduce Motion so `noteHeightOfRows` jumps.
-  static let composerDuration: TimeInterval = 0.22
+  /// Inline composer expand/collapse — matches iOS `Theme.Motion.inlineEditDuration`
+  /// with a fast-out deceleration curve so the row responds on frame 1 and
+  /// glides smoothly into place. Zero under Reduce Motion.
+  static let composerDuration: TimeInterval = 0.18
+  static let composerTimingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1.0)
   static var composerAnimationDuration: TimeInterval { reduce ? 0 : composerDuration }
 }
 

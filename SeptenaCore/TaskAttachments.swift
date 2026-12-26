@@ -139,7 +139,12 @@ final class TaskAttachmentStore {
     self.engine = engine
   }
 
+  @MainActor
   func attachments(taskID: String) -> [TaskAttachmentEntity] {
+    if context === LocalStore.shared.container.mainContext,
+       (attachmentCountsByTask()[taskID] ?? 0) == 0 {
+      return []
+    }
     // Filter and sort in the store. This used to materialize EVERY attachment
     // row in the database and filter in memory — from a view body, on every
     // composer render (see `attachmentCount` for the cheaper existence check).
