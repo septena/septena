@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-04
+verified: 2026-12-26
 owns:
   - registry/surfaces.json
   - web/src/lib/taskPage.ts
@@ -9,7 +9,7 @@ owns:
 
 # Task page spec
 
-Status: accepted 2026-11-23 (ADR 0029). Not built.
+Status: accepted 2026-11-23 (ADR 0029). Phases 1–5 built on Apple and Android (2026-12-26, #1558).
 
 > **Changed 2026-12-04.** The inline depth no longer shows every attribute
 > as a pill. `docs/TASK_DISCLOSURE_SPEC.md` sets the inline tiers, the

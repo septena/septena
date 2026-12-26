@@ -956,7 +956,8 @@ struct TaskListView: View {
       moveSuggested: moveSuggestedSelectedAction,
       openWaiting: singleSelectedTask?.status == .open ? openWaitingForSelected : nil,
       gotItBack: gotItBackSelectedAction,
-      addChecklistItem: addChecklistItemSelectedAction
+      addChecklistItem: addChecklistItemSelectedAction,
+      toggleInfo: toggleInfoSelectedAction
     )
   }
 
@@ -4454,6 +4455,22 @@ struct TaskListView: View {
           let task = currentTask(id: id), task.status != .done
     else { return nil }
     return { beginEdit(task) }
+  }
+
+  /// The action behind ⌥⌘I "Show Info" / "Hide Info" on iPad (#1558, ADR 0029):
+  /// hides the docked inspector when open, or opens it for the selected task.
+  private var toggleInfoSelectedAction: (() -> Void)? {
+    guard !usesPushNavigation, !composerIsOpen, whenSheet == nil,
+          !showingMoveSheet, !showingRepeatSheet, !nav.showQuickFind
+    else { return nil }
+    if pageTaskId != nil {
+      return { pageTaskId = nil }
+    }
+    guard selection.count == 1,
+          let id = selection.first(where: { currentTask(id: $0) != nil }),
+          let task = currentTask(id: id)
+    else { return nil }
+    return { openPage(task) }
   }
 
   /// The action behind Add Checklist Item (⇧⌘C): open the one selected open

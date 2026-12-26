@@ -116,7 +116,7 @@ historical on that point. The CloudKit paths that were kept for it go in #435.
 | [TASK_LEAVE_MOTION_SPEC.md](TASK_LEAVE_MOTION_SPEC.md) | building (every task leave names its destination, 2026-11-30) |
 | [INBOX_ZERO_MOTION_SPEC.md](INBOX_ZERO_MOTION_SPEC.md) | shipped — historical (#298) |
 | [PROJECT_NOTES_SPEC.md](PROJECT_NOTES_SPEC.md) | accepted (ADR 0012) |
-| [TASK_PAGE_SPEC.md](TASK_PAGE_SPEC.md) | accepted (ADR 0029, #300) |
+| [TASK_PAGE_SPEC.md](TASK_PAGE_SPEC.md) | built (phases 1–5 on Apple & Android; ADR 0029, #1558) |
 | [AGENT_PROMPT_SPEC.md](AGENT_PROMPT_SPEC.md) | building (#396; Android Review rows #412) |
 | [TIMED_REMINDERS_SPEC.md](TIMED_REMINDERS_SPEC.md) | proposal (#97) |
 | [RECURRENCE_V2_SPEC.md](RECURRENCE_V2_SPEC.md) | proposal (#126) |
