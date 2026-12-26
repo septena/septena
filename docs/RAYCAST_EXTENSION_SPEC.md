@@ -1,7 +1,7 @@
 # Raycast extension spec
 
 Status: proposal (2026-11-26). Rests on [ADR 0051](adr/0051-clients-in-other-apps-are-septena-surfaces.md),
-ADR 0038, ADR 0050 and agent keys (#86). Tracking issue: #667. Defaults
+[ADR 0082](adr/0082-connectors-are-allowed.md), ADR 0050 and agent keys (#86). Tracking issue: #667. Defaults
 chosen by the author are marked *(default)*. mz decided to build it on
 2026-11-26.
 
