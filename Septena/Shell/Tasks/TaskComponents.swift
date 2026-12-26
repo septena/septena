@@ -929,45 +929,48 @@ struct TaskRow: View {
     let activeDateItem = dateItemID(task)
     if let accessory { accessory }
     ForEach(RegistryTaskRow.trailing) { item in
-      trailingItem(item, task: task, activeDateItem: activeDateItem)
+      if let view = trailingItem(item, task: task, activeDateItem: activeDateItem) {
+        view
+      }
     }
     agentSignal
   }
 
-  /// One trailing item. Type-erased per item so the switch does not nest into
-  /// one deep generic view type (the iOS launch stack trap in AGENTS.md).
-  /// An item with no Apple equivalent yet draws nothing.
+  /// One trailing item. Type-erased per active item so the switch does not nest
+  /// into one deep generic view type (the iOS launch stack trap in AGENTS.md),
+  /// returning `nil` for inactive slots to avoid ~10 `AnyView(EmptyView())` heap
+  /// allocations per visible row per render.
   private func trailingItem(_ item: RegistryTaskRowItem, task: SeptenaTask,
-                            activeDateItem: RegistryTaskRowItemID?) -> AnyView {
+                            activeDateItem: RegistryTaskRowItemID?) -> AnyView? {
     let isLive = task.status == .open && task.deletedAt == nil
     let font = Theme.taskRowFont(item.face)
     let muted = Theme.taskRowColor(item.color) ?? Theme.inkSecondary
     switch item.id {
     case .taskRowWaiting:
       // "Waiting on Anna · 5 days" (docs/REVIEW_SPEC.md §6).
-      guard let waiting = waitingLabel(task) else { return AnyView(EmptyView()) }
+      guard let waiting = waitingLabel(task) else { return nil }
       return AnyView(TaskStatusPill(symbol: item.sfSymbol ?? "hourglass", title: waiting, font: font))
     case .taskRowAssignee:
       let waitingCoversAssignee = waitingLabel(task) != nil && !TaskWaiting.isWaiting(task.waitingOn) && task.sharedWaitingTarget != nil
       guard !waitingCoversAssignee,
             let name = SharedProjects.assigneeName(of: task, includeSelf: showsOwnAssignee,
                                                    in: LocalStore.shared.container.mainContext)
-      else { return AnyView(EmptyView()) }
+      else { return nil }
       return AnyView(TaskStatusPill(symbol: item.sfSymbol ?? "person", title: name, font: font))
     case .taskRowCompleted, .taskRowCancelled, .taskRowDeadline, .taskRowScheduled:
       return dateItem(item, task: task, activeDateItem: activeDateItem)
     case .taskRowTime:
-      guard isLive, let slot = task.timeSlotLabel else { return AnyView(EmptyView()) }
+      guard isLive, let slot = task.timeSlotLabel else { return nil }
       return AnyView(metaItem(item, text: slot, color: muted)
         .accessibilityLabel(String(localized: "Scheduled time \(slot)", comment: "Task row time slot a11y")))
     case .taskRowChecklist:
-      guard let summary = checklistSummary, summary.total > 0 else { return AnyView(EmptyView()) }
+      guard let summary = checklistSummary, summary.total > 0 else { return nil }
       return AnyView(metaItem(item, text: "\(summary.done)/\(summary.total)", color: muted)
         .accessibilityLabel(String(localized: "\(summary.done) of \(summary.total) checklist items complete",
                                    comment: "Task row checklist progress a11y")))
     case .taskRowAttachments:
       // row-mark: taskRow.attachments
-      guard attachmentCount > 0 else { return AnyView(EmptyView()) }
+      guard attachmentCount > 0 else { return nil }
       return AnyView(HStack(spacing: 3) {
         if let symbol = item.sfSymbol {
           Image(systemName: symbol).scaledFont(size: 11)
@@ -979,22 +982,22 @@ struct TaskRow: View {
       .foregroundStyle(muted)
       .accessibilityLabel(RegistrySurfaces.taskAttributeCount(.attachments, count: attachmentCount) ?? ""))
     case .taskRowTags:
-      guard !tagChips.isEmpty else { return AnyView(EmptyView()) }
+      guard !tagChips.isEmpty else { return nil }
       return AnyView(tagCluster(font: font))
     case .taskRowReminder:
-      guard isLive, let badge = task.reminder?.badgeText() else { return AnyView(EmptyView()) }
+      guard isLive, let badge = task.reminder?.badgeText() else { return nil }
       let color = badge.isPastDue ? (Theme.taskRowColor(item.alertColor) ?? Theme.overdueRed) : muted
       return AnyView(metaItem(item, text: badge.text, color: color)
         .accessibilityLabel(String(localized: "Reminder \(badge.text)", comment: "Task row reminder a11y")))
     case .taskRowRepeat:
-      guard task.recurrence != nil else { return AnyView(EmptyView()) }
+      guard task.recurrence != nil else { return nil }
       return AnyView(Image(systemName: item.sfSymbol ?? "arrow.clockwise")
         .scaledFont(size: 12)
         .foregroundStyle(muted)
         .opacity(task.recurrencePaused ? 0.4 : 1)
         .accessibilityLabel(TaskA11y.recurring))
     case .taskRowStarred:
-      guard task.starred else { return AnyView(EmptyView()) }
+      guard task.starred else { return nil }
       // The star's "on" state of the same icon (`action.star`): a starred task.
       return AnyView(Image(systemName: RegistryIcons.sfSymbol(for: "action.star", on: true))
         .scaledFont(size: 11)
@@ -1004,7 +1007,7 @@ struct TaskRow: View {
       // `taskRow.restore` and `taskRow.fadedActions` arrive as the row's
       // `accessory` (`TaskListView.row`); `taskRow.accept`, `taskRow.tracked`
       // and `taskRow.trackedLink` draw on the Review row (`ReviewTaskRow`).
-      return AnyView(EmptyView())
+      return nil
     }
   }
 
@@ -1113,13 +1116,13 @@ struct TaskRow: View {
   /// and the label says which. A red deadline is still a date: the flag and
   /// the mono face stay, only the color is the item's `alertColor`.
   private func dateItem(_ item: RegistryTaskRowItem, task: SeptenaTask,
-                        activeDateItem: RegistryTaskRowItemID?) -> AnyView {
-    guard activeDateItem == item.id else { return AnyView(EmptyView()) }
+                        activeDateItem: RegistryTaskRowItemID?) -> AnyView? {
+    guard activeDateItem == item.id else { return nil }
     let muted = Theme.taskRowColor(item.color) ?? Theme.inkSecondary
     switch item.id {
     case .taskRowCompleted:
       guard let done = task.completedAt.flatMap({ SeptenaDate.parse(String($0.prefix(10))) })
-      else { return AnyView(EmptyView()) }
+      else { return nil }
       return AnyView(metaItem(item, text: Self.shortDate(done), color: muted))
     case .taskRowCancelled:
       let label = task.dropReason != nil
@@ -1128,7 +1131,7 @@ struct TaskRow: View {
       let dateText = task.completedAt.flatMap { SeptenaDate.parse(String($0.prefix(10))) }.map(Self.shortDate)
       return AnyView(metaItem(item, text: dateText.map { "\(label) · \($0)" } ?? label, color: muted))
     case .taskRowDeadline:
-      guard let due = task.deadline.flatMap(SeptenaDate.parse) else { return AnyView(EmptyView()) }
+      guard let due = task.deadline.flatMap(SeptenaDate.parse) else { return nil }
       let red = Theme.taskRowColor(item.alertColor) ?? Theme.overdueRed
       switch task.deadlineState(today: clock.today) {
       case .dueToday:
@@ -1140,10 +1143,10 @@ struct TaskRow: View {
         return AnyView(metaItem(item, text: Self.shortDate(due), color: muted))
       }
     case .taskRowScheduled:
-      guard let scheduled = task.scheduled.flatMap(SeptenaDate.parse) else { return AnyView(EmptyView()) }
+      guard let scheduled = task.scheduled.flatMap(SeptenaDate.parse) else { return nil }
       return AnyView(metaItem(item, text: Self.shortDate(scheduled), color: muted))
     default:
-      return AnyView(EmptyView())
+      return nil
     }
   }
 

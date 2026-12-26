@@ -9096,11 +9096,19 @@ final class KitEventCell: NSTableCellView {
     addCursorRect(hit.frame, cursor: .pointingHand)
   }
 
+  private var lastRenderedTitle: String = ""
+  private var lastRenderedEnded: Bool? = nil
+  private var lastRenderedAllDay: Bool? = nil
+
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
+    syncMinuteTimer()
+  }
+
+  private func syncMinuteTimer() {
     minuteTimer?.invalidate()
     minuteTimer = nil
-    guard window != nil else { return }
+    guard window != nil, let event, !event.item.isAllDay, !event.item.hasEnded(at: Date()) else { return }
     let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated { self?.applyTitle() }
     }
@@ -9111,15 +9119,18 @@ final class KitEventCell: NSTableCellView {
   /// Same centered-column margin as `SeptenaKitTaskCell` — see its `layout()`.
   override func layout() {
     let inset = SeptenaKitLayout.inset(for: bounds.width)
-    leadingConstraint.constant = inset + SeptenaKitLayout.rowLeadingPad
-    trailingConstraint.constant = -(inset + 8)
+    let lead = inset + SeptenaKitLayout.rowLeadingPad
+    let trail = -(inset + 8)
+    if leadingConstraint.constant != lead { leadingConstraint.constant = lead }
+    if trailingConstraint.constant != trail { trailingConstraint.constant = trail }
     super.layout()
   }
 
   func configure(with event: SeptenaKitTaskListController.Event) {
     self.event = event
-    time.stringValue = event.time
+    if time.stringValue != event.time { time.stringValue = event.time }
     applyTitle()
+    syncMinuteTimer()
   }
 
   /// Same title treatment as a task cell: the task-title font, and a done
@@ -9127,9 +9138,20 @@ final class KitEventCell: NSTableCellView {
   private func applyTitle() {
     guard let event else { return }
     let ended = event.item.hasEnded(at: Date())
+    let isAllDay = event.item.isAllDay
+    if ended {
+      minuteTimer?.invalidate()
+      minuteTimer = nil
+    }
+    if event.title == lastRenderedTitle && ended == lastRenderedEnded && isAllDay == lastRenderedAllDay {
+      return
+    }
+    lastRenderedTitle = event.title
+    lastRenderedEnded = ended
+    lastRenderedAllDay = isAllDay
     var attributes: [NSAttributedString.Key: Any] = [
       .font: SeptenaKitTheme.taskTitle,
-      .foregroundColor: ended || event.item.isAllDay ? SeptenaKitTheme.inkSecondary : SeptenaKitTheme.inkPrimary,
+      .foregroundColor: ended || isAllDay ? SeptenaKitTheme.inkSecondary : SeptenaKitTheme.inkPrimary,
     ]
     if ended {
       attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue

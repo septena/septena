@@ -1789,6 +1789,7 @@ private struct SidebarBehaviorModifier: ViewModifier {
   /// sidebar comes back. Same rule as `TaskListView.reloadOrDeferWhileEditing`.
   @State private var isVisible = false
   @State private var reloadPending = false
+  @State private var coalesceTask: Task<Void, Never>?
 
   private func reloadIfVisible() {
     guard isVisible else { reloadPending = true; return }
@@ -1817,21 +1818,37 @@ private struct SidebarBehaviorModifier: ViewModifier {
           reload()
         }
       }
-      .onDisappear { isVisible = false }
-      // Debounced: a burst of toggles (or a CK batch fanning out per-record
-      // mutator posts) coalesces into one reload instead of one per post.
-      .onReceive(NotificationCenter.default.publisher(for: .septenaTasksChanged)
-        .debounce(for: .seconds(0.3), scheduler: RunLoop.main)) { _ in
-        reloadIfVisible()
+      .onDisappear {
+        isVisible = false
+        coalesceTask?.cancel()
+        coalesceTask = nil
       }
-      .onReceive(NotificationCenter.default.publisher(for: .septenaStructureChanged)
-        .debounce(for: .seconds(0.3), scheduler: RunLoop.main)) { _ in
-        reloadIfVisible()
+      // Coalesced with a `@State` Task instead of Combine `.debounce` inside
+      // `.onReceive` (which resubscribes and drops pending reloads on body
+      // re-evaluation).
+      .onReceive(NotificationCenter.default.publisher(for: .septenaTasksChanged)) { _ in
+        scheduleCoalescedReload()
+      }
+      .onReceive(NotificationCenter.default.publisher(for: .septenaStructureChanged)) { _ in
+        scheduleCoalescedReload()
       }
       // A held Review answer counts as answered at once (spec §4).
       .onReceive(NotificationCenter.default.publisher(for: .septenaAnswerHoldChanged)) { _ in
         reloadIfVisible()
       }
+  }
+
+  private func scheduleCoalescedReload() {
+    guard isVisible else {
+      reloadPending = true
+      return
+    }
+    coalesceTask?.cancel()
+    coalesceTask = Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(250))
+      guard !Task.isCancelled else { return }
+      reloadIfVisible()
+    }
   }
 }
 

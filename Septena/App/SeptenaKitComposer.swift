@@ -1449,11 +1449,18 @@ final class KitComposerTextView: NSTextView {
     (placeholder as NSString).draw(at: origin, withAttributes: attributes)
   }
 
+  private var wasEmpty = true
+
   /// Empty ↔ non-empty flips the placeholder; the text system only redraws
-  /// the glyph rects, which are empty when the string is.
+  /// the glyph rects, which are empty when the string is. Skip full-view
+  /// `needsDisplay = true` on normal keystrokes when empty state didn't change.
   override func didChangeText() {
     super.didChangeText()
-    needsDisplay = true
+    let nowEmpty = string.isEmpty
+    if nowEmpty != wasEmpty {
+      wasEmpty = nowEmpty
+      needsDisplay = true
+    }
   }
 }
 
