@@ -115,12 +115,11 @@ import {
   buildWebUrl,
   destinationPath,
   isPlainLeftClick,
-  parseWebRoute,
   settingsPath,
   type LogbookTab,
   type ParsedWebRoute,
 } from "@/lib/routes";
-import { decideUrlSync, resolveDeepLinkHome } from "@/lib/historySync";
+import { decideRouteApply, decideUrlSync, resolveDeepLinkHome } from "@/lib/historySync";
 import {
   AccountSwitchReplaceFailedError,
   AccountSwitchRequiredError,
@@ -817,16 +816,26 @@ export function SeptenaApp() {
   // Read the initial browser URL on mount and follow Back/Forward navigation.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const initial = parseWebRoute(window.location.pathname, window.location.search);
-    initialRouteCanonicalizeRef.current = initial.canonicalize;
-    applyParsedRoute(initial);
+    const readFlags = () => ({
+      applyingPopState: applyingPopStateRef.current,
+      hasSyncedInitialUrl: hasSyncedInitialUrlRef.current,
+      initialRouteCanonicalize: initialRouteCanonicalizeRef.current,
+    });
+    const run = (trigger: "mount" | "popstate") => {
+      const decision = decideRouteApply({
+        trigger,
+        pathname: window.location.pathname,
+        search: window.location.search,
+        flags: readFlags(),
+      });
+      applyingPopStateRef.current = decision.flags.applyingPopState;
+      initialRouteCanonicalizeRef.current = decision.flags.initialRouteCanonicalize;
+      applyParsedRoute(decision.route);
+    };
+    run("mount");
     setRouteReady(true);
 
-    const onPopState = () => {
-      applyingPopStateRef.current = true;
-      const next = parseWebRoute(window.location.pathname, window.location.search);
-      applyParsedRoute(next);
-    };
+    const onPopState = () => run("popstate");
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, [applyParsedRoute]);

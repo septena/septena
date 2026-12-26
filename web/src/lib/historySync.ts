@@ -1,7 +1,7 @@
 // Pure sequencing decisions for browser history in the web app (no React, no window).
 // `SeptenaApp` reads the refs and the location, calls these, and applies the result.
 
-import { hasPendingAuthOrShareParams, type LogbookTab } from "./routes.ts";
+import { hasPendingAuthOrShareParams, parseWebRoute, type LogbookTab, type ParsedWebRoute } from "./routes.ts";
 import type { ActiveDestination } from "./types";
 
 export interface UrlSyncFlags {
@@ -108,4 +108,29 @@ export function resolveDeepLinkHome(input: {
     return { kind: "resolved", destination: { kind: "area", id: task.area } };
   }
   return { kind: "resolved", destination: { kind: "smart", id: "today" } };
+}
+
+export interface RouteApplyInput {
+  /** `mount` reads the initial URL; `popstate` follows Back/Forward. */
+  trigger: "mount" | "popstate";
+  /** `window.location.pathname` and `window.location.search` */
+  pathname: string;
+  search: string;
+  flags: UrlSyncFlags;
+}
+
+export interface RouteApplyResult {
+  /** The route the component applies to its state. */
+  route: ParsedWebRoute;
+  flags: UrlSyncFlags;
+}
+
+/** Decide the route to apply on mount or popstate, and the new flag values. */
+export function decideRouteApply(input: RouteApplyInput): RouteApplyResult {
+  const route = parseWebRoute(input.pathname, input.search);
+  const flags =
+    input.trigger === "mount"
+      ? { ...input.flags, initialRouteCanonicalize: route.canonicalize }
+      : { ...input.flags, applyingPopState: true };
+  return { route, flags };
 }

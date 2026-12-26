@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { decideUrlSync, resolveDeepLinkHome, type UrlSyncFlags } from "../src/lib/historySync.ts";
+import { decideRouteApply, decideUrlSync, resolveDeepLinkHome, type UrlSyncFlags } from "../src/lib/historySync.ts";
 import { buildWebUrl, parseWebRoute, taskPagePath, destinationPath } from "../src/lib/routes.ts";
 import type { ActiveDestination } from "../src/lib/types";
 
@@ -85,9 +85,9 @@ function makeApp(startUrl: string, opts: { appOpen?: boolean } = {}) {
     writes,
     mount() {
       const l = loc();
-      const initial = parseWebRoute(l.pathname, l.search);
-      flags.initialRouteCanonicalize = initial.canonicalize;
-      apply(initial);
+      const r = decideRouteApply({ trigger: "mount", ...l, flags });
+      Object.assign(flags, r.flags);
+      apply(r.route);
       state.routeReady = true;
       sync();
       resolveHome();
@@ -97,15 +97,24 @@ function makeApp(startUrl: string, opts: { appOpen?: boolean } = {}) {
       resolveHome();
       sync();
     },
+    /** The auth flow removes its query parameters (not a sync write). */
+    finishCallback() {
+      entries[index] = loc().pathname;
+    },
+    sync,
+    get location() {
+      return entries[index];
+    },
     closeDrawer() {
       state.taskPageId = null;
       sync();
     },
     back() {
       index--;
-      flags.applyingPopState = true;
       const l = loc();
-      apply(parseWebRoute(l.pathname, l.search));
+      const r = decideRouteApply({ trigger: "popstate", ...l, flags });
+      Object.assign(flags, r.flags);
+      apply(r.route);
       resolveHome();
       sync();
     },
@@ -142,7 +151,7 @@ describe("history sync (#830)", () => {
     app.closeDrawer();
     app.back();
     assert.equal(app.state.taskPageId, "t1");
-    assert.equal(app.entries[app.entries.length - 2], taskPagePath("t1"));
+    assert.equal(app.location, taskPagePath("t1"));
     // The popstate follow-up does not write: the URL already matches.
     assert.equal(app.writes.length, 1);
   });
@@ -153,6 +162,14 @@ describe("history sync (#830)", () => {
     app.loadSnapshot([]);
     assert.deepEqual(app.writes, []);
     assert.equal(app.entries[0], "/?oidc_code=abc");
+
+    app.finishCallback();
+    app.sync();
+    assert.equal(app.writes.length, 1);
+    const [written] = app.writes as Array<{ action: string; url: string }>;
+    assert.equal(written.action, "replace");
+    assert.equal(written.url, buildWebUrl({ ...app.state, settingsOpen: false, settingsTab: "general", systemPreview: false }));
+    assert.equal(app.location, written.url);
   });
 
   it("does not write while the app is not open", () => {
