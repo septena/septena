@@ -4,6 +4,7 @@ date: 2026-12-10
 kind: new
 platforms: [windows, linux]
 refs: [septena#954]
+version: 0.9.7
 feature: support.contact
 ---
 

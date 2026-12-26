@@ -3,6 +3,7 @@ id: 2026-12-26-1662-mcp-read-attachments
 date: 2026-12-26
 kind: new
 platforms: [ios, mac, web, android, windows, linux]
+version: 0.9.7
 feature: task.attachments
 ---
 

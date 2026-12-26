@@ -3,6 +3,7 @@ id: 2026-12-16-linux-keyring
 date: 2026-12-16
 kind: new
 platforms: [linux]
+version: 0.9.7
 feature: system.secure-sign-in
 ---
 
