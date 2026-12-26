@@ -727,11 +727,19 @@ struct MagicPlusRowDropModifier: ViewModifier {
   func body(content: Content) -> some View {
     if enabled, let drag {
       content
-        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { rect in
-          drag.register(id: id, kind: .taskRow(context: context), priority: 2,
-                        frame: rect, onDrop: onDrop)
+        // Only attach `.onGeometryChange(frame(in: .global))` while a Magic Plus
+        // drag is actually active; keeping it inside `.background` preserves
+        // `content`'s view identity while eliminating 120Hz scroll churn.
+        .background {
+          if drag.isDragging {
+            Color.clear
+              .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { rect in
+                drag.register(id: id, kind: .taskRow(context: context), priority: 2,
+                              frame: rect, onDrop: onDrop)
+              }
+              .onDisappear { drag.unregister(id: id) }
+          }
         }
-        .onDisappear { drag.unregister(id: id) }
         .taskInsertionMark(before: hoverBefore)
     } else {
       content
@@ -819,12 +827,17 @@ struct MagicPlusSectionDropModifier: ViewModifier {
   func body(content: Content) -> some View {
     if let drag {
       content
-        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { rect in
-          drag.register(id: id, kind: kind, priority: priority, frame: rect) { _ in
-            onDrop()
+        .background {
+          if drag.isDragging {
+            Color.clear
+              .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { rect in
+                drag.register(id: id, kind: kind, priority: priority, frame: rect) { _ in
+                  onDrop()
+                }
+              }
+              .onDisappear { drag.unregister(id: id) }
           }
         }
-        .onDisappear { drag.unregister(id: id) }
         .taskInsertionMark(before: isTargeted ? false : nil)
     } else {
       content
@@ -905,14 +918,16 @@ struct MagicPlusListInsertModifier: ViewModifier {
   func body(content: Content) -> some View {
     if let drag {
       content
-        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { rect in
-          box.rect = rect
-          register()
+        .background {
+          if drag.isDragging && active {
+            Color.clear
+              .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { rect in
+                box.rect = rect
+                register()
+              }
+              .onDisappear { drag.unregister(id: id) }
+          }
         }
-        .onChange(of: active) { _, on in
-          if on { register() } else { drag.unregister(id: id) }
-        }
-        .onDisappear { drag.unregister(id: id) }
         .overlay(alignment: hoverBefore == true ? .top : .bottom) {
           if hoverBefore != nil {
             ZStack(alignment: .leading) {

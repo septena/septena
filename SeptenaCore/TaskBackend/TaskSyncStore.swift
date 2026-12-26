@@ -27,6 +27,7 @@ import SwiftData
 /// One queued backend op.
 @Model
 final class TaskSyncOp {
+  #Index<TaskSyncOp>([\.seq], [\.opEntity, \.rowID])
   /// Minted once at enqueue ("s1-" + 32 hex) and kept for every retry, so a
   /// retried push dedupes on the server (`client_ops`). Not a content hash:
   /// setting a field back to an earlier value must not dedupe against the

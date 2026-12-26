@@ -188,11 +188,16 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// The pill rail's height: the 30pt pills plus room for the focus ring.
   fileprivate static let pillRowHeight: CGFloat = 34
   fileprivate static let ringRoom: CGFloat = 4
+  private static var cachedNotesMinHeight: (fontSize: CGFloat, value: CGFloat)?
   /// Empty / short notes — two lines of room before the field grows. Things'
   /// open task shows about this much under the title.
   private static var notesMinHeight: CGFloat {
-    ceil(NSLayoutManager().defaultLineHeight(
-      for: .systemFont(ofSize: SeptenaKitTheme.notesFontSize)) * 2 + notesInset.height * 2)
+    let size = SeptenaKitTheme.notesFontSize
+    if let hit = cachedNotesMinHeight, hit.fontSize == size { return hit.value }
+    let value = ceil(NSLayoutManager().defaultLineHeight(
+      for: .systemFont(ofSize: size)) * 2 + notesInset.height * 2)
+    cachedNotesMinHeight = (size, value)
+    return value
   }
   /// Caps growth so a novel-length note scrolls inside the field instead of
   /// eating the whole list. Matches SwiftUI `TaskMarkdownNotesEditor`.
@@ -205,12 +210,17 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   private static let bottomPadding: CGFloat = 10
   private static let interRowGap: CGFloat = 8
 
+  private static var cachedTitleLineHeight: (fontSize: CGFloat, value: CGFloat)?
   /// One line of title. The first line's baseline aligns to `SeptenaKitTaskCell`'s
   /// centered label to 0pt across every `SeptenaTypeScale` step so opening the
   /// row never nudges the glyphs; every further wrapped line adds to the row
   /// below it.
   static var titleLineHeight: CGFloat {
-    ceil(NSLayoutManager().defaultLineHeight(for: SeptenaKitTheme.taskTitle))
+    let font = SeptenaKitTheme.taskTitle
+    if let hit = cachedTitleLineHeight, hit.fontSize == font.pointSize { return hit.value }
+    let value = ceil(NSLayoutManager().defaultLineHeight(for: font))
+    cachedTitleLineHeight = (font.pointSize, value)
+    return value
   }
 
   private struct TitleTopCacheKey: Equatable {
@@ -911,7 +921,12 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       : RegistrySurfaces.taskAttributeCount(.tags, count: resolvedTags.count))
     tagPill.isOn = !resolvedTags.isEmpty
     tagPill.isHidden = resolvedTags.isEmpty
-    attachmentsView.reload()
+    // On initial `configure` (`!sameTask`), `attachmentsView.configure(...)`
+    // just ran right before `refreshPills`, so avoid a duplicate SwiftData
+    // fetch + FileManager stat + subview rebuild.
+    if sameTask {
+      attachmentsView.reload()
+    }
     syncAttachmentsHeight(notify: true)
 
     // It starts a conversation only before one exists. With nobody to answer,
@@ -1038,38 +1053,44 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// changed enough to matter for row sizing. A no-op (false) before the
   /// table has given the cell a width.
   @discardableResult
-  private func recomputeContentHeights(notify: Bool) -> Bool {
+  private func recomputeContentHeights(notify: Bool, changedView: NSTextView? = nil) -> Bool {
     guard !isFolding, let width = textColumnWidth else { return false }
     var changed = false
 
-    let titleHeight = max(Self.titleLineHeight, measured(titleView, width: width))
-    if abs(titleHeight - measuredTitleHeight) > 0.5 {
-      measuredTitleHeight = titleHeight
-      titleHeightConstraint.constant = titleHeight
-      changed = true
-    }
-
-    if notesShown {
-      let next = min(Self.notesMaxHeight,
-                     max(Self.notesMinHeight, measured(notesView, width: width)))
-      if abs(next - measuredNotesHeight) > 0.5 {
-        measuredNotesHeight = next
-        notesHeightConstraint.constant = next
+    if changedView == nil || changedView === titleView {
+      let titleHeight = max(Self.titleLineHeight, measured(titleView, width: width))
+      if abs(titleHeight - measuredTitleHeight) > 0.5 {
+        measuredTitleHeight = titleHeight
+        titleHeightConstraint.constant = titleHeight
         changed = true
       }
-      notesScroll.hasVerticalScroller = next >= Self.notesMaxHeight - 1
-    } else if abs(measuredNotesHeight - Self.notesMinHeight) > 0.5 {
-      measuredNotesHeight = Self.notesMinHeight
-      notesHeightConstraint.constant = Self.notesMinHeight
-      notesScroll.hasVerticalScroller = false
-      changed = true
     }
 
-    // The plan line under the files wraps, so its height follows the width.
-    let attachH = attachmentsView.isHidden ? 0 : attachmentsView.preferredHeight(width: width)
-    if abs(attachmentsHeightConstraint.constant - attachH) > 0.5 {
-      attachmentsHeightConstraint.constant = attachH
-      changed = true
+    if changedView == nil || changedView === notesView {
+      if notesShown {
+        let next = min(Self.notesMaxHeight,
+                       max(Self.notesMinHeight, measured(notesView, width: width)))
+        if abs(next - measuredNotesHeight) > 0.5 {
+          measuredNotesHeight = next
+          notesHeightConstraint.constant = next
+          changed = true
+        }
+        notesScroll.hasVerticalScroller = next >= Self.notesMaxHeight - 1
+      } else if abs(measuredNotesHeight - Self.notesMinHeight) > 0.5 {
+        measuredNotesHeight = Self.notesMinHeight
+        notesHeightConstraint.constant = Self.notesMinHeight
+        notesScroll.hasVerticalScroller = false
+        changed = true
+      }
+    }
+
+    if changedView == nil {
+      // The plan line under the files wraps, so its height follows the width.
+      let attachH = attachmentsView.isHidden ? 0 : attachmentsView.preferredHeight(width: width)
+      if abs(attachmentsHeightConstraint.constant - attachH) > 0.5 {
+        attachmentsHeightConstraint.constant = attachH
+        changed = true
+      }
     }
 
     if changed, notify { onContentHeightChanged?() }
@@ -1248,7 +1269,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     } else if textView === notesView {
       MarkdownNotesStyle.restyle(notesView, fontSize: SeptenaKitTheme.notesFontSize)
     }
-    recomputeContentHeights(notify: true)
+    recomputeContentHeights(notify: true, changedView: textView)
     scheduleReferencesRefresh()
     if textView === titleView { refreshChecklistSuggestions() }
   }

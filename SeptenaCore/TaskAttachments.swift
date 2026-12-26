@@ -10,6 +10,7 @@ import UniformTypeIdentifiers
 
 @Model
 final class TaskAttachmentEntity {
+  #Index<TaskAttachmentEntity>([\.taskID])
   @Attribute(.unique) var id: String
   var taskID: String
   var filename: String
@@ -162,8 +163,11 @@ final class TaskAttachmentStore {
   /// Single-fetch count map for collapsed task lists (avoids per-row SwiftData
   /// fetches during table reloads).
   func attachmentCountsByTask() -> [String: Int] {
-    let rows = (try? context.fetch(FetchDescriptor<TaskAttachmentEntity>())) ?? []
+    var descriptor = FetchDescriptor<TaskAttachmentEntity>()
+    descriptor.propertiesToFetch = [\.taskID]
+    let rows = (try? context.fetch(descriptor)) ?? []
     var out: [String: Int] = [:]
+    out.reserveCapacity(rows.count)
     for row in rows { out[row.taskID, default: 0] += 1 }
     return out
   }

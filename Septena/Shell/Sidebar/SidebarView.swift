@@ -61,6 +61,15 @@ struct SidebarRootView: View {
   // used. Only the first construction per process computes; `load()` keeps
   // the seed fresh afterwards.
   init() {
+    #if os(iOS)
+    // On iPhone cold launch, Today is pushed immediately at the top of the
+    // stack while the sidebar sits off-screen behind it. Defer the full
+    // SwiftData + UniFFI aggregate scan until the sidebar actually appears
+    // (or after the first Today frame) so cold launch stays under 400 ms.
+    if UIDevice.current.userInterfaceIdiom == .phone && !LaunchPhase.shared.firstFrameDrawn {
+      return
+    }
+    #endif
     let ctx = LocalStore.shared.container.mainContext
     let structure = StructureCache.snapshot(in: ctx)
     _areas = State(initialValue: structure.areas)

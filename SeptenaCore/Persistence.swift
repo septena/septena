@@ -24,7 +24,18 @@ final class TaskEntity {
   // `completedAt` for the logbook's sort. Unindexed, each of those was a full
   // table scan of every task the account has ever held, on the main thread, on
   // every sidebar click and every sync pulse.
-  #Index<TaskEntity>([\.deletedAt], [\.statusRaw], [\.project], [\.area], [\.completedAt])
+  #Index<TaskEntity>(
+    [\.deletedAt],
+    [\.statusRaw],
+    [\.deletedAt, \.statusRaw],
+    [\.project],
+    [\.area],
+    [\.completedAt],
+    [\.position],
+    [\.createdAt],
+    [\.recurrenceMissed],
+    [\.recurrenceUnit]
+  )
 
   @Attribute(.unique) var id: String
   var title: String
@@ -820,16 +831,18 @@ enum TaskOrder {
     let order: SortOrder = highest ? .reverse : .forward
 
     var dragged = FetchDescriptor<TaskEntity>(
-      predicate: #Predicate { !$0.pendingDeletion && $0.deletedAt == nil && $0.position != 0 },
+      predicate: #Predicate { !$0.pendingDeletion && $0.deletedAt == nil && $0.statusRaw == "open" && $0.position != 0 },
       sortBy: [SortDescriptor(\.position, order: order)]
     )
     dragged.fetchLimit = 1
+    dragged.propertiesToFetch = [\.position, \.createdAt]
 
     var undragged = FetchDescriptor<TaskEntity>(
-      predicate: #Predicate { !$0.pendingDeletion && $0.deletedAt == nil && $0.position == 0 },
+      predicate: #Predicate { !$0.pendingDeletion && $0.deletedAt == nil && $0.statusRaw == "open" && $0.position == 0 },
       sortBy: [SortDescriptor(\.createdAt, order: order)]
     )
     undragged.fetchLimit = 1
+    undragged.propertiesToFetch = [\.position, \.createdAt]
 
     let candidates = [dragged, undragged]
       .compactMap { (try? context.fetch($0))?.first }
@@ -1778,12 +1791,12 @@ enum LocalCache {
     switch filter {
     case .project(let pid):
       rows = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>(
-        predicate: #Predicate { $0.project == pid }
+        predicate: #Predicate { $0.project == pid && $0.deletedAt == nil && !$0.pendingDeletion && $0.fadedAt != nil }
       ))
       areaDirectOnly = false
     case .area(let aid):
       rows = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>(
-        predicate: #Predicate { $0.area == aid }
+        predicate: #Predicate { $0.area == aid && $0.deletedAt == nil && !$0.pendingDeletion && $0.fadedAt != nil }
       ))
       areaDirectOnly = true
     default:
@@ -1818,11 +1831,12 @@ enum LocalCache {
   @MainActor
   static func completedIDs(among ids: Set<String>, in context: ModelContext) -> Set<String> {
     guard !ids.isEmpty else { return [] }
-    let rows = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>())
-    return Set(rows.compactMap { e in
-      (ids.contains(e.id) && e.status == .done && !e.pendingDeletion && e.deletedAt == nil)
-        ? e.id : nil
-    })
+    let wanted = Array(ids)
+    var descriptor = FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { wanted.contains($0.id) && $0.statusRaw == "done" && !$0.pendingDeletion && $0.deletedAt == nil }
+    )
+    descriptor.propertiesToFetch = [\.id]
+    return Set(StoreHealth.fetch(context, descriptor).map(\.id))
   }
 
   /// One-line diagnostic of what the local task store currently looks
@@ -1892,10 +1906,19 @@ enum LocalCache {
   @MainActor
   static func overdueCount(in context: ModelContext) -> Int {
     let today = SeptenaDate.today
-    let rows = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>())
+    let now = Date()
+    let nowInstant = SharedCoreValues.instant(now)
+    let shares = StructureCache.projectShares(in: context)
+    let rows = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>(
+      predicate: #Predicate {
+        $0.deletedAt == nil && !$0.pendingDeletion && $0.statusRaw == "open"
+          && $0.fadedAt == nil && $0.deadline != nil
+      }
+    ))
     return rows.reduce(0) { acc, e in
-      guard e.deletedAt == nil, !e.pendingDeletion, !e.isHeading,
-            e.status == .open, !e.isFaded, let d = e.deadline, d <= today, e.isOnToday else { return acc }
+      guard !e.isHeading, let d = e.deadline, d <= today,
+            e.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: shares)?.isOnToday == true
+      else { return acc }
       return acc + 1
     }
   }
@@ -1917,6 +1940,7 @@ enum LocalCache {
 
 @Model
 final class TaskChecklistItemEntity {
+  #Index<TaskChecklistItemEntity>([\.taskID])
   @Attribute(.unique) var id: String
   var taskID: String
   var title: String
@@ -1977,8 +2001,11 @@ extension LocalCache {
 
   @MainActor
   static func checklistSummaryByTask(in context: ModelContext) -> [String: (done: Int, total: Int)] {
-    let rows = StoreHealth.fetch(context, FetchDescriptor<TaskChecklistItemEntity>())
+    var descriptor = FetchDescriptor<TaskChecklistItemEntity>()
+    descriptor.propertiesToFetch = [\.taskID, \.checked]
+    let rows = StoreHealth.fetch(context, descriptor)
     var out: [String: (done: Int, total: Int)] = [:]
+    out.reserveCapacity(rows.count)
     for r in rows {
       var entry = out[r.taskID] ?? (0, 0)
       entry.total += 1
@@ -1993,6 +2020,7 @@ extension LocalCache {
 
 @Model
 final class TaskRefEntity {
+  #Index<TaskRefEntity>([\.taskID])
   @Attribute(.unique) var id: String
   var taskID: String
   var key: String
@@ -2077,17 +2105,29 @@ extension LocalCache {
 // MARK: - TagEntity & Tag helpers (docs/TAGS_SPEC.md)
 
 extension TaskEntity {
-  /// One decoder for every row: the row-object build reads `tagIDs` for each
-  /// task on every list repaint, and a new `JSONDecoder` per read is not free.
-  private static let tagIDsDecoder = JSONDecoder()
+  /// Thread-safe locked decoder + small memo cache keyed by `tagIDsJSON`.
+  /// `partitionTodayAndTriage` runs off `@MainActor`, so an unlocked `JSONDecoder`
+  /// is a data race; caching by the raw JSON string also avoids re-decoding the
+  /// same tag combinations across every list reload.
+  private struct TagIDsDecodeState {
+    let decoder = JSONDecoder()
+    var cache: [String: [String]] = [:]
+  }
+  private static let tagIDsState = OSAllocatedUnfairLock(initialState: TagIDsDecodeState())
 
   /// Typed view over `tagIDsJSON` (deduplicated, capped at `RegistryEntityLimits.maxTagsPerTask`).
   var tagIDs: [String] {
     get {
-      guard let raw = tagIDsJSON, let data = raw.data(using: .utf8),
-            let decoded = try? Self.tagIDsDecoder.decode([String].self, from: data)
-      else { return [] }
-      return decoded
+      guard let raw = tagIDsJSON, !raw.isEmpty, raw != "[]" else { return [] }
+      return Self.tagIDsState.withLock { state in
+        if let hit = state.cache[raw] { return hit }
+        guard let data = raw.data(using: .utf8),
+              let decoded = try? state.decoder.decode([String].self, from: data)
+        else { return [] }
+        if state.cache.count >= 512 { state.cache.removeAll(keepingCapacity: true) }
+        state.cache[raw] = decoded
+        return decoded
+      }
     }
     set {
       var seen = Set<String>()

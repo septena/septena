@@ -120,7 +120,15 @@ final class NavigationState {
   /// Every change of the list on screen goes through here (sidebar rows, the
   /// title dropdown, Quick Find, deep links, the iPhone back swipe), so the
   /// Back / Forward history records it once, here.
-  var path: [Route] = [] {
+  /// On iPhone, start directly on Today so cold launch renders Today on the
+  /// very first frame without constructing and pushing past the sidebar.
+  var path: [Route] = {
+    #if os(iOS)
+    return UIDevice.current.userInterfaceIdiom == .phone ? [.filter(.today)] : []
+    #else
+    return []
+    #endif
+  }() {
     didSet {
       guard let last = path.last, last != oldValue.last else { return }
       history.visit(last)

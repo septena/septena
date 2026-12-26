@@ -794,8 +794,6 @@ final class TaskMutator {
       SeptenaLog.error("[TaskMutator] acknowledge called before CK bound — dropping", nil)
       return false
     }
-    let stack = Thread.callStackSymbols.prefix(8).joined(separator: " ← ")
-    SeptenaLog.info("[TaskMutator] acknowledge id=\(id) via \(stack)")
     return cloudBackend.acknowledge(id: id)
   }
 

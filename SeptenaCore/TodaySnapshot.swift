@@ -236,39 +236,75 @@ final class TodaySnapshotWriter {
 
   private func writeNow() {
     guard let url = TodaySnapshotStore.fileURL else { return }
-    let context = LocalStore.shared.container.mainContext
-    let (today, inbox) = LocalCache.todayAndTriage(in: context)
+    // Capture lightweight inputs on @MainActor, then run all SwiftData fetches,
+    // EventKit reads, JSON encoding, and file I/O on a detached utility task
+    // so writing the snapshot 2s after edits never hitches 120Hz scrolling.
+    let container = LocalStore.shared.container
+    let context = container.mainContext
+    let structure = StructureCache.snapshot(in: context)
+    let projectShares = StructureCache.projectShares(in: context)
+    let dead = DeletedContainerLedger.snapshot()
+    let today = SeptenaDate.today
+    let now = Date()
     let agendaOn = UserDefaults.standard.object(forKey: SettingsKey.tasksShowCalendarEvents) as? Bool
       ?? RegistrySettings.Defaults.tasksShowCalendarEvents
-    let agenda = agendaOn && CalendarBridge.shared.access == .granted
+    let agenda: [CalendarAgendaItem] = agendaOn && CalendarBridge.shared.access == .granted
       ? CalendarBridge.shared.todayEvents().map(CalendarAgendaItem.init)
       : []
-    // An empty Today has nothing to draw early: the live read is just as fast.
-    guard !(today.isEmpty && inbox.isEmpty && agenda.isEmpty) else {
-      Self.io.async { try? FileManager.default.removeItem(at: url) }
-      return
+
+    Task.detached(priority: .utility) {
+      let bg = ModelContext(container)
+      bg.autosaveEnabled = false
+      let openRows = (try? bg.fetch(FetchDescriptor<TaskEntity>(
+        predicate: #Predicate { !$0.pendingDeletion && $0.deletedAt == nil && $0.statusRaw == "open" }
+      ))) ?? []
+      let (todayList, inbox) = LocalCache.partitionTodayAndTriage(
+        rows: openRows, today: today, now: now, dead: dead, projectShares: projectShares)
+      guard !(todayList.isEmpty && inbox.isEmpty && agenda.isEmpty) else {
+        try? FileManager.default.removeItem(at: url)
+        return
+      }
+      let inboxRows = inbox.prefix(TodaySnapshot.rowCap).map(TodaySnapshot.Row.init)
+      let todayRows = todayList.prefix(max(0, TodaySnapshot.rowCap - inboxRows.count))
+        .map(TodaySnapshot.Row.init)
+      let rowTasks = inboxRows.map(\.task) + todayRows.map(\.task)
+      let rowIDs = Set(rowTasks.map(\.id))
+      let tagIDs = Set(rowTasks.flatMap(\.tags))
+
+      var allTags: [String: TaskTag] = [:]
+      if !tagIDs.isEmpty {
+        let tagRows = (try? bg.fetch(FetchDescriptor<TagEntity>())) ?? []
+        for t in tagRows where tagIDs.contains(t.id) {
+          allTags[t.id] = TaskTag(t)
+        }
+      }
+
+      var checklist: [String: TodaySnapshot.ChecklistCount] = [:]
+      var clDescriptor = FetchDescriptor<TaskChecklistItemEntity>()
+      clDescriptor.propertiesToFetch = [\.taskID, \.checked]
+      if let clRows = try? bg.fetch(clDescriptor) {
+        var counts: [String: (done: Int, total: Int)] = [:]
+        for r in clRows where rowIDs.contains(r.taskID) {
+          var entry = counts[r.taskID] ?? (0, 0)
+          entry.total += 1
+          if r.checked { entry.done += 1 }
+          counts[r.taskID] = entry
+        }
+        checklist = counts.mapValues { TodaySnapshot.ChecklistCount(done: $0.done, total: $0.total) }
+      }
+
+      let snapshot = TodaySnapshot(
+        day: today,
+        today: Array(todayRows),
+        inbox: Array(inboxRows),
+        areas: structure.areas.map { .init(area: $0, position: $0.position) },
+        projects: structure.projects.map { .init(project: $0, position: $0.position) },
+        tags: tagIDs.compactMap { allTags[$0] },
+        checklist: checklist,
+        agenda: agenda)
+      guard let data = try? JSONEncoder.taskConvo.encode(snapshot) else { return }
+      Self.write(data, to: url)
     }
-    let structure = StructureCache.snapshot(in: context)
-    let inboxRows = inbox.prefix(TodaySnapshot.rowCap).map(TodaySnapshot.Row.init)
-    let todayRows = today.prefix(max(0, TodaySnapshot.rowCap - inboxRows.count))
-      .map(TodaySnapshot.Row.init)
-    let rowTasks = inboxRows.map(\.task) + todayRows.map(\.task)
-    let rowIDs = Set(rowTasks.map(\.id))
-    let tagIDs = Set(rowTasks.flatMap(\.tags))
-    let allTags = LocalCache.tagsByID(in: context)
-    let snapshot = TodaySnapshot(
-      day: SeptenaDate.today,
-      today: Array(todayRows),
-      inbox: Array(inboxRows),
-      areas: structure.areas.map { .init(area: $0, position: $0.position) },
-      projects: structure.projects.map { .init(project: $0, position: $0.position) },
-      tags: tagIDs.compactMap { allTags[$0] },
-      checklist: LocalCache.checklistSummaryByTask(in: context)
-        .filter { rowIDs.contains($0.key) }
-        .mapValues { TodaySnapshot.ChecklistCount(done: $0.done, total: $0.total) },
-      agenda: agenda)
-    guard let data = try? JSONEncoder.taskConvo.encode(snapshot) else { return }
-    Self.io.async { Self.write(data, to: url) }
   }
 
   nonisolated private static func write(_ data: Data, to url: URL) {

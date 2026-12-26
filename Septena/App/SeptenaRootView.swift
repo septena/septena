@@ -34,9 +34,6 @@ struct SeptenaRootView: View {
   @Environment(LogCommitCenter.self) private var logCommit
   @Environment(\.modelContext) private var modelContext
   @State private var magicPlusDrag = MagicPlusDragState()
-  /// True while the software keyboard is up. The orb hides then: while the
-  /// user types, it covers the field and the rows around it.
-  @State private var keyboardVisible = false
   /// The first run (`SeptenaFirstRun.swift`), shown once per account.
   @State private var showingFirstRun = false
   /// Settings ▸ About ▸ Show Welcome Again sets this; observed so the flow
@@ -160,16 +157,10 @@ struct SeptenaRootView: View {
   }
 
   /// The button steps aside when the orb does: a selection bar, a toast,
-  /// the keyboard, an open task.
+  /// the keyboard, an open task. Isolated in a leaf view so keyboard/editor/
+  /// toast changes never re-evaluate `SeptenaRootView` -> `ContentView`.
   private var betaFeedbackOverlay: some View {
-    let hidden = nav.isTaskMultiSelectActive || SeptenaToastActivity.shared.hasActiveToast
-      || keyboardVisible || nav.isTaskEditorOpen
-    return BetaFeedbackButton { SeptenaSupport.open(.beta) }
-      .padding(.horizontal, 16)
-      .padding(.bottom, 12)
-      .opacity(hidden ? 0 : 1)
-      .allowsHitTesting(!hidden)
-      .a11yAnimation(.easeInOut(duration: 0.25), value: hidden)
+    BetaFeedbackOverlayView()
   }
 
   /// The lists, or the Do screen in their place (docs/DO_SPEC.md §4): no list
@@ -218,26 +209,12 @@ struct SeptenaRootView: View {
     ZStack(alignment: .bottomTrailing) {
       ContentView()
 
-      // An open task (inline editor or pushed page) or Review hides the orb:
-      // Review is a focused decision surface with no inline task creation.
-      let hideMagicPlus = nav.isTaskMultiSelectActive || SeptenaToastActivity.shared.hasActiveToast
-        || keyboardVisible || nav.isTaskEditorOpen || isViewingReview
-      MagicPlusOrb(
+      // Isolated in a leaf view so editor/keyboard/toast/selection toggles
+      // never re-evaluate `ContentView()` on the root stack.
+      CompactMagicPlusOverlay(
         drag: magicPlusDrag,
-        isViewingProject: isViewingProject,
-        isViewingArea: isViewingArea,
-        onNewTask: { triggerInlineNewTask() },
-        onNewSection: { nav.shouldCreateHeading = true },
-        onNewProject: { nav.shouldCreateProject = true },
-        onNewArea: { nav.shouldCreateArea = true },
-        onJoinShared: { SeptenaSharing.presentJoin() }
+        onNewTask: { triggerInlineNewTask() }
       )
-      .padding(.trailing, 16)
-      .padding(.bottom, 8)
-      .opacity(hideMagicPlus ? 0 : 1)
-      .allowsHitTesting(!hideMagicPlus)
-      .a11yAnimation(.easeInOut(duration: 0.25), value: hideMagicPlus)
-
     }
     .environment(\.magicPlusDrag, magicPlusDrag)
     .onAppear {
@@ -254,16 +231,46 @@ struct SeptenaRootView: View {
         magicPlusDrag.reset()
       }
     }
-    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
-      keyboardVisible = true
-    }
-    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-      keyboardVisible = false
-    }
   }
 
-  /// What the orb's long-press menu offers: a section on a project, a project
-  /// in an area, new containers everywhere else.
+  #endif
+}
+
+/// Leaf overlay for the beta feedback button so editor/keyboard/toast/selection
+/// toggles don't re-evaluate `SeptenaRootView` -> `ContentView`.
+private struct BetaFeedbackOverlayView: View {
+  @Environment(NavigationState.self) private var nav
+  @State private var keyboardVisible = false
+
+  var body: some View {
+    let hidden = nav.isTaskMultiSelectActive || SeptenaToastActivity.shared.hasActiveToast
+      || keyboardVisible || nav.isTaskEditorOpen
+    BetaFeedbackButton { SeptenaSupport.open(.beta) }
+      .padding(.horizontal, 16)
+      .padding(.bottom, 12)
+      .opacity(hidden ? 0 : 1)
+      .allowsHitTesting(!hidden)
+      .a11yAnimation(.easeInOut(duration: 0.25), value: hidden)
+      #if os(iOS)
+      .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+        keyboardVisible = true
+      }
+      .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+        keyboardVisible = false
+      }
+      #endif
+  }
+}
+
+#if os(iOS)
+/// Leaf overlay for the iPhone Magic Plus orb so keyboard/editor/toast/selection
+/// and route changes don't re-evaluate `ContentView()` on the root stack.
+private struct CompactMagicPlusOverlay: View {
+  @Environment(NavigationState.self) private var nav
+  let drag: MagicPlusDragState
+  let onNewTask: () -> Void
+  @State private var keyboardVisible = false
+
   private var isViewingProject: Bool {
     if case .project = nav.path.last { return true }
     return false
@@ -277,8 +284,34 @@ struct SeptenaRootView: View {
     if case .area = nav.path.last { return true }
     return false
   }
-  #endif
+
+  var body: some View {
+    let hideMagicPlus = nav.isTaskMultiSelectActive || SeptenaToastActivity.shared.hasActiveToast
+      || keyboardVisible || nav.isTaskEditorOpen || isViewingReview
+    MagicPlusOrb(
+      drag: drag,
+      isViewingProject: isViewingProject,
+      isViewingArea: isViewingArea,
+      onNewTask: onNewTask,
+      onNewSection: { nav.shouldCreateHeading = true },
+      onNewProject: { nav.shouldCreateProject = true },
+      onNewArea: { nav.shouldCreateArea = true },
+      onJoinShared: { SeptenaSharing.presentJoin() }
+    )
+    .padding(.trailing, 16)
+    .padding(.bottom, 8)
+    .opacity(hideMagicPlus ? 0 : 1)
+    .allowsHitTesting(!hideMagicPlus)
+    .a11yAnimation(.easeInOut(duration: 0.25), value: hideMagicPlus)
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+      keyboardVisible = true
+    }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+      keyboardVisible = false
+    }
+  }
 }
+#endif
 
 /// Quick-add sheet: a fresh router per presentation so the draft never
 /// leaks between opens. Sizing comes from the host's `septenaModalSheet`.

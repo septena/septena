@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 
 // The task checkbox, the highest-frequency control in the app, and the one
@@ -15,12 +16,46 @@ import SwiftUI
 /// empty box (ADR 0068, `RegistryTaskRow.boxMarks`). On by default; set the `taskRowLanguageV2`
 /// UserDefaults key to false to restore the legacy row.
 enum TaskRowFlags {
+  private struct Cache {
+    var languageV2: Bool?
+    var filingSuggestionsEnabled: Bool?
+    var observing = false
+  }
+  private static let cache = OSAllocatedUnfairLock(initialState: Cache())
+
+  private static func ensureObserverLocked(_ state: inout Cache) {
+    guard !state.observing else { return }
+    state.observing = true
+    NotificationCenter.default.addObserver(
+      forName: UserDefaults.didChangeNotification,
+      object: UserDefaults.standard,
+      queue: nil
+    ) { _ in
+      cache.withLock {
+        $0.languageV2 = nil
+        $0.filingSuggestionsEnabled = nil
+      }
+    }
+  }
+
   static var languageV2: Bool {
-    UserDefaults.standard.object(forKey: "taskRowLanguageV2") as? Bool ?? true
+    cache.withLock { state in
+      ensureObserverLocked(&state)
+      if let v = state.languageV2 { return v }
+      let v = UserDefaults.standard.object(forKey: "taskRowLanguageV2") as? Bool ?? true
+      state.languageV2 = v
+      return v
+    }
   }
   /// Settings ▸ Tasks ▸ "Suggest filing destinations". Absent → on.
   static var filingSuggestionsEnabled: Bool {
-    UserDefaults.standard.object(forKey: SettingsKey.tasksFilingSuggestions) as? Bool ?? true
+    cache.withLock { state in
+      ensureObserverLocked(&state)
+      if let v = state.filingSuggestionsEnabled { return v }
+      let v = UserDefaults.standard.object(forKey: SettingsKey.tasksFilingSuggestions) as? Bool ?? true
+      state.filingSuggestionsEnabled = v
+      return v
+    }
   }
 }
 

@@ -380,11 +380,12 @@ final class CloudKitTasksBackend {
   /// provider turn was low-confidence — and not yet terminal. Client-side
   /// filter (the CK schema is auto-managed; no server query on the blob).
   func pendingReasoning(limit: Int) -> [TaskEntity] {
-    let all = (try? context.fetch(FetchDescriptor<TaskEntity>())) ?? []
+    let candidates = (try? context.fetch(FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { $0.deletedAt == nil && !$0.pendingDeletion && $0.conversationJSON != nil }
+    ))) ?? []
     // Shared rule with the badge (deriveConvo) — see TaskConvo.isPendingReasoning().
     // Recently-Deleted rows never count toward the pending-reasoning queue/badge.
-    let pending = all.filter { $0.deletedAt == nil && !$0.pendingDeletion
-                               && $0.conversationJSON != nil && $0.conversation.isPendingReasoning() }
+    let pending = candidates.filter { $0.conversation.isPendingReasoning() }
     return Array(pending.prefix(limit))
   }
 
@@ -483,6 +484,8 @@ final class CloudKitTasksBackend {
   func acknowledge(id: String) -> Bool {
     guard let entity = fetch(id: id) else { return false }
     guard entity.source == TaskSource.mcp, entity.acknowledgedAt == nil else { return false }
+    let stack = Thread.callStackSymbols.prefix(8).joined(separator: " ← ")
+    SeptenaLog.info("[TaskMutator] acknowledge id=\(id) via \(stack)")
     entity.acknowledgedAt = Date()
     entity.pendingSync = true
     commitAndPush(entity, op: "acknowledge")
@@ -793,8 +796,9 @@ final class CloudKitTasksBackend {
   }
 
   private func purgeAttachments(taskID: String) {
-    let rows = ((try? context.fetch(FetchDescriptor<TaskAttachmentEntity>())) ?? [])
-      .filter { $0.taskID == taskID }
+    let rows = (try? context.fetch(FetchDescriptor<TaskAttachmentEntity>(
+      predicate: #Predicate { $0.taskID == taskID }
+    ))) ?? []
     for attachment in rows {
       if let url = TaskAttachmentFiles.url(for: attachment) { try? FileManager.default.removeItem(at: url) }
       context.delete(attachment)
@@ -1855,7 +1859,7 @@ final class CloudKitTasksBackend {
   private func pushFadeChanges(_ ids: [String], op: String) {
     guard !ids.isEmpty, saveCounted(op: op) else { return }
     for id in ids { engine.noteTaskChange(id: id) }
-    NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
+    TaskChange.post(Set(ids))
   }
 
   /// Daily idempotent fade pass (`docs/TASK_FADE_SPEC.md` §4). Stamps

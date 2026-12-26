@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Security
 
 /// One small home for the generic-password Keychain dance that every credential
@@ -35,6 +36,18 @@ public enum KeychainStore {
   /// cannot reach the data protection keychain; they fall back to the legacy
   /// one so they still run.
   nonisolated(unsafe) private static var useDataProtection = true
+
+  /// In-memory cache for process-private keychain items (`accessGroup == nil`).
+  /// Eliminates synchronous `SecItemCopyMatching` XPC round-trips on `@MainActor`
+  /// during every task save (`StatDays.countsLocally` -> `TaskBackendClient.hasSession`).
+  /// Shared access-group items (e.g. widget session) bypass the cache so cross-process
+  /// token renewals stay visible.
+  private static let cache = OSAllocatedUnfairLock<[String: ReadResult]>(initialState: [:])
+
+  /// Clear the in-memory cache (for tests or account switches).
+  public static func invalidateCache() {
+    cache.withLock { $0.removeAll() }
+  }
 
   private static func scoped(_ query: [String: Any]) -> CFDictionary {
     var q = query
@@ -76,12 +89,15 @@ public enum KeychainStore {
     var other = query
     other[kSecAttrSynchronizable as String] = !synchronizable
     SecItemDelete(scoped(other))
+    if accessGroup == nil {
+      cache.withLock { $0[account] = .found(value) }
+    }
     return true
   }
 
   /// What a read found. `unavailable` is not `missing`: the keychain is locked
   /// (before the first unlock after a restart) or busy, and the item may exist.
-  public enum ReadResult: Equatable {
+  public enum ReadResult: Equatable, Sendable {
     case found(String)
     case missing
     case unavailable(OSStatus)
@@ -94,6 +110,9 @@ public enum KeychainStore {
   }
 
   public static func read(account: String, accessGroup: String? = nil) -> ReadResult {
+    if accessGroup == nil, let cached = cache.withLock({ $0[account] }) {
+      return cached
+    }
     var query: [String: Any] = [
       kSecClass as String:              kSecClassGenericPassword,
       kSecAttrAccount as String:        account,
@@ -111,9 +130,17 @@ public enum KeychainStore {
     if [errSecInteractionNotAllowed, errSecNotAvailable, errSecServiceNotAvailable].contains(status) {
       return .unavailable(status)
     }
-    guard status == errSecSuccess, let data = item as? Data,
-          let value = String(data: data, encoding: .utf8) else { return .missing }
-    return .found(value)
+    let result: ReadResult
+    if status == errSecSuccess, let data = item as? Data,
+       let value = String(data: data, encoding: .utf8) {
+      result = .found(value)
+    } else {
+      result = .missing
+    }
+    if accessGroup == nil {
+      cache.withLock { $0[account] = result }
+    }
+    return result
   }
 
   /// Delete the value for `account`, matching either a synced or a local item.
@@ -127,6 +154,9 @@ public enum KeychainStore {
     if SecItemDelete(scoped(query)) == errSecMissingEntitlement {
       useDataProtection = false
       SecItemDelete(scoped(query))
+    }
+    if accessGroup == nil {
+      cache.withLock { $0[account] = .missing }
     }
   }
 

@@ -39,27 +39,63 @@ final class KitCheckboxView: NSButton {
   /// dot and fresh-agent cue ring.
   private let cueOverlay = KitCheckboxCueOverlay()
 
-  var isDone = false { didSet { syncDisplay() } }
-  var isDashed = false { didSet { syncDisplay() } }
+  private var isBatching = false
+  var isDone = false { didSet { if !isBatching, oldValue != isDone { syncDisplay() } } }
+  var isDashed = false { didSet { if !isBatching, oldValue != isDashed { syncDisplay() } } }
   /// The Today sun (`taskRow.box.today`, ADR 0068): an open, not-dashed box
   /// draws a small sun at its center. The caller decides the rule
   /// (`TaskRowMarks.showsTodaySun`). A click still completes the task.
-  var isToday = false { didSet { syncDisplay() } }
+  var isToday = false { didSet { if !isBatching, oldValue != isToday { syncDisplay() } } }
   /// The faded mark (`taskRow.box.faded`): the outline of an open, not-dashed
   /// box drops to the mark's `boxOpacity`, with nothing inside. The caller
   /// decides the rule (`TaskRowMarks.showsFadedMark`); it wins over the sun.
-  var isFadedMark = false { didSet { syncDisplay() } }
+  var isFadedMark = false { didSet { if !isBatching, oldValue != isFadedMark { syncDisplay() } } }
   /// Days carried on Today as 0…1 (`SeptenaTask.todayTenureFill`). The box
   /// draws nothing for it: the cell fades its row instead (`TaskFade`). Kept
   /// for the VoiceOver hint only.
-  var tenureFill: Double? = nil { didSet { refreshAccessibility() } }
+  var tenureFill: Double? = nil { didSet { if !isBatching, oldValue != tenureFill { refreshAccessibility() } } }
   /// Unread agent context on a committed task — the haloed corner dot.
-  var cornerDot = false { didSet { syncDisplay() } }
+  var cornerDot = false { didSet { if !isBatching, oldValue != cornerDot { syncDisplay() } } }
   /// When the accept close started (`ProposalAcceptMotion`), while it plays:
   /// the box was dashed a moment ago and the dashes now close into a solid
   /// line, drawn frame by frame on the registry curve. `nil` stops it.
   var acceptCloseStart: Date? = nil {
-    didSet { if acceptCloseStart != oldValue { refreshAcceptClose() } }
+    didSet { if !isBatching, acceptCloseStart != oldValue { refreshAcceptClose() } }
+  }
+
+  /// Apply all cell-configure state in one pass so `syncDisplay()` and
+  /// `refreshAccessibility()` run once per row dequeue instead of 7×.
+  func configureState(
+    isDone: Bool,
+    isDashed: Bool,
+    acceptCloseStart: Date?,
+    isToday: Bool,
+    isFadedMark: Bool,
+    tenureFill: Double?,
+    cornerDot: Bool
+  ) {
+    let acceptChanged = self.acceptCloseStart != acceptCloseStart
+    let displayChanged = self.isDone != isDone
+      || self.isDashed != isDashed
+      || self.isToday != isToday
+      || self.isFadedMark != isFadedMark
+      || self.cornerDot != cornerDot
+    let a11yOnlyChanged = !displayChanged && self.tenureFill != tenureFill
+    isBatching = true
+    self.isDone = isDone
+    self.isDashed = isDashed
+    self.acceptCloseStart = acceptCloseStart
+    self.isToday = isToday
+    self.isFadedMark = isFadedMark
+    self.tenureFill = tenureFill
+    self.cornerDot = cornerDot
+    isBatching = false
+    if acceptChanged { refreshAcceptClose() }
+    if displayChanged {
+      syncDisplay()
+    } else if a11yOnlyChanged {
+      refreshAccessibility()
+    }
   }
   /// Drives the accept close's frames; nil when no close plays.
   private var closeLink: CADisplayLink?
@@ -1240,12 +1276,14 @@ final class KitCardRowView: NSTableRowView {
     }
   }
 
-  var isCard = true { didSet { syncGlassBackdrop() } }
+  private var isBatchingGeometry = false
+
+  var isCard = true { didSet { if !isBatchingGeometry, oldValue != isCard { syncGlassBackdrop() } } }
   /// The row is clickable (the list controller sets it from
   /// `shouldSelectRow`), so pointer hover paints the hover wash on its card
   /// slice. Headers, the screen title and other inert rows stay false.
   var isHoverable = false {
-    didSet { if oldValue != isHoverable { syncGlassBackdrop(); needsDisplay = true } }
+    didSet { if !isBatchingGeometry, oldValue != isHoverable { syncGlassBackdrop(); needsDisplay = true } }
   }
   /// Installed on the first move into a window (never during `init`, where
   /// AppKit already calls the overrides below).
@@ -1262,7 +1300,9 @@ final class KitCardRowView: NSTableRowView {
       installedOn: self,
       contains: { [weak self] point in
         guard let self else { return false }
-        return self.slicePath(roundTop: self.isFirstInGroup, roundBottom: self.isLastInGroup)
+        // Fast rect check instead of allocating an NSBezierPath on every
+        // 120–240Hz pointer-move event.
+        return self.bounds.insetBy(dx: SeptenaKitLayout.inset(for: self.bounds.width), dy: 0)
           .contains(point)
       }
     ) { [weak self] _ in
@@ -1271,8 +1311,8 @@ final class KitCardRowView: NSTableRowView {
       self.needsDisplay = true
     }
   }
-  var isFirstInGroup = true { didSet { syncGlassBackdrop() } }
-  var isLastInGroup = true { didSet { syncGlassBackdrop() } }
+  var isFirstInGroup = true { didSet { if !isBatchingGeometry, oldValue != isFirstInGroup { syncGlassBackdrop() } } }
+  var isLastInGroup = true { didSet { if !isBatchingGeometry, oldValue != isLastInGroup { syncGlassBackdrop() } } }
 
   /// Contiguous selected neighbors on the same card. The list controller
   /// refreshes these on every selection change (and in `rowViewForRow`) so a
@@ -1285,7 +1325,7 @@ final class KitCardRowView: NSTableRowView {
   /// The inline composer is open on this row. Things drops the blue selection
   /// wash while editing — the expanded row stays on the white card so the
   /// title reads as integrated text, not a selected cell with a field on top.
-  var isComposing = false { didSet { syncGlassBackdrop() } }
+  var isComposing = false { didSet { if !isBatchingGeometry, oldValue != isComposing { syncGlassBackdrop() } } }
 
   /// A bare title field editor (⌘N / ⌘R) is live on this row. Same reason as
   /// `isComposing`: the wash behind an active text field reads as a selected
@@ -1293,13 +1333,54 @@ final class KitCardRowView: NSTableRowView {
   /// the whole card behind the caret. The composer path already dropped the
   /// wash; the field-editor path did not, so creating a task left you typing
   /// into a full-width blue band.
-  var isEditingTitle = false { didSet { syncGlassBackdrop() } }
+  var isEditingTitle = false { didSet { if !isBatchingGeometry, oldValue != isEditingTitle { syncGlassBackdrop() } } }
+
+  /// Update all card-geometry flags in one pass so `syncGlassBackdrop()` runs
+  /// at most once per row dequeue instead of 6×.
+  func applyGeometry(
+    isComposing: Bool,
+    isEditingTitle: Bool,
+    isCard: Bool,
+    isFirstInGroup: Bool,
+    isLastInGroup: Bool,
+    isHoverable: Bool
+  ) {
+    let changed = self.isComposing != isComposing
+      || self.isEditingTitle != isEditingTitle
+      || self.isCard != isCard
+      || (isCard && (self.isFirstInGroup != isFirstInGroup || self.isLastInGroup != isLastInGroup))
+      || self.isHoverable != isHoverable
+    isBatchingGeometry = true
+    self.isComposing = isComposing
+    self.isEditingTitle = isEditingTitle
+    self.isCard = isCard
+    if isCard {
+      self.isFirstInGroup = isFirstInGroup
+      self.isLastInGroup = isLastInGroup
+    }
+    self.isHoverable = isHoverable
+    isBatchingGeometry = false
+    if changed {
+      syncGlassBackdrop()
+      needsDisplay = true
+    }
+  }
 
   /// Real hardware-accelerated frosted glass blur (`blendingMode = .withinWindow`)
   /// behind translucent task card slices when a Header Wash texture is active.
   private var glassBackdrop: NSVisualEffectView?
   private var glassMaskLayer: CAShapeLayer?
   private var glassOverlay: KitCardGlassOverlayView?
+  private struct BackdropState: Equatable {
+    let bounds: NSRect
+    let isFirstInGroup: Bool
+    let isLastInGroup: Bool
+    let showSelection: Bool
+    let showHover: Bool
+    let selectionEmphasized: Bool
+    let promoteWash: CGFloat
+  }
+  private var lastBackdropState: BackdropState?
 
   private var usesGlassBackdrop: Bool {
     isCard
@@ -1309,6 +1390,7 @@ final class KitCardRowView: NSTableRowView {
   }
 
   func refreshAppearance() {
+    lastBackdropState = nil
     syncGlassBackdrop()
     needsDisplay = true
   }
@@ -1338,43 +1420,67 @@ final class KitCardRowView: NSTableRowView {
     }
     effect.isHidden = !active
     overlay.isHidden = !active
-    guard active, bounds.width > 1, bounds.height > 1 else { return }
-
-    let insetRect = bounds.insetBy(dx: SeptenaKitLayout.inset(for: bounds.width), dy: 0)
-    effect.frame = insetRect
-    // `NSVisualEffectView` is non-flipped (minY = bottom, maxY = top), so build
-    // the slice mask in `effect.bounds` coordinates directly.
-    let local = NSRect(origin: .zero, size: insetRect.size)
-    let maskPath: NSBezierPath
-    if !isFirstInGroup && !isLastInGroup {
-      maskPath = NSBezierPath(rect: local)
-    } else if isFirstInGroup && isLastInGroup {
-      maskPath = NSBezierPath(roundedRect: local, xRadius: Self.corner, yRadius: Self.corner)
-    } else {
-      var r = local
-      if !isLastInGroup {
-        r.origin.y -= Self.corner
-        r.size.height += Self.corner
-      }
-      if !isFirstInGroup {
-        r.size.height += Self.corner
-      }
-      maskPath = NSBezierPath(roundedRect: r, xRadius: Self.corner, yRadius: Self.corner)
+    guard active, bounds.width > 1, bounds.height > 1 else {
+      lastBackdropState = nil
+      return
     }
-    // A bare layer animates its own changes. Off, so the card surface never
-    // trails the row it sits behind.
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
-    mask.frame = local
-    mask.path = maskPath.cgPath
-    CATransaction.commit()
 
-    overlay.frame = bounds
-    overlay.slicePath = slicePath(roundTop: isFirstInGroup, roundBottom: isLastInGroup)
-    overlay.isFirstInGroup = isFirstInGroup
-    overlay.showSelection = isSelected && !isComposing && !isEditingTitle
-    overlay.showHover = showsHover
-    overlay.selectionEmphasized = septenaSelectionIsActive
+    let showSelection = isSelected && !isComposing && !isEditingTitle
+    let showHover = showsHover
+    let emphasized = septenaSelectionIsActive
+    let state = BackdropState(
+      bounds: bounds,
+      isFirstInGroup: isFirstInGroup,
+      isLastInGroup: isLastInGroup,
+      showSelection: showSelection,
+      showHover: showHover,
+      selectionEmphasized: emphasized,
+      promoteWash: promoteWash
+    )
+    if state == lastBackdropState { return }
+    let maskChanged = lastBackdropState?.bounds != bounds
+      || lastBackdropState?.isFirstInGroup != isFirstInGroup
+      || lastBackdropState?.isLastInGroup != isLastInGroup
+    lastBackdropState = state
+
+    if maskChanged {
+      let insetRect = bounds.insetBy(dx: SeptenaKitLayout.inset(for: bounds.width), dy: 0)
+      effect.frame = insetRect
+      // `NSVisualEffectView` is non-flipped (minY = bottom, maxY = top), so build
+      // the slice mask in `effect.bounds` coordinates directly.
+      let local = NSRect(origin: .zero, size: insetRect.size)
+      let maskPath: NSBezierPath
+      if !isFirstInGroup && !isLastInGroup {
+        maskPath = NSBezierPath(rect: local)
+      } else if isFirstInGroup && isLastInGroup {
+        maskPath = NSBezierPath(roundedRect: local, xRadius: Self.corner, yRadius: Self.corner)
+      } else {
+        var r = local
+        if !isLastInGroup {
+          r.origin.y -= Self.corner
+          r.size.height += Self.corner
+        }
+        if !isFirstInGroup {
+          r.size.height += Self.corner
+        }
+        maskPath = NSBezierPath(roundedRect: r, xRadius: Self.corner, yRadius: Self.corner)
+      }
+      // A bare layer animates its own changes. Off, so the card surface never
+      // trails the row it sits behind.
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      mask.frame = local
+      mask.path = maskPath.cgPath
+      CATransaction.commit()
+
+      overlay.frame = bounds
+      overlay.slicePath = slicePath(roundTop: isFirstInGroup, roundBottom: isLastInGroup)
+      overlay.isFirstInGroup = isFirstInGroup
+    }
+
+    overlay.showSelection = showSelection
+    overlay.showHover = showHover
+    overlay.selectionEmphasized = emphasized
     overlay.promoteWash = promoteWash
     overlay.needsDisplay = true
   }

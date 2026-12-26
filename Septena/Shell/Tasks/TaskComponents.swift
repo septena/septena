@@ -1185,8 +1185,10 @@ private struct RowGlassPillSurface: ViewModifier {
       content.background(Theme.mutedSurface, in: Capsule())
     } else {
       #if os(iOS)
+      // `.glassEffect` already supplies the OS 26 translucent capsule surface;
+      // stacking `.ultraThinMaterial` underneath adds a second live backdrop blur
+      // pass on every visible pill during 120Hz scrolling.
       content
-        .background(.ultraThinMaterial, in: Capsule())
         .glassEffect(.regular, in: .capsule)
       #else
       content
