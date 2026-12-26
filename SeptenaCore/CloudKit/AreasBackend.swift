@@ -427,6 +427,7 @@ enum DeletedContainerLedger {
     if list.count > cap { list.removeFirst(list.count - cap) }
     cache[kind] = list
     UserDefaults.standard.set(list, forKey: kind.key)
+    StoreWriteGeneration.bump()
   }
 
   static func forget(_ kind: Kind, _ id: String) {
@@ -436,6 +437,7 @@ enum DeletedContainerLedger {
     list.remove(at: index)
     cache[kind] = list
     UserDefaults.standard.set(list, forKey: kind.key)
+    StoreWriteGeneration.bump()
   }
 
   static func ids(_ kind: Kind) -> [String] {

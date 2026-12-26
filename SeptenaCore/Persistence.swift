@@ -1127,6 +1127,7 @@ enum StoreHealth {
   nonisolated static func save(_ context: ModelContext, op: String) -> Bool {
     do {
       try context.save()
+      StoreWriteGeneration.bump()
       return true
     } catch {
       let summary = "save failed (op=\(op)): \(detail(error))"
@@ -1146,6 +1147,7 @@ enum StoreHealth {
   nonisolated static func saveOrThrow(_ context: ModelContext, op: String) throws {
     do {
       try context.save()
+      StoreWriteGeneration.bump()
     } catch {
       let summary = "save failed (op=\(op)): \(detail(error))"
       Log.persistence.error("[StoreHealth] \(summary, privacy: .public)")
@@ -1485,21 +1487,25 @@ enum LocalCache {
     // click (TaskListView's `items` getter + `load()`), which is where the
     // macOS click latency came from. Filtering first sorts only the rows
     // the view keeps, over plain tuple fields.
-    let rows = fetchEntities(for: filter, limit: limit, in: context)
-    return sortedTasks(rows, filter: filter, in: context)
+    return TaskListCache.tasks(in: context, filter: filter, limit: limit) {
+      let rows = fetchEntities(for: filter, limit: limit, in: context)
+      return sortedTasks(rows, filter: filter, in: context)
+    }
   }
 
   /// Today and its triage band (`.triage`) from ONE fetch and ONE pass over
   /// the open rows, computing `listMembership` once per open task.
   @MainActor
   static func todayAndTriage(in context: ModelContext) -> (today: [SeptenaTask], triage: [SeptenaTask]) {
-    partitionTodayAndTriage(
-      rows: fetchEntities(for: .today, in: context),
-      today: SeptenaDate.today,
-      now: Date(),
-      dead: DeletedContainerLedger.snapshot(),
-      projectShares: StructureCache.projectShares(in: context)
-    )
+    TaskListCache.todayAndTriage(in: context) {
+      partitionTodayAndTriage(
+        rows: fetchEntities(for: .today, in: context),
+        today: SeptenaDate.today,
+        now: Date(),
+        dead: DeletedContainerLedger.snapshot(),
+        projectShares: StructureCache.projectShares(in: context)
+      )
+    }
   }
 
   /// Nonisolated shared open-row partition used by both main-actor reads and
@@ -2004,18 +2010,20 @@ extension LocalCache {
 
   @MainActor
   static func checklistSummaryByTask(in context: ModelContext) -> [String: (done: Int, total: Int)] {
-    var descriptor = FetchDescriptor<TaskChecklistItemEntity>()
-    descriptor.propertiesToFetch = [\.taskID, \.checked]
-    let rows = StoreHealth.fetch(context, descriptor)
-    var out: [String: (done: Int, total: Int)] = [:]
-    out.reserveCapacity(rows.count)
-    for r in rows {
-      var entry = out[r.taskID] ?? (0, 0)
-      entry.total += 1
-      if r.checked { entry.done += 1 }
-      out[r.taskID] = entry
+    RowDecorationsCache.checklistSummaryByTask(in: context) {
+      var descriptor = FetchDescriptor<TaskChecklistItemEntity>()
+      descriptor.propertiesToFetch = [\.taskID, \.checked]
+      let rows = StoreHealth.fetch(context, descriptor)
+      var out: [String: (done: Int, total: Int)] = [:]
+      out.reserveCapacity(rows.count)
+      for r in rows {
+        var entry = out[r.taskID] ?? (0, 0)
+        entry.total += 1
+        if r.checked { entry.done += 1 }
+        out[r.taskID] = entry
+      }
+      return out
     }
-    return out
   }
 }
 
@@ -2184,12 +2192,16 @@ extension TaskTag {
 extension LocalCache {
   @MainActor
   static func allTags(in context: ModelContext) -> [TaskTag] {
-    sortTags(StoreHealth.fetch(context, FetchDescriptor<TagEntity>()).map(TaskTag.init))
+    RowDecorationsCache.allTags(in: context) {
+      sortTags(StoreHealth.fetch(context, FetchDescriptor<TagEntity>()).map(TaskTag.init))
+    }
   }
 
   @MainActor
   static func tagsByID(in context: ModelContext) -> [String: TaskTag] {
-    Dictionary(uniqueKeysWithValues: allTags(in: context).map { ($0.id, $0) })
+    RowDecorationsCache.tagsByID(in: context) {
+      sortTags(StoreHealth.fetch(context, FetchDescriptor<TagEntity>()).map(TaskTag.init))
+    }
   }
 
   @MainActor
@@ -2230,16 +2242,17 @@ enum StructureCache {
     let areasByID: [String: Area]
     let projectsByID: [String: Project]
   }
-  private static var cached: Entry?
+  private static var cached: (generation: Int, entry: Entry)?
   private static var observerInstalled = false
+  nonisolated private static let generation = OSAllocatedUnfairLock(initialState: 0)
 
   static func snapshot(in context: ModelContext) -> (areas: [Area], projects: [Project]) {
     let entry = load(in: context)
     return (entry.areas, entry.projects)
   }
 
-  /// O(1) lookups against the main-context structure memo (used by `TaskRow.subtitle`
-  /// and `SeptenaKitTaskList` to avoid O(N) `.first(where:)` scans per visible row).
+  /// O(1) lookups against the main-context structure memo (used by `TaskRow.subtitle`,
+  /// `ProjectRouteDestination`, `AreaRouteDestination`, and `SeptenaKitTaskList`).
   static func project(id: String, in context: ModelContext? = nil) -> Project? {
     let ctx = context ?? LocalStore.shared.container.mainContext
     guard ctx === LocalStore.shared.container.mainContext else { return nil }
@@ -2263,7 +2276,8 @@ enum StructureCache {
 
   private static func load(in context: ModelContext) -> Entry {
     installObserverIfNeeded()
-    if let cached { return cached }
+    let current = generation.withLock { $0 }
+    if let cached, cached.generation == current { return cached.entry }
     let token = StoreHealth.readToken()
     let areas = TaskStructureOrder.orderedAreas(LocalCache.areas(in: context))
     let projects = TaskStructureOrder.orderedProjects(LocalCache.projects(in: context))
@@ -2280,7 +2294,7 @@ enum StructureCache {
     // Return the empty snapshot for this render, keep the cache unset, and
     // let the next call try the store again.
     guard !StoreHealth.readsFailed(since: token) else { return entry }
-    cached = entry
+    cached = (current, entry)
     return entry
   }
 
@@ -2295,10 +2309,10 @@ enum StructureCache {
   private static func installObserverIfNeeded() {
     guard !observerInstalled else { return }
     observerInstalled = true
-    NotificationCenter.default.addObserver(
-      forName: .septenaStructureChanged, object: nil, queue: .main
-    ) { _ in
-      MainActor.assumeIsolated { cached = nil }
+    for name in [Notification.Name.septenaStructureChanged, .septenaDataChanged] {
+      NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+        generation.withLock { $0 &+= 1 }
+      }
     }
   }
 }
@@ -2378,6 +2392,179 @@ enum ProjectProgressCache {
         generation.withLock { $0 &+= 1 }
       }
     }
+  }
+}
+
+// MARK: - StoreWriteGeneration & Navigation Read Caches
+
+/// Process-wide monotonic write counter bumped synchronously by `StoreHealth.save`
+/// / `saveOrThrow`, `DeletedContainerLedger`, and task/structure/data change
+/// notifications. Powers `RowDecorationsCache` and `TaskListCache` so switching
+/// lists on Mac, iPhone, and iPad hits RAM instead of re-scanning SQLite while
+/// remaining 100% consistent after every local save or sync batch.
+enum StoreWriteGeneration {
+  nonisolated private static let state = OSAllocatedUnfairLock(initialState: (gen: 0, installed: false))
+
+  nonisolated static var current: Int {
+    installObserversIfNeeded()
+    return state.withLock { $0.gen }
+  }
+
+  nonisolated static func bump() {
+    state.withLock { $0.gen &+= 1 }
+  }
+
+  nonisolated private static func installObserversIfNeeded() {
+    let shouldInstall = state.withLock { s -> Bool in
+      guard !s.installed else { return false }
+      s.installed = true
+      return true
+    }
+    guard shouldInstall else { return }
+    for name in [Notification.Name.septenaTasksChanged, .septenaStructureChanged,
+                 .septenaDataChanged] {
+      NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+        bump()
+      }
+    }
+  }
+}
+
+/// Process-wide memo for global row decorations (`checklistSummaryByTask`,
+/// `allTags` / `tagsByID`, and `attachmentCountsByTask`) on `mainContext`.
+/// Switching lists never needs to re-scan these global tables when no write
+/// happened since the last read.
+@MainActor
+enum RowDecorationsCache {
+  private static var checklistCache: (gen: Int, value: [String: (done: Int, total: Int)])?
+  private static var tagsCache: (gen: Int, all: [TaskTag], byID: [String: TaskTag])?
+  private static var attachmentCache: (gen: Int, value: [String: Int])?
+
+  static func checklistSummaryByTask(
+    in context: ModelContext,
+    compute: () -> [String: (done: Int, total: Int)]
+  ) -> [String: (done: Int, total: Int)] {
+    guard context === LocalStore.shared.container.mainContext else { return compute() }
+    let gen = StoreWriteGeneration.current
+    if let hit = checklistCache, hit.gen == gen { return hit.value }
+    let token = StoreHealth.readToken()
+    let fresh = compute()
+    guard !StoreHealth.readsFailed(since: token) else { return fresh }
+    checklistCache = (gen, fresh)
+    return fresh
+  }
+
+  static func allTags(in context: ModelContext, compute: () -> [TaskTag]) -> [TaskTag] {
+    guard context === LocalStore.shared.container.mainContext else { return compute() }
+    return loadTags(compute: compute).all
+  }
+
+  static func tagsByID(in context: ModelContext, compute: () -> [TaskTag]) -> [String: TaskTag] {
+    guard context === LocalStore.shared.container.mainContext else {
+      return Dictionary(uniqueKeysWithValues: compute().map { ($0.id, $0) })
+    }
+    return loadTags(compute: compute).byID
+  }
+
+  private static func loadTags(compute: () -> [TaskTag]) -> (all: [TaskTag], byID: [String: TaskTag]) {
+    let gen = StoreWriteGeneration.current
+    if let hit = tagsCache, hit.gen == gen { return (hit.all, hit.byID) }
+    let token = StoreHealth.readToken()
+    let all = compute()
+    let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+    guard !StoreHealth.readsFailed(since: token) else { return (all, byID) }
+    tagsCache = (gen, all, byID)
+    return (all, byID)
+  }
+
+  static func attachmentCountsByTask(
+    in context: ModelContext,
+    compute: () -> [String: Int]
+  ) -> [String: Int] {
+    guard context === LocalStore.shared.container.mainContext else { return compute() }
+    let gen = StoreWriteGeneration.current
+    if let hit = attachmentCache, hit.gen == gen { return hit.value }
+    let token = StoreHealth.readToken()
+    let fresh = compute()
+    guard !StoreHealth.readsFailed(since: token) else { return fresh }
+    attachmentCache = (gen, fresh)
+    return fresh
+  }
+}
+
+/// Process-wide per-filter task snapshot cache on `mainContext`. Keyed by
+/// `StoreWriteGeneration.current`, the current calendar day, and a 30-second
+/// time bucket (so time-based Today/Inbox membership stays current). Eliminates
+/// repeat SQLite scans + UniFFI `listMembership` + sorting both when bouncing
+/// between lists and across `TaskListView`'s `preHydration` → `performLoad`
+/// transition during iOS navigation pushes.
+@MainActor
+enum TaskListCache {
+  private struct Key: Hashable {
+    let filter: TaskFilter
+    let limit: Int?
+  }
+
+  private static let maxEntries = 24
+  private static var generation = -1
+  private static var day = ""
+  private static var timeBucket = -1
+  private static var entries: [Key: [SeptenaTask]] = [:]
+  private static var todayAndTriageEntry: (today: [SeptenaTask], triage: [SeptenaTask])?
+
+  private static func currentStamp() -> (gen: Int, day: String, bucket: Int) {
+    (
+      StoreWriteGeneration.current,
+      SeptenaDate.today,
+      Int(Date().timeIntervalSinceReferenceDate / 30)
+    )
+  }
+
+  private static func ensureFresh(stamp: (gen: Int, day: String, bucket: Int)) {
+    if generation != stamp.gen || day != stamp.day || timeBucket != stamp.bucket {
+      generation = stamp.gen
+      day = stamp.day
+      timeBucket = stamp.bucket
+      entries.removeAll(keepingCapacity: true)
+      todayAndTriageEntry = nil
+    }
+  }
+
+  static func tasks(
+    in context: ModelContext,
+    filter: TaskFilter,
+    limit: Int?,
+    compute: () -> [SeptenaTask]
+  ) -> [SeptenaTask] {
+    guard context === LocalStore.shared.container.mainContext else { return compute() }
+    let stamp = currentStamp()
+    ensureFresh(stamp: stamp)
+    let key = Key(filter: filter, limit: limit)
+    if let hit = entries[key] { return hit }
+    let token = StoreHealth.readToken()
+    let fresh = compute()
+    guard !StoreHealth.readsFailed(since: token) else { return fresh }
+    // Re-check stamp in case compute triggered a write.
+    guard StoreWriteGeneration.current == stamp.gen else { return fresh }
+    if entries.count >= maxEntries { entries.removeAll(keepingCapacity: true) }
+    entries[key] = fresh
+    return fresh
+  }
+
+  static func todayAndTriage(
+    in context: ModelContext,
+    compute: () -> (today: [SeptenaTask], triage: [SeptenaTask])
+  ) -> (today: [SeptenaTask], triage: [SeptenaTask]) {
+    guard context === LocalStore.shared.container.mainContext else { return compute() }
+    let stamp = currentStamp()
+    ensureFresh(stamp: stamp)
+    if let hit = todayAndTriageEntry { return hit }
+    let token = StoreHealth.readToken()
+    let fresh = compute()
+    guard !StoreHealth.readsFailed(since: token) else { return fresh }
+    guard StoreWriteGeneration.current == stamp.gen else { return fresh }
+    todayAndTriageEntry = fresh
+    return fresh
   }
 }
 

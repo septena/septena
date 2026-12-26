@@ -287,13 +287,22 @@ struct TaskListView: View {
   /// The parts of a Today row and header that `load()` reads after the rows
   /// (tag chips, checklist counts, the `from` glyph, the agenda). On the
   /// launch frame they come from the snapshot too, so the first frame has its
-  /// final layout and nothing shifts when the live reads land.
+  /// final layout and nothing shifts when the live reads land. After launch,
+  /// every pushed list seeds straight from the in-memory `RowDecorationsCache`
+  /// so the very first frame of a navigation push is already complete.
   private mutating func seedLaunchDecorations(filter: TaskFilter, embedded: Bool) {
-    guard filter == .today, !embedded,
-          let rows = TodaySnapshotStore.launchRows(day: SeptenaDate.today) else { return }
-    _tagsByID = State(initialValue: rows.tagsByID)
-    _checklistCounts = State(initialValue: rows.checklistCounts)
-    _launchAgenda = State(initialValue: rows.agenda)
+    if filter == .today, !embedded, !LaunchPhase.shared.firstFrameDrawn,
+       let rows = TodaySnapshotStore.launchRows(day: SeptenaDate.today) {
+      _tagsByID = State(initialValue: rows.tagsByID)
+      _checklistCounts = State(initialValue: rows.checklistCounts)
+      _launchAgenda = State(initialValue: rows.agenda)
+      return
+    }
+    guard LaunchPhase.shared.firstFrameDrawn else { return }
+    let ctx = LocalStore.shared.container.mainContext
+    _tagsByID = State(initialValue: LocalCache.tagsByID(in: ctx))
+    _checklistCounts = State(initialValue: LocalCache.checklistSummaryByTask(in: ctx))
+    _attachmentCounts = State(initialValue: SeptenaServices.shared.taskAttachmentStore.attachmentCountsByTask())
   }
 
   /// `init` runs before the environment exists, so it checks the day with
