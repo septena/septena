@@ -118,7 +118,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
 
   /// Reference type on purpose — NSOutlineView tracks items by identity.
   final class Node {
-    enum Content {
+    enum Content: Equatable {
       case filter(TaskFilter, title: String, symbol: String)
       case area(Area)
       /// `progress` drives the completion ring, matching `ProjectProgressIcon`.
@@ -132,6 +132,13 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       self.content = content
       self.children = children
       self.count = count
+    }
+
+    func matchesTree(_ other: Node) -> Bool {
+      content == other.content
+        && count == other.count
+        && children.count == other.children.count
+        && zip(children, other.children).allSatisfy { $0.matchesTree($1) }
     }
 
     /// Stable key so selection survives a structure reload.
@@ -638,13 +645,25 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     // smart lists sit as adjacent siblings at the root, separated by a 16pt
     // top margin on each top-level area/loose-project and on the first bottom
     // smart list.
-    roots = topViews + organize + bottomViews
-    organizeStartIndex = topViews.count
-    bottomStartIndex = topViews.count + organize.count
+    let nextRoots = topViews + organize + bottomViews
     var gapKeys = Set(organize.map(\.key))
     if let firstBottom = bottomViews.first { gapKeys.insert(firstBottom.key) }
+    let nextBottomKeys = Set(bottomViews.map(\.key))
+    // Skip tearing down and reloading the entire NSOutlineView when every
+    // visible node, count, progress ring, and group boundary is unchanged.
+    if nextRoots.count == roots.count,
+       zip(nextRoots, roots).allSatisfy({ $0.matchesTree($1) }),
+       gapKeys == topLevelAreaOrProjectKeys,
+       nextBottomKeys == bottomSmartListKeys,
+       organizeStartIndex == topViews.count,
+       bottomStartIndex == topViews.count + organize.count {
+      return
+    }
+    roots = nextRoots
+    organizeStartIndex = topViews.count
+    bottomStartIndex = topViews.count + organize.count
     topLevelAreaOrProjectKeys = gapKeys
-    bottomSmartListKeys = Set(bottomViews.map(\.key))
+    bottomSmartListKeys = nextBottomKeys
     // Preserve scroll position across reloadData() + restoreExpansion():
     // reloadData() momentarily collapses all children, which shrinks the
     // document and clamps the clipView's origin upward before restoreExpansion()

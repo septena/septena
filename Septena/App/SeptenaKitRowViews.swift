@@ -484,14 +484,17 @@ private final class KitCheckboxCueOverlay: NSView {
     // faded mark in muted ink, else the Today sun.
     let markID: RegistryTaskRowItemID? = fadedMark ? .taskRowBoxFaded : (todaySun ? .taskRowBoxToday : nil)
     // A mark with no icon (the faded box) draws nothing inside the box.
-    if let markID, RegistryTaskRow.item(markID).sfSymbol != nil {
+    if let markID, let symbolName = RegistryTaskRow.item(markID).sfSymbol {
       let mark = RegistryTaskRow.item(markID)
       let fallback = markID == .taskRowBoxFaded ? SeptenaKitTheme.inkSecondary : SeptenaKitTheme.todayAccent
       let color = SeptenaKitTheme.taskRowColor(mark.color) ?? fallback
-      let config = NSImage.SymbolConfiguration(pointSize: boxSize * 0.5, weight: .semibold)
-        .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
-      if let image = NSImage(systemSymbolName: mark.sfSymbol ?? "circle", accessibilityDescription: nil)?
-        .withSymbolConfiguration(config) {
+      if let image = KitSymbolCache.image(
+        symbol: symbolName,
+        pointSize: boxSize * 0.5,
+        weight: .semibold,
+        colorKey: mark.color ?? (markID == .taskRowBoxFaded ? "secondary" : "today"),
+        color: color
+      ) {
         let size = image.size
         // The overlay is flipped: `respectFlipped` keeps the glyph upright.
         image.draw(in: NSRect(x: box.midX - size.width / 2, y: box.midY - size.height / 2,
@@ -513,6 +516,46 @@ private final class KitCheckboxCueOverlay: NSView {
       SeptenaKitTheme.checkboxFill.setFill()
       NSBezierPath(ovalIn: dot).fill()
     }
+  }
+}
+
+// MARK: - Symbol Cache
+
+/// Shared `@MainActor` cache for configured SF Symbol `NSImage`s used on high-frequency
+/// task-row hot paths (`KitCheckboxCueOverlay.draw`, `KitChipView.configure`,
+/// `SeptenaKitTaskCell.titleEndGlyphs`). `NSImage` with dynamic `NSColor` palette
+/// adapts automatically to light/dark appearance changes.
+@MainActor
+enum KitSymbolCache {
+  private struct Key: Hashable {
+    let symbol: String
+    let pointSizeTenths: Int
+    let weightRaw: CGFloat
+    let colorKey: String
+  }
+  private static var cache: [Key: NSImage] = [:]
+
+  static func image(
+    symbol: String,
+    pointSize: CGFloat,
+    weight: NSFont.Weight,
+    colorKey: String,
+    color: NSColor
+  ) -> NSImage? {
+    let key = Key(
+      symbol: symbol,
+      pointSizeTenths: Int((pointSize * 10).rounded()),
+      weightRaw: weight.rawValue,
+      colorKey: colorKey
+    )
+    if let hit = cache[key] { return hit }
+    let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: weight)
+      .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
+    guard let img = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+      .withSymbolConfiguration(config) else { return nil }
+    if cache.count >= 256 { cache.removeAll(keepingCapacity: true) }
+    cache[key] = img
+    return img
   }
 }
 
@@ -572,12 +615,22 @@ final class KitChipView: NSView {
 
   required init?(coder: NSCoder) { fatalError("KitChipView is code-only") }
 
+  private var currentSymbol = ""
+
   func configure(symbol: String, title: String) {
-    var config = NSImage.SymbolConfiguration(pointSize: 9, weight: .medium)
-    config = config.applying(.init(paletteColors: [SeptenaKitTheme.inkSecondary]))
-    icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
-      .withSymbolConfiguration(config)
-    label.stringValue = title
+    if symbol != currentSymbol {
+      currentSymbol = symbol
+      icon.image = KitSymbolCache.image(
+        symbol: symbol,
+        pointSize: 9,
+        weight: .medium,
+        colorKey: "inkSecondary",
+        color: SeptenaKitTheme.inkSecondary
+      )
+    }
+    if label.stringValue != title {
+      label.stringValue = title
+    }
     syncGlass()
   }
 

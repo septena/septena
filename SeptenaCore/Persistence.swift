@@ -2286,10 +2286,16 @@ enum TaskConvoDecodeCache {
   private static let store = OSAllocatedUnfairLock(uncheckedState: [String: TaskConvo]())
 
   static func decode(_ json: String) -> TaskConvo {
+    decodeStrict(json) ?? TaskConvo()
+  }
+
+  /// Same cache as `decode`, returning `nil` when `json` fails to decode so
+  /// sync mapping can report corrupt JSON without bypassing the cache.
+  static func decodeStrict(_ json: String) -> TaskConvo? {
     if let hit = store.withLockUnchecked({ $0[json] }) { return hit }
     guard let data = json.data(using: .utf8),
           let convo = try? JSONDecoder.taskConvo.decode(TaskConvo.self, from: data)
-    else { return TaskConvo() }
+    else { return nil }
     store.withLockUnchecked { cache in
       if cache.count >= limit { cache.removeAll(keepingCapacity: true) }
       cache[json] = convo

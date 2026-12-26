@@ -261,6 +261,17 @@ conversation and recurrence JSON. The cost grew with the user's history.
   `KitComposerCell` caches `titleLineHeight`/`notesMinHeight` and measures only
   the edited text view on `textDidChange`; and `SeptenaKitInspectorController`
   skips `refresh()` while collapsed.
+- **Cached EventKit reads, sidebar diffing, pooled chips & zero-alloc iPhone body.**
+  `CalendarBridge` caches `events(on:)` and `upcomingEvents(days:)` in memory
+  (invalidated on `.EKEventStoreChanged`, visibility changes, and a 30s TTL);
+  `SeptenaKitSidebarController.rebuild()` skips `outlineView.reloadData()` when
+  the full `Node` tree is unchanged; `KitSymbolCache` caches configured SF Symbol
+  `NSImage`s across `KitCheckboxCueOverlay`, `KitChipView`, and
+  `SeptenaKitTaskCell.titleEndGlyphs`; `SeptenaKitTaskCell` pools `KitTagChipView`s;
+  iPhone skips iPad hidden keyboard-shortcut builders in `TaskListView.body`;
+  `AppStorageStringSetCache` memoizes `@AppStorage` `Set<String>` decodes;
+  `TaskBackendMapping.convo` uses `TaskConvoDecodeCache`; and
+  `TaskSyncEngine.captureSimple` uses `isCanonicallyEqual`.
 
 ### Not done yet
 

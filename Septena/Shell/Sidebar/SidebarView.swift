@@ -1521,7 +1521,7 @@ struct SidebarRootView: View {
   // MARK: - Area fold state
 
   private var collapsedAreas: Set<String> {
-    (try? JSONDecoder().decode(Set<String>.self, from: collapsedAreasData)) ?? []
+    AppStorageStringSetCache.decode(collapsedAreasData)
   }
 
   /// Fold / unfold an area's project list, persisting the choice. Animated so

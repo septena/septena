@@ -546,7 +546,7 @@ struct TaskListView: View {
   /// default; persisted across relaunches (Things-style per-list memory).
   @AppStorage("septena.tasks.projectLoggedExpanded") private var scopeLoggedExpandedData: Data = Data()
   private var scopeLoggedExpandedIds: Set<String> {
-    (try? JSONDecoder().decode(Set<String>.self, from: scopeLoggedExpandedData)) ?? []
+    AppStorageStringSetCache.decode(scopeLoggedExpandedData)
   }
   private var scopeLoggedFilterId: String? {
     switch filter {
@@ -585,7 +585,7 @@ struct TaskListView: View {
   /// Whether Review's Tracked group is open (ADR 0066). It starts closed, like Faded.
   @AppStorage(ReviewGroup.trackedExpandedKey) private var reviewTrackedExpanded = false
   private var scopeFadedCollapsedIds: Set<String> {
-    (try? JSONDecoder().decode(Set<String>.self, from: scopeFadedCollapsedData)) ?? []
+    AppStorageStringSetCache.decode(scopeFadedCollapsedData)
   }
   private var isScopeFadedExpanded: Bool {
     guard let id = scopeLoggedFilterId else { return false }
@@ -903,7 +903,10 @@ struct TaskListView: View {
     // hierarchy — same pattern as the Week dashboard's time-travel keys.
     return withSnackbar
       .background {
-        if rowCommandShortcutsEnabled {
+        // Hidden shortcut buttons are for iPad hardware keyboards; skip on
+        // iPhone so `TaskListView.body` doesn't evaluate `currentTaskActions`
+        // (and `keyboardOrderedTaskIds`) on every single render.
+        if rowCommandShortcutsEnabled && UIDevice.current.userInterfaceIdiom != .phone {
           // Rendered from the registry (`RegistryActions`, the row commands
           // `TaskActions` serves) so this list can't drift from the macOS
           // menu. The titles are real, which is what the hold-⌘ HUD labels
