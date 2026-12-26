@@ -588,7 +588,11 @@ fun AreasProjectsScreen(
                         }
                     } else {
                         val areaPositions = visibleAreaTasks.map(PlaceTaskRow::position)
-                        itemsIndexed(visibleAreaTasks, key = { _, it -> "task:${it.id}" }) { index, task ->
+                        itemsIndexed(
+                            visibleAreaTasks,
+                            key = { _, it -> "task:${it.id}" },
+                            contentType = { _, it -> if (expandedTaskId == it.id) "task-expanded" else "task" },
+                        ) { index, task ->
                             val slicePosition = cardPosition(index, visibleAreaTasks.size)
                             if (expandedTaskId == task.id && expandedTaskContent != null) {
                                 expandedTaskContent(task.item, slicePosition, taskListMotion(dimsForInlineEdit = false))
@@ -689,7 +693,11 @@ fun AreasProjectsScreen(
                     }
                     if (visibleUnsectioned.isNotEmpty()) {
                         val projectPositions = visibleUnsectioned.map(PlaceTaskRow::position)
-                        itemsIndexed(visibleUnsectioned, key = { _, it -> "task:${it.id}" }) { index, task ->
+                        itemsIndexed(
+                            visibleUnsectioned,
+                            key = { _, it -> "task:${it.id}" },
+                            contentType = { _, it -> if (expandedTaskId == it.id) "task-expanded" else "task" },
+                        ) { index, task ->
                             val slicePosition = cardPosition(index, visibleUnsectioned.size)
                             if (expandedTaskId == task.id && expandedTaskContent != null) {
                                 expandedTaskContent(task.item, slicePosition, taskListMotion(dimsForInlineEdit = false))
@@ -1030,7 +1038,7 @@ private fun LazyListScope.placeSection(
     expandedTaskId: String? = null,
     expandedTaskContent: (@Composable (task: TaskListItem, position: TaskCardPosition, modifier: Modifier) -> Unit)? = null,
 ) {
-    item(key = "section:${section.id}") {
+    item(key = "section:${section.id}", contentType = "section-header") {
         PlaceSectionHeader(
             projectId = projectId,
             section = section,
@@ -1056,7 +1064,11 @@ private fun LazyListScope.placeSection(
         }
     } else {
         val sectionPositions = section.tasks.map(PlaceTaskRow::position)
-        itemsIndexed(section.tasks, key = { _, it -> "task:${it.id}" }) { index, task ->
+        itemsIndexed(
+            section.tasks,
+            key = { _, it -> "task:${it.id}" },
+            contentType = { _, it -> if (expandedTaskId == it.id) "task-expanded" else "task" },
+        ) { index, task ->
             val slicePosition = cardPosition(index, section.tasks.size)
             if (expandedTaskId == task.id && expandedTaskContent != null) {
                 expandedTaskContent(task.item, slicePosition, taskListMotion(dimsForInlineEdit = false))

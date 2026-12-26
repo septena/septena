@@ -1636,7 +1636,16 @@ private fun TaskHomeScaffold(
             runCatching { resolver.unregisterContentObserver(observer) }
         }
     }
-    LaunchedEffect(destinationId, dataVersion, deviceSettingsVersion, calendarRefreshTick, languageTag) {
+    // Derive hidden calendar titles from synced settings so task edits/completions
+    // (which bump `dataVersion`) do not re-query Android's CalendarContract ContentProvider
+    // via Binder IPC unless hidden titles, device settings, or the calendar observer change.
+    val hiddenCalendarTitles = remember(dataVersion) {
+        (graph.syncedSettings.value(RegistrySettingKeys.CALENDAR_HIDDEN_TITLES) as? JsonValue.ArrayValue)
+            ?.values.orEmpty()
+            .mapNotNull { it.stringValue() }
+            .toSet()
+    }
+    LaunchedEffect(destinationId, hiddenCalendarTitles, deviceSettingsVersion, calendarRefreshTick, languageTag) {
         val isTodayOrUpcoming = destinationId == RegistryDestinationIds.TODAY ||
             destinationId == RegistryDestinationIds.UPCOMING
         if (!isTodayOrUpcoming || !AndroidCalendarReader.hasPermission(context)) {
@@ -1648,10 +1657,7 @@ private fun TaskHomeScaffold(
             if (!graph.deviceSettings.bool(RegistrySettingKeys.TASKS_SHOW_CALENDAR_EVENTS)) {
                 return@withContext emptyList()
             }
-            val hidden = (graph.syncedSettings.value(RegistrySettingKeys.CALENDAR_HIDDEN_TITLES) as? JsonValue.ArrayValue)
-                ?.values.orEmpty()
-                .mapNotNull { it.stringValue() }
-                .toSet()
+            val hidden = hiddenCalendarTitles
             val today = graph.clock.today(graph.clock.now())
             if (destinationId == RegistryDestinationIds.TODAY) {
                 AndroidCalendarReader.loadAgendaRows(
