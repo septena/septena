@@ -3,6 +3,7 @@ id: 2026-12-16-lean-settings
 date: 2026-12-16
 kind: improved
 platforms: [ios, ipad, mac, android, web, windows, linux]
+version: 0.9.7
 feature: settings.display
 ---
 

@@ -3,6 +3,7 @@ id: 2026-12-26-1558-ipad-toggle-info
 date: 2026-12-26
 kind: new
 platforms: [ios]
+version: 0.9.7
 feature: task.page
 ---
 
