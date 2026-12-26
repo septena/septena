@@ -104,9 +104,21 @@ internal fun TaskReferencesSection(
     LaunchedEffect(graph, taskId, dataVersion) {
         val (loadedRefs, loadedTaskIds) = withContext(Dispatchers.IO) {
             val allRefs = graph.taskRefs(taskId)
-            val ids = graph.taskStore.records(RegistryEntityNames.TASK)
-                .filter { it.deletedAt == null }
-                .mapTo(HashSet()) { it.id }
+            // Only look up the specific task IDs referenced by `task:` links instead
+            // of scanning the entire Logbook (`records(TASK)`) on every inline expand.
+            val ids = if (allRefs.isEmpty()) {
+                emptySet()
+            } else {
+                buildSet {
+                    for (ref in allRefs) {
+                        if (!ref.key.startsWith("task:")) continue
+                        val targetId = ref.key.removePrefix("task:")
+                        if (targetId.isNotEmpty() && graph.taskStore.record(RegistryEntityNames.TASK, targetId)?.deletedAt == null) {
+                            add(targetId)
+                        }
+                    }
+                }
+            }
             allRefs to ids
         }
         refs = loadedRefs

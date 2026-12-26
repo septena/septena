@@ -33,6 +33,8 @@ import java.util.concurrent.ConcurrentHashMap
 class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
     private val queries = database.syncQueries
     private val recordsCache = ConcurrentHashMap<String, List<SyncRecord>>()
+    private val recordsByIdCache = ConcurrentHashMap<String, Map<String, SyncRecord>>()
+    private val doneDayCountCache = ConcurrentHashMap<String, Int>()
     @Volatile private var activeTasksCache: List<SyncRecord>? = null
     @Volatile private var allTurnsCache: Map<String, List<SyncTurn>>? = null
 
@@ -55,7 +57,7 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
     constructor(driver: SqlDriver) : this(SeptenaDatabase(driver))
 
     override suspend fun record(entity: String, id: String): SyncRecord? {
-        recordsCache[entity]?.let { cached -> return cached.firstOrNull { it.id == id } }
+        recordsByIdCache[entity]?.let { return it[id] }
         return queries.selectRecord(entity, id).executeAsOneOrNull()?.let { row ->
             SyncRecord(row.entity, row.id, parseObject(row.fieldsJson), row.revision, row.updatedAt, row.deletedAt)
         }
@@ -63,9 +65,11 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
 
     override suspend fun records(entity: String): List<SyncRecord> =
         recordsCache.computeIfAbsent(entity) {
-            queries.selectRecords(entity).executeAsList().map { row ->
+            val loaded = queries.selectRecords(entity).executeAsList().map { row ->
                 SyncRecord(row.entity, row.id, parseObject(row.fieldsJson), row.revision, row.updatedAt, row.deletedAt)
             }
+            recordsByIdCache[entity] = loaded.associateBy(SyncRecord::id)
+            loaded
         }
 
     /**
@@ -88,6 +92,8 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
 
     /** Counts tasks completed on [localDay] without scanning the whole Logbook. */
     suspend fun countDoneTasksOnLocalDay(localDay: java.time.LocalDate, zoneId: java.time.ZoneId): Int {
+        val cacheKey = "$localDay|${zoneId.id}"
+        doneDayCountCache[cacheKey]?.let { return it }
         val prevDay = localDay.minusDays(1)
         val nextDay = localDay.plusDays(1)
         val rows = queries.selectDoneTasksMatchingDays(
@@ -102,6 +108,7 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
                 ?: runCatching { java.time.LocalDate.parse(completedAt.take(10)) }.getOrNull()
             if (day == localDay) count += 1
         }
+        doneDayCountCache[cacheKey] = count
         return count
     }
 
@@ -137,13 +144,16 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
     private fun invalidateCache(entity: String? = null) {
         if (entity == null) {
             recordsCache.clear()
+            recordsByIdCache.clear()
+            doneDayCountCache.clear()
             activeTasksCache = null
             allTurnsCache = null
         } else {
             recordsCache.remove(entity)
+            recordsByIdCache.remove(entity)
             if (entity == RegistryEntityNames.TASK) {
                 activeTasksCache = null
-                allTurnsCache = null
+                doneDayCountCache.clear()
             } else if (entity == "turn") {
                 allTurnsCache = null
             }
@@ -353,6 +363,7 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
             }
         }
         invalidateCache(entity)
+        if (entity == RegistryEntityNames.TASK) invalidateCache("turn")
     }
 
     override suspend fun appendTurnAndEnqueue(
@@ -586,7 +597,7 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
      * The outbox entries the server has not confirmed yet, sent or not: what an account switch would lose
      * (#575). Not part of [TaskStore]: only the app's account flow calls it.
      */
-    fun outboxCount(): Int = queries.selectAllOutbox().executeAsList().size
+    fun outboxCount(): Int = queries.countOutbox().executeAsOne().toInt()
 
     /**
      * Removes every local row, turn, outbox entry, shadow and the sync cursor: the account is gone
@@ -840,11 +851,11 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
 
     private fun rejectPendingForRemoteDelete(entity: String, id: String, at: Instant) {
         val related = when (entity) {
-            RegistryEntityNames.TASK -> setOf(entity to id, RegistryEntityNames.CONVO to id, "turn" to id)
-            else -> setOf(entity to id)
+            RegistryEntityNames.TASK -> listOf(entity to id, RegistryEntityNames.CONVO to id, "turn" to id)
+            else -> listOf(entity to id)
         }
-        val matching = queries.selectAllOutbox().executeAsList().filter { row ->
-            (row.entity to row.rowId) in related
+        val matching = related.flatMap { (relEntity, relId) ->
+            queries.selectOutboxForRow(relEntity, relId).executeAsList()
         }
         matching.forEach { row ->
             val operation = SyncWireCodec.decodeOperation(row.operationJson)

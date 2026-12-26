@@ -33,7 +33,11 @@ sealed interface QuickFindSubtitle {
     data class Destination(val id: String) : QuickFindSubtitle
 }
 
-private data class RankedResult(val result: QuickFindResult, val score: Int)
+private class RankedCandidate(
+    val titleLower: String,
+    val score: Int,
+    val build: () -> QuickFindResult,
+)
 
 /** Local Quick Find ranking and result routing shared by the Kotlin clients. */
 class QuickFindSearch(
@@ -79,7 +83,7 @@ class QuickFindSearch(
         }.toMap()
         val now = clock.now()
         val today = clock.today(now)
-        val ranked = mutableListOf<RankedResult>()
+        val ranked = mutableListOf<RankedCandidate>()
         val refTexts = refs.searchTexts()
         // A pasted link: the tasks that point at the item come first, whatever
         // way the link is spelled there.
@@ -92,37 +96,49 @@ class QuickFindSearch(
             if (record.deletedAt != null) continue
             val task = runCatching { TaskSnapshot.from(record) }.getOrNull() ?: continue
             if (task.isHeading) continue
-            val areaId = task.area?.takeIf(areasById::containsKey)
-            val projectId = task.project?.takeIf(projectsById::containsKey)
-            val routableTask = task.copy(area = areaId, project = projectId)
-            val tagText = ((record.fields[RegistryEntityFields.Task.TAGS] as? JsonValue.ArrayValue)
-                ?.values.orEmpty())
-                .mapNotNull { value -> value.stringValue()?.let(tagNames::get) }
-                .joinToString(" ") { "$it #$it" }
+            val rawTags = (record.fields[RegistryEntityFields.Task.TAGS] as? JsonValue.ArrayValue)?.values
+            val tagText = if (rawTags.isNullOrEmpty()) {
+                ""
+            } else {
+                rawTags.mapNotNull { value -> value.stringValue()?.let(tagNames::get) }
+                    .joinToString(" ") { "$it #$it" }
+            }
             val notes = record.fields[RegistryEntityFields.Task.NOTES].stringValue().orEmpty()
-            val found = score(task.title, "$notes $tagText ${refTexts[record.id].orEmpty()}", tokens)
+            val refText = refTexts[record.id].orEmpty()
+            val body = if (tagText.isEmpty() && refText.isEmpty()) {
+                notes
+            } else {
+                "$notes $tagText $refText"
+            }
+            val found = score(task.title, body, tokens)
             val rank = pointing[record.id]
             val score = found + if (rank == null) 0 else POINTING_SCORE - rank
             if (score <= 0) continue
-            val destinationId = destinationFor(routableTask, today, now)
-            val subtitle = taskSubtitle(task, today, now, areaTitles, projectTitles)
-            ranked += RankedResult(
-                result = QuickFindResult(
-                    id = "task:${record.id}",
-                    title = task.title,
-                    subtitle = subtitle.text,
-                    subtitleKey = subtitle.key,
-                    target = QuickFindTarget.Task(
-                        taskId = record.id,
-                        areaId = areaId,
-                        projectId = projectId,
-                        destinationId = destinationId,
-                    ),
-                ),
+            val areaId = task.area?.takeIf(areasById::containsKey)
+            val projectId = task.project?.takeIf(projectsById::containsKey)
+            ranked += RankedCandidate(
+                titleLower = task.title.lowercase(Locale.ROOT),
                 score = score + when {
                     task.status != RegistryEntityEnums.TaskStatus.DONE -> 0
                     rank == null -> -1
                     else -> -POINTING_SCORE / 2
+                },
+                build = {
+                    val routableTask = task.copy(area = areaId, project = projectId)
+                    val destinationId = destinationFor(routableTask, today, now)
+                    val subtitle = taskSubtitle(task, today, now, areaTitles, projectTitles)
+                    QuickFindResult(
+                        id = "task:${record.id}",
+                        title = task.title,
+                        subtitle = subtitle.text,
+                        subtitleKey = subtitle.key,
+                        target = QuickFindTarget.Task(
+                            taskId = record.id,
+                            areaId = areaId,
+                            projectId = projectId,
+                            destinationId = destinationId,
+                        ),
+                    )
                 },
             )
         }
@@ -133,17 +149,20 @@ class QuickFindSearch(
             val score = score(title, notes.orEmpty(), tokens)
             if (score <= 0) continue
             val areaId = record.fields[RegistryEntityFields.Project.AREA].stringValue()
-            ranked += RankedResult(
-                result = QuickFindResult(
-                    id = "project:${record.id}",
-                    title = title,
-                    subtitle = areaId?.let(areaTitles::get),
-                    subtitleKey = null,
-                    target = QuickFindTarget.Project(record.id),
-                ),
+            ranked += RankedCandidate(
+                titleLower = title.lowercase(Locale.ROOT),
                 score = score + 1 + if (
                     record.fields[RegistryEntityFields.Project.STATUS].stringValue() == RegistryEntityEnums.ProjectStatus.DONE
                 ) -3 else 0,
+                build = {
+                    QuickFindResult(
+                        id = "project:${record.id}",
+                        title = title,
+                        subtitle = areaId?.let(areaTitles::get),
+                        subtitleKey = null,
+                        target = QuickFindTarget.Project(record.id),
+                    )
+                },
             )
         }
 
@@ -152,22 +171,25 @@ class QuickFindSearch(
             val context = record.fields[RegistryEntityFields.Area.CONTEXT].stringValue().orEmpty()
             val score = score(title, context, tokens)
             if (score <= 0) continue
-            ranked += RankedResult(
-                result = QuickFindResult(
-                    id = "area:${record.id}",
-                    title = title,
-                    subtitle = null,
-                    subtitleKey = null,
-                    target = QuickFindTarget.Area(record.id),
-                ),
+            ranked += RankedCandidate(
+                titleLower = title.lowercase(Locale.ROOT),
                 score = score + 1,
+                build = {
+                    QuickFindResult(
+                        id = "area:${record.id}",
+                        title = title,
+                        subtitle = null,
+                        subtitleKey = null,
+                        target = QuickFindTarget.Area(record.id),
+                    )
+                },
             )
         }
 
         return ranked
-            .sortedWith(compareByDescending<RankedResult> { it.score }.thenBy { it.result.title.lowercase(Locale.ROOT) })
+            .sortedWith(compareByDescending<RankedCandidate> { it.score }.thenBy { it.titleLower })
             .take(RESULT_LIMIT)
-            .map(RankedResult::result)
+            .map { it.build() }
     }
 
     private fun score(title: String, body: String, tokens: List<String>): Int {

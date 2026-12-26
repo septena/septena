@@ -7,6 +7,7 @@ import app.septena.core.QuickFindResult
 import app.septena.core.QuickFindSearch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +39,8 @@ class QuickFindViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             val results = if (request.query.isBlank()) {
                 emptyList()
             } else {
+                // Short debounce so fast typing never launches redundant full searches.
+                delay(150L)
                 withContext(Dispatchers.IO) { search.search(request.query) }
             }
             SearchSnapshot(request, results)
@@ -54,10 +57,18 @@ class QuickFindViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         searchSnapshot,
     ) { value, version, snapshot ->
         val current = snapshot.request == SearchRequest(value, version)
+        val trimmed = value.isNotBlank()
+        // Keep the last results on screen while the debounced query runs so
+        // QuickFindScreen never unmounts LazyColumn / flashes a spinner per keystroke.
+        val visibleResults = when {
+            !trimmed -> emptyList()
+            current -> snapshot.results
+            else -> snapshot.results
+        }
         QuickFindUiState(
             query = value,
-            results = if (current) snapshot.results else emptyList(),
-            isSearching = value.isNotBlank() && !current,
+            results = visibleResults,
+            isSearching = trimmed && !current && visibleResults.isEmpty(),
         )
     }.stateIn(
         scope = viewModelScope,
