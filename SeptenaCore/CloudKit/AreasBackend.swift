@@ -129,7 +129,7 @@ final class AreasMutator: AreasBackend {
     let ids = ((try? context.fetch(FetchDescriptor<TaskEntity>(
       predicate: #Predicate { $0.area == areaID && $0.deletedAt == nil }
     ))) ?? []).map(\.id)
-    for task in ids { taskMutator?.delete(id: task) }
+    taskMutator?.delete(ids: ids)
     return ids.count
   }
 

@@ -727,6 +727,51 @@ final class CloudKitTasksBackend {
     commitAndPush(entity, op: "delete(soft)")
   }
 
+  /// Batch soft-delete → Recently Deleted in ONE SQLite save and ONE scoped
+  /// notification (used by project/area delete cascades instead of N saves).
+  func delete(ids: [String]) {
+    guard !ids.isEmpty else { return }
+    let stamp = ckServerTimestamp()
+    var syncedIDs: [String] = []
+    var changedIDs: Set<String> = []
+    var dissolvedHeadingIDs: [String] = []
+
+    for id in ids {
+      guard let entity = fetch(id: id) else { continue }
+      if entity.isHeading {
+        dissolvedHeadingIDs.append(id)
+      }
+      entity.deletedAt = stamp
+      changedIDs.insert(id)
+      let localOnly = engine.taskNeverSynced(id: id, systemFields: entity.cloudKitSystemFields)
+        && !engine.hasPendingTaskSave(id: id)
+      if !localOnly {
+        syncedIDs.append(id)
+      }
+    }
+    guard !changedIDs.isEmpty else { return }
+    // Dissolve live members of any deleted headings that weren't themselves in this batch.
+    for headingID in dissolvedHeadingIDs {
+      let members = (try? context.fetch(FetchDescriptor<TaskEntity>(
+        predicate: #Predicate { $0.heading == headingID && $0.deletedAt == nil }
+      ))) ?? []
+      for m in members where !changedIDs.contains(m.id) {
+        m.heading = nil
+        m.pendingSync = true
+        changedIDs.insert(m.id)
+        syncedIDs.append(m.id)
+      }
+    }
+    guard saveCounted(op: "delete(soft, batch)") else {
+      SeptenaLog.error("[CK] delete(soft, batch=\(changedIDs.count)) — local save failed and rolled back")
+      TaskChange.post(changedIDs)
+      return
+    }
+    for id in syncedIDs { engine.noteTaskChange(id: id) }
+    DoStore.shared.noteTasksClosed(Array(changedIDs))
+    TaskChange.post(changedIDs)
+  }
+
   /// Bring a task back from Recently Deleted: clear the marker, push the update.
   /// A row that `delete` kept local-only has no server record yet, so this
   /// push reaches CloudKit as an ordinary create.

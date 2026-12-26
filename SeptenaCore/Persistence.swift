@@ -542,10 +542,12 @@ final class ProjectEntity {
 
   var share: ProjectShare? { ProjectShare.decode(shareJSON) }
 
+  private static let notesProposalDecoder = OSAllocatedUnfairLock(initialState: JSONDecoder())
+
   var notesProposal: NotesProposal? {
     get {
       guard let json = notesProposalJSON, let data = json.data(using: .utf8) else { return nil }
-      return try? JSONDecoder().decode(NotesProposal.self, from: data)
+      return Self.notesProposalDecoder.withLock { try? $0.decode(NotesProposal.self, from: data) }
     }
     set {
       guard let newValue,
@@ -599,10 +601,12 @@ final class AreaEntity {
     self.cloudKitSystemFields = cloudKitSystemFields
   }
 
+  private static let notesProposalDecoder = OSAllocatedUnfairLock(initialState: JSONDecoder())
+
   var notesProposal: NotesProposal? {
     get {
       guard let json = notesProposalJSON, let data = json.data(using: .utf8) else { return nil }
-      return try? JSONDecoder().decode(NotesProposal.self, from: data)
+      return Self.notesProposalDecoder.withLock { try? $0.decode(NotesProposal.self, from: data) }
     }
     set {
       guard let newValue,
@@ -1613,28 +1617,27 @@ enum LocalCache {
   }
 
   /// Logbook rows finished (or cancelled) on `day` (`YYYY-MM-DD`), newest
-  /// first. Same rows as filtering the whole `.logbook` read on
-  /// `completedAt.hasPrefix(day)`, but it pages the logbook newest-first and
-  /// stops at the first row older than `day`. So a Today repaint reads
-  /// today's completions, not the whole archive.
+  /// first. Pushes the `completedAt?.starts(with: day)` filter into SQLite so
+  /// a Today repaint fetches only today's completions in one query.
   @MainActor
   static func tasksCompleted(onDay day: String, in context: ModelContext) -> [SeptenaTask] {
-    var limit = 64
-    while true {
-      let rows = fetchEntities(for: .logbook, limit: limit, in: context)
-      let reachedOlder = rows.last.map { ($0.completedAt ?? "") < day } ?? true
-      if reachedOlder || rows.count < limit {
-        let today = SeptenaDate.today
-        let now = Date()
-        let nowInstant = SharedCoreValues.instant(now)
-        let dead = DeletedContainerLedger.snapshot()
-        let shares = StructureCache.projectShares(in: context)
-        return rows
-          .filter { ($0.completedAt ?? "").hasPrefix(day) }
-          .compactMap { convert($0, filter: .logbook, today: today, now: now,
-                                nowInstant: nowInstant, dead: dead, projectShares: shares) }
-      }
-      limit *= 4
+    let descriptor = FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { e in
+        e.deletedAt == nil && !e.pendingDeletion
+          && (e.statusRaw == "done" || e.statusRaw == "cancelled")
+          && e.completedAt?.starts(with: day) == true
+      },
+      sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
+    )
+    let rows = StoreHealth.fetch(context, descriptor)
+    let today = SeptenaDate.today
+    let now = Date()
+    let nowInstant = SharedCoreValues.instant(now)
+    let dead = DeletedContainerLedger.snapshot()
+    let shares = StructureCache.projectShares(in: context)
+    return rows.compactMap {
+      convert($0, filter: .logbook, today: today, now: now,
+              nowInstant: nowInstant, dead: dead, projectShares: shares)
     }
   }
 

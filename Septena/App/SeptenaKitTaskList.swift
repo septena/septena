@@ -1454,7 +1454,7 @@ final class SeptenaKitTaskListController: NSViewController {
       let faded = LocalCache.fadedTasks(in: context, scope: filter)
       let notesRows = containerNotesRows()
       if case .project(let projectId) = filter {
-        newRows = titleRows + notesRows + projectGrouped(open: open, projectId: projectId)
+        newRows = titleRows + notesRows + projectGrouped(open: open, pool: pool, projectId: projectId)
           + checklistCheckedRows(pool: pool, projectId: projectId)
           + fadedFooterRows(faded: faded)
           + loggedFooterRows(completed: completed)
@@ -3110,7 +3110,7 @@ final class SeptenaKitTaskListController: NSViewController {
   /// `heading` points at a since-deleted divider fall back into the
   /// un-headed block. Headings come from `LocalCache.headings(inProject:)`
   /// (they are excluded from every `tasks(in:filter:)` read).
-  private func projectGrouped(open: [SeptenaTask], projectId: String) -> [Row] {
+  private func projectGrouped(open: [SeptenaTask], pool: [SeptenaTask], projectId: String) -> [Row] {
     let headings = LocalCache.headings(inProject: projectId, in: context)
     let headingIds = Set(headings.map(\.id))
     let unheaded = open.filter { task in
@@ -3119,10 +3119,10 @@ final class SeptenaKitTaskListController: NSViewController {
     }
     var result: [Row] = unheaded.map(taskRow)
     // A Checklist hides a heading whose rows are all checked (core
-    // `projectChecklist` groups); the heading row stays. The core needs the
-    // checked rows too, so a new empty heading still shows.
+    // `projectChecklist` groups); the heading row stays. Reuse `pool` (already
+    // fetched for `.project(projectId)`) instead of querying SwiftData twice.
     let activeHeadings = checklistMode(projectId) == nil ? nil
-      : ProjectChecklist.layout(rows: headings + LocalCache.tasks(in: context, filter: .project(projectId)))
+      : ProjectChecklist.layout(rows: headings + pool)
         .map { Set($0.groups.map(\.id)) }
     for heading in headings where activeHeadings?.contains(heading.id) ?? true {
       result.append(.task(heading, suggestion: nil))
