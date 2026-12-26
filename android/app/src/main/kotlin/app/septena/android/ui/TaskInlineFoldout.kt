@@ -447,12 +447,13 @@ internal fun TaskInlineFoldout(
     var checklistMatches by remember(taskId) { mutableStateOf<List<ChecklistSuggestion>?>(null) }
     val suggestsChecklist = isDraft && data != null && storedTitle.isBlank() && selectedProjectId != null
     LaunchedEffect(taskId, suggestsChecklist, titleDraft) {
-        checklistMatches = if (suggestsChecklist && selectedProjectId != null) {
-            withContext(Dispatchers.IO) {
-                runCatching { graph.checklistSuggestions(selectedProjectId, titleDraft, languageTag) }.getOrNull()
-            }
-        } else {
-            null
+        if (!suggestsChecklist || selectedProjectId == null) {
+            checklistMatches = null
+            return@LaunchedEffect
+        }
+        if (titleDraft.isNotBlank()) kotlinx.coroutines.delay(120L)
+        checklistMatches = withContext(Dispatchers.IO) {
+            runCatching { graph.checklistSuggestions(selectedProjectId, titleDraft, languageTag) }.getOrNull()
         }
     }
     val chipDayFormat = remember(languageTag) {

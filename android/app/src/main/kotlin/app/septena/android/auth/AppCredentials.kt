@@ -31,11 +31,13 @@ class AppCredentials(
     @Volatile private var access: String? = null
     @Volatile private var accessExpiresAtMs: Long = 0L
 
-    private val _signedIn = MutableStateFlow(store.load() != null)
+    private val initialSession = store.load()
+
+    private val _signedIn = MutableStateFlow(initialSession != null)
     val signedIn: StateFlow<Boolean> = _signedIn.asStateFlow()
 
     /** Signed-in backend user id for Settings ▸ Account (#565), or null when signed out. */
-    private val _userId = MutableStateFlow(store.load()?.userId)
+    private val _userId = MutableStateFlow(initialSession?.userId)
     val userId: StateFlow<String?> = _userId.asStateFlow()
 
     private val _sessionEnded = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -48,7 +50,7 @@ class AppCredentials(
 
     init {
         // A session stored by a build before the account-switch check: its account is the last one.
-        if (lastAccount.load() == null) store.load()?.let { lastAccount.save(it.userId) }
+        if (lastAccount.load() == null) initialSession?.let { lastAccount.save(it.userId) }
     }
 
     /** The user id of the last session stored on this device, signed in or not; null when none is known. */

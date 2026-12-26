@@ -178,6 +178,10 @@ object RegistryCatalog {
         document("destinations")
         document("actions")
         document("localizations")
+        document("surfaces")
+        document("icons")
+        document("settings")
+        document("entities")
     }
 
     fun capabilityStatus(featureId: String, platform: String = RegistryPlatformIds.ANDROID): String? {

@@ -819,60 +819,73 @@ fun TaskCardRow(
                         }
 
                         // Notes glyph sits inline at the end of the title's last line
-                        // (`taskRow.titleEnd`), never at the right edge.
-                        val titleEnd = anatomy.titleEnd.filter { part ->
-                            when (part.kind) {
-                                TaskRowPartKind.Notes -> task.hasNotes
-                                else -> false
-                            }
+                        // (`taskRow.titleEnd`), never at the right edge. Skip AnnotatedString
+                        // + InlineTextContent map allocation on the common path (`!task.hasNotes`).
+                        val titleStyle = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 16.sp,
+                            lineHeight = 21.sp,
+                            // A cancelled row strikes its title while it settles (docs/TASK_LEAVE_MOTION_SPEC.md §4).
+                            textDecoration = if (task.isCompleted || (task.isCancelled && task.isSettling)) {
+                                TextDecoration.LineThrough
+                            } else {
+                                TextDecoration.None
+                            },
+                        )
+                        val titleColor = when {
+                            // A done title and a faded title (`titleTone: secondary`) draw the secondary ink
+                            // (`onSurfaceVariant`, tokens.json `ink.secondary`), as on Apple.
+                            task.isCompleted -> MaterialTheme.colorScheme.onSurfaceVariant
+                            boxMark?.titleTone == TITLE_TONE_SECONDARY -> MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> MaterialTheme.colorScheme.onSurface
                         }
-                        val titleText = buildAnnotatedString {
-                            append(task.title)
-                            titleEnd.forEach { part ->
-                                appendInlineContent(part.kind.name, alternateText = " ")
-                            }
+                        val titleEnd = if (task.hasNotes) {
+                            anatomy.titleEnd.filter { it.kind == TaskRowPartKind.Notes }
+                        } else {
+                            emptyList()
                         }
-                        val titleInline = titleEnd.associate { part ->
-                            part.kind.name to InlineTextContent(
-                                Placeholder(
-                                    width = 1.2.em,
-                                    height = 1.em,
-                                    placeholderVerticalAlign = PlaceholderVerticalAlign.Center,
-                                ),
-                            ) {
-                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-                                    RegistryIconGlyph(
-                                        material = part.material,
-                                        tint = ink.token(part.color),
-                                        size = 11.dp,
-                                    )
+                        if (titleEnd.isEmpty()) {
+                            Text(
+                                text = task.title,
+                                style = titleStyle,
+                                color = titleColor,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                        } else {
+                            val titleText = buildAnnotatedString {
+                                append(task.title)
+                                titleEnd.forEach { part ->
+                                    appendInlineContent(part.kind.name, alternateText = " ")
                                 }
                             }
+                            val titleInline = titleEnd.associate { part ->
+                                part.kind.name to InlineTextContent(
+                                    Placeholder(
+                                        width = 1.2.em,
+                                        height = 1.em,
+                                        placeholderVerticalAlign = PlaceholderVerticalAlign.Center,
+                                    ),
+                                ) {
+                                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+                                        RegistryIconGlyph(
+                                            material = part.material,
+                                            tint = ink.token(part.color),
+                                            size = 11.dp,
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = titleText,
+                                inlineContent = titleInline,
+                                style = titleStyle,
+                                color = titleColor,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
                         }
-                        Text(
-                            text = titleText,
-                            inlineContent = titleInline,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = 16.sp,
-                                lineHeight = 21.sp,
-                                // A cancelled row strikes its title while it settles (docs/TASK_LEAVE_MOTION_SPEC.md §4).
-                                textDecoration = if (task.isCompleted || (task.isCancelled && task.isSettling)) {
-                                    TextDecoration.LineThrough
-                                } else {
-                                    TextDecoration.None
-                                },
-                            ),
-                            color = when {
-                                // A done title and a faded title (`titleTone: secondary`) draw the secondary ink
-                                // (`onSurfaceVariant`, tokens.json `ink.secondary`), as on Apple.
-                                task.isCompleted -> MaterialTheme.colorScheme.onSurfaceVariant
-                                boxMark?.titleTone == TITLE_TONE_SECONDARY -> MaterialTheme.colorScheme.onSurfaceVariant
-                                else -> MaterialTheme.colorScheme.onSurface
-                            },
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
 
                         // Trailing cluster in registry order (`taskRow.trailing`); the row menu lives on long-press.
                         // A leaving row shows its destination chip in its place (docs/TASK_LEAVE_MOTION_SPEC.md §4.1).
@@ -999,7 +1012,9 @@ private fun Modifier.draggableTaskRow(
     val density = LocalDensity.current.density
     val dragSlopPx = with(LocalDensity.current) { 10.dp.toPx() }
     val haptics = LocalTaskHaptics.current
-    var rowOrigin by remember(taskId) { mutableStateOf(Offset.Zero) }
+    // Plain non-snapshot holder so onGloballyPositioned during scroll never
+    // triggers Compose snapshot invalidations on every visible row.
+    val rowOriginRef = remember(taskId) { RowOriginHolder() }
     // Drag over a new drop target: selection (docs/HAPTICS_SPEC.md §2).
     val hapticTick: () -> Unit = { haptics?.selection() }
     val dragIds = if (selection.isActive && taskId in selection.selectedIds && orderedDragIds.isNotEmpty()) {
@@ -1009,7 +1024,7 @@ private fun Modifier.draggableTaskRow(
     }
 
     return this
-        .onGloballyPositioned { coords -> rowOrigin = coords.positionInRoot() }
+        .onGloballyPositioned { coords -> rowOriginRef.origin = coords.positionInRoot() }
         .pointerInput(taskId, taskTitle, selection.isActive, dragIds, drag) {
             val touchSlop = viewConfiguration.touchSlop
             val longPressTimeout = viewConfiguration.longPressTimeoutMillis
@@ -1051,7 +1066,7 @@ private fun Modifier.draggableTaskRow(
                         if (!change.pressed) {
                             if (dragging) {
                                 change.consume()
-                                drag.endDrag(rowOrigin + change.position, density)
+                                drag.endDrag(rowOriginRef.origin + change.position, density)
                             } else {
                                 if (selection.isActive && !selection.longPressOpensMenu) selection.onToggle(taskId) else onMenu()
                             }
@@ -1063,14 +1078,14 @@ private fun Modifier.draggableTaskRow(
                             drag.beginDrag(
                                 ids = dragIds,
                                 primaryTitle = taskTitle,
-                                location = rowOrigin + change.position,
+                                location = rowOriginRef.origin + change.position,
                                 density = density,
                                 onHapticTick = hapticTick,
                             )
                         }
                         if (dragging) {
                             change.consume()
-                            drag.updateDrag(rowOrigin + change.position, density, hapticTick)
+                            drag.updateDrag(rowOriginRef.origin + change.position, density, hapticTick)
                         }
                     }
                 } finally {
@@ -1078,6 +1093,10 @@ private fun Modifier.draggableTaskRow(
                 }
             }
         }
+}
+
+private class RowOriginHolder {
+    var origin: Offset = Offset.Zero
 }
 
 @Composable
