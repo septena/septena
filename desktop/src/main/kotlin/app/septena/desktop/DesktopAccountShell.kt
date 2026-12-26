@@ -93,6 +93,9 @@ class DesktopAccountShell(
                         if (_state.value == ShellState.Starting) openLocked(account.userId)
                     }
                     is AccountState.SignedOut -> lock.withLock {
+                        // A rapid signOut() + signedIn() can leave a stale SignedOut emission queued on the
+                        // collector after the new account has already signed in and opened (#1868).
+                        if (session.state.value !is AccountState.SignedOut) return@withLock
                         val shown = _state.value
                         if (shown == ShellState.Starting || shown is ShellState.Open) {
                             workspaces.close()
@@ -115,6 +118,7 @@ class DesktopAccountShell(
             return@withLock
         }
         workspaces.close()
+        if (_state.value is ShellState.Open) _state.value = ShellState.Starting
         val summary = try {
             workspaces.summary(previous)
         } catch (cancelled: CancellationException) {
