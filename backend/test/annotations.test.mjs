@@ -137,6 +137,7 @@ test("api.septena.app connector tools match issue #85 read-only and destructive 
     "tasks_agent_events",
     "tasks_activity",
     "tasks_history",
+    "tasks_attachment_get",
   ]);
   const expectedDestructive = new Set(["tasks_complete", "tasks_update", "tasks_checklist_delete", "tasks_delete", "tasks_project_update", "tasks_area_update"]);
   const expectedNonIdempotent = new Set([

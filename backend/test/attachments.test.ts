@@ -4,7 +4,8 @@ import { createTestTaskStore, installWorkerTestHooks } from "./taskStoreHarness.
 installWorkerTestHooks();
 
 const { Hono } = await import("hono");
-const { addAttachment, agentUpload, attachmentsOut, zAttachmentArgs, MAX_AGENT_FILE_BYTES } = await import("../src/shadow/attachments.ts");
+const { addAttachment, agentUpload, attachmentsOut, getAttachment, zAttachmentArgs, MAX_AGENT_FILE_BYTES } = await import("../src/shadow/attachments.ts");
+const { Refusal } = await import("../src/errors.ts");
 const { verifyAccessToken, signAccessToken } = await import("../src/api/session.ts");
 
 const ACTOR = "mcp:Claude Code";
@@ -29,6 +30,10 @@ beforeEach(async () => {
     TASK_STORE: { idFromName: (n: string) => n, get: () => store },
     ATTACHMENTS: {
       put: async (k: string, v: Uint8Array) => { files.set(k, v); },
+      get: async (k: string) => {
+        const v = files.get(k);
+        return v ? { arrayBuffer: async () => v.slice().buffer } : null;
+      },
       delete: async (k: string) => { files.delete(k); },
     },
   } as never;
@@ -113,5 +118,91 @@ describe("tasks_attachment_add", () => {
       method: "PUT", body: "x", headers: { Authorization: `Bearer ${upload.token}`, "Content-Length": String(MAX_AGENT_FILE_BYTES + 1) },
     }, env);
     assert.equal(res.status, 413);
+  });
+});
+
+describe("tasks_attachment_get (#1662)", () => {
+  const get = (a: Record<string, unknown>, user = USER) => {
+    const args = zAttachmentArgs.tasks_attachment_get.parse({ task_id: "t1", ...a });
+    return getAttachment(env, store as never, user, args);
+  };
+
+  it("returns image, text, JSON, and binary resource content for own task", async () => {
+    const img = await add({ filename: "shot.png", content_type: "image/png", base64: "AQID" });
+    const imgOut = await get({ attachment_id: img.id });
+    assert.equal(imgOut.content.length, 2);
+    assert.deepEqual(imgOut.content[0], { type: "image", data: "AQID", mimeType: "image/png" });
+    assert.equal(imgOut.content[1].type, "text");
+    assert.match((imgOut.content[1] as { text: string }).text, /shot\.png.*3 bytes/);
+
+    const txt = await add({ filename: "notes.md", content_type: "text/markdown", text: "héllo" });
+    const txtOut = await get({ attachment_id: txt.id });
+    assert.deepEqual(txtOut.content, [{ type: "text", text: "héllo" }]);
+
+    const json = await add({ filename: "data.json", content_type: "application/json", text: '{"ok":true}' });
+    const jsonOut = await get({ attachment_id: json.id });
+    assert.deepEqual(jsonOut.content, [{ type: "text", text: '{"ok":true}' }]);
+
+    const pdf = await add({ filename: "doc.pdf", content_type: "application/pdf", base64: "JVBERi0=" });
+    const pdfOut = await get({ attachment_id: pdf.id });
+    assert.deepEqual(pdfOut.content, [{
+      type: "resource",
+      resource: {
+        uri: `septena://tasks/t1/attachments/${pdf.id}`,
+        mimeType: "application/pdf",
+        blob: "JVBERi0=",
+      },
+    }]);
+  });
+
+  it("refuses another account's attachment id or unknown task with 404", async () => {
+    const img = await add({ filename: "shot.png", content_type: "image/png", base64: "AQID" });
+    await assert.rejects(get({ attachment_id: img.id }, "u_other"), (err: unknown) => err instanceof Refusal && err.code === "not_found");
+    await assert.rejects(get({ attachment_id: "att_missing" }), (err: unknown) => err instanceof Refusal && err.code === "not_found");
+    await assert.rejects(get({ task_id: "t_missing", attachment_id: img.id }), (err: unknown) => err instanceof Refusal && err.code === "not_found");
+  });
+
+  it("refuses an attachment with uploaded: false using not_uploaded", async () => {
+    store.push([{
+      clientOpId: "op_local_att",
+      op: "upsert",
+      entity: "attachment",
+      id: "att_local",
+      fields: { taskId: "t1", filename: "local.png", contentType: "image/png", byteCount: 12, position: 0, createdAt: new Date().toISOString() },
+    }] as never, "app:test");
+    await assert.rejects(
+      get({ attachment_id: "att_local" }),
+      (err: unknown) => err instanceof Refusal && err.code === "not_uploaded" && /only on the device/i.test(err.message),
+    );
+  });
+
+  it("refuses when agentsPaused is true", async () => {
+    const txt = await add({ filename: "notes.md", content_type: "text/markdown", text: "hi" });
+    store.push([{
+      clientOpId: "op_pause_agents",
+      op: "upsert",
+      entity: "setting",
+      id: "agentsPaused",
+      fields: { value: true },
+    }] as never, "app:test");
+    await assert.rejects(
+      get({ attachment_id: txt.id }),
+      (err: unknown) => err instanceof Refusal && err.code === "paused",
+    );
+  });
+
+  it("refuses a file over 10 MB with 413", async () => {
+    store.push([{
+      clientOpId: "op_big_att",
+      op: "upsert",
+      entity: "attachment",
+      id: "att_big",
+      fields: { taskId: "t1", filename: "big.bin", contentType: "application/octet-stream", byteCount: MAX_AGENT_FILE_BYTES + 1, position: 0, createdAt: new Date().toISOString() },
+    }] as never, "app:test");
+    store.finishUpload("att_big", "app:test");
+    await assert.rejects(
+      get({ attachment_id: "att_big" }),
+      (err: unknown) => (err as { status?: number }).status === 413,
+    );
   });
 });

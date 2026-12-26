@@ -605,7 +605,8 @@
       "owner": "backend/src/api/attachments.ts, registry/entities.json",
       "agent": [
         "tasks_get",
-        "tasks_attachment_add"
+        "tasks_attachment_add",
+        "tasks_attachment_get"
       ],
       "docs": [
         "notes-and-files"

@@ -11301,6 +11301,7 @@
               "turn_limit_exceeded",
               "attachment_limit_exceeded",
               "attachments_not_in_plan",
+              "not_uploaded",
               "quota_exceeded",
               "shared_project",
               "shared_move_out",

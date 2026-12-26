@@ -451,6 +451,7 @@ The table comes from `backend/src/errors.ts`, the one table of codes. A code wit
 | `turn_limit_exceeded` | no | The task's conversation is full. Make a new task to go on. |
 | `attachment_limit_exceeded` | no | The task holds the most files it can. |
 | `attachments_not_in_plan` | no | The account's plan adds no files. Put the content in the notes, or link it with refs. |
+| `not_uploaded` | yes | The file is only on the device that added it. It uploads at the next sync when the plan includes file sync. |
 | `quota_exceeded` | no | The account's attachment storage is full. |
 | `shared_project` | no | This project is shared. Only its owner deletes it or moves its tasks out. |
 | `shared_move_out` | no | Only the owner of a shared project moves its tasks out. |
