@@ -118,6 +118,16 @@ async function setAccess(agent: Agent, access: Json): Promise<void> {
 }
 
 describe("the Worker in the Workers runtime", () => {
+  it("reports ok and a non-empty commit on GET /health (#1843)", async () => {
+    const res = await server.fetch(`${API}/health`);
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("content-type") ?? "", /^application\/json/);
+    const body = await res.json() as { ok?: unknown; commit?: unknown };
+    assert.equal(body.ok, true);
+    assert.equal(typeof body.commit, "string");
+    assert.ok((body.commit as string).length > 0);
+  });
+
   it("runs every connector tool for an agent that sees every list", async () => {
     const agent = await connect("u_runtime_full_1234567890");
     await setAccess(agent, { level: "full" });
