@@ -804,11 +804,11 @@
       "area": "Tasks",
       "owner": "registry/surfaces.json, web/src/lib/taskPage.ts",
       "surfaces": {
-        "ios": "partial",
-        "ipad": "partial",
-        "mac": "partial",
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
         "web": "partial",
-        "android": "partial",
+        "android": "ships",
         "windows": "partial",
         "linux": "partial",
         "watch": "partial"
@@ -818,7 +818,6 @@
         "septena#1524",
         "septena#1556",
         "septena#1557",
-        "septena#1558",
         "septena#1559"
       ]
     },

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validateSurfaces, swiftSurfaces } from "./surfaces.mjs";
+import { validateSurfaces, validateTaskPageRenderers, swiftSurfaces } from "./surfaces.mjs";
 import { docs, sectionLines } from "./lib/test-support.mjs";
 
 test("surfaces: the registry validates", () => {
@@ -32,4 +32,12 @@ test("surfaces: Swift emits the turn lines and the connect-first line (#552)", (
   assert.match(swift, /agentPromptTurnFromCloud/);
   assert.match(swift, /conversationConnectFirst/);
   assert.match(swift, /conversationCheckFailed/);
+});
+
+test("surfaces: shipping task.page fails when a platform omits a block kind renderer (#1558)", () => {
+  validateTaskPageRenderers(docs.surfaces.taskPage, docs.caps);
+  assert.throws(
+    () => validateTaskPageRenderers(docs.surfaces.taskPage, docs.caps, { macos: ["header", "notes"] }),
+    /macos claims task\.page ships, but has no renderer for taskPage block kind/,
+  );
 });

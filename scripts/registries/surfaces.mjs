@@ -1,7 +1,73 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { assert } from "./lib/common.mjs";
 import { DATE_BOARD_ATTRIBUTES, DATE_BOARD_GROUPS, DATE_BOARD_ROW_KINDS, TASK_ATTRIBUTE_INLINE_TIERS, TASK_PAGE_BLOCK_KINDS, TASK_PAGE_DEPTHS } from "./task-surfaces.mjs";
 import { BY_KEY, L, LOpt, camelId, swiftCaseRef, swiftStr } from "./lib/swift.mjs";
 import * as L10N from "./l10n.mjs";
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+function extractSwiftSwitchCases(filePath, marker) {
+  const src = fs.readFileSync(path.join(REPO_ROOT, filePath), "utf8");
+  const start = src.indexOf(marker);
+  assert(start >= 0, `taskPage renderer check: ${filePath} missing marker "${marker}"`);
+  const end = src.indexOf("\n  }", start);
+  const slice = end > start ? src.slice(start, end) : src.slice(start);
+  const out = new Set();
+  for (const line of slice.matchAll(/^\s*case\s+([^:]+):/gm)) {
+    for (const m of line[1].matchAll(/\.([a-z]+)\b/g)) out.add(m[1]);
+  }
+  return out;
+}
+
+function readTaskPageRenderers() {
+  const swiftUi = () => extractSwiftSwitchCases("Septena/Shell/Tasks/TaskComposer.swift", "private func blockView(");
+  const appKit = () => extractSwiftSwitchCases("Septena/App/SeptenaKitInspector.swift", "switch block.kind {");
+  const android = () => {
+    const src = fs.readFileSync(path.join(REPO_ROOT, "android/app/src/main/kotlin/app/septena/android/ui/TaskDetailScreen.kt"), "utf8");
+    const start = src.indexOf("TaskPageBlockKinds.HEADER ->");
+    assert(start >= 0, 'taskPage renderer check: TaskDetailScreen.kt missing "TaskPageBlockKinds.HEADER ->"');
+    const out = new Set();
+    for (const m of src.slice(start).matchAll(/TaskPageBlockKinds\.([A-Z_]+)\s*->/g)) out.add(m[1].toLowerCase());
+    return out;
+  };
+  const web = () => {
+    const src = fs.readFileSync(path.join(REPO_ROOT, "web/src/lib/taskPage.ts"), "utf8");
+    const m = src.match(/WEB_TASK_PAGE_KINDS[^=]*=\s*\[([\s\S]*?)\]/);
+    assert(m, "taskPage renderer check: web/src/lib/taskPage.ts missing WEB_TASK_PAGE_KINDS");
+    return new Set([...m[1].matchAll(/"([a-z]+)"/g)].map((x) => x[1]));
+  };
+  const desktop = () => {
+    const src = fs.readFileSync(path.join(REPO_ROOT, "desktop/src/main/kotlin/app/septena/desktop/DesktopTaskEditor.kt"), "utf8");
+    const m = src.match(/DESKTOP_TASK_PAGE_KINDS[^=]*=\s*setOf\(([\s\S]*?)\)/);
+    assert(m, "taskPage renderer check: DesktopTaskEditor.kt missing DESKTOP_TASK_PAGE_KINDS");
+    return new Set([...m[1].matchAll(/TaskPageBlockKinds\.([A-Z_]+)/g)].map((x) => x[1].toLowerCase()));
+  };
+  return { ios: swiftUi, ipados: swiftUi, macos: appKit, android, web, windows: desktop, linux: desktop };
+}
+
+/**
+ * ADR 0028 check 4 / docs/TASK_PAGE_SPEC.md §1 (#1558): every platform claiming
+ * `task.page` ships must have a renderer for every block kind whose feature ships there.
+ */
+export function validateTaskPageRenderers(page, caps, renderedByPlatform = null) {
+  const pageCap = caps.capabilities[page.featureId];
+  assert(pageCap, `surfaces.json: unknown capability ${page.featureId}`);
+  const readers = renderedByPlatform ?? readTaskPageRenderers();
+  for (const [platform, readKinds] of Object.entries(readers)) {
+    if (pageCap[platform] !== "ships") continue;
+    const rendered = typeof readKinds === "function" ? readKinds() : new Set(readKinds);
+    for (const block of page.blocks) {
+      const blockCap = caps.capabilities[block.featureId];
+      if (blockCap && blockCap[platform] !== "ships" && blockCap[platform] !== "partial") continue;
+      assert(
+        rendered.has(block.kind),
+        `surfaces.json: ${platform} claims ${page.featureId} ships, but has no renderer for taskPage block kind "${block.kind}"`,
+      );
+    }
+  }
+}
 
 export function validateSurfaces(surfaces, icons, caps, plans) {
   assert(surfaces.version === 1, "surfaces.json: version must be 1");
@@ -95,6 +161,7 @@ export function validateSurfaces(surfaces, icons, caps, plans) {
   for (const kind of TASK_PAGE_BLOCK_KINDS) {
     assert(page.blocks.filter((b) => b.kind === kind).length === 1, `surfaces.json: taskPage needs exactly one "${kind}" block`);
   }
+  validateTaskPageRenderers(page, caps);
 }
 
 

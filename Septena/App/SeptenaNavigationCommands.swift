@@ -431,12 +431,14 @@ struct SeptenaCommandMenus: Commands {
       return .init(variant: sidebarIsHidden ? .add : .remove,
                    perform: canNavigate ? toggleSidebar : nil)
 
-    #if os(macOS)
     case .taskToggleInfo:
+      #if os(macOS)
       return .init(variant: inspectorVisible ? .active : .base,
                    perform: actions == nil && SeptenaKitCommands.canHandle
                      ? { SeptenaKitCommands.showInspector() } : nil)
-    #endif
+      #else
+      return .init(perform: taskActions?.toggleInfo)
+      #endif
 
     case .appTextSizeIncrease:
       return .init(perform: TextSizeStep.resolve(textSizeRaw) == .xLarge ? nil : { adjustTextSize(by: 1) })

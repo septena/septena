@@ -41,6 +41,8 @@ struct TaskActions {
   /// Add Checklist Item — ⇧⌘C: opens the one selected row's editor with a new
   /// focused checklist step (the Mac `addChecklistItemToSelection`, #611).
   var addChecklistItem: (() -> Void)? = nil
+  /// Show / Hide Info — ⌥⌘I: toggles the docked inspector on iPad (#1558, ADR 0029).
+  var toggleInfo: (() -> Void)? = nil
 
   /// The registry actions this type can serve, in shortcuts-sheet order. The
   /// iPad hidden shortcut buttons render these.
@@ -67,6 +69,7 @@ struct TaskActions {
   private static func slot(for actionId: RegistryActionID) -> KeyPath<TaskActions, (() -> Void)?>? {
     switch actionId {
     case .taskEditDetails: return \.editDetails
+    case .taskToggleInfo: return \.toggleInfo
     case .taskDo: return \.doTask
     case .taskCopy: return \.copy
     case .taskDuplicate: return \.duplicate

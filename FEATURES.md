@@ -68,7 +68,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Tags | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Share a task (title and notes) through the system share sheet | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1528 |
 | Timed reminders | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1520 |
-| Task page (ADR 0029) | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | ◐ | septena#1523, septena#1524, septena#1556, septena#1557, septena#1558, septena#1559 |
+| Task page (ADR 0029) | ✓ | ✓ | ✓ | ◐ | ✓ | ◐ | ◐ | ◐ | septena#1523, septena#1524, septena#1556, septena#1557, septena#1559 |
 | Start time and duration on a task | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 
 ## Fade

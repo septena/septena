@@ -1089,30 +1089,18 @@
         "task-page"
       ],
       "mini": "notes",
-      "ios": "partial",
-      "ipados": "partial",
-      "macos": "partial",
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
       "web": "partial",
-      "android": "partial",
+      "android": "ships",
       "windows": "partial",
       "linux": "partial",
       "watchos": "partial",
       "gaps": {
-        "ios": [
-          "septena#1558"
-        ],
-        "ipados": [
-          "septena#1558"
-        ],
-        "macos": [
-          "septena#1558"
-        ],
         "web": [
           "septena#1556",
           "septena#1557"
-        ],
-        "android": [
-          "septena#1558"
         ],
         "windows": [
           "septena#1523",
@@ -1131,7 +1119,6 @@
         "septena#1524",
         "septena#1556",
         "septena#1557",
-        "septena#1558",
         "septena#1559"
       ]
     },
