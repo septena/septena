@@ -148,18 +148,10 @@ class SyncController(
 
     private suspend fun runOnce() {
         _state.value = SyncState.Syncing
-        var changed = false
         _state.value = try {
-            val summary = engine.sync()
-            summary.refusal?.let { _refusedWrite.value = it }
-            if (summary.pushedOperations > 0 || summary.pulledPages > 0 || summary.rejectedOperations > 0) {
-                changed = true
-            }
+            engine.sync().refusal?.let { _refusedWrite.value = it }
             // A failed follow-up never marks the sync itself as failed: it retries next sync.
-            if (runCatching { afterSync() }.getOrDefault(false)) {
-                changed = true
-                again.set(true)
-            }
+            if (runCatching { afterSync() }.getOrDefault(false)) again.set(true)
             SyncState.Synced(Instant.now())
         } catch (error: SyncAuthenticationException) {
             SyncState.NeedsSignIn
@@ -168,7 +160,7 @@ class SyncController(
         } catch (error: Exception) {
             SyncState.Failed(error.message ?: error.javaClass.simpleName)
         } finally {
-            if (changed) _dataVersion.value += 1
+            _dataVersion.value += 1
         }
     }
 
