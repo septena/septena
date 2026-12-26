@@ -14,8 +14,28 @@ final class CalendarBridge {
 
   let store = EKEventStore()
 
+  @ObservationIgnored private var storeChangeObserver: NSObjectProtocol?
+  @ObservationIgnored private var dayEventsCache: [Date: (fetchedAt: Date, events: [EKEvent])] = [:]
+  @ObservationIgnored private var upcomingEventsCache: [Int: (fetchedAt: Date, events: [EKEvent])] = [:]
+  /// Short TTL as a safety net alongside `.EKEventStoreChanged` invalidation.
+  @ObservationIgnored private static let cacheTTL: TimeInterval = 30
+
   private init() {
     refreshAccess()
+    storeChangeObserver = NotificationCenter.default.addObserver(
+      forName: .EKEventStoreChanged,
+      object: store,
+      queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated {
+        self?.invalidateCache()
+      }
+    }
+  }
+
+  func invalidateCache() {
+    dayEventsCache.removeAll(keepingCapacity: true)
+    upcomingEventsCache.removeAll(keepingCapacity: true)
   }
 
   // MARK: - Hidden calendars
@@ -38,6 +58,7 @@ final class CalendarBridge {
   var hiddenCalendarTitles: Set<String> = Set(UserDefaults.standard.stringArray(forKey: hiddenTitlesKey) ?? []) {
     didSet {
       UserDefaults.standard.set(Array(hiddenCalendarTitles), forKey: Self.hiddenTitlesKey)
+      if oldValue != hiddenCalendarTitles { invalidateCache() }
     }
   }
 
@@ -116,7 +137,11 @@ final class CalendarBridge {
 
   /// Re-check after a system permission sheet or a trip through Settings.
   func refreshAccess() {
-    access = Self.currentAccess()
+    let next = Self.currentAccess()
+    if next != access {
+      access = next
+      invalidateCache()
+    }
   }
 
   func requestAccess() async -> Bool {
@@ -141,11 +166,16 @@ final class CalendarBridge {
   /// visibility configured in Settings → Calendar.
   func upcomingEvents(days: Int = 7) -> [EKEvent] {
     guard access == .granted else { return [] }
-    let start = Date()
-    guard let end = Calendar.current.date(byAdding: .day, value: days, to: start) else { return [] }
-    let predicate = store.predicateForEvents(withStart: start, end: end, calendars: visibleCalendars)
-    return store.events(matching: predicate)
+    let now = Date()
+    if let hit = upcomingEventsCache[days], now.timeIntervalSince(hit.fetchedAt) < Self.cacheTTL {
+      return hit.events
+    }
+    guard let end = Calendar.current.date(byAdding: .day, value: days, to: now) else { return [] }
+    let predicate = store.predicateForEvents(withStart: now, end: end, calendars: visibleCalendars)
+    let events = store.events(matching: predicate)
       .sorted { $0.startDate < $1.startDate }
+    upcomingEventsCache[days] = (now, events)
+    return events
   }
 
   /// Every event on today's date, including ones that have already ended.
@@ -159,10 +189,17 @@ final class CalendarBridge {
     guard access == .granted else { return [] }
     let cal = Calendar.current
     let start = cal.startOfDay(for: day)
+    let now = Date()
+    if let hit = dayEventsCache[start], now.timeIntervalSince(hit.fetchedAt) < Self.cacheTTL {
+      return hit.events
+    }
     guard let end = cal.date(byAdding: .day, value: 1, to: start) else { return [] }
     let predicate = store.predicateForEvents(withStart: start, end: end, calendars: visibleCalendars)
-    return store.events(matching: predicate)
+    let events = store.events(matching: predicate)
       .sorted { $0.startDate < $1.startDate }
+    if dayEventsCache.count >= 16 { dayEventsCache.removeAll(keepingCapacity: true) }
+    dayEventsCache[start] = (now, events)
+    return events
   }
 
   /// Privacy-safe minute spans + calendar hex colors for today's timed events

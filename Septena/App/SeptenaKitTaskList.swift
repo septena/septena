@@ -7845,6 +7845,10 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   private let attachmentGlyph = NSImageView()
   private let attachmentLabel = NSTextField(labelWithString: "")
   private let tagStack = NSStackView()
+  /// Pooled tag chips + overflow label so cell reuse updates in place instead
+  /// of tearing down and reallocating views + 6 constraints per dequeue.
+  private var tagChipPool: [KitTagChipView] = []
+  private var tagOverflowLabel: NSTextField?
   private let repeatGlyph = NSImageView()
   private let starGlyph = NSImageView()
   /// The trailing cluster, and the destination chip that takes its place
@@ -8224,15 +8228,17 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// `RegistryTaskRow.titleEnd` glyphs as inline text attachments: small,
   /// muted, vertically centered on the title's cap height.
   private static func titleEndGlyphs(_ symbols: [String]) -> NSAttributedString {
+    guard !symbols.isEmpty else { return NSAttributedString() }
     let out = NSMutableAttributedString()
     let font = SeptenaKitTheme.taskTitle
-    // Secondary ink at 10pt, as iOS, Android and web draw them. Tertiary
-    // ink at 9pt all but vanished on a selected row.
-    let config = NSImage.SymbolConfiguration(pointSize: 10, weight: .regular)
-      .applying(NSImage.SymbolConfiguration(paletteColors: [SeptenaKitTheme.inkSecondary]))
     for symbol in symbols {
-      guard let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
-        .withSymbolConfiguration(config) else { continue }
+      guard let image = KitSymbolCache.image(
+        symbol: symbol,
+        pointSize: 10,
+        weight: .regular,
+        colorKey: "inkSecondary",
+        color: SeptenaKitTheme.inkSecondary
+      ) else { continue }
       let attachment = NSTextAttachment()
       attachment.image = image
       let size = image.size
@@ -8588,24 +8594,49 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       checklistLabel.isHidden = true
     }
 
-    for v in tagStack.arrangedSubviews {
-      tagStack.removeArrangedSubview(v)
-      v.removeFromSuperview()
-    }
     if !tags.isEmpty {
-      let shown = Array(tags.prefix(2))
-      let overflow = max(0, tags.count - shown.count)
-      for tag in shown {
-        tagStack.addArrangedSubview(KitTagChipView(name: tag.name, colorToken: tag.color))
+      let shownCount = min(2, tags.count)
+      let overflow = max(0, tags.count - shownCount)
+      while tagChipPool.count < shownCount {
+        let chip = KitTagChipView()
+        tagChipPool.append(chip)
+        if let more = tagOverflowLabel {
+          tagStack.insertArrangedSubview(chip, at: max(0, tagStack.arrangedSubviews.firstIndex(of: more) ?? tagStack.arrangedSubviews.count))
+        } else {
+          tagStack.addArrangedSubview(chip)
+        }
+      }
+      for i in 0..<tagChipPool.count {
+        let chip = tagChipPool[i]
+        if i < shownCount {
+          let tag = tags[i]
+          chip.configure(name: tag.name, colorToken: tag.color)
+          chip.isHidden = false
+        } else {
+          chip.isHidden = true
+        }
       }
       if overflow > 0 {
-        let more = NSTextField(labelWithString: "+\(overflow)")
-        more.font = SeptenaKitTheme.taskRowFont(.mono)
-        more.textColor = SeptenaKitTheme.inkSecondary
-        tagStack.addArrangedSubview(more)
+        let more: NSTextField
+        if let existing = tagOverflowLabel {
+          more = existing
+        } else {
+          let created = NSTextField(labelWithString: "")
+          created.font = SeptenaKitTheme.taskRowFont(.mono)
+          created.textColor = SeptenaKitTheme.inkSecondary
+          tagOverflowLabel = created
+          tagStack.addArrangedSubview(created)
+          more = created
+        }
+        more.stringValue = "+\(overflow)"
+        more.isHidden = false
+      } else {
+        tagOverflowLabel?.isHidden = true
       }
       tagStack.isHidden = false
     } else {
+      for chip in tagChipPool { chip.isHidden = true }
+      tagOverflowLabel?.isHidden = true
       tagStack.isHidden = true
     }
 
@@ -10857,7 +10888,10 @@ final class SeptenaKitTableView: NSTableView {
 
 @MainActor
 private final class KitTagChipView: NSView {
-  init(name: String, colorToken: String?) {
+  private let dot = NSView()
+  private let label = NSTextField(labelWithString: "")
+
+  init(name: String = "", colorToken: String? = nil) {
     super.init(frame: .zero)
     translatesAutoresizingMaskIntoConstraints = false
     wantsLayer = true
@@ -10873,18 +10907,13 @@ private final class KitTagChipView: NSView {
     stack.setHuggingPriority(.required, for: .horizontal)
     stack.setContentHuggingPriority(.required, for: .horizontal)
 
-    if colorToken != nil {
-      let dot = NSView()
-      dot.wantsLayer = true
-      dot.layer?.cornerRadius = 2.5
-      dot.layer?.backgroundColor = TagColorPalette.nsColor(for: colorToken).cgColor
-      dot.translatesAutoresizingMaskIntoConstraints = false
-      dot.widthAnchor.constraint(equalToConstant: 5).isActive = true
-      dot.heightAnchor.constraint(equalToConstant: 5).isActive = true
-      stack.addArrangedSubview(dot)
-    }
+    dot.wantsLayer = true
+    dot.layer?.cornerRadius = 2.5
+    dot.translatesAutoresizingMaskIntoConstraints = false
+    dot.widthAnchor.constraint(equalToConstant: 5).isActive = true
+    dot.heightAnchor.constraint(equalToConstant: 5).isActive = true
+    stack.addArrangedSubview(dot)
 
-    let label = NSTextField(labelWithString: name)
     label.font = .systemFont(ofSize: SeptenaTypeScale.size(.caption1))
     label.textColor = SeptenaKitTheme.inkSecondary
     label.lineBreakMode = .byTruncatingTail
@@ -10901,6 +10930,17 @@ private final class KitTagChipView: NSView {
     ])
     setContentHuggingPriority(.required, for: .horizontal)
     setContentCompressionResistancePriority(.required, for: .horizontal)
+    configure(name: name, colorToken: colorToken)
+  }
+
+  func configure(name: String, colorToken: String?) {
+    if label.stringValue != name { label.stringValue = name }
+    if let colorToken {
+      dot.isHidden = false
+      dot.layer?.backgroundColor = TagColorPalette.nsColor(for: colorToken).cgColor
+    } else {
+      dot.isHidden = true
+    }
   }
 
   required init?(coder: NSCoder) { fatalError("KitTagChipView is code-only") }

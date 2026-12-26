@@ -863,7 +863,7 @@ final class TaskSyncEngine {
       return
     }
     var patch: [String: BackendJSON] = [:]
-    for (k, v) in mapped where (old[k] ?? .null).canonical != v.canonical { patch[k] = v }
+    for (k, v) in mapped where !(old[k] ?? .null).isCanonicallyEqual(to: v) { patch[k] = v }
     if entity == .attachment {
       // Only the display fields may change after insert (columns.ts).
       let locked = patch.keys.filter { $0 != "filename" && $0 != "position" }

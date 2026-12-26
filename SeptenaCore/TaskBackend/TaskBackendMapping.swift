@@ -346,8 +346,7 @@ enum TaskBackendMapping {
   @MainActor
   static func convo(taskID: String, json: String?) -> Result<(BackendRowPlan, BackendTurnsPlan)?, TaskBackendIssue> {
     guard let json, !json.isEmpty else { return .success(nil) }
-    guard let data = json.data(using: .utf8),
-          let convo = try? JSONDecoder.taskConvo.decode(TaskConvo.self, from: data) else {
+    guard let convo = TaskConvoDecodeCache.decodeStrict(json) else {
       return .failure(TaskBackendIssue(entity: .convo, id: taskID, reason: "conversation JSON does not decode"))
     }
     var c = Checker()

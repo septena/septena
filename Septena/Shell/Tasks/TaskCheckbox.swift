@@ -59,6 +59,28 @@ enum TaskRowFlags {
   }
 }
 
+/// Small memoized decoder for `@AppStorage` `Data` holding JSON-encoded `Set<String>`
+/// (e.g. `collapsedAreas`, `scopeLoggedExpandedIds`, `scopeFadedCollapsedIds`) so
+/// SwiftUI `body` evaluations never allocate `JSONDecoder()` on every render.
+enum AppStorageStringSetCache {
+  private struct State {
+    let decoder = JSONDecoder()
+    var entries: [Data: Set<String>] = [:]
+  }
+  private static let state = OSAllocatedUnfairLock(initialState: State())
+
+  static func decode(_ data: Data) -> Set<String> {
+    guard !data.isEmpty else { return [] }
+    return state.withLock { s in
+      if let hit = s.entries[data] { return hit }
+      let decoded = (try? s.decoder.decode(Set<String>.self, from: data)) ?? []
+      if s.entries.count >= 32 { s.entries.removeAll(keepingCapacity: true) }
+      s.entries[data] = decoded
+      return decoded
+    }
+  }
+}
+
 // MARK: - Checkbox
 
 struct TaskCheckbox: View {
