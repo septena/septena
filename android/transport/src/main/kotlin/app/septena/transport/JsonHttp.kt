@@ -41,7 +41,7 @@ internal object JsonHttp {
     private const val CONNECT_TIMEOUT_MS = 15_000
     private const val READ_TIMEOUT_MS = 30_000
 
-    val executor: ExecutorService = Executors.newFixedThreadPool(2) { runnable ->
+    val executor: ExecutorService = Executors.newFixedThreadPool(4) { runnable ->
         Thread(runnable, "septena-http").apply { isDaemon = true }
     }
 
