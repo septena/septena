@@ -281,6 +281,14 @@ conversation and recurrence JSON. The cost grew with the user's history.
   `SeptenaKitTaskList.checklistMode`; `KitTagFilterBarCell` skips rebuilding glass
   pills when unchanged; and iPad `SidebarMagicPlusOverlay` isolates toast
   observation from `SidebarRootView`.
+- **Batched container deletes, SQLite `tasksCompleted(onDay:)`, and Checklist pool reuse.**
+  `TasksBackend.delete(ids:)` / `TaskMutator.delete(ids:)` batches project and
+  area delete cascades into one SQLite save and one scoped notification;
+  `LocalCache.tasksCompleted(onDay:in:)` pushes `completedAt?.starts(with: day)`
+  into SQLite `#Predicate`; `ProjectEntity`/`AreaEntity.notesProposal` shares a
+  locked `JSONDecoder`; `SeptenaKitTaskList.projectGrouped` reuses `pool` on
+  Checklist projects; and `TaskListView.upcomingBuckets()` avoids reading
+  `clock.now` in `body`.
 
 ### Not done yet
 

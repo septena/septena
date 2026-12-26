@@ -6621,7 +6621,7 @@ struct TaskListView: View {
         return (task, minute)
       }
       let timedIDs = Set(timed.map(\.task.id))
-      let dayStart = SeptenaDate.startOfDay(for: key) ?? Calendar.current.startOfDay(for: clock.now)
+      let dayStart = SeptenaDate.startOfDay(for: key) ?? Calendar.current.startOfDay(for: Date())
       let events = sortedEvents((eventsByDay[key] ?? []).map(CalendarAgendaItem.init))
       return DateBucket(key: key,
                         label: dateHeaderLabel(key),

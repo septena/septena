@@ -189,6 +189,17 @@ final class TaskMutator {
     RatingPromptController.shared.cancelPending()
   }
 
+  /// Batch soft-delete → Recently Deleted in one save + notification.
+  func delete(ids: [String]) {
+    guard !ids.isEmpty else { return }
+    guard let cloudBackend else {
+      SeptenaLog.error("[TaskMutator] delete(ids:) called before CK bound — dropping", nil)
+      return
+    }
+    cloudBackend.delete(ids: ids)
+    RatingPromptController.shared.cancelPending()
+  }
+
   /// Restore a task from Recently Deleted.
   func restore(id: String) {
     guard let cloudBackend else {

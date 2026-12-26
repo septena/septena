@@ -117,7 +117,7 @@ final class ProjectsMutator: ProjectsBackend {
     ))) ?? []
     let members = rows.filter { !$0.isHeading }.map(\.id)
     let headings = rows.filter(\.isHeading).map(\.id)
-    for task in members + headings { taskMutator?.delete(id: task) }
+    taskMutator?.delete(ids: members + headings)
     return rows.count
   }
   func reorder(orderedIDs: [String]) async throws {
