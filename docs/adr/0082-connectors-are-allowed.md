@@ -7,7 +7,9 @@
 - Amends: [ADR 0033](0033-no-github-integration-issue-links-are-references.md)
   (the ban on a GitHub integration is lifted; issue links stay references),
   [ADR 0003](0003-external-links-run-server-side.md) (capture feeds are
-  allowed again)
+  allowed again),
+  [ADR 0051](0051-clients-in-other-apps-are-septena-surfaces.md) (source
+  integrations are no longer banned; client rules stay)
 - Extends: [ADR 0081](0081-open-standards-first.md)
 
 ## Context
