@@ -1525,12 +1525,10 @@ export class WebSyncEngine {
     try {
       await this.api.uploadAttachmentBytes(id, file);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 402) {
-        // Don't leave an unbacked 0-byte attachment row when the server refuses upload on Free.
-        await this.api
-          .push([{ clientOpId: newClientOpId(), op: "delete", entity: "attachment", id, queuedAt: Date.now() }])
-          .catch(() => {});
-      }
+      // Never leave an unbacked uploadedAt: null attachment row on the server when byte upload fails (#1881).
+      await this.api
+        .push([{ clientOpId: newClientOpId(), op: "delete", entity: "attachment", id, queuedAt: Date.now() }])
+        .catch(() => {});
       throw err;
     }
     const uploadedRow: AttachmentRow = { ...row, uploadedAt: new Date().toISOString() };

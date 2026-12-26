@@ -219,8 +219,17 @@ internal class DesktopTaskAttachmentStore(
         return destination
     }
 
+    /** Clears 402 plan refusals so pending local files retry once the account's plan includes file sync (#1881). */
+    fun clearPlanRefused() {
+        if (planRefused.isEmpty()) return
+        val ids = planRefused.toList()
+        planRefused.clear()
+        refused.removeAll(ids.toSet())
+    }
+
     /** Uploads pending synced attachment rows whose bytes exist locally and cleans up tombstones. */
-    suspend fun afterSync(): Boolean {
+    suspend fun afterSync(fileSyncInPlan: Boolean? = null): Boolean {
+        if (fileSyncInPlan == true) clearPlanRefused()
         val records = store.records(RegistryEntityNames.ATTACHMENT)
         val (deleted, live) = records.partition { it.deletedAt != null }
         deleted.forEach { deleteLocalCopy(it.id) }
@@ -238,7 +247,10 @@ internal class DesktopTaskAttachmentStore(
                 landed = true
             } catch (error: TaskBackendHttpException) {
                 if (error.statusCode == HTTP_PAYMENT_REQUIRED) planRefused += record.id
-                if (error.statusCode != HTTP_NOT_FOUND) refused += record.id
+                // Retry 404 (row not on server yet), 429, and 5xx on the next sync (#1881).
+                if (error.statusCode in 400..499 && error.statusCode != HTTP_NOT_FOUND && error.statusCode != HTTP_TOO_MANY_REQUESTS) {
+                    refused += record.id
+                }
             }
         }
         return landed
@@ -276,6 +288,7 @@ internal class DesktopTaskAttachmentStore(
         private const val GENERIC_TYPE = "application/octet-stream"
         private const val HTTP_PAYMENT_REQUIRED = 402
         private const val HTTP_NOT_FOUND = 404
+        private const val HTTP_TOO_MANY_REQUESTS = 429
         private val UNSAFE_CHARACTERS = Regex("[/\\\\:\\u0000]")
         private const val FILENAME_MAX = 512
         private const val CONTENT_TYPE_MAX = 200

@@ -326,8 +326,8 @@ internal open class DesktopTaskWorkspace(
     suspend fun downloadAttachment(record: SyncRecord, destination: Path): Path =
         attachmentStore.downloadTo(record, destination)
 
-    suspend fun syncAttachments(): Boolean =
-        attachmentStore.afterSync()
+    suspend fun syncAttachments(fileSyncInPlan: Boolean? = null): Boolean =
+        attachmentStore.afterSync(fileSyncInPlan)
 
     suspend fun projectShare(projectId: String): ProjectShare? =
         DesktopProjectSharing.projectShare(store, projectId)
