@@ -1,5 +1,4 @@
 import SwiftUI
-import SwiftData
 
 struct ContentView: View {
   @Environment(NavigationState.self) private var nav
@@ -55,8 +54,9 @@ struct ContentView: View {
     return NavigationSplitView(columnVisibility: $nav.sidebarVisibility) {
       SidebarRootView()
     } detail: {
+      // Per-route `.id` is applied inside `destination(for:)` only for
+      // `.project`/`.area` so `.filter` swaps reuse `TaskListView` in place.
       destination(for: route)
-        .id(route.id)
     }
     // A task manager needs its sidebar to reserve real layout space: opening
     // it should push the list/detail across, rather than floating over and
@@ -95,45 +95,62 @@ struct ContentView: View {
   }
 }
 
-/// Resolve an ID route from the live SwiftData mirror. Routes intentionally do
-/// not carry record snapshots: a rename, move, or cross-app sync should update
-/// an open detail rather than leave its navigation payload stale.
+/// Resolve an ID route from the live structure cache (`StructureCache`). Routes
+/// intentionally do not carry record snapshots: a rename, move, or cross-app
+/// sync posts `.septenaStructureChanged` and refreshes the open detail in place,
+/// while avoiding a fresh SwiftData `@Query` fetch on every navigation push.
 private struct ProjectRouteDestination: View {
   let id: String
-  @Query private var projects: [ProjectEntity]
+  @State private var project: Project?
 
   init(id: String) {
     self.id = id
-    _projects = Query(filter: #Predicate<ProjectEntity> { $0.id == id })
+    _project = State(initialValue: StructureCache.project(id: id))
   }
 
   var body: some View {
-    if let project = projects.first {
-      ProjectDetailView(project: Project(project))
-    } else {
-      ContentUnavailableView("Project Unavailable",
-                             systemImage: "number",
-                             description: Text("This project was deleted or is no longer available."))
+    Group {
+      if let project {
+        ProjectDetailView(project: project)
+      } else {
+        ContentUnavailableView("Project Unavailable",
+                               systemImage: "number",
+                               description: Text("This project was deleted or is no longer available."))
+      }
+    }
+    .onReceive(NotificationCenter.default.publisher(for: .septenaStructureChanged)) { _ in
+      project = StructureCache.project(id: id)
+    }
+    .onReceive(NotificationCenter.default.publisher(for: .septenaDataChanged)) { _ in
+      project = StructureCache.project(id: id)
     }
   }
 }
 
 private struct AreaRouteDestination: View {
   let id: String
-  @Query private var areas: [AreaEntity]
+  @State private var area: Area?
 
   init(id: String) {
     self.id = id
-    _areas = Query(filter: #Predicate<AreaEntity> { $0.id == id })
+    _area = State(initialValue: StructureCache.area(id: id))
   }
 
   var body: some View {
-    if let area = areas.first {
-      AreaDetailView(area: Area(area))
-    } else {
-      ContentUnavailableView("Area Unavailable",
-                             systemImage: "folder",
-                             description: Text("This area was deleted or is no longer available."))
+    Group {
+      if let area {
+        AreaDetailView(area: area)
+      } else {
+        ContentUnavailableView("Area Unavailable",
+                               systemImage: "folder",
+                               description: Text("This area was deleted or is no longer available."))
+      }
+    }
+    .onReceive(NotificationCenter.default.publisher(for: .septenaStructureChanged)) { _ in
+      area = StructureCache.area(id: id)
+    }
+    .onReceive(NotificationCenter.default.publisher(for: .septenaDataChanged)) { _ in
+      area = StructureCache.area(id: id)
     }
   }
 }

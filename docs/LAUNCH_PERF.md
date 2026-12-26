@@ -307,6 +307,21 @@ conversation and recurrence JSON. The cost grew with the user's history.
   second SQLite save, sync capture, and notification on every tap.
   `SeptenaKitTaskList` also drops 7 duplicate `onStoreChanged?()` calls right
   after `reload()`.
+- **Instant in-app navigation across Mac, iPhone, and iPad.**
+  `StoreWriteGeneration` (bumped synchronously inside `StoreHealth.save` /
+  `saveOrThrow`, `DeletedContainerLedger`, and task/structure/data change
+  notifications) powers `RowDecorationsCache` (`checklistSummaryByTask`,
+  `allTags`/`tagsByID`, `attachmentCountsByTask`) and `TaskListCache`
+  (`LocalCache.tasks` and `todayAndTriage` on `mainContext`), so switching
+  lists or transitioning from `preHydrationItems()` to `performLoad()` hits
+  RAM instead of re-scanning SQLite. `ContentView.splitLayout` removes the
+  outer `.id(route.id)` so iPad reuses `TaskListView` across filter swaps;
+  `ProjectRouteDestination` and `AreaRouteDestination` resolve in O(1) from
+  `StructureCache` instead of mounting a fresh `@Query` per push;
+  `TaskListView.seedLaunchDecorations` pre-fills tags, checklists, and
+  attachments from `RowDecorationsCache` for a complete first frame on push;
+  and `SeptenaKitTaskList` defers non-visual `refreshFilingSuggestions` past
+  the table paint (computing on demand for context menus and `⌥⌘M`).
 
 ### Not done yet
 

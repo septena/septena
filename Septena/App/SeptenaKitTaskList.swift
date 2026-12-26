@@ -294,6 +294,11 @@ final class SeptenaKitTaskListController: NSViewController {
   /// per reload (like `TaskListModel.filingSuggestions`) rather than read live
   /// off the engine, so a row and its capsule always agree.
   private var filingSuggestions: [String: SuggestionEngine.Suggestion] = [:]
+  private var filingSuggestionsFilter: TaskFilter?
+  private var filingSuggestionsPool: [SeptenaTask] = []
+  private var filingSuggestionsInbox: [SeptenaTask]?
+  private var filingSuggestionsDirty = false
+  private var filingSuggestionsGeneration = 0
   /// Live notes-band height while the composer is open (`nil` = notes folded).
   /// The open composer row's live height (wrapping title + notes + rail),
   /// cached from `KitComposerCell.expandedHeight` so `heightOfRow` never has
@@ -1338,11 +1343,13 @@ final class SeptenaKitTaskListController: NSViewController {
       if let af = activeAssigneeFilter, !af.matches(task) { return false }
       return true
     })
-    // Capsules first: `taskRow()` reads `filingSuggestions`, so it has to be current
-    // before any row is built. Includes the triage band, which `pool` omits on
-    // Today — the band is exactly where most suggestions land.
-    refreshFilingSuggestions(pool: pool + rawTriage,
-                             inbox: filter == .triage ? rawPool : (filter == .today ? rawTriage : nil))
+    // Filing suggestions are never drawn on rows (#1672) — only read by the
+    // context menu and ⌥⌘M. Defer priming + per-task scoring past the table
+    // paint so sidebar clicks land in a single frame.
+    scheduleDeferredFilingSuggestions(
+      pool: pool + rawTriage,
+      inbox: filter == .triage ? rawPool : (filter == .today ? rawTriage : nil)
+    )
     // One standard title row, on every page — computed once here rather than
     // duplicated into each branch below, followed by Logbook's Deleted toggle
     // bar (issue #202) and the progressive-disclosure tag filter bar.
@@ -2660,6 +2667,44 @@ final class SeptenaKitTaskListController: NSViewController {
     .task(task, suggestion: filingSuggestions[task.id])
   }
 
+  /// Coalesce filing-suggestion scoring onto the next run-loop turn after a
+  /// reload paints. Clears stale picks immediately on filter switches so a
+  /// fast right-click never sees suggestions from the previous list.
+  private func scheduleDeferredFilingSuggestions(pool: [SeptenaTask], inbox: [SeptenaTask]? = nil) {
+    if filingSuggestionsFilter != filter {
+      filingSuggestions = [:]
+      filingSuggestionsFilter = filter
+    }
+    guard TaskRowFlags.filingSuggestionsEnabled else {
+      filingSuggestionsPool = []
+      filingSuggestionsInbox = nil
+      filingSuggestionsDirty = false
+      if !filingSuggestions.isEmpty { filingSuggestions = [:] }
+      return
+    }
+    filingSuggestionsPool = pool
+    filingSuggestionsInbox = inbox
+    filingSuggestionsDirty = true
+    filingSuggestionsGeneration &+= 1
+    let gen = filingSuggestionsGeneration
+    DispatchQueue.main.async { [weak self] in
+      guard let self, self.filingSuggestionsGeneration == gen else { return }
+      self.ensureFilingSuggestionsLoaded()
+    }
+  }
+
+  /// Compute deferred filing suggestions on demand (context menu or ⌥⌘M) if
+  /// the post-paint async pass has not run yet.
+  private func ensureFilingSuggestionsLoaded() {
+    guard filingSuggestionsDirty else { return }
+    filingSuggestionsDirty = false
+    let pool = filingSuggestionsPool
+    let inbox = filingSuggestionsInbox
+    filingSuggestionsPool = []
+    filingSuggestionsInbox = nil
+    refreshFilingSuggestions(pool: pool, inbox: inbox)
+  }
+
   /// Per-row top filing pick, snapshotted each reload for the row's context
   /// menu ("Move to <list>"). The row draws no pill (#1672). The GATE is
   /// `TaskFilingSuggestions.capsuleTop`, shared with the SwiftUI list; `prime`
@@ -2684,10 +2729,12 @@ final class SeptenaKitTaskListController: NSViewController {
       }
     }
     filingSuggestions = fresh
+    filingSuggestionsFilter = filter
   }
 
   /// One-tap filing from the context menu — always the TOP pick.
   private func applyFilingSuggestion(taskID: String) {
+    ensureFilingSuggestionsLoaded()
     guard let suggestion = filingSuggestions[taskID] else { return }
     applyFilingSuggestion(taskID: taskID, suggestion: suggestion)
   }
@@ -2709,6 +2756,7 @@ final class SeptenaKitTaskListController: NSViewController {
   /// can and leaves the rest alone — the shortcut is a no-op exactly when no
   /// capsule is on screen.
   func fileSuggestedSelection() {
+    ensureFilingSuggestionsLoaded()
     applyFilingSuggestions(actionableSelection.compactMap { task in
       filingSuggestions[task.id].map { (task, $0) }
     })
@@ -5837,6 +5885,7 @@ final class SeptenaKitTaskListController: NSViewController {
   /// "Move to <list>" — the row capsule's pick, first in the menu for an
   /// Inbox row. The Move submenu then leaves its Suggested entry out.
   private func filingSuggestionNodes(selection: [SeptenaTask]) -> [RegistryMenuNode] {
+    ensureFilingSuggestionsLoaded()
     guard selection.count == 1, let task = selection.first,
           let suggestion = filingSuggestions[task.id] else { return [] }
     return [RegistryMenuEntry.slot(
@@ -5962,6 +6011,7 @@ final class SeptenaKitTaskListController: NSViewController {
   /// shows, so the menu and the capsule never name different lists. Single
   /// selection only: a pick is ranked for one title.
   private func suggestedMoveNode(selection: [SeptenaTask], projects: [Project]) -> RegistryMenuNode? {
+    ensureFilingSuggestionsLoaded()
     guard selection.count == 1, let task = selection.first else { return nil }
     // An Inbox row's pick leads the whole menu ("Move to …"), so the Move
     // submenu doesn't repeat it.
