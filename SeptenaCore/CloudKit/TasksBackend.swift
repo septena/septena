@@ -473,6 +473,7 @@ final class CloudKitTasksBackend {
       entity.notes = notes.isEmpty ? nil : notes
       TaskSyncEngine.shared.noteEditedNotes(.task, id, from: notesFrom)
     }
+    stampTouch(entity)
     entity.pendingSync = true
     return commitAndPush(entity, op: "update")
   }
@@ -574,6 +575,7 @@ final class CloudKitTasksBackend {
     // to restore the placement, so a completed-then-reopened task pinned to
     // Today (or filed only in a project) silently vanished from every surface.
     // Keeping the flag means uncomplete returns the task exactly where it was.
+    stampTouch(entity)
     entity.pendingSync = true
     if recurrence != nil && nextDate == nil && !entity.recurrencePaused && !followsCalendar {
       SeptenaLog.error("[CK] complete id=\(id) could not calculate next recurrence", nil)
@@ -612,6 +614,7 @@ final class CloudKitTasksBackend {
     entity.statusRaw = TaskStatus.open.rawValue
     entity.completedAt = nil
     entity.dropReason = nil
+    stampTouch(entity)
     entity.pendingSync = true
     guard commitAndPush(entity, op: "uncomplete") else { return false }
     if let retract {
@@ -686,6 +689,7 @@ final class CloudKitTasksBackend {
     }
     // Same as `complete`: the status guard hides a cancelled task everywhere, so
     // clearing the pin would only lose placement on a future un-cancel.
+    stampTouch(entity)
     entity.pendingSync = true
     if recurrence != nil, nextDate == nil, !entity.recurrencePaused, !followsCalendar {
       SeptenaLog.error("[CK] cancel id=\(id) could not calculate next recurrence", nil)
@@ -1805,6 +1809,7 @@ final class CloudKitTasksBackend {
       entity.today = true
       entity.todaySetOn = SeptenaDate.today
     }
+    stampTouch(entity)
     entity.pendingSync = true
     commitAndPush(entity, op: "moveToList")
 
@@ -1854,6 +1859,7 @@ final class CloudKitTasksBackend {
       if entity.todayPosition != nil, entity.status == .open, !entity.isOnToday {
         entity.todayPosition = nil
       }
+      stampTouch(entity, now: now)
       entity.pendingSync = true
       changedIDs.insert(id)
       if entity.isHeading {
@@ -1933,13 +1939,32 @@ final class CloudKitTasksBackend {
   /// other gesture resets it to 0. The fields sync like any other (#117),
   /// followed by a repaint notice so row opacity snaps back to full strength
   /// and kept tasks return to their list.
+  /// Stamps fade-touch fields inline during a primary mutation so the follow-up
+  /// `TaskUndo` `touch(ids:)` call becomes a 0-save no-op instead of running a
+  /// second SQLite save + sync capture + notification on every user tap.
+  private func stampTouch(_ entity: TaskEntity, now: Date? = nil) {
+    entity.touchedAt = now ?? DayClock.appNow
+    entity.deferCount = 0
+    if entity.fadedAt != nil { entity.fadedAt = nil }
+  }
+
   func touch(ids: [String], deferredIDs: Set<String> = []) {
     var changed: [String] = []
     let now = DayClock.appNow
     for id in ids {
       guard let entity = fetch(id: id), entity.deletedAt == nil else { continue }
+      let nextDefer = deferredIDs.contains(id) ? entity.deferCount + 1 : 0
+      // Skip a redundant second SQLite save + sync capture + notification when
+      // the primary mutation just stamped `touchedAt` within the last 60s and
+      // neither `deferCount` nor `fadedAt` changes.
+      if entity.fadedAt == nil,
+         entity.deferCount == nextDefer,
+         let existing = entity.touchedAt,
+         abs(now.timeIntervalSince(existing)) < 60 {
+        continue
+      }
       entity.touchedAt = now
-      entity.deferCount = deferredIDs.contains(id) ? entity.deferCount + 1 : 0
+      entity.deferCount = nextDefer
       if entity.fadedAt != nil { entity.fadedAt = nil }
       entity.pendingSync = true
       changed.append(id)
