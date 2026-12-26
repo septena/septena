@@ -316,31 +316,36 @@ class SyncLiveSocket(
 
     private fun writeMaskedFrame(output: OutputStream, opcode: Int, payload: ByteArray) {
         val mask = ByteArray(4).also(random::nextBytes)
-        output.write(0x80 or (opcode and 0x0F))
         val len = payload.size
+        val headerLen = when {
+            len <= 125 -> 2
+            len <= 65_535 -> 4
+            else -> 10
+        }
+        val frame = ByteArray(headerLen + 4 + len)
+        frame[0] = (0x80 or (opcode and 0x0F)).toByte()
         when {
-            len <= 125 -> output.write(0x80 or len)
+            len <= 125 -> frame[1] = (0x80 or len).toByte()
             len <= 65_535 -> {
-                output.write(0x80 or 126)
-                output.write((len ushr 8) and 0xFF)
-                output.write(len and 0xFF)
+                frame[1] = (0x80 or 126).toByte()
+                frame[2] = ((len ushr 8) and 0xFF).toByte()
+                frame[3] = (len and 0xFF).toByte()
             }
             else -> {
-                output.write(0x80 or 127)
+                frame[1] = (0x80 or 127).toByte()
                 val lenLong = len.toLong()
-                for (shift in 56 downTo 0 step 8) {
-                    output.write(((lenLong ushr shift) and 0xFFL).toInt())
+                for (i in 0 until 8) {
+                    val shift = 56 - i * 8
+                    frame[2 + i] = ((lenLong ushr shift) and 0xFFL).toByte()
                 }
             }
         }
-        output.write(mask)
-        if (payload.isNotEmpty()) {
-            val masked = ByteArray(payload.size)
-            for (i in payload.indices) {
-                masked[i] = (payload[i].toInt() xor mask[i and 3].toInt()).toByte()
-            }
-            output.write(masked)
+        System.arraycopy(mask, 0, frame, headerLen, 4)
+        val payloadOffset = headerLen + 4
+        for (i in payload.indices) {
+            frame[payloadOffset + i] = (payload[i].toInt() xor mask[i and 3].toInt()).toByte()
         }
+        output.write(frame)
         output.flush()
     }
 

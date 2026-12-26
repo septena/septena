@@ -9,6 +9,8 @@ import java.time.OffsetDateTime
 
 /** JSON wire codec shared by the Android and future Windows transport adapters. */
 object SyncWireCodec {
+    private val clientOpIdRegex = Regex(RegistryEntityPatterns.clientOpId)
+
     fun encodePushBody(operations: List<SyncOperation>): String {
         require(operations.isNotEmpty()) { "The sync endpoint requires at least one operation" }
         require(operations.size <= RegistryEntityLimits.MAX_OPS_PER_PUSH.toInt()) {
@@ -19,7 +21,7 @@ object SyncWireCodec {
     }
 
     fun encodeOperation(operation: SyncOperation): JsonValue.ObjectValue {
-        require(Regex(RegistryEntityPatterns.clientOpId).matches(operation.clientOpId)) {
+        require(clientOpIdRegex.matches(operation.clientOpId)) {
             "Invalid client operation id"
         }
         return when (operation) {

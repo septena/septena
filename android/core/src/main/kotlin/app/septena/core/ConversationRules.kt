@@ -4,6 +4,8 @@ import app.septena.core.generated.RegistryEntityFields
 import app.septena.sharedcore.conversationState
 import app.septena.sharedcore.deriveConversation
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
+import app.septena.sharedcore.ConversationState as CoreConversationState
 import app.septena.sharedcore.ConversationTurn as CoreConversationTurn
 import app.septena.sharedcore.TaskConversation as CoreTaskConversation
 
@@ -47,8 +49,16 @@ data class TaskConversation(
     val lastTurnAt: String? = null,
     val convoSeenSeq: Long = 0,
 ) {
-    /** The core's predicates (`convo.rs`). A live claim needs a clock; these do not. */
-    private fun state(now: Instant = Instant.now()) = conversationState(toCore(), now.toString())
+    /** The core's predicates (`convo.rs`), memoized per `(CoreTaskConversation, 15s bucket)`. */
+    private fun state(now: Instant = Instant.now()): CoreConversationState {
+        val core = toCore()
+        val key = ConvoStateKey(core, now.epochSecond / 15L)
+        convoStateCache[key]?.let { return it }
+        val computed = conversationState(core, now.toString())
+        if (convoStateCache.size >= CONVO_STATE_CACHE_LIMIT) convoStateCache.clear()
+        convoStateCache[key] = computed
+        return computed
+    }
 
     /** Evaluates all core conversation predicates in one FFI call. */
     fun evaluate(now: Instant = Instant.now()): ConversationSnapshotState {
@@ -96,6 +106,14 @@ data class TaskConversation(
     )
 
     companion object {
+        private data class ConvoStateKey(
+            val convo: CoreTaskConversation,
+            val nowBucket: Long,
+        )
+
+        private const val CONVO_STATE_CACHE_LIMIT = 2048
+        private val convoStateCache = ConcurrentHashMap<ConvoStateKey, CoreConversationState>()
+
         /**
          * The `endState` of every live conversation, by task id (a conversation's id is its task's).
          * [TaskSnapshot.endState] and [TaskFadeRules] take it so the core sees Tracked (ADR 0066).
