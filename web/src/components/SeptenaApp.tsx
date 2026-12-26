@@ -114,13 +114,13 @@ import {
 import {
   buildWebUrl,
   destinationPath,
-  hasPendingAuthOrShareParams,
   isPlainLeftClick,
   parseWebRoute,
   settingsPath,
   type LogbookTab,
   type ParsedWebRoute,
 } from "@/lib/routes";
+import { decideUrlSync, resolveDeepLinkHome } from "@/lib/historySync";
 import {
   AccountSwitchReplaceFailedError,
   AccountSwitchRequiredError,
@@ -835,9 +835,6 @@ export function SeptenaApp() {
   // Never overwrite the URL while loading/signed out or while OIDC / Web Share params await handling.
   useEffect(() => {
     if (typeof window === "undefined" || !routeReady) return;
-    if (!systemPreview && !appOpen) return;
-    if (hasPendingAuthOrShareParams(window.location.search)) return;
-    if (joinShareOpen && pendingJoinToken) return;
     const nextUrl = buildWebUrl({
       destination,
       logbookTab,
@@ -847,26 +844,26 @@ export function SeptenaApp() {
       settingsTab,
       systemPreview,
     });
-    const currentUrl = `${window.location.pathname}${window.location.search}`;
-    if (applyingPopStateRef.current) {
-      applyingPopStateRef.current = false;
-      if (nextUrl !== currentUrl) {
-        window.history.replaceState({}, "", nextUrl);
-      }
-      return;
-    }
-    if (nextUrl === currentUrl) {
-      hasSyncedInitialUrlRef.current = true;
-      initialRouteCanonicalizeRef.current = false;
-      return;
-    }
-    if (!hasSyncedInitialUrlRef.current || initialRouteCanonicalizeRef.current) {
-      hasSyncedInitialUrlRef.current = true;
-      initialRouteCanonicalizeRef.current = false;
-      window.history.replaceState({}, "", nextUrl);
-    } else {
-      window.history.pushState({}, "", nextUrl);
-    }
+    const decision = decideUrlSync({
+      routeReady,
+      systemPreview,
+      appOpen,
+      search: window.location.search,
+      joinShareOpen,
+      pendingJoinToken,
+      nextUrl,
+      currentUrl: `${window.location.pathname}${window.location.search}`,
+      flags: {
+        applyingPopState: applyingPopStateRef.current,
+        hasSyncedInitialUrl: hasSyncedInitialUrlRef.current,
+        initialRouteCanonicalize: initialRouteCanonicalizeRef.current,
+      },
+    });
+    applyingPopStateRef.current = decision.flags.applyingPopState;
+    hasSyncedInitialUrlRef.current = decision.flags.hasSyncedInitialUrl;
+    initialRouteCanonicalizeRef.current = decision.flags.initialRouteCanonicalize;
+    if (decision.action === "replace") window.history.replaceState({}, "", decision.url);
+    else if (decision.action === "push") window.history.pushState({}, "", decision.url);
   }, [bootPhase, destination, joinShareOpen, logbookTab, pendingJoinToken, routeReady, settingsOpen, settingsTab, systemPreview, tagFilterId, taskPageId]);
 
   // Register offline shell Service Worker.
@@ -2706,23 +2703,17 @@ export function SeptenaApp() {
   // once the snapshot loads so closing the drawer lands on that list.
   useEffect(() => {
     const deepId = deepLinkTaskIdRef.current;
-    if (!deepId || taskPageId !== deepId) return;
-    const task = syncState.snapshot.tasks.find((t) => t.id === deepId);
-    if (!task) return;
+    const resolution = resolveDeepLinkHome({
+      deepLinkTaskId: deepId,
+      taskPageId,
+      task: deepId ? syncState.snapshot.tasks.find((t) => t.id === deepId) : undefined,
+      hasProject: (id) => projectById.has(id),
+      hasArea: (id) => areaById.has(id),
+    });
+    if (resolution.kind !== "resolved") return;
     deepLinkTaskIdRef.current = null;
-    if (task.deletedAt) {
-      setDestination({ kind: "smart", id: "logbook" });
-      setLogbookTab("deleted");
-    } else if (task.status === "done" || task.status === "cancelled") {
-      setDestination({ kind: "smart", id: "logbook" });
-      setLogbookTab("completed");
-    } else if (task.project && projectById.has(task.project)) {
-      setDestination({ kind: "project", id: task.project });
-    } else if (task.area && areaById.has(task.area)) {
-      setDestination({ kind: "area", id: task.area });
-    } else {
-      setDestination({ kind: "smart", id: "today" });
-    }
+    setDestination(resolution.destination);
+    if (resolution.logbookTab) setLogbookTab(resolution.logbookTab);
   }, [areaById, projectById, syncState.snapshot.tasks, taskPageId]);
 
   const activeSelectedTasks = useMemo(() => {
