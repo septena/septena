@@ -25,9 +25,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,10 +73,10 @@ class DesktopAccountShellTest {
         return DesktopAccountShell(session, workspaces, scope).also(shells::add) to workspaces
     }
 
-    private suspend fun DesktopAccountShell.awaitOpen(): AccountWorkspace {
-        waitUntil { state.value is ShellState.Open }
-        return (state.value as ShellState.Open).workspace
-    }
+    private suspend fun DesktopAccountShell.awaitOpen(accountId: String? = null): AccountWorkspace =
+        withTimeout(10_000) {
+            (state.first { it is ShellState.Open && (accountId == null || it.workspace.accountId == accountId) } as ShellState.Open).workspace
+        }
 
     private suspend fun AccountWorkspace.addTask(title: String) {
         TaskMutator(store, clock, UuidTaskIdGenerator(), sourceClient = "Septena test").create(title)
@@ -180,7 +182,7 @@ class DesktopAccountShellTest {
         assertEquals(1, asked.summary.tasks)
 
         shell.answerSwitch(SwitchAnswer.Replace)
-        assertEquals("user-b", shell.awaitOpen().accountId)
+        assertEquals("user-b", shell.awaitOpen("user-b").accountId)
         assertFalse(Files.exists(workspaces.databasePath("user-a")))
     }
 
@@ -240,7 +242,7 @@ class DesktopAccountShellTest {
         shell.signOut()
 
         shell.signedIn(session.adopt(tokens("user-b")))
-        assertEquals("user-b", shell.awaitOpen().accountId)
+        assertEquals("user-b", shell.awaitOpen("user-b").accountId)
         assertFalse(Files.exists(workspaces.databasePath("user-a")))
     }
 
@@ -254,7 +256,7 @@ class DesktopAccountShellTest {
         shell.signOut()
 
         shell.signedIn(session.adopt(tokens("user-a")))
-        val reopened = shell.awaitOpen()
+        val reopened = shell.awaitOpen("user-a")
         assertEquals("user-a", reopened.accountId)
         assertEquals(1, workspaces.summary("user-a").tasks)
     }
