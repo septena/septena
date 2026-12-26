@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { remoteToWeb, parseRpc } from "../bin/septena.mjs";
+import { remoteToWeb, parseRpc, keychain, taskUrl, openCommand } from "../bin/septena.mjs";
 
 const bin = new URL("../bin/septena.mjs", import.meta.url).pathname;
 
@@ -27,4 +27,30 @@ test("help runs with no key, and a call without a key fails clearly", () => {
   } catch (e) {
     assert.match(String(e.stderr), /No agent key/);
   }
+});
+
+test("a task id becomes a septena link, and a bad id is refused", () => {
+  assert.equal(taskUrl("abc_123-X"), "septena://task/abc_123-X");
+  for (const bad of ["", "a b", "a/b", "a;rm", "../x", "x?y=1", undefined]) assert.equal(taskUrl(bad), null);
+});
+
+test("open uses the OS opener with an argument list", () => {
+  assert.deepEqual(openCommand("septena://task/a", "darwin"), ["open", ["septena://task/a"]]);
+  assert.deepEqual(openCommand("septena://task/a", "linux"), ["xdg-open", ["septena://task/a"]]);
+  assert.deepEqual(openCommand("septena://task/a", "win32"), ["cmd", ["/c", "start", "", "septena://task/a"]]);
+});
+
+test("keychain picks the store of the platform", () => {
+  for (const p of ["darwin", "linux", "win32"]) {
+    const kc = keychain(p);
+    assert.equal(typeof kc.get, "function");
+    assert.equal(typeof kc.set, "function");
+    assert.equal(typeof kc.remove, "function");
+  }
+  assert.equal(keychain("freebsd"), null);
+});
+
+test("open --json prints the link and opens nothing", () => {
+  const out = execFileSync("node", [bin, "open", "abc123", "--json"], { encoding: "utf8" });
+  assert.deepEqual(JSON.parse(out), { url: "septena://task/abc123" });
 });

@@ -36,6 +36,7 @@ const HELP = `septena ${VERSION}: your Septena tasks from the terminal
   septena ls [VIEW]             list a view: ${VIEWS.join(", ")}
   septena search WORDS          find tasks
   septena done ID               complete a task
+  septena open ID               open a task in the Septena app
   septena --json ...            print the server's JSON (reads)
 
   SEPTENA_KEY overrides the stored key (for CI). Inside a git worktree,
@@ -43,8 +44,40 @@ const HELP = `septena ${VERSION}: your Septena tasks from the terminal
 
 // ---- key storage: the OS keychain, never a plain dotfile ----
 
-function keychain() {
-  if (process.platform === "darwin") {
+const WIN_VAULT_RESOURCE = "septena-cli/agent-key";
+
+/// PowerShell 5.1 (on every Windows 10 and 11) reaches the Credential Manager
+/// through the PasswordVault WinRT class, with no module. The key goes in on
+/// stdin, never as an argument.
+const WIN_VAULT_PRELUDE =
+  "[void][Windows.Security.Credentials.PasswordVault,Windows.Security.Credentials,ContentType=WindowsRuntime];" +
+  "$v=New-Object Windows.Security.Credentials.PasswordVault;" +
+  `$r='${WIN_VAULT_RESOURCE}';$u='${KEYCHAIN_ACCOUNT}';`;
+const WIN_VAULT_GET = `${WIN_VAULT_PRELUDE}$c=$v.Retrieve($r,$u);$c.RetrievePassword();[Console]::Out.Write($c.Password)`;
+const WIN_VAULT_SET =
+  `${WIN_VAULT_PRELUDE}$k=[Console]::In.ReadToEnd().Trim();` +
+  "try{$v.Remove($v.Retrieve($r,$u))}catch{};" +
+  "$v.Add((New-Object Windows.Security.Credentials.PasswordCredential($r,$u,$k)))";
+const WIN_VAULT_REMOVE = `${WIN_VAULT_PRELUDE}$v.Remove($v.Retrieve($r,$u))`;
+
+function powershell(script, input) {
+  const r = spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
+    input,
+    encoding: "utf8",
+    stdio: ["pipe", "pipe", "ignore"],
+  });
+  return r.status === 0 ? r.stdout.trim() : null;
+}
+
+function keychain(platform = process.platform) {
+  if (platform === "win32") {
+    return {
+      get: () => powershell(WIN_VAULT_GET) || null,
+      set: (key) => powershell(WIN_VAULT_SET, key) !== null,
+      remove: () => powershell(WIN_VAULT_REMOVE) !== null,
+    };
+  }
+  if (platform === "darwin") {
     return {
       get: () => run("security", ["find-generic-password", "-s", KEYCHAIN_SERVICE, "-a", KEYCHAIN_ACCOUNT, "-w"]),
       set: (key) => {
@@ -56,7 +89,7 @@ function keychain() {
       remove: () => run("security", ["delete-generic-password", "-s", KEYCHAIN_SERVICE, "-a", KEYCHAIN_ACCOUNT]) !== null,
     };
   }
-  if (process.platform === "linux") {
+  if (platform === "linux") {
     const attrs = ["service", KEYCHAIN_SERVICE, "account", KEYCHAIN_ACCOUNT];
     return {
       get: () => run("secret-tool", ["lookup", ...attrs]),
@@ -205,6 +238,22 @@ function remoteToWeb(remote) {
   }
 }
 
+// ---- open: the septena:// link, handed to the OS ----
+
+const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
+
+function taskUrl(id) {
+  if (!ID_PATTERN.test(id ?? "")) return null;
+  return `septena://task/${id}`;
+}
+
+/// The command that opens a URL on each OS, as an argument list (never a shell string).
+function openCommand(url, platform = process.platform) {
+  if (platform === "darwin") return ["open", [url]];
+  if (platform === "win32") return ["cmd", ["/c", "start", "", url]];
+  return ["xdg-open", [url]];
+}
+
 // ---- output ----
 
 function printTasks(result, json) {
@@ -299,12 +348,25 @@ async function main() {
       const res = await call("tasks_complete", { id: rest[0] });
       return opts.json ? console.log(JSON.stringify(res)) : console.log(res.alreadyComplete ? `Already done: ${rest[0]}` : `Done: ${rest[0]}`);
     }
+    case "open": {
+      if (rest.length !== 1) fail("open takes one task id.");
+      const url = taskUrl(rest[0]);
+      if (!url) fail("That is not a task id. An id has letters, digits, - and _ only.");
+      if (opts.json) return console.log(JSON.stringify({ url }));
+      const [bin, args] = openCommand(url);
+      try {
+        execFileSync(bin, args, { stdio: "ignore" });
+      } catch {
+        fail(`Could not open ${url}. Is the Septena app installed?`);
+      }
+      return console.log(`Opened ${url}`);
+    }
     default:
       fail(`Unknown command ${cmd}. Run \`septena --help\`.`);
   }
 }
 
-export { remoteToWeb, parseRpc };
+export { remoteToWeb, parseRpc, keychain, taskUrl, openCommand };
 
 // Run as a command, not when a test imports this file. npm installs the
 // command as a link, so compare real paths.

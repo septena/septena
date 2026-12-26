@@ -10,8 +10,9 @@ dependencies beyond Node 20.
     git log -5 --format=%s | septena add -
     septena today
     septena done <id>
+    septena open <id>
 
-The key lives in the macOS Keychain or the Linux Secret Service, never in a
+The key lives in the macOS Keychain, the Linux Secret Service or the Windows Credential Manager, never in a
 dotfile. `SEPTENA_KEY` overrides it for CI. Inside a git worktree, `add` puts
 the repository and branch on the task as an `about` reference; `--no-ref`
 turns it off. Septena itself connects to no repository (ADR 0038).
