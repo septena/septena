@@ -12,6 +12,7 @@ Cloudflare Worker for the Septena task backend, at `api.septena.app`:
   an account with human email confirmation (`POST /v1/agent/signup/start`,
   `/agent/confirm/:token`, `POST /v1/agent/signup/poll`, ADR 0056).
 - `/skill.md` — the agent brief for the task tools.
+- `/health` — returns `200` JSON `{ ok: true, commit }` (`Cache-Control: no-store`). `.github/workflows/backend.yml` stamps the deployed git commit SHA into `src/buildInfo.ts` via `scripts/stamp-build-info.mjs` before `wrangler deploy` so post-deploy checks can verify the live revision; local dev defaults to `"dev"`.
 
 **2026-11-20: the CloudKit connector on `mcp.septena.app` is decommissioned.**
 Its code (CloudKit client, Apple web-auth token flow, life-data tools) was

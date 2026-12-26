@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import type { Env } from "./env.js";
+import { BUILD_COMMIT } from "./buildInfo.js";
 import { MARK_SVG } from "./generated/brand.js";
 import { api } from "./api/routes.js";
 import { plusContinue, plusLanding, plusStart } from "./api/plusLinks.js";
@@ -72,7 +73,7 @@ app.use("*", async (c, next) => {
   if (c.res.status >= 500) logEvent("request_failed", { requestId: id, status: c.res.status, method: c.req.method });
 });
 
-app.get("/health", (c) => c.json({ ok: true }));
+app.get("/health", (c) => c.json({ ok: true, commit: BUILD_COMMIT }, 200, { "Cache-Control": "no-store" }));
 
 // The api.septena.app mark (Septena Compass in Haskap, src/generated/brand.ts).
 // Browsers ask for /favicon.ico on their own; both paths serve the SVG.
