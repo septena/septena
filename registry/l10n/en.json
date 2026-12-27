@@ -566,6 +566,12 @@
       "surfaces.webMessages.skillBrief.label"
     ]
   },
+  "Agent work stopped": {
+    "text": "Agent work stopped",
+    "paths": [
+      "surfaces.taskDetail.controls.conversationStopped"
+    ]
+  },
   "Agents": {
     "text": "Agents",
     "paths": [
@@ -6615,6 +6621,12 @@
       "actions.actions.do.stop.title"
     ]
   },
+  "Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back.": {
+    "text": "Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back.",
+    "paths": [
+      "settings.pages.agents.sections.pause.footer"
+    ]
+  },
   "Stop, pause and accepting finished work stay yours at every level.": {
     "text": "Stop, pause and accepting finished work stay yours at every level.",
     "paths": [
@@ -7678,6 +7690,12 @@
       "surfaces.deviceSignIn.copy.awaiting.label"
     ]
   },
+  "Waiting for your agent": {
+    "text": "Waiting for your agent",
+    "paths": [
+      "surfaces.taskDetail.controls.conversationWaiting"
+    ]
+  },
   "Waiting in Review": {
     "text": "Waiting in Review",
     "paths": [
@@ -7900,12 +7918,6 @@
     "text": "Where you stopped",
     "paths": [
       "surfaces.doing.screen.lastTime.title"
-    ]
-  },
-  "While paused, no agent can pick up or work on a task. Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back.": {
-    "text": "While paused, no agent can pick up or work on a task. Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back.",
-    "paths": [
-      "settings.pages.agents.sections.pause.footer"
     ]
   },
   "While paused, no agent can start or work on a task.": {
@@ -8175,6 +8187,12 @@
     "text": "Your agent asks",
     "paths": [
       "surfaces.taskPage.blocks.taskPage.conversation.askKicker"
+    ]
+  },
+  "Your agent is working…": {
+    "text": "Your agent is working…",
+    "paths": [
+      "surfaces.taskDetail.controls.conversationWorking"
     ]
   },
   "Your agent key": {

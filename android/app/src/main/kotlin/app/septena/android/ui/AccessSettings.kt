@@ -882,9 +882,9 @@ private fun AgentMark(clientName: String) {
  * The choice's title names the agent, so the mark carries no description of its own.
  */
 @Composable
-internal fun AgentLogoMark(logo: String?) {
+internal fun AgentLogoMark(logo: String?, tint: Color = MaterialTheme.colorScheme.onSurface) {
     val mark = remember(logo) { RegistryAgentLogos.byId(logo) }
-    RegistrySvgMark(id = mark.id, name = null, path = mark.path)
+    RegistrySvgMark(id = mark.id, name = null, path = mark.path, tint = tint)
 }
 
 /**
@@ -899,11 +899,11 @@ private fun DeviceMark(client: String?) {
 }
 
 @Composable
-private fun RegistrySvgMark(id: String, name: String?, path: String) {
+private fun RegistrySvgMark(id: String, name: String?, path: String, tint: Color = MaterialTheme.colorScheme.onSurface) {
     val vector = remember(id, path) {
         ImageVector.Builder(name = id, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd)
             .build()
     }
-    Icon(vector, contentDescription = name, tint = MaterialTheme.colorScheme.onSurface)
+    Icon(vector, contentDescription = name, tint = tint)
 }

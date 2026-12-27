@@ -417,12 +417,27 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push("  let label: String");
   lines.push("}");
   lines.push("");
+  lines.push("/// An agent whose own connector directory lists Septena (`firstRun.connectAgent.directories`, #1259).");
+  lines.push("struct RegistryAgentDirectory: Identifiable, Sendable, Hashable {");
+  lines.push("  let id: String");
+  lines.push("  let name: String");
+  lines.push("  /// `icons.json` `agentLogos` id.");
+  lines.push("  let logo: String");
+  lines.push("  let url: String");
+  lines.push("}");
+  lines.push("");
   lines.push("enum RegistryFirstRun {");
   lines.push(`  static let featureId: String = ${swiftStr(fr.featureId)}`);
   lines.push(`  /// The synced setting that records a finished first run, so a second device skips it.`);
   lines.push(`  static let completionSetting: String = ${swiftStr(fr.completionSetting)}`);
   lines.push(`  static let connectorUrl: String = ${swiftStr(fr.connectorUrl)}`);
   lines.push(`  static let claudeDirectoryUrl: String = ${swiftStr(fr.claudeDirectoryUrl)}`);
+  lines.push("  /// The listed directories, in the order Settings, Agents shows them.");
+  lines.push("  static let agentDirectories: [RegistryAgentDirectory] = [");
+  for (const d of fr.connectAgent.directories.filter((d) => d.listed)) {
+    lines.push(`    RegistryAgentDirectory(id: ${swiftStr(d.id)}, name: ${swiftStr(d.name)}, logo: ${swiftStr(d.logo)}, url: ${swiftStr(d.url)}),`);
+  }
+  lines.push("  ]");
   lines.push("  /// The one link to every app; the `devices` step shows it as a QR code and a link (ADR 0076).");
   lines.push(`  static let getUrl: String = ${swiftStr(fr.getUrl)}`);
   lines.push(`  static let lettersUrl: String = ${swiftStr(fr.lettersUrl)}`);

@@ -544,10 +544,15 @@ enum StarterProject {
     let notes = RegistryFirstRun.starterProjectNotes
     try? await projects.setNotes(id: project.id, notes: notes)
     var seeded: [String: String] = [:]
+    var later: [StarterMark.LaterTask] = []
     for item in RegistryFirstRun.starterTasks {
+      // Local mode (ADR 0077) has no account: tasks that need one wait in the
+      // mark, and the first sign-in adds them (`StarterOnSignIn.tasksToAdd`).
+      if item.requires == "signedIn" && !TaskSyncEngine.shared.signedIn {
+        later.append(.init(title: item.title, notes: item.notes))
+        continue
+      }
       if item.key == "agent" && !includeAgentTask { continue }
-      // Local mode (ADR 0077) has no account: tasks that need one stay out.
-      if item.requires == "signedIn" && !TaskSyncEngine.shared.signedIn { continue }
       let task = tasks.create(title: item.title, project: item.inbox ? nil : project.id, today: item.today,
                               notes: item.notes, atBottom: true)
       seeded[task.id] = item.title
@@ -561,6 +566,6 @@ enum StarterProject {
       }
     }
     return StarterMark(projectID: project.id, tasks: seeded, title: RegistryFirstRun.starterProjectTitle,
-                       notes: notes, seededAt: Date())
+                       notes: notes, seededAt: Date(), later: later)
   }
 }

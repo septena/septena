@@ -7,6 +7,7 @@ import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
 import app.septena.core.stringValue
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 
@@ -21,6 +22,8 @@ internal data class StarterMark(
     val title: String,
     val notes: String?,
     val seededAtMs: Long,
+    /** The tasks that wait for an account (title to notes). Empty in a mark from an older version. */
+    val later: List<Pair<String, String?>> = emptyList(),
 ) {
     fun toJson(): String = JSONObject()
         .put("projectId", projectId)
@@ -28,6 +31,10 @@ internal data class StarterMark(
         .put("title", title)
         .put("notes", notes ?: JSONObject.NULL)
         .put("seededAtMs", seededAtMs)
+        .put(
+            "later",
+            JSONArray(later.map { (title, notes) -> JSONObject().put("title", title).put("notes", notes ?: JSONObject.NULL) }),
+        )
         .toString()
 
     companion object {
@@ -40,6 +47,12 @@ internal data class StarterMark(
                 title = json.getString("title"),
                 notes = if (json.isNull("notes")) null else json.getString("notes"),
                 seededAtMs = json.getLong("seededAtMs"),
+                later = json.optJSONArray("later")?.let { rows ->
+                    (0 until rows.length()).map { index ->
+                        val row = rows.getJSONObject(index)
+                        row.getString("title") to if (row.isNull("notes")) null else row.getString("notes")
+                    }
+                }.orEmpty(),
             )
         }.getOrNull()
     }
@@ -77,11 +90,27 @@ internal object StarterOnSignIn {
             val mark = state.starterMarkJson()?.let(StarterMark::fromJson)
             if (mark != null && onboarded && shouldDrop(graph, mark)) drop(graph, mark)
             if (!onboarded) state.stampAccountOnboarded(graph)
+            // Cleared first: a retry after a failure must not add the tasks twice.
             state.clearStarterMark()
+            if (mark != null && !onboarded) addWaitingTasks(graph, mark)
             state.clearLocalSignInPending()
         } finally {
             if (!syncPaused) graph.sync.resume()
         }
+    }
+
+    /**
+     * Adds the starter tasks that need an account (connect an agent, open a second device), which local mode
+     * left out. A project the person deleted or closed gets nothing back.
+     */
+    private suspend fun addWaitingTasks(graph: AndroidAppGraph, mark: StarterMark) {
+        val project = graph.taskStore.record(RegistryEntityNames.PROJECT, mark.projectId) ?: return
+        val status = project.fields[RegistryEntityFields.Project.STATUS].stringValue() ?: RegistryEntityEnums.ProjectStatus.ACTIVE
+        if (project.deletedAt != null || status != RegistryEntityEnums.ProjectStatus.ACTIVE) return
+        for ((title, notes) in mark.later) {
+            graph.taskMutator.create(title = title, project = mark.projectId, notes = notes)
+        }
+        if (mark.later.isNotEmpty()) graph.sync.noteLocalChange()
     }
 
     /**

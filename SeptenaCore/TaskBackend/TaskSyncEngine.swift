@@ -1214,7 +1214,12 @@ final class TaskSyncEngine {
       NotificationCenter.default.post(name: .septenaStructureChanged, object: nil)
       SeptenaLog.info("[TaskSync] dropped the untouched starter project: the account already had its welcome")
     }
+    // Cleared first: a retry after a failure must not add the tasks twice.
     StarterMark.clear()
+    for task in StarterOnSignIn.tasksToAdd(mark, accountOnboarded: pulledOnboardedAt, context: context) {
+      SeptenaServices.shared.taskMutator.create(title: task.title, project: mark.projectID,
+                                                notes: task.notes, atBottom: true)
+    }
   }
 
   /// Pushes today's EventKit minute spans + colors (zero titles) for companion displays

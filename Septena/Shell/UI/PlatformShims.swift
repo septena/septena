@@ -399,8 +399,9 @@ struct ClickToEditTitle<Menu: View>: View {
             .fixedSize()
         }
         // Hug title + chevron; cap at row width so long titles truncate in
-        // place and the chevron never drifts to the far right.
-        .fixedSize(horizontal: true, vertical: false)
+        // place and the chevron never drifts to the far right. No horizontal
+        // `fixedSize` here: it gives the title its full width, and a long
+        // title then pushes the chevron off the screen.
         .frame(maxWidth: maxW, alignment: .leading)
       }
     }

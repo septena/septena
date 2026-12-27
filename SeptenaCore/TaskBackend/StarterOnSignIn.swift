@@ -15,6 +15,9 @@ import SwiftData
 // The device keeps a mark of the seeded project. The mark exists only between
 // a local-mode seed and the first sync after sign-in; that sync settles it
 // (drop or keep) and removes it.
+//
+// Tasks that need an account (connect an agent, open a second device) stay out
+// of local mode. The mark holds their text, and a new account gets them then.
 
 /// What local mode seeded: the project, its tasks, and the time the seed finished.
 struct StarterMark: Codable, Equatable, Sendable {
@@ -25,6 +28,13 @@ struct StarterMark: Codable, Equatable, Sendable {
   var notes: String?
   /// After the last seed write. A user gesture stamps `touchedAt` later than this.
   var seededAt: Date
+  /// The tasks that wait for an account. Nil in a mark from an older version.
+  var later: [LaterTask]? = nil
+
+  struct LaterTask: Codable, Equatable, Sendable {
+    var title: String
+    var notes: String?
+  }
 
   private static let key = "septena.starterProjectMark"
 
@@ -44,6 +54,20 @@ struct StarterMark: Codable, Equatable, Sendable {
 }
 
 enum StarterOnSignIn {
+  /// The starter tasks a new account still has to get. An account that finished
+  /// its first run already had them, and a project the person deleted or closed
+  /// gets nothing back.
+  @MainActor
+  static func tasksToAdd(_ mark: StarterMark, accountOnboarded: Bool,
+                         context: ModelContext) -> [StarterMark.LaterTask] {
+    guard !accountOnboarded, let later = mark.later else { return [] }
+    let projectID = mark.projectID
+    guard let project = try? context.fetch(FetchDescriptor<ProjectEntity>(
+      predicate: #Predicate { $0.id == projectID })).first,
+      project.deletedAt == nil, project.status == .active else { return [] }
+    return later
+  }
+
   /// True when the starter project goes: the account already finished its
   /// first run and the person never touched the project. Any doubt keeps it:
   /// a kept starter project is the old behavior, a dropped one the person

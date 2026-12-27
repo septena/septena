@@ -33,6 +33,7 @@ import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.generated.RegistryRules
+import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.longValue
 import app.septena.core.stringValue
@@ -59,7 +60,15 @@ internal data class DesktopConversation(val state: TaskConversation, val turns: 
     }
 
     fun canStop(now: Instant): Boolean = !state.evaluate(now).isTerminal &&
-        (state.stoppedAt != null || state.assignee == RegistryEntityEnums.ConvoAssignee.CLAUDE)
+        (state.stoppedAt != null || state.assignee == RegistryEntityEnums.ConvoAssignee.CLAUDE || state.isClaimed(now))
+
+    /** Whose move it is while an agent holds the task (`taskDetail.controls`), or null. */
+    fun statusControl(now: Instant): String? = when {
+        !state.showsAgentStatus(now) -> null
+        state.stoppedAt != null -> RegistryTaskDetail.Controls.CONVERSATION_STOPPED
+        state.isClaimed(now) -> RegistryTaskDetail.Controls.CONVERSATION_WORKING
+        else -> RegistryTaskDetail.Controls.CONVERSATION_WAITING
+    }
 }
 
 internal fun SyncTurn.choices(): List<String> = (fields["options"] as? JsonValue.ArrayValue)
@@ -218,6 +227,14 @@ internal fun DesktopConversationDialog(
                 }
                 if (question != null) {
                     DesktopQuestionCard(question, flow, languageTag, enabled, canEdit)
+                }
+                conversation.statusControl(now)?.let { status ->
+                    val controls = RegistryCatalog.surface(RegistryTaskDetail.ID)?.fields?.get("controls") as? JsonValue.ObjectValue
+                    Text(
+                        localized(controls?.fields?.get(status).stringValue().orEmpty()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (canWrite && question == null) {
                     val prompt = RegistryPromptIds.CONVERSATION_REPLY

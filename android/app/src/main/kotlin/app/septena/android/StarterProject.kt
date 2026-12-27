@@ -21,7 +21,8 @@ import app.septena.core.stringValue
 internal object StarterProject {
     /**
      * Returns what it seeded, for the local-mode mark (#943), or null when nothing was made. A task whose
-     * `requires` is `signedIn` stays out while no account is signed in (local mode, ADR 0077).
+     * `requires` is `signedIn` waits in the mark while no account is signed in (local mode, ADR 0077); the
+     * first sign-in adds it.
      */
     suspend fun seed(graph: AndroidAppGraph, languageTag: String, includeAgentTask: Boolean = true): StarterMark? {
         val starter = ((RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue)
@@ -38,12 +39,16 @@ internal object StarterProject {
         )
         val tasks = (starter["tasks"] as? JsonValue.ArrayValue)?.values.orEmpty()
         val seeded = linkedMapOf<String, String>()
+        val later = mutableListOf<Pair<String, String?>>()
         val signedIn = graph.credentials.signedIn.value
         for (raw in tasks) {
             val fields = (raw as? JsonValue.ObjectValue)?.fields ?: continue
-            if (fields["key"].stringValue() == "agent" && !includeAgentTask) continue
-            if (fields["requires"].stringValue() == "signedIn" && !signedIn) continue
             val taskTitle = text(fields["title"]) ?: continue
+            if (fields["requires"].stringValue() == "signedIn" && !signedIn) {
+                later += taskTitle to text(fields["detail"])
+                continue
+            }
+            if (fields["key"].stringValue() == "agent" && !includeAgentTask) continue
             val task = graph.taskMutator.create(
                 title = taskTitle,
                 // `inbox`: no project, so it shows in the Inbox band on Today (ADR 0087).
@@ -77,6 +82,7 @@ internal object StarterProject {
             title = project.fields[RegistryEntityFields.Project.TITLE].stringValue().orEmpty(),
             notes = project.fields[RegistryEntityFields.Project.NOTES].stringValue(),
             seededAtMs = graph.clock.now().toEpochMilli(),
+            later = later,
         )
     }
 }

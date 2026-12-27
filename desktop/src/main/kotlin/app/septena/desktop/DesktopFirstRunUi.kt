@@ -1,5 +1,6 @@
 package app.septena.desktop
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -444,22 +445,76 @@ private fun AgentChoices(
     Surface(shape = RoundedCornerShape(16.dp), tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             for (choice in step.choices) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(choice.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(choice.detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    val opens = choice.action == "openClaudeDirectory" // septena-lint:allow registry-id-literal
-                    OutlinedButton(onClick = {
-                        onInteract()
-                        if (opens) {
-                            openUrl(DesktopFirstRun.claudeDirectoryUrl())
-                        } else if (copyToClipboard(choice.value ?: DesktopFirstRun.connectorUrl())) {
-                            copied = choice.id
-                        }
-                    }) {
-                        Text(settingsCopy(CLAUDE_CONNECTOR, if (opens) "open" else if (copied == choice.id) "copied" else "copy", languageTag))
-                    }
+                AgentChoiceRow(choice, copied == choice.id, languageTag, openUrl, copyToClipboard, onInteract) { copied = choice.id }
+            }
+        }
+    }
+}
+
+/** One way to connect an agent: what to do, and Open (its directory) or Copy (the server address or a command). */
+@Composable
+private fun AgentChoiceRow(
+    choice: FirstRunChoice,
+    copied: Boolean,
+    languageTag: String,
+    openUrl: (String) -> Boolean,
+    copyToClipboard: (String) -> Boolean,
+    onInteract: () -> Unit,
+    onCopied: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(choice.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(choice.detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val opens = choice.action == "openClaudeDirectory" // septena-lint:allow registry-id-literal
+        OutlinedButton(onClick = {
+            onInteract()
+            if (opens) {
+                openUrl(DesktopFirstRun.claudeDirectoryUrl())
+            } else if (copyToClipboard(choice.value ?: DesktopFirstRun.connectorUrl())) {
+                onCopied()
+            }
+        }) {
+            Text(settingsCopy(CLAUDE_CONNECTOR, if (opens) "open" else if (copied) "copied" else "copy", languageTag))
+        }
+    }
+}
+
+/**
+ * "Connect your agent" at the top of Settings, Agents (section `directories`, #1271): what a connected agent
+ * does, one button per agent whose own directory lists Septena, and every other agent behind Other agents.
+ */
+@Composable
+internal fun DesktopConnectAgentSection(
+    languageTag: String,
+    openUrl: (String) -> Boolean,
+    copyToClipboard: (String) -> Boolean,
+) {
+    val step = remember(languageTag) {
+        DesktopFirstRun.steps(languageTag).firstOrNull { it.kind == "connectAgent" } // septena-lint:allow registry-id-literal
+    } ?: return
+    val directories = remember { DesktopFirstRun.listedDirectories() }
+    val others = remember(step) { step.choices.filter { choice -> directories.none { it.id == choice.id } } }
+    var showOthers by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(step.title, style = MaterialTheme.typography.labelMedium)
+        Text(step.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            for (directory in directories) {
+                Button(onClick = { openUrl(directory.url) }) {
+                    Text(settingsCopy(CLAUDE_CONNECTOR, "connectDirectory", languageTag).replace("{name}", directory.name))
+                }
+            }
+            OutlinedButton(onClick = { showOthers = !showOthers }) {
+                Text(settingsCopy(CLAUDE_CONNECTOR, "otherAgents", languageTag))
+            }
+        }
+        AnimatedVisibility(showOthers) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (choice in others) {
+                    AgentChoiceRow(choice, copied == choice.id, languageTag, openUrl, copyToClipboard, onInteract = {}) { copied = choice.id }
                 }
             }
         }

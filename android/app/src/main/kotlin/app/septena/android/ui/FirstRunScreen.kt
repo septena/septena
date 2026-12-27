@@ -176,6 +176,27 @@ private val firstRun: JsonValue.ObjectValue?
 internal fun connectAgentChoices(languageTag: String): List<FirstRunChoice> =
     firstRunSteps(languageTag).firstOrNull { it.id == RegistryFirstRunStepIds.CONNECT_AGENT }?.choices.orEmpty()
 
+/** The connect step's body: what a connected agent does. Settings ▸ Agents shows it above the buttons. */
+internal fun connectAgentExplainer(languageTag: String): String =
+    firstRunSteps(languageTag).firstOrNull { it.id == RegistryFirstRunStepIds.CONNECT_AGENT }?.body.orEmpty()
+
+internal class AgentDirectory(val id: String, val name: String, val logo: String?, val url: String)
+
+/** The agents whose own directory lists Septena (`firstRun.connectAgent.directories`), in registry order. */
+internal fun listedAgentDirectories(): List<AgentDirectory> {
+    val connect = firstRun?.fields?.get("connectAgent") as? JsonValue.ObjectValue // septena-lint:allow registry-id-literal
+    return (connect?.fields?.get("directories") as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { raw ->
+        val fields = (raw as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
+        AgentDirectory(
+            id = fields["id"].stringValue() ?: return@mapNotNull null,
+            name = fields["name"].stringValue() ?: return@mapNotNull null,
+            logo = fields["logo"].stringValue(),
+            // An entry that is not listed has no url.
+            url = fields["url"].stringValue() ?: return@mapNotNull null,
+        )
+    }
+}
+
 private fun firstRunSteps(languageTag: String): List<FirstRunStep> {
     fun text(value: JsonValue?): String = registryText(value.stringValue(), languageTag)
     fun optText(value: JsonValue?): String? = value.stringValue()?.let { registryText(it, languageTag) }

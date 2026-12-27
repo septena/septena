@@ -29,6 +29,13 @@ export function validateIcons(icons) {
       assert(typeof logo.name === "string" && logo.name.length > 0, `icons.json: ${label} ${logo.id} needs a name`);
       assert(Array.isArray(logo.match) && logo.match.length > 0 && logo.match.every((m) => typeof m === "string" && m.length > 0 && m === m.toLowerCase()), `icons.json: ${label} ${logo.id} match terms must be non-empty lowercase strings`);
       assert(typeof logo.path === "string" && /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/.test(logo.path) && /^[Mm]/.test(logo.path), `icons.json: ${label} ${logo.id} path must be SVG path data`);
+      // Minified arc flags ("0 01-4.45") are legal SVG, but Apple's asset
+      // renderer misreads some of them and draws a broken mark.
+      const spacedArcs = [...logo.path.matchAll(/[Aa]([^A-Za-z]*)/g)].every(([, args]) => {
+        const n = args.trim().split(/[\s,]+/);
+        return n.length % 7 === 0 && n.every((v, i) => (i % 7 === 3 || i % 7 === 4 ? /^[01]$/ : /^-?(\d+\.?\d*|\.\d+)$/).test(v));
+      });
+      assert(spacedArcs, `icons.json: ${label} ${logo.id} arcs must have every number and flag apart ("a1 1 0 0 1 2 3")`);
     }
   };
   validateLogoSet(icons.agentLogos, "agentLogos");
