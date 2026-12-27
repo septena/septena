@@ -5509,6 +5509,10 @@
         }
       }
     },
+    "Agent work stopped" : {
+      "comment" : "Generated from registry surfaces.taskDetail.controls.conversationStopped. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Agent’s turn" : {
       "comment" : "Generated from registry surfaces.reviewRow.turns.agent.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -37470,6 +37474,10 @@
         }
       }
     },
+    "Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back." : {
+      "comment" : "Generated from registry settings.pages.agents.sections.pause.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Stop Sharing" : {
       "comment" : "Generated from registry surfaces.sharing.copy.stop.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -42591,6 +42599,10 @@
         }
       }
     },
+    "Waiting for your agent" : {
+      "comment" : "Generated from registry surfaces.taskDetail.controls.conversationWaiting. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Waiting in Review" : {
       "comment" : "Generated from registry agentAccess.activity.waiting. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -44847,6 +44859,10 @@
           }
         }
       }
+    },
+    "Your agent is working…" : {
+      "comment" : "Generated from registry surfaces.taskDetail.controls.conversationWorking. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Your agent key" : {
       "comment" : "Generated from registry surfaces.prompts.items.agentKeyCreated.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

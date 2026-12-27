@@ -246,6 +246,8 @@ struct SeptenaAgentsSections: View {
 
   var body: some View {
     if TaskSyncEngine.shared.signedIn {
+      SeptenaAgentDirectoriesSection()
+
       Section {
         VStack(alignment: .leading, spacing: 6) {
           ZStack(alignment: .topLeading) {

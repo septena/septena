@@ -15,11 +15,11 @@ struct SeptenaClaudePairingSections: View {
 
   private var sync: TaskSyncEngine { .shared }
   @State private var copied: CopiedTarget?
-  @Environment(\.openURL) private var openURL
   private static let connectorURL = RegistryFirstRun.connectorUrl
-  /// Every way to connect an agent, each with its provider logo: the first-run
-  /// connect step's choices (`registry/surfaces.json`), as on web and Android.
-  private static let agentChoices = RegistryFirstRun.steps.first { $0.id == .connectAgent }?.choices ?? []
+  /// Every way to connect an agent that has no button at the top of the Agents
+  /// page (`SeptenaAgentDirectoriesSection`), so no agent appears twice.
+  private static let agentChoices = (RegistryFirstRun.steps.first { $0.id == .connectAgent }?.choices ?? [])
+    .filter { choice in !RegistryFirstRun.agentDirectories.contains { $0.id == choice.id } }
   // One copy of each prompt, shared with the first run (`registry/surfaces.json`).
   private static let setupPrompt = RegistryFirstRun.setupPrompt
   private static let starterPrompt = RegistryFirstRun.firstPrompt
@@ -61,6 +61,8 @@ struct SeptenaClaudePairingSections: View {
         target: .starterPrompt,
         value: Self.starterPrompt
       )
+    } header: {
+      Text(RegistrySettings.copy("claude_connector", "otherAgents"))
     } footer: {
       Text(RegistrySettings.copy("claude_connector", "connectorUrlDetail"))
     }
@@ -74,10 +76,9 @@ struct SeptenaClaudePairingSections: View {
     }
   }
 
-  /// One connect choice: the provider logo, what to do, and Open (the Claude
-  /// directory) or Copy (the server address or a command).
+  /// One connect choice: the provider logo, what to do, and Copy (the server
+  /// address or a command).
   private func choiceRow(_ choice: RegistryFirstRunChoice) -> some View {
-    let opens = choice.action == .openClaudeDirectory
     let target = CopiedTarget.choice(choice.id)
     return HStack(spacing: 12) {
       SeptenaAgentMark(logo: choice.logo)
@@ -95,14 +96,8 @@ struct SeptenaClaudePairingSections: View {
         }
       }
       Spacer(minLength: 12)
-      if opens {
-        Button(RegistrySettings.copy("claude_connector", "open")) {
-          if let url = URL(string: RegistryFirstRun.claudeDirectoryUrl) { openURL(url) }
-        }
-      } else {
-        Button(copied == target ? RegistrySettings.copy("claude_connector", "copied") : RegistrySettings.copy("claude_connector", "copy")) {
-          copyText(choice.value ?? Self.connectorURL, target: target)
-        }
+      Button(copied == target ? RegistrySettings.copy("claude_connector", "copied") : RegistrySettings.copy("claude_connector", "copy")) {
+        copyText(choice.value ?? Self.connectorURL, target: target)
       }
     }
   }
@@ -132,6 +127,41 @@ struct SeptenaClaudePairingSections: View {
   private func copyText(_ text: String, target: CopiedTarget) {
     SeptenaClipboard.copy(text)
     copied = target
+  }
+}
+
+/// "Connect your agent" at the top of Settings ▸ Agents (section `directories`,
+/// surface `agent_directories`, #1271): what a connected agent does, and one
+/// button per agent whose own directory lists Septena. The add button holds
+/// every other agent.
+struct SeptenaAgentDirectoriesSection: View {
+  @Environment(\.openURL) private var openURL
+  private static let section = RegistrySettings.section("directories", page: RegistrySettings.PageID.agents)
+  private static let explainer = RegistryFirstRun.steps.first { $0.id == .connectAgent }?.body ?? ""
+
+  var body: some View {
+    Section {
+      Text(Self.explainer)
+        .font(.callout)
+        .foregroundStyle(.secondary)
+      ForEach(RegistryFirstRun.agentDirectories) { directory in
+        Button {
+          if let url = URL(string: directory.url) { openURL(url) }
+        } label: {
+          HStack(spacing: 8) {
+            SeptenaAgentMark(logo: directory.logo)
+              .accessibilityHidden(true)
+            Text(RegistrySettings.copy("claude_connector", "connectDirectory")
+              .replacingOccurrences(of: "{name}", with: directory.name))
+          }
+          .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+      }
+    } header: {
+      if let header = Self.section?.header { Text(header) }
+    }
   }
 }
 

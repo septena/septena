@@ -1092,13 +1092,13 @@ enum RegistrySettings {
       ]),
     ]),
     RegistrySettingsPage(id: "agents", title: RegistryL10n.t("Agents"), iconId: "settings.agents", sfSymbol: "person.2", depth: 1, platforms: nil, featureId: "agents.connector", sections: [
-      RegistrySettingsSection(id: "directories", header: RegistryL10n.t("Connect your agent"), footer: nil, footerSignedIn: nil, platforms: ["web"], presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
+      RegistrySettingsSection(id: "directories", header: RegistryL10n.t("Connect your agent"), footer: nil, footerSignedIn: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "agent_directories", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "agents.connector"),
       ]),
       RegistrySettingsSection(id: "personal_brief", header: RegistryL10n.t("Personal Brief"), footer: RegistryL10n.t("Sent to every connected agent when it orients. Hold your current focus, preferences, and ground rules here so they travel across models."), footerSignedIn: nil, platforms: ["ios", "ipados", "macos", "web", "android", "windows", "linux"], presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "setting", key: "personalBrief", page: nil, surface: nil, label: RegistryL10n.t("Personal Brief"), detail: RegistryL10n.t("What your agents should know before they act: your current focus, preferences, and ground rules."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "agents.connector"),
       ]),
-      RegistrySettingsSection(id: "pause", header: nil, footer: RegistryL10n.t("While paused, no agent can pick up or work on a task. Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back."), footerSignedIn: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
+      RegistrySettingsSection(id: "pause", header: nil, footer: RegistryL10n.t("Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back."), footerSignedIn: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "setting", key: "agentsPaused", page: nil, surface: nil, label: RegistryL10n.t("Pause all agents"), detail: RegistryL10n.t("While paused, no agent can start or work on a task."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "agents.stop-pause"),
       ]),
       RegistrySettingsSection(id: "notifications", header: RegistryL10n.t("Notifications"), footer: RegistryL10n.t("Choose when agent comments notify you. You can override this for any connected agent below."), footerSignedIn: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
@@ -2734,6 +2734,10 @@ enum RegistrySurfaces {
   static let conversationConnectFirst: String = RegistryL10n.t("Connect Claude in Settings first, then tap Discuss.")
   /// Discuss could not read the account to see whether Claude is connected (`taskDetail.controls`).
   static let conversationCheckFailed: String = RegistryL10n.t("Could not reach your account. Check your connection and try again.")
+  /// Whose move it is on a task an agent holds (`taskDetail.controls`).
+  static let conversationWaiting: String = RegistryL10n.t("Waiting for your agent")
+  static let conversationWorking: String = RegistryL10n.t("Your agent is working…")
+  static let conversationStopped: String = RegistryL10n.t("Agent work stopped")
   /// The weekly fade sweep's title (`surfaces.json` `fadeSweep`).
   static let fadeSweepTitle: String = RegistryL10n.t("Faded Tasks")
   /// The sweep's closing line after Let the rest go (#711, a permission line).
@@ -3396,12 +3400,25 @@ struct RegistryStarterAction: Sendable, Hashable {
   let label: String
 }
 
+/// An agent whose own connector directory lists Septena (`firstRun.connectAgent.directories`, #1259).
+struct RegistryAgentDirectory: Identifiable, Sendable, Hashable {
+  let id: String
+  let name: String
+  /// `icons.json` `agentLogos` id.
+  let logo: String
+  let url: String
+}
+
 enum RegistryFirstRun {
   static let featureId: String = "onboarding.first-run"
   /// The synced setting that records a finished first run, so a second device skips it.
   static let completionSetting: String = "onboardedAt"
   static let connectorUrl: String = "https://api.septena.app/mcp"
   static let claudeDirectoryUrl: String = "https://claude.ai/directory/septena"
+  /// The listed directories, in the order Settings, Agents shows them.
+  static let agentDirectories: [RegistryAgentDirectory] = [
+    RegistryAgentDirectory(id: "claude", name: "Claude", logo: "claude", url: "https://claude.ai/directory/septena"),
+  ]
   /// The one link to every app; the `devices` step shows it as a QR code and a link (ADR 0076).
   static let getUrl: String = "https://septena.app/get"
   static let lettersUrl: String = "https://septena.app/api/letters/subscribe"

@@ -68,6 +68,9 @@ internal data class FirstRunStep(
     val connected: FirstRunConnected?,
 )
 
+/** One agent's own connector directory page. */
+internal data class AgentDirectory(val id: String, val name: String, val url: String)
+
 /** What the registry says about the first run, read for one language. */
 internal object DesktopFirstRun {
     /** The step kinds this app draws. `tour` (#1419) and `beta` (#1278) are not here yet. */
@@ -181,6 +184,21 @@ internal object DesktopFirstRun {
 
     fun connectorUrl(): String = firstRun?.fields?.get("connectorUrl").stringValue().orEmpty()
     fun claudeDirectoryUrl(): String = firstRun?.fields?.get("claudeDirectoryUrl").stringValue().orEmpty()
+
+    /** The agents whose own directory lists Septena (`firstRun.connectAgent.directories`), in registry order. */
+    fun listedDirectories(): List<AgentDirectory> {
+        val connect = firstRun?.fields?.get("connectAgent") as? JsonValue.ObjectValue // septena-lint:allow registry-id-literal
+        return (connect?.fields?.get("directories") as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { raw ->
+            val fields = (raw as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
+            AgentDirectory(
+                id = fields["id"].stringValue() ?: return@mapNotNull null,
+                name = fields["name"].stringValue() ?: return@mapNotNull null,
+                // An entry that is not listed has no url.
+                url = fields["url"].stringValue() ?: return@mapNotNull null,
+            )
+        }
+    }
+
     fun getUrl(): String = firstRun?.fields?.get("getUrl").stringValue().orEmpty()
     fun lettersUrl(): String = firstRun?.fields?.get("lettersUrl").stringValue().orEmpty()
 

@@ -476,6 +476,10 @@ internal fun DesktopSettingsDialog(
                         desktopSettingsPageTitle(AGENTS_PAGE_ID, "Agents", languageTag),
                         modifier = Modifier.onGloballyPositioned { agentsSectionTop = it.positionInParent().y.toInt() },
                     ) {
+                        // An agent reaches the list through the server, so it needs an account.
+                        if (accessClient != null) {
+                            DesktopConnectAgentSection(languageTag, openUrl = onOpenUrl, copyToClipboard = onCopyToClipboard)
+                        }
                         // An agent reads the brief from the server, so it needs an account (`visibility: signedIn`).
                         if (onSavePersonalBrief != null && accessClient != null) {
                             val briefTitle = settingItemLabel(AGENTS_PAGE_ID, RegistrySettingKeys.PERSONAL_BRIEF, languageTag)

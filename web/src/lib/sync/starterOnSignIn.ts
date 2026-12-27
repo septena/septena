@@ -13,8 +13,17 @@ import type { OutboxOp, StoreSnapshot } from "../types";
 // The device remembers the seeded project in a mark next to the local-mode
 // flag. The mark exists only between a local-mode seed and the first sync
 // after sign-in; that sync settles it (drop or keep) and removes it.
+//
+// Tasks that need an account (connect an agent, open a second device) stay out
+// of local mode. The mark holds their text, and a new account gets them then.
 
 export const STARTER_MARK_KEY = "septena-starter-project";
+
+/** A starter task that needs an account, in the language of the seed. */
+export interface StarterLaterTask {
+  title: string;
+  notes?: string;
+}
 
 /** What local mode seeded: the project, its tasks, and the time the seed finished. */
 export interface StarterMark {
@@ -22,6 +31,8 @@ export interface StarterMark {
   taskIds: string[];
   title: string;
   notes: string | null;
+  /** The tasks that wait for an account. Absent in a mark from an older version. */
+  later?: StarterLaterTask[];
   /** ISO time after the last seed write. A user gesture stamps `touchedAt` later than this. */
   seededAt: string;
 }
@@ -56,6 +67,7 @@ export function readStarterMark(storage: MarkStorage | null = defaultStorage()):
       taskIds: v.taskIds,
       title: v.title,
       notes: typeof v.notes === "string" ? v.notes : null,
+      ...(Array.isArray(v.later) ? { later: v.later.filter((t) => typeof t?.title === "string") } : {}),
       seededAt: v.seededAt,
     };
   } catch {
@@ -77,6 +89,21 @@ export function clearStarterMark(storage: MarkStorage | null = defaultStorage())
   } catch {
     // Nothing to clear.
   }
+}
+
+/**
+ * The starter tasks a new account still has to get. An account that finished its first run already had
+ * them, and a project the person deleted or closed gets nothing back.
+ */
+export function starterTasksToAdd(
+  snap: Pick<StoreSnapshot, "projects">,
+  mark: StarterMark,
+  accountOnboarded: boolean,
+): StarterLaterTask[] {
+  if (accountOnboarded) return [];
+  const project = snap.projects.find((p) => p.id === mark.projectId);
+  if (!project || project.deletedAt || project.status !== "active") return [];
+  return mark.later ?? [];
 }
 
 /** The starter rows to drop and the queued changes that would send them. */

@@ -471,6 +471,10 @@ export function swiftSurfaces(lines, bundle, ctx) {
   lines.push(`  static let conversationConnectFirst: String = ${L(detailControls.conversationConnectFirst, detailControls, "conversationConnectFirst")}`);
   lines.push("  /// Discuss could not read the account to see whether Claude is connected (`taskDetail.controls`).");
   lines.push(`  static let conversationCheckFailed: String = ${L(detailControls.conversationCheckFailed, detailControls, "conversationCheckFailed")}`);
+  lines.push("  /// Whose move it is on a task an agent holds (`taskDetail.controls`).");
+  for (const k of ["conversationWaiting", "conversationWorking", "conversationStopped"]) {
+    lines.push(`  static let ${k}: String = ${L(detailControls[k], detailControls, k)}`);
+  }
   lines.push("  /// The weekly fade sweep's title (`surfaces.json` `fadeSweep`).");
   lines.push(`  static let fadeSweepTitle: String = ${L(surfaces.fadeSweep.title, surfaces.fadeSweep, "title")}`);
   lines.push("  /// The sweep's closing line after Let the rest go (#711, a permission line).");

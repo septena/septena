@@ -791,30 +791,35 @@ struct SeptenaSyncAccountSection: View {
           Text(statusLine).foregroundStyle(.secondary)
         }
         if let accountID = sync.accountID, !accountID.isEmpty {
-          LabeledContent(RegistrySettings.copy("sync_account_status", "accountIdLabel")) {
-            HStack(spacing: 8) {
-              Text(accountID)
-                .font(.septenaMeta)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .textSelection(.enabled)
-              Button {
-                SeptenaPasteboard.copy(accountID)
-                copiedAccountID = true
-                Task { @MainActor in
-                  try? await Task.sleep(nanoseconds: 2_000_000_000)
-                  copiedAccountID = false
-                }
-              } label: {
-                Label(
-                  RegistrySettings.copy("sync_account_status", copiedAccountID ? "copied" : "copy"),
-                  systemImage: copiedAccountID ? "checkmark" : "doc.on.doc"
-                )
+          // A plain row, not LabeledContent: that one measured its two-line
+          // layout and drew one line, which left a hole above Sign out on iPad.
+          HStack(spacing: 8) {
+            Text(RegistrySettings.copy("sync_account_status", "accountIdLabel"))
+              .layoutPriority(1)
+            Text(accountID)
+              .font(.septenaMeta)
+              .foregroundStyle(.secondary)
+              .lineLimit(1)
+              .truncationMode(.middle)
+              .textSelection(.enabled)
+              .frame(maxWidth: .infinity, alignment: .trailing)
+            Button {
+              SeptenaPasteboard.copy(accountID)
+              copiedAccountID = true
+              Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                copiedAccountID = false
               }
-              .buttonStyle(.borderless)
+            } label: {
+              Label(
+                RegistrySettings.copy("sync_account_status", copiedAccountID ? "copied" : "copy"),
+                systemImage: copiedAccountID ? "checkmark" : "doc.on.doc"
+              )
+              .labelStyle(.iconOnly)
             }
+            .buttonStyle(.borderless)
           }
+          .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         }
         if let error = sync.lastError {
           Text(error).font(.caption).foregroundStyle(OverdueRed.color)
@@ -843,8 +848,6 @@ struct SeptenaSyncAccountSection: View {
     } footer: {
       if sync.signedIn, !PlanStatus.shared.isPlus, PlanStatus.shared.plan != .device {
         Text(RegistrySettings.copy("sync_account_status", "freeSyncFooter"))
-      } else if offered.contains(where: { RegistrySignIn.method($0)?.createsAccount == true }) {
-        Text(RegistrySignIn.Manage.footer)
       }
     }
   }

@@ -248,6 +248,15 @@ struct TaskConvo: Codable, Hashable {
     return until > now
   }
 
+  /// An agent owes the next move: the task is assigned to one or one holds a
+  /// live claim, no question waits on the person, and the talk is not over.
+  /// Stopped counts too, so Resume stays in reach. False after the answer to an
+  /// on-device question: nobody else is coming, so no surface says "Waiting".
+  func showsAgentStatus(at now: Date) -> Bool {
+    guard !isTerminal, !hasOpenProviderQuestion else { return false }
+    return stoppedAt != nil || assignee == .claude || isClaimed(at: now)
+  }
+
   /// `seq` for the next appended turn (1-based).
   var nextSeq: Int { (thread.map(\.seq).max() ?? 0) + 1 }
 }

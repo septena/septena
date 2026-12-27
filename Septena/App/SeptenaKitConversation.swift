@@ -548,14 +548,12 @@ final class KitConversationView: NSView {
   /// Stopped: the backend refuses every agent write until Resume (ADR 0008).
   private func agentRow() -> NSView? {
     let stopped = convo.stoppedAt != nil
-    guard !convo.isTerminal,
-          openQuestion == nil,
-          stopped || convo.assignee == .claude || convo.isClaimed(at: DayClock.appNow) else { return nil }
+    guard convo.showsAgentStatus(at: DayClock.appNow) else { return nil }
     let text = stopped
-      ? String(localized: "Agent work stopped", comment: "SeptenaKit: the user stopped agent work on a task")
+      ? RegistrySurfaces.conversationStopped
       : convo.isClaimed(at: DayClock.appNow)
-        ? String(localized: "Your agent is working…", comment: "SeptenaKit: an agent holds the task")
-        : String(localized: "Waiting for your agent", comment: "SeptenaKit: assigned to an agent, not picked up yet")
+        ? RegistrySurfaces.conversationWorking
+        : RegistrySurfaces.conversationWaiting
     let label = NSTextField(labelWithString: text)
     label.font = SeptenaKitTheme.chip
     label.textColor = SeptenaKitTheme.inkSecondary

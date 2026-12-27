@@ -1,6 +1,6 @@
 import { FIRST_RUN, registryText } from "@/lib/generated/registries";
 import type { WebSyncEngine } from "@/lib/sync/engine";
-import type { StarterMark } from "@/lib/sync/starterOnSignIn";
+import type { StarterLaterTask, StarterMark } from "@/lib/sync/starterOnSignIn";
 
 /**
  * The "Welcome to Septena" starter project (#812, registry/surfaces.json `firstRun.starterProject`), as on
@@ -28,7 +28,7 @@ export async function seedStarterProject(
   engine: WebSyncEngine,
   language: string,
   options?: { includeAgentTask?: boolean; signedIn?: boolean },
-): Promise<{ projectId: string; taskIds: string[] }> {
+): Promise<{ projectId: string; taskIds: string[]; later: StarterLaterTask[] }> {
   const includeAgentTask = options?.includeAgentTask ?? true;
   const signedIn = options?.signedIn ?? true;
   const starter = FIRST_RUN.starterProject;
@@ -37,9 +37,14 @@ export async function seedStarterProject(
   await engine.updateProject(project, { notes: t(starter.body) });
   const tasks: readonly StarterTask[] = starter.tasks;
   const taskIds: string[] = [];
+  const later: StarterLaterTask[] = [];
   for (const item of tasks) {
+    // No account yet: the first sign-in adds the task (`starterTasksToAdd`).
+    if (item.requires === "signedIn" && !signedIn) {
+      later.push({ title: t(item.title), ...(item.detail ? { notes: t(item.detail) } : {}) });
+      continue;
+    }
     if (item.key === "agent" && !includeAgentTask) continue;
-    if (item.requires === "signedIn" && !signedIn) continue;
     const task = await engine.createTask({
       title: t(item.title),
       notes: item.detail ? t(item.detail) : undefined,
@@ -51,11 +56,11 @@ export async function seedStarterProject(
       await engine.appendProviderQuestion(task.id, t(item.discuss.body), item.discuss.options.map((o) => t(o.label)));
     }
   }
-  return { projectId: project.id, taskIds };
+  return { projectId: project.id, taskIds, later };
 }
 
 /** The mark local mode keeps for the starter project it seeded (`sync/starterOnSignIn.ts`, #943). */
-export function starterMarkFor(engine: WebSyncEngine, seeded: { projectId: string; taskIds: string[] }): StarterMark | null {
+export function starterMarkFor(engine: WebSyncEngine, seeded: { projectId: string; taskIds: string[]; later: StarterLaterTask[] }): StarterMark | null {
   const project = engine.getState().snapshot.projects.find((p) => p.id === seeded.projectId);
   if (!project) return null;
   return {
@@ -63,6 +68,7 @@ export function starterMarkFor(engine: WebSyncEngine, seeded: { projectId: strin
     taskIds: seeded.taskIds,
     title: project.title,
     notes: project.notes ?? null,
+    later: seeded.later,
     seededAt: new Date().toISOString(),
   };
 }

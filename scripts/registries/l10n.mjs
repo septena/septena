@@ -102,9 +102,9 @@ function collectFile(fileId, json) {
       // Android read these fields by name, so they need their translations.
       const fadeSweepCopy = p === "surfaces.fadeSweep" && typeof v === "string" && !["id", "featureId"].includes(k);
       const lettersCopy = p.startsWith("surfaces.firstRun.steps.") && p.endsWith(".letters") && typeof v === "string";
-      // The Discuss connect-first line: Android and web read it by name, Apple
-      // reads the generated `conversationConnectFirst`.
-      const connectFirstCopy = p === "surfaces.taskDetail.controls" && (k === "conversationConnectFirst" || k === "conversationCheckFailed") && typeof v === "string";
+      // The Discuss connect-first lines and the agent's status on a task:
+      // Android and web read them by name, Apple reads the generated constants.
+      const connectFirstCopy = p === "surfaces.taskDetail.controls" && ["conversationConnectFirst", "conversationCheckFailed", "conversationWaiting", "conversationWorking", "conversationStopped"].includes(k) && typeof v === "string";
       if ((fields.has(k) || connectFirstCopy || checklistCopy || reflectionCopy || rhythmCopy || fadeSweepCopy || lettersCopy)&& !SKIP_PATHS.some((re) => re.test(here))) {
         const key = node.l10nKeys?.[k];
         if (typeof v === "string") {

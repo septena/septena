@@ -32,6 +32,9 @@ test("surfaces: Swift emits the turn lines and the connect-first line (#552)", (
   assert.match(swift, /agentPromptTurnFromCloud/);
   assert.match(swift, /conversationConnectFirst/);
   assert.match(swift, /conversationCheckFailed/);
+  assert.match(swift, /conversationWaiting/);
+  assert.match(swift, /conversationWorking/);
+  assert.match(swift, /conversationStopped/);
 });
 
 test("surfaces: shipping task.page fails when a platform omits a block kind renderer (#1558)", () => {

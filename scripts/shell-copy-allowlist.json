@@ -113,11 +113,6 @@
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septena/Shell/Tasks/ConversationCard.swift",
-      "literal": "Agent work stopped",
-      "reasonId": "predates-rule"
-    },
-    {
       "file": "Septena/Shell/Tasks/ImportFlowView.swift",
       "literal": "Past imports",
       "reasonId": "predates-rule"

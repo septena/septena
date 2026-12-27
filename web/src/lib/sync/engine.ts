@@ -37,7 +37,7 @@ import {
   decideAccountSwitch,
   type AccountSwitchSummary,
 } from "./accountSwitch.ts";
-import { clearStarterMark, readStarterMark, starterToDrop } from "./starterOnSignIn.ts";
+import { clearStarterMark, readStarterMark, starterTasksToAdd, starterToDrop } from "./starterOnSignIn.ts";
 import { LocalStore, pendingFieldsFor, turnSyntheticId, type LocalMutation } from "../store/db.ts";
 import type { ParsedBackupPreview, BackupAttachment } from "../export.ts";
 import type {
@@ -2467,7 +2467,11 @@ export class WebSyncEngine {
       await this.store.discardLocal(mutations, drop.clientOpIds);
       this.emit({ snapshot: await this.store.loadSnapshot() });
     }
+    // Cleared first: a retry after a failure must not add the tasks twice.
     clearStarterMark();
+    for (const task of starterTasksToAdd(snap, mark, accountOnboarded)) {
+      await this.createTask({ ...task, project: mark.projectId });
+    }
   }
 
   /** `accountOnboarded`: a pulled `onboardedAt` setting row (meaningful for a pull from cursor 0). */

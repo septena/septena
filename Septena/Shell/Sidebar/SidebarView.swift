@@ -879,9 +879,9 @@ struct SidebarRootView: View {
 
   private func smartListCount(_ route: Route) -> Int? {
     switch route {
-    // Today total = pinned-today + scheduled/due rolling in. Both buckets live
-    // on Today, so the user-facing count is the sum.
-    case .filter(.today):           return counts.map { $0.todayCount + $0.reviewCount }
+    // Today holds the Inbox band and the day's tasks, so its count is the sum:
+    // the core's `matches_today`, the same number the other apps show.
+    case .filter(.today):           return counts.map { $0.todayCount + $0.triageCount }
     case .filter(.review):          return reviewCount > 0 ? reviewCount : nil
     case .filter(.upcoming):        return counts?.upcomingCount
     case .filter(.repeating):       return repeatingCount

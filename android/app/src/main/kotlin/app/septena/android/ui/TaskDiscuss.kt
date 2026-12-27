@@ -178,7 +178,7 @@ internal fun ConversationStatus(
                 }
             }
         }
-        else -> Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        conversation.showsAgentStatus() -> Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             val status = when {
                 conversation.stoppedAt != null -> RegistryTaskDetail.Controls.CONVERSATION_STOPPED
                 conversation.isClaimed() -> RegistryTaskDetail.Controls.CONVERSATION_WORKING

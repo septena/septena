@@ -4387,7 +4387,7 @@ final class SeptenaKitTaskListController: NSViewController {
       initial: initial,
       startsTomorrow: startsTomorrow,
       // The reason line is for one task, never a bulk or mixed selection.
-      deadlineReasonDay: kind == .when && !marksCurrent && selection.count == 1
+      deadlineReasonDay: kind == .when && selection.count == 1
         ? selection[0].deadlineReasonDay : nil,
       initialStartTime: kind == .when && selection.count == 1 ? selection[0].startTime : nil,
       initialDurationMinutes: kind == .when && selection.count == 1 ? selection[0].durationMinutes : nil,

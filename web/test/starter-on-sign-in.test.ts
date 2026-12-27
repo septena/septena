@@ -4,6 +4,7 @@ import {
   STARTER_MARK_KEY,
   clearStarterMark,
   readStarterMark,
+  starterTasksToAdd,
   starterToDrop,
   writeStarterMark,
   type StarterMark,
@@ -131,4 +132,27 @@ test("a starter Inbox task filed in an area is kept", () => {
   const base = snapshot();
   const filed = snapshot({ tasks: base.tasks.map((t) => (t.id === "t1" ? { ...t, project: null, area: "a1" } : t)) });
   assert.equal(starterToDrop(filed, mark, true), null);
+});
+
+test("a new account gets the starter tasks that waited for it, once", () => {
+  const later = [{ title: "Connect your agent", notes: "Open Settings." }, { title: "Open Septena on a second device" }];
+  const waiting: StarterMark = { ...mark, later };
+  assert.deepEqual(starterTasksToAdd(snapshot(), waiting, false), later);
+  assert.deepEqual(starterTasksToAdd(snapshot(), waiting, true), [], "an onboarded account already had them");
+  assert.deepEqual(starterTasksToAdd(snapshot(), mark, false), [], "a mark from an older version");
+  const base = snapshot();
+  const gone = snapshot({ projects: [{ ...base.projects[0], deletedAt: AFTER }] });
+  assert.deepEqual(starterTasksToAdd(gone, waiting, false), [], "a deleted project gets nothing back");
+});
+
+test("the waiting tasks survive the stored mark", () => {
+  const map = new Map<string, string>();
+  const storage = {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+    removeItem: (k: string) => void map.delete(k),
+  };
+  const waiting: StarterMark = { ...mark, later: [{ title: "Connect your agent" }] };
+  writeStarterMark(waiting, storage);
+  assert.deepEqual(readStarterMark(storage), waiting);
 });

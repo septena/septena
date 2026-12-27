@@ -1,5 +1,6 @@
 package app.septena.core
 
+import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.sharedcore.conversationState
 import app.septena.sharedcore.deriveConversation
@@ -82,6 +83,15 @@ data class TaskConversation(
 
     /** An agent holds a live claim on the task (it is working now). */
     fun isClaimed(now: Instant = Instant.now()): Boolean = state(now).isClaimed
+
+    /**
+     * An agent owes the next move: the task is assigned to one or one holds a live claim, no question
+     * waits on the person, and the talk is not over. Stopped counts too, so Resume stays in reach. Same
+     * rule as Swift `TaskConvo.showsAgentStatus`: with nobody to come, no surface says "Waiting".
+     */
+    fun showsAgentStatus(now: Instant = Instant.now()): Boolean =
+        !isTerminal && !hasOpenProviderQuestion &&
+            (stoppedAt != null || assignee == RegistryEntityEnums.ConvoAssignee.CLAUDE || isClaimed(now))
 
     /** The Agent list stage (queued, working, yourTurn, stopped, review, done), or null when not agent work. */
     fun agentStage(now: Instant = Instant.now()): String? = state(now).agentStage

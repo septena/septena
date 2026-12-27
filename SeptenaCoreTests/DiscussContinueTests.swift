@@ -33,6 +33,20 @@ import Testing
     #expect(!TaskConvo().continuesOnDeviceAfterAnswer)
   }
 
+  /// With no agent assigned, claimed or stopped, no surface says "Waiting".
+  @Test func agentStatusNeedsAnAgent() {
+    var answered = TaskConvo()
+    answered.thread = [ConvoTurn(seq: 1, role: .user, step: .confirm, chosen: "A", ts: Date())]
+    #expect(!answered.showsAgentStatus(at: Date()))
+    answered.assignee = .claude
+    #expect(answered.showsAgentStatus(at: Date()))
+    answered.assignee = nil
+    answered.stoppedAt = Date()
+    #expect(answered.showsAgentStatus(at: Date()))
+    // An open question waits on the person, not on the agent.
+    #expect(!convo(provider: .claude, assignee: .claude).showsAgentStatus(at: Date()))
+  }
+
   @Test func oneAgentMeansClaudeConnected() throws {
     let none = try JSONDecoder().decode(BackendAccess.self, from: Data(#"{"devices":[],"connections":[]}"#.utf8))
     #expect(!none.hasConnectedAgent)

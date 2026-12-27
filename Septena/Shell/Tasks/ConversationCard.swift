@@ -65,7 +65,7 @@ struct ConversationCard: View {
             handoffButton(handoff)            // human last-mile — show even when the agent's side is done
           } else if convo.isTerminal {
             terminalRow
-          } else {
+          } else if convo.showsAgentStatus(at: DayClock.appNow) {
             agentRow
           }
 
@@ -201,13 +201,14 @@ struct ConversationCard: View {
   @ViewBuilder private var agentRow: some View {
     HStack(spacing: 8) {
       if convo.stoppedAt != nil {
-        Label("Agent work stopped", systemImage: "stop.circle")
+        Label(RegistrySurfaces.conversationStopped, systemImage: "stop.circle")
           .font(.caption).foregroundStyle(.secondary)
         Spacer(minLength: 0)
         Button(RegistryActions.title(.taskConversationStop, .active)) { setStopped(false) }
           .font(.caption).buttonStyle(.borderless)
       } else {
-        Label(convo.isClaimed(at: DayClock.appNow) ? "Claude is working…" : "Waiting for Claude",
+        Label(convo.isClaimed(at: DayClock.appNow)
+                ? RegistrySurfaces.conversationWorking : RegistrySurfaces.conversationWaiting,
               systemImage: "ellipsis.bubble")
           .font(.caption).foregroundStyle(.secondary)
         Spacer(minLength: 0)

@@ -545,6 +545,15 @@ struct TaskAttributeBar: View {
     return Calendar.current.startOfDay(for: deadline) <= today
   }
 
+  /// The deadline day when the draft's deadline is the only reason the task is
+  /// on Today: `TaskListRules.deadlineReasonDay` read from the unsaved draft.
+  private var deadlineReasonDay: String? {
+    guard deadlineIsDue, !draft.onToday, let deadline = draft.deadline,
+          let task = discussTask, task.status == .open, task.fadedAt == nil else { return nil }
+    if let when = SeptenaDate.format(draft.scheduled), when <= clock.today { return nil }
+    return SeptenaDate.format(deadline)
+  }
+
   /// The When pill: the When day and time, the deadline flag and date, a bell
   /// for a reminder and the repeat mark (§1 rule 2).
   private var whenGroupLabel: some View {
@@ -840,7 +849,8 @@ struct TaskAttributeBar: View {
   private func pickerDetents(_ attr: Attribute) -> Set<PresentationDetent> {
     switch attr {
     case .when: DatePickerSheet.detents(showsRepeat: true, showsTime: true,
-                                        foldedRows: Attribute.whenFolded.count)
+                                        foldedRows: Attribute.whenFolded.count,
+                                        showsReason: deadlineReasonDay != nil)
     case .deadline: DatePickerSheet.detents(showsRepeat: false, showsTime: false)
     case .list: TaskPickerDetents.move
     default: TaskPickerDetents.standard
@@ -861,6 +871,7 @@ struct TaskAttributeBar: View {
         attribute: .when,
         initialDate: draft.scheduled,
         initialToday: draft.onToday && draft.scheduled == nil,
+        deadlineReasonDay: deadlineReasonDay,
         initialStartTime: draft.startTime,
         initialDurationMinutes: draft.durationMinutes,
         onTimeSlotChange: { start, minutes in

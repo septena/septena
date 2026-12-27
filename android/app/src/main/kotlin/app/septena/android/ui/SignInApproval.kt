@@ -8,13 +8,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -89,7 +92,37 @@ internal fun SignInApprovalSection(
 }
 
 /**
- * Surface `claude_connector` (Settings ▸ Agents): every connect choice with its logo, the prompts,
+ * Surface `agent_directories` (Settings ▸ Agents, #1271): what a connected agent does, and one button per
+ * agent whose own directory lists Septena. The add button holds every other agent.
+ */
+@Composable
+internal fun AgentDirectoriesSection(languageTag: String) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            connectAgentExplainer(languageTag),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        for (directory in listedAgentDirectories()) {
+            Button(
+                onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(directory.url))) } },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                AgentLogoMark(directory.logo, tint = MaterialTheme.colorScheme.onPrimary)
+                Spacer(Modifier.width(8.dp))
+                Text(connectorCopy("connectDirectory", languageTag).replace("{name}", directory.name))
+            }
+        }
+    }
+}
+
+/**
+ * Surface `claude_connector` (Settings ▸ Agents): every connect choice that has no button at the top of the
+ * page ([AgentDirectoriesSection]), with its logo, the prompts,
  * and the code field for the browser's code. Same as Apple
  * `SeptenaClaudePairingSections`; the agent tools row is the page's next section.
  */
@@ -111,9 +144,10 @@ internal fun ClaudeConnectorSection(
         SectionHeader(connectorCopy("signInHeader", languageTag))
         SectionFooter(connectorCopy("signInBody", languageTag))
     }
-    // Every way to connect an agent, each with its provider logo (as on web and Apple).
-    for (choice in connectAgentChoices(languageTag)) {
-        val opens = choice.action == "openClaudeDirectory"
+    SectionHeader(connectorCopy("otherAgents", languageTag))
+    // Each with its provider logo (as on web and Apple). A listed directory has its own button, so no agent shows twice.
+    val listed = listedAgentDirectories().map { it.id }.toSet()
+    for (choice in connectAgentChoices(languageTag).filter { it.id !in listed }) {
         ListItem(
             leadingContent = { AgentLogoMark(choice.logo) },
             headlineContent = { Text(choice.title) },
@@ -128,16 +162,11 @@ internal fun ClaudeConnectorSection(
             trailingContent = {
                 TextButton(
                     onClick = {
-                        if (opens) {
-                            openClaudeDirectory(context)
-                        } else {
-                            copyToClipboard(context, choice.title, choice.value ?: connectorUrl())
-                            copied = "choice_${choice.id}"
-                        }
+                        copyToClipboard(context, choice.title, choice.value ?: connectorUrl())
+                        copied = "choice_${choice.id}"
                     },
                 ) {
-                    val id = if (opens) "open" else if (copied == "choice_${choice.id}") "copied" else "copy"
-                    Text(connectorCopy(id, languageTag))
+                    Text(connectorCopy(if (copied == "choice_${choice.id}") "copied" else "copy", languageTag))
                 }
             },
             modifier = Modifier.fillMaxWidth(),

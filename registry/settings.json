@@ -2337,10 +2337,6 @@
           "id": "directories",
           "header": "Connect your agent",
           "visibility": "signedIn",
-          "platforms": [
-            "web"
-          ],
-          "platformsReason": "new UI ships here first (#1259); the other apps follow in #1271 once mz approves it",
           "items": [
             {
               "kind": "customSurface",
@@ -2376,7 +2372,7 @@
         },
         {
           "id": "pause",
-          "footer": "While paused, no agent can pick up or work on a task. Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back.",
+          "footer": "Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back.",
           "items": [
             {
               "kind": "setting",
