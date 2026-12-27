@@ -120,12 +120,15 @@ object TaskLeave {
         return Leave(LeaveCause.NONE)
     }
 
-    /** Today when the Today pin is set, the date is today or past, or an arrived deadline holds it there; else the date; else none. */
-    fun day(row: LeaveRow, today: LocalDate): LocalDate? = when {
-        row.today || isHeldByDeadline(row, today) -> today
-        row.scheduled == null -> null
-        !row.scheduled.isAfter(today) -> today
-        else -> row.scheduled
+    /**
+     * Today when the Today pin is set, the date is today or past, or an arrived deadline holds it there;
+     * else the earlier of the future date and the future deadline (the day Upcoming files it under); else none.
+     */
+    fun day(row: LeaveRow, today: LocalDate): LocalDate? {
+        if (row.today || isHeldByDeadline(row, today)) return today
+        if (row.scheduled != null && !row.scheduled.isAfter(today)) return today
+        val deadline = row.deadline?.takeIf { !row.assignedToOther && it.isAfter(today) }
+        return listOfNotNull(row.scheduled, deadline).minOrNull()
     }
 
     private fun isHeldByDeadline(row: LeaveRow, today: LocalDate): Boolean {

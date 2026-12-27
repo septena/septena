@@ -817,6 +817,9 @@ async function updateTask(ctx: WriteContext, input: UpdateTaskInput) {
   if (p.starred !== undefined) fields.starred = p.starred;
   // Every date field goes through the core's actions (spec §4).
   Object.assign(fields, planDateEdits(old, p, today, new Date().toISOString(), !!ctx.source));
+  // Clearing a When date also clears an arrived deadline that held the task on
+  // Today (A5): name it, so the answer lists every field the call changed.
+  if (fields.deadline !== undefined && !updated.includes("deadline")) updated.push("deadline");
   if (p.reminderAt !== undefined) {
     fields.reminderAt = p.reminderAt;
     fields.reminderMode = p.reminderMode ?? null;
