@@ -64,6 +64,7 @@ enum SeptenaKitDatePopover {
   /// `KitPopover` — this type owns the board, not the glass.
   static func present(kind: Kind, initial: Date?,
                       startsTomorrow: Bool = false,
+                      deadlineReasonDay: String? = nil,
                       initialStartTime: String? = nil,
                       initialDurationMinutes: Int? = nil,
                       relativeTo rect: NSRect,
@@ -91,6 +92,7 @@ enum SeptenaKitDatePopover {
     } : []
     let board = KitDateBoard(kind: kind, initial: initial,
                              startsTomorrow: startsTomorrow,
+                             deadlineReasonDay: kind == .when ? deadlineReasonDay : nil,
                              initialStartTime: initialStartTime,
                              initialDurationMinutes: initialDurationMinutes,
                              onTimeSlotChange: onTimeSlotChange,
@@ -1500,6 +1502,9 @@ private final class KitDateBoard: NSView {
   /// When every task is already in Today, Today is no move: the strip starts
   /// at tomorrow and shows the next seven days (mz, 2026-12-06).
   private let dayOffsets: [Int]
+  /// The wire day of an arrived deadline that is why the task is on Today
+  /// (#1862). Nil draws no reason line.
+  private let deadlineReasonDay: String?
   private static let dayCount = 7
   /// The strip sets the popover's width, and the calendar page matches it, so
   /// the popover doesn't resize when the pages swap.
@@ -1510,6 +1515,7 @@ private final class KitDateBoard: NSView {
 
   init(kind: SeptenaKitDatePopover.Kind, initial: Date?,
        startsTomorrow: Bool = false,
+       deadlineReasonDay: String? = nil,
        initialStartTime: String? = nil,
        initialDurationMinutes: Int? = nil,
        onTimeSlotChange: ((String?, Int?) -> Void)? = nil,
@@ -1518,6 +1524,7 @@ private final class KitDateBoard: NSView {
        folded: [SeptenaKitDatePopover.FoldedRow] = [],
        onPick: @escaping (Date?, Bool) -> Void, onCancel: @escaping () -> Void) {
     self.kind = kind
+    self.deadlineReasonDay = deadlineReasonDay
     let first = startsTomorrow ? 1 : 0
     self.dayOffsets = Array(first..<(first + Self.dayCount))
     self.folded = folded
@@ -1612,7 +1619,18 @@ private final class KitDateBoard: NSView {
     typedRow.edgeInsets = NSEdgeInsets(top: 4, left: 10, bottom: 2, right: 10)
     typedLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-    let stack = NSStackView(views: [typedRow, strip])
+    var boardViews: [NSView] = [typedRow, strip]
+    if let day = deadlineReasonDay, let date = KitDayFormat.date(fromWire: day) {
+      let reason = NSTextField(wrappingLabelWithString: RegistrySurfaces.dateBoardDeadlineReason(
+        date: date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())))
+      reason.font = .systemFont(ofSize: SeptenaTypeScale.size(.footnote))
+      reason.textColor = SeptenaKitTheme.inkSecondary
+      reason.preferredMaxLayoutWidth = Self.boardWidth - 20
+      let reasonRow = NSStackView(views: [reason])
+      reasonRow.edgeInsets = NSEdgeInsets(top: 0, left: 10, bottom: 2, right: 10)
+      boardViews.insert(reasonRow, at: 0)
+    }
+    let stack = NSStackView(views: boardViews)
     stack.orientation = .vertical
     stack.alignment = .leading
     stack.spacing = Self.rowSpacing

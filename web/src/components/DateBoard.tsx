@@ -84,6 +84,12 @@ export interface DateBoardProps {
    * is no move. The strip starts at tomorrow (docs/TASK_ROW_MENU_SPEC.md).
    */
   startsTomorrow?: boolean;
+  /**
+   * When only, from a list command on one task: the line that says the task's
+   * deadline is why it is in Today. Absent for a selection of several and in
+   * the task detail, which has its own Deadline row.
+   */
+  deadlineReason?: string;
 }
 
 /** One folded attribute's row: its registry icon, label and value. Activating it hands over to its own control. */
@@ -277,6 +283,9 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
         }}
         className="absolute max-h-[calc(100vh-32px)] max-w-[calc(100vw-32px)] overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-sm shadow-xl outline-none"
       >
+        {props.deadlineReason && (
+          <p className="px-1 pb-2 text-[11px] text-[var(--text-secondary)]">{props.deadlineReason}</p>
+        )}
         <div className="grid grid-cols-7 gap-1">
           {days.map((day, i) => {
             const isCurrent = day === value;

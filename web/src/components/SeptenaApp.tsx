@@ -51,7 +51,7 @@ import {
   isChecklistProject,
   suggestedChecklistHeading,
 } from "@/lib/projectChecklist";
-import { addDays, attributeLabel, todayLabel, tomorrowLabel, type DateBoardAttribute } from "@/lib/dateBoard";
+import { addDays, attributeLabel, deadlineReasonLabel, todayLabel, tomorrowLabel, type DateBoardAttribute } from "@/lib/dateBoard";
 import {
   SIDEBAR_DESTINATIONS,
   BADGE_GROUP_IDS,
@@ -8268,6 +8268,15 @@ export function SeptenaApp() {
             datePicker.attribute === "when" &&
             datePicker.taskIds.every((id) => evaluatedById.get(id)?.membership.isOnToday === true)
           }
+          deadlineReason={(() => {
+            // One task whose deadline alone puts it in Today: a mixed or bulk
+            // selection shows no reason (docs/TASK_ROW_MENU_SPEC.md).
+            if (datePicker.attribute !== "when" || datePicker.taskIds.length !== 1) return undefined;
+            const m = evaluatedById.get(datePicker.taskIds[0]!)?.membership;
+            const dl = pickerTask.deadline;
+            const byWhen = pickerTask.today || (pickerTask.scheduled != null && pickerTask.scheduled <= todayYMD);
+            return m?.isOnToday && m.dueState && dl && !byWhen ? deadlineReasonLabel(dl, lang) : undefined;
+          })()}
           startTime={pickerTask.startTime}
           durationMinutes={pickerTask.durationMinutes}
           repeatTitle={repeatTitle(pickerTask, lang)}

@@ -449,6 +449,9 @@ export function swiftSurfaces(lines, bundle, ctx) {
   const cal = surfaces.taskDateBoard.rows.find((r) => r.kind === "calendar");
   lines.push("  /// The calendar row when the task has a date past the day strip.");
   lines.push(tmplFn("dateBoardCalendarLabel", tmplKey(cal.valueLabel, cal, "valueLabel")));
+  const dlr = surfaces.taskDateBoard.deadlineReason;
+  lines.push("  /// The line a When picker shows when a deadline is why the task is on Today (`taskDateBoard.deadlineReason`).");
+  lines.push(tmplFn("dateBoardDeadlineReason", tmplKey(dlr.label, dlr, "label")));
   const tmrw = surfaces.taskDateBoard.tomorrow;
   lines.push("  /// The word for the day after today, in date labels.");
   lines.push(`  static let tomorrowLabel: String = ${L(tmrw.label, tmrw, "label")}`);

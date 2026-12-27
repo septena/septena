@@ -607,10 +607,24 @@ private fun DoLaterSheet(graph: AndroidAppGraph, doing: DoState, languageTag: St
         }
     }
 
+    // The deadline that alone puts the task in Today is named in the picker.
+    val deadlineReasonDay by produceState<String?>(null, doing.taskId) {
+        value = withContext(Dispatchers.IO) {
+            val now = graph.clock.now()
+            val record = graph.taskStore.record(app.septena.core.generated.RegistryEntityNames.TASK, doing.taskId)
+                ?: return@withContext null
+            val snapshot = runCatching {
+                app.septena.core.TaskSnapshot.from(record, app.septena.core.ProjectShare.byProject(graph.taskStore))
+            }.getOrNull() ?: return@withContext null
+            app.septena.core.TaskViewRules.deadlineReasonDay(snapshot, graph.clock.today(now), now)
+        }
+    }
+
     TaskWhenSheet(
         today = graph.clock.today(graph.clock.now()),
         languageTag = languageTag,
         startsTomorrow = startsTomorrow,
+        deadlineReasonDay = deadlineReasonDay,
         onDismiss = onDismiss,
         onPick = { day ->
             if (day == null) {

@@ -32074,6 +32074,48 @@
         }
       }
     },
+    "On Today because it is due %@" : {
+      "comment" : "Generated from registry surfaces.taskDateBoard.deadlineReason.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute, weil fällig am %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En Hoy porque vence el %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans Aujourd’hui car échéance le %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Oggi perché scade il %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op Vandaag omdat deadline %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em Hoje porque vence em %@"
+          }
+        }
+      }
+    },
     "On-device" : {
       "comment" : "Generated from registry settings.copy.ai_explainer.runsOnDevice.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",

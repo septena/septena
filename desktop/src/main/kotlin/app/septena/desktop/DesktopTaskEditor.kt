@@ -772,8 +772,21 @@ internal fun DesktopDoLaterDialog(
     enabled: Boolean,
     onBack: () -> Unit,
     onPick: (LocalDate?) -> Unit,
+    /** The deadline day when it alone holds the task on Today (`TaskViewRules.deadlineReasonDay`). */
+    deadlineReasonDay: String? = null,
 ) {
     val copy = remember(languageTag) { TaskEditorCopy(languageTag) }
+    val reason = remember(deadlineReasonDay, languageTag) {
+        deadlineReasonDay?.let { day ->
+            runCatching { LocalDate.parse(day) }.getOrNull()?.let { date ->
+                val shown = date.format(
+                    java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                        .withLocale(java.util.Locale.forLanguageTag(languageTag)),
+                )
+                RegistryCatalog.dateBoardDeadlineReason(shown, languageTag)
+            }
+        }
+    }
     DateEditor(
         title = title,
         initialDay = null,
@@ -785,6 +798,7 @@ internal fun DesktopDoLaterDialog(
         onPick = onPick,
         quickDays = DesktopDoScreenRules.laterQuickDays(today, taskOnToday),
         clearLabel = copy.clearWhenLabel,
+        reason = reason,
     )
 }
 
@@ -801,6 +815,8 @@ private fun DateEditor(
     quickDays: List<LocalDate> = listOf(today, today.plusDays(1)),
     /** When set, the clear button shows this label and works with no day set (Later on a Do). */
     clearLabel: String? = null,
+    /** One line under the title: why the task is on Today (only the list-opened When picker passes it). */
+    reason: String? = null,
     onPick: (LocalDate?) -> Unit,
 ) {
     val displayed = initialDay ?: today
@@ -829,6 +845,14 @@ private fun DateEditor(
     ) {
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             Text(title, modifier = Modifier.padding(start = 24.dp, top = 12.dp), style = MaterialTheme.typography.titleMedium)
+            if (reason != null) {
+                Text(
+                    reason,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             DatePicker(state = state, title = null)
             Row(Modifier.padding(horizontal = 12.dp)) {
                 quickDays.forEach { day ->

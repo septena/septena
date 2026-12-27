@@ -278,6 +278,8 @@ fun TaskWhenSheet(
     attribute: String = RegistryTaskAttributeIds.WHEN,
     /** When only: the tasks are all in Today already, so the strip starts at tomorrow. */
     startsTomorrow: Boolean = false,
+    /** When only, one task: the deadline day that alone puts it in Today (named as the reason). */
+    deadlineReasonDay: String? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -296,6 +298,7 @@ fun TaskWhenSheet(
                 onSelect = onPick,
                 onClear = { onPick(null) },
                 startsTomorrow = startsTomorrow && attribute == RegistryTaskAttributeIds.WHEN,
+                deadlineReasonDay = deadlineReasonDay,
             )
         }
     }

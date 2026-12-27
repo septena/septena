@@ -441,6 +441,13 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
   /// like it isn't in Today. Keep in lockstep with `TaskEntity.isOnToday`.
   var isOnToday: Bool { listMembership()?.isOnToday ?? false }
 
+  /// The deadline day when the deadline is the only reason this task is on
+  /// Today (#1862). The When picker names it.
+  var deadlineReasonDay: String? {
+    TaskListRules.deadlineReasonDay(listMembership(), deadline: deadline,
+                                    scheduled: scheduled, pinned: today)
+  }
+
   /// `docs/TASK_DATES_SPEC.md` R5: open, not on Today, and a When date or
   /// deadline after today (the core's rule). Every Upcoming list and count
   /// reads this.

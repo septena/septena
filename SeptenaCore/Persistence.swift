@@ -375,6 +375,13 @@ final class TaskEntity {
 
   var isOnToday: Bool { listMembership()?.isOnToday ?? false }
 
+  /// The deadline day when the deadline is the only reason this task is on
+  /// Today (#1862). The When picker names it.
+  var deadlineReasonDay: String? {
+    TaskListRules.deadlineReasonDay(listMembership(), deadline: deadline,
+                                    scheduled: scheduled, pinned: today)
+  }
+
   /// `docs/TASK_DATES_SPEC.md` R5: open, not on Today, and a When date or
   /// deadline after today. A task is never on Today and in Upcoming at once
   /// (decision Q3). Every Upcoming list and count reads this.

@@ -34,6 +34,18 @@ enum TaskListRules {
     }
   }
 
+  /// The deadline day when it is the only reason the task is on Today: on
+  /// Today, a due state, no Today pin and no When date that has arrived.
+  /// nil otherwise. The When picker names it (#1862).
+  static func deadlineReasonDay(_ m: SeptenaSharedCore.TaskViewMembership?, deadline: String?,
+                                scheduled: String?, pinned: Bool,
+                                today: String = SeptenaDate.today) -> String? {
+    guard let m, m.isOnToday, m.dueState != nil, !pinned,
+          let deadline, !deadline.isEmpty else { return nil }
+    if let scheduled, !scheduled.isEmpty, scheduled <= today { return nil }
+    return deadline
+  }
+
   static func snapshot(id: String, title: String, status: String, kind: String, area: String?,
                        project: String?, created: String?, createdAt: Date, scheduled: String?,
                        deadline: String?, deferredDeadline: String?, today: Bool, todaySetOn: String?, source: String?,

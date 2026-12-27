@@ -55,6 +55,8 @@ struct TaskListModalPresenter: ViewModifier {
             // Tasks that are all in Today already: Today is no move, so the
             // strip starts at tomorrow (docs/TASK_ROW_MENU_SPEC.md).
             startsTomorrow: sheet.taskIds.allSatisfy { currentTask($0)?.isOnToday == true },
+            // One task only: a mixed selection shows no reason (#1862).
+            deadlineReasonDay: bulk ? nil : first?.deadlineReasonDay,
             initialStartTime: bulk ? nil : first?.startTime,
             initialDurationMinutes: bulk ? nil : first?.durationMinutes,
             onTimeSlotChange: slot.map { apply in { start, minutes in apply(sheet.taskIds, start, minutes) } },
@@ -65,7 +67,8 @@ struct TaskListModalPresenter: ViewModifier {
           ) { date in
             applyWhen(sheet.taskIds, .scheduled, date)
           }
-          .taskPickerChrome(DatePickerSheet.detents(showsRepeat: !bulk, showsTime: slot != nil))
+          .taskPickerChrome(DatePickerSheet.detents(showsRepeat: !bulk, showsTime: slot != nil,
+                                                           showsReason: !bulk && first?.deadlineReasonDay != nil))
         case .deadline:
           DatePickerSheet(
             title: bulk ? "Deadline (\(sheet.taskIds.count) tasks)" : "Deadline",
