@@ -975,6 +975,7 @@ class TaskMutator(
                     isAwaitingHuman = convo?.awaitsHuman == true,
                     isProposal = TaskProvenance.isProposal(task.source, task.acknowledgedAt),
                     endState = task.endState,
+                    isStarred = task.starred,
                 )
             }.getOrDefault(false)
             if (!fades) continue

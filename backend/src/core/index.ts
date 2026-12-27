@@ -188,6 +188,8 @@ export interface CoreFadeInput {
   utcOffsetSeconds?: number;
   /** A tracked task (`decomposed`) never fades (ADR 0066). */
   endState?: string | null;
+  /** The user starred the task, so it stays. */
+  isStarred?: boolean;
 }
 
 /// Fade progress in 0…1, or null (spec `docs/TASK_FADE_SPEC.md` §4).

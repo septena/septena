@@ -307,6 +307,8 @@ export interface CoreFadeInput {
   utcOffsetSeconds?: number;
   /** The conversation's end state: a tracked task (`decomposed`) never fades (ADR 0066). */
   endState?: string | null;
+  /** The user starred the task, so it stays. */
+  isStarred?: boolean;
 }
 
 export function fadeFill(input: CoreFadeInput): number | null {

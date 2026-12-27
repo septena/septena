@@ -56,13 +56,13 @@ final class TaskFadeTests: XCTestCase {
     func check(isOpen: Bool = true, isHeading: Bool = false, isDeleted: Bool = false,
                isFaded: Bool = false, deadline: String? = nil, scheduled: String? = nil,
                hasRecurrence: Bool = false, isAgentTurn: Bool = false,
-               isAssignedToClaude: Bool = false) -> Bool {
+               isAssignedToClaude: Bool = false, isStarred: Bool = false) -> Bool {
       TaskFade.shouldFade(
         isOpen: isOpen, isHeading: isHeading, isDeleted: isDeleted, isFaded: isFaded,
         deadline: deadline, scheduled: scheduled, hasRecurrence: hasRecurrence,
         isAgentTurn: isAgentTurn, isAssignedToClaude: isAssignedToClaude,
         touchedAt: nil, createdAt: old, created: "2026-10-01",
-        now: now, today: today
+        now: now, today: today, isStarred: isStarred
       )
     }
 
@@ -78,6 +78,7 @@ final class TaskFadeTests: XCTestCase {
     XCTAssertFalse(check(hasRecurrence: true))
     XCTAssertFalse(check(isAgentTurn: true))
     XCTAssertFalse(check(isAssignedToClaude: true))
+    XCTAssertFalse(check(isStarred: true))
   }
 
   func testLegacyUnknownAgeDoesNotFade() {

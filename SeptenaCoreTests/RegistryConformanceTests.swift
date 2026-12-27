@@ -173,6 +173,7 @@ import Testing
         let now: Date
         let today: String
         let endState: String?
+        let isStarred: Bool?
       }
       let name: String
       let input: Input
@@ -207,7 +208,8 @@ import Testing
         created: i.created,
         now: i.now,
         today: i.today,
-        endState: i.endState
+        endState: i.endState,
+        isStarred: i.isStarred ?? false
       )
       #expect(actual == c.expected, "shouldFade failed for: \(c.name)")
     }

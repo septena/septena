@@ -90,4 +90,33 @@ describe("what ends a fade", () => {
     write({ acknowledgedAt: "2026-11-25T10:00:00Z", touchedAt: "2026-11-25T10:00:00Z" });
     assert.equal(fadedAt(), null);
   });
+
+  it("starring a faded task ends the fade, and a starred task cannot be faded", async () => {
+    for (const actor of [APP, AGENT]) {
+      const { write, fadedAt } = await setup();
+      assert.equal(fadedAt(), FADED);
+      assert.equal(write({ starred: true }, actor).status, "applied");
+      assert.equal(fadedAt(), null);
+      write({ fadedAt: FADED });
+      assert.equal(fadedAt(), null);
+    }
+  });
+
+  it("repairs starred faded rows written before the rule", async () => {
+    const { store, fadedAt } = await setup();
+    const sql = (store as unknown as { sql: { exec(q: string): unknown } }).sql;
+    sql.exec("UPDATE tasks SET starred = 1 WHERE id = 'a'");
+    assert.equal(store.endStaleFades(), 1);
+    assert.equal(fadedAt(), null);
+    assert.equal(store.endStaleFades(), 0);
+  });
+
+  it("an unaccepted proposal fades even when starred (ADR 0039)", async () => {
+    const { write, fadedAt } = await setup();
+    write({ fadedAt: null, source: "mcp", starred: true });
+    write({ fadedAt: FADED });
+    assert.equal(fadedAt(), FADED);
+    write({ acknowledgedAt: "2026-11-25T10:00:00Z", touchedAt: "2026-11-25T10:00:00Z" });
+    assert.equal(fadedAt(), null);
+  });
 });

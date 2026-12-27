@@ -294,7 +294,8 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
       created: created,
       now: now,
       today: today,
-      endState: conversationEndState
+      endState: conversationEndState,
+      isStarred: starred
     )
   }
 

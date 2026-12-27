@@ -83,6 +83,7 @@ A task fades when all of these are true:
 - it has no `deadline`;
 - its `scheduled` date is nil or in the past;
 - it has no recurrence rule;
+- it is not `starred` (core 1.12);
 - its `horizon` is not `someday`, and its project is not Someday (ADR 0070,
   `docs/WEEK_CHAPTER_SPEC.md` §5);
 - its conversation is not on the agent's turn, and `assignee` is not `claude`.
@@ -123,10 +124,10 @@ task from the pile is a gesture and is on the undo stack.
 
 ### 4.1 What ends a fade (mz, 2026-11-25)
 
-A task with a deadline that the user made or accepted is never faded. An
-unaccepted agent proposal expires after `cueDecayDays` with or without a date
+A task with a deadline or a star that the user made or accepted is never faded. An
+unaccepted agent proposal expires after `cueDecayDays` with or without a date or star
 (ADR 0039); proposals made before 2026-11-26 keep the old rule. The store enforces it for every writer
-(`TaskStore.fadeEnds`), so a deadline that an agent or another member of a
+(`TaskStore.fadeEnds`), so a deadline or star that an agent or another member of a
 shared project sets on a faded task brings it back. The store also drops a
 fade that is older than `touchedAt`: an old device cannot push its fade over a
 task the user touched since. The client's fade pass keeps its own check.
@@ -149,7 +150,7 @@ A project fades because its tasks did. It has no clock of its own.
   (headings do not count) and nothing happened in it for the fade window.
   "Happened" is the newest of: the project's `created` day, and any of its
   tasks' `touchedAt`, `createdAt` and `completedAt`. `fadedAt` is not activity.
-  Dated, recurring and agent-owned tasks do not fade, so one of them holds the
+  Dated, recurring, starred and agent-owned tasks do not fade, so one of them holds the
   project. The rule goes into the shared core.
 - **Look.** The sidebar and list row dims to `fadeMinOpacity` and stays in
   place. A project never leaves the sidebar by itself.

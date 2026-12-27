@@ -130,6 +130,7 @@ class RegistryConformanceTest {
                 isProposal = input.booleanAt("isProposal") ?: false,
                 zone = ZoneId.of("UTC"),
                 endState = input.stringAt("endState"),
+                isStarred = input.booleanAt("isStarred") ?: false,
             )
             assertEquals(
                 case.fields["expected"]?.booleanValue() ?: error("Expected fade boolean"),

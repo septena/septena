@@ -1010,6 +1010,10 @@ public struct FadeInput {
      * is in no working list, so it never fades.
      */
     public var endState: String?
+    /**
+     * The user starred the task, so it stays.
+     */
+    public var isStarred: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -1020,7 +1024,10 @@ public struct FadeInput {
         /**
          * The conversation's end state. A tracked task (`decomposed`, ADR 0066)
          * is in no working list, so it never fades.
-         */endState: String? = nil) {
+         */endState: String? = nil, 
+        /**
+         * The user starred the task, so it stays.
+         */isStarred: Bool = false) {
         self.isOpen = isOpen
         self.isHeading = isHeading
         self.isDeleted = isDeleted
@@ -1040,6 +1047,7 @@ public struct FadeInput {
         self.today = today
         self.utcOffsetSeconds = utcOffsetSeconds
         self.endState = endState
+        self.isStarred = isStarred
     }
 }
 
@@ -1107,6 +1115,9 @@ extension FadeInput: Equatable, Hashable {
         if lhs.endState != rhs.endState {
             return false
         }
+        if lhs.isStarred != rhs.isStarred {
+            return false
+        }
         return true
     }
 
@@ -1130,6 +1141,7 @@ extension FadeInput: Equatable, Hashable {
         hasher.combine(today)
         hasher.combine(utcOffsetSeconds)
         hasher.combine(endState)
+        hasher.combine(isStarred)
     }
 }
 
@@ -1160,7 +1172,8 @@ public struct FfiConverterTypeFadeInput: FfiConverterRustBuffer {
                 now: FfiConverterString.read(from: &buf), 
                 today: FfiConverterString.read(from: &buf), 
                 utcOffsetSeconds: FfiConverterInt32.read(from: &buf), 
-                endState: FfiConverterOptionString.read(from: &buf)
+                endState: FfiConverterOptionString.read(from: &buf), 
+                isStarred: FfiConverterBool.read(from: &buf)
         )
     }
 
@@ -1184,6 +1197,7 @@ public struct FfiConverterTypeFadeInput: FfiConverterRustBuffer {
         FfiConverterString.write(value.today, into: &buf)
         FfiConverterInt32.write(value.utcOffsetSeconds, into: &buf)
         FfiConverterOptionString.write(value.endState, into: &buf)
+        FfiConverterBool.write(value.isStarred, into: &buf)
     }
 }
 
