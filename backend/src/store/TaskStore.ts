@@ -1489,10 +1489,11 @@ export class TaskStore extends DurableObject<Env> {
 
     const spec: EntitySpec = ENTITIES[op.entity];
     let row: Record<string, SqlStorageValue> | undefined = this.sql.exec(`SELECT * FROM ${spec.table} WHERE id = ?`, op.id).toArray()[0];
-    if (row?.deletedAt && this.isOccurrenceRespawn(op)) {
+    if (row?.deletedAt && this.isOccurrenceRespawn(op, row.deletedAt as string)) {
       // An undo removed this occurrence, and the same completion runs again
       // (#1132). The series needs its copy, so the new row replaces the
-      // tombstone. Stale writes to other deleted rows stay dropped.
+      // tombstone. A create from before a person deleted the occurrence
+      // (#1905) and stale writes to other deleted rows stay dropped.
       this.clearTaskTombstone(op.id);
       row = undefined;
     }
@@ -2467,13 +2468,43 @@ export class TaskStore extends DurableObject<Env> {
   }
 
   /// A fresh create of the occurrence a completion spawns: an open task whose
-  /// id is the series and slot id (Recurrence.occurrenceID), with a creation
-  /// stamp. A stale edit never has all of these.
-  private isOccurrenceRespawn(op: Op): boolean {
+  /// id is the id of its source row and slot (Recurrence.occurrenceID), with a
+  /// creation stamp. A stale edit never has all of these. The source is the
+  /// occurrence before it, or the series itself for the first one.
+  ///
+  /// The stamp is the time of the completion on that device. A stamp from
+  /// before the delete is a device that had not seen the delete yet (#1905),
+  /// unless an undo did the delete: then the completion ran again, and an
+  /// offline device sends all of it at once, with stamps older than the delete.
+  private isOccurrenceRespawn(op: Op, deletedAt: string): boolean {
     if (op.op !== "upsert" || op.entity !== "task") return false;
     const f = op.fields;
-    if (f.status !== "open" || typeof f.createdAt !== "string" || typeof f.recurrenceSeriesID !== "string") return false;
-    return [f.scheduled, f.recurrenceAnchorDate].some((slot) => typeof slot === "string" && op.id === occurrenceId(f.recurrenceSeriesID as string, slot));
+    const series = f.recurrenceSeriesID;
+    if (f.status !== "open" || typeof f.createdAt !== "string" || typeof series !== "string") return false;
+    const slots = [f.scheduled, f.recurrenceAnchorDate].filter((slot): slot is string => typeof slot === "string");
+    const spawns = (id: string) => slots.some((slot) => op.id === occurrenceId(id, slot));
+    const source = spawns(series) ? series : this.sql.exec<{ id: string }>(
+      "SELECT id FROM tasks WHERE recurrenceSeriesID = ?", series,
+    ).toArray().find((r) => spawns(r.id))?.id;
+    if (!source) return false;
+    return Date.parse(f.createdAt) > Date.parse(deletedAt) || this.undoDeleted(op.id, source);
+  }
+
+  /// Whether an undo removed this occurrence: its source was reopened just
+  /// before the delete, or at any time after it. When a person deletes the
+  /// occurrence, its source is still done.
+  private undoDeleted(id: string, source: string): boolean {
+    const deleted = this.sql.exec<{ rev: number }>(
+      "SELECT rev FROM changes WHERE entity = 'task' AND id = ? AND op = 'delete' ORDER BY rev DESC LIMIT 1", id,
+    ).toArray()[0]?.rev;
+    if (deleted === undefined) return false;
+    const reopened = (r: { was: string | null; now: string | null }) => r.now === "open" && r.was !== null;
+    const moves = this.sql.exec<{ rev: number; was: string | null; now: string | null }>(
+      `SELECT rev, json_extract(diff, '$.status[0]') AS was, json_extract(diff, '$.status[1]') AS now FROM changes
+       WHERE entity = 'task' AND id = ? AND op != 'delete' AND json_type(diff, '$.status') IS NOT NULL ORDER BY rev DESC`, source,
+    ).toArray();
+    const before = moves.find((m) => m.rev < deleted);
+    return moves.some((m) => m.rev > deleted && reopened(m)) || (before !== undefined && reopened(before));
   }
 
   /// Brings a deleted task back with the rows its delete took along: the
