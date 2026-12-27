@@ -5,7 +5,7 @@ one `tools/call` on `https://api.septena.app/mcp` with an agent key (#86), so
 Stop, Pause, claims and the duplicate rule apply as for any agent. No
 dependencies beyond Node 20.
 
-    npx septena login          # paste a key from Settings > AI & Agents > Agents > New Agent Key
+    npx septena login          # paste a key from Settings > Agents > New Agent Key
     septena add "Fix the flaky test" --today
     git log -5 --format=%s | septena add -
     septena today
