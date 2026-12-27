@@ -26,8 +26,8 @@ the next one.
 2. **Start the sign-in.** A browser page opens. The person can approve with a
    Septena app they already use (a QR code or an 8-character code), or create
    an account or sign in with email on that page.
-3. **Tell the person how to approve with the app:** Settings, then AI &
-   Agents, then Connect Claude. They type the code, press Continue, name the
+3. **Tell the person how to approve with the app:** Settings, then Agents,
+   and press +. They type the code, press Continue, name the
    agent and press Approve.
 4. **Wait** until the browser page says the sign-in is done.
 
