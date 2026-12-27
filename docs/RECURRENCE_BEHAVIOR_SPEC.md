@@ -28,7 +28,7 @@ For **After completion**, hide **If missed**. The current task stays open. Compl
 
 ## Shared behavior
 
-The shared core decides which scheduled slots are due, which are still open, and what completion changes. Identify each slot by series and scheduled time so the same occurrence can be reconciled from Apple, Android, Web, and the backend without duplicates. Support current and missed occurrences when the app has been closed. Use the same rule for agent and app writes. Undo restores the user’s completion without duplicating a successor or reversing another device’s later edit. Completing again after an undo spawns the successor again, because the backend lets a fresh create of that slot replace the deleted row.
+The shared core decides which scheduled slots are due, which are still open, and what completion changes. Identify each slot by series and scheduled time so the same occurrence can be reconciled from Apple, Android, Web, and the backend without duplicates. Support current and missed occurrences when the app has been closed. Use the same rule for agent and app writes. Undo restores the user’s completion without duplicating a successor or reversing another device’s later edit. Completing again after an undo spawns the successor again, because the backend lets a fresh create of that slot replace the deleted row. A create whose completion is older than the delete does not replace it, so a device that was offline cannot bring back an occurrence the person deleted elsewhere. The backend knows an undo from a delete by the source occurrence: an undo reopens it.
 
 ## Acceptance checks
 

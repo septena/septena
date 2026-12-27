@@ -302,6 +302,57 @@ describe("reopen of a repeating task (#1129)", () => {
     assert.equal(openRows(store).length, 1);
   });
 
+  it("a later occurrence also comes back after an undo and a second completion", async () => {
+    const { store, call, task } = await device();
+    task("r", daily);
+    await call("POST", "/tasks/r/complete");
+    const second = openRows(store)[0].id;
+    await call("POST", `/tasks/${second}/complete`);
+    const third = openRows(store)[0].id;
+    await call("POST", `/tasks/${second}/reopen`);
+    assert.deepEqual(openRows(store).map((r: any) => r.id), [second]);
+    await call("POST", `/tasks/${second}/complete`);
+    assert.deepEqual(openRows(store).map((r: any) => r.id), [third]);
+  });
+
+  /// The create a device sends when it completes `source`, stamped `createdAt`.
+  const spawnOf = (row: any, createdAt: string) => ({
+    op: "upsert", entity: "task", id: row.id,
+    fields: {
+      title: row.title, status: "open", createdAt, scheduled: row.scheduled, recurrenceSeriesID: row.recurrenceSeriesID,
+      recurrenceUnit: row.recurrenceUnit, recurrenceInterval: row.recurrenceInterval,
+    },
+  });
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
+  it("an offline completion from before the delete does not bring the repeat back (#1905)", async () => {
+    const { store, call, push, task } = await device();
+    task("r", daily);
+    await call("POST", "/tasks/r/complete");
+    const spawned = openRows(store)[0];
+    push({ op: "delete", entity: "task", id: spawned.id });
+    push({ op: "upsert", entity: "task", id: "r", fields: { status: "done", completedAt: ago(60) } }, spawnOf(spawned, ago(60)));
+    assert.deepEqual(openRows(store), []);
+  });
+
+  it("complete, undo and complete offline, sent at once, keeps the repeat (#1905)", async () => {
+    const { store, call, push, task } = await device();
+    task("r", daily);
+    await call("POST", "/tasks/r/complete");
+    const spawned = openRows(store)[0];
+    push(
+      { op: "upsert", entity: "task", id: "r", fields: { status: "open", completedAt: null } },
+      { op: "delete", entity: "task", id: spawned.id },
+      { op: "upsert", entity: "task", id: "r", fields: { status: "done", completedAt: ago(60) } },
+      spawnOf(spawned, ago(60)),
+    );
+    assert.deepEqual(openRows(store).map((r: any) => r.id), [spawned.id]);
+    // A person then deletes it: the undo from before no longer counts.
+    push({ op: "delete", entity: "task", id: spawned.id });
+    push(spawnOf(spawned, ago(30)));
+    assert.deepEqual(openRows(store), []);
+  });
+
   it("a stale edit of a deleted occurrence stays dropped", async () => {
     const { store, call, push, task } = await device();
     task("r", daily);
