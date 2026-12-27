@@ -300,7 +300,7 @@ The connect step reads `GET /v1/access` every 3 seconds while it is open, on
 every app. The first answer is the baseline; a failed read never sets it. The
 first agent after it swaps the rows for the connected card (`connected` in
 `firstRun.steps`): the name, the first prompt with Copy, and the Always allow
-line. The native apps also take a connection code on this step.
+line. The Apple and Android apps also take a connection code on this step.
 
 ### 4.2 Other agents
 
