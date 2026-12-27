@@ -504,7 +504,7 @@ The conformance vectors are the cases every Septena implementation passes: the a
 | [`stats.json`](https://septena.app/spec/conformance/stats.json) | `classifyTaskTransition` (43), `classifySettingsTransition` (6), `applyStatDeltas` (5), `backfillStats` (2), `summarizeStats` (9) |
 | [`sync-engine.json`](https://septena.app/spec/conformance/sync-engine.json) | `pullPage` (7), `pullRow` (13), `pushResponse` (7), `rejectionReason` (7) |
 | [`task-dates.json`](https://septena.app/spec/conformance/task-dates.json) | `actions` (52), `arrivedDeadline` (6), `normalize` (13), `nextOccurrence` (2) |
-| [`task-fade.json`](https://septena.app/spec/conformance/task-fade.json) | `rowOpacity` (6), `shouldFade` (17) |
+| [`task-fade.json`](https://septena.app/spec/conformance/task-fade.json) | `rowOpacity` (6), `shouldFade` (19) |
 | [`task-views.json`](https://septena.app/spec/conformance/task-views.json) | `cases` (39) |
 
 To check your own client, write a module that exports one object per file, with one function per suite you implement. The object's name is the file name without `.json`, in camel case: `task-dates.json` is `taskDates`. Each function takes the case and the file's context and returns what your code computes:
