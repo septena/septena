@@ -23,7 +23,7 @@ const VIEWS = ["today", "inbox", "review", "upcoming", "anytime", "completed", "
 const HELP = `septena ${VERSION}: your Septena tasks from the terminal
 
   septena login                 store an agent key (create one in Septena:
-                                Settings > Agents > New Agent Key)
+                                Settings > AI & Agents > Agents > New Agent Key)
   septena logout                remove the stored key
   septena add TITLE [options]   add a task (TITLE "-" reads one task per stdin line)
       --today                   put it on Today
@@ -272,7 +272,7 @@ function printTasks(result, json) {
 async function login() {
   const kc = keychain();
   if (!kc) fail("This system has no keychain the CLI can use. Set SEPTENA_KEY instead.");
-  process.stdout.write("Paste the agent key (Septena > Settings > Agents > New Agent Key): ");
+  process.stdout.write("Paste the agent key (Septena > Settings > AI & Agents > Agents > New Agent Key): ");
   const rl = createInterface({ input: process.stdin, terminal: false });
   const key = (await new Promise((resolve) => rl.once("line", resolve)))?.trim() ?? "";
   rl.close();
