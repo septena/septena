@@ -56,11 +56,11 @@ interface FirstRunModalProps {
 const CONNECT_POLL_MS = 3000;
 
 /** The agent that connected after the step opened, or null. */
-function newAgent(before: ReadonlySet<string>, now: AccessSummary): string | null {
+function newAgent(before: ReadonlySet<string>, now: AccessSummary, language: string): string | null {
   const added = now.connections.filter((c) => c.active !== false && !before.has(c.id));
   if (added.length === 0) return null;
   const latest = added.reduce((a, b) => ((b.createdAt ?? 0) > (a.createdAt ?? 0) ? b : a));
-  return latest.name?.trim() || latest.clientName?.trim() || "Your agent";
+  return latest.name?.trim() || latest.clientName?.trim() || registryText(CONNECTED_FALLBACK, language);
 }
 
 interface Step {
@@ -76,9 +76,10 @@ interface Step {
   letters?: { toggle: string; toggleDetail: string; placeholder: string; submit: string; sending: string; sent: string; badEmail: string; failed: string };
   primary?: { title: string; action: string };
   afterDone?: { title: string; action: string };
-  connected?: { title: string; body: string };
+  connected?: { title: string; body: string; tip?: string; fallbackAgent?: string };
 }
 const STEPS: readonly Step[] = FIRST_RUN.steps as readonly Step[];
+const CONNECTED_FALLBACK = STEPS.find((s) => s.kind === "connectAgent")?.connected?.fallbackAgent ?? "";
 /** A word of the tour chrome (`firstRun.tour.chrome`). */
 function tourChrome(id: string, lang: string, vars?: Record<string, string | number>): string {
   const entry = (FIRST_RUN.tour.chrome as ReadonlyArray<{ id: string; label: string }>).find((c) => c.id === id);
@@ -137,7 +138,7 @@ export function FirstRunModal({ screens, index, language, isDark, accountEmail, 
         if (!before) {
           before = new Set(now.connections.map((c) => c.id));
         } else {
-          const name = newAgent(before, now);
+          const name = newAgent(before, now, language);
           if (name) {
             setConnectedAgent(name);
             return;
@@ -153,7 +154,7 @@ export function FirstRunModal({ screens, index, language, isDark, accountEmail, 
       stopped = true;
       if (timer) clearTimeout(timer);
     };
-  }, [kind, loadAccess]);
+  }, [kind, loadAccess, language]);
   const getQr = useMemo(() => qrMatrix(FIRST_RUN.getUrl), []);
   const step = kind ? STEPS.find((s) => s.kind === kind) : undefined;
   if (!screen || (!tourCard && !step)) return null;
@@ -334,6 +335,11 @@ export function FirstRunModal({ screens, index, language, isDark, accountEmail, 
                   {connectorCopy(copied === "firstPrompt" ? "copied" : "copy", language)}
                 </button>
               </div>
+              {step.connected.tip && (
+                <p className="mt-2.5 text-xs text-[var(--text-secondary)]">
+                  {registryText(step.connected.tip, language)}
+                </p>
+              )}
             </div>
           )}
           {kind === "connectAgent" && !(connectedAgent && step?.connected) && (

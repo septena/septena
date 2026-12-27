@@ -1773,7 +1773,9 @@
         }
       }
     },
-    "" : {},
+    "" : {
+
+    },
     "–" : {
       "localizations" : {
         "nl" : {
@@ -3222,7 +3224,9 @@
     },
     "•" : {
       "shouldTranslate" : false,
-      "localizations" : {}
+      "localizations" : {
+
+      }
     },
     "↩ Inbox    ⌘↩ Today    esc Cancel" : {
       "comment" : "SeptenaKit localization pass 2026-08-09",
@@ -9513,6 +9517,10 @@
         }
       }
     },
+    "Choose Always allow for Septena’s tools and your agent stops asking at every step." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.connected.tip. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Choose Backup File…" : {
       "comment" : "Generated from registry settings.copy.backup_import.chooseFile.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -9824,6 +9832,10 @@
           }
         }
       }
+    },
+    "Claude Code" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.choices.claudeCode.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Clear" : {
       "comment" : "Generated from registry surfaces.prompts.items.clearReflectionStats.confirmTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -10428,6 +10440,10 @@
     },
     "Code" : {
       "comment" : "Generated from registry signIn.email.codeLabel. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Codex" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.choices.codex.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Color" : {
@@ -11888,6 +11904,14 @@
           }
         }
       }
+    },
+    "Copy the command and run it in your terminal to sign in." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.choices.codex.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Copy the command and run it in your terminal, then run /mcp to sign in." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.choices.claudeCode.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Copy the command and run it, then run /mcp auth septena." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.choices.geminiCli.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -44734,6 +44758,10 @@
     },
     "Your account becomes a free account. Your list keeps syncing on all your devices." : {
       "comment" : "Generated from registry plans.promises.cancel.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Your agent" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.connected.fallbackAgent. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Your agent asks" : {
