@@ -1,5 +1,7 @@
 package app.septena.android.ui
 
+import kotlinx.coroutines.Dispatchers
+import app.septena.android.AndroidAppGraph
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Box
@@ -29,8 +31,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
@@ -47,9 +51,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.septena.core.JsonValue
+import app.septena.core.ProjectShare
 import app.septena.core.RegistryCatalog
+import app.septena.core.TaskSnapshot
+import app.septena.core.TaskViewRules
 import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryDestinationIds
+import app.septena.core.generated.RegistryEntityNames
 import app.septena.core.generated.RegistryMovePicker
 import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskDetail
@@ -57,6 +65,7 @@ import app.septena.core.stringValue
 import app.septena.ui.DoGlyph
 import java.time.LocalDate
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /**
  * The Quick Add sheet: title, notes, then the registry's draft attributes
@@ -267,6 +276,19 @@ private fun FormValueRow(label: String, value: String, onClick: () -> Unit) {
     )
 }
 
+/** The deadline day that alone puts [taskId] in Today, for the When picker's reason line. Null for no task. */
+@Composable
+internal fun rememberDeadlineReasonDay(graph: AndroidAppGraph, taskId: String?): State<String?> =
+    produceState<String?>(null, taskId) {
+        value = if (taskId == null) null else withContext(Dispatchers.IO) {
+            val now = graph.clock.now()
+            val record = graph.taskStore.record(RegistryEntityNames.TASK, taskId) ?: return@withContext null
+            val snapshot = runCatching { TaskSnapshot.from(record, ProjectShare.byProject(graph.taskStore)) }.getOrNull()
+                ?: return@withContext null
+            TaskViewRules.deadlineReasonDay(snapshot, graph.clock.today(now), now)
+        }
+    }
+
 /** When for a selection: the shared date board in a sheet. [onPick] gets null for Clear. */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -278,6 +300,8 @@ fun TaskWhenSheet(
     attribute: String = RegistryTaskAttributeIds.WHEN,
     /** When only: the tasks are all in Today already, so the strip starts at tomorrow. */
     startsTomorrow: Boolean = false,
+    /** When only, one task: the deadline day that alone puts it in Today (named as the reason). */
+    deadlineReasonDay: String? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -296,6 +320,7 @@ fun TaskWhenSheet(
                 onSelect = onPick,
                 onClear = { onPick(null) },
                 startsTomorrow = startsTomorrow && attribute == RegistryTaskAttributeIds.WHEN,
+                deadlineReasonDay = deadlineReasonDay,
             )
         }
     }

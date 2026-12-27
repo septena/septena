@@ -75,6 +75,9 @@ struct DatePickerSheet: View {
   /// From a list command, for tasks that are all in Today: the strip starts
   /// at tomorrow (docs/TASK_ROW_MENU_SPEC.md).
   let startsTomorrow: Bool
+  /// When only, from a list: the deadline day when that deadline is the only
+  /// reason the task is on Today. The board says so above the strip (#1862).
+  let deadlineReasonDay: String?
   /// When only: the Repeat row's title. nil hides the row.
   let repeatLabel: String?
   /// The Repeat row: the caller opens the Repeat editor once this sheet has
@@ -95,7 +98,7 @@ struct DatePickerSheet: View {
   @State private var showTimeControls: Bool
 
   init(title: String, attribute: RegistryDateBoardAttribute,
-       initialDate: Date?, initialToday: Bool = false, startsTomorrow: Bool = false,
+       initialDate: Date?, initialToday: Bool = false, startsTomorrow: Bool = false, deadlineReasonDay: String? = nil,
        initialStartTime: String? = nil, initialDurationMinutes: Int? = nil,
        onTimeSlotChange: ((String?, Int?) -> Void)? = nil,
        repeatLabel: String? = nil, onRepeat: (() -> Void)? = nil,
@@ -106,6 +109,7 @@ struct DatePickerSheet: View {
     self.initialDate = initialDate
     self.initialToday = initialToday
     self.startsTomorrow = startsTomorrow
+    self.deadlineReasonDay = deadlineReasonDay
     self.onTimeSlotChange = onTimeSlotChange
     self.repeatLabel = repeatLabel
     self.onRepeat = onRepeat
@@ -126,18 +130,24 @@ struct DatePickerSheet: View {
   static let sheetHeight: CGFloat = 288
   /// Extra height when the board carries the Repeat row.
   static let repeatRowHeight: CGFloat = 44
+  /// Extra height for the deadline reason line above the strip.
+  static let reasonRowHeight: CGFloat = 28
   /// Extra height for the When sheet's time row (and its duration chips once open).
   static let timeRowHeight: CGFloat = 96
 
   /// The fitted height for this sheet, Repeat row and time row included.
-  static func fittedHeight(showsRepeat: Bool, showsTime: Bool = false, foldedRows: Int = 0) -> CGFloat {
+  static func fittedHeight(showsRepeat: Bool, showsTime: Bool = false, foldedRows: Int = 0,
+                           showsReason: Bool = false) -> CGFloat {
     sheetHeight + (showsRepeat ? repeatRowHeight : 0) + (showsTime ? timeRowHeight : 0)
+      + (showsReason ? reasonRowHeight : 0)
       + CGFloat(foldedRows) * repeatRowHeight
   }
 
   /// The detents every host uses for this sheet (ADR 0029: one picker, one presentation).
-  static func detents(showsRepeat: Bool, showsTime: Bool, foldedRows: Int = 0) -> Set<PresentationDetent> {
-    [.height(fittedHeight(showsRepeat: showsRepeat, showsTime: showsTime, foldedRows: foldedRows)), .large]
+  static func detents(showsRepeat: Bool, showsTime: Bool, foldedRows: Int = 0,
+                       showsReason: Bool = false) -> Set<PresentationDetent> {
+    [.height(fittedHeight(showsRepeat: showsRepeat, showsTime: showsTime, foldedRows: foldedRows,
+                          showsReason: showsReason)), .large]
   }
 
   var body: some View {
@@ -157,7 +167,8 @@ struct DatePickerSheet: View {
       }
       .macSheetFrame(width: 420, height: Self.fittedHeight(showsRepeat: onRepeat != nil,
                                                            showsTime: onTimeSlotChange != nil,
-                                                           foldedRows: folded.count) + 60)
+                                                           foldedRows: folded.count,
+                                                           showsReason: deadlineReasonDay != nil) + 60)
     }
   }
 
@@ -169,6 +180,7 @@ struct DatePickerSheet: View {
         todayActive: initialToday
           || (initialDate.map { cal.isDate($0, inSameDayAs: anchorDay) } ?? false),
         startsTomorrow: startsTomorrow,
+        deadlineReasonDay: deadlineReasonDay,
         repeatLabel: onRepeat == nil ? nil : repeatLabel,
         onRepeat: onRepeat.map { open in { close(); open() } },
         onAddTime: onTimeSlotChange == nil || timeControlsOpen ? nil : { openTimeControls() },

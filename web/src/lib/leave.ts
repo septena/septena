@@ -79,11 +79,14 @@ function heldByDeadline(t: LeaveTask, today: string): boolean {
   return !(t.scheduled && t.deferredDeadline?.slice(0, 10) === deadline);
 }
 
-/** "The day" of a task (§3): today for the pin, a date on or before today or an arrived deadline that holds it there, else the date, else none. */
+/** "The day" of a task (§3): today for the pin, a date on or before today or an arrived deadline that holds it there, else the earlier of the future date and the future deadline (the day Upcoming files it under), else none. */
 function dayOf(t: LeaveTask, today: string): string | null {
   const scheduled = t.scheduled ? t.scheduled.slice(0, 10) : null;
   if (t.today || (scheduled !== null && scheduled <= today) || heldByDeadline(t, today)) return today;
-  return scheduled;
+  const deadline = t.deadline ? t.deadline.slice(0, 10) : null;
+  const future = deadline !== null && deadline > today && !t.assignedToOther ? deadline : null;
+  if (scheduled !== null && future !== null) return scheduled < future ? scheduled : future;
+  return scheduled ?? future;
 }
 
 /**

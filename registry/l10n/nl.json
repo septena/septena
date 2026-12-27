@@ -1097,5 +1097,6 @@
   "Assistant": "Assistent",
   "Adds, edits, schedules and moves tasks. Asks before it completes, cancels or changes areas and projects.": "Voegt taken toe, bewerkt, plant en verplaatst ze. Vraagt het voor afronden, annuleren of wijzigen van gebieden en projecten.",
   "Full access": "Volledige toegang",
-  "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.": "Doet alles wat jij kunt, ook verwijderen. Stoppen, pauzeren en afgerond werk accepteren blijven bij jou."
+  "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.": "Doet alles wat jij kunt, ook verwijderen. Stoppen, pauzeren en afgerond werk accepteren blijven bij jou.",
+  "On Today because it is due {date}": "Op Vandaag omdat deadline {date}"
 }

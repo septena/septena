@@ -1029,6 +1029,135 @@
           "kind": "anytime"
         }
       }
+    },
+    {
+      "name": "clear When on a task due later lands in Upcoming under the deadline",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-01",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-10"
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-10"
+      },
+      "expected": {
+        "cause": "later",
+        "destination": {
+          "kind": "day",
+          "date": "2026-12-10"
+        }
+      }
+    },
+    {
+      "name": "clear a future When on a task due later lands under the deadline",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-03",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-10"
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-10"
+      },
+      "expected": {
+        "cause": "later",
+        "destination": {
+          "kind": "day",
+          "date": "2026-12-10"
+        }
+      }
+    },
+    {
+      "name": "move When to another future day on a task due later lands under the new day",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-01",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-10"
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-05",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-10"
+      },
+      "expected": {
+        "cause": "later",
+        "destination": {
+          "kind": "day",
+          "date": "2026-12-05"
+        }
+      }
+    },
+    {
+      "name": "clear When on a task due later but assigned to someone else is Anytime",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-01",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-10",
+        "assignedToOther": true
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "deadline": "2026-12-10",
+        "assignedToOther": true
+      },
+      "expected": {
+        "cause": "anytime",
+        "destination": {
+          "kind": "anytime"
+        }
+      }
     }
   ]
 }

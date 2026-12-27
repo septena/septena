@@ -1,5 +1,8 @@
 package app.septena.android.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,6 +54,7 @@ import app.septena.core.RegistryCatalog
 import app.septena.core.TaskTimeSlot
 import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryPromptIds
+import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.stringValue
 import app.septena.sharedcore.RescheduleMode
@@ -183,6 +187,12 @@ internal fun TaskDateBoard(
      * is no move. The strip starts at tomorrow (docs/TASK_ROW_MENU_SPEC.md).
      */
     startsTomorrow: Boolean = false,
+    /**
+     * When only, from a list command on one task: the deadline day that alone
+     * puts the task in Today. The board names it as the reason. The task page
+     * has its own Deadline row and passes none.
+     */
+    deadlineReasonDay: String? = null,
 ) {
     val current = remember(initialDay) { initialDay?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() } }
     // Repeat is its own attribute row on the task page, and Add time needs a
@@ -204,6 +214,22 @@ internal fun TaskDateBoard(
     var timePickerOpen by remember { mutableStateOf(false) }
     val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
     val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant
+
+    val reasonDate = remember(deadlineReasonDay) {
+        deadlineReasonDay?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+    }
+    // The day loads after the sheet opens, so the line opens its own space.
+    AnimatedVisibility(
+        visible = attribute == RegistryTaskAttributeIds.WHEN && reasonDate != null,
+        enter = expandVertically() + fadeIn(),
+    ) {
+        Text(
+            text = reasonDate?.let { RegistryCatalog.dateBoardDeadlineReason(formatShort(it, locale), languageTag) }.orEmpty(),
+            style = MaterialTheme.typography.labelMedium,
+            color = mutedInk,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+    }
 
     DayStrip(
         today = today,

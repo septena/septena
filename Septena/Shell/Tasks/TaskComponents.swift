@@ -1391,6 +1391,9 @@ struct TaskDateBoard: View {
   /// The tasks are all in Today already, so Today is no move: the strip
   /// starts at tomorrow (docs/TASK_ROW_MENU_SPEC.md).
   var startsTomorrow: Bool = false
+  /// When only, from a list: the deadline day that is the only reason the task
+  /// is on Today. The board names it above the strip (#1862).
+  var deadlineReasonDay: String? = nil
   /// When only: the Repeat row's title ("Repeat…" / "Repeat: Every week").
   /// The row hides when nil. Repeat is set where the date is set
   /// (docs/TASK_ROW_MENU_SPEC.md).
@@ -1419,6 +1422,15 @@ struct TaskDateBoard: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      if let day = deadlineReasonDay, let date = SeptenaDate.parse(day) {
+        Text(RegistrySurfaces.dateBoardDeadlineReason(
+          date: date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())))
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, 4)
+          .padding(.top, 4)
+      }
       // `todayActive` is the today FLAG, which carries no date — the strip
       // takes a date, so map the flag onto today's cell here.
       WeekStrip(selected: selected ?? (todayActive ? anchorDay : nil),

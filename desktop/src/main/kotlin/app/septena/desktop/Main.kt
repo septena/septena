@@ -91,6 +91,8 @@ import app.septena.core.QuickFindSearch
 import app.septena.core.QuickFindTarget
 import app.septena.core.SystemDayClock
 import app.septena.core.TaskRowItem
+import app.septena.core.TaskSnapshot
+import app.septena.core.TaskViewRules
 import app.septena.core.TaskRecord
 import app.septena.core.TaskRefRecord
 import app.septena.core.asTaskRecord
@@ -2252,7 +2254,13 @@ private fun DesktopTasksContent(
         }
     }
     doLaterFor?.let { active ->
+        val reasonDay by produceState<String?>(null, active.taskId) {
+            value = workspace.task(active.taskId)?.let { record ->
+                TaskViewRules.deadlineReasonDay(TaskSnapshot.from(record), workspace.today(), Instant.now())
+            }
+        }
         DesktopDoLaterDialog(
+            deadlineReasonDay = reasonDay,
             title = actionTitle(RegistryActionIds.DO_LATER, languageTag),
             today = workspace.today(),
             taskOnToday = lists.rows(today).any { it.id == active.taskId },

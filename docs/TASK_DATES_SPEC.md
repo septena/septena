@@ -113,6 +113,13 @@ agent cue (`acknowledge`).
   does not hold it there, the action pins it. A row on Today does not vanish
   because its deadline moved. A6 runs this rule and then removes the pin, so
   Clear When always ends in Anytime.
+- **The When picker names the deadline (#1862).** A picker opened from a list
+  for one task shows "On Today because it is due {date}" when the deadline is
+  the only reason the task is on Today (arrived deadline, no pin, no arrived
+  When). The full task page has a Deadline row and shows no line. A bulk
+  selection shows none. A5 on a task with a later deadline leaves it in
+  Upcoming, so the leave cue names Upcoming, not Anytime. `tasks_update
+  scheduled:null` lists `deadline` as updated when it cleared it.
 - **An editor draft shows A5 before the save.** The iPhone and iPad task page
   saves its draft when it closes. When ▸ Clear asks the core what A5 does to
   the task and drops the deadline from the draft at once, so the save runs A5

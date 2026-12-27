@@ -206,6 +206,19 @@ object TaskViewRules {
     private const val MEMBERSHIP_CACHE_LIMIT = 4096
     private val membershipCache = ConcurrentHashMap<MembershipKey, TaskViewMembership>()
 
+    /**
+     * The deadline day when the deadline alone puts the task on Today (the When
+     * picker names it), else null. Same rule as Swift `TaskListRules.deadlineReasonDay`.
+     */
+    fun deadlineReasonDay(task: TaskSnapshot, today: LocalDate, now: Instant): String? {
+        val deadline = task.deadline ?: return null
+        val m = membership(task, today, now)
+        if (!m.isOnToday || m.dueState == null || task.today) return null
+        val scheduled = task.scheduled
+        if (scheduled != null && scheduled <= today.toString()) return null
+        return deadline
+    }
+
     fun membership(task: TaskSnapshot, today: LocalDate, now: Instant): TaskViewMembership {
         val coreTask = task.toCore()
         val todayStr = today.toString()

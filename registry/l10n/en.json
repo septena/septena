@@ -4629,6 +4629,15 @@
       "surfaces.webMessages.onToday.label"
     ]
   },
+  "On Today because it is due {date}": {
+    "text": "On Today because it is due {date}",
+    "placeholders": [
+      "date"
+    ],
+    "paths": [
+      "surfaces.taskDateBoard.deadlineReason.label"
+    ]
+  },
   "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:": {
     "text": "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:",
     "paths": [

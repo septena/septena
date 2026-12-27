@@ -607,10 +607,14 @@ private fun DoLaterSheet(graph: AndroidAppGraph, doing: DoState, languageTag: St
         }
     }
 
+    // The deadline that alone puts the task in Today is named in the picker.
+    val deadlineReasonDay by rememberDeadlineReasonDay(graph, doing.taskId)
+
     TaskWhenSheet(
         today = graph.clock.today(graph.clock.now()),
         languageTag = languageTag,
         startsTomorrow = startsTomorrow,
+        deadlineReasonDay = deadlineReasonDay,
         onDismiss = onDismiss,
         onPick = { day ->
             if (day == null) {

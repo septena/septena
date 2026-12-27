@@ -1169,5 +1169,6 @@
   "Assistant": "Assistente",
   "Adds, edits, schedules and moves tasks. Asks before it completes, cancels or changes areas and projects.": "Adiciona, edita, agenda e move tarefas. Pergunta antes de concluir, cancelar ou mudar áreas e projetos.",
   "Full access": "Acesso total",
-  "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.": "Faz tudo o que você pode fazer, inclusive excluir. Parar, pausar e aceitar o trabalho concluído continuam com você."
+  "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.": "Faz tudo o que você pode fazer, inclusive excluir. Parar, pausar e aceitar o trabalho concluído continuam com você.",
+  "On Today because it is due {date}": "Em Hoje porque vence em {date}"
 }

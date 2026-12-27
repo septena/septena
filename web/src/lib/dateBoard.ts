@@ -146,6 +146,13 @@ export function formatDay(day: string, lang: string): string {
   return format(day, lang, { weekday: "short", month: "short", day: "numeric" });
 }
 
+/** The When picker's reason line: the deadline is why the task is on Today (`taskDateBoard.deadlineReason`). */
+export function deadlineReasonLabel(deadline: string, lang: string): string {
+  return registryText(SURFACES_CATALOG.taskDateBoard.deadlineReason.label, lang, {
+    date: formatDay(deadline, lang),
+  });
+}
+
 export function formatDayLong(day: string, lang: string): string {
   return format(day, lang, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 }

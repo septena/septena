@@ -141,13 +141,24 @@ enum TaskLeaveRule {
   enum Day: Hashable { case today, date(String), none }
 
   /// "The day" of a task: today when the Today pin is set, `scheduled <=
-  /// today` or an arrived deadline holds it there; else the `scheduled` date,
-  /// else nothing. `YYYY-MM-DD` strings compare as calendar days.
+  /// today` or an arrived deadline holds it there; else the earlier of the
+  /// future `scheduled` date and the future deadline (the day Upcoming files
+  /// it under); else nothing. `YYYY-MM-DD` strings compare as calendar days.
   static func day(of facts: TaskLeaveFacts, today: String) -> Day {
     if facts.today || isHeldByDeadline(facts, today: today) { return .today }
-    guard let raw = facts.scheduled, !raw.isEmpty else { return .none }
-    let scheduled = String(raw.prefix(10))
-    return scheduled <= String(today.prefix(10)) ? .today : .date(scheduled)
+    let now = String(today.prefix(10))
+    var dates: [String] = []
+    if let raw = facts.scheduled, !raw.isEmpty {
+      let scheduled = String(raw.prefix(10))
+      if scheduled <= now { return .today }
+      dates.append(scheduled)
+    }
+    if !facts.assignedToOther, let raw = facts.deadline, !raw.isEmpty {
+      let deadline = String(raw.prefix(10))
+      if deadline > now { dates.append(deadline) }
+    }
+    guard let first = dates.min() else { return .none }
+    return .date(first)
   }
 
   private static func isHeldByDeadline(_ facts: TaskLeaveFacts, today: String) -> Bool {

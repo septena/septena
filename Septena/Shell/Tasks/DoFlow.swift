@@ -229,6 +229,7 @@ private struct DoFlowSheets: ViewModifier {
       initialDate: nil,
       // A task already in Today: Today is no move (docs/TASK_ROW_MENU_SPEC.md).
       startsTomorrow: task?.isOnToday == true,
+      deadlineReasonDay: task?.deadlineReasonDay,
       initialStartTime: task?.startTime,
       initialDurationMinutes: task?.durationMinutes,
       onTimeSlotChange: { start, minutes in
@@ -247,7 +248,8 @@ private struct DoFlowSheets: ViewModifier {
         saveLater(doing, date: date, mode: .makeException)
       }
     }
-    .taskPickerChrome(DatePickerSheet.detents(showsRepeat: false, showsTime: true))
+    .taskPickerChrome(DatePickerSheet.detents(showsRepeat: false, showsTime: true,
+                                                         showsReason: task?.deadlineReasonDay != nil))
   }
 
   private func clearWhen(_ doing: DoState) {

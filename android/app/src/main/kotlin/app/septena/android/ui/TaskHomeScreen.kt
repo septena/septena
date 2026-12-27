@@ -540,10 +540,13 @@ fun TaskHomeScreen(
     val appearance = LocalAppearance.current
 
     menuDateTarget?.let { (id, attribute) ->
+        // One task, When only: the deadline that alone puts it in Today is named.
+        val deadlineReasonDay by rememberDeadlineReasonDay(graph, id.takeIf { attribute == RegistryTaskAttributeIds.WHEN })
         TaskWhenSheet(
             today = graph.clock.today(graph.clock.now()),
             languageTag = languageTag,
             attribute = attribute,
+            deadlineReasonDay = deadlineReasonDay,
             onDismiss = { menuDateTarget = null },
             onPick = { day ->
                 menuDateTarget = null
@@ -1770,6 +1773,8 @@ private fun TaskHomeScaffold(
         SelectionPicker.When -> TaskWhenSheet(
             today = graph.clock.today(graph.clock.now()),
             languageTag = languageTag,
+            // A selection of one is a list command on one task; several name no reason.
+            deadlineReasonDay = rememberDeadlineReasonDay(graph, state.selectedIds.singleOrNull()).value,
             onDismiss = { selectionPicker = null },
             onPick = { day ->
                 selectionPicker = null

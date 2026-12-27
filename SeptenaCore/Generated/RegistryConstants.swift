@@ -2709,6 +2709,8 @@ enum RegistrySurfaces {
   static let watchTaskGoneLabel: String = RegistryL10n.t("This task is no longer on the server.")
   /// The calendar row when the task has a date past the day strip.
   static func dateBoardCalendarLabel(date: String) -> String { RegistryL10n.format("Pick another date (%@)", english: "Pick another date (%@)", args: [date]) }
+  /// The line a When picker shows when a deadline is why the task is on Today (`taskDateBoard.deadlineReason`).
+  static func dateBoardDeadlineReason(date: String) -> String { RegistryL10n.format("On Today because it is due %@", english: "On Today because it is due %@", args: [date]) }
   /// The word for the day after today, in date labels.
   static let tomorrowLabel: String = RegistryL10n.t("Tomorrow")
   /// Provenance block (`taskPage.provenance`): the name a task you added shows as,

@@ -505,6 +505,12 @@ object RegistryCatalog {
             ?.let { localizedString(it, languageTag) ?: it }
             ?.replace("{date}", date)
 
+    /** The When picker's reason line when a deadline is why the task is on Today. */
+    fun dateBoardDeadlineReason(date: String, languageTag: String = "en"): String =
+        requireNotNull(surface(TASK_DATE_BOARD_KEY)?.objectAt("deadlineReason")?.stringAt("label")) {
+            "Missing task date board deadline reason"
+        }.let { localizedString(it, languageTag) ?: it }.replace("{date}", date)
+
     private fun dateBoardRowObjects(): List<JsonValue.ObjectValue> =
         document("surfaces").objectAt(TASK_DATE_BOARD_KEY)?.arrayAt("rows").orEmpty()
             .mapNotNull { it as? JsonValue.ObjectValue }
