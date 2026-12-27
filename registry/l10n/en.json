@@ -1359,6 +1359,12 @@
       "plans.checkout.notice"
     ]
   },
+  "Choose Always allow for Septena’s tools and your agent stops asking at every step.": {
+    "text": "Choose Always allow for Septena’s tools and your agent stops asking at every step.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.connected.tip"
+    ]
+  },
   "Choose Backup File…": {
     "text": "Choose Backup File…",
     "paths": [
@@ -1442,6 +1448,12 @@
     "paths": [
       "settings.copy.claude_connector.claudeDirectory.label",
       "surfaces.firstRun.steps.connectAgent.choices.claude.title"
+    ]
+  },
+  "Claude Code": {
+    "text": "Claude Code",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.claudeCode.title"
     ]
   },
   "Clear": {
@@ -1540,6 +1552,12 @@
     "text": "Code",
     "paths": [
       "signIn.email.codeLabel"
+    ]
+  },
+  "Codex": {
+    "text": "Codex",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.codex.title"
     ]
   },
   "Color": {
@@ -1827,6 +1845,18 @@
     "text": "Copy did not work. Select the text and copy it by hand.",
     "paths": [
       "settings.copy.claude_connector.copyFailed.label"
+    ]
+  },
+  "Copy the command and run it in your terminal to sign in.": {
+    "text": "Copy the command and run it in your terminal to sign in.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.codex.detail"
+    ]
+  },
+  "Copy the command and run it in your terminal, then run /mcp to sign in.": {
+    "text": "Copy the command and run it in your terminal, then run /mcp to sign in.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.claudeCode.detail"
     ]
   },
   "Copy the command and run it, then run /mcp auth septena.": {
@@ -8133,6 +8163,12 @@
     "text": "Your account becomes a free account. Your list keeps syncing on all your devices.",
     "paths": [
       "plans.promises.cancel.detail"
+    ]
+  },
+  "Your agent": {
+    "text": "Your agent",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.connected.fallbackAgent"
     ]
   },
   "Your agent asks": {

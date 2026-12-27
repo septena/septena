@@ -829,6 +829,24 @@
             "action": "copyConnectorUrl"
           },
           {
+            "id": "claudeCode",
+            "icon": "onboarding.agent",
+            "logo": "claude",
+            "title": "Claude Code",
+            "detail": "Copy the command and run it in your terminal, then run /mcp to sign in.",
+            "action": "copy",
+            "value": "claude plugin install septena --marketplace septena/septena"
+          },
+          {
+            "id": "codex",
+            "icon": "onboarding.agent",
+            "logo": "openai",
+            "title": "Codex",
+            "detail": "Copy the command and run it in your terminal to sign in.",
+            "action": "copy",
+            "value": "codex mcp add septena --url https://api.septena.app/mcp"
+          },
+          {
             "id": "geminiCli",
             "icon": "onboarding.agent",
             "logo": "gemini",
@@ -849,7 +867,9 @@
         "footnote": "You can connect now, or skip and find it later as a task in your list.",
         "connected": {
           "title": "{agent} is connected",
-          "body": "Send {agent} this first message. It sets up your areas, projects and tasks with you."
+          "body": "Send {agent} this first message. It sets up your areas, projects and tasks with you.",
+          "tip": "Choose Always allow for Septena’s tools and your agent stops asking at every step.",
+          "fallbackAgent": "Your agent"
         },
         "primary": {
           "title": "Skip for now",
