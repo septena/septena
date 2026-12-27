@@ -83,7 +83,7 @@ Offer **Checklist** in the new-project flow. Show **Use as Checklist** in the ex
 
 ## Hand tests
 
-Regression tests cover the check, reopen, Undo and backup cases (#828: `backend/test/checklists.test.ts`, `backend/test/backups.test.ts`). The native Undo path needs SwiftData and no unit-test target hosts it, so step 4 below stays by hand with the other native steps.
+Backend regression tests cover the offline check, reopen and backup cases (#828: `backend/test/checklists.test.ts`, `backend/test/backups.test.ts`). Native Undo has no unit-test host: `SeptenaCoreTests` in `project.yml` compiles only Foundation-only files, and the Undo code needs SwiftData. So step 4 below stays a hand test with the other native steps.
 
 1. **iPhone, offline check.** Open a Checklist project with a scheduled row in a group, also pinned to Today. Turn on airplane mode. Check the row from Today. It leaves Today and the project's active list.
 2. **Sync.** Turn the network back on and wait for sync. On Mac and Android the row is in Checked, in the same group, with no date. No Logbook entry appears, the project's progress is unchanged, and no repeat row appears.

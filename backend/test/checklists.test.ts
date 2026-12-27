@@ -223,7 +223,7 @@ describe("Checklist check from an offline device (#828)", () => {
     // Device B makes an unrelated edit while A is offline.
     store.push([{ clientOpId: opId(), op: "upsert", entity: "task", id: "other", fields: { title: "Other edited" } }], DEVICE_B);
 
-    // A comes back with the shared check patch, built offline from its own base.
+    // A comes back with the shared check patch, built offline from its own base. `base` on an op only carries notes text for a merge, so it does not apply to these rows.
     const patch = callCore<Record<string, unknown>>("checklistCheckPatch", { checked: true });
     const pushed = store.push([{ clientOpId: opId(), op: "upsert", entity: "task", id: "milk", fields: patch }], DEVICE_A);
     assert.equal(pushed.result.results[0].status, "applied");
