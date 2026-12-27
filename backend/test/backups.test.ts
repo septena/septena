@@ -288,6 +288,36 @@ describe("restore", () => {
     assert.deepEqual(ids.map((r) => r.id), [`${U2}-t0`]);
   });
 
+  it("restores a checklist project with its mode, checked row and headings (#828)", async () => {
+    const { env, tasks } = await harness();
+    const task = tasks.get(U2) as unknown as { push(ops: unknown[], actor: string): unknown };
+    await task.push([
+      { clientOpId: opId(), op: "upsert", entity: "project", id: "groceries",
+        fields: { title: "Groceries", status: "active", checklistMode: "groceries" } },
+      { clientOpId: opId(), op: "upsert", entity: "task", id: "dairy",
+        fields: { title: "Dairy", project: "groceries", kind: "heading", status: "open", position: 1 } },
+      { clientOpId: opId(), op: "upsert", entity: "task", id: "milk",
+        fields: { title: "Milk", project: "groceries", heading: "dairy", position: 2, status: "checklistChecked" } },
+      { clientOpId: opId(), op: "upsert", entity: "task", id: "eggs",
+        fields: { title: "Eggs", project: "groceries", heading: "dairy", position: 3, status: "open" } },
+    ], "app");
+    await runBackup(env as never, AFTER_THREE);
+    // Lose the rows, then restore the live object from the backup.
+    const { db } = await tasks.made.get(U2)!;
+    (db as { exec(sql: string): void }).exec("DELETE FROM tasks WHERE project = 'groceries'");
+    const check = await restoreOne(env as never, DAY, "TaskStore", U2, "live", undefined, KEYS.secretKey);
+    assert.equal(check.ok, true, check.problems.join("; "));
+    type Q = { prepare(s: string): { all(): Array<Record<string, unknown>> } };
+    const [project] = (db as Q).prepare("SELECT checklistMode FROM projects WHERE id = 'groceries'").all();
+    assert.equal(project.checklistMode, "groceries");
+    const rows = (db as Q).prepare("SELECT id, status, heading, position, scheduled, today FROM tasks WHERE project = 'groceries' AND kind IS NOT 'heading' ORDER BY id").all();
+    assert.deepEqual(rows.map((r) => [r.id, r.status, r.heading, r.position]), [
+      ["eggs", "open", "dairy", 3], ["milk", "checklistChecked", "dairy", 2],
+    ]);
+    const [heading] = (db as Q).prepare("SELECT id, kind FROM tasks WHERE id = 'dairy'").all();
+    assert.equal(heading.kind, "heading");
+  });
+
   it("refuses a snapshot with a table the object does not have", async () => {
     const { tasks } = await harness();
     await (tasks.get(U1) as unknown as { backupShareIds(): Promise<string[]> }).backupShareIds();

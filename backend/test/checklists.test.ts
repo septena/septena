@@ -196,3 +196,66 @@ describe("Reusable Checklist projects", () => {
     assert.deepEqual(store.readTasks("open", 20).rows, []);
   });
 });
+
+describe("Checklist check from an offline device (#828)", () => {
+  it("keeps id, heading and position through sync, then reopens undated with no Logbook entry", async () => {
+    const { store } = await createTestTaskStore();
+    const { callCore } = await import("../src/core/index.ts");
+    const DEVICE_A = "app:iphone-a";
+    const DEVICE_B = "app:mac-b";
+
+    store.push([
+      { clientOpId: opId(), op: "upsert", entity: "project", id: "groceries",
+        fields: { title: "Groceries", status: "active", checklistMode: "groceries" } },
+      { clientOpId: opId(), op: "upsert", entity: "task", id: "dairy", fields: {
+        title: "Dairy", project: "groceries", kind: "heading", status: "open", position: 1 } },
+      { clientOpId: opId(), op: "upsert", entity: "task", id: "milk", fields: {
+        title: "Milk", project: "groceries", heading: "dairy", position: 2, status: "open",
+        today: true, scheduled: "2026-11-27" } },
+      { clientOpId: opId(), op: "upsert", entity: "task", id: "other", fields: { title: "Other", status: "open" } },
+    ], DEVICE_A);
+
+    // Device A pulled here, then went offline.
+    const baseRev = store.pull(0, 100).nextSince;
+    const before = store.readTask("milk")?.task;
+    const projectBefore = store.readContainer("project", "groceries");
+
+    // Device B makes an unrelated edit while A is offline.
+    store.push([{ clientOpId: opId(), op: "upsert", entity: "task", id: "other", fields: { title: "Other edited" } }], DEVICE_B);
+
+    // A comes back with the shared check patch, built offline from its own base.
+    const patch = callCore<Record<string, unknown>>("checklistCheckPatch", { checked: true });
+    const pushed = store.push([{ clientOpId: opId(), op: "upsert", entity: "task", id: "milk", fields: patch }], DEVICE_A);
+    assert.equal(pushed.result.results[0].status, "applied");
+
+    // B pulls everything since its own base and sees the checked row.
+    const pulled = store.pull(baseRev, 100);
+    const milk = pulled.changes.filter((c) => c.entity === "task" && c.row.id === "milk").at(-1)?.row;
+    assert.ok(milk);
+    assert.equal(milk.id, "milk");
+    assert.equal(milk.heading, "dairy");
+    assert.equal(milk.position, before?.position);
+    assert.equal(milk.status, "checklistChecked");
+    for (const field of ["scheduled", "today", "deadline", "reminderAt", "completedAt"]) {
+      assert.ok(milk[field] === null || milk[field] === false || milk[field] === undefined, `${field} is clear`);
+    }
+    assert.equal(milk.recurrenceUnit ?? null, null);
+    assert.deepEqual(store.readTasks("done", 20).rows, []);
+    assert.deepEqual(store.readTasks("open", 20).rows.map((r) => r.id), ["other"]);
+    assert.equal(store.readTasks("open", 20).rows.some((r) => r.id === "milk"), false);
+    assert.deepEqual(store.readContainer("project", "groceries")?.status, projectBefore?.status);
+    assert.equal(store.readContainer("project", "groceries")?.completedAt ?? null, projectBefore?.completedAt ?? null);
+
+    // B reopens it.
+    const reopen = callCore<Record<string, unknown>>("checklistCheckPatch", { checked: false });
+    store.push([{ clientOpId: opId(), op: "upsert", entity: "task", id: "milk", fields: reopen }], DEVICE_B);
+    const reopened = store.readTask("milk")?.task;
+    assert.equal(reopened?.status, "open");
+    assert.equal(reopened?.scheduled ?? null, null);
+    assert.equal(reopened?.today, false);
+    assert.equal(reopened?.completedAt ?? null, null);
+    assert.equal(reopened?.id, "milk");
+    assert.equal(reopened?.heading, "dairy");
+    assert.deepEqual(store.readTasks("done", 20).rows, []);
+  });
+});
