@@ -187,7 +187,10 @@ mod tests {
     fn a_starred_task_stays() {
         assert!(should_fade(input(serde_json::json!({}))).unwrap());
         assert!(!should_fade(input(serde_json::json!({ "isStarred": true }))).unwrap());
-        assert_eq!(fade_fill(input(serde_json::json!({ "isStarred": true }))).unwrap(), None);
+        assert_eq!(
+            fade_fill(input(serde_json::json!({ "isStarred": true }))).unwrap(),
+            None
+        );
     }
 
     #[test]
