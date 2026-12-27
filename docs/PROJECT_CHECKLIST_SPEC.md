@@ -80,3 +80,13 @@ Offer **Checklist** in the new-project flow. Show **Use as Checklist** in the ex
 - Add bananas with no heading open: the row lands in Produce, and the client creates Produce once. Add the same item on a second offline device and sync: there is one Produce heading. Add `zorbo`: it stays ungrouped. Move oat milk to Pantry, check it, and reopen it on another device: it is in Pantry.
 - Check a scheduled row from Today: it leaves Today. Undo it: the date returns. Check it again, then reopen it from the project: it is undated and has no Logbook entry.
 - Open a legacy `groceries` project: it behaves as a Checklist and its data is unchanged.
+
+## Hand tests
+
+Backend regression tests cover the offline check, reopen and backup cases (#828: `backend/test/checklists.test.ts`, `backend/test/backups.test.ts`). Native Undo has no unit-test host: `SeptenaCoreTests` in `project.yml` compiles only Foundation-only files, and the Undo code needs SwiftData. So step 4 below stays a hand test with the other native steps.
+
+1. **iPhone, offline check.** Open a Checklist project with a scheduled row in a group, also pinned to Today. Turn on airplane mode. Check the row from Today. It leaves Today and the project's active list.
+2. **Sync.** Turn the network back on and wait for sync. On Mac and Android the row is in Checked, in the same group, with no date. No Logbook entry appears, the project's progress is unchanged, and no repeat row appears.
+3. **Reopen.** Reopen the row from the project on Mac. It is open, undated, in the same group, and not in Today.
+4. **Undo on Mac.** Check another scheduled row, then press Cmd+Z. The date and the Today pin return and the Logbook stays empty. Redo checks it again.
+5. **Web export and import.** Export the account on web and import it into a fresh account. The project is still a Checklist, the checked row is checked, and every row keeps its group.
