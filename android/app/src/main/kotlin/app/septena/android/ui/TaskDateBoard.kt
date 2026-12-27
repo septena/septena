@@ -1,5 +1,8 @@
 package app.septena.android.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -215,9 +218,13 @@ internal fun TaskDateBoard(
     val reasonDate = remember(deadlineReasonDay) {
         deadlineReasonDay?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
     }
-    if (attribute == RegistryTaskAttributeIds.WHEN && reasonDate != null) {
+    // The day loads after the sheet opens, so the line opens its own space.
+    AnimatedVisibility(
+        visible = attribute == RegistryTaskAttributeIds.WHEN && reasonDate != null,
+        enter = expandVertically() + fadeIn(),
+    ) {
         Text(
-            text = RegistryCatalog.dateBoardDeadlineReason(formatShort(reasonDate, locale), languageTag),
+            text = reasonDate?.let { RegistryCatalog.dateBoardDeadlineReason(formatShort(it, locale), languageTag) }.orEmpty(),
             style = MaterialTheme.typography.labelMedium,
             color = mutedInk,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),

@@ -1,5 +1,7 @@
 package app.septena.desktop
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -778,7 +780,7 @@ internal fun DesktopDoLaterDialog(
     val copy = remember(languageTag) { TaskEditorCopy(languageTag) }
     val reason = remember(deadlineReasonDay, languageTag) {
         deadlineReasonDay?.let { day ->
-            runCatching { LocalDate.parse(day) }.getOrNull()?.let { date ->
+            runCatching { LocalDate.parse(day.take(10)) }.getOrNull()?.let { date ->
                 val shown = date.format(
                     java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
                         .withLocale(java.util.Locale.forLanguageTag(languageTag)),
@@ -845,9 +847,10 @@ private fun DateEditor(
     ) {
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             Text(title, modifier = Modifier.padding(start = 24.dp, top = 12.dp), style = MaterialTheme.typography.titleMedium)
-            if (reason != null) {
+            // The day loads after the dialog opens, so the line opens its own space.
+            androidx.compose.animation.AnimatedVisibility(visible = reason != null, enter = expandVertically() + fadeIn()) {
                 Text(
-                    reason,
+                    reason.orEmpty(),
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

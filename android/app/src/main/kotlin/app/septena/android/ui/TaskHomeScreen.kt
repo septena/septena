@@ -541,17 +541,7 @@ fun TaskHomeScreen(
 
     menuDateTarget?.let { (id, attribute) ->
         // One task, When only: the deadline that alone puts it in Today is named.
-        val deadlineReasonDay by produceState<String?>(null, id, attribute) {
-            value = if (attribute != RegistryTaskAttributeIds.WHEN) null else withContext(Dispatchers.IO) {
-                val now = graph.clock.now()
-                val record = graph.taskStore.record(app.septena.core.generated.RegistryEntityNames.TASK, id)
-                    ?: return@withContext null
-                val snapshot = runCatching {
-                    app.septena.core.TaskSnapshot.from(record, app.septena.core.ProjectShare.byProject(graph.taskStore))
-                }.getOrNull() ?: return@withContext null
-                app.septena.core.TaskViewRules.deadlineReasonDay(snapshot, graph.clock.today(now), now)
-            }
-        }
+        val deadlineReasonDay by rememberDeadlineReasonDay(graph, id.takeIf { attribute == RegistryTaskAttributeIds.WHEN })
         TaskWhenSheet(
             today = graph.clock.today(graph.clock.now()),
             languageTag = languageTag,
@@ -1783,6 +1773,8 @@ private fun TaskHomeScaffold(
         SelectionPicker.When -> TaskWhenSheet(
             today = graph.clock.today(graph.clock.now()),
             languageTag = languageTag,
+            // A selection of one is a list command on one task; several name no reason.
+            deadlineReasonDay = rememberDeadlineReasonDay(graph, state.selectedIds.singleOrNull()).value,
             onDismiss = { selectionPicker = null },
             onPick = { day ->
                 selectionPicker = null
