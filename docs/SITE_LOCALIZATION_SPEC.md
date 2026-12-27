@@ -1,9 +1,11 @@
 ---
-verified: 2026-12-13
+verified: 2026-12-14
 owns:
   - Septena/Localizable.xcstrings
   - registry/l10n
   - registry/readers-allowlist.json
+  - scripts/catalog-sources.mjs
+  - scripts/apple-only-strings.json
   - scripts/registries/cast.mjs
   - android/app
 ---
@@ -140,6 +142,26 @@ languages.
 | Web | sentence literals in `web/src/components` | about 30 | #947 (the sign-in screen: #925) |
 | Windows and Linux | sentence literals in `desktop/src` | about 19 | #947 |
 | Android | sentence literals in `android/app` | about 11, most of them log or test text | none: the lint covers it |
+
+### Apple catalog keys by source (2026-12-14, #946)
+
+Rule: every key in `Septena/Localizable.xcstrings` is `registry` (the
+generator wrote it, or the registry owns its text), or it is in one of two
+lists. `node scripts/catalog-sources.mjs --check` fails on any other key, and
+`scripts/verify --only lint` runs it. `node scripts/catalog-sources.mjs`
+prints each key with its source and the Swift files that use it.
+
+| Source | Keys | Where |
+|---|---|---|
+| Registry | 1,326 | `registry/*.json`, `registry/l10n` |
+| Apple-only | 22 | `scripts/apple-only-strings.json`, `entries`, each with a reason |
+| Waiting, the English copy lint cannot see them | 12 | `scripts/apple-only-strings.json`, `waiting`, each with its issue |
+| Waiting, in the English copy baseline | 35 | `scripts/english-copy-baseline.json` (#1604 to #1608) |
+| Total | 1,395 | |
+
+septena/site#139 reads `entries` as the Apple-only list. #946 also removed
+209 keys that no lookup reads: leftovers of Septena Life and of rewritten
+screens, and words that Swift uses only as data.
 
 ### Site string sources (septena/site)
 
