@@ -2015,7 +2015,8 @@ final class CloudKitTasksBackend {
         created: entity.created,
         now: now,
         today: today,
-        endState: convo.endState?.rawValue
+        endState: convo.endState?.rawValue,
+        isStarred: entity.starred
       ) else { continue }
       entity.fadedAt = now
       entity.pendingSync = true

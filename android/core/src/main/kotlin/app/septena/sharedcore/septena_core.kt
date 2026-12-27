@@ -1658,7 +1658,11 @@ data class FadeInput (
      * The conversation's end state. A tracked task (`decomposed`, ADR 0066)
      * is in no working list, so it never fades.
      */
-    var `endState`: kotlin.String? = null
+    var `endState`: kotlin.String? = null, 
+    /**
+     * The user starred the task, so it stays.
+     */
+    var `isStarred`: kotlin.Boolean = false
 ) {
     
     companion object
@@ -1689,6 +1693,7 @@ public object FfiConverterTypeFadeInput: FfiConverterRustBuffer<FadeInput> {
             FfiConverterString.read(buf),
             FfiConverterInt.read(buf),
             FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -1711,7 +1716,8 @@ public object FfiConverterTypeFadeInput: FfiConverterRustBuffer<FadeInput> {
             FfiConverterString.allocationSize(value.`now`) +
             FfiConverterString.allocationSize(value.`today`) +
             FfiConverterInt.allocationSize(value.`utcOffsetSeconds`) +
-            FfiConverterOptionalString.allocationSize(value.`endState`)
+            FfiConverterOptionalString.allocationSize(value.`endState`) +
+            FfiConverterBoolean.allocationSize(value.`isStarred`)
     )
 
     override fun write(value: FadeInput, buf: ByteBuffer) {
@@ -1734,6 +1740,7 @@ public object FfiConverterTypeFadeInput: FfiConverterRustBuffer<FadeInput> {
             FfiConverterString.write(value.`today`, buf)
             FfiConverterInt.write(value.`utcOffsetSeconds`, buf)
             FfiConverterOptionalString.write(value.`endState`, buf)
+            FfiConverterBoolean.write(value.`isStarred`, buf)
     }
 }
 

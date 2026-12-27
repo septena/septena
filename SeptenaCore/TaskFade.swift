@@ -51,8 +51,9 @@ enum TaskFade {
 
   /// Whether the daily fade pass should stamp `fadedAt = now` on this task.
   /// Eligibility (§4): open, not a heading, not deleted or faded, no
-  /// deadline, `scheduled` nil or before `today`, no recurrence, not the
-  /// agent's turn, not assigned to Claude, not waiting on the human.
+  /// deadline, `scheduled` nil or before `today`, no recurrence, not
+  /// starred, not the agent's turn, not assigned to Claude, not waiting on
+  /// the human.
   static func shouldFade(isOpen: Bool,
                          isHeading: Bool,
                          isDeleted: Bool,
@@ -69,13 +70,14 @@ enum TaskFade {
                          created: String?,
                          now: Date,
                          today: String,
-                         endState: String? = nil) -> Bool {
+                         endState: String? = nil,
+                         isStarred: Bool = false) -> Bool {
     let input = coreInput(isOpen: isOpen, isHeading: isHeading, isDeleted: isDeleted, isFaded: isFaded,
                           deadline: deadline, scheduled: scheduled, hasRecurrence: hasRecurrence,
                           isAgentTurn: isAgentTurn, isAssignedToClaude: isAssignedToClaude,
                           isAwaitingHuman: isAwaitingHuman, showsAgentCue: false, isProposal: isProposal,
                           touchedAt: touchedAt, createdAt: createdAt, created: created, now: now, today: today,
-                          endState: endState)
+                          endState: endState, isStarred: isStarred)
     return (try? SeptenaSharedCore.shouldFade(input: input)) ?? false
   }
 
@@ -99,13 +101,14 @@ enum TaskFade {
                        created: String?,
                        now: Date,
                        today: String,
-                       endState: String? = nil) -> Double? {
+                       endState: String? = nil,
+                       isStarred: Bool = false) -> Double? {
     let input = coreInput(isOpen: isOpen, isHeading: isHeading, isDeleted: isDeleted, isFaded: isFaded,
                           deadline: deadline, scheduled: scheduled, hasRecurrence: hasRecurrence,
                           isAgentTurn: isAgentTurn, isAssignedToClaude: isAssignedToClaude,
                           isAwaitingHuman: isAwaitingHuman, showsAgentCue: showsAgentCue, isProposal: isProposal,
                           touchedAt: touchedAt, createdAt: createdAt, created: created, now: now, today: today,
-                          endState: endState)
+                          endState: endState, isStarred: isStarred)
     return try? SeptenaSharedCore.fadeFill(input: input)
   }
 
@@ -113,7 +116,7 @@ enum TaskFade {
                                 deadline: String?, scheduled: String?, hasRecurrence: Bool,
                                 isAgentTurn: Bool, isAssignedToClaude: Bool, isAwaitingHuman: Bool,
                                 showsAgentCue: Bool, isProposal: Bool, touchedAt: Date?, createdAt: Date, created: String?,
-                                now: Date, today: String, endState: String?) -> FadeInput {
+                                now: Date, today: String, endState: String?, isStarred: Bool) -> FadeInput {
     FadeInput(
       isOpen: isOpen, isHeading: isHeading, isDeleted: isDeleted, isFaded: isFaded,
       deadline: deadline, scheduled: scheduled, hasRecurrence: hasRecurrence,
@@ -127,7 +130,8 @@ enum TaskFade {
       now: SharedCoreValues.instant(now),
       today: today,
       utcOffsetSeconds: SharedCoreValues.utcOffsetSeconds(at: now),
-      endState: endState
+      endState: endState,
+      isStarred: isStarred
     )
   }
 

@@ -40,6 +40,7 @@ export function fadeInput(
     showsAgentCue: isProposal(task),
     isProposal: isProposal(task),
     endState: convo?.endState ?? null,
+    isStarred: Boolean(task.starred),
     touchedAt: task.touchedAt ?? null,
     createdAt: task.createdAt ?? null,
     created: task.created ?? null,

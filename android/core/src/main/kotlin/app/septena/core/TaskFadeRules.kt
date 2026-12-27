@@ -73,11 +73,12 @@ object TaskFadeRules {
         zone: ZoneId = ZoneId.systemDefault(),
         /** The conversation's `endState`: a decomposed (Tracked) task never fades (ADR 0066). */
         endState: String? = null,
+        isStarred: Boolean = false,
     ): Boolean = coreShouldFade(
         input(
             isOpen, isHeading, isDeleted, isFaded, deadline, scheduled, hasRecurrence, isAgentTurn,
             isAssignedToClaude, isAwaitingHuman, false, isProposal, touchedAt, createdAt, created, now, today, zone,
-            endState,
+            endState, isStarred,
         ),
     )
 
@@ -102,11 +103,12 @@ object TaskFadeRules {
         zone: ZoneId = ZoneId.systemDefault(),
         /** The conversation's `endState`: a decomposed (Tracked) task never fades (ADR 0066). */
         endState: String? = null,
+        isStarred: Boolean = false,
     ): Double? = coreFadeFill(
         input(
             isOpen, isHeading, isDeleted, isFaded, deadline, scheduled, hasRecurrence, isAgentTurn,
             isAssignedToClaude, isAwaitingHuman, showsAgentCue, isProposal, touchedAt, createdAt, created, now, today,
-            zone, endState,
+            zone, endState, isStarred,
         ),
     )
 
@@ -130,6 +132,7 @@ object TaskFadeRules {
         today: String,
         zone: ZoneId,
         endState: String?,
+        isStarred: Boolean,
     ) = FadeInput(
         isOpen = isOpen,
         isHeading = isHeading,
@@ -151,5 +154,6 @@ object TaskFadeRules {
         // A date-only `created` is midnight on the device's clock.
         utcOffsetSeconds = zone.rules.getOffset(now).totalSeconds,
         endState = endState,
+        isStarred = isStarred,
     )
 }

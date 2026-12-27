@@ -297,6 +297,7 @@ fun TaskListItem.withFade(
             isAwaitingHuman = conversation?.awaitsHuman == true,
             isProposal = isProposal,
             endState = conversation?.endState ?: snapshot.endState,
+            isStarred = snapshot.starred,
         )
     }.getOrNull()
     return copy(opacity = TaskFadeRules.rowOpacity(fill).toFloat())

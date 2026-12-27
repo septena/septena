@@ -55,6 +55,12 @@ four the same.
 - A project fades when its tasks did. It dims in place and the weekly review
   asks; it never leaves the sidebar by itself (§4.2).
 
+## Amendment (2026-12-27)
+
+- A starred task is never faded (except an unaccepted agent proposal, ADR 0039),
+  also when starred after the fade. The core and the store enforce it
+  (`docs/TASK_FADE_SPEC.md` §4 & §4.1).
+
 ## Consequences
 
 - The list stays short without effort from the user. This is the product
