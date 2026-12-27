@@ -46,6 +46,10 @@ pub struct FadeInput {
     #[serde(default)]
     #[cfg_attr(feature = "ffi", uniffi(default = None))]
     pub end_state: Option<String>,
+    /// The user starred the task, so it stays.
+    #[serde(default)]
+    #[cfg_attr(feature = "ffi", uniffi(default = false))]
+    pub is_starred: bool,
 }
 
 /// Row opacity for a fade fill in 0…1. No fill, or a fill at or below 0, is opaque.
@@ -137,7 +141,7 @@ fn is_eligible(input: &FadeInput, today: Day) -> bool {
     {
         return false;
     }
-    !input.has_recurrence
+    !input.has_recurrence && !input.is_starred
 }
 
 fn clock_ms(input: &FadeInput) -> Option<i64> {
@@ -161,4 +165,36 @@ pub(crate) fn instant(raw: &str, name: &str) -> Result<i64, CoreError> {
 
 pub(crate) fn day(raw: &str, name: &str) -> Result<Day, CoreError> {
     Day::parse(raw).ok_or_else(|| CoreError::invalid(format!("`{name}` is not a YYYY-MM-DD date: {raw}")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn input(extra: serde_json::Value) -> FadeInput {
+        let mut fields = serde_json::json!({
+            "isOpen": true, "isHeading": false, "isDeleted": false, "isFaded": false,
+            "hasRecurrence": false, "isAgentTurn": false, "isAssignedToClaude": false,
+            "createdAt": "2026-12-01T12:00:00Z", "now": "2026-12-21T12:00:00Z", "today": "2026-12-21"
+        });
+        for (key, value) in extra.as_object().unwrap() {
+            fields[key] = value.clone();
+        }
+        serde_json::from_value(fields).unwrap()
+    }
+
+    #[test]
+    fn a_starred_task_stays() {
+        assert!(should_fade(input(serde_json::json!({}))).unwrap());
+        assert!(!should_fade(input(serde_json::json!({ "isStarred": true }))).unwrap());
+        assert_eq!(
+            fade_fill(input(serde_json::json!({ "isStarred": true }))).unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn a_starred_unanswered_proposal_still_expires() {
+        assert!(should_fade(input(serde_json::json!({ "isStarred": true, "isProposal": true }))).unwrap());
+    }
 }
