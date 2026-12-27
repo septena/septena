@@ -2,6 +2,7 @@ package app.septena.android.ui
 
 import app.septena.ui.FruitAccents
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,7 +54,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import app.septena.ui.CloseSmallGlyph
+import app.septena.ui.RegistryIconGlyph
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +83,7 @@ import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.stringValue
 import app.septena.ui.ChevronLeftGlyph
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -124,9 +130,13 @@ private data class FirstRunStep(
     val points: List<FirstRunPoint>,
     /** The agent rows of the `connectAgent` step. */
     val choices: List<FirstRunChoice>,
+    /** The card that replaces the agent rows when an agent connects (`connected`). */
+    val connected: FirstRunConnected? = null,
 ) {
     val isAccount: Boolean get() = kind == "account" || kind == "createAccount"
 }
+
+private data class FirstRunConnected(val title: String, val body: String, val tip: String, val fallbackAgent: String)
 
 private data class FirstRunLetters(
     val toggle: String,
@@ -223,6 +233,9 @@ private fun firstRunSteps(languageTag: String): List<FirstRunStep> {
                     action = c["action"].stringValue() ?: return@mapNotNull null,
                     value = c["value"].stringValue(),
                 )
+            },
+            connected = (f["connected"] as? JsonValue.ObjectValue)?.fields?.let { c ->
+                FirstRunConnected(text(c["title"]), text(c["body"]), text(c["tip"]), text(c["fallbackAgent"]))
             },
             points = (f["points"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { point ->
                 val p = (point as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
@@ -677,7 +690,7 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                     step.isAccount -> AccountStepContent(graph, languageTag, checkingAccount, step.kind == "createAccount")
                     step.kind == "beta" -> BetaPoints(step.points, brand)
                     step.id == RegistryFirstRunStepIds.CONNECT_AGENT ->
-                        AgentChoices(step.choices, languageTag) { interacted = true }
+                        ConnectAgentContent(graph, step, languageTag, brand) { interacted = true }
                     step.id == RegistryFirstRunStepIds.OTHER_DEVICES -> DevicesContent(step.qrDetail, languageTag) { interacted = true }
                     step.id == RegistryFirstRunStepIds.LETTERS -> step.letters?.let {
                         LettersOptInCard(
@@ -811,9 +824,118 @@ private fun AccountStepContent(graph: AndroidAppGraph, languageTag: String, chec
     }
 }
 
-/** One row per way to connect an agent: Claude opens its directory, the others copy their text. */
+/** How often the agent step asks the server for a new connection. Same as web and Apple. */
+private const val CONNECT_POLL_MS = 3_000L
+
+/**
+ * The `connectAgent` step. It watches the account while it is open: the first answer from the server is the
+ * baseline, and the first agent after it replaces the rows with the connected card. A failed read never sets
+ * the baseline, or an agent the account already had would count as new.
+ */
 @Composable
-private fun AgentChoices(choices: List<FirstRunChoice>, languageTag: String, onInteract: () -> Unit) {
+private fun ConnectAgentContent(
+    graph: AndroidAppGraph,
+    step: FirstRunStep,
+    languageTag: String,
+    brand: Color,
+    onInteract: () -> Unit,
+) {
+    val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
+    var agent by remember(step.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(step.id, signedIn) {
+        if (!signedIn || step.connected == null) return@LaunchedEffect
+        var baseline: Set<String>? = null
+        while (agent == null) {
+            val connections = withContext(Dispatchers.IO) { runCatching { graph.access.access().connections }.getOrNull() }
+            val known = baseline
+            if (connections != null && known == null) {
+                baseline = connections.map { it.id }.toSet()
+            } else if (connections != null && known != null) {
+                connections.firstOrNull { it.id !in known }?.let {
+                    agent = it.name.trim().ifEmpty { step.connected.fallbackAgent }
+                    onInteract()
+                }
+            }
+            if (agent == null) delay(CONNECT_POLL_MS)
+        }
+    }
+    AnimatedContent(targetState = agent, label = "agentStep") { name ->
+        if (name != null && step.connected != null) {
+            AgentConnectedCard(step.connected, name, languageTag, brand)
+        } else {
+            AgentChoices(graph, step.choices, signedIn, languageTag, onInteract)
+        }
+    }
+}
+
+/** An agent just connected: its name, the first message with Copy, and the Always allow line. */
+@Composable
+private fun AgentConnectedCard(connected: FirstRunConnected, agent: String, languageTag: String, brand: Color) {
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
+    val prompt = firstRunFirstPrompt(languageTag)
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        tonalElevation = 1.dp,
+        modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                RegistryIconGlyph(material = RegistryCatalog.iconMaterial("onboarding.done"), tint = brand, size = 20.dp)
+                Text(
+                    connected.title.replace("{agent}", agent),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Text(
+                connected.body.replace("{agent}", agent),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(prompt, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                OutlinedButton(
+                    onClick = {
+                        copyToClipboard(context, connected.title.replace("{agent}", agent), prompt)
+                        copied = true
+                    },
+                ) {
+                    Text(settingsCopy(CLAUDE_CONNECTOR, if (copied) "copied" else "copy", languageTag))
+                }
+            }
+            Text(
+                connected.tip,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** The first message to a new agent (`firstRun.prompts.first`). */
+private fun firstRunFirstPrompt(languageTag: String): String {
+    val firstRun = RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue
+    val prompts = firstRun?.fields?.get("prompts") as? JsonValue.ObjectValue
+    return registryText(prompts?.fields?.get("first").stringValue(), languageTag)
+}
+
+/**
+ * One row per way to connect an agent: Claude opens its directory, the others copy their text. Under them,
+ * the field that approves an agent's connection code, so nobody has to find it in Settings first.
+ */
+@Composable
+private fun AgentChoices(
+    graph: AndroidAppGraph,
+    choices: List<FirstRunChoice>,
+    signedIn: Boolean,
+    languageTag: String,
+    onInteract: () -> Unit,
+) {
     val context = LocalContext.current
     var copied by remember { mutableStateOf<String?>(null) }
     Surface(
@@ -852,6 +974,15 @@ private fun AgentChoices(choices: List<FirstRunChoice>, languageTag: String, onI
                         Text(settingsCopy(CLAUDE_CONNECTOR, id, languageTag))
                     }
                 }
+            }
+            if (signedIn) {
+                HorizontalDivider()
+                Text(
+                    settingsCopy(CLAUDE_CONNECTOR, "approveHeader", languageTag),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                PairingCodeField(graph = graph, signedIn = true, languageTag = languageTag, onApproved = onInteract)
             }
         }
     }

@@ -436,6 +436,7 @@ private fun AgentChoices(
                     onInteract()
                     if (copyToClipboard(prompt)) copied = PROMPT_COPIED
                 }) { Text(settingsCopy(CLAUDE_CONNECTOR, if (copied == PROMPT_COPIED) "copied" else "copy", languageTag)) }
+                Text(step.connected.tip, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         return

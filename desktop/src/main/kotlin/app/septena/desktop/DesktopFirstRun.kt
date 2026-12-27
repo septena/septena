@@ -46,7 +46,7 @@ internal data class FirstRunLetters(
     val failed: String,
 )
 
-internal data class FirstRunConnected(val title: String, val body: String)
+internal data class FirstRunConnected(val title: String, val body: String, val tip: String)
 
 internal data class FirstRunStep(
     val id: String,
@@ -139,7 +139,7 @@ internal object DesktopFirstRun {
                     )
                 },
                 connected = (f["connected"] as? JsonValue.ObjectValue)?.fields?.let {
-                    FirstRunConnected(text(it["title"], languageTag), text(it["body"], languageTag))
+                    FirstRunConnected(text(it["title"], languageTag), text(it["body"], languageTag), text(it["tip"], languageTag))
                 },
             )
         }
