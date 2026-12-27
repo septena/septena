@@ -296,12 +296,19 @@ drop (#943) treats the Inbox task as part of the starter set.
 | B4 | Claude | Back in Claude, connected. | |
 | B5 | App | The connect step and Settings ▸ Agents show "Claude is connected" within seconds (poll or push on the new connector grant), with one suggested first prompt to try in Claude. | The person sees the connection without reloading. |
 
+The connect step reads `GET /v1/access` every 3 seconds while it is open, on
+every app. The first answer is the baseline; a failed read never sets it. The
+first agent after it swaps the rows for the connected card (`connected` in
+`firstRun.steps`): the name, the first prompt with Copy, and the Always allow
+line. The native apps also take a connection code on this step.
+
 ### 4.2 Other agents
 
 - **ChatGPT:** submitted, not live (mz, 2026-12-04). Until it is listed it is
   under Other agents with the address and the steps. When it is listed it
   gets its own button, built from the registry (#1272).
-- **Gemini CLI, Copilot, any MCP client:** under Other agents. Each copy
+- **Claude Code, Codex, Gemini CLI:** a row each with its command. **Any
+  other MCP client:** the server address, under Any other agent. Each copy
   button copies, shows "Copied", and shows an error if the system refuses
   (#1251).
 - Buttons come from the registry list `firstRun.connectAgent.directories`,
