@@ -1,5 +1,5 @@
 ---
-verified: 2026-11-30
+verified: 2026-12-29
 owns:
   - registry/entities.json
   - registry/surfaces.json
@@ -70,7 +70,7 @@ rejected, never cut.
 | `issue` | `<owner>/<repo>#<n>` | Owner and repo lowercased. Pull requests use the same kind, because GitHub gives issues and pull requests one number series. |
 | `task` | Septena task id, or `<workspace host>/<id>` for a Starlings task | An id without `/` is a Septena task. Host lowercased. |
 | `door` | `<workspace host>\|<door>` | Any other Starlings record. Host lowercased. A door that names a GitHub issue becomes `issue:`. A door that names a Starlings task becomes `task:`. |
-| `url` | Web URL, `http` or `https` only | Scheme and host lowercased. Default port, fragment and tracking parameters (`utm_*`, `fbclid`, `gclid`) removed. Order of the other parameters kept. |
+| `url` | Web URL, `http` or `https` only | Scheme and host lowercased. Default port, fragment and tracking parameters (`utm_*`, `fbclid`, `gclid`) removed. Order of the other parameters kept. Source-specific folding: Slack message permalinks (`<workspace>.slack.com/archives/<channel>/p<timestamp>`) drop `thread_ts` and `cid`; Linear issue links (`linear.app/<workspace>/issue/<id>/<slug>`) drop the trailing title slug; Notion page links (`notion.so` / `www.notion.so`) fold to `www.notion.so/<32-hex-id>` and drop `pvs`. |
 | `file` | `attachment/<attachment id>` or `icloud/<path>` | iCloud path relative to the user's iCloud Drive, NFC. |
 | `item` | `<source key>#<part>`: one part of another item | The source is any key or URL in normal form. The part is trimmed, its ASCII letters are lowercased, and it must not be empty. Agents write it as a slug (`send-the-deck`). A source that is not a valid key is an error with the source's own reason. The last `#` starts the part. §3.1. |
 

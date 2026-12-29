@@ -28,6 +28,7 @@ const KIND_MAX: usize = 32;
 const ROW_ID_MAX: usize = 128;
 const GITHUB_PATH: &str = "github.com/";
 const STARLINGS_SUFFIX: &str = ".starlings.work";
+const SLACK_SUFFIX: &str = ".slack.com";
 
 /// One parsed reference.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -588,13 +589,18 @@ fn parse_web_url(input: &str) -> Option<WebUrl> {
     let (host, port) = split_port(authority)?;
     let port = port.filter(|port| *port != default_port);
     let (path, query) = tail.split_once('?').unwrap_or((tail, ""));
-    let path = if path.is_empty() { "/" } else { path };
-    let kept: Vec<&str> = query.split('&').filter(|param| !is_tracking(param)).collect();
+    let path = if path.is_empty() { "/".to_string() } else { path.to_string() };
+    let mut kept: Vec<&str> = query.split('&').filter(|param| !is_tracking(param)).collect();
+    let (host, path) = if port.is_none() {
+        normalize_source_url(host, path, &mut kept)
+    } else {
+        (host, path)
+    };
     let mut normal = format!("{scheme}://{host}");
     if let Some(port) = port {
         normal.push_str(&format!(":{port}"));
     }
-    normal.push_str(path);
+    normal.push_str(&path);
     let query = kept.join("&");
     if !query.is_empty() {
         normal.push('?');
@@ -603,13 +609,85 @@ fn parse_web_url(input: &str) -> Option<WebUrl> {
     Some(WebUrl {
         host,
         port,
-        path: path.to_string(),
+        path,
         normal,
     })
 }
 
+/// Folds source-specific permalink spellings to one canonical URL (§3).
+fn normalize_source_url(host: String, path: String, kept: &mut Vec<&str>) -> (String, String) {
+    let segs: Vec<&str> = path.split('/').filter(|s| !s.is_empty()).collect();
+    if host.ends_with(SLACK_SUFFIX) && host.len() > SLACK_SUFFIX.len() {
+        return match segs.as_slice() {
+            ["archives", channel, msg] if is_slack_message_id(msg) => {
+                let normal_path = format!("/archives/{channel}/{msg}");
+                kept.retain(|param| !matches!(param_name(param).as_str(), "thread_ts" | "cid"));
+                (host, normal_path)
+            }
+            _ => (host, path),
+        };
+    }
+    if host == "linear.app" {
+        return match segs.as_slice() {
+            [workspace, "issue", id] | [workspace, "issue", id, _] if is_linear_issue_id(id) => {
+                let normal_path = format!("/{workspace}/issue/{id}");
+                (host, normal_path)
+            }
+            _ => (host, path),
+        };
+    }
+    if host == "www.notion.so" || host == "notion.so" {
+        return match segs.as_slice() {
+            [page] | [_, page] => match notion_page_id(page) {
+                Some(id) => {
+                    kept.retain(|param| param_name(param) != "pvs");
+                    ("www.notion.so".to_string(), format!("/{id}"))
+                }
+                None => (host, path),
+            },
+            _ => (host, path),
+        };
+    }
+    (host, path)
+}
+
+fn is_slack_message_id(segment: &str) -> bool {
+    segment
+        .strip_prefix('p')
+        .is_some_and(|ts| !ts.is_empty() && ts.bytes().all(|b| b.is_ascii_digit()))
+}
+
+fn is_linear_issue_id(segment: &str) -> bool {
+    let Some((team, number)) = segment.split_once('-') else {
+        return false;
+    };
+    !team.is_empty()
+        && team.bytes().all(|b| b.is_ascii_alphanumeric())
+        && !number.is_empty()
+        && number.bytes().all(|b| b.is_ascii_digit())
+}
+
+fn notion_page_id(segment: &str) -> Option<String> {
+    let hex = if segment.len() == 32 {
+        segment
+    } else if segment.len() > 33 && segment.as_bytes()[segment.len() - 33] == b'-' {
+        &segment[segment.len() - 32..]
+    } else {
+        return None;
+    };
+    if hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        Some(hex.to_ascii_lowercase())
+    } else {
+        None
+    }
+}
+
+fn param_name(param: &str) -> String {
+    param.split('=').next().unwrap_or_default().to_ascii_lowercase()
+}
+
 fn is_tracking(param: &str) -> bool {
-    let name = param.split('=').next().unwrap_or_default().to_ascii_lowercase();
+    let name = param_name(param);
     name.starts_with("utm_") || name == "fbclid" || name == "gclid"
 }
 
@@ -713,5 +791,69 @@ mod tests {
         ] {
             assert!(key(input).is_err(), "{input}");
         }
+    }
+
+    #[test]
+    fn slack_message_keys() {
+        let canonical = "url:https://acme.slack.com/archives/C1H9RESGL/p135854651700023";
+        assert_eq!(
+            key("https://acme.slack.com/archives/C1H9RESGL/p135854651700023").unwrap(),
+            canonical
+        );
+        assert_eq!(
+            key("https://Acme.Slack.com/archives/C1H9RESGL/p135854651700023?thread_ts=1358546515.000008&cid=C1H9RESGL")
+                .unwrap(),
+            canonical
+        );
+        assert_eq!(
+            key("https://acme.slack.com/archives/C1H9RESGL/p135854651700023?CID=C1H9RESGL&foo=1&thread_ts=1.2").unwrap(),
+            "url:https://acme.slack.com/archives/C1H9RESGL/p135854651700023?foo=1"
+        );
+        assert_ne!(
+            key("https://acme.slack.com/archives/C1H9RESGL/p135854651700024?thread_ts=1358546515.000008&cid=C1H9RESGL")
+                .unwrap(),
+            canonical
+        );
+        assert_eq!(
+            key("https://app.slack.com/client/T123/C1H9RESGL/thread/C1H9RESGL-1358546515.000008").unwrap(),
+            "url:https://app.slack.com/client/T123/C1H9RESGL/thread/C1H9RESGL-1358546515.000008"
+        );
+        assert_eq!(
+            key("https://notslack.com/archives/C1H9RESGL/p135854651700023?thread_ts=1&cid=C1H9RESGL").unwrap(),
+            "url:https://notslack.com/archives/C1H9RESGL/p135854651700023?thread_ts=1&cid=C1H9RESGL"
+        );
+    }
+
+    #[test]
+    fn linear_and_notion_keys() {
+        let linear = "url:https://linear.app/acme/issue/ENG-123";
+        assert_eq!(
+            key("https://linear.app/acme/issue/ENG-123/add-payment-validation").unwrap(),
+            linear
+        );
+        assert_eq!(key("https://linear.app/acme/issue/ENG-123/renamed").unwrap(), linear);
+        assert_eq!(key("https://linear.app/acme/issue/ENG-123").unwrap(), linear);
+        assert_ne!(
+            key("https://linear.app/acme/issue/ENG-124/add-payment-validation").unwrap(),
+            linear
+        );
+
+        let notion = "url:https://www.notion.so/1429989fe8ac4effbc8f57f56486db54";
+        assert_eq!(
+            key("https://www.notion.so/myteam/Release-checklist-1429989fe8ac4effbc8f57f56486db54?pvs=4").unwrap(),
+            notion
+        );
+        assert_eq!(
+            key("https://notion.so/1429989FE8AC4EFFBC8F57F56486DB54").unwrap(),
+            notion
+        );
+        assert_eq!(
+            key("https://www.notion.so/myteam/1429989fe8ac4effbc8f57f56486db54?v=abcd&pvs=4").unwrap(),
+            "url:https://www.notion.so/1429989fe8ac4effbc8f57f56486db54?v=abcd"
+        );
+        assert_eq!(
+            key("https://www.notion.so/product").unwrap(),
+            "url:https://www.notion.so/product"
+        );
     }
 }
