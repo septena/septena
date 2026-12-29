@@ -589,7 +589,11 @@ fn parse_web_url(input: &str) -> Option<WebUrl> {
     let (host, port) = split_port(authority)?;
     let port = port.filter(|port| *port != default_port);
     let (path, query) = tail.split_once('?').unwrap_or((tail, ""));
-    let path = if path.is_empty() { "/".to_string() } else { path.to_string() };
+    let path = if path.is_empty() {
+        "/".to_string()
+    } else {
+        path.to_string()
+    };
     let mut kept: Vec<&str> = query.split('&').filter(|param| !is_tracking(param)).collect();
     let (host, path) = if port.is_none() {
         normalize_source_url(host, path, &mut kept)
@@ -806,7 +810,8 @@ mod tests {
             canonical
         );
         assert_eq!(
-            key("https://acme.slack.com/archives/C1H9RESGL/p135854651700023?CID=C1H9RESGL&foo=1&thread_ts=1.2").unwrap(),
+            key("https://acme.slack.com/archives/C1H9RESGL/p135854651700023?CID=C1H9RESGL&foo=1&thread_ts=1.2")
+                .unwrap(),
             "url:https://acme.slack.com/archives/C1H9RESGL/p135854651700023?foo=1"
         );
         assert_ne!(
