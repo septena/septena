@@ -13,12 +13,12 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
 import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { createClient, parseRpc, taskUrl, VIEWS, DEFAULT_BASE_URL, SeptenaError } from "@septena/client";
 
 const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-const API = (process.env.SEPTENA_API ?? "https://api.septena.app").replace(/\/+$/, "");
+const API = (process.env.SEPTENA_API ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
 const KEYCHAIN_SERVICE = "app.septena.cli";
 const KEYCHAIN_ACCOUNT = "agent-key";
-const VIEWS = ["today", "inbox", "review", "upcoming", "anytime", "completed", "faded"];
 
 const HELP = `septena ${VERSION}: your Septena tasks from the terminal
 
@@ -115,50 +115,23 @@ function storedKey() {
 
 // ---- the call ----
 
-async function call(name, args = {}) {
-  const key = storedKey();
-  if (!key) fail("No agent key. Run `septena login`, or set SEPTENA_KEY.");
-  let res;
-  try {
-    res = await fetch(`${API}/mcp`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Content-Type": "application/json",
-        Accept: "application/json, text/event-stream",
-        "User-Agent": `septena-cli/${VERSION}`,
-      },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
-    });
-  } catch (e) {
-    fail(`Septena did not answer: ${e.message}`);
-  }
-  if (res.status === 401) fail("Septena refused the key. It was disconnected, or it is wrong. Run `septena login` with a new key.");
-  const text = await res.text();
-  const body = parseRpc(text);
-  if (!res.ok && !body) fail(`Septena answered HTTP ${res.status}.`);
-  if (body?.error) fail(body.error.message ?? "Septena refused the call.");
-  const result = body?.result;
-  const out = result?.content?.find((c) => c.type === "text")?.text ?? "";
-  if (result?.isError) fail(out || "Septena refused the call.");
-  try {
-    return JSON.parse(out);
-  } catch {
-    return out;
-  }
-}
+const client = createClient({
+  key: storedKey,
+  baseUrl: API,
+  userAgent: `septena-cli/${VERSION}`,
+});
 
-/// A JSON reply, or the last `data:` event of an event stream.
-function parseRpc(text) {
+async function call(name, args = {}) {
   try {
-    return JSON.parse(text);
-  } catch {
-    const data = text.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim()).pop();
-    try {
-      return data ? JSON.parse(data) : null;
-    } catch {
-      return null;
+    return await client.call(name, args);
+  } catch (err) {
+    if (err instanceof SeptenaError && err.code === "missing_key") {
+      fail("No agent key. Run `septena login`, or set SEPTENA_KEY.");
     }
+    if (err instanceof SeptenaError && err.code === "unauthorized") {
+      fail("Septena refused the key. It was disconnected, or it is wrong. Run `septena login` with a new key.");
+    }
+    fail(err instanceof Error ? err.message : String(err));
   }
 }
 
@@ -239,13 +212,6 @@ function remoteToWeb(remote) {
 }
 
 // ---- open: the septena:// link, handed to the OS ----
-
-const ID_PATTERN = /^[A-Za-z0-9_-]+$/;
-
-function taskUrl(id) {
-  if (!ID_PATTERN.test(id ?? "")) return null;
-  return `septena://task/${id}`;
-}
 
 /// The command that opens a URL on each OS, as an argument list (never a shell string).
 function openCommand(url, platform = process.platform) {

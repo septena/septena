@@ -1,6 +1,6 @@
 # Raycast extension spec
 
-Status: proposal (2026-11-26). Rests on [ADR 0051](adr/0051-clients-in-other-apps-are-septena-surfaces.md),
+Status: RX0 to RX2 built (2026-12-30). Rests on [ADR 0051](adr/0051-clients-in-other-apps-are-septena-surfaces.md),
 [ADR 0082](adr/0082-connectors-are-allowed.md), ADR 0050 and agent keys (#86). Tracking issue: #667. Defaults
 chosen by the author are marked *(default)*. mz decided to build it on
 2026-11-26.
@@ -28,7 +28,7 @@ Each command uses the action IDs and the copy of `registry/actions.json` and
 | Septena Menu Bar | menu bar | The Today count, the next tasks, and Add Task. *(default)* refreshes every 10 minutes and on open. |
 
 Row actions, in registry order: Complete, Move to Today, Defer (a date
-picker), Move (project or area), Star, Open in Septena (`septask://task/<id>`),
+picker), Move (project or area), Star, Open in Septena (`septena://task/<id>`),
 Copy Link. Complete on a task an agent holds is refused by the server
 (`human_accepts`) and shown as such. Every write the server refuses (Stop,
 Pause, a limit) shows the server's own message.

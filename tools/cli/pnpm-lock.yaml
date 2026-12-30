@@ -1,0 +1,23 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      '@septena/client':
+        specifier: file:../septena-client
+        version: file:../septena-client
+
+packages:
+
+  '@septena/client@file:../septena-client':
+    resolution: {directory: ../septena-client, type: directory}
+    engines: {node: '>=20'}
+
+snapshots:
+
+  '@septena/client@file:../septena-client': {}
