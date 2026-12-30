@@ -45,8 +45,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-          cache: pnpm
-          cache-dependency-path: tools/raycast/pnpm-lock.yaml
+          cache: npm
+          cache-dependency-path: tools/raycast/package-lock.json
 
       - name: Test @septena/client
         working-directory: tools/septena-client
@@ -58,4 +58,4 @@ jobs:
 
       - name: Lint and build Raycast extension
         working-directory: tools/raycast
-        run: pnpm install --frozen-lockfile && pnpm exec ray lint && pnpm exec ray build -e dist
+        run: npm ci && npx ray lint && npx ray build -e dist
