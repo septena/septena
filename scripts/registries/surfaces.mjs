@@ -565,6 +565,11 @@ export function swiftSurfaces(lines, bundle, ctx) {
   lines.push(`  static let listSortSymbol: String = ${swiftStr(icons.icons[ls.icon].sfSymbol)}`);
   lines.push("  /// \"Sorted by {sort}\": the list header line when the sort is not Manual.");
   lines.push(tmplFn("listSortSortedBy", tmplKey(ls.sortedBy, ls, "sortedBy")));
+  const placesLabels = surfaces.prompts.placesScreen.labels;
+  const sectionsHeadingEntry = placesLabels.find((x) => x.id === "sectionsHeading");
+  const noSectionEntry = placesLabels.find((x) => x.id === "noSection");
+  lines.push(`  static let sectionsHeading: String = ${L(sectionsHeadingEntry.label, sectionsHeadingEntry, "label")}`);
+  lines.push(`  static let noSectionLabel: String = ${L(noSectionEntry.label, noSectionEntry, "label")}`);
   lines.push("  /// The block of `kind`. Each kind appears exactly once (the generator checks it).");
   lines.push("  static func taskPageBlock(_ kind: RegistryTaskPageBlockKind) -> RegistryTaskPageBlock {");
   lines.push("    guard let b = taskPageBlocks.first(where: { $0.kind == kind }) else { preconditionFailure(\"no task page block \\(kind)\") }");

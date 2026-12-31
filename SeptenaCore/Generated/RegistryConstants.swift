@@ -2837,6 +2837,8 @@ enum RegistrySurfaces {
   static let listSortSymbol: String = "arrow.up.arrow.down"
   /// "Sorted by {sort}": the list header line when the sort is not Manual.
   static func listSortSortedBy(sort: String) -> String { RegistryL10n.format("Sorted by %@", english: "Sorted by %@", args: [sort]) }
+  static let sectionsHeading: String = RegistryL10n.t("Sections")
+  static let noSectionLabel: String = RegistryL10n.t("No Section")
   /// The block of `kind`. Each kind appears exactly once (the generator checks it).
   static func taskPageBlock(_ kind: RegistryTaskPageBlockKind) -> RegistryTaskPageBlock {
     guard let b = taskPageBlocks.first(where: { $0.kind == kind }) else { preconditionFailure("no task page block \(kind)") }

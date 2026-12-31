@@ -113,6 +113,12 @@ val TaskHomeNavigationItem.placeGlyph: PlaceGlyph?
         is TaskHomeLocation.SmartList -> null
     }
 
+/** One section (heading) of the current project page, for the selection Move sheet. */
+data class ProjectSectionOption(
+    val id: String,
+    val title: String,
+)
+
 data class TaskHomeUiState(
     val hasLoaded: Boolean = false,
     val location: TaskHomeLocation = TaskHomeLocation.SmartList(RegistryDestinationIds.TODAY),
@@ -122,6 +128,8 @@ data class TaskHomeUiState(
     val bottomSmartLists: List<TaskHomeNavigationItem> = emptyList(),
     val areas: List<TaskHomeNavigationItem> = emptyList(),
     val projects: List<TaskHomeNavigationItem> = emptyList(),
+    /** Headings of the current project page in list order; empty outside a project or with none. */
+    val projectSections: List<ProjectSectionOption> = emptyList(),
     val inboxTasks: List<TaskListItem> = emptyList(),
     val tasks: List<TaskListItem> = emptyList(),
     /** Today's timed tasks: they sit in the Agenda, not in [inboxTasks] or [tasks] (docs/AGENDA_SCHEDULING_SPEC.md §4). */
@@ -204,6 +212,7 @@ private data class LoadedTaskHome(
     val bottomSmartLists: List<TaskHomeNavigationItem>,
     val areas: List<TaskHomeNavigationItem>,
     val projects: List<TaskHomeNavigationItem>,
+    val projectSections: List<ProjectSectionOption> = emptyList(),
     val inboxTasks: List<TaskListItem>,
     val tasks: List<TaskListItem>,
     val agendaTasks: List<TaskListItem> = emptyList(),
@@ -334,6 +343,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             bottomSmartLists = home.bottomSmartLists,
             areas = home.areas,
             projects = home.projects,
+            projectSections = home.projectSections,
             inboxTasks = if (applyStar) home.inboxTasks.filter(TaskListItem::isStarred) else home.inboxTasks,
             tasks = if (applyStar) home.tasks.filter(TaskListItem::isStarred) else home.tasks,
             agendaTasks = if (applyStar) home.agendaTasks.filter(TaskListItem::isStarred) else home.agendaTasks,
@@ -1087,6 +1097,12 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         noteInboxGesture(selectedIds.value)
         // Filing is engagement: an agent proposal is accepted (as iOS).
         batch { id -> graph.taskMutator.moveToList(id, areaId, projectId).also { graph.taskMutator.acknowledge(id) } }
+    }
+
+    /** Files the selection under a heading of the current project, or out of every heading when [headingId] is null. */
+    fun moveSelectionToSection(headingId: String?) {
+        cue(RegistryHaptics.COMMIT)
+        batch { id -> moveTaskToSection(graph, id, headingId) }
     }
 
     /**
@@ -2377,6 +2393,28 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         )
         moments.haptic?.let(_liveHapticCues::tryEmit)
         // Today's timed tasks leave their group for the Agenda (docs/AGENDA_SCHEDULING_SPEC.md §4).
+        val projectSections = if (resolvedLocation is TaskHomeLocation.Project) {
+            taskRecords.asSequence()
+                .map { record -> record to TaskSnapshot.from(record) }
+                .filter { (_, snapshot) ->
+                    snapshot.deletedAt == null &&
+                        snapshot.status == RegistryEntityEnums.TaskStatus.OPEN &&
+                        snapshot.isHeading &&
+                        snapshot.project == resolvedLocation.id
+                }
+                .map { (record, snapshot) ->
+                    Triple(
+                        record.fields[RegistryEntityFields.Task.POSITION].numberValue(),
+                        snapshot.title,
+                        ProjectSectionOption(id = record.id, title = snapshot.title),
+                    )
+                }
+                .sortedWith(compareBy({ it.first ?: Double.MAX_VALUE }, { it.second.lowercase() }))
+                .map { it.third }
+                .toList()
+        } else {
+            emptyList()
+        }
         val agendaTasks = if ((resolvedLocation as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.TODAY) {
             AgendaOrder.timedTasks(shownInbox + shownTasks)
         } else {
@@ -2390,6 +2428,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             bottomSmartLists = bottomSmartListItems,
             areas = countedAreas,
             projects = countedProjects,
+            projectSections = projectSections,
             inboxTasks = shownInbox.filterNot { it.id in agendaIds },
             tasks = shownTasks.filterNot { it.id in agendaIds },
             agendaTasks = agendaTasks,
@@ -2740,6 +2779,17 @@ private fun historyKey(location: TaskHomeLocation): String = when (location) {
     is TaskHomeLocation.SmartList -> "smart:${location.destinationId}"
     is TaskHomeLocation.Area -> "area:${location.id}"
     is TaskHomeLocation.Project -> "project:${location.id}"
+}
+
+/** Shared per-task write for moving a task under a project section (or out of every section when null). */
+internal suspend fun moveTaskToSection(graph: AndroidAppGraph, id: String, headingId: String?) {
+    val current = graph.taskStore.record(EntityNames.TASK, id)
+        ?.fields?.get(RegistryEntityFields.Task.HEADING).stringValue()
+    if (current == headingId) return
+    graph.taskMutator.updateFields(
+        id,
+        mapOf(RegistryEntityFields.Task.HEADING to JsonValue.stringOrNull(headingId)),
+    )
 }
 
 /** How long a move gets to write and record its undo entry before its toast line is dropped. */

@@ -6068,7 +6068,7 @@ final class SeptenaKitTaskListController: NSViewController {
     guard !headings.isEmpty else { return [] }
     let ids = selection.map(\.id)
     var nodes: [RegistryMenuNode] = [
-      RegistryMenuEntry.slot(id: "section.none", title: String(localized: "No Section")) { [weak self] in
+      RegistryMenuEntry.slot(id: "section.none", title: RegistrySurfaces.noSectionLabel) { [weak self] in
         self?.fileIntoHeading(ids, heading: nil)
       },
       .divider(id: "sections.divider"),

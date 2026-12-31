@@ -78,7 +78,7 @@ import app.septena.ui.NotesProposalCard
 import app.septena.ui.PlusGlyph
 import app.septena.ui.ProjectGlyph
 import app.septena.ui.LocalTaskMoveMenu
-import app.septena.ui.NO_SECTION_TITLE
+import app.septena.ui.noSectionTitle
 import app.septena.ui.PlaceGlyph
 import app.septena.ui.TaskMoveTarget
 import app.septena.ui.TaskCardMetrics
@@ -223,12 +223,12 @@ fun AreasProjectsScreen(
 
     // A project page puts its sections first in the row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md).
     val outerMoveMenu = LocalTaskMoveMenu.current
-    val moveMenu = remember(outerMoveMenu, state.sections, destination) {
+    val moveMenu = remember(outerMoveMenu, state.sections, destination, languageTag) {
         if (outerMoveMenu == null || destination !is AreasProjectsDestination.Project || state.sections.isEmpty()) {
             outerMoveMenu
         } else {
             outerMoveMenu.copy(
-                sections = listOf(TaskMoveTarget(TaskMoveTarget.Kind.Section, null, NO_SECTION_TITLE, PlaceGlyph.None)) +
+                sections = listOf(TaskMoveTarget(TaskMoveTarget.Kind.Section, null, noSectionTitle(languageTag), PlaceGlyph.None)) +
                     state.sections.map { TaskMoveTarget(TaskMoveTarget.Kind.Section, it.id, it.title, PlaceGlyph.None) },
                 onMove = { taskId, target ->
                     if (target.kind == TaskMoveTarget.Kind.Section) {

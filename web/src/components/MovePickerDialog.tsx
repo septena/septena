@@ -15,6 +15,10 @@ export interface MovePickerTarget {
   emoji?: string | null;
   /** A ready list glyph (a project's ring), drawn in place of the emoji. */
   glyph?: ReactNode;
+  /** Optional group key; transitions between groups render a divider (and optional header). */
+  group?: string;
+  /** Heading label shown above the first visible row of this group. */
+  groupLabel?: string;
 }
 
 interface MovePickerDialogProps {
@@ -115,27 +119,38 @@ export function MovePickerDialog({
           />
         </div>
         <ul className="max-h-80 overflow-y-auto py-1.5 text-sm" style={{ rowGap: MOVE_PICKER.rowGap }}>
-          {rows.map((target, idx) => (
-            <li key={target.id ?? "none"}>
-              <button
-                type="button"
-                onMouseEnter={() => setActive(idx)}
-                onClick={() => choose(target)}
-                style={rowStyle}
-                className={`flex min-h-[var(--row-h)] w-full items-center gap-2.5 px-5 text-left text-[var(--text-primary)] [@media(pointer:coarse)]:min-h-[var(--touch-h)] ${
-                  idx === activeIndex ? "bg-[var(--bg-hover)]" : ""
-                }`}
-              >
-                <span className="flex w-5 justify-center text-[var(--text-secondary)]">
-                  {target.glyph ?? (target.id === null ? <Inbox className="h-3.5 w-3.5" /> : (target.emoji || "•"))}
-                </span>
-                <span className={`flex-1 truncate ${isMarked(target) ? "font-semibold" : ""}`}>
-                  {target.title}
-                </span>
-                {isMarked(target) && <Check className="h-3.5 w-3.5 text-[var(--accent)]" />}
-              </button>
-            </li>
-          ))}
+          {rows.map((target, idx) => {
+            const prevGroup = idx > 0 ? rows[idx - 1].group : undefined;
+            const startsGroup = target.group !== undefined && target.group !== prevGroup;
+            const groupChanged = idx > 0 && target.group !== prevGroup;
+            return (
+              <li key={target.id ?? "none"}>
+                {groupChanged && <div className="my-1 border-t border-[var(--border-subtle)]" />}
+                {startsGroup && target.groupLabel && (
+                  <div className="px-5 pt-1.5 pb-1 text-[11px] font-semibold text-[var(--text-secondary)]">
+                    {target.groupLabel}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onMouseEnter={() => setActive(idx)}
+                  onClick={() => choose(target)}
+                  style={rowStyle}
+                  className={`flex min-h-[var(--row-h)] w-full items-center gap-2.5 px-5 text-left text-[var(--text-primary)] [@media(pointer:coarse)]:min-h-[var(--touch-h)] ${
+                    idx === activeIndex ? "bg-[var(--bg-hover)]" : ""
+                  }`}
+                >
+                  <span className="flex w-5 justify-center text-[var(--text-secondary)]">
+                    {target.glyph ?? (target.id === null ? <Inbox className="h-3.5 w-3.5" /> : (target.emoji || "•"))}
+                  </span>
+                  <span className={`flex-1 truncate ${isMarked(target) ? "font-semibold" : ""}`}>
+                    {target.title}
+                  </span>
+                  {isMarked(target) && <Check className="h-3.5 w-3.5 text-[var(--accent)]" />}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>

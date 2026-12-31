@@ -502,10 +502,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     fun moveToSection(id: String, headingId: String?) {
         mutate {
             graph.captureTaskEdits(setOf(id)) { taskId ->
-                graph.taskMutator.updateFields(
-                    taskId,
-                    mapOf(RegistryEntityFields.Task.HEADING to JsonValue.stringOrNull(headingId)),
-                )
+                moveTaskToSection(graph, taskId, headingId)
             }
             true
         }

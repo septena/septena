@@ -372,6 +372,34 @@ class DesktopListsParityTest {
             DesktopSelectionBatch.move(controller.currentIds, DesktopLocation.Project(targetProject.id), h.store, h.tasks, h.undo)
             assertEquals(targetProject.id, checkNotNull(h.store.record(RegistryEntityNames.TASK, t1.id)).fields[RegistryEntityFields.Task.PROJECT].stringValue())
             assertEquals(targetProject.id, checkNotNull(h.store.record(RegistryEntityNames.TASK, t2.id)).fields[RegistryEntityFields.Task.PROJECT].stringValue())
+
+            // Batch Move under a project section + single Undo, then No Section + single Undo
+            val heading = h.tasks.createHeading(title = "Phase 1", project = targetProject.id)
+            DesktopSelectionBatch.move(
+                controller.currentIds,
+                DesktopLocation.Section(targetProject.id, heading.id),
+                h.store,
+                h.tasks,
+                h.undo,
+            )
+            assertEquals(heading.id, checkNotNull(h.store.record(RegistryEntityNames.TASK, t1.id)).fields[RegistryEntityFields.Task.HEADING].stringValue())
+            assertEquals(heading.id, checkNotNull(h.store.record(RegistryEntityNames.TASK, t2.id)).fields[RegistryEntityFields.Task.HEADING].stringValue())
+            // No Section clears the heading while keeping the tasks in the project
+            DesktopSelectionBatch.move(
+                controller.currentIds,
+                DesktopLocation.Project(targetProject.id),
+                h.store,
+                h.tasks,
+                h.undo,
+            )
+            assertEquals(targetProject.id, checkNotNull(h.store.record(RegistryEntityNames.TASK, t1.id)).fields[RegistryEntityFields.Task.PROJECT].stringValue())
+            assertNull(checkNotNull(h.store.record(RegistryEntityNames.TASK, t1.id)).fields[RegistryEntityFields.Task.HEADING].stringValue())
+            assertNull(checkNotNull(h.store.record(RegistryEntityNames.TASK, t2.id)).fields[RegistryEntityFields.Task.HEADING].stringValue())
+            // Undo No Section -> back under heading; undo heading -> unsectioned; undo project -> unfiled
+            assertTrue(h.undo.undo(h.tasks))
+            assertEquals(heading.id, checkNotNull(h.store.record(RegistryEntityNames.TASK, t1.id)).fields[RegistryEntityFields.Task.HEADING].stringValue())
+            assertTrue(h.undo.undo(h.tasks))
+            assertNull(checkNotNull(h.store.record(RegistryEntityNames.TASK, t1.id)).fields[RegistryEntityFields.Task.HEADING].stringValue())
             assertTrue(h.undo.undo(h.tasks))
             assertNull(checkNotNull(h.store.record(RegistryEntityNames.TASK, t1.id)).fields[RegistryEntityFields.Task.PROJECT].stringValue())
 

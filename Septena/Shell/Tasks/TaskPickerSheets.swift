@@ -899,6 +899,11 @@ struct MovePickerSheet: View {
   var noneTitle: String? = nil
   /// When moving multiple tasks, hides the single-row highlight and retitles the sheet.
   var bulkCount: Int = 1
+  /// Headings of the current project page. Non-empty adds a "Sections" group at
+  /// the top ("No Section" + each heading in list order).
+  var sections: [SeptenaTask] = []
+  var currentHeadingId: String? = nil
+  var onPickSection: ((String?) -> Void)? = nil
   let onPick: (_ areaId: String?, _ projectId: String?) -> Void
   @Environment(\.dismiss) private var dismiss
   @Environment(\.taskPickerEmbedding) private var embedding
@@ -952,6 +957,36 @@ struct MovePickerSheet: View {
 
   private var rows: some View {
         VStack(alignment: .leading, spacing: CGFloat(RegistryTokens.MovePicker.rowGap)) {
+          if showsSectionsGroup {
+            Text(RegistrySurfaces.sectionsHeading)
+              .font(.septenaCaption)
+              .fontWeight(.semibold)
+              .foregroundStyle(Theme.inkSecondary)
+              .padding(.horizontal, Theme.hPadding)
+              .padding(.top, 4)
+              .padding(.bottom, 2)
+
+            if matches(noSectionTitle) {
+              row(.section, key: "section:none", title: noSectionTitle,
+                  selected: showCurrentSelection && currentHeadingId == nil) {
+                onPickSection?(nil)
+              }
+            }
+
+            ForEach(filteredSections) { heading in
+              row(.section, key: "section:\(heading.id)", title: heading.title,
+                  selected: showCurrentSelection && currentHeadingId == heading.id) {
+                onPickSection?(heading.id)
+              }
+            }
+
+            if hasListDestinations {
+              Divider()
+                .padding(.horizontal, Theme.hPadding)
+                .padding(.vertical, 4)
+            }
+          }
+
           // Inbox first — drop both area and project.
           if !inboxHidden && matches(noneTitle ?? TaskFilter.triage.title) {
             row(.inbox, key: "inbox", title: noneTitle ?? TaskFilter.triage.title,
@@ -996,6 +1031,23 @@ struct MovePickerSheet: View {
     q.isEmpty || s.lowercased().contains(q)
   }
 
+  private var noSectionTitle: String { RegistrySurfaces.noSectionLabel }
+
+  private var filteredSections: [SeptenaTask] {
+    sections.filter { matches($0.title) }
+  }
+
+  private var showsSectionsGroup: Bool {
+    !sections.isEmpty && onPickSection != nil
+      && (matches(noSectionTitle) || !filteredSections.isEmpty)
+  }
+
+  private var hasListDestinations: Bool {
+    (!inboxHidden && matches(noneTitle ?? TaskFilter.triage.title))
+      || !filteredTopProjects.isEmpty
+      || !filteredAreas.isEmpty
+  }
+
   private var filteredTopProjects: [Project] {
     projects.filter { $0.area == nil && $0.status == .active && matches($0.title) }
   }
@@ -1020,7 +1072,7 @@ struct MovePickerSheet: View {
 
   // MARK: - Row primitive
 
-  private enum RowKind { case inbox, area, project }
+  private enum RowKind { case section, inbox, area, project }
 
   /// One tap: the move runs at once (a dismiss in flight can never drop it), the
   /// row shows selected for the hold, then the sheet closes. The "Moved to"
@@ -1085,6 +1137,10 @@ struct MovePickerSheet: View {
   @ViewBuilder
   private func icon(for kind: RowKind, projectId: String? = nil, emoji: String? = nil) -> some View {
     switch kind {
+    case .section:
+      Image(systemName: RegistryIcons.sfSymbol(for: "place.section"))
+        .scaledFont(size: 14)
+        .foregroundStyle(Theme.iconMuted)
     case .inbox:
       Image(systemName: "tray.fill")
         .scaledFont(size: 16)

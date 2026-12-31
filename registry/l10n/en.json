@@ -4347,6 +4347,12 @@
       "destinations.destinations.faded.emptyState.title"
     ]
   },
+  "No Section": {
+    "text": "No Section",
+    "paths": [
+      "surfaces.prompts.placesScreen.labels.noSection.label"
+    ]
+  },
   "No activity yet.": {
     "text": "No activity yet.",
     "paths": [

@@ -24,11 +24,13 @@ struct TaskListModalPresenter: ViewModifier {
 
   let areas: [Area]
   let projects: [Project]
+  var sections: [SeptenaTask] = []
   let currentTask: (String?) -> SeptenaTask?
   let currentScheduled: (String?) -> Date?
   let currentRecurrence: (String?) -> Recurrence?
   let applyWhen: ([String], TaskListView.WhenKind, Date?) -> Void
   let applyMove: ([String], String?, String?) -> Void
+  var applyMoveToSection: (([String], String?) -> Void)? = nil
   let applyRecurrence: (String, Recurrence?) -> Void
   let applyRecurrencePaused: (String, Bool) -> Void
   var applyReminder: ((String, TaskReminder?) -> Void)? = nil
@@ -92,7 +94,18 @@ struct TaskListModalPresenter: ViewModifier {
           currentAreaId: target?.area,
           currentProjectId: target?.project,
           hidesInboxTarget: hidesInboxTarget,
-          bulkCount: moveTargetIds.count
+          bulkCount: moveTargetIds.count,
+          sections: sections,
+          currentHeadingId: target?.heading,
+          onPickSection: applyMoveToSection.map { apply in
+            { headingId in
+              let ids = moveTargetIds
+              if !ids.isEmpty {
+                apply(ids, headingId)
+              }
+              moveTargetIds = []
+            }
+          }
         ) { areaId, projectId in
           let ids = moveTargetIds
           if !ids.isEmpty {
@@ -479,7 +492,7 @@ struct TaskListRowContextMenu: View {
   private var sectionDestinations: [RegistryMenuNode] {
     guard let onMoveToSection, !sections.isEmpty else { return [] }
     var nodes: [RegistryMenuNode] = [
-      RegistryMenuEntry.slot(id: "section.none", title: String(localized: "No Section")) {
+      RegistryMenuEntry.slot(id: "section.none", title: RegistrySurfaces.noSectionLabel) {
         onMoveToSection(nil)
       },
       .divider(id: "sections.divider"),

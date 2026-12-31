@@ -811,11 +811,13 @@ struct TaskListView: View {
         referenceTargetId: $referenceTargetId,
         areas: areas,
         projects: projects,
+        sections: sectionMoveTargets,
         currentTask: presentedTask,
         currentScheduled: currentScheduled,
         currentRecurrence: currentRecurrence,
         applyWhen: applyWhenToSelection,
         applyMove: applyMoveToSelection,
+        applyMoveToSection: fileIntoHeading,
         applyRecurrence: applyRecurrence,
         applyRecurrencePaused: { id, paused in
           Haptics.commit()
@@ -5773,17 +5775,36 @@ struct TaskListView: View {
   }
 
   /// File `ids` under `heading` (nil = the un-headed block) at the foot of that
-  /// group, so a menu-move lands where the user expects rather than wherever the
-  /// task's old order key happens to sort.
+  /// group, so a menu-move or Move sheet pick lands where the user expects rather
+  /// than wherever the task's old order key happens to sort.
   private func fileIntoHeading(_ ids: [String], heading: String?) {
-    let members = visibleItems.filter { $0.heading == heading && !ids.contains($0.id) }
-    let slots = TaskOrder.positions(count: ids.count, above: members.last?.orderKey, below: nil)
-    for (id, pos) in zip(ids, slots) {
+    let moving = ids.filter { id in
+      guard let task = currentTask(id: id), !task.isHeading else { return false }
+      return task.heading != heading
+    }
+    guard !moving.isEmpty else {
+      if touchSelectionActive { clearSelection() }
+      return
+    }
+    Haptics.commit()
+    let before = filingSnapshots(moving)
+    let members = visibleItems.filter { !$0.isHeading && $0.heading == heading && !moving.contains($0.id) }
+    let slots = TaskOrder.positions(count: moving.count, above: members.last?.orderKey, below: nil)
+    for (id, pos) in zip(moving, slots) {
       mutator.setHeading(id: id, heading: heading)
       mutator.reorder(id: id, toPosition: pos)
     }
-    Haptics.commit()
+    TaskUndo.recordMove(before: before, context: modelContext, mutator: mutator)
+    if touchSelectionActive { clearSelection() }
+    let ticket = TaskUndoTicket()
     Task { await load() }
+    let destName = heading.flatMap { hid in sectionMoveTargets.first { $0.id == hid }?.title }
+      ?? RegistrySurfaces.noSectionLabel
+    let message = RegistryToasts.movedBulk(count: moving.count, destination: destName)
+    showToast(message) {
+      ticket.undo { TaskUndo.restore(before, using: mutator) }
+      Task { await load() }
+    }
   }
 
   /// Ranked filing picks for one open task — single source for the context
