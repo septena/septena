@@ -126,3 +126,87 @@ export async function sha256Hex(data: Bytes | string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+// ---- Symmetric AES-256-GCM encryption at rest (e.g. calendar source URLs) ----
+//
+// Format `sgcm1:<base64url>`:
+//   payload = "SGCM1" (5 bytes) | salt (16 bytes) | IV (12 bytes) | AES-256-GCM ciphertext and tag
+//
+// A fresh 16-byte random salt and 12-byte random IV are generated per write.
+// The AES-256-GCM key is HKDF-SHA256(ikm = secretBytes, salt, info = "septena-sgcm-v1").
+// The GCM additional data binds `"SGCM1" | salt | utf8(context)` so ciphertext
+// cannot be moved across rows or users.
+
+const SGCM_PREFIX = "sgcm1:";
+const SGCM_MAGIC = new Uint8Array([0x53, 0x47, 0x43, 0x4d, 0x31]); // "SGCM1"
+const SGCM_INFO = new TextEncoder().encode("septena-sgcm-v1");
+const SGCM_SALT_BYTES = 16;
+const SGCM_HEADER = SGCM_MAGIC.length + SGCM_SALT_BYTES;
+
+function toBase64Url(data: Bytes): string {
+  let binary = "";
+  for (let i = 0; i < data.length; i += 1) binary += String.fromCharCode(data[i]!);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/u, "");
+}
+
+function decodeBase64Any(secret: string): Bytes {
+  const normalized = secret.trim().replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+  const binary = atob(padded);
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
+  return out;
+}
+
+async function deriveSymmetricAesKey(secret: string, salt: Bytes): Promise<CryptoKey> {
+  const raw = decodeBase64Any(secret);
+  if (raw.length < 32) {
+    throw new Error("Encryption secret must decode to at least 32 bytes.");
+  }
+  const ikm = await crypto.subtle.importKey("raw", raw, "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "HKDF", hash: "SHA-256", salt, info: SGCM_INFO },
+    ikm,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+}
+
+export async function encryptSecretText(secret: string, plaintext: string, context = ""): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(SGCM_SALT_BYTES));
+  const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+  const key = await deriveSymmetricAesKey(secret, salt);
+  const header = concat(SGCM_MAGIC, salt);
+  const aad = context ? concat(header, new TextEncoder().encode(context)) : header;
+  const ct = new Uint8Array(
+    await crypto.subtle.encrypt(
+      { name: "AES-GCM", iv, additionalData: aad },
+      key,
+      new TextEncoder().encode(plaintext),
+    ),
+  );
+  return SGCM_PREFIX + toBase64Url(concat(header, iv, ct));
+}
+
+export async function decryptSecretText(secret: string, encoded: string, context = ""): Promise<string> {
+  if (!encoded.startsWith(SGCM_PREFIX)) {
+    throw new Error("Ciphertext does not have the sgcm1 prefix.");
+  }
+  const data = fromBase64Url(encoded.slice(SGCM_PREFIX.length));
+  if (data.length <= SGCM_HEADER + IV_BYTES || !SGCM_MAGIC.every((b, i) => data[i] === b)) {
+    throw new Error("Malformed sgcm1 ciphertext.");
+  }
+  const header = data.subarray(0, SGCM_HEADER);
+  const salt = data.subarray(SGCM_MAGIC.length, SGCM_HEADER);
+  const iv = data.subarray(SGCM_HEADER, SGCM_HEADER + IV_BYTES);
+  const ct = data.subarray(SGCM_HEADER + IV_BYTES);
+  const key = await deriveSymmetricAesKey(secret, salt);
+  const aad = context ? concat(header, new TextEncoder().encode(context)) : header;
+  try {
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: aad }, key, ct);
+    return new TextDecoder().decode(plain);
+  } catch {
+    throw new Error("The ciphertext does not decrypt with this key or context.");
+  }
+}

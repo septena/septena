@@ -59,6 +59,27 @@ export function generateKotlinCore(bundle) {
   lines.push("}");
   lines.push("");
 
+  const calFields = Object.entries(entities.calendarEvent.fields);
+  const ktWireType = (spec) => {
+    const base = spec.kind === "bool" ? "Boolean" : spec.kind === "int" ? "Int" : spec.kind === "real" ? "Double" : "String";
+    return spec.nullable ? `${base}? = null` : base;
+  };
+  lines.push("/** Calendar event wire shape shared across clients (`registry/entities.json`, `GET /v1/calendar/events`). */");
+  lines.push("data class RegistryCalendarEvent(");
+  for (const [fieldName, spec] of calFields) {
+    lines.push(`    val ${fieldName}: ${ktWireType(spec)},`);
+  }
+  lines.push(")");
+  lines.push("");
+  lines.push("/** Canonical calendar event wire field names (`GET /v1/calendar/events`). */");
+  lines.push("object RegistryCalendarEventFields {");
+  for (const [fieldName] of calFields) {
+    lines.push(`    const val ${kotlinConstName(fieldName)}: String = ${kotlinStr(fieldName)}`);
+  }
+  lines.push(`    val all: List<String> = listOf(${calFields.map(([f]) => kotlinConstName(f)).join(", ")})`);
+  lines.push("}");
+  lines.push("");
+
   const entityNames = Object.keys(entities.entities);
   const deletableNames = entityNames.filter((name) => entities.entities[name].deletable);
   lines.push("data class RegistryColumnSpec(");

@@ -43,6 +43,12 @@ export interface Env {
   /// Optional. The key before the current one. Set it while the key changes,
   /// so live sessions keep working (backend/README.md).
   SESSION_SIGNING_KEY_PREVIOUS?: string;
+  /// Optional 32-byte base64 key for AES-256-GCM encryption of subscribed
+  /// calendar source URLs at rest (docs/TASK_TIMES_AND_ICAL_SPEC.md §5.2, #253).
+  /// When unset, an HKDF-derived subkey from SESSION_SIGNING_KEY is used.
+  CALENDAR_SOURCE_KEY?: string;
+  /// Optional previous key during CALENDAR_SOURCE_KEY rotation.
+  CALENDAR_SOURCE_KEY_PREVIOUS?: string;
   /// Optional. Unset = the /v1/admin routes answer 404. Grants entitlements.
   ADMIN_TOKEN?: string;
   /// RevenueCat webhook shared Authorization header value (ADR 0060). Unset =

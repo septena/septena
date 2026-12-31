@@ -18,11 +18,16 @@ test("swift: the file opens with the generated banner and the rules section foll
 });
 
 test("typescript: the entity limits constant", () => {
-  assert.ok(linesOf(generateTS(bundle)).includes("export const ENTITY_LIMITS = {"));
+  const ts = linesOf(generateTS(bundle));
+  assert.ok(ts.includes("export const ENTITY_LIMITS = {"));
+  assert.ok(ts.includes("export interface CalendarEvent {"));
 });
 
 test("kotlin: the rules object", () => {
-  assert.ok(linesOf(generateKotlinCore(bundle)).includes("object RegistryRules {"));
+  const kt = linesOf(generateKotlinCore(bundle));
+  assert.ok(kt.includes("object RegistryRules {"));
+  assert.ok(kt.includes("data class RegistryCalendarEvent("));
+  assert.ok(kt.includes("object RegistryCalendarEventFields {"));
 });
 
 test("community and source URLs: Swift, TypeScript and Kotlin carry both constants", () => {

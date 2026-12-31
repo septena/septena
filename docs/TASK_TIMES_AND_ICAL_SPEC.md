@@ -96,17 +96,18 @@ through one shared layer: **calendar sources**.
   a sensitive scope, a Microsoft app registration with publisher verification,
   and token storage per user.
 
-**Endpoint:** `GET /v1/calendar/events?from=&to=` returns events from all of
-the user's sources, minus hidden calendars, in one wire shape (`id`, `title`,
-`start`, `end`, `allDay`, `calendarTitle`, `color`). Add the shape to the
-shared registries (ADR 0015) so web, Windows and Android-without-permission
-render it the same way as `CalendarEventRow`.
+**Endpoints (app auth, shipped in `#253`):**
+- `GET /v1/calendar/sources` — lists the user's subscribed sources (`id`, `title`, `color`, `createdAt`, `updatedAt`); addresses are never returned.
+- `POST /v1/calendar/sources` (`{ url, title?, color? }`) — validates `https:` or `webcal:` (rewritten to `https:`) at the boundary, refuses IP literals, `localhost`, and private/internal hosts (including redirect targets), fetches with a 10 s timeout and 5 MB body cap, picks up `X-WR-CALNAME` and calendar color, encrypts the URL at rest (AES-256-GCM via `backend/src/backups/crypto.ts` and `CALENDAR_SOURCE_KEY`), and stores up to 10 sources per user in `TaskStore`.
+- `PATCH /v1/calendar/sources/:id` (`{ title?, color? }`) — renames a source or updates its color.
+- `DELETE /v1/calendar/sources/:id` — removes the source and evicts its in-memory cache entry.
+- `GET /v1/calendar/events?from=&to=` (max 45 days; accepts `YYYY-MM-DD` or ISO-8601 timestamps with zone) — returns `{ events, errors }` from all of the user's sources whose title is not in the synced `calendarHiddenTitles` setting. Each event uses the canonical shared registry wire shape (`CalendarEvent` / `RegistryCalendarEvent`: `id`, `title`, `start`, `end`, `allDay`, `calendarTitle`, `color`), where timed events carry UTC ISO-8601 instants (`YYYY-MM-DDTHH:mm:ssZ`, converted via `TZID`) and all-day events carry floating calendar dates (`YYYY-MM-DD`, exclusive `end`). A failing source reports its error in `errors` rather than returning 500.
 
 **Privacy rule** *(default)*: the backend fetches on request and caches
-events in memory for at most 5 minutes. It never writes events to D1 or the
-Durable Object. It stores only the source URL or OAuth token, encrypted at
-rest, and the user can delete a source in one tap. Settings copy must say
-plainly that Septena's server reads this calendar.
+parsed calendars per source in memory for at most 5 minutes. It never writes
+events to SQLite, D1 or R2. It stores only the source URL encrypted at rest
+with AES-256-GCM, and the user can delete a source in one tap. Settings copy
+must say plainly that Septena's server reads this calendar.
 
 **Windows:** if the Windows client is a wrapper around the web client, it
 needs nothing extra. A native Windows client calls the same endpoint.

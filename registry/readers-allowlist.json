@@ -84,6 +84,14 @@
     "RegistrySupport.replyPush": {
       "reason": "The backend reads it: it is the title of the Support replied push (backend/src/api/apns.ts). The Apple app shows the push the system draws and reads no copy for it.",
       "issue": "#677"
+    },
+    "RegistryCalendarEvent.allDay": {
+      "reason": "Apple reads device calendars through EventKit (CalendarBridge.swift); the shared calendar event wire shape is read by the server, web (#1538) and desktop (#1537).",
+      "issue": "#1537"
+    },
+    "RegistryCalendarEvent.calendarTitle": {
+      "reason": "Apple reads device calendars through EventKit (CalendarBridge.swift); the shared calendar event wire shape is read by the server, web (#1538) and desktop (#1537).",
+      "issue": "#1537"
     }
   },
   "ts": {
@@ -480,6 +488,10 @@
     "RegistrySettingKeys.TASKS_SHOW_AGING": {
       "reason": "Retired synced setting (2026-12-16): no client reads it; the key stays so the backend still accepts pushes from older clients.",
       "issue": "#1790"
+    },
+    "RegistryCalendarEvent.calendarTitle": {
+      "reason": "Desktop and Android transport client for GET /v1/calendar/events ships in #1537.",
+      "issue": "#1537"
     }
   },
   "ships": {

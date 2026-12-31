@@ -63,6 +63,11 @@ import {
 import { zWidgetQuery } from "./widgetRest.js";
 import { zShareCreateBody, zShareId, zShareJoinBody, zSharePreviewBody } from "./shares.js";
 import { zAvatarPatchBody } from "./avatar.js";
+import {
+  zCalendarEventsQuery,
+  zCreateCalendarSourceBody,
+  zUpdateCalendarSourceBody,
+} from "../calendarSources.js";
 import { zHistoryQuery } from "./notesHistoryRest.js";
 import { zCompanionDayBlocksBody, zCompanionSnapshotQuery } from "./companionRest.js";
 import { isOptional, zodToJsonSchema, type JsonSchema } from "./zodJsonSchema.js";
@@ -228,6 +233,11 @@ export const ROUTES: RouteDoc[] = [
   { method: "POST", path: "/ical/settings", tag: "calendar", auth: "app", summary: "Turn the feed on or off, set its scope, or make a new address.", body: zIcalUpdateBody, ok: { 200: "The feed." } },
   { method: "DELETE", path: "/ical/settings", tag: "calendar", auth: "app", summary: "Turn the feed off.", ok: { 204: "Off." } },
   { method: "GET", path: "/ical/:tokenFile", tag: "calendar", auth: "feedToken", summary: "The calendar feed (`<token>.ics`).", params: { tokenFile: z.string().regex(/^[A-Za-z0-9_-]{32,64}\.ics$/) }, stream: "calendar", ok: { 200: "An iCalendar file.", 304: "Not changed." } },
+  { method: "GET", path: "/calendar/sources", tag: "calendar", auth: "app", summary: "Subscribed read-only calendar sources (addresses stay encrypted and are never returned).", ok: { 200: "The calendar sources." } },
+  { method: "POST", path: "/calendar/sources", tag: "calendar", auth: "app", summary: "Add a read-only calendar source from an https or webcal address (at most 10 per account).", body: zCreateCalendarSourceBody, ok: { 201: "The added calendar source." } },
+  { method: "PATCH", path: "/calendar/sources/:id", tag: "calendar", auth: "app", summary: "Rename a calendar source or change its color.", params: { id: zId }, body: zUpdateCalendarSourceBody, ok: { 200: "The updated calendar source." } },
+  { method: "DELETE", path: "/calendar/sources/:id", tag: "calendar", auth: "app", summary: "Remove a calendar source.", params: { id: zId }, ok: { 204: "Removed." } },
+  { method: "GET", path: "/calendar/events", tag: "calendar", auth: "app", summary: "Events from the account's calendar sources in a window (at most 45 days), minus hidden calendars. Events are fetched on request, cached in memory for at most 5 minutes, and never stored.", query: zCalendarEventsQuery, ok: { 200: "Events in the shared CalendarEvent wire shape and any per-source errors." } },
 ];
 
 /// /v1 routes that are not part of the contract, and why.

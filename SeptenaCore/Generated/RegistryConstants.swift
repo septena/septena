@@ -106,6 +106,22 @@ enum RegistryTurnFields {
   static let all: Set<String> = ["role", "step", "provider", "sourceClient", "confidence", "question", "options", "chosen", "otherText", "questions", "answers", "inReplyTo", "note", "ts"]
 }
 
+/// Calendar event wire shape shared across clients (`registry/entities.json`, `GET /v1/calendar/events`).
+/// Timed events carry UTC ISO-8601 instants (`YYYY-MM-DDTHH:mm:ssZ`); all-day events carry local calendar dates (`YYYY-MM-DD`, exclusive `end`).
+struct RegistryCalendarEvent: Codable, Hashable, Identifiable, Sendable {
+  let id: String
+  let title: String
+  let start: String
+  let end: String
+  let allDay: Bool
+  let calendarTitle: String
+  let color: String?
+}
+
+enum RegistryCalendarEventFields {
+  static let all: [String] = ["id", "title", "start", "end", "allDay", "calendarTitle", "color"]
+}
+
 /// Domain thresholds and retention constants shared across platforms (`registry/rules.json`).
 enum RegistryRules {
   static let cueDecayDays: Int = 7

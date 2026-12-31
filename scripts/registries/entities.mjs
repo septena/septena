@@ -26,6 +26,15 @@ export function validateEntities(entities) {
   assert(entities.turnFields.every((field) => typeof field === "string" && field.length > 0), "entities.json: turnFields must contain non-empty strings");
   assert(new Set(entities.turnFields).size === entities.turnFields.length, "entities.json: turnFields contains duplicates");
   const validKinds = new Set(["text", "int", "real", "bool", "json"]);
+  assert(entities.calendarEvent && typeof entities.calendarEvent === "object", "entities.json: missing calendarEvent");
+  assert(entities.calendarEvent.fields && typeof entities.calendarEvent.fields === "object", "entities.json: missing calendarEvent.fields");
+  for (const reqField of ["id", "title", "start", "end", "allDay", "calendarTitle", "color"]) {
+    assert(reqField in entities.calendarEvent.fields, `entities.json: calendarEvent.fields missing "${reqField}"`);
+  }
+  for (const [fieldName, spec] of Object.entries(entities.calendarEvent.fields)) {
+    assert(validKinds.has(spec.kind), `entities.json: calendarEvent.fields.${fieldName}: invalid kind "${spec.kind}"`);
+    assert(typeof spec.nullable === "boolean", `entities.json: calendarEvent.fields.${fieldName}: nullable must be boolean`);
+  }
   assert(entities.entities && typeof entities.entities === "object", "entities.json: missing entities");
   for (const [name, spec] of Object.entries(entities.entities)) {
     assert(typeof spec.table === "string" && spec.table.length > 0, `entity ${name}: missing table`);
@@ -88,6 +97,23 @@ export function swiftEntities(lines, bundle, ctx) {
   lines.push("/// Canonical conversation turn fields shared with the backend (`registry/entities.json`).");
   lines.push("enum RegistryTurnFields {");
   lines.push(`  static let all: Set<String> = [${entities.turnFields.map(swiftStr).join(", ")}]`);
+  lines.push("}");
+  lines.push("");
+  const swiftWireType = (spec) => {
+    const base = spec.kind === "bool" ? "Bool" : spec.kind === "int" ? "Int" : spec.kind === "real" ? "Double" : "String";
+    return spec.nullable ? `${base}?` : base;
+  };
+  const calFields = Object.entries(entities.calendarEvent.fields);
+  lines.push("/// Calendar event wire shape shared across clients (`registry/entities.json`, `GET /v1/calendar/events`).");
+  lines.push("/// Timed events carry UTC ISO-8601 instants (`YYYY-MM-DDTHH:mm:ssZ`); all-day events carry local calendar dates (`YYYY-MM-DD`, exclusive `end`).");
+  lines.push("struct RegistryCalendarEvent: Codable, Hashable, Identifiable, Sendable {");
+  for (const [fieldName, spec] of calFields) {
+    lines.push(`  let ${fieldName}: ${swiftWireType(spec)}`);
+  }
+  lines.push("}");
+  lines.push("");
+  lines.push("enum RegistryCalendarEventFields {");
+  lines.push(`  static let all: [String] = [${calFields.map(([f]) => swiftStr(f)).join(", ")}]`);
   lines.push("}");
   lines.push("");
 }

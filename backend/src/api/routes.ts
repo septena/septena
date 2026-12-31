@@ -5,6 +5,21 @@ import type { Env } from "../env.js";
 import { support } from "../support/routes.js";
 import { logEvent, randomId, sha256Base64Url } from "../util.js";
 import { buildIcalFeed, icalEtag, type IcalScope } from "../ical.js";
+import {
+  CALENDAR_MAX_WINDOW_DAYS,
+  CalendarFetchError,
+  MAX_CALENDAR_SOURCES,
+  encryptCalendarUrl,
+  evictCalendarCache,
+  fallbackCalendarTitle,
+  fetchAndParseIcs,
+  fetchEventsForUserSources,
+  parseCalendarWindow,
+  setCachedCalendar,
+  zCalendarEventsQuery,
+  zCreateCalendarSourceBody,
+  zUpdateCalendarSourceBody,
+} from "../calendarSources.js";
 import { isValidTz, todayYMD } from "../tz.js";
 import { MAX_ATTACHMENT_BYTES, zId } from "../store/columns.js";
 import { MAX_SEED_ROWS, STAT_METRICS } from "../store/stats.js";
@@ -651,6 +666,7 @@ api.use("/account", async (c, next) => {
 api.use("/account/*", requireUser);
 api.use("/devices/*", requireUser);
 api.use("/ical/settings", requireUser);
+api.use("/calendar/*", requireUser);
 api.use("/changes", requireUser, loadPlan("open", "changes"), requireSyncDevice);
 api.use("/changes/decisions", requireUser, loadPlan("open", "changes"), requireSyncDevice);
 api.use("/notes/*", requireUser);
@@ -1944,6 +1960,104 @@ api.get("/ical/:tokenFile", async (c) => {
       "Content-Disposition": 'inline; filename="septena-tasks.ics"',
     },
   });
+});
+
+// ---- subscribed calendar sources (docs/TASK_TIMES_AND_ICAL_SPEC.md §5.2, #253) ----
+
+api.get("/calendar/sources", async (c) => {
+  const sources = await storeFor(c.env, c.get("userId")).listCalendarSources();
+  return c.json({ sources }, 200, { "Cache-Control": "no-store" });
+});
+
+api.post("/calendar/sources", async (c) => {
+  const body = await parse(c, zCreateCalendarSourceBody);
+  if (body instanceof Response) return body;
+  const userId = c.get("userId");
+  const store = storeFor(c.env, userId);
+
+  // Fetch & parse first to verify the feed is reachable, valid iCalendar,
+  // and to pick up X-WR-CALNAME / color. Never log the URL.
+  let parsed;
+  try {
+    parsed = await fetchAndParseIcs(body.url);
+  } catch (err) {
+    const code = err instanceof CalendarFetchError ? err.code : "network_error";
+    const message = err instanceof CalendarFetchError ? err.message : "Could not read calendar address.";
+    logEvent("calendar_source_fetch_failed", { userId, reason: code });
+    return c.json({ error: "calendar_fetch_failed", reason: code, message }, 422, { "Cache-Control": "no-store" });
+  }
+
+  const id = `calsrc_${randomId(12)}`;
+  const title = (body.title ?? parsed.calName ?? fallbackCalendarTitle(body.url)).trim().slice(0, 200) || "Calendar";
+  const color = body.color !== undefined ? body.color : parsed.calColor;
+  const urlHash = await sha256Base64Url(body.url);
+  const urlCiphertext = await encryptCalendarUrl(c.env, userId, id, body.url);
+
+  const created = await store.createCalendarSource({ id, title, urlCiphertext, urlHash, color });
+  if (!created.ok) {
+    if (created.reason === "duplicate") {
+      return c.json({ error: "duplicate_calendar_source" }, 409, { "Cache-Control": "no-store" });
+    }
+    return c.json(
+      { error: "calendar_source_limit_reached", max: MAX_CALENDAR_SOURCES },
+      409,
+      { "Cache-Control": "no-store" },
+    );
+  }
+
+  setCachedCalendar(userId, id, parsed);
+  logEvent("calendar_source_created", { userId, sourceId: id });
+  return c.json(created.source, 201, { "Cache-Control": "no-store" });
+});
+
+api.patch("/calendar/sources/:id", async (c) => {
+  const id = zId.safeParse(c.req.param("id"));
+  if (!id.success) return c.json({ error: "invalid_request" }, 400);
+  const body = await parse(c, zUpdateCalendarSourceBody);
+  if (body instanceof Response) return body;
+  const updated = await storeFor(c.env, c.get("userId")).updateCalendarSource(id.data, body);
+  if (!updated) return c.json({ error: "not_found" }, 404);
+  logEvent("calendar_source_updated", { userId: c.get("userId"), sourceId: id.data });
+  return c.json(updated, 200, { "Cache-Control": "no-store" });
+});
+
+api.delete("/calendar/sources/:id", async (c) => {
+  const id = zId.safeParse(c.req.param("id"));
+  if (!id.success) return c.json({ error: "invalid_request" }, 400);
+  const userId = c.get("userId");
+  const removed = await storeFor(c.env, userId).deleteCalendarSource(id.data);
+  if (!removed) return c.json({ error: "not_found" }, 404);
+  evictCalendarCache(userId, id.data);
+  logEvent("calendar_source_deleted", { userId, sourceId: id.data });
+  return c.body(null, 204);
+});
+
+api.get("/calendar/events", async (c) => {
+  const q = zCalendarEventsQuery.safeParse({
+    from: c.req.query("from"),
+    to: c.req.query("to"),
+  });
+  if (!q.success) {
+    return c.json({ error: "invalid_request", issues: q.error.issues }, 400, { "Cache-Control": "no-store" });
+  }
+  const userId = c.get("userId");
+  const ctx = await storeFor(c.env, userId).readCalendarFetchContext();
+  const win = parseCalendarWindow(q.data.from, q.data.to, ctx.homeTimezone);
+  if (!win.ok) {
+    return c.json(
+      { error: "invalid_request", reason: win.reason, message: win.message, maxDays: CALENDAR_MAX_WINDOW_DAYS },
+      400,
+      { "Cache-Control": "no-store" },
+    );
+  }
+  const result = await fetchEventsForUserSources(
+    c.env,
+    userId,
+    ctx.sources,
+    ctx.hiddenTitles,
+    win.window,
+  );
+  return c.json(result, 200, { "Cache-Control": "no-store" });
 });
 
 // ---- agent wake transport (docs/TASK_FACTORY_SPEC.md §4, §8, issue #5) ----
