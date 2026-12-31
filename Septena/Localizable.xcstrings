@@ -43676,10 +43676,6 @@
         }
       }
     },
-    "While paused, no agent can pick up or work on a task. Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back." : {
-      "comment" : "Generated from registry settings.pages.agents.sections.pause.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "While paused, no agent can start or work on a task." : {
       "comment" : "Generated from registry settings.pages.agents.sections.pause.items.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",

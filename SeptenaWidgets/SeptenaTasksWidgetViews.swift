@@ -101,8 +101,11 @@ private struct HomeTasksWidgetView: View {
   let size: String
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.widgetContentMargins) private var margins
 
   private var small: Bool { size == "small" }
+  /// Small and medium have the same height: the short widgets.
+  private var short: Bool { small || size == "medium" }
   private var list: TasksWidgetListSummary { entry.list }
   private var density: RegistryWidgetDensity { RegistryWidgets.density(entry.configuration.density.registryID) }
   private var items: RowItems {
@@ -110,7 +113,7 @@ private struct HomeTasksWidgetView: View {
   }
   /// A small or medium widget uses the tight spacing, so the density's rows fit.
   private var rowSpacing: CGFloat {
-    small || size == "medium" ? CGFloat(RegistryTokens.Spacing.xs) : WidgetSpacing.row(density)
+    short ? CGFloat(RegistryTokens.Spacing.xs) : WidgetSpacing.row(density)
   }
   private var roomy: Bool { density.id == .roomy }
 
@@ -129,6 +132,19 @@ private struct HomeTasksWidgetView: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .padding(.top, -marginCut(margins.top))
+    .padding(.bottom, -marginCut(margins.bottom))
+  }
+
+  /// How far a short iPhone or iPad widget draws into the system's vertical
+  /// margin, so five rows fit. A margin that is already small (StandBy) stays.
+  /// The Mac's rows are lower and fit without it.
+  private func marginCut(_ margin: CGFloat) -> CGFloat {
+    #if os(iOS)
+    short ? max(0, margin - WidgetSpacing.shortMargin) : 0
+    #else
+    0
+    #endif
   }
 
   private var showsDone: Bool { entry.configuration.showCompleted && !list.doneItems.isEmpty }
@@ -136,32 +152,36 @@ private struct HomeTasksWidgetView: View {
   /// The rows the density allows for this family.
   private var budget: Int { max(1, density.rows[size] ?? 4) }
 
-  /// Fit the rows to the height: fewer rows when the density's count does not
-  /// fit (a larger text size, a larger row spacing).
-  @ViewBuilder private var rows: some View {
-    if small {
-      // A small widget always shows its full budget. The last row gives up
-      // the tail of its title to the "+N more" count (mz, 2026-12-01).
-      // Every size does this now: a line of its own cost a row (mz, 2026-12-02).
-      rowStack(limit: budget)
-    } else {
-      fittedRows
-    }
+  /// One way to fit the rows to the height.
+  private struct RowFit: Hashable {
+    let count: Int
+    let spacing: CGFloat
   }
 
-  private var fittedRows: some View {
+  /// The ways to try, best first. A short widget closes the gaps before it
+  /// drops a row; then every size drops rows (a larger text size, place lines).
+  private var fits: [RowFit] {
+    let tight: [CGFloat] = short ? [2, 1, 0] : []
+    return [RowFit(count: budget, spacing: rowSpacing)]
+      + tight.map { RowFit(count: budget, spacing: $0) }
+      + stride(from: budget - 1, through: 1, by: -1).map { RowFit(count: $0, spacing: rowSpacing) }
+  }
+
+  /// The last row gives up the tail of its title to the "+N more" count: a
+  /// line of its own cost a row (mz, 2026-12-02).
+  private var rows: some View {
     ViewThatFits(in: .vertical) {
-      ForEach(Array(stride(from: budget, through: 1, by: -1)), id: \.self) { count in
-        rowStack(limit: count)
+      ForEach(fits, id: \.self) { fit in
+        rowStack(limit: fit.count, spacing: fit.spacing)
       }
     }
   }
 
-  private func rowStack(limit: Int) -> some View {
+  private func rowStack(limit: Int, spacing: CGFloat) -> some View {
     let open = Array(list.items.prefix(limit))
     let done = showsDone ? Array(list.doneItems.prefix(max(0, limit - open.count))) : []
     let hidden = max(0, list.count - open.count)
-    return VStack(alignment: .leading, spacing: rowSpacing) {
+    return VStack(alignment: .leading, spacing: spacing) {
       ForEach(Array(open.enumerated()), id: \.element.id) { index, item in
         TaskRowView(item: item, list: list, day: entry.snapshot.day, palette: palette, items: items, small: small, roomy: roomy,
                     more: hidden > 0 && done.isEmpty && index == open.count - 1 ? RegistryWidgets.more(count: hidden) : nil)
@@ -171,8 +191,8 @@ private struct HomeTasksWidgetView: View {
         TaskRowView(item: item, list: list, day: entry.snapshot.day, palette: palette, items: items, small: small, roomy: roomy)
           .transition(reduceMotion ? .identity : .push(from: .bottom))
       }
-      Spacer(minLength: 0)
       if hidden > 0 && !done.isEmpty {
+        Spacer(minLength: 0)
         // With done rows below, "+N more" sits in the bottom-right corner, under the rows.
         HStack {
           Spacer(minLength: 0)

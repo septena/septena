@@ -21,7 +21,8 @@ const WEBHOOK_AUTH = "Bearer rc-test-secret-token";
 const RC_SECRET = "sk_test_revenuecat_key";
 const USER_ID = `u_${"a".repeat(43)}`;
 const EXEC_CTX = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
-const NOW = Date.UTC(2026, 10, 27, 12);
+// The entitlement read uses the real clock, so a fixed date here expires.
+const NOW = Date.now();
 
 function makeMemoryKv() {
   const map = new Map<string, string>();
