@@ -3116,6 +3116,13 @@ enum RegistryPlaceNotes {
   static let showLessTitle: String = RegistryL10n.t("Show less")
   static let projectPlaceholder: String = RegistryL10n.t("Goal, decisions, who's involved. Your agents read this first.")
   static let areaPlaceholder: String = RegistryL10n.t("What this area covers. Your agents read this first.")
+  static func proposalHeading(agent: String) -> String { RegistryL10n.format("%@ suggested a notes update", english: "%@ suggested a notes update", args: [agent]) }
+  static let proposalAcceptTitle: String = RegistryL10n.t("Accept")
+  static let proposalRejectTitle: String = RegistryL10n.t("Reject")
+  static let proposalNoChangesTitle: String = RegistryL10n.t("No changes to the brief.")
+  static let proposalLogPreservedHintTitle: String = RegistryL10n.t("Entries under ## Log stay untouched.")
+  static let proposalUndoAcceptTitle: String = RegistryL10n.t("Accept Notes Suggestion")
+  static let proposalUndoRejectTitle: String = RegistryL10n.t("Reject Notes Suggestion")
 }
 
 /// A button of the phone top bar (`registry/surfaces.json` `topBar`).

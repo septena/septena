@@ -245,7 +245,14 @@
   "Accept": {
     "text": "Accept",
     "paths": [
-      "actions.actions.task.acceptReview.title"
+      "actions.actions.task.acceptReview.title",
+      "surfaces.placeNotes.proposal.accept.title"
+    ]
+  },
+  "Accept Notes Suggestion": {
+    "text": "Accept Notes Suggestion",
+    "paths": [
+      "surfaces.placeNotes.proposal.undoAccept.title"
     ]
   },
   "Accepted": {
@@ -2615,6 +2622,12 @@
       "surfaces.support.copy.emailRequired.label"
     ]
   },
+  "Entries under ## Log stay untouched.": {
+    "text": "Entries under ## Log stay untouched.",
+    "paths": [
+      "surfaces.placeNotes.proposal.logPreservedHint.title"
+    ]
+  },
   "Error": {
     "text": "Error",
     "paths": [
@@ -4346,6 +4359,12 @@
       "destinations.destinations.agent.emptyState.title"
     ]
   },
+  "No changes to the brief.": {
+    "text": "No changes to the brief.",
+    "paths": [
+      "surfaces.placeNotes.proposal.noChanges.title"
+    ]
+  },
   "No date": {
     "text": "No date",
     "paths": [
@@ -5365,6 +5384,18 @@
     "text": "Refused",
     "paths": [
       "agentAccess.activity.refused"
+    ]
+  },
+  "Reject": {
+    "text": "Reject",
+    "paths": [
+      "surfaces.placeNotes.proposal.reject.title"
+    ]
+  },
+  "Reject Notes Suggestion": {
+    "text": "Reject Notes Suggestion",
+    "paths": [
+      "surfaces.placeNotes.proposal.undoReject.title"
     ]
   },
   "Remind": {
@@ -8506,6 +8537,15 @@
     ],
     "paths": [
       "agentAccess.offer.up"
+    ]
+  },
+  "{agent} suggested a notes update": {
+    "text": "{agent} suggested a notes update",
+    "placeholders": [
+      "agent"
+    ],
+    "paths": [
+      "surfaces.placeNotes.proposal.heading.title"
     ]
   },
   "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.": {

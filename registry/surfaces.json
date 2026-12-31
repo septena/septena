@@ -2000,6 +2000,29 @@
     },
     "areaPlaceholder": {
       "title": "What this area covers. Your agents read this first."
+    },
+    "proposal": {
+      "heading": {
+        "title": "{agent} suggested a notes update"
+      },
+      "accept": {
+        "title": "Accept"
+      },
+      "reject": {
+        "title": "Reject"
+      },
+      "noChanges": {
+        "title": "No changes to the brief."
+      },
+      "logPreservedHint": {
+        "title": "Entries under ## Log stay untouched."
+      },
+      "undoAccept": {
+        "title": "Accept Notes Suggestion"
+      },
+      "undoReject": {
+        "title": "Reject Notes Suggestion"
+      }
     }
   },
   "watch": {

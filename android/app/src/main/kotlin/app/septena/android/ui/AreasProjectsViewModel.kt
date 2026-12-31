@@ -16,6 +16,8 @@ import app.septena.core.BandTask
 import app.septena.core.ListBands
 import app.septena.core.ListSortRules
 import app.septena.core.NotesBase
+import app.septena.core.NotesProposal
+import app.septena.core.PlaceNotes
 import app.septena.core.ProjectChecklistRules
 import app.septena.core.ProjectShare
 import app.septena.core.SyncRecord
@@ -99,6 +101,8 @@ data class AreasProjectsUiState(
     val title: String = "",
     val emoji: String? = null,
     val notes: String = "",
+    val notesProposal: NotesProposal? = null,
+    val notesProposalTimeLabel: String? = null,
     val currentAreaId: String? = null,
     val share: ProjectShare? = null,
     val availableAreas: List<PlaceAreaOption> = emptyList(),
@@ -289,6 +293,55 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 mapOf(field to JsonValue.stringOrNull(notes)),
                 notesBase = NotesBase(base.ifEmpty { null }),
             ) != null
+        }
+    }
+
+    /** Accepts the active area's or project's pending notes proposal in one sync write, undoable (#1024). */
+    fun acceptNotesProposal(currentNotes: String? = null) {
+        val selected = destination.value ?: return
+        mutate {
+            val entity = selected.entityName()
+            val before = graph.taskStore.record(entity, selected.id) ?: return@mutate false
+            val proposal = NotesProposal.of(before) ?: return@mutate false
+            val (notesField, proposalField) = when (selected) {
+                is AreasProjectsDestination.Area ->
+                    RegistryEntityFields.Area.CONTEXT to RegistryEntityFields.Area.NOTES_PROPOSAL
+                is AreasProjectsDestination.Project ->
+                    RegistryEntityFields.Project.NOTES to RegistryEntityFields.Project.NOTES_PROPOSAL
+            }
+            val baseNotes = currentNotes ?: before.fields[notesField].stringValue()
+            val merged = PlaceNotes.replacingBrief(baseNotes, proposal.body)
+            val after = graph.registryEntityMutator.update(
+                entity = entity,
+                id = selected.id,
+                changes = linkedMapOf(
+                    notesField to JsonValue.stringOrNull(merged.ifEmpty { null }),
+                    proposalField to JsonValue.Null,
+                ),
+            ) ?: return@mutate false
+            graph.taskUndoHistory.recordEntityEdit(before, after)
+            true
+        }
+    }
+
+    /** Rejects the active area's or project's pending notes proposal, undoable (#1024). */
+    fun rejectNotesProposal() {
+        val selected = destination.value ?: return
+        mutate {
+            val entity = selected.entityName()
+            val before = graph.taskStore.record(entity, selected.id) ?: return@mutate false
+            if (NotesProposal.of(before) == null) return@mutate false
+            val proposalField = when (selected) {
+                is AreasProjectsDestination.Area -> RegistryEntityFields.Area.NOTES_PROPOSAL
+                is AreasProjectsDestination.Project -> RegistryEntityFields.Project.NOTES_PROPOSAL
+            }
+            val after = graph.registryEntityMutator.update(
+                entity = entity,
+                id = selected.id,
+                changes = mapOf(proposalField to JsonValue.Null),
+            ) ?: return@mutate false
+            graph.taskUndoHistory.recordEntityEdit(before, after)
+            true
         }
     }
 
@@ -609,6 +662,10 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         val notes = container.fields[notesField].stringValue().orEmpty()
         val now = graph.clock.now()
         val today = graph.clock.today(now)
+        val notesProposal = NotesProposal.of(container)
+        val notesProposalTimeLabel = notesProposal?.at
+            ?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
+            ?.let { ReviewRowCopy.relative(it, now) }
         val metadataCatalog = TaskRowMetadataCatalog.load(graph.taskStore)
         val conversations = graph.conversations()
         val areaProjectIds: Set<String> = when (selected) {
@@ -752,6 +809,8 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     title = title,
                     emoji = container.fields[RegistryEntityFields.Area.EMOJI].stringValue()?.takeIf(String::isNotBlank),
                     notes = notes,
+                    notesProposal = notesProposal,
+                    notesProposalTimeLabel = notesProposalTimeLabel,
                     projects = projects,
                     areaTasks = tasks,
                     listSort = listSort,
@@ -837,6 +896,8 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     isLoading = false,
                     title = title,
                     notes = notes,
+                    notesProposal = notesProposal,
+                    notesProposalTimeLabel = notesProposalTimeLabel,
                     currentAreaId = currentAreaId,
                     share = ProjectShare.of(container),
                     availableAreas = availableAreas,

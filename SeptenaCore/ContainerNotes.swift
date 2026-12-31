@@ -306,25 +306,23 @@ enum ContainerNotes {
 /// macOS AppKit stay in lockstep.
 enum ContainerNotesCopy {
   static func proposalHeading(agent: String) -> String {
-    String(localized: "\(agent) suggested a notes update",
-           comment: "Header of a project or area notes proposal card")
+    RegistryPlaceNotes.proposalHeading(agent: agent)
   }
 
   static var acceptButton: String {
-    String(localized: "Accept", comment: "Accept a proposed notes brief update")
+    RegistryPlaceNotes.proposalAcceptTitle
   }
 
   static var rejectButton: String {
-    String(localized: "Reject", comment: "Reject a proposed notes brief update")
+    RegistryPlaceNotes.proposalRejectTitle
   }
 
   static var noChangesInBrief: String {
-    String(localized: "No changes to the brief.", comment: "Shown when a proposal matches the current brief")
+    RegistryPlaceNotes.proposalNoChangesTitle
   }
 
   static var logPreservedHint: String {
-    String(localized: "Entries under ## Log stay untouched.",
-           comment: "Reassurance on a notes proposal card when the note has a log section")
+    RegistryPlaceNotes.proposalLogPreservedHintTitle
   }
 
   static var historyMenuTitle: String {
@@ -384,11 +382,11 @@ enum ContainerNotesCopy {
   }
 
   static var undoAcceptProposalName: String {
-    String(localized: "Accept Notes Suggestion", comment: "Undo action name when accepting an agent notes proposal")
+    RegistryPlaceNotes.proposalUndoAcceptTitle
   }
 
   static var undoRejectProposalName: String {
-    String(localized: "Reject Notes Suggestion", comment: "Undo action name when rejecting an agent notes proposal")
+    RegistryPlaceNotes.proposalUndoRejectTitle
   }
 }
 

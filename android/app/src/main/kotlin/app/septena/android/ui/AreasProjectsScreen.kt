@@ -61,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.septena.android.AndroidAppGraph
 import app.septena.core.JsonValue
+import app.septena.core.PlaceNotes
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryEntityEnums
@@ -73,6 +74,7 @@ import app.septena.core.stringValue
 import app.septena.ui.ChevronRightGlyph
 import app.septena.ui.checklistCopy
 import app.septena.ui.MoreDotsGlyph
+import app.septena.ui.NotesProposalCard
 import app.septena.ui.PlusGlyph
 import app.septena.ui.ProjectGlyph
 import app.septena.ui.LocalTaskMoveMenu
@@ -258,6 +260,34 @@ fun AreasProjectsScreen(
                 if (headerContent != null) {
                     item(key = "place-screen-header") {
                         headerContent()
+                    }
+                }
+
+                // Agent notes proposal card directly above notes (ADR 0012, docs/PROJECT_NOTES_SPEC.md §6, #1024).
+                state.notesProposal?.let { proposal ->
+                    item(key = "place-notes-proposal") {
+                        NotesProposalCard(
+                            proposal = proposal,
+                            currentNotes = notesDraft,
+                            languageTag = languageTag,
+                            isDark = isDark,
+                            timeLabel = state.notesProposalTimeLabel,
+                            onAccept = {
+                                focusManager.clearFocus()
+                                notesFocused = false
+                                val current = notesDraft
+                                val merged = PlaceNotes.replacingBrief(current, proposal.body)
+                                notesDraft = merged
+                                notesBase = merged
+                                viewModel.acceptNotesProposal(current)
+                            },
+                            onReject = { viewModel.rejectNotesProposal() },
+                            modifier = Modifier.padding(
+                                start = TaskCardMetrics.Margin,
+                                end = TaskCardMetrics.Margin,
+                                bottom = 8.dp,
+                            ),
+                        )
                     }
                 }
 

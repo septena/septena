@@ -40,6 +40,7 @@ import app.septena.core.DayClock
 import app.septena.core.JsonValue
 import app.septena.core.NotesBase
 import app.septena.core.NotesPreviewLine
+import app.septena.core.NotesProposal
 import app.septena.core.PlaceNotes
 import app.septena.core.ProjectChecklistRules
 import app.septena.core.RegistryCatalog
@@ -48,6 +49,7 @@ import app.septena.core.SyncRecord
 import app.septena.core.TaskMutator
 import app.septena.core.TaskRecord
 import app.septena.core.TaskStore
+import app.septena.core.TaskUndoHistory
 import app.septena.core.WireTimestamp
 import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryCountPhraseIds
@@ -137,6 +139,98 @@ internal object DesktopPlaceNotes {
             notesBase = base,
         )
     }
+
+    fun readProposal(record: SyncRecord): NotesProposal? = NotesProposal.of(record)
+
+    /**
+     * Accepts the pending notes proposal for [location] in ONE sync write (replaces
+     * the brief above `## Log`, preserves any log entries, clears `notesProposal`) and
+     * records an undo step when [undoHistory] is supplied (#1024).
+     */
+    suspend fun acceptProposal(
+        store: TaskStore,
+        entityMutator: RegistryEntityMutator,
+        undoHistory: TaskUndoHistory?,
+        location: DesktopLocation,
+    ): SyncRecord? {
+        val (entity, id, notesField, proposalField) = when (location) {
+            is DesktopLocation.Area -> Quad(
+                RegistryEntityNames.AREA,
+                location.id,
+                RegistryEntityFields.Area.CONTEXT,
+                RegistryEntityFields.Area.NOTES_PROPOSAL,
+            )
+            is DesktopLocation.Project -> Quad(
+                RegistryEntityNames.PROJECT,
+                location.id,
+                RegistryEntityFields.Project.NOTES,
+                RegistryEntityFields.Project.NOTES_PROPOSAL,
+            )
+            is DesktopLocation.Section -> Quad(
+                RegistryEntityNames.PROJECT,
+                location.projectId,
+                RegistryEntityFields.Project.NOTES,
+                RegistryEntityFields.Project.NOTES_PROPOSAL,
+            )
+            is DesktopLocation.Smart -> return null
+        }
+        val before = store.record(entity, id) ?: return null
+        val proposal = NotesProposal.of(before) ?: return null
+        val merged = PlaceNotes.replacingBrief(before.fields[notesField].stringValue(), proposal.body)
+        val after = entityMutator.update(
+            entity = entity,
+            id = id,
+            changes = linkedMapOf(
+                notesField to JsonValue.stringOrNull(merged.ifEmpty { null }),
+                proposalField to JsonValue.Null,
+            ),
+        ) ?: return null
+        undoHistory?.recordEntityEdit(before, after)
+        return after
+    }
+
+    /** Clears the pending notes proposal for [location] and records an undo step (#1024). */
+    suspend fun rejectProposal(
+        store: TaskStore,
+        entityMutator: RegistryEntityMutator,
+        undoHistory: TaskUndoHistory?,
+        location: DesktopLocation,
+    ): SyncRecord? {
+        val (entity, id, proposalField) = when (location) {
+            is DesktopLocation.Area -> Triple(
+                RegistryEntityNames.AREA,
+                location.id,
+                RegistryEntityFields.Area.NOTES_PROPOSAL,
+            )
+            is DesktopLocation.Project -> Triple(
+                RegistryEntityNames.PROJECT,
+                location.id,
+                RegistryEntityFields.Project.NOTES_PROPOSAL,
+            )
+            is DesktopLocation.Section -> Triple(
+                RegistryEntityNames.PROJECT,
+                location.projectId,
+                RegistryEntityFields.Project.NOTES_PROPOSAL,
+            )
+            is DesktopLocation.Smart -> return null
+        }
+        val before = store.record(entity, id) ?: return null
+        if (NotesProposal.of(before) == null) return null
+        val after = entityMutator.update(
+            entity = entity,
+            id = id,
+            changes = mapOf(proposalField to JsonValue.Null),
+        ) ?: return null
+        undoHistory?.recordEntityEdit(before, after)
+        return after
+    }
+
+    private data class Quad(
+        val entity: String,
+        val id: String,
+        val notesField: String,
+        val proposalField: String,
+    )
 }
 
 /**

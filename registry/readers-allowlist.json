@@ -389,16 +389,8 @@
       "reason": "Area notes revision history is not rendered on Android yet.",
       "issue": "#367"
     },
-    "RegistryEntityFields.Area.NOTES_PROPOSAL": {
-      "reason": "Area notes agent proposals are not rendered on Android yet.",
-      "issue": "#367"
-    },
     "RegistryEntityFields.Project.NOTE_REV": {
       "reason": "Project notes revision history is not rendered on Android yet.",
-      "issue": "#367"
-    },
-    "RegistryEntityFields.Project.NOTES_PROPOSAL": {
-      "reason": "Project notes agent proposals are not rendered on Android yet.",
       "issue": "#367"
     },
     "RegistryEntityFields.Project.GITHUB_REPO": {

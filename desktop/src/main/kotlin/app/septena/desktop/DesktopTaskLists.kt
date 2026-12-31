@@ -6,6 +6,7 @@ import app.septena.core.JsonValue
 import app.septena.core.LeaveRow
 import app.septena.core.ListBands
 import app.septena.core.ListSortPreferences
+import app.septena.core.NotesProposal
 import app.septena.core.ProjectShare
 import app.septena.core.RegistryCatalog
 import app.septena.core.ReviewGroupIds
@@ -60,6 +61,7 @@ internal data class DesktopTaskLists(
     val sortPreferences: ListSortPreferences = ListSortPreferences(),
     val checklistProjectIds: Set<String> = emptySet(),
     val placeNotes: Map<DesktopLocation, String> = emptyMap(),
+    val placeNotesProposals: Map<DesktopLocation, NotesProposal> = emptyMap(),
     val fadedSweepItems: List<DesktopFadeSweepItem> = emptyList(),
     val lastFadeSweepAt: Instant? = null,
     val dismissedFadeSweepWeek: LocalDate? = null,
@@ -328,6 +330,20 @@ internal fun desktopTaskLists(
             }
         }
     }
+    val placeNotesProposals = buildMap {
+        for (area in areaRecords) {
+            if (area.deletedAt == null) {
+                DesktopPlaceNotes.readProposal(area)?.let { put(DesktopLocation.Area(area.id), it) }
+            }
+        }
+        for (project in projectRecords) {
+            if (project.deletedAt == null &&
+                project.fields[RegistryEntityFields.Project.STATUS].stringValue() == RegistryEntityEnums.ProjectStatus.ACTIVE
+            ) {
+                DesktopPlaceNotes.readProposal(project)?.let { put(DesktopLocation.Project(project.id), it) }
+            }
+        }
+    }
     val fadedSweepItems = DesktopFadeSweepRules.collectFadedItems(allRecords, places, now, languageTag)
     val counts = buildMap {
         for (id in desktopDestinations) {
@@ -363,6 +379,7 @@ internal fun desktopTaskLists(
         sortPreferences = sortPreferences,
         checklistProjectIds = checklistProjectIds,
         placeNotes = placeNotes,
+        placeNotesProposals = placeNotesProposals,
         fadedSweepItems = fadedSweepItems,
         lastFadeSweepAt = lastFadeSweepAt,
         dismissedFadeSweepWeek = dismissedFadeSweepWeek,

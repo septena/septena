@@ -24,6 +24,8 @@ class TaskUndoHistory {
         data object DeleteCreated : UndoOperation
         /** A non-task row the gesture created (a project from the area page, #706). */
         data class DeleteCreatedEntity(val entity: String) : UndoOperation
+        /** A non-task row whose fields the gesture changed (e.g. accepting/rejecting a notes proposal, #1024). */
+        data class RestoreEntityFields(val entity: String, val fields: Map<String, JsonValue>) : UndoOperation
         /** The next row of a repeat the gesture created, with the values it was created with (#915). */
         data class RetractSpawned(val fields: Map<String, JsonValue>) : UndoOperation
     }
@@ -101,6 +103,22 @@ class TaskUndoHistory {
     suspend fun recordCreatedEntity(created: SyncRecord) {
         if (created.entity == RegistryEntityNames.TASK || created.deletedAt != null) return
         record(Entry(listOf(Step(taskId = created.id, operation = UndoOperation.DeleteCreatedEntity(created.entity)))))
+    }
+
+    /** Called after a user gesture edits fields of a non-task row (e.g. area/project notes proposal), so Undo restores them. */
+    suspend fun recordEntityEdit(before: SyncRecord?, after: SyncRecord?) {
+        if (before == null || after == null ||
+            before.entity != after.entity ||
+            before.id != after.id ||
+            before.entity == RegistryEntityNames.TASK ||
+            before.entity == RegistryEntityNames.CONVO ||
+            before.entity == RegistryEntityNames.SETTING ||
+            before.deletedAt != null ||
+            after.deletedAt != null
+        ) return
+        val fields = restorationFields(before.entity, before.fields, after.fields)
+        if (fields.isEmpty()) return
+        record(Entry(listOf(Step(taskId = before.id, operation = UndoOperation.RestoreEntityFields(before.entity, fields)))))
     }
 
     private fun step(before: SyncRecord?, after: SyncRecord?): Step? {
@@ -195,6 +213,9 @@ class TaskUndoHistory {
                 is UndoOperation.RetractSpawned -> mutator.retractSpawnedOccurrence(step.taskId, operation.fields)
                 is UndoOperation.DeleteCreatedEntity -> runCatching {
                     entityMutator?.delete(operation.entity, step.taskId) != null
+                }.getOrDefault(false)
+                is UndoOperation.RestoreEntityFields -> runCatching {
+                    entityMutator?.update(operation.entity, step.taskId, operation.fields) != null
                 }.getOrDefault(false)
             }
             undone = undone || replayed

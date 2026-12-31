@@ -69,6 +69,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import app.septena.ui.ChecklistSuggestion
+import app.septena.ui.NotesProposalCard
 import app.septena.ui.checklistAddTyped
 import app.septena.core.AgentAccessCopy
 import app.septena.core.Leave
@@ -1947,6 +1948,25 @@ private fun DesktopTasksContent(
                     val notesTarget = when (val loc = place.location) {
                         is DesktopLocation.Section -> DesktopLocation.Project(loc.projectId)
                         else -> loc
+                    }
+                    lists.placeNotesProposals[notesTarget]?.let { proposal ->
+                        NotesProposalCard(
+                            proposal = proposal,
+                            currentNotes = lists.placeNotes[notesTarget].orEmpty(),
+                            languageTag = languageTag,
+                            isDark = isDarkTheme,
+                            enabled = !busy,
+                            onAccept = {
+                                work({ workspace.acceptPlaceNotesProposal(notesTarget) }) {
+                                    status = savedStatus
+                                }
+                            },
+                            onReject = {
+                                work({ workspace.rejectPlaceNotesProposal(notesTarget) }) {
+                                    status = savedStatus
+                                }
+                            },
+                        )
                     }
                     DesktopPlaceNotesCard(
                         notes = lists.placeNotes[notesTarget].orEmpty(),
