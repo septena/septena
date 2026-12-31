@@ -1,0 +1,866 @@
+{
+  "version": 1,
+  "description": "Golden conformance vectors for TodoistRepeatParser.parse and TodoistImportSource.bundle (SeptenaCore/Import/Adapters/TodoistImportSource.swift, TodoistRepeatParser.swift, docs/MOVING_IN_SPEC.md §7).",
+  "repeats": [
+    { "name": "every day", "input": "every day", "expected": { "unit": "day", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "Daily keyword", "input": "Daily", "expected": { "unit": "day", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "weekly keyword", "input": "weekly", "expected": { "unit": "week", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "monthly keyword", "input": "monthly", "expected": { "unit": "month", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "yearly keyword", "input": "yearly", "expected": { "unit": "year", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "annually keyword", "input": "annually", "expected": { "unit": "year", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "ev day shorthand", "input": "ev day", "expected": { "unit": "day", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every 3 days", "input": "every 3 days", "expected": { "unit": "day", "interval": 3, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every other week", "input": "every other week", "expected": { "unit": "week", "interval": 2, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every 2 months with time stripped", "input": "every 2 months at 9am", "expected": { "unit": "month", "interval": 2, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every! 3 weeks after completion", "input": "every! 3 weeks", "expected": { "unit": "week", "interval": 3, "afterCompletion": true, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "ev! 5 days after completion", "input": "ev! 5 days", "expected": { "unit": "day", "interval": 5, "afterCompletion": true, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every! monday drops fixed weekday on afterCompletion", "input": "every! monday", "expected": { "unit": "week", "interval": 1, "afterCompletion": true, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every! 15th drops fixed monthDay on afterCompletion", "input": "every! 15th", "expected": { "unit": "month", "interval": 1, "afterCompletion": true, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every monday", "input": "every monday", "expected": { "unit": "week", "interval": 1, "afterCompletion": false, "weekdays": [2], "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every mon, fri with time", "input": "every mon, fri at 10:00", "expected": { "unit": "week", "interval": 1, "afterCompletion": false, "weekdays": [2, 6], "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every tue and thu", "input": "every tue and thu", "expected": { "unit": "week", "interval": 1, "afterCompletion": false, "weekdays": [3, 5], "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every weekday", "input": "every weekday", "expected": { "unit": "week", "interval": 1, "afterCompletion": false, "weekdays": [2, 3, 4, 5, 6], "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every workday", "input": "every workday", "expected": { "unit": "week", "interval": 1, "afterCompletion": false, "weekdays": [2, 3, 4, 5, 6], "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every weekend", "input": "every weekend", "expected": { "unit": "week", "interval": 1, "afterCompletion": false, "weekdays": [1, 7], "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every other friday", "input": "every other friday", "expected": { "unit": "week", "interval": 2, "afterCompletion": false, "weekdays": [6], "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every 15th", "input": "every 15th", "expected": { "unit": "month", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": 15, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every last day", "input": "every last day", "expected": { "unit": "month", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": -1, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every 3rd friday", "input": "every 3rd friday", "expected": { "unit": "month", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": 3, "ordinalWeekday": 6 } },
+    { "name": "every last monday", "input": "every last monday", "expected": { "unit": "month", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": -1, "ordinalWeekday": 2 } },
+    { "name": "every jan 1st", "input": "every jan 1st", "expected": { "unit": "year", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": 1, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "every 15 march", "input": "every 15 march", "expected": { "unit": "year", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": 15, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "strips starting range suffix", "input": "every week starting jan 1", "expected": { "unit": "week", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "strips @ time and until suffix", "input": "every day @ 9am until dec 31", "expected": { "unit": "day", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinal": null, "ordinalWeekday": null } },
+    { "name": "unsupported non-repeating phrase returns null", "input": "tomorrow", "expected": null },
+    { "name": "unsupported hourly repeat returns null", "input": "every hour", "expected": null },
+    { "name": "unsupported non-English phrase returns null", "input": "cada lunes", "expected": null },
+    { "name": "unsupported complex phrase returns null", "input": "every 3 weeks on monday and something", "expected": null },
+    { "name": "zero interval returns null", "input": "every 0 days", "expected": null },
+    { "name": "empty string returns null", "input": "", "expected": null }
+  ],
+  "bundles": [
+    {
+      "name": "inbox tasks, dropped inbox sections, priority star, labels and deleted/archived filtering",
+      "now": "2026-12-01T10:00:00Z",
+      "payload": {
+        "user": { "email": "alex@example.com", "full_name": "Alex" },
+        "projects": [
+          { "id": "p-inbox", "name": "Inbox", "inbox_project": true, "child_order": 0 },
+          { "id": "p-deleted", "name": "Deleted", "is_deleted": true, "child_order": 1 },
+          { "id": "p-archived", "name": "Archived", "is_archived": true, "child_order": 2 }
+        ],
+        "sections": [
+          { "id": "s-inbox", "name": "Morning", "project_id": "p-inbox", "section_order": 1 },
+          { "id": "s-deleted", "name": "Gone", "project_id": "p-inbox", "is_deleted": true, "section_order": 2 }
+        ],
+        "items": [
+          {
+            "id": "i-1",
+            "project_id": "p-inbox",
+            "section_id": "s-inbox",
+            "content": "Pay rent",
+            "description": "Use checking account.",
+            "labels": ["bills", "urgent"],
+            "priority": 4,
+            "checked": false,
+            "child_order": 1,
+            "added_at": "2026-11-20T08:15:30.000Z"
+          },
+          {
+            "id": "i-2",
+            "project_id": "p-inbox",
+            "content": "Filed receipts",
+            "labels": [],
+            "priority": 3,
+            "checked": true,
+            "child_order": 2,
+            "completed_at": "2026-11-25T14:00:00Z"
+          },
+          {
+            "id": "i-del",
+            "project_id": "p-inbox",
+            "content": "Deleted item",
+            "is_deleted": true,
+            "child_order": 3
+          },
+          {
+            "id": "i-arch",
+            "project_id": "p-inbox",
+            "content": "Archived item",
+            "is_archived": true,
+            "child_order": 4
+          }
+        ],
+        "notes": [],
+        "reminders": []
+      },
+      "expected": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": "alex@example.com",
+          "exportedAt": "2026-12-01T10:00:00Z"
+        },
+        "areas": [],
+        "projects": [],
+        "headings": [],
+        "tasks": [
+          {
+            "sourceId": "i-1",
+            "title": "Pay rent",
+            "notes": "Use checking account.",
+            "area": null,
+            "project": null,
+            "heading": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "completedAt": null,
+            "createdAt": "2026-11-20T08:15:30Z",
+            "position": 0,
+            "reminder": null,
+            "recurrence": null,
+            "checklist": null,
+            "tags": ["bills", "urgent"],
+            "starred": true,
+            "sourceURL": "https://app.todoist.com/app/task/i-1",
+            "refs": null,
+            "original": {
+              "id": "i-1",
+              "project_id": "p-inbox",
+              "section_id": "s-inbox",
+              "content": "Pay rent",
+              "description": "Use checking account.",
+              "labels": ["bills", "urgent"],
+              "priority": 4,
+              "checked": false,
+              "child_order": 1,
+              "added_at": "2026-11-20T08:15:30.000Z"
+            }
+          },
+          {
+            "sourceId": "i-2",
+            "title": "Filed receipts",
+            "notes": null,
+            "area": null,
+            "project": null,
+            "heading": null,
+            "status": "done",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "completedAt": "2026-11-25T14:00:00Z",
+            "createdAt": null,
+            "position": 1,
+            "reminder": null,
+            "recurrence": null,
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/i-2",
+            "refs": null,
+            "original": {
+              "id": "i-2",
+              "project_id": "p-inbox",
+              "content": "Filed receipts",
+              "labels": [],
+              "priority": 3,
+              "checked": true,
+              "child_order": 2,
+              "completed_at": "2026-11-25T14:00:00Z"
+            }
+          }
+        ],
+        "unsupported": [
+          {
+            "entity": "heading",
+            "field": "inboxSections",
+            "count": 1,
+            "note": "Septena leaves out sections in the Todoist Inbox. Their tasks go to the Inbox."
+          }
+        ]
+      }
+    },
+    {
+      "name": "project hierarchy: parent with sub-projects becomes area, direct tasks spawn matching project, deep paths join with slash",
+      "now": "2026-12-01T10:00:00Z",
+      "payload": {
+        "user": { "email": "alex@example.com" },
+        "projects": [
+          { "id": "p-errands", "name": "Errands", "child_order": 3 },
+          { "id": "p-work", "name": "Work", "child_order": 1 },
+          { "id": "p-clients", "name": "Clients", "parent_id": "p-work", "child_order": 1 },
+          { "id": "p-acme", "name": "Acme", "parent_id": "p-clients", "child_order": 1 },
+          { "id": "p-personal", "name": "Personal", "child_order": 2 },
+          { "id": "p-fitness", "name": "Fitness", "parent_id": "p-personal", "child_order": 1 }
+        ],
+        "sections": [
+          { "id": "s-2", "name": "Done soon", "project_id": "p-acme", "section_order": 2 },
+          { "id": "s-1", "name": "Kickoff", "project_id": "p-acme", "section_order": 1 }
+        ],
+        "items": [
+          { "id": "i-work-direct", "project_id": "p-work", "content": "Team sync", "child_order": 1 },
+          { "id": "i-acme", "project_id": "p-acme", "section_id": "s-1", "content": "Send SOW", "child_order": 2 },
+          { "id": "i-fit", "project_id": "p-fitness", "content": "Run 5k", "child_order": 3 }
+        ],
+        "notes": [],
+        "reminders": []
+      },
+      "expected": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": "alex@example.com",
+          "exportedAt": "2026-12-01T10:00:00Z"
+        },
+        "areas": [
+          {
+            "sourceId": "area:p-work",
+            "title": "Work",
+            "notes": null,
+            "emoji": null,
+            "position": 0,
+            "original": { "id": "p-work", "name": "Work", "child_order": 1 }
+          },
+          {
+            "sourceId": "area:p-personal",
+            "title": "Personal",
+            "notes": null,
+            "emoji": null,
+            "position": 1,
+            "original": { "id": "p-personal", "name": "Personal", "child_order": 2 }
+          }
+        ],
+        "projects": [
+          {
+            "sourceId": "p-work",
+            "title": "Work",
+            "area": "area:p-work",
+            "notes": null,
+            "status": "active",
+            "completedAt": null,
+            "position": 0,
+            "original": { "id": "p-work", "name": "Work", "child_order": 1 }
+          },
+          {
+            "sourceId": "p-clients",
+            "title": "Clients",
+            "area": "area:p-work",
+            "notes": null,
+            "status": "active",
+            "completedAt": null,
+            "position": 1,
+            "original": { "id": "p-clients", "name": "Clients", "parent_id": "p-work", "child_order": 1 }
+          },
+          {
+            "sourceId": "p-acme",
+            "title": "Clients / Acme",
+            "area": "area:p-work",
+            "notes": null,
+            "status": "active",
+            "completedAt": null,
+            "position": 2,
+            "original": { "id": "p-acme", "name": "Acme", "parent_id": "p-clients", "child_order": 1 }
+          },
+          {
+            "sourceId": "p-fitness",
+            "title": "Fitness",
+            "area": "area:p-personal",
+            "notes": null,
+            "status": "active",
+            "completedAt": null,
+            "position": 3,
+            "original": { "id": "p-fitness", "name": "Fitness", "parent_id": "p-personal", "child_order": 1 }
+          },
+          {
+            "sourceId": "p-errands",
+            "title": "Errands",
+            "area": null,
+            "notes": null,
+            "status": "active",
+            "completedAt": null,
+            "position": 4,
+            "original": { "id": "p-errands", "name": "Errands", "child_order": 3 }
+          }
+        ],
+        "headings": [
+          {
+            "sourceId": "s-1",
+            "title": "Kickoff",
+            "project": "p-acme",
+            "position": 1,
+            "original": { "id": "s-1", "name": "Kickoff", "project_id": "p-acme", "section_order": 1 }
+          },
+          {
+            "sourceId": "s-2",
+            "title": "Done soon",
+            "project": "p-acme",
+            "position": 2,
+            "original": { "id": "s-2", "name": "Done soon", "project_id": "p-acme", "section_order": 2 }
+          }
+        ],
+        "tasks": [
+          {
+            "sourceId": "i-work-direct",
+            "title": "Team sync",
+            "notes": null,
+            "area": null,
+            "project": "p-work",
+            "heading": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "completedAt": null,
+            "createdAt": null,
+            "position": 0,
+            "reminder": null,
+            "recurrence": null,
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/i-work-direct",
+            "refs": null,
+            "original": { "id": "i-work-direct", "project_id": "p-work", "content": "Team sync", "child_order": 1 }
+          },
+          {
+            "sourceId": "i-acme",
+            "title": "Send SOW",
+            "notes": null,
+            "area": null,
+            "project": "p-acme",
+            "heading": "s-1",
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "completedAt": null,
+            "createdAt": null,
+            "position": 1,
+            "reminder": null,
+            "recurrence": null,
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/i-acme",
+            "refs": null,
+            "original": { "id": "i-acme", "project_id": "p-acme", "section_id": "s-1", "content": "Send SOW", "child_order": 2 }
+          },
+          {
+            "sourceId": "i-fit",
+            "title": "Run 5k",
+            "notes": null,
+            "area": null,
+            "project": "p-fitness",
+            "heading": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "completedAt": null,
+            "createdAt": null,
+            "position": 2,
+            "reminder": null,
+            "recurrence": null,
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/i-fit",
+            "refs": null,
+            "original": { "id": "i-fit", "project_id": "p-fitness", "content": "Run 5k", "child_order": 3 }
+          }
+        ],
+        "unsupported": []
+      }
+    },
+    {
+      "name": "subtasks flatten depth-first right after their parent and comments append oldest-first with file links",
+      "now": "2026-12-01T10:00:00Z",
+      "payload": {
+        "user": { "email": "alex@example.com" },
+        "projects": [
+          { "id": "p-1", "name": "Trip", "child_order": 1 }
+        ],
+        "sections": [],
+        "items": [
+          { "id": "i-second", "project_id": "p-1", "content": "Book hotel", "child_order": 2 },
+          { "id": "i-first", "project_id": "p-1", "content": "Pack bags", "description": "Check weather first.", "child_order": 1 },
+          { "id": "i-sub-2", "project_id": "p-1", "parent_id": "i-first", "content": "Pack chargers", "child_order": 2 },
+          { "id": "i-sub-1", "project_id": "p-1", "parent_id": "i-first", "content": "Pack passport", "child_order": 1 },
+          { "id": "i-grand", "project_id": "p-1", "parent_id": "i-sub-1", "content": "Check expiry", "child_order": 1 }
+        ],
+        "notes": [
+          {
+            "id": "n-2",
+            "item_id": "i-first",
+            "content": "Later comment",
+            "posted_at": "2026-11-28T12:00:00Z",
+            "file_attachment": { "file_url": "https://files.example.com/list.pdf" }
+          },
+          {
+            "id": "n-1",
+            "item_id": "i-first",
+            "content": "Earlier comment",
+            "posted_at": "2026-11-27T09:00:00Z",
+            "file_attachment": { "file_name": "checklist.png", "file_url": "https://files.example.com/checklist.png" }
+          }
+        ],
+        "reminders": []
+      },
+      "expected": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": "alex@example.com",
+          "exportedAt": "2026-12-01T10:00:00Z"
+        },
+        "areas": [],
+        "projects": [
+          {
+            "sourceId": "p-1",
+            "title": "Trip",
+            "area": null,
+            "notes": null,
+            "status": "active",
+            "completedAt": null,
+            "position": 0,
+            "original": { "id": "p-1", "name": "Trip", "child_order": 1 }
+          }
+        ],
+        "headings": [],
+        "tasks": [
+          {
+            "sourceId": "i-first",
+            "title": "Pack bags",
+            "notes": "Check weather first.\n\nEarlier comment\nchecklist.png: https://files.example.com/checklist.png\n\nLater comment\nhttps://files.example.com/list.pdf: https://files.example.com/list.pdf",
+            "area": null,
+            "project": "p-1",
+            "heading": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "completedAt": null,
+            "createdAt": null,
+            "position": 0,
+            "reminder": null,
+            "recurrence": null,
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/i-first",
+            "refs": null,
+            "original": {
+              "id": "i-first",
+              "project_id": "p-1",
+              "content": "Pack bags",
+              "description": "Check weather first.",
+              "child_order": 1,
+              "comments": [
+                {
+                  "id": "n-1",
+                  "item_id": "i-first",
+                  "content": "Earlier comment",
+                  "posted_at": "2026-11-27T09:00:00Z",
+                  "file_attachment": { "file_name": "checklist.png", "file_url": "https://files.example.com/checklist.png" }
+                },
+                {
+                  "id": "n-2",
+                  "item_id": "i-first",
+                  "content": "Later comment",
+                  "posted_at": "2026-11-28T12:00:00Z",
+                  "file_attachment": { "file_url": "https://files.example.com/list.pdf" }
+                }
+              ]
+            }
+          },
+          {
+            "sourceId": "i-sub-1",
+            "title": "Pack passport",
+            "notes": null,
+            "area": null,
+            "project": "p-1",
+            "heading": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "completedAt": null,
+            "createdAt": null,
+            "position": 1,
+            "reminder": null,
+            "recurrence": null,
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/i-sub-1",
+            "refs": null,
+            "original": { "id": "i-sub-1", "project_id": "p-1", "parent_id": "i-first", "content": "Pack passport", "child_order": 1 }
+          },
+          {
+            "sourceId": "i-grand",
+            "title": "Check expiry",
+            "notes": null,
+            "area": null,
+            "project": "p-1",
+            "heading": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "completedAt": null,
+            "createdAt": null,
+            "position": 2,
+            "reminder": null,
+            "recurrence": null,
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/i-grand",
+            "refs": null,
+            "original": { "id": "i-grand", "project_id": "p-1", "parent_id": "i-sub-1", "content": "Check expiry", "child_order": 1 }
+          },
+          {
+            "sourceId": "i-sub-2",
+            "title": "Pack chargers",
+            "notes": null,
+            "area": null,
+            "project": "p-1",
+            "heading": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "completedAt": null,
+            "createdAt": null,
+            "position": 3,
+            "reminder": null,
+            "recurrence": null,
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/i-sub-2",
+            "refs": null,
+            "original": { "id": "i-sub-2", "project_id": "p-1", "parent_id": "i-first", "content": "Pack chargers", "child_order": 2 }
+          },
+          {
+            "sourceId": "i-second",
+            "title": "Book hotel",
+            "notes": null,
+            "area": null,
+            "project": "p-1",
+            "heading": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "completedAt": null,
+            "createdAt": null,
+            "position": 4,
+            "reminder": null,
+            "recurrence": null,
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/i-second",
+            "refs": null,
+            "original": { "id": "i-second", "project_id": "p-1", "content": "Book hotel", "child_order": 2 }
+          }
+        ],
+        "unsupported": []
+      }
+    },
+    {
+      "name": "due dates, floating and fixed reminders, absolute vs non-absolute reminders, deadlines and repeats (supported and unsupported)",
+      "now": "2026-12-01T10:00:00Z",
+      "payload": {
+        "user": { "full_name": "Alex Rivera" },
+        "projects": [
+          { "id": "p-inbox", "name": "Inbox", "inbox_project": true, "child_order": 0 }
+        ],
+        "sections": [],
+        "items": [
+          {
+            "id": "i-abs-rem",
+            "project_id": "p-inbox",
+            "content": "Call dentist",
+            "due": { "date": "2026-12-01", "is_recurring": false },
+            "deadline": { "date": "2026-12-05" },
+            "child_order": 1
+          },
+          {
+            "id": "i-float-daily",
+            "project_id": "p-inbox",
+            "content": "Take vitamins",
+            "due": { "date": "2026-12-02T08:30:00", "is_recurring": true, "string": "every day" },
+            "child_order": 2
+          },
+          {
+            "id": "i-fixed-after",
+            "project_id": "p-inbox",
+            "content": "Change water filter",
+            "due": { "date": "2026-12-03T16:00:00Z", "is_recurring": true, "string": "every! 3 weeks" },
+            "child_order": 3
+          },
+          {
+            "id": "i-bad-repeat",
+            "project_id": "p-inbox",
+            "content": "Stretch hourly",
+            "due": { "date": "2026-12-04", "is_recurring": true, "string": "every hour" },
+            "child_order": 4
+          }
+        ],
+        "notes": [],
+        "reminders": [
+          { "id": "r-1", "item_id": "i-abs-rem", "type": "absolute", "due": { "date": "2026-12-01T09:00:00" } },
+          { "id": "r-2", "item_id": "i-float-daily", "type": "absolute", "due": { "date": "2026-12-02T07:00:00" } },
+          { "id": "r-3", "item_id": "i-abs-rem", "type": "relative", "minute_offset": 30 },
+          { "id": "r-4", "item_id": "i-abs-rem", "type": "location", "name": "Office" }
+        ]
+      },
+      "expected": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": "Alex Rivera",
+          "exportedAt": "2026-12-01T10:00:00Z"
+        },
+        "areas": [],
+        "projects": [],
+        "headings": [],
+        "tasks": [
+          {
+            "sourceId": "i-abs-rem",
+            "title": "Call dentist",
+            "notes": null,
+            "area": null,
+            "project": null,
+            "heading": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": "2026-12-01",
+            "deadline": "2026-12-05",
+            "completedAt": null,
+            "createdAt": null,
+            "position": 0,
+            "reminder": { "fireAt": "2026-12-01T09:00", "mode": "floating" },
+            "recurrence": null,
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/i-abs-rem",
+            "refs": null,
+            "original": {
+              "id": "i-abs-rem",
+              "project_id": "p-inbox",
+              "content": "Call dentist",
+              "due": { "date": "2026-12-01", "is_recurring": false },
+              "deadline": { "date": "2026-12-05" },
+              "child_order": 1
+            }
+          },
+          {
+            "sourceId": "i-float-daily",
+            "title": "Take vitamins",
+            "notes": null,
+            "area": null,
+            "project": null,
+            "heading": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": "2026-12-02",
+            "deadline": null,
+            "completedAt": null,
+            "createdAt": null,
+            "position": 1,
+            "reminder": { "fireAt": "2026-12-02T08:30", "mode": "floating" },
+            "recurrence": { "unit": "day", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinalWeekday": null },
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/i-float-daily",
+            "refs": null,
+            "original": {
+              "id": "i-float-daily",
+              "project_id": "p-inbox",
+              "content": "Take vitamins",
+              "due": { "date": "2026-12-02T08:30:00", "is_recurring": true, "string": "every day" },
+              "child_order": 2
+            }
+          },
+          {
+            "sourceId": "i-fixed-after",
+            "title": "Change water filter",
+            "notes": null,
+            "area": null,
+            "project": null,
+            "heading": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": "2026-12-03",
+            "deadline": null,
+            "completedAt": null,
+            "createdAt": null,
+            "position": 2,
+            "reminder": { "fireAt": "2026-12-03T16:00:00Z", "mode": "fixed" },
+            "recurrence": { "unit": "week", "interval": 3, "afterCompletion": true, "weekdays": null, "monthDay": null, "ordinalWeekday": null },
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/i-fixed-after",
+            "refs": null,
+            "original": {
+              "id": "i-fixed-after",
+              "project_id": "p-inbox",
+              "content": "Change water filter",
+              "due": { "date": "2026-12-03T16:00:00Z", "is_recurring": true, "string": "every! 3 weeks" },
+              "child_order": 3
+            }
+          },
+          {
+            "sourceId": "i-bad-repeat",
+            "title": "Stretch hourly",
+            "notes": null,
+            "area": null,
+            "project": null,
+            "heading": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": "2026-12-04",
+            "deadline": null,
+            "completedAt": null,
+            "createdAt": null,
+            "position": 3,
+            "reminder": null,
+            "recurrence": null,
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/i-bad-repeat",
+            "refs": null,
+            "original": {
+              "id": "i-bad-repeat",
+              "project_id": "p-inbox",
+              "content": "Stretch hourly",
+              "due": { "date": "2026-12-04", "is_recurring": true, "string": "every hour" },
+              "child_order": 4
+            }
+          }
+        ],
+        "unsupported": [
+          {
+            "entity": "task",
+            "field": "reminder",
+            "count": 2,
+            "note": "Relative and location reminders are not imported."
+          },
+          {
+            "entity": "task",
+            "field": "recurrence",
+            "count": 1,
+            "note": "Septena could not read these repeat rules. The tasks import once, without repeating."
+          }
+        ]
+      }
+    },
+    {
+      "name": "numeric legacy Todoist ids coerce to strings",
+      "now": "2026-12-01T10:00:00Z",
+      "payload": {
+        "projects": [
+          { "id": 101, "name": "Legacy", "child_order": 1 }
+        ],
+        "sections": [
+          { "id": 202, "name": "Phase 1", "project_id": 101, "section_order": 1 }
+        ],
+        "items": [
+          { "id": 303, "project_id": 101, "section_id": 202, "content": "Old task", "child_order": 1 }
+        ],
+        "notes": [],
+        "reminders": []
+      },
+      "expected": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": null,
+          "exportedAt": "2026-12-01T10:00:00Z"
+        },
+        "areas": [],
+        "projects": [
+          {
+            "sourceId": "101",
+            "title": "Legacy",
+            "area": null,
+            "notes": null,
+            "status": "active",
+            "completedAt": null,
+            "position": 0,
+            "original": { "id": 101, "name": "Legacy", "child_order": 1 }
+          }
+        ],
+        "headings": [
+          {
+            "sourceId": "202",
+            "title": "Phase 1",
+            "project": "101",
+            "position": 1,
+            "original": { "id": 202, "name": "Phase 1", "project_id": 101, "section_order": 1 }
+          }
+        ],
+        "tasks": [
+          {
+            "sourceId": "303",
+            "title": "Old task",
+            "notes": null,
+            "area": null,
+            "project": "101",
+            "heading": "202",
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "completedAt": null,
+            "createdAt": null,
+            "position": 0,
+            "reminder": null,
+            "recurrence": null,
+            "checklist": null,
+            "tags": null,
+            "starred": null,
+            "sourceURL": "https://app.todoist.com/app/task/303",
+            "refs": null,
+            "original": { "id": 303, "project_id": 101, "section_id": 202, "content": "Old task", "child_order": 1 }
+          }
+        ],
+        "unsupported": []
+      }
+    }
+  ]
+}

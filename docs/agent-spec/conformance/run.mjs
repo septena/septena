@@ -54,7 +54,7 @@ export function canonical(value) {
 }
 
 const impl = await import(pathToFileURL(path.resolve(implPath)).href);
-const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json") && (!only || f === only || f === `${only}.json`)).sort();
+const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json") && !f.endsWith(".schema.json") && (!only || f === only || f === `${only}.json`)).sort();
 if (!files.length) {
   console.error(`no vector files in ${dir}`);
   process.exit(2);

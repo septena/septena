@@ -1,0 +1,711 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://septena.app/spec/conformance/import-bundle.schema.json",
+  "title": "Septena Import Bundle (v1)",
+  "description": "Wire schema of ImportBundle v1 (SeptenaCore/Import/ImportBundle.swift, docs/MOVING_IN_SPEC.md §2). Every source adapter produces a document conforming to this schema; sourceId values must be unique within each entity array (areas, projects, headings, tasks).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "source",
+    "areas",
+    "projects",
+    "headings",
+    "tasks",
+    "unsupported"
+  ],
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "septena.import",
+      "description": "Fixed format marker checked by ImportBundle.validate()."
+    },
+    "version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Bundle schema version. Unknown versions are refused."
+    },
+    "source": {
+      "$ref": "#/$defs/ImportBundleSource"
+    },
+    "areas": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ImportArea"
+      }
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ImportProject"
+      }
+    },
+    "headings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ImportHeading"
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ImportTask"
+      }
+    },
+    "unsupported": {
+      "type": "array",
+      "description": "Adapter-declared losses for data the adapter saw but could not represent in the bundle.",
+      "items": {
+        "$ref": "#/$defs/ImportUnsupported"
+      }
+    }
+  },
+  "$defs": {
+    "Day": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "Calendar day in YYYY-MM-DD form."
+    },
+    "IsoDateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$",
+      "description": "ISO-8601 timestamp."
+    },
+    "ImportOriginal": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Original source record as arbitrary JSON, kept in the batch ledger for recovery."
+    },
+    "ImportBundleSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "app",
+        "adapter",
+        "exportedAt"
+      ],
+      "properties": {
+        "app": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Catalog source id from registry/import-sources.json (e.g. things, todoist, microsoft-todo)."
+        },
+        "adapter": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Adapter identifier in name@version form (e.g. todoist-api-v1@1)."
+        },
+        "account": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "User-recognisable label (email, file name); never a secret."
+        },
+        "exportedAt": {
+          "$ref": "#/$defs/IsoDateTime"
+        }
+      }
+    },
+    "ImportArea": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceId",
+        "title"
+      ],
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "emoji": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "position": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "original": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ImportOriginal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ImportProjectStatus": {
+      "type": "string",
+      "enum": [
+        "active",
+        "done",
+        "cancelled"
+      ]
+    },
+    "ImportProject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceId",
+        "title",
+        "status"
+      ],
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "area": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Owning area's sourceId in this bundle."
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/ImportProjectStatus"
+        },
+        "completedAt": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/IsoDateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "position": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "original": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ImportOriginal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ImportHeading": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceId",
+        "title",
+        "project"
+      ],
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Owning project's sourceId in this bundle."
+        },
+        "position": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "original": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ImportOriginal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ImportTaskStatus": {
+      "type": "string",
+      "enum": [
+        "open",
+        "done",
+        "cancelled"
+      ]
+    },
+    "ImportChecklistItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "done"
+      ],
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "done": {
+          "type": "boolean"
+        }
+      }
+    },
+    "TaskRefRole": {
+      "type": "string",
+      "enum": [
+        "about",
+        "from",
+        "blocked_by",
+        "follow_up"
+      ]
+    },
+    "TaskRefSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "subtitle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rawId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "account": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "ImportTaskRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A reference key, a web URL or a message:// link."
+        },
+        "role": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/TaskRefRole"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null or omitted means about."
+        },
+        "snapshot": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/TaskRefSnapshot"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "TaskReminderMode": {
+      "type": "string",
+      "enum": [
+        "floating",
+        "fixed"
+      ]
+    },
+    "ImportReminder": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fireAt",
+        "mode"
+      ],
+      "properties": {
+        "fireAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}Z)?$",
+          "description": "Wall-clock YYYY-MM-DDTHH:MM (floating) or UTC YYYY-MM-DDTHH:MM:SSZ (fixed)."
+        },
+        "mode": {
+          "$ref": "#/$defs/TaskReminderMode"
+        }
+      }
+    },
+    "RecurrenceUnit": {
+      "type": "string",
+      "enum": [
+        "day",
+        "week",
+        "month",
+        "year"
+      ]
+    },
+    "RecurrenceOrdinalWeekday": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ordinal",
+        "weekday"
+      ],
+      "properties": {
+        "ordinal": {
+          "type": "integer",
+          "enum": [
+            -1,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "weekday": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7,
+          "description": "1 = Sunday ... 7 = Saturday."
+        }
+      }
+    },
+    "ImportRecurrence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "interval",
+        "afterCompletion"
+      ],
+      "properties": {
+        "unit": {
+          "$ref": "#/$defs/RecurrenceUnit"
+        },
+        "interval": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "afterCompletion": {
+          "type": "boolean"
+        },
+        "weekdays": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 7
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "monthDay": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "const": -1
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 31
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ordinalWeekday": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/RecurrenceOrdinalWeekday"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ImportTask": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceId",
+        "title",
+        "status",
+        "trashed",
+        "today"
+      ],
+      "properties": {
+        "sourceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "area": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Owning area's sourceId in this bundle."
+        },
+        "project": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Owning project's sourceId in this bundle."
+        },
+        "heading": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Owning heading's sourceId in this bundle."
+        },
+        "status": {
+          "$ref": "#/$defs/ImportTaskStatus"
+        },
+        "trashed": {
+          "type": "boolean"
+        },
+        "today": {
+          "type": "boolean"
+        },
+        "scheduled": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Day"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Day the user plans to work on the task (YYYY-MM-DD)."
+        },
+        "deadline": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Day"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Day the task is owed (YYYY-MM-DD)."
+        },
+        "completedAt": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/IsoDateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdAt": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/IsoDateTime"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "position": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "reminder": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ImportReminder"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recurrence": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ImportRecurrence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checklist": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ImportChecklistItem"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tags": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "starred": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "sourceURL": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "refs": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ImportTaskRef"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "original": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ImportOriginal"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ImportUnsupported": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entity",
+        "field",
+        "count"
+      ],
+      "properties": {
+        "entity": {
+          "type": "string",
+          "minLength": 1
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}
