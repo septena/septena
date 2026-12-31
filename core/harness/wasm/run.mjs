@@ -10,7 +10,8 @@ const [pkgDir, fixtureDir] = process.argv.slice(2);
 const require = createRequire(import.meta.url);
 const core = require(path.resolve(pkgDir, "septena_core_wasm.js"));
 
-const files = fs.readdirSync(fixtureDir).filter((f) => f.endsWith(".json")).sort();
+// Import engine fixtures & schemas run in client hosts (ADR 0021, #1539), not the Rust core.
+const files = fs.readdirSync(fixtureDir).filter((f) => f.endsWith(".json") && !f.endsWith(".schema.json") && !f.startsWith("import-")).sort();
 if (files.length === 0) throw new Error(`no fixtures in ${fixtureDir}`);
 
 const failures = [];

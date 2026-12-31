@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-05
+verified: 2026-12-31
 owns:
   - SeptenaCore/Import
   - Septena/Shell/Tasks/ImportFlowView.swift
@@ -8,7 +8,7 @@ owns:
 
 # Moving in: one import engine with source adapters
 
-Status: **building** (I0 landed 2026-11-21, I1 2026-11-22, Todoist half of I4 2026-11-30, I5 2026-12-05; I3 Microsoft To Do adapter written 2026-12-05; mz decided on 2026-12-15 to treat it as shipped until someone reports a problem, so the registry status is `ships` on iPhone, iPad and Mac with no real-account test)
+Status: **building** (I0 landed 2026-11-21, I1 2026-11-22, Todoist half of I4 2026-11-30, I5 2026-12-05, I6 golden fixtures 2026-12-31; I3 Microsoft To Do adapter written 2026-12-05; mz decided on 2026-12-15 to treat it as shipped until someone reports a problem, so the registry status is `ships` on iPhone, iPad and Mac with no real-account test)
 
 Rests on [ADR 0021](adr/0021-one-import-engine-with-source-adapters.md).
 Issues: #98 (coverage tracker), #99 (engine), #52 (Microsoft To Do), #100
@@ -32,7 +32,8 @@ Code: `SeptenaCore/Import/`.
 | File | Job |
 |---|---|
 | `ImportBundle.swift` | The v1 bundle model (Codable, the wire shape). |
-| `ImportSource.swift` | The adapter protocol, coverage declaration, source catalog. |
+| `ImportSource.swift` | The adapter protocol, coverage declaration, and descriptor types. |
+| `ImportSourceCatalog.swift` | The adapter catalog wired to `registry/import-sources.json`. |
 | `ImportPlanner.swift` | Pure planner: bundle + existing data + options → plan + report. |
 | `ImportApplier.swift` | Applies a plan through the mutators; undoes a batch. |
 | `ImportLedger.swift` | One JSON file per batch: lineage, originals, outcome. |
@@ -144,8 +145,9 @@ include trashed `false`, merge matching titles `true`, checklist into notes
 | tags | `mapped` (#96) | |
 | starred | `mapped` (#127) | |
 | reminder, recurrence, headings, dates, notes, status, order | `mapped` | |
-| refs | `preserved` until the core that reads a reference key is pinned | `mapped` (#387) |
-| sourceURL | A `from` reference when the core reads it, else `transformed`: appended to notes as a link line | |
+| refs | `mapped` (#387; `TaskRefCore.isAvailable` is true) | |
+| sourceURL | Converted to a `from` reference when `TaskRefCore.parse` accepts it, else `transformed`: appended to notes as a link line | |
+| completedAt | `transformed` on completed tasks: "Completed tasks show the import day in the Logbook." | |
 
 A `preserved` field is never lost: the batch ledger keeps the item's original
 and the bundle values. When the feature ships, a re-run of the batch fills
@@ -195,7 +197,7 @@ task the batch did not create. The ledger state becomes `undone`.
 | I3 | Microsoft To Do adapter (Graph v1.0, `Tasks.Read`, personal accounts): lists, tasks, steps, notes, due and reminder times, importance, recurrence, linked resources. **Shipped 2026-12-15 on the Apple apps (§8), with doc-derived fixtures and no real-account test: mz treats it as done until a report says otherwise. Web, Android, Windows and Linux wait for the engine ports (#1757, #1758, #1759).** Attachments, My Day, list groups, manual order and collaborators are `unsupported` and declared. Then the step-by-step section on `septena.app/moving-in/microsoft-to-do`. | #52 |
 | I4 | Todoist (API v1 full sync, personal token: **landed 2026-11-30**, §7) and TickTick (Open API v1) adapters. | #100 |
 | I5 | Re-run a batch to fill fields that became `mapped` (checklists, tags, star). Landed 2026-12-05. | #99 |
-| I6 | Registry fixtures: bundle JSON Schema and planner golden cases in `registry/conformance/import-*.json`, for the TypeScript port the web client needs. | #99, #21 |
+| I6 | Registry fixtures: bundle JSON Schema (`registry/conformance/import-bundle.schema.json`), planner/fill golden cases (`import-planner.json`), and Todoist adapter/repeat golden cases (`import-todoist.json`), verified against the Apple engine in `SeptenaCoreTests/ImportConformanceTests.swift` for the TypeScript and Kotlin ports (#1539). | #99, #21, #1539 |
 | later | Superlist (CSV), OmniFocus (CSV/TaskPaper), Any.do (assisted paste). | #101, #102 |
 
 ## 6. Open questions

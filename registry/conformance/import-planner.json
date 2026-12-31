@@ -1,0 +1,1508 @@
+{
+  "version": 1,
+  "description": "Golden conformance vectors for ImportPlanner.plan, ImportBundle.validate, and ImportFill.decide (SeptenaCore/Import/ImportPlanner.swift, ImportBundle.swift, ImportFill.swift, docs/MOVING_IN_SPEC.md §4). Deterministic ID generator emits 'gen-1', 'gen-2', ... (skipping any ID already present in existing.areas or existing.projects).",
+  "idPrefix": "gen-",
+  "cases": [
+    {
+      "name": "new areas, projects, headings and tasks preserve source order and tie-break stably",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": "alex@example.com",
+          "exportedAt": "2026-12-01T10:00:00Z"
+        },
+        "areas": [
+          { "sourceId": "a-unpos-1", "title": "Home", "notes": "House stuff", "emoji": "🏠" },
+          { "sourceId": "a-2", "title": "Personal", "position": 2 },
+          { "sourceId": "a-1", "title": "Work", "notes": "Office", "emoji": "💼", "position": 1 },
+          { "sourceId": "a-unpos-2", "title": "Side Projects" }
+        ],
+        "projects": [
+          { "sourceId": "p-standalone", "title": "Errands", "status": "active", "position": 10 },
+          { "sourceId": "p-work", "title": "Launch", "area": "a-1", "notes": "Q1 launch", "status": "active", "position": 1 }
+        ],
+        "headings": [
+          { "sourceId": "h-unpos", "title": "Later", "project": "p-work" },
+          { "sourceId": "h-1", "title": "Prep", "project": "p-work", "position": 5 }
+        ],
+        "tasks": [
+          {
+            "sourceId": "t-inbox",
+            "title": "Buy stamps",
+            "status": "open",
+            "trashed": false,
+            "today": false
+          },
+          {
+            "sourceId": "t-proj",
+            "title": "Draft announcement",
+            "area": "a-1",
+            "project": "p-work",
+            "heading": "h-1",
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "position": 0
+          },
+          {
+            "sourceId": "t-area",
+            "title": "Renew passport",
+            "area": "a-2",
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "position": 1
+          }
+        ],
+        "unsupported": []
+      },
+      "existing": {
+        "areas": [],
+        "projects": [],
+        "liveTaskIDs": [],
+        "liveAreaIDs": [],
+        "liveProjectIDs": [],
+        "lineage": []
+      },
+      "options": {
+        "includeCompleted": false,
+        "includeCancelled": false,
+        "includeTrashed": false,
+        "mergeMatchingTitles": true,
+        "checklistIntoNotes": false,
+        "tagsIntoNotes": false,
+        "reimportDeleted": false
+      },
+      "expected": {
+        "areas": [
+          { "sourceId": "a-1", "title": "Work", "notes": "Office", "emoji": "💼", "septenaID": "gen-1", "action": "create" },
+          { "sourceId": "a-2", "title": "Personal", "notes": null, "emoji": null, "septenaID": "gen-2", "action": "create" },
+          { "sourceId": "a-unpos-1", "title": "Home", "notes": "House stuff", "emoji": "🏠", "septenaID": "gen-3", "action": "create" },
+          { "sourceId": "a-unpos-2", "title": "Side Projects", "notes": null, "emoji": null, "septenaID": "gen-4", "action": "create" }
+        ],
+        "projects": [
+          { "sourceId": "p-work", "title": "Launch", "notes": "Q1 launch", "status": "active", "areaSeptenaID": "gen-1", "septenaID": "gen-5", "action": "create" },
+          { "sourceId": "p-standalone", "title": "Errands", "notes": null, "status": "active", "areaSeptenaID": null, "septenaID": "gen-6", "action": "create" }
+        ],
+        "headings": [
+          { "sourceId": "h-1", "title": "Prep", "projectSeptenaID": "gen-5", "position": 5 },
+          { "sourceId": "h-unpos", "title": "Later", "projectSeptenaID": "gen-5", "position": 1 }
+        ],
+        "tasks": [
+          {
+            "sourceId": "t-proj",
+            "title": "Draft announcement",
+            "notes": null,
+            "areaSeptenaID": null,
+            "projectSeptenaID": "gen-5",
+            "headingSourceId": "h-1",
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 0,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          },
+          {
+            "sourceId": "t-area",
+            "title": "Renew passport",
+            "notes": null,
+            "areaSeptenaID": "gen-2",
+            "projectSeptenaID": null,
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 1,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          },
+          {
+            "sourceId": "t-inbox",
+            "title": "Buy stamps",
+            "notes": null,
+            "areaSeptenaID": null,
+            "projectSeptenaID": null,
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 2,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          }
+        ],
+        "report": {
+          "counts": {
+            "area": { "inSource": 4, "create": 4, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "project": { "inSource": 2, "create": 2, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "heading": { "inSource": 2, "create": 2, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "task": { "inSource": 3, "create": 3, "merge": 0, "alreadyImported": 0, "filtered": 0 }
+          },
+          "fields": [],
+          "danglingReferences": 0,
+          "adapterUnsupported": []
+        }
+      }
+    },
+    {
+      "name": "matching existing area and project by title (case and whitespace insensitive, scoped by area)",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": "alex@example.com",
+          "exportedAt": "2026-12-01T10:00:00Z"
+        },
+        "areas": [
+          { "sourceId": "a-work", "title": "  WORK  ", "notes": "Should be ignored on merge", "emoji": "🔥", "position": 0 }
+        ],
+        "projects": [
+          { "sourceId": "p-in-area", "title": "website   redesign", "area": "a-work", "notes": "Ignored on merge", "status": "active", "position": 0 },
+          { "sourceId": "p-standalone", "title": "WEBSITE REDESIGN", "status": "active", "position": 1 },
+          { "sourceId": "p-new-in-area", "title": "Mobile App", "area": "a-work", "status": "active", "position": 2 }
+        ],
+        "headings": [],
+        "tasks": [
+          { "sourceId": "t-1", "title": "Ship hero", "project": "p-in-area", "status": "open", "trashed": false, "today": false, "position": 0 },
+          { "sourceId": "t-2", "title": "Check copy", "project": "p-standalone", "status": "open", "trashed": false, "today": false, "position": 1 }
+        ],
+        "unsupported": []
+      },
+      "existing": {
+        "areas": [
+          { "id": "area-work", "title": "Work" }
+        ],
+        "projects": [
+          { "id": "proj-web", "title": "Website Redesign", "area": "area-work" },
+          { "id": "proj-solo", "title": "Website Redesign", "area": null }
+        ],
+        "liveTaskIDs": [],
+        "liveAreaIDs": ["area-work"],
+        "liveProjectIDs": ["proj-web", "proj-solo"],
+        "lineage": []
+      },
+      "options": {
+        "includeCompleted": false,
+        "includeCancelled": false,
+        "includeTrashed": false,
+        "mergeMatchingTitles": true,
+        "checklistIntoNotes": false,
+        "tagsIntoNotes": false,
+        "reimportDeleted": false
+      },
+      "expected": {
+        "areas": [
+          { "sourceId": "a-work", "title": "  WORK  ", "notes": null, "emoji": null, "septenaID": "area-work", "action": "merge" }
+        ],
+        "projects": [
+          { "sourceId": "p-in-area", "title": "website   redesign", "notes": null, "status": "active", "areaSeptenaID": "area-work", "septenaID": "proj-web", "action": "merge" },
+          { "sourceId": "p-standalone", "title": "WEBSITE REDESIGN", "notes": null, "status": "active", "areaSeptenaID": null, "septenaID": "proj-solo", "action": "merge" },
+          { "sourceId": "p-new-in-area", "title": "Mobile App", "notes": null, "status": "active", "areaSeptenaID": "area-work", "septenaID": "gen-1", "action": "create" }
+        ],
+        "headings": [],
+        "tasks": [
+          {
+            "sourceId": "t-1",
+            "title": "Ship hero",
+            "notes": null,
+            "areaSeptenaID": null,
+            "projectSeptenaID": "proj-web",
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 0,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          },
+          {
+            "sourceId": "t-2",
+            "title": "Check copy",
+            "notes": null,
+            "areaSeptenaID": null,
+            "projectSeptenaID": "proj-solo",
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 1,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          }
+        ],
+        "report": {
+          "counts": {
+            "area": { "inSource": 1, "create": 0, "merge": 1, "alreadyImported": 0, "filtered": 0 },
+            "project": { "inSource": 3, "create": 1, "merge": 2, "alreadyImported": 0, "filtered": 0 },
+            "heading": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "task": { "inSource": 2, "create": 2, "merge": 0, "alreadyImported": 0, "filtered": 0 }
+          },
+          "fields": [],
+          "danglingReferences": 0,
+          "adapterUnsupported": []
+        }
+      }
+    },
+    {
+      "name": "mergeMatchingTitles disabled creates new containers even when titles match",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "exportedAt": "2026-12-01T10:00:00Z"
+        },
+        "areas": [
+          { "sourceId": "a-1", "title": "Work", "notes": "Imported work", "emoji": "💼", "position": 0 }
+        ],
+        "projects": [
+          { "sourceId": "p-1", "title": "Website", "area": "a-1", "notes": "Imported site", "status": "active", "position": 0 }
+        ],
+        "headings": [],
+        "tasks": [],
+        "unsupported": []
+      },
+      "existing": {
+        "areas": [
+          { "id": "area-work", "title": "Work" }
+        ],
+        "projects": [
+          { "id": "proj-web", "title": "Website", "area": "area-work" }
+        ],
+        "liveTaskIDs": [],
+        "liveAreaIDs": ["area-work"],
+        "liveProjectIDs": ["proj-web"],
+        "lineage": []
+      },
+      "options": {
+        "includeCompleted": false,
+        "includeCancelled": false,
+        "includeTrashed": false,
+        "mergeMatchingTitles": false,
+        "checklistIntoNotes": false,
+        "tagsIntoNotes": false,
+        "reimportDeleted": false
+      },
+      "expected": {
+        "areas": [
+          { "sourceId": "a-1", "title": "Work", "notes": "Imported work", "emoji": "💼", "septenaID": "gen-1", "action": "create" }
+        ],
+        "projects": [
+          { "sourceId": "p-1", "title": "Website", "notes": "Imported site", "status": "active", "areaSeptenaID": "gen-1", "septenaID": "gen-2", "action": "create" }
+        ],
+        "headings": [],
+        "tasks": [],
+        "report": {
+          "counts": {
+            "area": { "inSource": 1, "create": 1, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "project": { "inSource": 1, "create": 1, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "heading": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "task": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 }
+          },
+          "fields": [],
+          "danglingReferences": 0,
+          "adapterUnsupported": []
+        }
+      }
+    },
+    {
+      "name": "tags, notes, checklist, starred, dates, deadlines, reminders, repeats, refs and sourceURL dispositions",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": "alex@example.com",
+          "exportedAt": "2026-12-01T10:00:00Z"
+        },
+        "areas": [],
+        "projects": [],
+        "headings": [],
+        "tasks": [
+          {
+            "sourceId": "t-rich",
+            "title": "Prepare quarterly deck",
+            "notes": "Include Q4 metrics.",
+            "status": "open",
+            "trashed": false,
+            "today": true,
+            "scheduled": "2026-12-01",
+            "deadline": "2026-12-10",
+            "position": 0,
+            "reminder": { "fireAt": "2026-12-01T09:00", "mode": "floating" },
+            "recurrence": { "unit": "week", "interval": 1, "afterCompletion": false, "weekdays": [2, 6] },
+            "checklist": [
+              { "title": "Export numbers", "done": true },
+              { "title": "Review slides", "done": false }
+            ],
+            "tags": ["finance", "board"],
+            "starred": true,
+            "sourceURL": "https://app.todoist.com/app/task/t-rich"
+          },
+          {
+            "sourceId": "t-custom-url",
+            "title": "Review legacy ticket",
+            "notes": "From Things archive.",
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": "2026-12-05",
+            "position": 1,
+            "reminder": { "fireAt": "2026-12-05T15:30:00Z", "mode": "fixed" },
+            "recurrence": { "unit": "month", "interval": 1, "afterCompletion": false, "ordinalWeekday": { "ordinal": -1, "weekday": 6 } },
+            "sourceURL": "things:///show?id=abc123",
+            "refs": [
+              {
+                "key": "https://example.com/spec",
+                "role": "about",
+                "snapshot": { "title": "Spec doc", "url": "https://example.com/spec" }
+              }
+            ]
+          },
+          {
+            "sourceId": "t-url-only",
+            "title": "Follow link",
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "position": 2,
+            "sourceURL": "things:///show?id=solo"
+          }
+        ],
+        "unsupported": []
+      },
+      "existing": {
+        "areas": [],
+        "projects": [],
+        "liveTaskIDs": [],
+        "liveAreaIDs": [],
+        "liveProjectIDs": [],
+        "lineage": []
+      },
+      "options": {
+        "includeCompleted": false,
+        "includeCancelled": false,
+        "includeTrashed": false,
+        "mergeMatchingTitles": true,
+        "checklistIntoNotes": true,
+        "tagsIntoNotes": true,
+        "reimportDeleted": false
+      },
+      "expected": {
+        "areas": [],
+        "projects": [],
+        "headings": [],
+        "tasks": [
+          {
+            "sourceId": "t-rich",
+            "title": "Prepare quarterly deck",
+            "notes": "Include Q4 metrics.",
+            "areaSeptenaID": null,
+            "projectSeptenaID": null,
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": true,
+            "scheduled": "2026-12-01",
+            "deadline": "2026-12-10",
+            "position": 0,
+            "reminder": { "fireAt": "2026-12-01T09:00", "mode": "floating" },
+            "recurrence": { "unit": "week", "interval": 1, "afterCompletion": false, "weekdays": [2, 6], "monthDay": null, "ordinalWeekday": null },
+            "refs": [
+              { "key": "https://app.todoist.com/app/task/t-rich", "role": "from", "snapshot": null }
+            ],
+            "checklist": [
+              { "title": "Export numbers", "done": true },
+              { "title": "Review slides", "done": false }
+            ],
+            "tags": ["finance", "board"],
+            "starred": true
+          },
+          {
+            "sourceId": "t-custom-url",
+            "title": "Review legacy ticket",
+            "notes": "From Things archive.\n\nthings:///show?id=abc123",
+            "areaSeptenaID": null,
+            "projectSeptenaID": null,
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": "2026-12-05",
+            "deadline": null,
+            "position": 1,
+            "reminder": { "fireAt": "2026-12-05T15:30:00Z", "mode": "fixed" },
+            "recurrence": { "unit": "month", "interval": 1, "afterCompletion": false, "weekdays": null, "monthDay": null, "ordinalWeekday": { "ordinal": -1, "weekday": 6 } },
+            "refs": [
+              { "key": "https://example.com/spec", "role": "about", "snapshot": { "title": "Spec doc", "subtitle": null, "date": null, "url": "https://example.com/spec", "rawId": null, "account": null } }
+            ],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          },
+          {
+            "sourceId": "t-url-only",
+            "title": "Follow link",
+            "notes": "things:///show?id=solo",
+            "areaSeptenaID": null,
+            "projectSeptenaID": null,
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 2,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          }
+        ],
+        "report": {
+          "counts": {
+            "area": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "project": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "heading": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "task": { "inSource": 3, "create": 3, "merge": 0, "alreadyImported": 0, "filtered": 0 }
+          },
+          "fields": [
+            { "field": "checklist", "disposition": "mapped", "count": 1, "note": null },
+            { "field": "recurrence", "disposition": "mapped", "count": 2, "note": null },
+            { "field": "refs", "disposition": "mapped", "count": 2, "note": null },
+            { "field": "reminder", "disposition": "mapped", "count": 2, "note": null },
+            { "field": "sourceURL", "disposition": "transformed", "count": 2, "note": "Added to notes as a link." },
+            { "field": "starred", "disposition": "mapped", "count": 1, "note": null },
+            { "field": "tags", "disposition": "mapped", "count": 1, "note": null }
+          ],
+          "danglingReferences": 0,
+          "adapterUnsupported": []
+        }
+      }
+    },
+    {
+      "name": "completed, cancelled and trashed items are filtered by default",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "things",
+          "adapter": "things-sqlite@1",
+          "exportedAt": "2026-12-01T10:00:00Z"
+        },
+        "areas": [],
+        "projects": [
+          { "sourceId": "p-active", "title": "Active", "status": "active", "position": 0 },
+          { "sourceId": "p-done", "title": "Done Project", "status": "done", "completedAt": "2026-11-20T09:00:00Z", "position": 1 },
+          { "sourceId": "p-cancelled", "title": "Cancelled Project", "status": "cancelled", "position": 2 }
+        ],
+        "headings": [
+          { "sourceId": "h-in-done", "title": "Old Heading", "project": "p-done", "position": 0 }
+        ],
+        "tasks": [
+          { "sourceId": "t-open", "title": "Keep me", "project": "p-active", "status": "open", "trashed": false, "today": false, "position": 0 },
+          { "sourceId": "t-done", "title": "Already finished", "project": "p-active", "status": "done", "completedAt": "2026-11-21T12:00:00Z", "trashed": false, "today": false, "position": 1 },
+          { "sourceId": "t-cancelled", "title": "Abandoned", "project": "p-active", "status": "cancelled", "trashed": false, "today": false, "position": 2 },
+          { "sourceId": "t-trashed", "title": "In trash", "project": "p-active", "status": "open", "trashed": true, "today": false, "position": 3 }
+        ],
+        "unsupported": []
+      },
+      "existing": {
+        "areas": [],
+        "projects": [],
+        "liveTaskIDs": [],
+        "liveAreaIDs": [],
+        "liveProjectIDs": [],
+        "lineage": []
+      },
+      "options": {
+        "includeCompleted": false,
+        "includeCancelled": false,
+        "includeTrashed": false,
+        "mergeMatchingTitles": true,
+        "checklistIntoNotes": false,
+        "tagsIntoNotes": false,
+        "reimportDeleted": false
+      },
+      "expected": {
+        "areas": [],
+        "projects": [
+          { "sourceId": "p-active", "title": "Active", "notes": null, "status": "active", "areaSeptenaID": null, "septenaID": "gen-1", "action": "create" }
+        ],
+        "headings": [],
+        "tasks": [
+          {
+            "sourceId": "t-open",
+            "title": "Keep me",
+            "notes": null,
+            "areaSeptenaID": null,
+            "projectSeptenaID": "gen-1",
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 0,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          }
+        ],
+        "report": {
+          "counts": {
+            "area": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "project": { "inSource": 3, "create": 1, "merge": 0, "alreadyImported": 0, "filtered": 2 },
+            "heading": { "inSource": 1, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 1 },
+            "task": { "inSource": 4, "create": 1, "merge": 0, "alreadyImported": 0, "filtered": 3 }
+          },
+          "fields": [],
+          "danglingReferences": 0,
+          "adapterUnsupported": []
+        }
+      }
+    },
+    {
+      "name": "completed, cancelled and trashed items are included when options enable them and report completedAt disposition",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "things",
+          "adapter": "things-sqlite@1",
+          "exportedAt": "2026-12-01T10:00:00Z"
+        },
+        "areas": [],
+        "projects": [
+          { "sourceId": "p-done", "title": "Done Project", "status": "done", "completedAt": "2026-11-20T09:00:00Z", "position": 0 },
+          { "sourceId": "p-cancelled", "title": "Cancelled Project", "status": "cancelled", "position": 1 }
+        ],
+        "headings": [
+          { "sourceId": "h-in-done", "title": "Old Heading", "project": "p-done", "position": 0 }
+        ],
+        "tasks": [
+          { "sourceId": "t-done", "title": "Already finished", "project": "p-done", "heading": "h-in-done", "status": "done", "completedAt": "2026-11-21T12:00:00Z", "trashed": false, "today": false, "position": 0 },
+          { "sourceId": "t-cancelled", "title": "Abandoned", "project": "p-cancelled", "status": "cancelled", "completedAt": "2026-11-22T12:00:00Z", "trashed": false, "today": false, "position": 1 },
+          { "sourceId": "t-trashed", "title": "In trash", "status": "open", "trashed": true, "today": false, "position": 2 }
+        ],
+        "unsupported": []
+      },
+      "existing": {
+        "areas": [],
+        "projects": [],
+        "liveTaskIDs": [],
+        "liveAreaIDs": [],
+        "liveProjectIDs": [],
+        "lineage": []
+      },
+      "options": {
+        "includeCompleted": true,
+        "includeCancelled": true,
+        "includeTrashed": true,
+        "mergeMatchingTitles": true,
+        "checklistIntoNotes": false,
+        "tagsIntoNotes": false,
+        "reimportDeleted": false
+      },
+      "expected": {
+        "areas": [],
+        "projects": [
+          { "sourceId": "p-done", "title": "Done Project", "notes": null, "status": "done", "areaSeptenaID": null, "septenaID": "gen-1", "action": "create" },
+          { "sourceId": "p-cancelled", "title": "Cancelled Project", "notes": null, "status": "cancelled", "areaSeptenaID": null, "septenaID": "gen-2", "action": "create" }
+        ],
+        "headings": [
+          { "sourceId": "h-in-done", "title": "Old Heading", "projectSeptenaID": "gen-1", "position": 0 }
+        ],
+        "tasks": [
+          {
+            "sourceId": "t-done",
+            "title": "Already finished",
+            "notes": null,
+            "areaSeptenaID": null,
+            "projectSeptenaID": "gen-1",
+            "headingSourceId": "h-in-done",
+            "existingHeadingID": null,
+            "status": "done",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 0,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          },
+          {
+            "sourceId": "t-cancelled",
+            "title": "Abandoned",
+            "notes": null,
+            "areaSeptenaID": null,
+            "projectSeptenaID": "gen-2",
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "cancelled",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 1,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          },
+          {
+            "sourceId": "t-trashed",
+            "title": "In trash",
+            "notes": null,
+            "areaSeptenaID": null,
+            "projectSeptenaID": null,
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": true,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 2,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          }
+        ],
+        "report": {
+          "counts": {
+            "area": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "project": { "inSource": 2, "create": 2, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "heading": { "inSource": 1, "create": 1, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "task": { "inSource": 3, "create": 3, "merge": 0, "alreadyImported": 0, "filtered": 0 }
+          },
+          "fields": [
+            { "field": "completedAt", "disposition": "transformed", "count": 1, "note": "Completed tasks show the import day in the Logbook." }
+          ],
+          "danglingReferences": 0,
+          "adapterUnsupported": []
+        }
+      }
+    },
+    {
+      "name": "second import of the same bundle skips everything via lineage",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": "alex@example.com",
+          "exportedAt": "2026-12-02T10:00:00Z"
+        },
+        "areas": [
+          { "sourceId": "area:1", "title": "Work", "position": 0 }
+        ],
+        "projects": [
+          { "sourceId": "p1", "title": "Launch", "area": "area:1", "status": "active", "position": 0 }
+        ],
+        "headings": [
+          { "sourceId": "h1", "title": "Prep", "project": "p1", "position": 0 }
+        ],
+        "tasks": [
+          { "sourceId": "t1", "title": "Ship release", "project": "p1", "heading": "h1", "status": "open", "trashed": false, "today": false, "position": 0 }
+        ],
+        "unsupported": []
+      },
+      "existing": {
+        "areas": [{ "id": "sep-a1", "title": "Work" }],
+        "projects": [{ "id": "sep-p1", "title": "Launch", "area": "sep-a1" }],
+        "liveTaskIDs": ["sep-h1", "sep-t1"],
+        "liveAreaIDs": ["sep-a1"],
+        "liveProjectIDs": ["sep-p1"],
+        "lineage": [
+          { "app": "todoist", "account": "alex@example.com", "entity": "area", "sourceId": "area:1", "septenaID": "sep-a1" },
+          { "app": "todoist", "account": "alex@example.com", "entity": "project", "sourceId": "p1", "septenaID": "sep-p1" },
+          { "app": "todoist", "account": "alex@example.com", "entity": "heading", "sourceId": "h1", "septenaID": "sep-h1" },
+          { "app": "todoist", "account": "alex@example.com", "entity": "task", "sourceId": "t1", "septenaID": "sep-t1" }
+        ]
+      },
+      "options": {
+        "includeCompleted": false,
+        "includeCancelled": false,
+        "includeTrashed": false,
+        "mergeMatchingTitles": true,
+        "checklistIntoNotes": false,
+        "tagsIntoNotes": false,
+        "reimportDeleted": false
+      },
+      "expected": {
+        "areas": [],
+        "projects": [],
+        "headings": [],
+        "tasks": [],
+        "report": {
+          "counts": {
+            "area": { "inSource": 1, "create": 0, "merge": 0, "alreadyImported": 1, "filtered": 0 },
+            "project": { "inSource": 1, "create": 0, "merge": 0, "alreadyImported": 1, "filtered": 0 },
+            "heading": { "inSource": 1, "create": 0, "merge": 0, "alreadyImported": 1, "filtered": 0 },
+            "task": { "inSource": 1, "create": 0, "merge": 0, "alreadyImported": 1, "filtered": 0 }
+          },
+          "fields": [],
+          "danglingReferences": 0,
+          "adapterUnsupported": []
+        }
+      }
+    },
+    {
+      "name": "incremental second import links new tasks to already-imported containers and headings",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": "alex@example.com",
+          "exportedAt": "2026-12-03T10:00:00Z"
+        },
+        "areas": [
+          { "sourceId": "area:1", "title": "Work", "position": 0 }
+        ],
+        "projects": [
+          { "sourceId": "p1", "title": "Launch", "area": "area:1", "status": "active", "position": 0 }
+        ],
+        "headings": [
+          { "sourceId": "h1", "title": "Prep", "project": "p1", "position": 0 }
+        ],
+        "tasks": [
+          { "sourceId": "t1", "title": "Already imported", "project": "p1", "heading": "h1", "status": "open", "trashed": false, "today": false, "position": 0 },
+          { "sourceId": "t2", "title": "New under existing heading", "project": "p1", "heading": "h1", "status": "open", "trashed": false, "today": false, "position": 1 },
+          { "sourceId": "t3", "title": "New in existing area", "area": "area:1", "status": "open", "trashed": false, "today": false, "position": 2 }
+        ],
+        "unsupported": []
+      },
+      "existing": {
+        "areas": [{ "id": "sep-a1", "title": "Work" }],
+        "projects": [{ "id": "sep-p1", "title": "Launch", "area": "sep-a1" }],
+        "liveTaskIDs": ["sep-h1", "sep-t1"],
+        "liveAreaIDs": ["sep-a1"],
+        "liveProjectIDs": ["sep-p1"],
+        "lineage": [
+          { "app": "todoist", "account": "alex@example.com", "entity": "area", "sourceId": "area:1", "septenaID": "sep-a1" },
+          { "app": "todoist", "account": "alex@example.com", "entity": "project", "sourceId": "p1", "septenaID": "sep-p1" },
+          { "app": "todoist", "account": "alex@example.com", "entity": "heading", "sourceId": "h1", "septenaID": "sep-h1" },
+          { "app": "todoist", "account": "alex@example.com", "entity": "task", "sourceId": "t1", "septenaID": "sep-t1" }
+        ]
+      },
+      "options": {
+        "includeCompleted": false,
+        "includeCancelled": false,
+        "includeTrashed": false,
+        "mergeMatchingTitles": true,
+        "checklistIntoNotes": false,
+        "tagsIntoNotes": false,
+        "reimportDeleted": false
+      },
+      "expected": {
+        "areas": [],
+        "projects": [],
+        "headings": [],
+        "tasks": [
+          {
+            "sourceId": "t2",
+            "title": "New under existing heading",
+            "notes": null,
+            "areaSeptenaID": null,
+            "projectSeptenaID": "sep-p1",
+            "headingSourceId": null,
+            "existingHeadingID": "sep-h1",
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 1,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          },
+          {
+            "sourceId": "t3",
+            "title": "New in existing area",
+            "notes": null,
+            "areaSeptenaID": "sep-a1",
+            "projectSeptenaID": null,
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 2,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          }
+        ],
+        "report": {
+          "counts": {
+            "area": { "inSource": 1, "create": 0, "merge": 0, "alreadyImported": 1, "filtered": 0 },
+            "project": { "inSource": 1, "create": 0, "merge": 0, "alreadyImported": 1, "filtered": 0 },
+            "heading": { "inSource": 1, "create": 0, "merge": 0, "alreadyImported": 1, "filtered": 0 },
+            "task": { "inSource": 3, "create": 2, "merge": 0, "alreadyImported": 1, "filtered": 0 }
+          },
+          "fields": [],
+          "danglingReferences": 0,
+          "adapterUnsupported": []
+        }
+      }
+    },
+    {
+      "name": "items deleted since a prior import are filtered by default",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": "alex@example.com",
+          "exportedAt": "2026-12-03T10:00:00Z"
+        },
+        "areas": [
+          { "sourceId": "a1", "title": "Old Area", "position": 0 }
+        ],
+        "projects": [
+          { "sourceId": "p1", "title": "Old Project", "area": "a1", "status": "active", "position": 0 }
+        ],
+        "headings": [
+          { "sourceId": "h1", "title": "Old Heading", "project": "p1", "position": 0 }
+        ],
+        "tasks": [
+          { "sourceId": "t1", "title": "Deleted task", "project": "p1", "status": "open", "trashed": false, "today": false, "position": 0 },
+          { "sourceId": "t2", "title": "Brand new task in deleted project", "project": "p1", "status": "open", "trashed": false, "today": false, "position": 1 }
+        ],
+        "unsupported": []
+      },
+      "existing": {
+        "areas": [],
+        "projects": [],
+        "liveTaskIDs": [],
+        "liveAreaIDs": [],
+        "liveProjectIDs": [],
+        "lineage": [
+          { "app": "todoist", "account": "alex@example.com", "entity": "area", "sourceId": "a1", "septenaID": "gone-a1" },
+          { "app": "todoist", "account": "alex@example.com", "entity": "project", "sourceId": "p1", "septenaID": "gone-p1" },
+          { "app": "todoist", "account": "alex@example.com", "entity": "heading", "sourceId": "h1", "septenaID": "gone-h1" },
+          { "app": "todoist", "account": "alex@example.com", "entity": "task", "sourceId": "t1", "septenaID": "gone-t1" }
+        ]
+      },
+      "options": {
+        "includeCompleted": false,
+        "includeCancelled": false,
+        "includeTrashed": false,
+        "mergeMatchingTitles": true,
+        "checklistIntoNotes": false,
+        "tagsIntoNotes": false,
+        "reimportDeleted": false
+      },
+      "expected": {
+        "areas": [],
+        "projects": [],
+        "headings": [],
+        "tasks": [
+          {
+            "sourceId": "t2",
+            "title": "Brand new task in deleted project",
+            "notes": null,
+            "areaSeptenaID": null,
+            "projectSeptenaID": null,
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 1,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          }
+        ],
+        "report": {
+          "counts": {
+            "area": { "inSource": 1, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 1 },
+            "project": { "inSource": 1, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 1 },
+            "heading": { "inSource": 1, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 1 },
+            "task": { "inSource": 2, "create": 1, "merge": 0, "alreadyImported": 0, "filtered": 1 }
+          },
+          "fields": [],
+          "danglingReferences": 1,
+          "adapterUnsupported": []
+        }
+      }
+    },
+    {
+      "name": "reimportDeleted recreates items deleted since a prior import",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": "alex@example.com",
+          "exportedAt": "2026-12-03T10:00:00Z"
+        },
+        "areas": [
+          { "sourceId": "a1", "title": "Old Area", "position": 0 }
+        ],
+        "projects": [
+          { "sourceId": "p1", "title": "Old Project", "area": "a1", "status": "active", "position": 0 }
+        ],
+        "headings": [],
+        "tasks": [
+          { "sourceId": "t1", "title": "Deleted task", "project": "p1", "status": "open", "trashed": false, "today": false, "position": 0 }
+        ],
+        "unsupported": []
+      },
+      "existing": {
+        "areas": [],
+        "projects": [],
+        "liveTaskIDs": [],
+        "liveAreaIDs": [],
+        "liveProjectIDs": [],
+        "lineage": [
+          { "app": "todoist", "account": "alex@example.com", "entity": "area", "sourceId": "a1", "septenaID": "gone-a1" },
+          { "app": "todoist", "account": "alex@example.com", "entity": "project", "sourceId": "p1", "septenaID": "gone-p1" },
+          { "app": "todoist", "account": "alex@example.com", "entity": "task", "sourceId": "t1", "septenaID": "gone-t1" }
+        ]
+      },
+      "options": {
+        "includeCompleted": false,
+        "includeCancelled": false,
+        "includeTrashed": false,
+        "mergeMatchingTitles": true,
+        "checklistIntoNotes": false,
+        "tagsIntoNotes": false,
+        "reimportDeleted": true
+      },
+      "expected": {
+        "areas": [
+          { "sourceId": "a1", "title": "Old Area", "notes": null, "emoji": null, "septenaID": "gen-1", "action": "create" }
+        ],
+        "projects": [
+          { "sourceId": "p1", "title": "Old Project", "notes": null, "status": "active", "areaSeptenaID": "gen-1", "septenaID": "gen-2", "action": "create" }
+        ],
+        "headings": [],
+        "tasks": [
+          {
+            "sourceId": "t1",
+            "title": "Deleted task",
+            "notes": null,
+            "areaSeptenaID": null,
+            "projectSeptenaID": "gen-2",
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 0,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          }
+        ],
+        "report": {
+          "counts": {
+            "area": { "inSource": 1, "create": 1, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "project": { "inSource": 1, "create": 1, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "heading": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "task": { "inSource": 1, "create": 1, "merge": 0, "alreadyImported": 0, "filtered": 0 }
+          },
+          "fields": [],
+          "danglingReferences": 0,
+          "adapterUnsupported": []
+        }
+      }
+    },
+    {
+      "name": "lineage keeps separate accounts of the same app apart",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": "personal@example.com",
+          "exportedAt": "2026-12-03T10:00:00Z"
+        },
+        "areas": [],
+        "projects": [],
+        "headings": [],
+        "tasks": [
+          { "sourceId": "t1", "title": "Same sourceId, different account", "status": "open", "trashed": false, "today": false, "position": 0 }
+        ],
+        "unsupported": []
+      },
+      "existing": {
+        "areas": [],
+        "projects": [],
+        "liveTaskIDs": ["sep-t1"],
+        "liveAreaIDs": [],
+        "liveProjectIDs": [],
+        "lineage": [
+          { "app": "todoist", "account": "work@example.com", "entity": "task", "sourceId": "t1", "septenaID": "sep-t1" }
+        ]
+      },
+      "options": {
+        "includeCompleted": false,
+        "includeCancelled": false,
+        "includeTrashed": false,
+        "mergeMatchingTitles": true,
+        "checklistIntoNotes": false,
+        "tagsIntoNotes": false,
+        "reimportDeleted": false
+      },
+      "expected": {
+        "areas": [],
+        "projects": [],
+        "headings": [],
+        "tasks": [
+          {
+            "sourceId": "t1",
+            "title": "Same sourceId, different account",
+            "notes": null,
+            "areaSeptenaID": null,
+            "projectSeptenaID": null,
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 0,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          }
+        ],
+        "report": {
+          "counts": {
+            "area": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "project": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "heading": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "task": { "inSource": 1, "create": 1, "merge": 0, "alreadyImported": 0, "filtered": 0 }
+          },
+          "fields": [],
+          "danglingReferences": 0,
+          "adapterUnsupported": []
+        }
+      }
+    },
+    {
+      "name": "dangling references fall back cleanly and declared unsupported fields pass through to the report",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "account": "alex@example.com",
+          "exportedAt": "2026-12-03T10:00:00Z"
+        },
+        "areas": [
+          { "sourceId": "a1", "title": "Work", "position": 0 }
+        ],
+        "projects": [],
+        "headings": [
+          { "sourceId": "h-orphan", "title": "Orphan Heading", "project": "missing-p", "position": 0 }
+        ],
+        "tasks": [
+          { "sourceId": "t-fallback-area", "title": "Falls back to area", "area": "a1", "project": "missing-p", "status": "open", "trashed": false, "today": false, "position": 0 },
+          { "sourceId": "t-fallback-inbox", "title": "Falls back to inbox", "project": "missing-p", "heading": "missing-h", "status": "open", "trashed": false, "today": false, "position": 1 }
+        ],
+        "unsupported": [
+          { "entity": "heading", "field": "inboxSections", "count": 2, "note": "Septena leaves out sections in the Todoist Inbox. Their tasks go to the Inbox." },
+          { "entity": "task", "field": "reminder", "count": 1, "note": "Relative and location reminders are not imported." },
+          { "entity": "task", "field": "recurrence", "count": 3, "note": "Septena could not read these repeat rules. The tasks import once, without repeating." }
+        ]
+      },
+      "existing": {
+        "areas": [],
+        "projects": [],
+        "liveTaskIDs": [],
+        "liveAreaIDs": [],
+        "liveProjectIDs": [],
+        "lineage": []
+      },
+      "options": {
+        "includeCompleted": false,
+        "includeCancelled": false,
+        "includeTrashed": false,
+        "mergeMatchingTitles": true,
+        "checklistIntoNotes": false,
+        "tagsIntoNotes": false,
+        "reimportDeleted": false
+      },
+      "expected": {
+        "areas": [
+          { "sourceId": "a1", "title": "Work", "notes": null, "emoji": null, "septenaID": "gen-1", "action": "create" }
+        ],
+        "projects": [],
+        "headings": [],
+        "tasks": [
+          {
+            "sourceId": "t-fallback-area",
+            "title": "Falls back to area",
+            "notes": null,
+            "areaSeptenaID": "gen-1",
+            "projectSeptenaID": null,
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 0,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          },
+          {
+            "sourceId": "t-fallback-inbox",
+            "title": "Falls back to inbox",
+            "notes": null,
+            "areaSeptenaID": null,
+            "projectSeptenaID": null,
+            "headingSourceId": null,
+            "existingHeadingID": null,
+            "status": "open",
+            "trashed": false,
+            "today": false,
+            "scheduled": null,
+            "deadline": null,
+            "position": 1,
+            "reminder": null,
+            "recurrence": null,
+            "refs": [],
+            "checklist": [],
+            "tags": [],
+            "starred": false
+          }
+        ],
+        "report": {
+          "counts": {
+            "area": { "inSource": 1, "create": 1, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "project": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "heading": { "inSource": 1, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 1 },
+            "task": { "inSource": 2, "create": 2, "merge": 0, "alreadyImported": 0, "filtered": 0 }
+          },
+          "fields": [],
+          "danglingReferences": 3,
+          "adapterUnsupported": [
+            { "entity": "heading", "field": "inboxSections", "count": 2, "note": "Septena leaves out sections in the Todoist Inbox. Their tasks go to the Inbox." },
+            { "entity": "task", "field": "reminder", "count": 1, "note": "Relative and location reminders are not imported." },
+            { "entity": "task", "field": "recurrence", "count": 3, "note": "Septena could not read these repeat rules. The tasks import once, without repeating." }
+          ]
+        }
+      }
+    },
+    {
+      "name": "fresh ID generator skips IDs already taken by existing areas or projects",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": {
+          "app": "todoist",
+          "adapter": "todoist-api-v1@1",
+          "exportedAt": "2026-12-03T10:00:00Z"
+        },
+        "areas": [
+          { "sourceId": "a1", "title": "New Area", "position": 0 }
+        ],
+        "projects": [
+          { "sourceId": "p1", "title": "New Project", "area": "a1", "status": "active", "position": 0 }
+        ],
+        "headings": [],
+        "tasks": [],
+        "unsupported": []
+      },
+      "existing": {
+        "areas": [{ "id": "gen-1", "title": "Existing Area" }],
+        "projects": [{ "id": "gen-2", "title": "Existing Project", "area": null }],
+        "liveTaskIDs": [],
+        "liveAreaIDs": ["gen-1"],
+        "liveProjectIDs": ["gen-2"],
+        "lineage": []
+      },
+      "options": {
+        "includeCompleted": false,
+        "includeCancelled": false,
+        "includeTrashed": false,
+        "mergeMatchingTitles": true,
+        "checklistIntoNotes": false,
+        "tagsIntoNotes": false,
+        "reimportDeleted": false
+      },
+      "expected": {
+        "areas": [
+          { "sourceId": "a1", "title": "New Area", "notes": null, "emoji": null, "septenaID": "gen-3", "action": "create" }
+        ],
+        "projects": [
+          { "sourceId": "p1", "title": "New Project", "notes": null, "status": "active", "areaSeptenaID": "gen-3", "septenaID": "gen-4", "action": "create" }
+        ],
+        "headings": [],
+        "tasks": [],
+        "report": {
+          "counts": {
+            "area": { "inSource": 1, "create": 1, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "project": { "inSource": 1, "create": 1, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "heading": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 },
+            "task": { "inSource": 0, "create": 0, "merge": 0, "alreadyImported": 0, "filtered": 0 }
+          },
+          "fields": [],
+          "danglingReferences": 0,
+          "adapterUnsupported": []
+        }
+      }
+    }
+  ],
+  "errors": [
+    {
+      "name": "wrong format throws notABundle",
+      "bundle": {
+        "format": "other.format",
+        "version": 1,
+        "source": { "app": "todoist", "adapter": "todoist-api-v1@1", "exportedAt": "2026-12-01T10:00:00Z" },
+        "areas": [],
+        "projects": [],
+        "headings": [],
+        "tasks": [{ "sourceId": "t1", "title": "Task", "status": "open", "trashed": false, "today": false }],
+        "unsupported": []
+      },
+      "expected": { "error": "notABundle" }
+    },
+    {
+      "name": "unknown version throws unknownVersion",
+      "bundle": {
+        "format": "septena.import",
+        "version": 2,
+        "source": { "app": "todoist", "adapter": "todoist-api-v1@1", "exportedAt": "2026-12-01T10:00:00Z" },
+        "areas": [],
+        "projects": [],
+        "headings": [],
+        "tasks": [{ "sourceId": "t1", "title": "Task", "status": "open", "trashed": false, "today": false }],
+        "unsupported": []
+      },
+      "expected": { "error": "unknownVersion", "version": 2 }
+    },
+    {
+      "name": "duplicate area sourceIds throw duplicateSourceIDs",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": { "app": "todoist", "adapter": "todoist-api-v1@1", "exportedAt": "2026-12-01T10:00:00Z" },
+        "areas": [
+          { "sourceId": "a1", "title": "First" },
+          { "sourceId": "a1", "title": "Second" }
+        ],
+        "projects": [],
+        "headings": [],
+        "tasks": [],
+        "unsupported": []
+      },
+      "expected": { "error": "duplicateSourceIDs", "entity": "area" }
+    },
+    {
+      "name": "duplicate project sourceIds throw duplicateSourceIDs",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": { "app": "todoist", "adapter": "todoist-api-v1@1", "exportedAt": "2026-12-01T10:00:00Z" },
+        "areas": [],
+        "projects": [
+          { "sourceId": "p1", "title": "First", "status": "active" },
+          { "sourceId": "p1", "title": "Second", "status": "active" }
+        ],
+        "headings": [],
+        "tasks": [],
+        "unsupported": []
+      },
+      "expected": { "error": "duplicateSourceIDs", "entity": "project" }
+    },
+    {
+      "name": "duplicate heading sourceIds throw duplicateSourceIDs",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": { "app": "todoist", "adapter": "todoist-api-v1@1", "exportedAt": "2026-12-01T10:00:00Z" },
+        "areas": [],
+        "projects": [{ "sourceId": "p1", "title": "Project", "status": "active" }],
+        "headings": [
+          { "sourceId": "h1", "title": "First", "project": "p1" },
+          { "sourceId": "h1", "title": "Second", "project": "p1" }
+        ],
+        "tasks": [],
+        "unsupported": []
+      },
+      "expected": { "error": "duplicateSourceIDs", "entity": "heading" }
+    },
+    {
+      "name": "duplicate task sourceIds throw duplicateSourceIDs",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": { "app": "todoist", "adapter": "todoist-api-v1@1", "exportedAt": "2026-12-01T10:00:00Z" },
+        "areas": [],
+        "projects": [],
+        "headings": [],
+        "tasks": [
+          { "sourceId": "t1", "title": "First", "status": "open", "trashed": false, "today": false },
+          { "sourceId": "t1", "title": "Second", "status": "open", "trashed": false, "today": false }
+        ],
+        "unsupported": []
+      },
+      "expected": { "error": "duplicateSourceIDs", "entity": "task" }
+    },
+    {
+      "name": "empty bundle throws emptySource",
+      "bundle": {
+        "format": "septena.import",
+        "version": 1,
+        "source": { "app": "todoist", "adapter": "todoist-api-v1@1", "exportedAt": "2026-12-01T10:00:00Z" },
+        "areas": [],
+        "projects": [],
+        "headings": [],
+        "tasks": [],
+        "unsupported": []
+      },
+      "expected": { "error": "emptySource" }
+    }
+  ],
+  "fill": [
+    {
+      "name": "fills checklist, tags, and star when present in source, absent on task, and not already written",
+      "input": {
+        "source": { "checklistCount": 2, "tagCount": 1, "starred": true },
+        "current": { "hasChecklist": false, "hasTags": false, "starred": false },
+        "alreadyWritten": []
+      },
+      "expected": { "checklist": true, "tags": true, "star": true }
+    },
+    {
+      "name": "skips fields already written by the batch",
+      "input": {
+        "source": { "checklistCount": 2, "tagCount": 1, "starred": true },
+        "current": { "hasChecklist": false, "hasTags": false, "starred": false },
+        "alreadyWritten": ["checklist", "starred"]
+      },
+      "expected": { "checklist": false, "tags": true, "star": false }
+    },
+    {
+      "name": "skips fields the user already set on the task",
+      "input": {
+        "source": { "checklistCount": 2, "tagCount": 1, "starred": true },
+        "current": { "hasChecklist": true, "hasTags": false, "starred": true },
+        "alreadyWritten": []
+      },
+      "expected": { "checklist": false, "tags": true, "star": false }
+    },
+    {
+      "name": "returns all false when task is gone or deleted",
+      "input": {
+        "source": { "checklistCount": 2, "tagCount": 1, "starred": true },
+        "current": null,
+        "alreadyWritten": []
+      },
+      "expected": { "checklist": false, "tags": false, "star": false }
+    },
+    {
+      "name": "returns all false when source has nothing to fill",
+      "input": {
+        "source": { "checklistCount": 0, "tagCount": 0, "starred": false },
+        "current": { "hasChecklist": false, "hasTags": false, "starred": false },
+        "alreadyWritten": []
+      },
+      "expected": { "checklist": false, "tags": false, "star": false }
+    }
+  ]
+}

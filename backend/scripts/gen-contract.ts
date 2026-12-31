@@ -192,7 +192,7 @@ function refusalsSection(): string {
 function conformanceSection(): string {
   const dir = path.join(REPO, "registry/conformance");
   const out = ["| File | Suites (cases) |", "|---|---|"];
-  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json") && !f.endsWith(".schema.json")).sort()) {
     const data = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")) as Record<string, unknown>;
     const suites = Object.entries(data).filter(([, v]) => Array.isArray(v)).map(([k, v]) => `\`${k}\` (${(v as unknown[]).length})`);
     out.push(`| [\`${file}\`](https://septena.app/spec/conformance/${file}) | ${suites.join(", ")} |`);

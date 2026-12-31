@@ -16,7 +16,11 @@ fn every_vector_passes() {
     let mut files: Vec<PathBuf> = fs::read_dir(conformance_dir())
         .expect("registry/conformance exists")
         .map(|entry| entry.expect("readable entry").path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+        .filter(|path| {
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            // Import engine fixtures & schemas run in client hosts (ADR 0021, #1539), not the Rust core.
+            name.ends_with(".json") && !name.ends_with(".schema.json") && !name.starts_with("import-")
+        })
         .collect();
     files.sort();
     assert!(!files.is_empty(), "no conformance fixtures found");

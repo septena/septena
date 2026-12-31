@@ -18,7 +18,10 @@ import kotlin.system.exitProcess
  * exceptions cross the Kotlin boundary. Argument: the fixture directory.
  */
 fun main(args: Array<String>) {
-    val files = File(args[0]).listFiles { f -> f.extension == "json" }.orEmpty().sortedBy { it.name }
+    // Import engine fixtures & schemas run in client hosts (ADR 0021, #1539), not the Rust core.
+    val files = File(args[0]).listFiles { f ->
+        f.extension == "json" && !f.name.endsWith(".schema.json") && !f.name.startsWith("import-")
+    }.orEmpty().sortedBy { it.name }
     check(files.isNotEmpty()) { "no fixtures in ${args[0]}" }
 
     val failures = mutableListOf<String>()

@@ -76,7 +76,7 @@ describe("conformance runner (docs/agent-spec/conformance/run.mjs)", () => {
   }
 
   it("passes an implementation that returns each case's expected result", () => {
-    const files = fs.readdirSync(VECTORS).filter((f) => f.endsWith(".json"));
+    const files = fs.readdirSync(VECTORS).filter((f) => f.endsWith(".json") && !f.endsWith(".schema.json"));
     const lines = files.map((f) => {
       const name = f.replace(/\.json$/, "").replace(/-([a-z0-9])/g, (_, ch: string) => ch.toUpperCase());
       const suites = Object.entries(JSON.parse(fs.readFileSync(path.join(VECTORS, f), "utf8")))

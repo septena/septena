@@ -10,7 +10,11 @@ final class HarnessTests: XCTestCase {
         let path = try XCTUnwrap(ProcessInfo.processInfo.environment["SEPTENA_CONFORMANCE"], "set SEPTENA_CONFORMANCE")
         let files = try FileManager.default
             .contentsOfDirectory(at: URL(fileURLWithPath: path), includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "json" }
+            // Import engine fixtures & schemas run in client hosts (ADR 0021, #1539), not the Rust core.
+            .filter {
+                let name = $0.lastPathComponent
+                return name.hasSuffix(".json") && !name.hasSuffix(".schema.json") && !name.hasPrefix("import-")
+            }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
         XCTAssertFalse(files.isEmpty)
 
