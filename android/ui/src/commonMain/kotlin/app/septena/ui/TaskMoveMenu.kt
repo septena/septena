@@ -8,6 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import app.septena.core.RegistryCatalog
+import app.septena.core.generated.RegistryPlacesScreenIds
+import app.septena.core.stringValue
 
 /**
  * The glyph of a place (Inbox, area, project, section) wherever a list names one: the
@@ -104,8 +107,11 @@ fun filingSuggestionLabel(title: String): String = "Move to $title"
 /** "Suggested: <list>": the Move submenu's suggestion row (Apple uses the same). */
 fun suggestedMoveLabel(title: String): String = "Suggested: $title"
 
-/** The title of the No Section row in the Move submenu (Apple uses the same). */
-const val NO_SECTION_TITLE = "No Section"
+/** The localized title of the No Section row from the registry (`placesScreen.labels.noSection`). */
+fun noSectionTitle(languageTag: String = "en"): String {
+    val raw = RegistryCatalog.surface(RegistryPlacesScreenIds.NO_SECTION)?.fields?.get("label").stringValue().orEmpty()
+    return RegistryCatalog.localizedString(raw, languageTag) ?: raw
+}
 
 /** The Move submenu destination a filing pill names; null for a pill without an id. */
 val FilingSuggestionPill.moveTarget: TaskMoveTarget?

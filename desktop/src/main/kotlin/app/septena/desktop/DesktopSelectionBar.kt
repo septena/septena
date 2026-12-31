@@ -191,23 +191,23 @@ internal object DesktopSelectionBatch {
                 }
                 is DesktopLocation.Area -> mutator.moveToList(id, area = target.id, project = null)
                 is DesktopLocation.Project -> {
-                    if (snapshot.project == target.id && heading != null) {
+                    if (snapshot.project == target.id) {
+                        if (heading == null) return@editBatch
                         mutator.updateFields(id, mapOf(RegistryEntityFields.Task.HEADING to JsonValue.Null))
                     } else {
                         mutator.moveToList(id, area = null, project = target.id)
                     }
                 }
                 is DesktopLocation.Section -> {
-                    if (snapshot.project != target.projectId || heading != target.id) {
-                        mutator.updateFields(
-                            id,
-                            mapOf(
-                                RegistryEntityFields.Task.AREA to JsonValue.Null,
-                                RegistryEntityFields.Task.PROJECT to JsonValue.StringValue(target.projectId),
-                                RegistryEntityFields.Task.HEADING to JsonValue.StringValue(target.id),
-                            ),
-                        )
-                    }
+                    if (snapshot.project == target.projectId && heading == target.id) return@editBatch
+                    mutator.updateFields(
+                        id,
+                        mapOf(
+                            RegistryEntityFields.Task.AREA to JsonValue.Null,
+                            RegistryEntityFields.Task.PROJECT to JsonValue.StringValue(target.projectId),
+                            RegistryEntityFields.Task.HEADING to JsonValue.StringValue(target.id),
+                        ),
+                    )
                 }
             }
             mutator.acknowledge(id)

@@ -3244,6 +3244,7 @@ export function SeptenaApp() {
       }));
       noteInboxGesture(live.map((t) => t.id));
       for (const t of live) await engine.moveTask(t, target);
+      if (selectedIds.size > 1) setSelectedIds(new Set());
       undoStack.record(
         {
           label: registryText(
@@ -3266,7 +3267,47 @@ export function SeptenaApp() {
         true,
       );
     },
-    [engine, evaluatedById, filingMenuPickOf, filingRejections, findTasks, noteInboxGesture, prefs.language, undoStack],
+    [engine, evaluatedById, filingMenuPickOf, filingRejections, findTasks, noteInboxGesture, prefs.language, selectedIds.size, undoStack],
+  );
+
+  /** Move tasks under a heading of the current project (or out of every heading when null), with Undo and toast. */
+  const moveTasksToSectionWithUndo = useCallback(
+    async (tasks: TaskRow[], heading: string | null, label: string) => {
+      const live = findTasks(tasks.map((t) => t.id)).filter(
+        (t) => t.kind !== "heading" && (t.heading ?? null) !== heading,
+      );
+      if (live.length === 0) {
+        if (selectedIds.size > 1) setSelectedIds(new Set());
+        return;
+      }
+      const before = live.map((t) => ({ id: t.id, heading: t.heading ?? null }));
+      for (const t of live) await engine.updateTaskFields(t, { heading });
+      if (selectedIds.size > 1) setSelectedIds(new Set());
+      undoStack.record(
+        {
+          label: registryText(
+            live.length === 1
+              ? SURFACES_CATALOG.toasts.templates.movedBulk.format.one
+              : SURFACES_CATALOG.toasts.templates.movedBulk.format.other,
+            prefs.language,
+            { destination: label, count: live.length },
+          ),
+          undo: async () => {
+            for (const b of before) {
+              const [cur] = findTasks([b.id]);
+              if (cur) await engine.updateTaskFields(cur, { heading: b.heading });
+            }
+          },
+          redo: async () => {
+            for (const cur of findTasks(before.map((b) => b.id))) {
+              await engine.updateTaskFields(cur, { heading });
+            }
+          },
+        },
+        true,
+      );
+    },
+    [engine, findTasks, prefs.language, selectedIds.size, undoStack],
   );
 
   const applyFilingPick = useCallback(
@@ -4525,29 +4566,13 @@ export function SeptenaApp() {
         syncState.snapshot.tasks.filter((t) => t.kind === "heading" && t.project === projectId && !t.deletedAt),
       );
       if (sections.length > 0) {
-        const toSection = (heading: string | null) => () => {
-          const prev = menuTasks.map((t) => ({ id: t.id, heading: t.heading ?? null }));
-          void (async () => {
-            for (const t of menuTasks) await engine.updateTaskFields(t, { heading });
-            undoStack.record({
-              label: menuTasks.length === 1
-                ? registryText("Moved “{title}”", lang, { title: menuTasks[0].title })
-                : registryText("Moved {count} tasks", lang, { count: menuTasks.length }),
-              undo: async () => {
-                for (const p of prev) {
-                  const [cur] = findTasks([p.id]);
-                  if (cur) await engine.updateTaskFields(cur, { heading: p.heading });
-                }
-              },
-              redo: async () => {
-                for (const cur of findTasks(prev.map((p) => p.id))) await engine.updateTaskFields(cur, { heading });
-              },
-            });
-          })();
+        const noSectionLabel = registryText("No Section", lang);
+        const toSection = (heading: string | null, label: string) => () => {
+          void moveTasksToSectionWithUndo(menuTasks, heading, label);
         };
         groups.push([
-          { kind: "item", label: registryText("No Section", lang), onSelect: toSection(null) },
-          ...sections.map((h) => ({ kind: "item" as const, label: h.title, onSelect: toSection(h.id) })),
+          { kind: "item", label: noSectionLabel, onSelect: toSection(null, noSectionLabel) },
+          ...sections.map((h) => ({ kind: "item" as const, label: h.title, onSelect: toSection(h.id, h.title) })),
         ]);
       }
     }
@@ -8272,6 +8297,14 @@ export function SeptenaApp() {
               </button>
               <button
                 type="button"
+                onClick={() => setMovingTaskIds(activeSelectedTasks.map((t) => t.id))}
+                className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-selected)]"
+              >
+                <RegistryIcon token={ACTIONS_CATALOG.actions["task.move"].icon} className="h-3.5 w-3.5" />
+                {registryText(ACTIONS_CATALOG.actions["task.move"].shortTitle, lang)}
+              </button>
+              <button
+                type="button"
                 onClick={async () => {
                   await completeMany(activeSelectedTasks);
                   setSelectedIds(new Set());
@@ -8593,6 +8626,36 @@ export function SeptenaApp() {
         if (moving.length === 0) return null;
         const single = moving.length === 1 ? moving[0] : null;
         const areaTitle = new Map(activeAreas.map((a) => [a.id, a.title]));
+        const projectSections =
+          destination.kind === "project"
+            ? orderByPosition(
+                syncState.snapshot.tasks.filter(
+                  (t) => t.kind === "heading" && t.project === destination.id && !t.deletedAt,
+                ),
+              )
+            : [];
+        const sectionTitle = new Map(projectSections.map((h) => [h.id, h.title]));
+        const noSectionLabel = registryText("No Section", lang);
+        const sectionsLabel = registryText("Sections", lang);
+        const sectionTargets =
+          projectSections.length > 0
+            ? [
+                {
+                  id: "section:none",
+                  title: noSectionLabel,
+                  glyph: <RegistryIcon token="place.section" className="h-3.5 w-3.5" />,
+                  group: "sections",
+                  groupLabel: sectionsLabel,
+                },
+                ...projectSections.map((h) => ({
+                  id: `section:${h.id}`,
+                  title: h.title,
+                  glyph: <RegistryIcon token="place.section" className="h-3.5 w-3.5" />,
+                  group: "sections",
+                  groupLabel: sectionsLabel,
+                })),
+              ]
+            : [];
         return (
           <MovePickerDialog
             title={registryText(
@@ -8603,6 +8666,7 @@ export function SeptenaApp() {
             )}
             subtitle={single ? single.title : undefined}
             targets={[
+              ...sectionTargets,
               ...(allFiledIn(moving, null, null) ? [] : [{ id: null, title: registryText(INBOX_TITLE, lang) }]),
               ...activeAreas.map((a) => ({ id: `area:${a.id}`, title: a.title, emoji: a.emoji, glyph: a.emoji ? undefined : placeGlyph("area", a.id) })),
               ...activeProjects.map((p) => ({
@@ -8622,7 +8686,12 @@ export function SeptenaApp() {
             }
             searchPlaceholder={registryText("Search", lang)}
             onPick={(id) => {
-              if (id === null) {
+              if (id === "section:none") {
+                void moveTasksToSectionWithUndo(moving, null, noSectionLabel);
+              } else if (id?.startsWith("section:")) {
+                const headingId = id.slice(8);
+                void moveTasksToSectionWithUndo(moving, headingId, sectionTitle.get(headingId) ?? "");
+              } else if (id === null) {
                 void moveTasksWithUndo(moving, { area: null, project: null }, registryText(INBOX_TITLE, lang));
               } else if (id.startsWith("area:")) {
                 const areaId = id.slice(5);

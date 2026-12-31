@@ -63,6 +63,7 @@ import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.stringValue
 import app.septena.ui.DoGlyph
+import app.septena.ui.noSectionTitle
 import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -348,40 +349,77 @@ fun TaskListPickerDialog(
     onDismiss: () -> Unit,
     onPick: (String?, String?) -> Unit,
     holdMs: Long = 0,
+    /** Headings of the current project page; non-empty adds a Sections group at the top. */
+    sections: List<ProjectSectionOption> = emptyList(),
+    sectionsGroupTitle: String = "",
+    noSectionTitle: String = noSectionTitle(),
+    onPickSection: ((String?) -> Unit)? = null,
 ) {
     // The row just picked while the dialog holds; null until a pick.
-    var picked by remember { mutableStateOf<Pair<String?, String?>?>(null) }
-    LaunchedEffect(picked) {
-        if (picked != null) {
+    var pickedKey by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(pickedKey) {
+        if (pickedKey != null) {
             delay(holdMs)
             onDismiss()
         }
     }
-    fun isSelected(rowArea: String?, rowProject: String?, current: Boolean) =
-        picked?.let { it.first == rowArea && it.second == rowProject } ?: current
-    fun choose(pickedArea: String?, pickedProject: String?) {
-        if (picked != null) return
-        if (holdMs > 0) picked = pickedArea to pickedProject
+    fun isSelected(key: String, current: Boolean) = pickedKey?.let { it == key } ?: current
+    fun choosePlace(key: String, pickedArea: String?, pickedProject: String?) {
+        if (pickedKey != null) return
+        if (holdMs > 0) pickedKey = key
         onPick(pickedArea, pickedProject)
+    }
+    fun chooseSection(key: String, headingId: String?) {
+        if (pickedKey != null) return
+        if (holdMs > 0) pickedKey = key
+        onPickSection?.invoke(headingId)
     }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                if (showsInbox) ListChoice(labels.inbox, PlaceGlyph.Inbox, selected = isSelected(null, null, showsCurrent && areaId == null && projectId == null)) { choose(null, null) }
+                if (sections.isNotEmpty() && onPickSection != null) {
+                    if (sectionsGroupTitle.isNotEmpty()) ListGroupTitle(sectionsGroupTitle)
+                    ListChoice(noSectionTitle, PlaceGlyph.None, selected = isSelected("section:none", false)) {
+                        chooseSection("section:none", null)
+                    }
+                    sections.forEach { section ->
+                        val key = "section:${section.id}"
+                        ListChoice(section.title, PlaceGlyph.None, selected = isSelected(key, false)) {
+                            chooseSection(key, section.id)
+                        }
+                    }
+                }
+                if (showsInbox) {
+                    ListChoice(
+                        labels.inbox,
+                        PlaceGlyph.Inbox,
+                        selected = isSelected("place:inbox", showsCurrent && areaId == null && projectId == null),
+                    ) { choosePlace("place:inbox", null, null) }
+                }
                 if (areas.isNotEmpty()) {
                     ListGroupTitle(labels.area)
                     areas.forEach { item ->
                         val id = (item.location as? TaskHomeLocation.Area)?.id ?: return@forEach
-                        ListChoice(item.title.orEmpty(), item.placeGlyph, selected = isSelected(id, null, projectId == null && areaId == id)) { choose(id, null) }
+                        val key = "place:area:$id"
+                        ListChoice(
+                            item.title.orEmpty(),
+                            item.placeGlyph,
+                            selected = isSelected(key, projectId == null && areaId == id),
+                        ) { choosePlace(key, id, null) }
                     }
                 }
                 if (projects.isNotEmpty()) {
                     ListGroupTitle(labels.project)
                     projects.forEach { item ->
                         val id = (item.location as? TaskHomeLocation.Project)?.id ?: return@forEach
-                        ListChoice(item.title.orEmpty(), item.placeGlyph, selected = isSelected(null, id, projectId == id)) { choose(null, id) }
+                        val key = "place:project:$id"
+                        ListChoice(
+                            item.title.orEmpty(),
+                            item.placeGlyph,
+                            selected = isSelected(key, projectId == id),
+                        ) { choosePlace(key, null, id) }
                     }
                 }
             }

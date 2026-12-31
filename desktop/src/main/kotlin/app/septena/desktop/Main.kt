@@ -109,6 +109,7 @@ import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskRowIds
 import app.septena.core.stringValue
 import app.septena.ui.CollapsibleTaskGroup
+import app.septena.ui.noSectionTitle
 import app.septena.ui.overdueRed
 import app.septena.ui.registryThemeColors
 import app.septena.ui.withRegistryAccent
@@ -2245,9 +2246,19 @@ private fun DesktopTasksContent(
             }
         }
     }
+    val currentProjectSections = project?.let { lists.places.sections[it.id].orEmpty() }.orEmpty()
     movingTask?.let { id ->
         val showsInbox = remember(id) { !lists.allInInbox(setOf(id)) }
-        MoveTaskDialog(outline, showsInbox, busy, error, languageTag, onDismiss = { movingTask = null }) { place ->
+        MoveTaskDialog(
+            places = outline,
+            showsInbox = showsInbox,
+            busy = busy,
+            error = error,
+            languageTag = languageTag,
+            currentProjectId = project?.id,
+            currentSections = currentProjectSections,
+            onDismiss = { movingTask = null },
+        ) { place ->
             leaveStore.noteLocal(listOf(id))
             work({ workspace.move(id, place.location) }) {
                 // The toolbar's Undo reverses the move; the dialog holds a moment on the picked row.
@@ -2261,7 +2272,16 @@ private fun DesktopTasksContent(
     }
     batchMoving?.let { ids ->
         val showsInbox = remember(ids) { !lists.allInInbox(ids) }
-        MoveTaskDialog(outline, showsInbox, busy, error, languageTag, onDismiss = { batchMoving = null }) { place ->
+        MoveTaskDialog(
+            places = outline,
+            showsInbox = showsInbox,
+            busy = busy,
+            error = error,
+            languageTag = languageTag,
+            currentProjectId = project?.id,
+            currentSections = currentProjectSections,
+            onDismiss = { batchMoving = null },
+        ) { place ->
             leaveStore.noteLocal(ids)
             work({ workspace.batchMove(ids, place.location) }) {
                 selectionController.clear()
@@ -2767,6 +2787,9 @@ private fun MoveTaskDialog(
     busy: Boolean,
     error: String?,
     languageTag: String,
+    /** Current project id and its sections; non-empty adds a Sections group at the top. */
+    currentProjectId: String? = null,
+    currentSections: List<DesktopPlace> = emptyList(),
     onDismiss: () -> Unit,
     onMove: (DesktopPlace) -> Unit,
 ) {
@@ -2777,6 +2800,17 @@ private fun MoveTaskDialog(
         DesktopLocation.Smart(RegistryDestinationIds.INBOX),
         RegistryCatalog.destinationTitle(RegistryDestinationIds.INBOX, languageTag).orEmpty(),
     )
+    val sectionGroup = if (currentProjectId != null && currentSections.isNotEmpty()) {
+        listOf(
+            "current-section:none" to DesktopPlace(
+                DesktopLocation.Project(currentProjectId),
+                noSectionTitle(languageTag),
+            ),
+        ) + currentSections.map { section -> "current-section:${section.location.key()}" to section }
+    } else {
+        emptyList()
+    }
+    val sectionsHeading = surfaceLabel(RegistryPlacesScreenIds.SECTIONS_HEADING, "label", languageTag)
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(actionTitle(RegistryActionIds.TASK_MOVE, languageTag)) },
@@ -2784,6 +2818,37 @@ private fun MoveTaskDialog(
             Column {
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                    if (sectionGroup.isNotEmpty()) {
+                        if (sectionsHeading.isNotEmpty()) {
+                            item(key = "group:sections") {
+                                Text(
+                                    text = sectionsHeading,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                                )
+                            }
+                        }
+                        items(sectionGroup, key = { it.first }) { (key, destination) ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = RegistryMovePicker.ROW_HEIGHT.dp)
+                                    .clickable(enabled = !busy && picked == null) {
+                                        picked = key
+                                        onMove(destination)
+                                    }
+                                    .padding(start = 0.dp, end = 8.dp),
+                            ) {
+                                Text(destination.title, modifier = Modifier.weight(1f))
+                                if (picked == key) Text("\u2713")
+                            }
+                        }
+                        item(key = "group:sections-divider") {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                        }
+                    }
                     items(listOfNotNull(inbox.takeIf { showsInbox }) + places, key = { it.location.key() }) { destination ->
                         val key = destination.location.key()
                         // Rows sit with no gap, `movePicker.rowHeight` tall (registry tokens.json).

@@ -114,6 +114,7 @@ import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
 import app.septena.core.generated.RegistryMovePicker
 import app.septena.core.generated.RegistryNoticeIds
+import app.septena.core.generated.RegistryPlacesScreenIds
 import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.generated.RegistryRules
@@ -129,6 +130,7 @@ import app.septena.ui.SeptenaGlyph
 import app.septena.ui.SeptenaIconKind
 import app.septena.ui.FILING_SUGGESTION_MENU_ID
 import app.septena.ui.LocalTaskMoveMenu
+import app.septena.ui.noSectionTitle
 import app.septena.ui.PlaceGlyph
 import app.septena.ui.TaskMoveMenu
 import app.septena.ui.taskPlaceKey
@@ -1792,36 +1794,54 @@ private fun TaskHomeScaffold(
                 }
             },
         )
-        SelectionPicker.List -> TaskListPickerDialog(
-            title = RegistryCatalog.actionTitle(RegistryActionIds.TASK_MOVE, field = "pluralTitle", languageTag = languageTag)
-                .orEmpty(),
-            areaId = null,
-            projectId = null,
-            showsCurrent = false,
-            // Read once: the move changes the rows, and the picked row stays while the dialog holds.
-            showsInbox = remember {
-                val inbox = taskPlaceKey(null, null)
-                val picked = (state.visibleTasks + state.agendaTasks).filter { it.id in state.selectedIds }
-                picked.isEmpty() || picked.any { it.placeKey != inbox }
-            },
-            areas = state.areas,
-            projects = state.projects,
-            labels = formLabels,
-            // Shows the picked row, closes after the hold; the toast with Undo follows (#1665).
-            holdMs = RegistryMovePicker.SELECTED_HOLD_MS,
-            onDismiss = { selectionPicker = null },
-            onPick = { areaId, projectId ->
-                val destination = when {
-                    projectId != null -> state.projects.firstOrNull { (it.location as? TaskHomeLocation.Project)?.id == projectId }?.title
-                    areaId != null -> state.areas.firstOrNull { (it.location as? TaskHomeLocation.Area)?.id == areaId }?.title
-                    else -> inboxTitle
-                }
-                if (destination != null) {
+        SelectionPicker.List -> {
+            val sectionsGroupTitle = remember(languageTag) {
+                val raw = RegistryCatalog.surface(RegistryPlacesScreenIds.SECTIONS_HEADING)
+                    ?.fields?.get("label").stringValue().orEmpty()
+                RegistryCatalog.localizedString(raw, languageTag) ?: raw
+            }
+            val noSection = remember(languageTag) { noSectionTitle(languageTag) }
+            TaskListPickerDialog(
+                title = RegistryCatalog.actionTitle(RegistryActionIds.TASK_MOVE, field = "pluralTitle", languageTag = languageTag)
+                    .orEmpty(),
+                areaId = null,
+                projectId = null,
+                showsCurrent = false,
+                // Read once: the move changes the rows, and the picked row stays while the dialog holds.
+                showsInbox = remember {
+                    val inbox = taskPlaceKey(null, null)
+                    val picked = (state.visibleTasks + state.agendaTasks).filter { it.id in state.selectedIds }
+                    picked.isEmpty() || picked.any { it.placeKey != inbox }
+                },
+                areas = state.areas,
+                projects = state.projects,
+                labels = formLabels,
+                // Shows the picked row, closes after the hold; the toast with Undo follows (#1665).
+                holdMs = RegistryMovePicker.SELECTED_HOLD_MS,
+                sections = state.projectSections,
+                sectionsGroupTitle = sectionsGroupTitle,
+                noSectionTitle = noSection,
+                onPickSection = { headingId ->
+                    val destination = headingId?.let { id ->
+                        state.projectSections.firstOrNull { it.id == id }?.title
+                    } ?: noSection
                     homeViewModel.armMovedLine(movedToastMessage(state.selectedIds.size, destination, languageTag))
-                }
-                homeViewModel.moveSelection(areaId, projectId)
-            },
-        )
+                    homeViewModel.moveSelectionToSection(headingId)
+                },
+                onDismiss = { selectionPicker = null },
+                onPick = { areaId, projectId ->
+                    val destination = when {
+                        projectId != null -> state.projects.firstOrNull { (it.location as? TaskHomeLocation.Project)?.id == projectId }?.title
+                        areaId != null -> state.areas.firstOrNull { (it.location as? TaskHomeLocation.Area)?.id == areaId }?.title
+                        else -> inboxTitle
+                    }
+                    if (destination != null) {
+                        homeViewModel.armMovedLine(movedToastMessage(state.selectedIds.size, destination, languageTag))
+                    }
+                    homeViewModel.moveSelection(areaId, projectId)
+                },
+            )
+        }
         // Deadline and Tags come from a selection's row menu (#1120); the date sheet marks no day.
         SelectionPicker.Deadline -> TaskWhenSheet(
             today = graph.clock.today(graph.clock.now()),
