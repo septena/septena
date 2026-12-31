@@ -26,6 +26,7 @@ struct AgentPromptFreeText {
 struct AgentPromptCard: View {
   let kicker: String?
   let question: String
+  var preview: AnyView? = nil
   let choices: [AgentPromptChoice]
   let freeText: AgentPromptFreeText?
   /// Opens the free-text field (and focuses it) as soon as the card shows.
@@ -45,6 +46,10 @@ struct AgentPromptCard: View {
           .foregroundStyle(Theme.inkPrimary)
           .fixedSize(horizontal: false, vertical: true)
           .textSelection(.enabled)
+      }
+
+      if let preview {
+        preview
       }
 
       VStack(alignment: .leading, spacing: 8) {

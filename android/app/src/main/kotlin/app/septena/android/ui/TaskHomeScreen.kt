@@ -2539,6 +2539,12 @@ private fun TaskHomeScaffold(
                             inboxHeaderMotion = inboxHeaderMotion,
                             settleIn = todaySettleIn,
                             onSendBackReview = if (isReviewList) onSendBackReview else null,
+                            onLoadReviewImage = if (isReviewList) { id, maxPixel ->
+                                AndroidReviewImageLoader.loadPreview(graph, id, maxPixel)
+                            } else null,
+                            onOpenReviewImage = if (isReviewList) { id ->
+                                pullScope.launch { AndroidReviewImageLoader.openFullImage(context, graph, id) }
+                            } else null,
                             levelOffers = if (isReviewList && listReady) state.levelOffers else emptyList(),
                             onAnswerLevelOffer = if (isReviewList) homeViewModel::answerLevelOffer else null,
                             collapsibleGroups = listOfNotNull(

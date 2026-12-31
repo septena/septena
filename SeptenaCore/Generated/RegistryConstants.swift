@@ -613,6 +613,10 @@ enum RegistryTokens {
     static let rowGap: Double = 0
     static let selectedHoldMs: Int = 180
   }
+  /// The attached image preview above Accept in Review and on the task page (`tokens.json` `reviewPreview`, #1915).
+  enum ReviewPreview {
+    static let maxHeight: Double = 220
+  }
   enum Radii {
     static let card: Double = 22
     static let small: Double = 6
@@ -3103,6 +3107,8 @@ enum RegistryReviewRow {
   static let turnOthersTitle: String = RegistryL10n.t("Others & elsewhere")
   /// Queue position indicator ("1 of 4") while stepping through Needs you.
   static func queueProgress(position: Int, total: Int) -> String { RegistryL10n.format("reviewRow.queueProgress", english: "%@ of %@", args: [String(position), String(total)]) }
+  /// Accessibility label for the attached image preview above Accept (#1915).
+  static func imagePreviewAccessibilityLabel(name: String) -> String { RegistryL10n.format("Attached image: %@", english: "Attached image: %@", args: [name]) }
   /// The age on the meta line for a Review group id ("asked 4 hours ago"), nil for a group with no age.
   static func age(group: String, ago: String) -> String? {
     switch group {

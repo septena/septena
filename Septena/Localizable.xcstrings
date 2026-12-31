@@ -7727,6 +7727,10 @@
         }
       }
     },
+    "Attached image: %@" : {
+      "comment" : "Generated from registry surfaces.reviewRow.imagePreview.accessibilityLabel.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Attachments" : {
       "comment" : "Generated from registry settings.copy.device_storage.attachments.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",

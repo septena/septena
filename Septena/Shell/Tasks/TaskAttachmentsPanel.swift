@@ -63,7 +63,7 @@ struct TaskAttachmentsPanel: View {
         let localOnly = TaskSyncEngine.shared.isAttachmentLocalOnly(attachment.id)
         let sizeText = ByteCountFormatter.string(fromByteCount: attachment.byteCount, countStyle: .file)
         HStack(spacing: 10) {
-          if Self.isImage(attachment.contentType), let url = TaskAttachmentFiles.url(for: attachment) {
+          if Self.isImage(attachment.contentType, filename: attachment.filename), let url = TaskAttachmentFiles.url(for: attachment) {
             AttachmentThumbnail(source: .file(url), key: attachment.id, side: 32)
           } else {
             Image(systemName: icon(for: attachment.contentType))
@@ -167,9 +167,9 @@ struct TaskAttachmentsPanel: View {
   }
 
   /// `contentType` holds a UTI (`public.png`) for files added in the app and
-  /// may hold a MIME type (`image/png`) for records from elsewhere.
-  static func isImage(_ type: String) -> Bool {
-    type.hasPrefix("image/") || UTType(type)?.conforms(to: .image) == true
+  /// may hold a MIME type (`image/png`) for records from elsewhere. Excludes SVG and HTML.
+  static func isImage(_ type: String, filename: String = "") -> Bool {
+    ReviewImagePicker.isPreviewableImage(contentType: type, filename: filename)
   }
 
   private func icon(for type: String) -> String {

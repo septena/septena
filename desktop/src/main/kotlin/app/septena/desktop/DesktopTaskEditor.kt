@@ -3,6 +3,7 @@ package app.septena.desktop
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.expandVertically
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.LocalTextStyle
@@ -59,6 +60,7 @@ import app.septena.core.ProjectShare
 import app.septena.core.RecurrenceRule
 import app.septena.core.RecurrenceRules
 import app.septena.core.RegistryCatalog
+import app.septena.core.ReviewImagePicker
 import app.septena.core.TaskAttribute
 import app.septena.core.TaskMutator
 import app.septena.core.TaskPageBlock
@@ -78,9 +80,12 @@ import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskDetail
+import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.longValue
 import app.septena.core.stringValue
 import app.septena.sharedcore.RescheduleMode
+import app.septena.ui.ReviewImagePreview
+import app.septena.ui.ReviewImagePreviewModel
 import java.nio.file.Path
 import java.time.Instant
 import java.time.LocalDate
@@ -130,6 +135,8 @@ internal data class DesktopTaskExtras(
     val onOpenAttachment: (suspend (DesktopAttachmentItem) -> Boolean)? = null,
     val onDownloadAttachment: (suspend (DesktopAttachmentItem, Path) -> Unit)? = null,
     val onRemoveAttachment: (suspend (DesktopAttachmentItem) -> Unit)? = null,
+    val onLoadReviewImage: (suspend (attachmentId: String, maxPixel: Int) -> ImageBitmap?)? = null,
+    val onOpenReviewImage: ((attachmentId: String) -> Unit)? = null,
     val onOpenPlanUpsell: ((String) -> Unit)? = null,
     /** A starter task's button under its notes (#938): opens Settings on this page id. */
     val onOpenSettingsPage: ((String) -> Unit)? = null,
@@ -398,6 +405,51 @@ internal fun DesktopTaskEditor(
                         TaskPageBlockKinds.CONVERSATION -> {
                             if (openQuestion != null) {
                                 DesktopQuestionCard(openQuestion, questionFlow, languageTag, !busy, !busy && task.status == TaskStatus.OPEN)
+                            } else if (conversation.state.needsHumanReview && isEditableTask) {
+                                val convoCopy = RegistryCatalog.surface(RegistryTaskPageBlockIds.TASK_PAGE_CONVERSATION)?.fields
+                                val reviewNote = conversation.state.endStateNote?.takeIf(String::isNotBlank)
+                                    ?: copy.label(convoCopy?.get("reviewFallback").stringValue().orEmpty())
+                                val reviewPreview = remember(extras.attachments, languageTag) {
+                                    ReviewImagePicker.pickFromRecords(extras.attachments.map(DesktopAttachmentItem::record))?.let { picked ->
+                                        val item = extras.attachments.firstOrNull { it.record.id == picked.item.id }
+                                        val filename = item?.filename ?: picked.item.id
+                                        ReviewImagePreviewModel(
+                                            attachmentId = picked.item.id,
+                                            filename = filename,
+                                            contentType = item?.mimeType.orEmpty(),
+                                            extraCount = picked.extraCount,
+                                            isElsewhere = item?.isElsewhere ?: false,
+                                            accessibilityLabel = ReviewImagePicker.accessibilityLabel(filename, languageTag),
+                                        )
+                                    }
+                                }
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Text(
+                                        text = reviewNote,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                    reviewPreview?.let { preview ->
+                                        ReviewImagePreview(
+                                            preview = preview,
+                                            onLoadImage = extras.onLoadReviewImage,
+                                            onOpenImage = extras.onOpenReviewImage,
+                                        )
+                                    }
+                                    if (onTaskAction != null) {
+                                        Button(
+                                            enabled = !busy,
+                                            onClick = {
+                                                onTaskAction(RegistryActionIds.TASK_ACCEPT_REVIEW)
+                                                onDismiss()
+                                            },
+                                        ) {
+                                            Text(copy.action(RegistryActionIds.TASK_ACCEPT_REVIEW))
+                                        }
+                                    }
+                                }
                             }
                             EditorAttribute(block.label.orEmpty(), "", !busy) { panel = TaskEditorPanel.Conversation }
                         }

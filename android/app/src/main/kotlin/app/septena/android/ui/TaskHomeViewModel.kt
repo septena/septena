@@ -20,6 +20,7 @@ import app.septena.core.RegistryActionContext
 import app.septena.core.RegistryActionResolver
 import app.septena.core.RegistryCatalog
 import app.septena.core.ReviewGroupIds
+import app.septena.core.ReviewImagePicker
 import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.WriteRefusals
 import app.septena.core.RefusedWriteNotice
@@ -56,6 +57,7 @@ import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.ui.FilingSuggestionPill
+import app.septena.ui.ReviewImagePreviewModel
 import app.septena.ui.ReviewRowContent
 import app.septena.ui.SeptenaIconKind
 import app.septena.ui.projectIconKind
@@ -1905,6 +1907,15 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             } else {
                 emptyMap()
             }
+        // Review ▸ Finished work rows show the newest attached image preview above Accept (#1915).
+        val attachmentsByTask: Map<String, List<SyncRecord>> =
+            if ((selected as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.REVIEW) {
+                graph.taskStore.records(EntityNames.ATTACHMENT)
+                    .filter { it.deletedAt == null }
+                    .groupBy { it.fields[RegistryEntityFields.Attachment.TASK_ID].stringValue().orEmpty() }
+            } else {
+                emptyMap()
+            }
 
         // Compute core TaskViewMembership ONCE per open non-heading non-deleted task
         // (avoids ~8,000 redundant JNA roundtrips across Done/Cancelled Logbook rows).
@@ -2274,6 +2285,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                                             conversation = conversation,
                                             turns = turnsByTask[snapshot.id].orEmpty(),
                                             refs = refsByTask[snapshot.id].orEmpty(),
+                                            attachments = attachmentsByTask[snapshot.id].orEmpty(),
                                             waitingName = snapshot.effectiveWaitingOn,
                                             listLabel = run {
                                                 val projTitle = snapshot.project?.let(projectTitles::get)
@@ -2637,6 +2649,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         conversation: TaskConversation?,
         turns: List<SyncTurn>,
         refs: List<TaskRefRecord>,
+        attachments: List<SyncRecord>,
         waitingName: String?,
         listLabel: String,
         reviewFallback: String,
@@ -2706,6 +2719,21 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             }
             else -> null
         }
+        val imagePreview = if (groupId == ReviewGroupIds.FINISHED) {
+            ReviewImagePicker.pickFromRecords(attachments)?.let { picked ->
+                val filename = graph.attachments.filename(picked.item)
+                ReviewImagePreviewModel(
+                    attachmentId = picked.item.id,
+                    filename = filename,
+                    contentType = graph.attachments.mimeType(picked.item),
+                    extraCount = picked.extraCount,
+                    isElsewhere = graph.attachments.isElsewhere(picked.item),
+                    accessibilityLabel = ReviewImagePicker.accessibilityLabel(filename, languageTag),
+                )
+            }
+        } else {
+            null
+        }
         return ReviewRowContent(
             context = context,
             meta = listOfNotNull(listLabel.takeIf(String::isNotBlank), age, waitingCheckBack).joinToString(" · "),
@@ -2717,6 +2745,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             agentLabel = agentLabel,
             urgentDeadline = urgentDeadline,
             starred = snapshot.starred,
+            imagePreview = imagePreview,
             singleActionLabel = singleAction?.first,
             singleActionId = singleAction?.second,
         )

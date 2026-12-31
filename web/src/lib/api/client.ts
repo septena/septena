@@ -872,14 +872,18 @@ export class SeptenaApiClient {
     return parsed.success ? parsed.data : { changes: [] };
   }
 
-  async downloadAttachment(id: string, filename: string): Promise<void> {
+  async fetchAttachmentBlob(id: string): Promise<Blob> {
     const res = await this.authedFetch(`/v1/attachments/${encodeURIComponent(id)}`, { method: "GET" });
     if (!res.ok) {
       const raw = await res.text().catch(() => "");
       const err = parseErr(raw);
       throw new ApiError(res.status, err.error ?? "download_failed", err.message, raw);
     }
-    const blob = await res.blob();
+    return await res.blob();
+  }
+
+  async downloadAttachment(id: string, filename: string): Promise<void> {
+    const blob = await this.fetchAttachmentBlob(id);
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

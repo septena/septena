@@ -27,6 +27,8 @@ import {
   X,
 } from "lucide-react";
 import { ApiError, SeptenaApiClient } from "@/lib/api/client";
+import { pickReviewImage } from "@/lib/reviewImage";
+import { ReviewImagePreview } from "./ReviewImagePreview";
 import {
   completedLocalDay,
   ensureCoreReady,
@@ -5092,6 +5094,7 @@ export function SeptenaApp() {
         await engine.uploadAttachment(task.id, file);
       },
       onDownloadAttachment: (att) => api.downloadAttachment(att.id, att.filename),
+      onFetchAttachmentBlob: (att) => api.fetchAttachmentBlob(att.id),
       onDeleteAttachment: (att) => void engine.deleteAttachment(att),
       upsellsSeen: effectiveUpsellsSeen,
       onMarkUpsellSeen: markUpsellSeen,
@@ -5260,6 +5263,8 @@ export function SeptenaApp() {
         ? structuredQuestions[0]
         : null;
     const convoBlockCopy = SURFACES_CATALOG.taskPage.blocks.find((b) => b.kind === "conversation") as Record<string, unknown> | undefined;
+    const pickedReviewImage =
+      group.id === "finished" ? pickReviewImage(attachmentsByTask.get(task.id) ?? []) : null;
 
     return (
       <ReviewRow
@@ -5276,6 +5281,17 @@ export function SeptenaApp() {
         starred={Boolean(task.starred)}
         trackedLink={refLink ?? bareUrlLink}
         artifactTitle={group.id === "finished" ? base.convo?.artifact?.title ?? null : null}
+        imagePreview={
+          pickedReviewImage ? (
+            <ReviewImagePreview
+              attachment={pickedReviewImage.attachment}
+              extraCount={pickedReviewImage.extraCount}
+              lang={lang}
+              fetchBlob={(id) => api.fetchAttachmentBlob(id)}
+              onOpenTask={openRow}
+            />
+          ) : null
+        }
         opacity={base.opacity}
         selected={Boolean(base.selected)}
         multiSelected={Boolean(base.multiSelected)}

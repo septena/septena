@@ -463,6 +463,7 @@ final class KitConversationView: NSView {
   /// choices as a vertical list of full-width buttons, and last the free
   /// text choice, which turns in place into the multi-line reply field.
   private func promptBlock(kicker: String, question: String,
+                           preview: NSView? = nil,
                            choices: [NSButton], freeText mode: ReplyMode) -> NSView {
     let block = NSStackView()
     block.orientation = .vertical
@@ -481,6 +482,11 @@ final class KitConversationView: NSView {
     questionLabel.isSelectable = true
     block.addArrangedSubview(questionLabel)
     block.setCustomSpacing(10, after: questionLabel)
+
+    if let preview {
+      block.addArrangedSubview(preview)
+      block.setCustomSpacing(10, after: preview)
+    }
 
     for choice in choices { block.addArrangedSubview(choice) }
 
@@ -603,8 +609,13 @@ final class KitConversationView: NSView {
                                        primary: true) { [weak self] in
       self?.acceptReview()
     }
+    let previewView: NSView? = taskID.flatMap { ReviewImagePicker.pick(for: $0) }.map { picked in
+      let view = KitReviewImagePreviewView()
+      view.configure(attachment: picked.attachment, extraCount: picked.extraCount)
+      return view
+    }
     // Accept first, Send back second: the same order on every surface.
-    return promptBlock(kicker: kicker, question: question, choices: [accept], freeText: .sendBack)
+    return promptBlock(kicker: kicker, question: question, preview: previewView, choices: [accept], freeText: .sendBack)
   }
 
   /// The conversation reached a terminal state. `wontDo` reads grey and

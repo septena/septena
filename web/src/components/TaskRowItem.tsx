@@ -2,6 +2,8 @@
 
 import { SURFACES_CATALOG } from "../lib/generated/registries";
 import type { MissedRepeatBehavior } from "../lib/types";
+import { pickReviewImage } from "../lib/reviewImage";
+import { ReviewImagePreview } from "./ReviewImagePreview";
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
@@ -202,6 +204,7 @@ export interface TaskRowItemProps {
   onRemoveReference: (ref: TaskRefRow) => void;
   onUploadAttachment: (file: File) => Promise<void>;
   onDownloadAttachment: (att: AttachmentRow) => Promise<void>;
+  onFetchAttachmentBlob?: (att: AttachmentRow) => Promise<Blob>;
   onDeleteAttachment: (att: AttachmentRow) => void;
   upsellsSeen?: readonly string[];
   onMarkUpsellSeen?: (id: string) => void;
@@ -1725,7 +1728,9 @@ export function TaskDetailEditor({
               />
             )}
 
-            {convoState?.needsHumanReview && (
+            {convoState?.needsHumanReview && (() => {
+              const reviewImage = props.onFetchAttachmentBlob ? pickReviewImage(attachments) : null;
+              return (
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-hover)] p-2.5">
                 <p className="text-[10px] font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
                   {taskPageBlockText("conversation", "reviewKicker", lang)}
@@ -1733,6 +1738,14 @@ export function TaskDetailEditor({
                 <p className="mt-0.5 whitespace-pre-wrap text-[var(--text-primary)] select-text">
                   {convo?.endStateNote || taskPageBlockText("conversation", "reviewFallback", lang)}
                 </p>
+                {reviewImage && props.onFetchAttachmentBlob && (
+                  <ReviewImagePreview
+                    attachment={reviewImage.attachment}
+                    extraCount={reviewImage.extraCount}
+                    lang={lang}
+                    fetchBlob={() => props.onFetchAttachmentBlob!(reviewImage.attachment)}
+                  />
+                )}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -1778,7 +1791,8 @@ export function TaskDetailEditor({
                   </form>
                 )}
               </div>
-            )}
+              );
+            })()}
 
             {convo?.artifact && (
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5">

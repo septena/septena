@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -34,6 +35,7 @@ import app.septena.core.AgentAnswer
 import app.septena.core.AgentQuestions
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
+import app.septena.core.ReviewImagePicker
 import app.septena.core.SyncRecord
 import app.septena.core.SyncTurn
 import app.septena.core.TaskConversation
@@ -52,6 +54,8 @@ import app.septena.ui.QuestionCardAnswer
 import app.septena.ui.QuestionCardCopy
 import app.septena.ui.QuestionCardOption
 import app.septena.ui.QuestionCardQuestion
+import app.septena.ui.ReviewImagePreview
+import app.septena.ui.ReviewImagePreviewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -94,6 +98,7 @@ private data class ConversationSectionData(
     val record: SyncRecord,
     val conversation: TaskConversation,
     val turns: List<ConversationLine>,
+    val reviewImagePreview: ReviewImagePreviewModel?,
 )
 
 @Composable
@@ -107,6 +112,7 @@ internal fun TaskConversationSection(
     part: ConversationPart = ConversationPart.ALL,
 ) {
     val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val scope = rememberCoroutineScope()
     var data by remember(taskId) { mutableStateOf<ConversationSectionData?>(null) }
@@ -151,15 +157,32 @@ internal fun TaskConversationSection(
         }
     }
 
-    LaunchedEffect(graph, taskId, dataVersion) {
+    LaunchedEffect(graph, taskId, dataVersion, languageTag) {
         data = withContext(Dispatchers.IO) {
             val record = graph.taskStore.record(RegistryEntityNames.CONVO, taskId)
                 ?: SyncRecord(RegistryEntityNames.CONVO, taskId, emptyMap())
             val turns = graph.taskStore.turns(taskId)
+            val conversation = TaskConversation.from(record, turns)
+            val reviewImagePreview = if (conversation.needsHumanReview) {
+                ReviewImagePicker.pickFromRecords(graph.attachments.attachments(taskId))?.let { picked ->
+                    val filename = graph.attachments.filename(picked.item)
+                    ReviewImagePreviewModel(
+                        attachmentId = picked.item.id,
+                        filename = filename,
+                        contentType = graph.attachments.mimeType(picked.item),
+                        extraCount = picked.extraCount,
+                        isElsewhere = graph.attachments.isElsewhere(picked.item),
+                        accessibilityLabel = ReviewImagePicker.accessibilityLabel(filename, languageTag),
+                    )
+                }
+            } else {
+                null
+            }
             ConversationSectionData(
                 record = record,
-                conversation = TaskConversation.from(record, turns),
+                conversation = conversation,
                 turns = turns.sortedBy(SyncTurn::sequence).map(SyncTurn::asConversationLine),
+                reviewImagePreview = reviewImagePreview,
             )
         }
     }
@@ -419,6 +442,15 @@ internal fun TaskConversationSection(
                     conversation.endStateNote?.takeIf(String::isNotBlank) ?: readyForReview,
                     style = MaterialTheme.typography.bodyLarge,
                 )
+                current.reviewImagePreview?.let { preview ->
+                    ReviewImagePreview(
+                        preview = preview,
+                        onLoadImage = { id, maxPixel -> AndroidReviewImageLoader.loadPreview(graph, id, maxPixel) },
+                        onOpenImage = { id ->
+                            scope.launch { AndroidReviewImageLoader.openFullImage(context, graph, id) }
+                        },
+                    )
+                }
                 // Accept first, Send back second, on every surface.
                 Button(
                     onClick = ::acceptReview,

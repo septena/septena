@@ -28,6 +28,13 @@ object ConformanceTestRunner {
             waitingOrder()
             trackedOrder()
         }
+        ReviewImagePickerTest().run {
+            returnsNullWhenEmptyOrNoImages()
+            picksNewestImageAndCountsExtraImages()
+            breaksEqualTimestampTiesByHigherPosition()
+            skipsSvgAndHtmlByContentTypeAndExtension()
+            pickFromRecordsIgnoresDeletedAndReadsRegistryFields()
+        }
         StructureOrderTest().run {
             positionZeroAndNullSinkToBottom()
             allUnpositionedFallsBackToCaseInsensitiveAlphabetical()

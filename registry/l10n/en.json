@@ -973,6 +973,15 @@
       "surfaces.webMessages.attachFile.label"
     ]
   },
+  "Attached image: {name}": {
+    "text": "Attached image: {name}",
+    "placeholders": [
+      "name"
+    ],
+    "paths": [
+      "surfaces.reviewRow.imagePreview.accessibilityLabel.format"
+    ]
+  },
   "Attachments": {
     "text": "Attachments",
     "paths": [

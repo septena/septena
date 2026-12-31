@@ -755,6 +755,7 @@ targets:
       - path: SeptenaCore/AppSettings.swift
       - path: SeptenaCore/Generated/RegistryConstants.swift
       - path: SeptenaCore/NavigationHistory.swift
+      - path: SeptenaCore/ReviewImagePicker.swift
       - path: SeptenaCore/TaskLeave.swift
       - path: SeptenaCore/TaskDateAction.swift
       - path: SeptenaCore/WhenDraft.swift

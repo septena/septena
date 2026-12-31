@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-15
+verified: 2026-12-31
 owns:
   - registry/actions.json
   - registry/destinations.json
@@ -136,6 +136,7 @@ spacing. Copy comes from `registry/surfaces.json` `reviewRow`.
 | **Secondary line** | **Questions & Finished work (with note):** the task title (1 line, secondary ink, middle-truncated if a URL). **Waiting:** `"Waiting on {name}"` (`waiting.label`). **Working, Queued, Stopped:** newest provider turn's text (`note` else `question`, up to 2 lines). **Tracked:** `endStateNote` (up to 2 lines). Hidden when empty. |
 | **Meta line** | List as `"Area › Project"` (area or project alone, else Inbox), then `" · "` and the age (`reviewRow.age.<group>`). One line. |
 | **Link (Tracked only)** | The issue link from the task's references, under the meta line; opens in the browser. |
+| **Image preview (Finished work only)** | When the task has an image attachment, the newest raster image renders between the note and Accept (and at the Accept control on the task page), fitting the row width up to `tokens.json` `reviewPreview.maxHeight` without cropping. Tapping opens the full image. Additional image attachments show a `+N` badge that opens the task page. Loads lazily when visible, decodes to display size off the main thread, reuses cached files, and keeps row height stable while loading. SVG and HTML files are never drawn as previews; when an image is on another device or fails to load, its file name shows instead. Never disables Accept. Accessibility label comes from `surfaces.json` `reviewRow.imagePreview.accessibilityLabel`. Watch renders no image preview. |
 | **Inline actions** | Full-width aligned under the meta line. Touch targets stay 44pt on touch screens. See per-group table below. |
 
 #### Inline actions by group

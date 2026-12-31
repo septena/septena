@@ -173,6 +173,8 @@ export function validateReviewRow(surfaces, dests, caps) {
     assert(typeof f === "string" && f.includes("{ago}"), `surfaces.json: reviewRow.age.${id}.format needs {ago}`);
   }
   for (const id of Object.keys(r.age ?? {})) assert(groups.includes(id), `surfaces.json: reviewRow.age.${id} is not a Review group`);
+  const previewLabel = r.imagePreview?.accessibilityLabel?.format;
+  assert(typeof previewLabel === "string" && previewLabel.includes("{name}"), "surfaces.json: reviewRow.imagePreview.accessibilityLabel.format needs {name}");
   for (const [p, v] of stringsOf(r, "reviewRow")) assert(!/[–—]/.test(v), `surfaces.json: ${p} contains an em or en dash`);
 
   const tc = surfaces.todayCallsBand;
@@ -437,6 +439,10 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
   if (reviewRow.queueProgress?.format) {
     lines.push("  /// Queue position indicator (\"1 of 4\") while stepping through Needs you.");
     lines.push(`  static func queueProgress(position: Int, total: Int) -> String { ${L10N.swiftTemplate(BY_KEY, tmplKey(reviewRow.queueProgress.format, reviewRow.queueProgress, "format")).body.replace("position", "String(position)").replace("total", "String(total)")} }`);
+  }
+  if (reviewRow.imagePreview?.accessibilityLabel?.format) {
+    lines.push("  /// Accessibility label for the attached image preview above Accept (#1915).");
+    lines.push(`  static func imagePreviewAccessibilityLabel(name: String) -> String { ${L10N.swiftTemplate(BY_KEY, tmplKey(reviewRow.imagePreview.accessibilityLabel.format, reviewRow.imagePreview.accessibilityLabel, "format")).body} }`);
   }
   lines.push("  /// The age on the meta line for a Review group id (\"asked 4 hours ago\"), nil for a group with no age.");
   lines.push("  static func age(group: String, ago: String) -> String? {");

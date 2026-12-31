@@ -89,6 +89,7 @@ export function validateTokens(tokens, icons) {
   for (const k of ["rowHeight", "touchTarget", "selectedHoldMs"]) assert(Number.isInteger(tokens.movePicker?.[k]) && tokens.movePicker[k] > 0, `tokens.json: movePicker.${k} must be a positive integer`);
   assert(Number.isInteger(tokens.movePicker.rowGap) && tokens.movePicker.rowGap >= 0, "tokens.json: movePicker.rowGap must be a non-negative integer");
   assert(tokens.movePicker.rowHeight <= tokens.movePicker.touchTarget, "tokens.json: movePicker.rowHeight must not exceed touchTarget");
+  assert(Number.isInteger(tokens.reviewPreview?.maxHeight) && tokens.reviewPreview.maxHeight > 0, "tokens.json: reviewPreview.maxHeight must be a positive integer");
   const curve = tokens.checkbox.acceptCloseCurve;
   assert(Array.isArray(curve) && curve.length === 4 && curve.every((n) => typeof n === "number") && curve[0] >= 0 && curve[0] <= 1 && curve[2] >= 0 && curve[2] <= 1, "tokens.json: checkbox.acceptCloseCurve must be a cubic Bezier [x1, y1, x2, y2] with x1 and x2 in [0, 1]");
   assert(Number.isInteger(tokens.motion?.inboxZero?.holdMs) && tokens.motion.inboxZero.holdMs > 0, "tokens.json: motion.inboxZero.holdMs must be a positive integer");
@@ -249,6 +250,10 @@ export function swiftTokens(lines, bundle, ctx) {
   lines.push("  enum MovePicker {");
   for (const k of ["rowHeight", "touchTarget", "rowGap"]) lines.push(`    static let ${k}: Double = ${tokens.movePicker[k]}`);
   lines.push(`    static let selectedHoldMs: Int = ${tokens.movePicker.selectedHoldMs}`);
+  lines.push("  }");
+  lines.push("  /// The attached image preview above Accept in Review and on the task page (`tokens.json` `reviewPreview`, #1915).");
+  lines.push("  enum ReviewPreview {");
+  lines.push(`    static let maxHeight: Double = ${tokens.reviewPreview.maxHeight}`);
   lines.push("  }");
   lines.push("  enum Radii {");
   lines.push(`    static let card: Double = ${tokens.radii.card}`);

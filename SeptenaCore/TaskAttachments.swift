@@ -314,3 +314,35 @@ final class TaskAttachmentStore {
     return (rows.count, rows.reduce(0) { $0 + $1.byteCount })
   }
 }
+
+extension ReviewImagePicker {
+  /// Picks the newest previewable image attachment (excluding SVG and HTML)
+  /// from an array of `TaskAttachmentEntity` records.
+  @MainActor
+  static func pick(from attachments: [TaskAttachmentEntity]) -> (attachment: TaskAttachmentEntity, extraCount: Int)? {
+    let candidates = attachments.map {
+      ReviewImageCandidate(
+        id: $0.id,
+        filename: $0.filename,
+        contentType: $0.contentType,
+        createdAt: $0.createdAt,
+        position: $0.position
+      )
+    }
+    guard let picked = pick(from: candidates),
+          let match = attachments.first(where: { $0.id == picked.item.id }) else { return nil }
+    return (match, picked.extraCount)
+  }
+
+  /// Picks the newest previewable image attachment for `taskID` using the
+  /// cached attachment-count map to skip SQLite fetches when a task has none.
+  @MainActor
+  static func pick(
+    for taskID: String,
+    store: TaskAttachmentStore = SeptenaServices.shared.taskAttachmentStore
+  ) -> (attachment: TaskAttachmentEntity, extraCount: Int)? {
+    let rows = store.attachments(taskID: taskID)
+    guard !rows.isEmpty else { return nil }
+    return pick(from: rows)
+  }
+}

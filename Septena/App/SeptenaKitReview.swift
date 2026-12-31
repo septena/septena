@@ -23,6 +23,7 @@ final class KitReviewTaskCell: NSTableCellView {
   private let metaLabel = NSTextField(labelWithString: "")
   private let linkButton = NSButton()
   private let artifactButton = NSButton()
+  private let imagePreviewView = KitReviewImagePreviewView()
   private var link: TaskRefRow?
   private var bareURL: URL?
   private let acceptButton = NSButton()
@@ -133,12 +134,18 @@ final class KitReviewTaskCell: NSTableCellView {
     optionsStack.spacing = 6
     optionsStack.translatesAutoresizingMaskIntoConstraints = false
 
+    imagePreviewView.isHidden = true
+    imagePreviewView.onOpenTask = { [weak self] in
+      guard let self else { return }
+      self.onOpen?(self.taskId)
+    }
+
     rootStack.orientation = .vertical
     rootStack.alignment = .leading
     rootStack.spacing = Self.stackSpacing
     rootStack.detachesHiddenViews = true
     rootStack.translatesAutoresizingMaskIntoConstraints = false
-    for v in [pillStack, titleLabel, contextLabel, metaLabel, linkButton, artifactButton, actionRow, optionsStack] {
+    for v in [pillStack, titleLabel, contextLabel, metaLabel, linkButton, artifactButton, imagePreviewView, actionRow, optionsStack] {
       rootStack.addArrangedSubview(v)
     }
     addSubview(rootStack)
@@ -154,11 +161,17 @@ final class KitReviewTaskCell: NSTableCellView {
       leadingConstraint,
       trailingConstraint,
       rootStack.topAnchor.constraint(equalTo: topAnchor, constant: Self.verticalPad),
+      imagePreviewView.widthAnchor.constraint(equalTo: rootStack.widthAnchor),
       optionsStack.widthAnchor.constraint(equalTo: rootStack.widthAnchor),
     ])
   }
 
   required init?(coder: NSCoder) { fatalError("KitReviewTaskCell is code-only") }
+
+  override func prepareForReuse() {
+    super.prepareForReuse()
+    imagePreviewView.reset()
+  }
 
   override func layout() {
     let inset = SeptenaKitLayout.inset(for: bounds.width)
@@ -256,6 +269,15 @@ final class KitReviewTaskCell: NSTableCellView {
       artifactButton.isHidden = true
     }
 
+    // Finished work attached image preview (between note and Accept, #1915).
+    if group == .finished, let picked = ReviewImagePicker.pick(for: task.id) {
+      imagePreviewView.configure(attachment: picked.attachment, extraCount: picked.extraCount)
+      imagePreviewView.isHidden = false
+    } else {
+      imagePreviewView.reset()
+      imagePreviewView.isHidden = true
+    }
+
     // Inline actions.
     for view in optionsStack.arrangedSubviews { optionsStack.removeArrangedSubview(view); view.removeFromSuperview() }
     optionsStack.isHidden = true
@@ -327,7 +349,8 @@ final class KitReviewTaskCell: NSTableCellView {
     contextLabel.stringValue = copy.next
     contextLabel.maximumNumberOfLines = LevelOffer.contextMaxLines
     metaLabel.stringValue = copy.now
-    for view in [pillStack, linkButton, artifactButton, singleActionButton, optionsStack] as [NSView] {
+    imagePreviewView.reset()
+    for view in [pillStack, linkButton, artifactButton, imagePreviewView, singleActionButton, optionsStack] as [NSView] {
       view.isHidden = true
     }
     setAccessibilityElement(true)
@@ -350,6 +373,7 @@ final class KitReviewTaskCell: NSTableCellView {
     var children: [Any] = []
     if !linkButton.isHidden { children.append(linkButton) }
     if !artifactButton.isHidden { children.append(artifactButton) }
+    if !imagePreviewView.isHidden { children.append(imagePreviewView) }
     if !actionRow.isHidden {
       if !acceptButton.isHidden { children.append(acceptButton) }
       if !sendBackButton.isHidden { children.append(sendBackButton) }
@@ -595,6 +619,9 @@ final class KitReviewTaskCell: NSTableCellView {
     }
     if group == .finished, let artifact = task.conversation.artifact, !artifact.title.isEmpty {
       h += stackSpacing + 20
+    }
+    if group == .finished, let picked = ReviewImagePicker.pick(for: task.id) {
+      h += stackSpacing + KitReviewImagePreviewView.height(for: picked.attachment)
     }
     if group == .finished || group == .waiting || group == .stopped {
       h += stackSpacing + buttonRowHeight
