@@ -108,6 +108,7 @@ historical on that point. The CloudKit paths that were kept for it go in #435.
 | [REVIEW_SPEC.md](REVIEW_SPEC.md) | accepted (ADR 0044, 0046; store rules built) |
 | [DAILY_REVIEW_SPEC.md](DAILY_REVIEW_SPEC.md) | proposal (#618): a short end-of-day review in Review |
 | [USER_STATS_SPEC.md](USER_STATS_SPEC.md) | proposal (ADR 0063; #817, #820, #56, #818): content-free daily counts, never streaks |
+| [AGENT_INDEX_SPEC.md](AGENT_INDEX_SPEC.md) | proposal (ADR 0091 §6, ADR 0063; #1927, #1929, septena/site#537, #1928): opt-in, content-free daily counts per agent client |
 | [FIRST_RUN_JOURNEY_SPEC.md](FIRST_RUN_JOURNEY_SPEC.md) | accepted (2026-12-04): the whole first-run and agent-connect path, the flawless bar, the hand checklist |
 | [BETA_ONBOARDING_SPEC.md](BETA_ONBOARDING_SPEC.md) | accepted (ADR 0064): invite codes, TestFlight by API, Pro that follows the email, the beta mails |
 | [DECISIONS_SPEC.md](DECISIONS_SPEC.md) | proposal (#620, ADR 0048): decisions and open questions as typed log entries |
