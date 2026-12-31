@@ -239,6 +239,11 @@ bucket_name = "septena-backups"
 #                   Unset: the copy is skipped (`backup_remote_skipped`).
 # SESSION_SIGNING_KEY — 32-byte base64 (openssl rand -base64 32); signs the
 #                   task backend's access tokens.
+# CALENDAR_SOURCE_KEY — optional, 32-byte base64 (openssl rand -base64 32);
+#                   encrypts subscribed calendar source URLs at rest with
+#                   AES-256-GCM (#253). Falls back to an HKDF subkey of
+#                   SESSION_SIGNING_KEY when unset.
+# CALENDAR_SOURCE_KEY_PREVIOUS — optional previous key during rotation.
 # ADMIN_TOKEN     — optional, 32-byte base64. Enables POST/DELETE
 #                   /v1/admin/grants (entitlement grant rows). Unset = 404.
 # ADMIN_EXCLUDED_ACCOUNTS — optional. Comma-separated account ids (`u_…`)

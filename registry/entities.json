@@ -16,6 +16,17 @@
     "note",
     "ts"
   ],
+  "calendarEvent": {
+    "fields": {
+      "id": { "kind": "text", "nullable": false },
+      "title": { "kind": "text", "nullable": false },
+      "start": { "kind": "text", "nullable": false },
+      "end": { "kind": "text", "nullable": false },
+      "allDay": { "kind": "bool", "nullable": false },
+      "calendarTitle": { "kind": "text", "nullable": false },
+      "color": { "kind": "text", "nullable": true }
+    }
+  },
   "patterns": {
     "id": "^[A-Za-z0-9._:-]{1,128}$",
     "clientOpId": "^[A-Za-z0-9_-]{8,64}$",

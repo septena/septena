@@ -9,3 +9,7 @@ CK_API_TOKEN=
 # 32-byte base64 key for AES-GCM encryption of CKWebAuthTokens at rest.
 # Generate: openssl rand -base64 32
 TOKEN_ENC_KEY=
+
+# Optional 32-byte base64 key for AES-256-GCM encryption of subscribed
+# calendar source URLs at rest (IC4 #253). Generate: openssl rand -base64 32
+CALENDAR_SOURCE_KEY=

@@ -78,6 +78,19 @@ export const ENTITY_ENUMS = {
 
 export const TURN_FIELDS = ["role","step","provider","sourceClient","confidence","question","options","chosen","otherText","questions","answers","inReplyTo","note","ts"] as const;
 
+/** Canonical calendar event wire fields (`registry/entities.json`, `GET /v1/calendar/events`). */
+export const CALENDAR_EVENT_FIELDS = ["id","title","start","end","allDay","calendarTitle","color"] as const;
+/** Calendar event wire shape (`GET /v1/calendar/events`). Timed events carry UTC ISO-8601 instants; all-day events carry YYYY-MM-DD dates (exclusive end). */
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  calendarTitle: string;
+  color: string | null;
+}
+
 export const DELETABLE_ENTITIES = ["task","area","project","attachment","checklistItem","taskRef","tag","doSession"] as const;
 
 export const DOMAIN_RULES = {

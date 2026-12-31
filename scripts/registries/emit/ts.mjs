@@ -29,6 +29,20 @@ export function generateTS(bundle) {
   lines.push("");
   lines.push(`export const TURN_FIELDS = ${JSON.stringify(entities.turnFields)} as const;`);
   lines.push("");
+  const calFields = Object.entries(entities.calendarEvent.fields);
+  const tsWireType = (spec) => {
+    const base = spec.kind === "bool" ? "boolean" : spec.kind === "int" || spec.kind === "real" ? "number" : "string";
+    return spec.nullable ? `${base} | null` : base;
+  };
+  lines.push("/** Canonical calendar event wire fields (`registry/entities.json`, `GET /v1/calendar/events`). */");
+  lines.push(`export const CALENDAR_EVENT_FIELDS = ${JSON.stringify(calFields.map(([f]) => f))} as const;`);
+  lines.push("/** Calendar event wire shape (`GET /v1/calendar/events`). Timed events carry UTC ISO-8601 instants; all-day events carry YYYY-MM-DD dates (exclusive end). */");
+  lines.push("export interface CalendarEvent {");
+  for (const [fieldName, spec] of calFields) {
+    lines.push(`  ${fieldName}: ${tsWireType(spec)};`);
+  }
+  lines.push("}");
+  lines.push("");
   const deletable = Object.keys(entities.entities).filter((n) => entities.entities[n].deletable);
   lines.push(`export const DELETABLE_ENTITIES = ${JSON.stringify(deletable)} as const;`);
   lines.push("");

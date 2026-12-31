@@ -26,6 +26,11 @@ import { answersIssue, askedQuestions, legacyAnswer, legacyAsk, turnQuestionIssu
 import { PLAN_TABLE, resolvePlan, type EntitlementRow, type PlanLimits } from "../entitlement/entitlement.js";
 import { CEILINGS, ceilingRule, noFilesRule, type CeilingReason } from "../limits/ceilings.js";
 import type { IcalTask } from "../ical.js";
+import {
+  MAX_CALENDAR_SOURCES,
+  type CalendarSourcePublic,
+  type CalendarSourceRecord,
+} from "../calendarSources.js";
 import { AGENT_ACCESS, DOMAIN_RULES, ENTITY_ENUMS, ENTITY_LIMITS, SETTINGS_REGISTRY, TURN_FIELDS } from "../generated/registries.js";
 import { MCP_REFRESH_TTL_S } from "../shadow/tokens.js";
 import { logEvent, randomId } from "../util.js";
@@ -1118,6 +1123,15 @@ export class TaskStore extends DurableObject<Env> {
         token TEXT NOT NULL,
         tokenHash TEXT NOT NULL,
         scope TEXT NOT NULL,
+        createdAt TEXT NOT NULL,
+        updatedAt TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS calendar_sources (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        urlCiphertext TEXT NOT NULL,
+        urlHash TEXT NOT NULL UNIQUE,
+        color TEXT,
         createdAt TEXT NOT NULL,
         updatedAt TEXT NOT NULL
       );
@@ -5645,6 +5659,143 @@ export class TaskStore extends DurableObject<Env> {
       homeTimezone,
       tasks,
     };
+  }
+
+  // ---- subscribed calendar sources (docs/TASK_TIMES_AND_ICAL_SPEC.md §5.2, #253) ----
+  // Stores ONLY source metadata + AES-256-GCM encrypted URL. Never stores events.
+
+  listCalendarSources(): CalendarSourcePublic[] {
+    return this.sql.exec<{
+      id: string;
+      title: string;
+      color: string | null;
+      createdAt: string;
+      updatedAt: string;
+    }>(
+      "SELECT id, title, color, createdAt, updatedAt FROM calendar_sources ORDER BY createdAt ASC, id ASC",
+    ).toArray().map((r) => ({
+      id: r.id,
+      title: r.title,
+      color: r.color ?? null,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+    }));
+  }
+
+  createCalendarSource(input: {
+    id: string;
+    title: string;
+    urlCiphertext: string;
+    urlHash: string;
+    color: string | null;
+  }): { ok: true; source: CalendarSourcePublic } | { ok: false; reason: "limit_reached" | "duplicate" } {
+    const now = new Date().toISOString();
+    return this.ctx.storage.transactionSync(() => {
+      const dup = this.sql.exec<{ id: string }>(
+        "SELECT id FROM calendar_sources WHERE urlHash = ?",
+        input.urlHash,
+      ).toArray()[0];
+      if (dup) return { ok: false as const, reason: "duplicate" as const };
+
+      const count = this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM calendar_sources").one().n;
+      if (count >= MAX_CALENDAR_SOURCES) {
+        return { ok: false as const, reason: "limit_reached" as const };
+      }
+
+      this.sql.exec(
+        `INSERT INTO calendar_sources (id, title, urlCiphertext, urlHash, color, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        input.id,
+        input.title,
+        input.urlCiphertext,
+        input.urlHash,
+        input.color,
+        now,
+        now,
+      );
+      return {
+        ok: true as const,
+        source: {
+          id: input.id,
+          title: input.title,
+          color: input.color,
+          createdAt: now,
+          updatedAt: now,
+        },
+      };
+    });
+  }
+
+  updateCalendarSource(
+    id: string,
+    patch: { title?: string; color?: string | null },
+  ): CalendarSourcePublic | null {
+    const now = new Date().toISOString();
+    return this.ctx.storage.transactionSync(() => {
+      const cur = this.sql.exec<{
+        id: string;
+        title: string;
+        color: string | null;
+        createdAt: string;
+      }>(
+        "SELECT id, title, color, createdAt FROM calendar_sources WHERE id = ?",
+        id,
+      ).toArray()[0];
+      if (!cur) return null;
+      const nextTitle = patch.title !== undefined ? patch.title : cur.title;
+      const nextColor = patch.color !== undefined ? patch.color : cur.color;
+      this.sql.exec(
+        "UPDATE calendar_sources SET title = ?, color = ?, updatedAt = ? WHERE id = ?",
+        nextTitle,
+        nextColor,
+        now,
+        id,
+      );
+      return {
+        id: cur.id,
+        title: nextTitle,
+        color: nextColor ?? null,
+        createdAt: cur.createdAt,
+        updatedAt: now,
+      };
+    });
+  }
+
+  deleteCalendarSource(id: string): boolean {
+    return this.ctx.storage.transactionSync(() => {
+      return this.sql.exec("DELETE FROM calendar_sources WHERE id = ?", id).rowsWritten > 0;
+    });
+  }
+
+  readCalendarFetchContext(): {
+    sources: CalendarSourceRecord[];
+    hiddenTitles: string[];
+    homeTimezone: string | null;
+  } {
+    const sources = this.sql.exec<{
+      id: string;
+      title: string;
+      urlCiphertext: string;
+      color: string | null;
+      createdAt: string;
+      updatedAt: string;
+    }>(
+      "SELECT id, title, urlCiphertext, color, createdAt, updatedAt FROM calendar_sources ORDER BY createdAt ASC, id ASC",
+    ).toArray().map((r) => ({
+      id: r.id,
+      title: r.title,
+      urlCiphertext: r.urlCiphertext,
+      color: r.color ?? null,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+    }));
+    const hiddenRaw = this.readSetting("calendarHiddenTitles");
+    const hiddenTitles = Array.isArray(hiddenRaw)
+      ? hiddenRaw.filter((v): v is string => typeof v === "string")
+      : [];
+    const tzRaw = this.readSetting("homeTimezone");
+    const homeTimezone = typeof tzRaw === "string" && tzRaw.trim() ? tzRaw.trim() : null;
+    return { sources, hiddenTitles, homeTimezone };
   }
 
   // ---- account move: copy (docs/CLOUDFLARE_ACCOUNT_MOVE.md, ADR 0018) ----

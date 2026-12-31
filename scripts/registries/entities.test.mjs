@@ -12,5 +12,8 @@ test("entities: a broken document fails", () => {
 });
 
 test("entities: the Swift section starts with its type", () => {
-  assert.ok(sectionLines(swiftEntities).includes("enum RegistryEntityLimits {"));
+  const lines = sectionLines(swiftEntities);
+  assert.ok(lines.includes("enum RegistryEntityLimits {"));
+  assert.ok(lines.includes("struct RegistryCalendarEvent: Codable, Hashable, Identifiable, Sendable {"));
+  assert.ok(lines.includes("enum RegistryCalendarEventFields {"));
 });
