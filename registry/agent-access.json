@@ -89,6 +89,13 @@
     "dismiss": "Not now",
     "ended": "This offer has ended."
   },
+  "pause": {
+    "pause": "Pause",
+    "resume": "Resume",
+    "paused": "Paused",
+    "detail": "While paused, this agent can still read your lists, and cannot claim or change tasks. Its level and lists stay as they are.",
+    "allPaused": "All agents are paused. Resume all does not resume an agent you paused alone."
+  },
   "accessTitle": "Access",
   "accessFooter": "Stop, pause and accepting finished work stay yours at every level."
 }

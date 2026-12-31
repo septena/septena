@@ -35,6 +35,10 @@ export const REFUSALS = {
     retryable: false,
     hint: "The user paused all agents. Do not write; only the user can unpause. tasks_agent_events reports unpaused.",
   },
+  agent_paused: {
+    retryable: false,
+    hint: "The user paused this agent. Do not write; only the user can resume it.",
+  },
   stopped: {
     retryable: false,
     hint: "The user stopped agent work on this task. Do not write to it; only the user can resume it.",

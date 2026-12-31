@@ -114,6 +114,9 @@ internal class AccessSettingsModel(
     /** Replaces the agent's lists: null for every list, else area ids (and the `none` id). */
     fun setAreas(agent: AgentConnection, areas: List<String>?) = perform { graph.access.setAgentAreas(agent.id, areas) }
 
+    /** Pauses or resumes one agent (#1916). Its level and lists stay as they are. */
+    fun setPaused(agent: AgentConnection, paused: Boolean) = perform { graph.access.setAgentPaused(agent.id, paused) }
+
     /** The open agent's Activity, newest first; null while it loads. */
     var activity by mutableStateOf<List<AgentActivityEntry>?>(null)
         private set
@@ -330,6 +333,7 @@ internal fun AccessAgentsList(
     signedIn: Boolean,
     languageTag: String,
     notificationOverrides: Map<String, String> = emptyMap(),
+    allAgentsPaused: Boolean = false,
     onOpenPlans: (() -> Unit)? = null,
 ) {
     if (!signedIn) return
@@ -385,7 +389,13 @@ internal fun AccessAgentsList(
             leadingContent = { AgentMark(agent.clientName) },
             headlineContent = { Text(agent.name) },
             supportingContent = {
-                Text(listOfNotNull(agentDetailLine(agent, languageTag), overrideLabel).joinToString(" · "))
+                Text(
+                    listOfNotNull(
+                        accessCopy.pause.paused.takeIf { agent.paused },
+                        agentDetailLine(agent, languageTag),
+                        overrideLabel,
+                    ).joinToString(" · "),
+                )
             },
             trailingContent = {
                 ChevronRightGlyph(tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -422,6 +432,28 @@ internal fun AccessAgentsList(
                     headlineContent = { Text(agent.name, style = MaterialTheme.typography.titleMedium) },
                     supportingContent = { Text(agentDetailLine(agent, languageTag)) },
                 )
+                HorizontalDivider()
+                if (allAgentsPaused) {
+                    SectionFooter(accessCopy.pause.allPaused)
+                }
+                if (agent.paused) {
+                    ListItem(
+                        headlineContent = { Text(accessCopy.pause.paused) },
+                        supportingContent = { Text(accessCopy.pause.detail) },
+                        trailingContent = {
+                            TextButton(onClick = { model.setPaused(agent, false) }) {
+                                Text(accessCopy.pause.resume)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else {
+                    ListItem(
+                        headlineContent = { Text(accessCopy.pause.pause) },
+                        supportingContent = { Text(accessCopy.pause.detail) },
+                        modifier = Modifier.fillMaxWidth().clickable { model.setPaused(agent, true) },
+                    )
+                }
                 HorizontalDivider()
                 AgentAccessSection(
                     model = model,

@@ -143,6 +143,8 @@ internal fun DesktopConnectedAccessSection(
     languageTag: String,
     /** The live areas in sidebar order, for an agent's Lists (ADR 0096). */
     agentAreas: List<DesktopAgentArea> = emptyList(),
+    /** True while Pause all agents is on; that state shows first (#1916). */
+    allAgentsPaused: Boolean = false,
 ) {
     if (client == null) return
     val scope = rememberCoroutineScope()
@@ -152,7 +154,7 @@ internal fun DesktopConnectedAccessSection(
     var disconnectingAgent by remember { mutableStateOf<AgentConnection?>(null) }
     var signingOutDevice by remember { mutableStateOf<AccessDevice?>(null) }
     var openAgentId by remember { mutableStateOf<String?>(null) }
-    val accessTitle = remember(languageTag) { AgentAccessCopy.load(languageTag).accessTitle }
+    val accessCopy = remember(languageTag) { AgentAccessCopy.load(languageTag) }
 
     LaunchedEffect(client) { model.refresh() }
 
@@ -199,14 +201,17 @@ internal fun DesktopConnectedAccessSection(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(agent.name, style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            desktopAgentDetailLine(agent, languageTag),
+                            listOfNotNull(
+                                accessCopy.pause.paused.takeIf { agent.paused },
+                                desktopAgentDetailLine(agent, languageTag),
+                            ).joinToString(" · "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton(onClick = { openAgentId = if (openAgentId == agent.id) null else agent.id }) {
-                            Text(accessTitle)
+                            Text(accessCopy.accessTitle)
                         }
                         TextButton(onClick = {
                             draftAgentName = agent.name
@@ -225,6 +230,7 @@ internal fun DesktopConnectedAccessSection(
                         client = client,
                         areas = agentAreas,
                         languageTag = languageTag,
+                        allAgentsPaused = allAgentsPaused,
                         onChange = model::changeAccess,
                     )
                 }

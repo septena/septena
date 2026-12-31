@@ -149,8 +149,14 @@ export async function getAttachment(
   userId: string,
   a: AttachmentGetInput,
 ): Promise<{ content: AttachmentContentItem[] }> {
-  if ((await store.readSetting("agentsPaused")) === true) {
-    throw new Refusal("paused", "Agents are paused. Only the user can unpause.");
+  const pauseReason = await store.pauseRefusal();
+  if (pauseReason) {
+    throw new Refusal(
+      pauseReason,
+      pauseReason === "agent_paused"
+        ? "This agent is paused. Only the user can resume it."
+        : "Agents are paused. Only the user can unpause.",
+    );
   }
   await requireTask(store, a.task_id);
   const rows = await store.readAttachments(a.task_id);

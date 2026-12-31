@@ -43,6 +43,8 @@ data class AgentConnection(
     val level: String? = null,
     /** What the agent may do; null from an older server. */
     val access: AgentAccess? = null,
+    /** True when the person paused this agent alone (#1916). */
+    val paused: Boolean = false,
 )
 
 /** One agent's access (ADR 0096): a state per primitive and the lists it reaches. */
@@ -242,6 +244,7 @@ class SeptenaAccessClient(
                 lastUsedMs = connection.fields["lastUsed"].longValue() ?: 0L,
                 level = connection.fields["level"].stringValue(),
                 access = (connection.fields["access"] as? JsonValue.ObjectValue)?.let(::parseAgentAccess),
+                paused = connection.fields["paused"].booleanValue() ?: false,
             )
         }
         val agents = json.fields["agents"] as? JsonValue.ObjectValue
@@ -286,6 +289,11 @@ class SeptenaAccessClient(
         val value: JsonValue = areas?.let { ids -> JsonValue.ArrayValue(ids.map { JsonValue.StringValue(it) }) }
             ?: JsonValue.stringOrNull(null)
         patchConnection(connectionId, mapOf("areas" to value))
+    }
+
+    /** Pauses or resumes one agent (#1916). Its level and lists stay as they are. */
+    suspend fun setAgentPaused(connectionId: String, paused: Boolean) {
+        patchConnection(connectionId, mapOf("paused" to JsonValue.BooleanValue(paused)))
     }
 
     /** One agent's changes and refused writes, newest first. */

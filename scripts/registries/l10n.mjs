@@ -36,7 +36,7 @@ const FIELDS = {
     "historyStarred", "historyUnstarred", "firstSaveCue", "todayCue", "tip", "fallbackAgent",
   ]),
   importSources: new Set(["detail"]),
-  agentAccess: new Set(["title", "detail", "up", "down", "upNext", "downNext", "now", "allow", "dismiss", "ended", "all", "chosen", "empty", "refused", "undo", "undone", "changed", "waiting", "applied", "dismissed", "expired", "accessTitle", "accessFooter"]),
+  agentAccess: new Set(["title", "detail", "up", "down", "upNext", "downNext", "now", "allow", "dismiss", "ended", "all", "chosen", "empty", "refused", "undo", "undone", "changed", "waiting", "applied", "dismissed", "expired", "accessTitle", "accessFooter", "pause", "resume", "paused", "allPaused"]),
   signIn: new Set([
     "title", "heading", "subheading", "terms", "termsLabel", "privacyLabel", "loading", "signingIn", "emailLabel", "emailPlaceholder", "sendCode",
     "codeSent", "codeLabel", "signIn", "resend", "differentEmail", "invalidEmail", "wrongCode", "tooManyTries",

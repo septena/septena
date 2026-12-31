@@ -151,7 +151,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Official MCP connector at api.septena.app/mcp | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1532 |
 | Agents read your area and project notes before they act | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Source skills: your agent proposes tasks from the apps you use | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
-| Stop one task, pause all agents | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
+| Stop one task, pause one agent or all agents | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Connected agents: list, name, disconnect | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Agent access: a level, its lists and its activity, per agent | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Level offers: Septena suggests one level up or down from an agent's record | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |

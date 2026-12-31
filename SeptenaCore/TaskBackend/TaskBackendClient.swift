@@ -621,6 +621,13 @@ actor TaskBackendClient {
     try await patchConnection(connectionID, body: body)
   }
 
+  /// Pauses or resumes one agent (`PATCH /v1/access/connections/:id`, #1916).
+  /// Its level and lists stay as they are.
+  func setAgentPaused(connectionID: String, paused: Bool) async throws {
+    let body = try JSONEncoder().encode(["paused": paused])
+    try await patchConnection(connectionID, body: body)
+  }
+
   /// One agent's changes and refused writes, newest first
   /// (`GET /v1/access/connections/:id/activity`).
   func agentActivity(connectionID: String, limit: Int = 100) async throws -> [BackendAgentActivityEntry] {

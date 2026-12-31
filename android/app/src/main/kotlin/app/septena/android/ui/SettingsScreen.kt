@@ -579,6 +579,7 @@ private fun SettingsRegistryRow(
                         signedIn,
                         languageTag,
                         overrides,
+                        allAgentsPaused = values[RegistrySettingKeys.AGENTS_PAUSED].booleanValue() == true,
                         onOpenPlans = { onPage(PlanSettingsModel.PAGE) },
                     )
                 }

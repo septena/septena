@@ -8462,7 +8462,7 @@
         "tags": [
           "account"
         ],
-        "summary": "Rename an agent connection, or set what it may do: a level, single states, and the areas it sees (ADR 0096). Only an app session reaches this route.",
+        "summary": "Rename an agent connection, pause or resume it, or set what it may do: a level, single states, and the areas it sees (ADR 0096, #1916). Only an app session reaches this route.",
         "security": [
           {
             "appSession": []
@@ -8532,6 +8532,9 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "paused": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -11646,6 +11649,7 @@
             "description": "A refusal code. The spec lists each with its hint and retryable.",
             "examples": [
               "paused",
+              "agent_paused",
               "stopped",
               "your_turn",
               "held",

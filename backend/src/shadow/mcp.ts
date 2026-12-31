@@ -522,12 +522,13 @@ async function dispatchTool(
       result = await listTasks(store, timeZone, a.view, a.limit as number | undefined, a.tag as string | string[] | undefined);
       break;
     case "tasks_orientation": {
-      const [areas, doing, brief, access, streaks] = await Promise.all([
+      const [areas, doing, brief, access, streaks, pauseReason] = await Promise.all([
         store.readAreas(500), store.readDoing(), store.readSetting("personalBrief"),
         grant.familyId ? store.connectionAccess(grant.familyId) : null,
         grant.familyId ? store.askStreaks(grant.familyId) : [],
+        store.pauseRefusal(),
       ]);
-      result = orientation(areas, doing, brief, access, hasScope(grant, MCP_WRITE_SCOPE), streaks);
+      result = orientation(areas, doing, brief, access, hasScope(grant, MCP_WRITE_SCOPE), streaks, pauseReason !== null);
       break;
     }
     case "tasks_search":
@@ -651,8 +652,9 @@ async function dispatchTool(
     case "tasks_pending_reasoning": {
       const limit = (a.limit as number | undefined) ?? 50;
       // Paused: the queue reads as empty, and says why.
-      if ((await store.readSetting("agentsPaused")) === true) {
-        result = { tasks: [], paused: true };
+      const pauseReason = await store.pauseRefusal();
+      if (pauseReason) {
+        result = { tasks: [], paused: true, ...(pauseReason === "agent_paused" ? { reason: pauseReason } : {}) };
         break;
       }
       const nowMs = Date.now();
@@ -845,8 +847,8 @@ export async function listTasks(
 /// brief (text above `## Log` in the area notes).
 export function orientation(
   areas: Row[], doing: Doing | null, personalBriefRaw: unknown = null,
-  access: { level: string; states: Record<string, string>; areas: string[] | null } | null = null, canWrite = true,
-  askStreaks: string[] = [],
+  access: { level: string; states: Record<string, string>; areas: string[] | null; paused?: boolean } | null = null, canWrite = true,
+  askStreaks: string[] = [], paused = false,
 ) {
   const personalBrief = typeof personalBriefRaw === "string" && personalBriefRaw.trim().length > 0
     ? personalBriefRaw.trim()
@@ -867,6 +869,7 @@ export function orientation(
   const areaTitle = new Map(areas.map((a) => [String(a.id), String(a.title ?? a.id)]));
   const yourAccess = {
     level: granted.level,
+    paused: paused || Boolean(access?.paused),
     states: canWrite ? granted.states : Object.fromEntries(Object.keys(granted.states).map((k) => [k, "off"])),
     lists: granted.areas === null ? "all" : granted.areas.map((id) => (id === AGENT_ACCESS.lists.none.id ? AGENT_ACCESS.lists.none.title : areaTitle.get(id) ?? id)),
     rules: "allow: do it. ask: a new task lands as a proposal in the Inbox; any other change is refused with ask_first, so propose it in the task's conversation instead. off: refused with not_allowed; tell the user if it matters. Outside your lists nothing exists for you (out_of_scope). Only the user changes this, in Septena Settings, Agents.",

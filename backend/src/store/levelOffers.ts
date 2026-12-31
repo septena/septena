@@ -39,7 +39,7 @@ type OfferRow = {
   state: "open" | "allowed" | "not_now" | "closed"; offeredAt: number; answeredAt: number; setAt: number;
   since: string | null; base: string | null; shown: string | null;
 };
-type Connection = { familyId: string; name: string; scope: string; access: string | null };
+type Connection = { familyId: string; name: string; scope: string; access: string | null; paused?: boolean };
 
 const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
@@ -106,7 +106,7 @@ export class LevelOffers {
   private refreshOne(c: Connection, paused: boolean, now: number, recount: boolean): void {
     const row = this.row(c.familyId);
     const level = levelOf(parseAccess(c.access).states);
-    const found = paused || level === CUSTOM_LEVEL ? null : this.earnedBy(c, row, now);
+    const found = paused || c.paused || level === CUSTOM_LEVEL ? null : this.earnedBy(c, row, now);
     const hide = () => {
       if (row?.shown) this.sql.exec("UPDATE agent_level_offers SET shown = NULL WHERE familyId = ?", c.familyId);
     };
@@ -171,7 +171,7 @@ export class LevelOffers {
       this.close(c.familyId, "not_now", now);
       return { status: "done" };
     }
-    if (paused) return { status: "paused" };
+    if (paused || c.paused) return { status: "paused" };
     const level = levelOf(parseAccess(c.access).states);
     if (level !== row.fromLevel || this.earnedBy(c, row, now)?.direction !== row.direction) return { status: "expired" };
     this.close(c.familyId, "allowed", now);

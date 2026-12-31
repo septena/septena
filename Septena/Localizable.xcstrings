@@ -5855,6 +5855,10 @@
         }
       }
     },
+    "All agents are paused. Resume all does not resume an agent you paused alone." : {
+      "comment" : "Generated from registry agentAccess.pause.allPaused. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "All dated tasks" : {
       "comment" : "Generated from registry settings.copy.calendar_detail.scopeAll.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -28977,6 +28981,10 @@
         }
       }
     },
+    "Pause" : {
+      "comment" : "Generated from registry agentAccess.pause.pause. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Pause all agents" : {
       "comment" : "Generated from registry settings.pages.agents.sections.pause.items.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -43783,6 +43791,10 @@
           }
         }
       }
+    },
+    "While paused, this agent can still read your lists, and cannot claim or change tasks. Its level and lists stay as they are." : {
+      "comment" : "Generated from registry agentAccess.pause.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Whose turn?" : {
       "localizations" : {

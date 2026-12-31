@@ -4086,6 +4086,14 @@ enum RegistryAgentAccess {
     static var dismiss: String { RegistryL10n.t("Not now") }
     static var ended: String { RegistryL10n.t("This offer has ended.") }
   }
+  /// Pause one agent (#1916).
+  enum Pause {
+    static var pause: String { RegistryL10n.t("Pause") }
+    static var resume: String { RegistryL10n.t("Resume") }
+    static var paused: String { RegistryL10n.t("Paused") }
+    static var detail: String { RegistryL10n.t("While paused, this agent can still read your lists, and cannot claim or change tasks. Its level and lists stay as they are.") }
+    static var allPaused: String { RegistryL10n.t("All agents are paused. Resume all does not resume an agent you paused alone.") }
+  }
   static var accessTitle: String { RegistryL10n.t("Access") }
   static var accessFooter: String { RegistryL10n.t("Stop, pause and accepting finished work stay yours at every level.") }
   /// The level whose states equal `states`, else `customID`.

@@ -760,10 +760,10 @@ export class SeptenaApiClient {
     await this.patchConnection(id, { name }, "rename_agent_failed");
   }
 
-  /** Sets an agent's level, states or lists (ADR 0096). `areas: null` = every list. */
+  /** Sets an agent's level, states, lists or pause state (ADR 0096, #1916). `areas: null` = every list. */
   async setAgentAccess(
     id: string,
-    patch: { level?: string; states?: Record<string, "allow" | "ask" | "off">; areas?: string[] | null },
+    patch: { level?: string; states?: Record<string, "allow" | "ask" | "off">; areas?: string[] | null; paused?: boolean },
   ): Promise<void> {
     await this.patchConnection(id, patch, "agent_access_failed");
   }

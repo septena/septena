@@ -624,6 +624,12 @@
       "surfaces.webMessages.agentsPausedBanner.label"
     ]
   },
+  "All agents are paused. Resume all does not resume an agent you paused alone.": {
+    "text": "All agents are paused. Resume all does not resume an agent you paused alone.",
+    "paths": [
+      "agentAccess.pause.allPaused"
+    ]
+  },
   "All dated tasks": {
     "text": "All dated tasks",
     "paths": [
@@ -4973,6 +4979,12 @@
       "settings.copy.claude_connector.setupPromptDetail.label"
     ]
   },
+  "Pause": {
+    "text": "Pause",
+    "paths": [
+      "agentAccess.pause.pause"
+    ]
+  },
   "Pause Repeat": {
     "text": "Pause Repeat",
     "paths": [
@@ -4989,7 +5001,8 @@
   "Paused": {
     "text": "Paused",
     "paths": [
-      "settings.copy.access_agents.paused.label"
+      "settings.copy.access_agents.paused.label",
+      "agentAccess.pause.paused"
     ]
   },
   "Paused because the list or its project is gone.": {
@@ -5652,7 +5665,8 @@
   "Resume": {
     "text": "Resume",
     "paths": [
-      "actions.actions.task.conversation.stop.activeTitle"
+      "actions.actions.task.conversation.stop.activeTitle",
+      "agentAccess.pause.resume"
     ]
   },
   "Resume Repeat": {
@@ -7961,6 +7975,12 @@
     "text": "While paused, no agent can start or work on a task.",
     "paths": [
       "settings.pages.agents.sections.pause.items.0.detail"
+    ]
+  },
+  "While paused, this agent can still read your lists, and cannot claim or change tasks. Its level and lists stay as they are.": {
+    "text": "While paused, this agent can still read your lists, and cannot claim or change tasks. Its level and lists stay as they are.",
+    "paths": [
+      "agentAccess.pause.detail"
     ]
   },
   "Whose turn?": {

@@ -88,6 +88,17 @@ final class AgentRoster {
     await refresh()
   }
 
+  /// Pauses or resumes one agent (#1916), then reads the roster again.
+  func setPaused(_ agent: BackendAccess.Connection, paused: Bool) async {
+    do {
+      try await TaskBackendClient.shared.setAgentPaused(connectionID: agent.id, paused: paused)
+      lastError = nil
+    } catch {
+      lastError = error.localizedDescription
+    }
+    await refresh()
+  }
+
   /// Creates an agent key (#86). Returns the key to show once, or nil.
   func createKey(name: String) async -> String? {
     defer { Task { await refresh() } }
@@ -471,14 +482,17 @@ struct SeptenaAgentsSections: View {
     renaming = agent
   }
 
-  /// The row's second line: the detail line, then the notification
-  /// override when the agent does not use the default.
+  /// The row's second line: Paused when the agent is paused alone, the detail
+  /// line, then the notification override when the agent does not use the default.
   private static func rowDetail(_ agent: BackendAccess.Connection, override: String?) -> String {
-    let line = detailLine(agent)
-    guard let override,
-          let title = RegistrySettings.optionsByKey["agentCommentNotifications"]?.first(where: { $0.value == override })?.title
-    else { return line }
-    return "\(line) · \(title)"
+    var parts: [String] = []
+    if agent.isPaused { parts.append(RegistryAgentAccess.Pause.paused) }
+    parts.append(detailLine(agent))
+    if let override,
+       let title = RegistrySettings.optionsByKey["agentCommentNotifications"]?.first(where: { $0.value == override })?.title {
+      parts.append(title)
+    }
+    return parts.joined(separator: " · ")
   }
 
   /// "Claude Code · Last used 2 hours ago": the client's own name when the
@@ -508,6 +522,8 @@ struct SeptenaAgentDetailPane: View {
   @State private var confirmingDisconnect = false
   /// The level picked here while the server has not answered yet.
   @State private var pendingLevel: String?
+  /// The pause state tapped here while the server has not answered yet.
+  @State private var pendingPaused: Bool?
 
   private var roster: AgentRoster { .shared }
   private var agent: BackendAccess.Connection? { roster.agents.first { $0.id == agentID } }
@@ -549,6 +565,8 @@ struct SeptenaAgentDetailPane: View {
       }
       .padding(.vertical, 4)
     }
+
+    pauseSection(agent)
 
     accessSection(agent)
 
@@ -607,6 +625,45 @@ struct SeptenaAgentDetailPane: View {
       }
     } footer: {
       Text(disconnect.message)
+    }
+  }
+
+  private func isPaused(_ agent: BackendAccess.Connection) -> Bool {
+    pendingPaused ?? agent.isPaused
+  }
+
+  /// Pause one agent (#1916): when all agents are paused, that state shows
+  /// first; Resume all does not resume an agent paused alone.
+  @ViewBuilder
+  private func pauseSection(_ agent: BackendAccess.Connection) -> some View {
+    let paused = isPaused(agent)
+    Section {
+      if store.agentsPaused {
+        Text(RegistryAgentAccess.Pause.allPaused)
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+      }
+      if paused {
+        LabeledContent(RegistryAgentAccess.Pause.paused) {
+          Button(RegistryAgentAccess.Pause.resume) {
+            pendingPaused = false
+            Task {
+              await roster.setPaused(agent, paused: false)
+              pendingPaused = nil
+            }
+          }
+        }
+      } else {
+        Button(RegistryAgentAccess.Pause.pause) {
+          pendingPaused = true
+          Task {
+            await roster.setPaused(agent, paused: true)
+            pendingPaused = nil
+          }
+        }
+      }
+    } footer: {
+      Text(RegistryAgentAccess.Pause.detail)
     }
   }
 

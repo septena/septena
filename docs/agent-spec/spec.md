@@ -412,6 +412,7 @@ The table comes from `backend/src/errors.ts`, the one table of codes. A code wit
 | Code | Retryable | Hint |
 |---|---|---|
 | `paused` | no | The user paused all agents. Do not write; only the user can unpause. tasks_agent_events reports unpaused. |
+| `agent_paused` | no | The user paused this agent. Do not write; only the user can resume it. |
 | `stopped` | no | The user stopped agent work on this task. Do not write to it; only the user can resume it. |
 | `your_turn` | no | A question waits for the user. Wait for a user_turn event on this task. |
 | `held` | yes | Another agent holds this task until claimUntil. Pick another task, or claim this one after claimUntil. |

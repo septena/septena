@@ -25,6 +25,15 @@ data class AgentAccessOfferCopy(
     val ended: String,
 )
 
+/** Pause one agent (`agent-access.json` `pause`, #1916). */
+data class AgentAccessPauseCopy(
+    val pause: String,
+    val resume: String,
+    val paused: String,
+    val detail: String,
+    val allPaused: String,
+)
+
 /**
  * The copy and sets of `registry/agent-access.json` (ADR 0096), localized. The backend
  * enforces every rule; the app only renders this.
@@ -57,6 +66,7 @@ data class AgentAccessCopy(
     val accessTitle: String,
     val accessFooter: String,
     val offer: AgentAccessOfferCopy,
+    val pause: AgentAccessPauseCopy,
 ) {
     fun stateTitle(id: String): String = stateTitles[id] ?: id
 
@@ -135,6 +145,7 @@ data class AgentAccessCopy(
             val none = lists?.fields?.get("none").obj()
             val activity = doc.fields["activity"].obj()
             val offer = doc.fields["offer"].obj()
+            val pause = doc.fields["pause"].obj()
             return AgentAccessCopy(
                 stateTitles = states,
                 primitives = primitives,
@@ -175,6 +186,13 @@ data class AgentAccessCopy(
                     allow = l(offer?.str("allow")),
                     dismiss = l(offer?.str("dismiss")),
                     ended = l(offer?.str("ended")),
+                ),
+                pause = AgentAccessPauseCopy(
+                    pause = l(pause?.str("pause")),
+                    resume = l(pause?.str("resume")),
+                    paused = l(pause?.str("paused")),
+                    detail = l(pause?.str("detail")),
+                    allPaused = l(pause?.str("allPaused")),
                 ),
             )
         }

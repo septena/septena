@@ -70,7 +70,7 @@ type StoreMethod =
   | "readTags" | "readTagByName"
   | "readOrderTop" | "readSetting" | "push" | "captureTask" | "claim" | "release" | "agentEvents" | "history" | "head"
   | "readDoing" | "readDoSession" | "readDoSessions" | "readCompanionMeta" | "setCompanionDayBlocks"
-  | "addUsage" | "connectionName" | "connectionAccess" | "taskAreas"
+  | "addUsage" | "connectionName" | "connectionAccess" | "pauseRefusal" | "taskAreas"
   | "readNote" | "noteRevisions" | "readContainer" | "readContainerTasks" | "readHeadings"
   | "listShares"
   | "proposalOutcomes" | "askStreaks"

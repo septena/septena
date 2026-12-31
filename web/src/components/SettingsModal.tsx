@@ -54,6 +54,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  AGENT_ACCESS,
   DESIGN_TOKENS,
   FIRST_RUN,
   COMMUNITY_URL,
@@ -1858,7 +1859,11 @@ export function SettingsModal({
                         <div className="min-w-0 flex-1">
                           <p className="font-medium text-[var(--text-primary)]">{displayName}</p>
                           <p className="text-[11px] text-[var(--text-secondary)]">
-                            {[usedLine, overrideTitle ? registryText(overrideTitle, lang) : ""]
+                            {[
+                              conn.paused ? registryText(AGENT_ACCESS.pause.paused, lang) : "",
+                              usedLine,
+                              overrideTitle ? registryText(overrideTitle, lang) : "",
+                            ]
                               .filter(Boolean)
                               .join(" · ")}
                           </p>
@@ -1903,6 +1908,7 @@ export function SettingsModal({
                             areas={snapshot.areas}
                             lang={lang}
                             readOnly={Boolean(planPreview) || conn.id.startsWith("preview-")}
+                            allAgentsPaused={Boolean(snapshot.settings.agentsPaused)}
                             onChanged={loadAccess}
                           />
                           {isRenaming ? (
