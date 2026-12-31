@@ -502,7 +502,12 @@ internal fun DesktopSettingsDialog(
                                 Text(pauseLabel)
                             }
                         }
-                        DesktopConnectedAccessSection(client = accessClient, languageTag = languageTag, agentAreas = agentAreas)
+                        DesktopConnectedAccessSection(
+                            client = accessClient,
+                            languageTag = languageTag,
+                            agentAreas = agentAreas,
+                            allAgentsPaused = agentsPaused,
+                        )
                     }
                 }
 

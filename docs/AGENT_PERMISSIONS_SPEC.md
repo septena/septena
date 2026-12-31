@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-19
+verified: 2026-12-31
 owns:
   - registry/agent-access.json
   - backend/src/store/agentAccess.ts
@@ -18,6 +18,7 @@ ADR 0008 (agent rules live in the store), ADR 0089 (the person accepts), ADR 009
 
 On each agent's page (Settings ▸ Agents ▸ the agent):
 
+- **Pause / Resume:** pause this agent alone while keeping its level and lists.
 - **Access:** a level (Observer, Suggester, Assistant, Full access), or Custom.
 - **Lists:** All lists, or the areas the person picks, plus "Inbox and tasks
   with no area".
@@ -47,8 +48,13 @@ one column, `access TEXT` (JSON):
   families. It keeps `legacy`. A named connection with no row reads as the
   default level.
 - **Pairing again.** When a new family replaces the families of the same
-  client (`otherFamiliesOfClient`), it takes the newest one's `access` before
-  they end.
+  client (`otherFamiliesOfClient`), it takes the newest one's `access` and
+  `pausedAt` before they end, so re-pairing does not unpause a paused agent.
+- **Pause one agent (#1916).** `connections` also holds nullable `pausedAt
+  INTEGER` (ms epoch; `NULL` = not paused). Current rows stay not paused.
+  Pausing one agent releases its active claims so other agents can take those
+  tasks, and hides any level offer until it resumes. Reading stays as with
+  Pause all agents; disconnect stops all access.
 
 `changes` gets `agent TEXT` (the family id), set for every row an agent push
 writes. `agent_refusals` (familyId, at, entity, entityId, code, primitive)
@@ -87,6 +93,7 @@ An op that needs several primitives needs each of them. The worst state wins:
 | `not_allowed` | the primitive is Off | no |
 | `ask_first` | the primitive is Ask me, and the op has no task to ask on (an area, a project, a heading) | no: propose it in the task's conversation |
 | `out_of_scope` | the row, or where it moves, is outside the agent's lists | no |
+| `agent_paused` | the person paused this agent (checked by the shared `pauseRefusal`, after Pause all agents `paused`) | no |
 
 The result's `rule` is the hint with the primitive in brackets, so an agent
 can name it. The Activity page reads the primitive from `agent_refusals`.
@@ -138,11 +145,11 @@ in `areas`. A heading follows its project.
 Only an app session reaches these (`/v1/access/*`, `requireUser`). An agent
 token cannot.
 
-- `GET /v1/access`: each `connections[]` row gains `access` (§2) and `level`
-  (the level id, or `custom`).
+- `GET /v1/access`: each `connections[]` row gains `access` (§2), `level`
+  (the level id, or `custom`) and `paused` (boolean).
 - `PATCH /v1/access/connections/:id` accepts `{ "level": "<id>" }`,
-  `{ "states": {...} }`, `{ "areas": null | [ids] }` and `name`, alone or
-  together. Unknown areas are dropped. Returns 204.
+  `{ "states": {...} }`, `{ "areas": null | [ids] }`, `{ "paused": true | false }`
+  and `name`, alone or together. Unknown areas are dropped. Returns 204.
 - `GET /v1/access/connections/:id/activity?limit=100`: `{ entries: [...] }`,
   newest first. An entry is a change (`kind: "change"`, `rev`, `at`,
   `entity`, `id`, `op`, `fields`, `title`, `undoable`) or a refusal
@@ -171,7 +178,7 @@ token cannot.
 
 ## 6. MCP
 
-- `tasks_orientation` returns `access`: `{ level, states, lists }`, where
+- `tasks_orientation` returns `access`: `{ level, paused, states, lists }`, where
   `lists` is `"all"` or the area titles. The brief says: work within it; on
   `ask_first`, propose the change in the task's conversation.
 - A write tool whose change is held returns its normal result plus
@@ -185,17 +192,21 @@ token cannot.
 ## 7. Surfaces
 
 The agent's page (`SeptenaAgentDetailPane` on Apple, the agent sheet on
-Android and web) gets:
+Android, desktop and web) gets:
 
-1. **Access** section: a picker of the levels, each with its detail line; the
+1. **Pause / Resume** section (#1916): pauses or resumes this agent alone,
+   keeping its level and lists. The agent's row in the Agents list shows
+   **Paused**. When Pause all agents is on, that state shows first; Resume all
+   does not resume an agent the person paused alone.
+2. **Access** section: a picker of the levels, each with its detail line; the
    current set shows Custom when it matches no level. Under it, the states of
    the current set as read-only rows (primitive title, state title). Footer:
    `accessFooter`.
-2. **Lists** row: opens a checklist of the areas plus "Inbox and tasks with no
+3. **Lists** row: opens a checklist of the areas plus "Inbox and tasks with no
    area", with "All lists" on top. Turning "All lists" off starts from every
    list ticked, so the agent loses nothing until the person unticks one. An
    area made later is not included. Each change saves at once.
-3. **Activity** row: opens the activity list (§5). Each row: the task or list
+4. **Activity** row: opens the activity list (§5). Each row: the task or list
    title and the time, and **Undo** while `undoable` (ADR 0097). After an
    Undo the list reloads and one line says `undone` or `changed`. A refused entry shows `Refused` and the primitive. A
    held change shows its state (`waiting`, `expired`, `applied`,
@@ -204,11 +215,12 @@ Android and web) gets:
    first and comes with P4 (#1819).
 
 Every platform the Agents page ships on (`agents.list` in
-`registry/capabilities.json`), the desktop app included.
+`registry/capabilities.json`), the desktop app included. Watch has no agent
+settings (`agents.access` is `not_applicable`).
 
 ## 8. What stays the person's
 
-Stop, Pause all agents, `human_accepts`, ending a wait, restoring a deleted
+Stop, Pause all agents, Pause one agent, `human_accepts`, ending a wait, restoring a deleted
 task, the Personal Brief setting, and every setting: no level lifts them.
 
 ## 9. Phases
@@ -245,8 +257,9 @@ are in `backend/src/store/levelOffers.ts`.
 - **Allow** checks again: the offer is the open one, the level is the one it
   was made for, the connection lives and the record still meets the bar. Then
   it moves one level. The same answer twice changes nothing.
-- **Stop and Pause all agents win.** While all agents are paused, no offer
-  shows and Allow is refused. The offer comes back with Resume.
+- **Stop, Pause all agents and Pause one agent win.** While all agents are
+  paused or this agent is paused alone, no offer shows for it and Allow is
+  refused. The offer comes back with Resume.
 - **Only the signed-in person** sees or answers an offer. It is not in the
   change log, in Review over MCP, in the agent's counts or events, or in
   `tasks_orientation`.

@@ -93,7 +93,7 @@ const openTitles = (store: Awaited<ReturnType<typeof createTestTaskStore>>["stor
 describe("AS3 error envelope", () => {
   it("maps each refusal code to one retryable value", () => {
     const expected: Record<string, boolean> = {
-      paused: false, stopped: false, your_turn: false, held: true, budget: false, terminal: false, closed: false,
+      paused: false, agent_paused: false, stopped: false, your_turn: false, held: true, budget: false, terminal: false, closed: false,
       not_found: false, human_accepts: false, in_review: false, human_ends: false, note_required: false,
       "human_only:assignee": false, stale: false, brief_is_users: false, rate_limited: true, doing: false,
       plan_check_failed: true, unavailable: true, idempotency_conflict: false, idempotency_in_progress: true,

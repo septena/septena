@@ -1516,7 +1516,7 @@
       ]
     },
     "agents.stop-pause": {
-      "title": "Stop one task, pause all agents",
+      "title": "Stop one task, pause one agent or all agents",
       "owner": "backend/src/shadow/agent.ts, registry/surfaces.json",
       "agent": [
         "tasks_agent_events"

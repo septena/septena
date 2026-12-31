@@ -208,7 +208,7 @@ export interface AccessSummary {
   deviceLimit: number | null;
   /// The agents: one row per connected app (an MCP token family). `name` is
   /// the name the user gave it, else the name the client registered with.
-  connections: { id: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number; level: string; access: AgentAccess }[];
+  connections: { id: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number; level: string; access: AgentAccess; paused: boolean }[];
   /// The agent count (every row in `connections`). `limit` is always null:
   /// no plan limits agents (ADR 0075).
   agents: { count: number; limit: number | null };
@@ -230,7 +230,7 @@ export interface ChangeEntry {
 /// Why a claim was refused. Every value is a rule the agent must respect,
 /// not a transient error to retry.
 export type ClaimRefusal =
-  | "not_found" | "closed" | "terminal" | "stopped" | "paused"
+  | "not_found" | "closed" | "terminal" | "stopped" | "paused" | "agent_paused"
   | "your_turn" | "held" | "budget" | "doing" | "not_allowed";
 
 /// What an undo of an agent's change did (ADR 0097): `changed` means the
@@ -316,7 +316,7 @@ const isOwnPerson = (actor: string) => !isAgentActor(actor) && !actor.startsWith
 /// the rule instead of retrying (ADR 0008). The text is the hint of the one
 /// refusal table (src/errors.ts).
 const AGENT_WRITE_CODES = [
-  "stopped", "stale", "brief_is_users", "paused", "retired:context", "human_only_do", "human_accepts",
+  "stopped", "stale", "brief_is_users", "paused", "agent_paused", "retired:context", "human_only_do", "human_accepts",
   "human_ends", "in_review", "note_required", "closed", "human_only:assignee",
   "human_only:stoppedAt", "human_only:agentsPaused", "human_only:restore",
   "not_allowed", "ask_first", "out_of_scope",
@@ -1245,6 +1245,11 @@ export class TaskStore extends DurableObject<Env> {
       this.sql.exec("ALTER TABLE connections ADD COLUMN access TEXT");
       this.sql.exec("UPDATE connections SET access = ?", JSON.stringify(legacyAccess()));
     }
+    // Pause one agent (#1916). Current rows stay not paused (NULL).
+    if (!connectionCols.includes("pausedAt")) this.sql.exec("ALTER TABLE connections ADD COLUMN pausedAt INTEGER");
+    // Which token family holds a claim, so pausing one agent releases its claims.
+    const convoCols = this.sql.exec<{ name: string }>("PRAGMA table_info(convos)").toArray().map((r) => r.name);
+    if (!convoCols.includes("claimedFamily")) this.sql.exec("ALTER TABLE convos ADD COLUMN claimedFamily TEXT");
   }
 
   // ---- rev counter ----
@@ -2342,7 +2347,8 @@ export class TaskStore extends DurableObject<Env> {
       const existing = this.readSetting("personalBrief");
       if (typeof existing === "string" && existing.trim().length > 0) return "brief_is_users";
     }
-    if (this.readSetting("agentsPaused") === true) return "paused";
+    const paused = this.pauseRefusal(this.agentFamily);
+    if (paused) return paused;
     if (op.op === "upsert" && op.entity === "project" && "context" in op.fields) return "retired:context";
     if (op.op === "upsert" && op.entity === "task") {
       const appOnly = APP_ONLY_TASK_FIELDS.find((f) => f in op.fields);
@@ -2893,7 +2899,7 @@ export class TaskStore extends DurableObject<Env> {
       if (!text) continue;
       for (const ref of findIssueRefs(text)) if (!refs.has(ref.key)) refs.set(ref.key, ref);
     }
-    if (refs.size === 0 || this.readSetting("agentsPaused") === true || !this.liveTask(taskId)) return;
+    if (refs.size === 0 || this.pauseRefusal(isAgentActor(actor) ? this.agentFamily : null) !== null || !this.liveTask(taskId)) return;
     const room = Math.max(0, MAX_REFS_PER_TASK - this.liveRefCount(taskId));
     const fresh = [...refs.values()].filter((r) => this.mayAddIssueRef(taskId, r.key)).slice(0, room);
     for (const ref of fresh.reverse()) this.addIssueRef(taskId, ref, actor, now);
@@ -3151,6 +3157,9 @@ export class TaskStore extends DurableObject<Env> {
     if (raw) {
       const sets = names.map((n) => `"${n}" = ?`).concat(["rev = ?", "updatedAt = ?"]).join(", ");
       this.sql.exec(`UPDATE convos SET ${sets} WHERE id = ?`, ...Object.values(fields), rev, now, taskId);
+      if ("claimedBy" in fields && fields.claimedBy === null) {
+        this.sql.exec("UPDATE convos SET claimedFamily = NULL WHERE id = ?", taskId);
+      }
     } else {
       const cols = names.map((n) => `"${n}"`).concat(["id", "rev", "updatedAt"]).join(", ");
       const marks = names.map(() => "?").concat(["?", "?", "?"]).join(", ");
@@ -3169,7 +3178,8 @@ export class TaskStore extends DurableObject<Env> {
   /// run budget since the last human turn is spent.
   claim(taskId: string, holder: string, ttlMs: number, actor: string, reason: string | null, agent: string | null = null): ClaimResult {
     const result = this.ctx.storage.transactionSync((): ClaimResult => {
-      if (this.readSetting("agentsPaused") === true) return { ok: false, reason: "paused" };
+      const paused = this.pauseRefusal(isAgentActor(actor) ? agent : null);
+      if (paused) return { ok: false, reason: paused };
       if (isAgentActor(actor)) {
         // ADR 0096: taking on a task is the `work` primitive, inside the agent's lists.
         const access = this.accessFor(agent);
@@ -3205,6 +3215,7 @@ export class TaskStore extends DurableObject<Env> {
       this.reason = reason;
       try {
         this.writeConvoServerFields(taskId, { claimedBy: holder, claimUntil, runsSinceUser: runs }, renewed ? "renew" : "claim", actor, new Date(nowMs).toISOString());
+        this.sql.exec("UPDATE convos SET claimedFamily = ? WHERE id = ?", agent, taskId);
         this.setAgentWork(taskId, new Date(nowMs).toISOString());
       } finally {
         this.reason = null;
@@ -3397,10 +3408,10 @@ export class TaskStore extends DurableObject<Env> {
   // ---- level offers (ADR 0098, src/store/levelOffers.ts) ----
 
   /// The connections that can hold an offer: `accessSummary`'s live ones.
-  private liveConnections(now: number): { familyId: string; name: string; scope: string; access: string | null }[] {
-    return this.sql.exec<{ familyId: string; name: string; scope: string; access: string | null }>(
-      "SELECT familyId, COALESCE(label, clientName) AS name, scope, access FROM connections WHERE lastUsed > ? OR clientId = ?", now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT,
-    ).toArray();
+  private liveConnections(now: number): { familyId: string; name: string; scope: string; access: string | null; paused: boolean }[] {
+    return this.sql.exec<{ familyId: string; name: string; scope: string; access: string | null; pausedAt: number | null }>(
+      "SELECT familyId, COALESCE(label, clientName) AS name, scope, access, pausedAt FROM connections WHERE lastUsed > ? OR clientId = ?", now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT,
+    ).toArray().map((r) => ({ familyId: r.familyId, name: r.name, scope: r.scope, access: r.access, paused: r.pausedAt !== null }));
   }
 
   /// Brings the offers up to date, in a savepoint of its own: an offer never
@@ -3843,7 +3854,7 @@ export class TaskStore extends DurableObject<Env> {
   captureTask(ops: Op[], actor: string, capture: Capture, agent: string | null = null, askKind: string | null = null): CaptureOutcome {
     const hit = this.captureHit(capture.fromKeys);
     if (hit?.active && !capture.allowDuplicate) {
-      this.stampSeen(hit, actor);
+      this.stampSeen(hit, actor, agent);
       return { existing: hit };
     }
     if (capture.suggestion && !capture.allowDuplicate) {
@@ -3870,7 +3881,7 @@ export class TaskStore extends DurableObject<Env> {
     } finally {
       this.proposing = null;
     }
-    if (hit && this.liveTask(capture.taskId)) this.stampSeen(hit, actor);
+    if (hit && this.liveTask(capture.taskId)) this.stampSeen(hit, actor, agent);
     return {
       existing: null, dismissed: null, results,
       followUp: hit && results[followUpAt]?.status === "applied" ? { id: hit.id, title: hit.title } : null,
@@ -3936,8 +3947,8 @@ export class TaskStore extends DurableObject<Env> {
   /// Stamps the references a capture met, with a "captured again" entry in
   /// the task's history. Not for an agent on a stopped task or while agents
   /// are paused (ADR 0008).
-  private stampSeen(hit: CaptureHit, actor: string): void {
-    if (isAgentActor(actor) && (this.readSetting("agentsPaused") === true || this.convoStopped(hit.id))) return;
+  private stampSeen(hit: CaptureHit, actor: string, agent: string | null = null): void {
+    if (isAgentActor(actor) && (this.pauseRefusal(agent) !== null || this.convoStopped(hit.id))) return;
     const now = new Date().toISOString();
     this.ctx.storage.transactionSync(() => {
       for (const key of hit.keys) {
@@ -4512,12 +4523,87 @@ export class TaskStore extends DurableObject<Env> {
     return row ? parseAccess(row.access) : defaultAccess();
   }
 
+  /// Why an agent is paused, or null: Pause all agents (`paused`) wins over
+  /// one paused agent (`agent_paused`). One shared check for the store and the
+  /// connector (#1916).
+  pauseRefusal(familyId: string | null = null): "paused" | "agent_paused" | null {
+    if (this.readSetting("agentsPaused") === true) return "paused";
+    if (familyId && this.isConnectionPaused(familyId)) return "agent_paused";
+    return null;
+  }
+
+  private isConnectionPaused(familyId: string): boolean {
+    const row = this.sql.exec<{ pausedAt: number | null }>(
+      "SELECT pausedAt FROM connections WHERE familyId = ?", familyId,
+    ).toArray()[0];
+    return row?.pausedAt !== null && row?.pausedAt !== undefined;
+  }
+
   /// The connection's access as the apps and the agent see it.
-  connectionAccess(familyId: string): { level: string; states: AgentAccess["states"]; areas: string[] | null } | null {
-    const row = this.sql.exec<{ access: string | null }>("SELECT access FROM connections WHERE familyId = ?", familyId).toArray()[0];
+  connectionAccess(familyId: string): { level: string; states: AgentAccess["states"]; areas: string[] | null; paused: boolean } | null {
+    const row = this.sql.exec<{ access: string | null; pausedAt: number | null }>("SELECT access, pausedAt FROM connections WHERE familyId = ?", familyId).toArray()[0];
     if (!row) return null;
     const access = parseAccess(row.access);
-    return { level: levelOf(access.states), ...access };
+    return { level: levelOf(access.states), ...access, paused: row.pausedAt !== null };
+  }
+
+  /// Pauses or resumes one agent (#1916). Its level and lists stay as they
+  /// are. Pausing releases the agent's active claims so other agents can take
+  /// those tasks, and hides any level offer until the agent resumes.
+  setConnectionPaused(familyId: string, paused: boolean, actor = "app:unknown"): boolean {
+    let released = false;
+    const ok = this.ctx.storage.transactionSync(() => {
+      const row = this.sql.exec<{ pausedAt: number | null; clientId: string }>(
+        "SELECT pausedAt, clientId FROM connections WHERE familyId = ?", familyId,
+      ).toArray()[0];
+      if (!row) return false;
+      const nowMs = Date.now();
+      if (paused) {
+        if (row.pausedAt === null) {
+          this.sql.exec("UPDATE connections SET pausedAt = ? WHERE familyId = ?", nowMs, familyId);
+        }
+        released = this.releaseAgentClaims(familyId, row.clientId, actor, new Date(nowMs).toISOString());
+      } else {
+        this.sql.exec("UPDATE connections SET pausedAt = NULL WHERE familyId = ?", familyId);
+      }
+      return true;
+    });
+    if (!ok) return false;
+    if (released) this.broadcast(this.meta("rev"));
+    this.refreshOffersNow();
+    return true;
+  }
+
+  /// Releases every live claim held by `familyId` when the person pauses it.
+  private releaseAgentClaims(familyId: string, clientId: string, actor: string, now: string): boolean {
+    const suffix = clientId !== AGENT_KEY_CLIENT ? `%@${clientId.slice(0, 8)}` : null;
+    const rows = (suffix
+      ? this.sql.exec<{ id: string; claimUntil: string | null }>(
+          "SELECT id, claimUntil FROM convos WHERE deletedAt IS NULL AND claimedBy IS NOT NULL AND claimUntil IS NOT NULL AND (claimedFamily = ? OR (claimedFamily IS NULL AND claimedBy LIKE ?))",
+          familyId, suffix,
+        )
+      : this.sql.exec<{ id: string; claimUntil: string | null }>(
+          "SELECT id, claimUntil FROM convos WHERE deletedAt IS NULL AND claimedBy IS NOT NULL AND claimUntil IS NOT NULL AND claimedFamily = ?",
+          familyId,
+        )
+    ).toArray();
+    const nowMs = Date.parse(now);
+    let released = false;
+    for (const row of rows) {
+      if (!row.claimUntil || Date.parse(row.claimUntil) <= nowMs) {
+        this.sql.exec("UPDATE convos SET claimedFamily = NULL WHERE id = ?", row.id);
+        continue;
+      }
+      const prevReason = this.reason;
+      this.reason = "The user paused this agent.";
+      try {
+        const rev = this.writeConvoServerFields(row.id, { claimedBy: null, claimUntil: null }, "release", actor, now, true);
+        if (rev !== null) released = true;
+      } finally {
+        this.reason = prevReason;
+      }
+    }
+    return released;
   }
 
   /// Changes one agent's access. Only an app session reaches this (routes.ts
@@ -4563,10 +4649,13 @@ export class TaskStore extends DurableObject<Env> {
   inheritAccess(familyId: string, fromFamilies: string[]): void {
     if (fromFamilies.length === 0) return;
     const marks = fromFamilies.map(() => "?").join(", ");
-    const prior = this.sql.exec<{ access: string | null }>(
-      `SELECT access FROM connections WHERE familyId IN (${marks}) AND access IS NOT NULL ORDER BY lastUsed DESC LIMIT 1`, ...fromFamilies,
+    const prior = this.sql.exec<{ access: string | null; pausedAt: number | null }>(
+      `SELECT access, pausedAt FROM connections WHERE familyId IN (${marks}) AND (access IS NOT NULL OR pausedAt IS NOT NULL) ORDER BY lastUsed DESC LIMIT 1`, ...fromFamilies,
     ).toArray()[0];
-    if (prior?.access) this.sql.exec("UPDATE connections SET access = ? WHERE familyId = ?", prior.access, familyId);
+    if (prior) {
+      if (prior.access) this.sql.exec("UPDATE connections SET access = ?, pausedAt = ? WHERE familyId = ?", prior.access, prior.pausedAt, familyId);
+      else if (prior.pausedAt !== null) this.sql.exec("UPDATE connections SET pausedAt = ? WHERE familyId = ?", prior.pausedAt, familyId);
+    }
     this.tally(() => {
       const own = this.outcomes.workDays(familyId);
       this.outcomes.move(familyId, fromFamilies);
@@ -4989,8 +5078,8 @@ export class TaskStore extends DurableObject<Env> {
   accessSummary(currentSid: string | null, cap: number | null, now = Date.now()): AccessSummary {
     const devices = this.deviceSummary(cap, now);
     const firstSeen = new Map(this.sql.exec<{ sid: string; firstSeen: number }>("SELECT sid, firstSeen FROM devices").toArray().map((r) => [r.sid, r.firstSeen]));
-    const connections = this.sql.exec<{ familyId: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number; access: string | null }>(
-      "SELECT familyId, COALESCE(label, clientName) AS name, clientName, scope, createdAt, lastUsed, access FROM connections WHERE lastUsed > ? OR clientId = ? ORDER BY lastUsed DESC", now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT,
+    const connections = this.sql.exec<{ familyId: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number; access: string | null; pausedAt: number | null }>(
+      "SELECT familyId, COALESCE(label, clientName) AS name, clientName, scope, createdAt, lastUsed, access, pausedAt FROM connections WHERE lastUsed > ? OR clientId = ? ORDER BY lastUsed DESC", now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT,
     ).toArray();
     // A widget session sits under the device that minted it (#1119), not in
     // its own row. With its parent not in the list, it keeps its own row, so
@@ -5019,7 +5108,7 @@ export class TaskStore extends DurableObject<Env> {
       deviceLimit: cap,
       connections: connections.map((r) => {
         const access = parseAccess(r.access);
-        return { id: r.familyId, name: r.name, clientName: r.clientName, scope: r.scope, createdAt: r.createdAt, lastUsed: r.lastUsed, level: levelOf(access.states), access };
+        return { id: r.familyId, name: r.name, clientName: r.clientName, scope: r.scope, createdAt: r.createdAt, lastUsed: r.lastUsed, level: levelOf(access.states), access, paused: r.pausedAt !== null };
       }),
       // No plan limits agents (ADR 0075). `limit` stays null for older apps.
       agents: { count: connections.length, limit: null },

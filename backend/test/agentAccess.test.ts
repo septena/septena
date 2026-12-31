@@ -294,3 +294,229 @@ describe("agent access: held changes (#1817)", () => {
     assert.deepEqual(rows(), ["newAnswered", "oldWaiting"]);
   });
 });
+
+describe("agent access: pause one agent (#1916)", () => {
+  const FAM2 = "fam_access_test_2";
+  const AGENT2 = "mcp:Codex";
+  const EXEC_CTX = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
+  const TEST_SIGNING_KEY = Buffer.alloc(32, 9).toString("base64");
+
+  it("refuses the paused agent's claim, writes, attachment reads and queues with agent_paused while a second agent works", async () => {
+    const { store } = await createTestTaskStore();
+    const { REFUSALS } = await import("../src/errors.ts");
+    const { runAgentTool } = await import("../src/shadow/agent.ts");
+    const { getAttachment } = await import("../src/shadow/attachments.ts");
+    const { orientation } = await import("../src/shadow/mcp.ts");
+
+    upsert(store, "area", "a-work", { title: "Work" }, HUMAN, null);
+    upsert(store, "task", "t1", { title: "Mine", status: "open", area: "a-work" }, HUMAN, null);
+    upsert(store, "task", "t2", { title: "Second", status: "open", area: "a-work" }, HUMAN, null);
+    connect(store, "full", ["a-work"]);
+    store.recordConnection(FAM2, "client-2", "Codex", "tasks:read tasks:write");
+
+    assert.equal(store.setConnectionPaused(FAM, true, HUMAN), true);
+    const summary = store.accessSummary(null, null, Date.now());
+    const c1 = summary.connections.find((c) => c.id === FAM);
+    const c2 = summary.connections.find((c) => c.id === FAM2);
+    assert.equal(c1?.paused, true);
+    assert.equal(c1?.level, "full");
+    assert.deepEqual(c1?.access.areas, ["a-work"]);
+    assert.equal(c2?.paused, false);
+
+    // Paused agent: claim and writes refused with agent_paused, retryable false, hint names this agent.
+    assert.equal(REFUSALS.agent_paused.retryable, false);
+    assert.match(REFUSALS.agent_paused.hint, /this agent/i);
+    const claim1 = store.claim("t1", "Claude@client-1", 60_000, AGENT, null, FAM);
+    assert.deepEqual(claim1, { ok: false, reason: "agent_paused" });
+    const write1 = upsert(store, "task", "t1", { title: "Nope" }, AGENT, FAM);
+    assert.equal(write1.status, "rejected");
+    if (write1.status === "rejected") {
+      assert.equal(write1.reason, "agent_paused");
+      assert.equal(write1.rule, REFUSALS.agent_paused.hint);
+    }
+
+    // Scoped store: attachment read throws agent_paused; agent events reports paused; reads still work.
+    const rpc = new Proxy(store, {
+      get: (t, n: string) => (typeof (t as never)[n] === "function" ? (...a: unknown[]) => Promise.resolve((t as never as Record<string, (...x: unknown[]) => unknown>)[n](...a)) : (t as never)[n]),
+    });
+    const scoped1 = scopeStore(rpc as never, FAM, ["a-work"]);
+    const scoped2 = scopeStore(rpc as never, FAM2, null);
+    assert.equal(await scoped1.pauseRefusal(), "agent_paused");
+    assert.equal(await scoped2.pauseRefusal(), null);
+    assert.equal((await scoped1.readTasks("open", 100)).rows.length, 2, "reads stay allowed while paused");
+    await assert.rejects(
+      () => getAttachment({} as never, scoped1, "u1", { task_id: "t1", attachment_id: "att-1" }),
+      (err: { code?: string }) => err.code === "agent_paused",
+    );
+    const events1 = await runAgentTool(scoped1, "client-1", "tasks_agent_events", {}, null, FAM) as { paused: boolean };
+    assert.equal(events1.paused, true);
+    const events2 = await runAgentTool(scoped2, "client-2", "tasks_agent_events", {}, null, FAM2) as { paused: boolean };
+    assert.equal(events2.paused, false);
+    const orient1 = orientation([], null, null, store.connectionAccess(FAM), true, [], (await scoped1.pauseRefusal()) !== null);
+    assert.equal(orient1.access.paused, true);
+    const orient2 = orientation([], null, null, store.connectionAccess(FAM2), true, [], (await scoped2.pauseRefusal()) !== null);
+    assert.equal(orient2.access.paused, false);
+
+    // Second agent claims and writes normally.
+    const claim2 = store.claim("t1", "Codex@client-2", 60_000, AGENT2, null, FAM2);
+    assert.equal(claim2.ok, true);
+    const write2 = upsert(store, "task", "t2", { title: "Updated by Codex" }, AGENT2, FAM2);
+    assert.equal(write2.status, "applied");
+
+    // Resuming restores writes and keeps level & lists.
+    assert.equal(store.setConnectionPaused(FAM, false, HUMAN), true);
+    assert.equal(store.connectionAccess(FAM)?.paused, false);
+    assert.equal(store.connectionAccess(FAM)?.level, "full");
+    assert.deepEqual(store.connectionAccess(FAM)?.areas, ["a-work"]);
+    assert.equal(upsert(store, "task", "t2", { title: "Updated by Claude" }, AGENT, FAM).status, "applied");
+  });
+
+  it("pausing releases active claims so another agent can take the task, and hides level offers until resumed", async () => {
+    const { store, db } = await createTestTaskStore();
+    upsert(store, "task", "t1", { title: "Work", status: "open" }, HUMAN, null);
+    connect(store, "assistant");
+    store.recordConnection(FAM2, "client-2", "Codex", "tasks:read tasks:write");
+
+    // Agent 1 claims t1; Agent 2 sees it held.
+    assert.equal(store.claim("t1", "Claude@client-1", 60_000, AGENT, null, FAM).ok, true);
+    const held = store.claim("t1", "Codex@client-2", 60_000, AGENT2, null, FAM2);
+    assert.equal(held.ok, false);
+    if (!held.ok) assert.equal(held.reason, "held");
+
+    // Give Agent 1 a level offer (20 changes).
+    const today = new Date().toISOString().slice(0, 10);
+    db.prepare("INSERT INTO agent_outcomes VALUES (?, ?, 'work', '', 'changed', 19)").run(FAM, today);
+    upsert(store, "task", "t-offer", { title: "Offer trigger", status: "open" }, AGENT, FAM);
+    const beforeOffers = store.pull(0, 500, true, true, true, true, true, true, false, true).levelOffers!;
+    assert.equal(beforeOffers.length, 1);
+
+    // Pause Agent 1: claim is released, Agent 2 can claim t1, offer disappears and Allow is refused.
+    assert.equal(store.setConnectionPaused(FAM, true, HUMAN), true);
+    assert.equal(store.readTask("t1")?.convo?.claimedBy ?? null, null);
+    assert.equal(store.claim("t1", "Codex@client-2", 60_000, AGENT2, null, FAM2).ok, true);
+    assert.deepEqual(store.pull(0, 500, true, true, true, true, true, true, false, true).levelOffers, []);
+    assert.equal(store.answerLevelOffer(FAM, beforeOffers[0].id, "allow").status, "paused");
+
+    // Resume Agent 1: level offer returns.
+    assert.equal(store.setConnectionPaused(FAM, false, HUMAN), true);
+    const afterOffers = store.pull(0, 500, true, true, true, true, true, true, false, true).levelOffers!;
+    assert.equal(afterOffers.length, 1);
+    assert.equal(afterOffers[0].id, beforeOffers[0].id);
+  });
+
+  it("re-pairing preserves pause alongside level and lists", async () => {
+    const { store } = await createTestTaskStore();
+    upsert(store, "area", "a-work", { title: "Work" }, HUMAN, null);
+    upsert(store, "task", "t1", { title: "Mine", status: "open", area: "a-work" }, HUMAN, null);
+    connect(store, "full", ["a-work"]);
+    store.setConnectionPaused(FAM, true, HUMAN);
+
+    store.recordConnection("fam_repaired", "client-1", "Claude", "tasks:read tasks:write");
+    assert.equal(store.connectionAccess("fam_repaired")?.paused, false);
+    store.inheritAccess("fam_repaired", [FAM]);
+    assert.equal(store.connectionAccess("fam_repaired")?.paused, true);
+    assert.equal(store.connectionAccess("fam_repaired")?.level, "full");
+    assert.deepEqual(store.connectionAccess("fam_repaired")?.areas, ["a-work"]);
+    const denied = upsert(store, "task", "t1", { title: "Sneak" }, AGENT, "fam_repaired");
+    assert.equal(denied.status === "rejected" && denied.reason, "agent_paused");
+    const claim = store.claim("t1", "Claude@client-1", 60_000, AGENT, null, "fam_repaired");
+    assert.deepEqual(claim, { ok: false, reason: "agent_paused" });
+  });
+
+  it("Resume all does not unpause an agent paused individually, and Pause all wins while active", async () => {
+    const { store } = await createTestTaskStore();
+    upsert(store, "task", "t1", { title: "Mine", status: "open" }, HUMAN, null);
+    connect(store, "assistant");
+    store.recordConnection(FAM2, "client-2", "Codex", "tasks:read tasks:write");
+
+    store.setConnectionPaused(FAM, true, HUMAN);
+    // Pause all agents: both agents get `paused` (all-agents state shows first).
+    store.push([{ clientOpId: opId(), op: "upsert", entity: "setting", id: "agentsPaused", fields: { value: true } } as never], HUMAN);
+    assert.equal(store.pauseRefusal(FAM), "paused");
+    assert.equal(store.pauseRefusal(FAM2), "paused");
+    assert.deepEqual(store.claim("t1", "Claude@c1", 60_000, AGENT, null, FAM), { ok: false, reason: "paused" });
+    assert.deepEqual(store.claim("t1", "Codex@c2", 60_000, AGENT2, null, FAM2), { ok: false, reason: "paused" });
+
+    // Resume all agents: Agent 2 works again; Agent 1 stays paused alone.
+    store.push([{ clientOpId: opId(), op: "upsert", entity: "setting", id: "agentsPaused", fields: { value: false } } as never], HUMAN);
+    assert.equal(store.pauseRefusal(FAM), "agent_paused");
+    assert.equal(store.pauseRefusal(FAM2), null);
+    assert.equal(store.connectionAccess(FAM)?.paused, true);
+    assert.deepEqual(store.claim("t1", "Claude@c1", 60_000, AGENT, null, FAM), { ok: false, reason: "agent_paused" });
+    assert.equal(store.claim("t1", "Codex@c2", 60_000, AGENT2, null, FAM2).ok, true);
+  });
+
+  it("PATCH /v1/access/connections/:id pauses and resumes for an app session, and an agent cannot unpause itself", async () => {
+    const { store } = await createTestTaskStore();
+    const { ensureSession } = await import("./taskStoreHarness.ts");
+    const { api } = await import("../src/api/routes.ts");
+    const { signAccessToken } = await import("../src/api/session.ts");
+    const { sha256Base64Url } = await import("../src/util.ts");
+
+    const tokens = new Map<string, string>();
+    const env = {
+      API_PUBLIC_URL: "https://api.septena.app",
+      ENTITLEMENT_ENFORCE: "false",
+      SESSION_SIGNING_KEY: TEST_SIGNING_KEY,
+      TOKENS: {
+        async get(k: string) { return tokens.get(k) ?? null; },
+        async put(k: string, v: string) { tokens.set(k, v); },
+        async delete(k: string) { tokens.delete(k); },
+      },
+      STATE: { async get() { return null; }, async put() {}, async delete() {} },
+      CLIENTS: { async get() { return null; }, async put() {}, async delete() {} },
+      TASK_STORE: {
+        idFromName(name: string) { return name; },
+        get() {
+          return new Proxy({}, {
+            get(_t, prop: string) {
+              return async (...args: unknown[]) => (store as unknown as Record<string, (...a: unknown[]) => unknown>)[prop](...args);
+            },
+          });
+        },
+      },
+    } as never;
+
+    connect(store, "assistant");
+    ensureSession(store, "sid-1");
+    const appAuth = `Bearer ${await signAccessToken(env, "u1", "sid-1")}`;
+    const agentToken = "sm1.agent_cannot_unpause_itself";
+    tokens.set(`v2:access:${await sha256Base64Url(agentToken)}`, JSON.stringify({
+      userId: "u1", clientId: "client-1", familyId: FAM, scope: "tasks:read tasks:write", expiresAt: Date.now() + 3600_000,
+    }));
+
+    // App session pauses the agent.
+    const pauseRes = await api.fetch(new Request(`https://api.septena.app/access/connections/${FAM}`, {
+      method: "PATCH",
+      headers: { Authorization: appAuth, "Content-Type": "application/json" },
+      body: JSON.stringify({ paused: true }),
+    }), env, EXEC_CTX);
+    assert.equal(pauseRes.status, 204);
+    assert.equal(store.connectionAccess(FAM)?.paused, true);
+
+    // Agent token cannot call PATCH /v1/access/connections/:id to unpause itself.
+    const agentRes = await api.fetch(new Request(`https://api.septena.app/access/connections/${FAM}`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${agentToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ paused: false }),
+    }), env, EXEC_CTX);
+    assert.equal(agentRes.status, 401);
+    assert.equal(store.connectionAccess(FAM)?.paused, true);
+
+    // Agent also cannot clear agentsPaused via push.
+    const pushRes = store.push(
+      [{ clientOpId: opId(), op: "upsert", entity: "setting", id: "agentsPaused", fields: { value: false } } as never],
+      AGENT, null, FAM,
+    ).result.results[0];
+    assert.equal(pushRes.status === "rejected" && pushRes.reason, "human_only:agentsPaused");
+
+    // App session resumes the agent.
+    const resumeRes = await api.fetch(new Request(`https://api.septena.app/access/connections/${FAM}`, {
+      method: "PATCH",
+      headers: { Authorization: appAuth, "Content-Type": "application/json" },
+      body: JSON.stringify({ paused: false }),
+    }), env, EXEC_CTX);
+    assert.equal(resumeRes.status, 204);
+    assert.equal(store.connectionAccess(FAM)?.paused, false);
+  });
+});

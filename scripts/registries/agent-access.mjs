@@ -63,6 +63,12 @@ export function validateAgentAccess(file) {
     assert(typeof offer[k] === "string" && offer[k] && !NO_DASH.test(offer[k]), `agent-access.json: offer.${k} needs text with no em or en dash`);
     for (const n of names) assert(offer[k].includes(`{${n}}`), `agent-access.json: offer.${k} must name {${n}}`);
   }
+  // Pause one agent (#1916).
+  const pause = file.pause;
+  assert(pause && typeof pause === "object", "agent-access.json: pause is required");
+  for (const k of PAUSE_COPY) {
+    assert(typeof pause[k] === "string" && pause[k] && !NO_DASH.test(pause[k]), `agent-access.json: pause.${k} needs text with no em or en dash`);
+  }
 }
 
 /// The offer's strings, each with the placeholders it must name.
@@ -70,6 +76,9 @@ const OFFER_COPY = {
   title: [], detail: [], up: ["agent", "count", "days"], down: ["agent", "count", "days"],
   upNext: ["level", "detail"], downNext: ["level", "detail"], now: ["level"], allow: [], dismiss: [], ended: [],
 };
+
+/// The words for pausing one agent (#1916).
+const PAUSE_COPY = ["pause", "resume", "paused", "detail", "allPaused"];
 
 /// The Activity words for a held change's state (#1817).
 const HELD_STATES = ["waiting", "applied", "dismissed", "expired"];
@@ -147,6 +156,12 @@ export function swiftAgentAccess(lines, bundle) {
     } else {
       lines.push(`    static var ${k}: String { ${L(a.offer[k], a.offer, k)} }`);
     }
+  }
+  lines.push("  }");
+  lines.push("  /// Pause one agent (#1916).");
+  lines.push("  enum Pause {");
+  for (const k of PAUSE_COPY) {
+    lines.push(`    static var ${k}: String { ${L(a.pause[k], a.pause, k)} }`);
   }
   lines.push("  }");
   lines.push(`  static var accessTitle: String { ${L(a.accessTitle, a, "accessTitle")} }`);

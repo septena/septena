@@ -55,7 +55,7 @@ export const AGENT_TOOLS: Tool[] = [
       "(default 30 minutes, at most 240): call again with the same agent name to renew it while you work, and " +
       "call tasks_release when you stop. A refusal names the rule that stopped you, and its `error` says whether a later retry can work " +
       "(retryable; only `held` can, after claimUntil). Respect it: " +
-      "paused (the user paused all agents), stopped (the user stopped this task), your_turn (a question waits for " +
+      "paused (the user paused all agents), agent_paused (the user paused this agent), stopped (the user stopped this task), your_turn (a question waits for " +
       "the user), held (another agent holds it), doing (the user does it now), budget (" + AGENT_RUN_BUDGET + " runs since the user last wrote: " +
       "ask the user before you continue), terminal or closed. A successful claim returns the task's project and area " +
       "notes with their noteRev: read them before you act. `askStreaks`, when present, lists the question kinds you may stop asking: " +
@@ -211,7 +211,7 @@ export async function runAgentTool(
       return { id: args.id, released };
     }
     case "tasks_agent_events": {
-      const paused = (await store.readSetting("agentsPaused")) === true;
+      const paused = (await store.pauseRefusal()) !== null;
       // No cursor: start at the head, so a new agent does not replay history.
       if (args.since === undefined) return { paused, events: [], nextSince: await store.head() };
       const r = await store.agentEvents(args.since as number, (args.limit as number | undefined) ?? 100);
@@ -261,7 +261,7 @@ function historyEntry(e: ChangeEntry) {
 
 /// The claim refusals' rule text: the hint of the one refusal table.
 const REFUSAL_RULES: Record<string, string> = Object.fromEntries(
-  (["not_found", "closed", "terminal", "stopped", "paused", "your_turn", "held", "doing", "budget", "not_allowed"] as const)
+  (["not_found", "closed", "terminal", "stopped", "paused", "agent_paused", "your_turn", "held", "doing", "budget", "not_allowed"] as const)
     .map((code) => [code, REFUSALS[code].hint]),
 );
 

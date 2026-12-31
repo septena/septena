@@ -1179,6 +1179,7 @@ export const zRenameConnectionBody = z.object({
   level: z.string().regex(/^[a-z]{1,32}$/).optional(),
   states: z.record(z.string().regex(/^[a-z]{1,32}$/), zAccessState).optional(),
   areas: z.array(z.string().min(1).max(128)).max(500).nullable().optional(),
+  paused: z.boolean().optional(),
 }).strict().refine((b) => Object.keys(b).length > 0, "empty body");
 
 api.patch("/access/connections/:id", async (c) => {
@@ -1187,7 +1188,7 @@ api.patch("/access/connections/:id", async (c) => {
   if (!id.success || !body.success) return c.json({ error: "invalid_request" }, 400);
   const userId = c.get("userId");
   const store = storeFor(c.env, userId);
-  const { name, ...access } = body.data;
+  const { name, paused, ...access } = body.data;
   if (name !== undefined) {
     const had = await store.renameConnection(id.data, name);
     if (!had) return c.json({ error: "not_found" }, 404);
@@ -1197,6 +1198,11 @@ api.patch("/access/connections/:id", async (c) => {
     const ok = await store.setConnectionAccess(id.data, access);
     if (!ok) return c.json({ error: (await store.connectionAccess(id.data)) ? "invalid_request" : "not_found" }, (await store.connectionAccess(id.data)) ? 400 : 404);
     logEvent("access_connection_access_set", { userId, by: c.get("actor"), level: access.level ?? null, scoped: Array.isArray(access.areas) });
+  }
+  if (paused !== undefined) {
+    const ok = await store.setConnectionPaused(id.data, paused, c.get("actor"));
+    if (!ok) return c.json({ error: "not_found" }, 404);
+    logEvent("access_connection_paused", { userId, by: c.get("actor"), paused });
   }
   return c.body(null, 204);
 });

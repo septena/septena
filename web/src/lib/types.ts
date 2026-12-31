@@ -220,6 +220,7 @@ export const zAccessSummary = z.object({
       // Optional so an older backend still parses; the panel then shows nothing.
       level: z.string().optional(),
       access: zAgentAccessSet.optional(),
+      paused: z.boolean().optional(),
     }),
   ),
   // The agent count. No plan limits agents (ADR 0075): `limit` is null.

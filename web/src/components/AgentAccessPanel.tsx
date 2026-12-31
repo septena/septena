@@ -47,6 +47,7 @@ export function AgentAccessPanel({
   areas,
   lang,
   readOnly,
+  allAgentsPaused = false,
   onChanged,
 }: {
   conn: Connection;
@@ -55,6 +56,8 @@ export function AgentAccessPanel({
   lang: string;
   /** The plan preview and its sample agents: show, never write. */
   readOnly: boolean;
+  /** True while Pause all agents is on; that state shows first (#1916). */
+  allAgentsPaused?: boolean;
   /** Reloads GET /v1/access after a change. */
   onChanged: () => Promise<void> | void;
 }) {
@@ -160,6 +163,29 @@ export function AgentAccessPanel({
           {registryText(SAVE_FAILED.title, lang)}
         </p>
       ) : null}
+
+      {/* Pause one agent (#1916): when all agents are paused, that state shows first. */}
+      <div className="space-y-1">
+        {allAgentsPaused ? (
+          <p className="px-1 text-[11px] text-[var(--text-secondary)]">
+            {registryText(AGENT_ACCESS.pause.allPaused, lang)}
+          </p>
+        ) : null}
+        <div className="flex items-center justify-between gap-2 px-1">
+          <span className="font-medium text-[var(--text-primary)]">
+            {conn.paused ? registryText(AGENT_ACCESS.pause.paused, lang) : ""}
+          </span>
+          <button
+            type="button"
+            disabled={saving || readOnly}
+            onClick={() => void save({ paused: !conn.paused })}
+            className="rounded border border-[var(--border-subtle)] px-2 py-1 text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+          >
+            {registryText(conn.paused ? AGENT_ACCESS.pause.resume : AGENT_ACCESS.pause.pause, lang)}
+          </button>
+        </div>
+        <p className="px-1 text-[11px] text-[var(--text-secondary)]">{registryText(AGENT_ACCESS.pause.detail, lang)}</p>
+      </div>
 
       {/* Access: the level picker, then the states of the current set. */}
       <div className="space-y-1.5">

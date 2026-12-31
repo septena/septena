@@ -52,6 +52,7 @@ internal fun DesktopAgentAccessPanel(
     client: SeptenaAccessClient,
     areas: List<DesktopAgentArea>,
     languageTag: String,
+    allAgentsPaused: Boolean = false,
     onChange: (suspend () -> Unit) -> Unit,
 ) {
     val copy = remember(languageTag) { AgentAccessCopy.load(languageTag) }
@@ -98,6 +99,34 @@ internal fun DesktopAgentAccessPanel(
         modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 4.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // Pause one agent (#1916): when all agents are paused, that state shows first.
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (allAgentsPaused) {
+                Text(
+                    copy.pause.allPaused,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (agent.paused) {
+                    Text(copy.pause.paused, style = MaterialTheme.typography.titleSmall)
+                }
+                TextButton(onClick = { onChange { client.setAgentPaused(agent.id, !agent.paused) } }) {
+                    Text(if (agent.paused) copy.pause.resume else copy.pause.pause)
+                }
+            }
+            Text(
+                copy.pause.detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         // Access: the level picker, then the states of the current set.
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(copy.accessTitle, style = MaterialTheme.typography.titleSmall)

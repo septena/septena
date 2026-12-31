@@ -477,8 +477,11 @@ struct BackendAccess: Decodable, Sendable, Equatable {
     let level: String?
     /// What the agent may do and see (ADR 0096). nil from an older server.
     let access: Access?
+    /// True when the person paused this agent alone (#1916). nil from an older server.
+    let paused: Bool?
     /// What every surface shows for this agent.
     var displayName: String { name ?? clientName }
+    var isPaused: Bool { paused == true }
   }
   /// One agent's access (`docs/AGENT_PERMISSIONS_SPEC.md` §2): a state per
   /// primitive (`allow`, `ask`, `off`) and the areas it may see. `areas`
