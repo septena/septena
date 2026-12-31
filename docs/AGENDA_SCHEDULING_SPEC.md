@@ -1,7 +1,7 @@
 # Scheduling in the Agenda — spec
 
-**Status:** step 1 shipped (#1629, #1637); step 4 (your agent plans the day) shipping; steps 2 and 3 to build. Defaults chosen by the author are marked *(default)*.
-**Builds on:** [TASK_TIMES_AND_ICAL_SPEC.md](TASK_TIMES_AND_ICAL_SPEC.md) (#128: `startTime`, `durationMinutes`, the `.ics` feed), `SeptenaCore/CalendarBridge.swift`, `Septena/Shell/Tasks/CalendarEventRow.swift`, `Septena/App/SeptenaKitTaskList.swift` (`agenda()`), `android/ui/src/commonMain/kotlin/app/septena/ui/TaskHomeContent.kt`.
+**Status:** steps 1, 2 shipped (#1629, #1637, #1628); step 4 (your agent plans the day) shipping; step 3 to build. Defaults chosen by the author are marked *(default)*.
+**Builds on:** [TASK_TIMES_AND_ICAL_SPEC.md](TASK_TIMES_AND_ICAL_SPEC.md) (#128: `startTime`, `durationMinutes`, the `.ics` feed), `SeptenaCore/AgendaDrop.swift`, `SeptenaCore/CalendarBridge.swift`, `Septena/Shell/Tasks/CalendarEventRow.swift`, `Septena/App/SeptenaKitTaskList.swift` (`agenda()`), `android/ui/src/commonMain/kotlin/app/septena/ui/AgendaOrder.kt`, `android/ui/src/commonMain/kotlin/app/septena/ui/TaskHomeContent.kt`.
 **Issues:** [#1625](https://github.com/septena/septena/issues/1625) (create events, invitations), [#1627](https://github.com/septena/septena/issues/1627) (step 1), [#1628](https://github.com/septena/septena/issues/1628) (step 2).
 **Owner of decisions:** mz.
 
@@ -78,8 +78,8 @@ fixture in `registry/conformance/`, when Today's grouping moves there.
   positions run across events and tasks. The other Today groups and the
   keyboard order skip the Agenda's tasks (`todayAgendaTaskIDs`).
 - Mac: `SeptenaKitTaskListController.agenda(_:)` merges `.event` and task rows
-  by time and returns the ids it took. The table still accepts a drop in the
-  Agenda; the task goes back to its group on the next reload.
+  by time and returns the ids it took. Step 2 routes drops in the Agenda to
+  the time-drop handler before the reorder path.
 - Android: `TaskHomeViewModel` moves the timed tasks into
   `TaskHomeUiState.agendaTasks`; `TaskHomeContent` merges them with
   `calendarEvents` into one card.
@@ -88,15 +88,35 @@ fixture in `registry/conformance/`, when Today's grouping moves there.
 ## 5. Step 2: drop a task on a time
 
 - Dropping a task on the gap between two Agenda rows sets its start time to
-  the end of the row above (an event's end, or a timed task's start plus its
-  duration), rounded up to 5 minutes. A drop above the first row uses the
-  first row's start minus 30 minutes *(default)*.
+  the end of the row above (an event's end minute, or a timed task's start
+  plus its duration, using 30 minutes when it has none), rounded up to the
+  next multiple of 5 minutes.
+- Dropping above the first timed row uses the first timed row's start minus
+  30 minutes, floored at `00:00` *(default)*.
+- All-day events count as no row *(default)*: a drop below only all-day
+  events uses the first timed row's start minus 30 minutes, or `09:00` when
+  the Agenda card has no timed row.
+- Computed start times are clamped to `23:55`.
 - Duration stays as it was, or 30 minutes when the task had none *(default)*.
-- The drop also schedules the task for that day.
-- Undo restores the old time slot (the shared undo stack, recorded at the
-  gesture).
-- Drag uses each platform's own drag and drop (the Today reorder drop on
-  Apple, the Android reorder drag). No new gesture.
+- Dropping several tasks at once places them one after another, each starting
+  at the end of the previous task (rounded up to 5 minutes and clamped to
+  `23:55`) *(default)*.
+- On an Upcoming day, the drop also schedules the task for that day before
+  setting its time slot. On Today, a task carried over from an earlier day
+  moves to Today so it joins Today's Agenda.
+- Dragging an Agenda task onto another Agenda gap updates its start time the
+  same way. Headings, completed tasks, and Inbox proposals are not valid
+  Agenda drops (no insertion mark, no write).
+- Undo restores the old time slot and day in one step ("Set Time" on Apple,
+  single `TaskUndoHistory` entry on Android).
+- Drag uses each platform's own drag and drop (`TaskReorderDrop` /
+  `TaskMoveDrop` on iOS/iPadOS, `NSTableView` drop validation on Mac,
+  `taskReorderRowDrop` on Android). No new gesture.
+- Rule and vectors: `AgendaOrder.dropStart(above:below:)` lives in
+  `SeptenaCore/AgendaDrop.swift` (Apple) and `android/ui/.../AgendaOrder.kt`
+  (Android), verified on both stacks against
+  `registry/shell-conformance/agenda-drop.json`. Web and Windows/Linux carry
+  this drop when their Agenda ships (#1538, #1537).
 
 ## 6. Step 3: write blocks to the calendar
 

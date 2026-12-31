@@ -6961,6 +6961,21 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     }
     let ids = KitDrag.ids(from: info)
     let gap = dropGap(ids: ids, info: info, proposedRow: row, operation: operation)
+    // Agenda drop (docs/AGENDA_SCHEDULING_SPEC.md §5): works even when Today
+    // is sorted, and rejects headings, completed tasks, and Inbox proposals
+    // with no mark.
+    if agendaDropContext(at: gap) != nil {
+      guard isValidAgendaDrop(ids: ids) else {
+        dropAboveRow = nil
+        return []
+      }
+      isDragActive = true
+      if gap != row || operation != .above {
+        tableView.setDropRow(gap, dropOperation: .above)
+      }
+      dropAboveRow = gap
+      return .move
+    }
     // Sort By (docs/LIST_SORT_SPEC.md §6): a sorted list has no drop between
     // rows. A drop that files the rows into another group still lands (they
     // take their sorted place there), and headings still reorder.
@@ -7000,6 +7015,11 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     }
     gap = min(max(gap, firstDropGap), rows.count)
     gap = clampDropRow(gap) ?? gap
+    if filter == .today, rows.indices.contains(gap),
+       case .header(let id, _, _, _, _, _) = rows[gap], id == "agenda",
+       gap + 1 <= rows.count {
+      gap = gap + 1
+    }
     if case .project = filter, !ids.isEmpty {
       let headingIds = Set(rows.compactMap(\.task).filter(\.isHeading).map(\.id))
       if ids.allSatisfy({ headingIds.contains($0) }) {
@@ -7072,6 +7092,13 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     }
     let insertAt = clampDropRow(row) ?? row
 
+    // Agenda drop (docs/AGENDA_SCHEDULING_SPEC.md §5): drop onto any gap
+    // between Agenda rows (or above the first) assigns sequential start times
+    // in one undo step before the reorder path runs.
+    if let agenda = agendaDropContext(at: insertAt) {
+      return acceptAgendaDrop(ids: ids, agenda: agenda)
+    }
+
     // Project pages: group-aware drop (file under a heading + reorder
     // within the group, or reorder headings among themselves). Mirrors
     // `TaskListView.handleGroupedTaskDrop` / `handleHeadingDrop`.
@@ -7130,6 +7157,160 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
         before: scheduleBefore, context: context, mutator: mutator)
     }
     TaskUndo.recordReorder(positionsBefore, context: context, mutator: mutator)
+    reload()
+    return true
+  }
+
+  private struct AgendaDropContext {
+    let day: String
+    let dayStart: Date
+    let entries: [AgendaEntry<SeptenaTask>]
+    let gap: Int
+  }
+
+  /// Resolves whether table gap `gap` lies inside an Agenda card (on Today or
+  /// an Upcoming day). Returns the day, the card's `AgendaEntry` rows, and the
+  /// gap index (`0...entries.count`) within them.
+  private func agendaDropContext(at gap: Int) -> AgendaDropContext? {
+    switch filter {
+    case .today:
+      guard let headerIdx = rows.firstIndex(where: {
+        if case .header(let id, _, _, _, _, _) = $0 { return id == "agenda" }
+        return false
+      }) else { return nil }
+      let today = DayClock.appToday
+      let start = headerIdx + 1
+      var entries: [AgendaEntry<SeptenaTask>] = []
+      var idx = start
+      while idx < rows.count {
+        switch rows[idx] {
+        case .event(let event):
+          entries.append(.event(event.item))
+        case .task(let task, _) where !task.isHeading && !task.isInTriageBand
+            && AgendaOrder.minute(of: task, today: today) != nil:
+          entries.append(.task(task))
+        default:
+          break
+        }
+        if entries.count != idx - start + 1 { break }
+        idx += 1
+      }
+      guard !entries.isEmpty, gap >= start, gap <= idx else { return nil }
+      let dayStart = SeptenaDate.startOfDay(for: today) ?? Calendar.current.startOfDay(for: Date())
+      return AgendaDropContext(day: today, dayStart: dayStart, entries: entries, gap: gap - start)
+
+    case .upcoming:
+      let clamped = min(max(gap, 0), rows.count)
+      var headerIdx: Int?
+      var dayKey: String?
+      for index in stride(from: clamped - 1, through: 0, by: -1) {
+        if case .header(let id, _, _, _, _, _) = rows[index] {
+          headerIdx = index
+          if id.hasPrefix("day-") { dayKey = String(id.dropFirst(4)) }
+          break
+        }
+      }
+      guard let headerIdx, let day = dayKey else { return nil }
+      let start = headerIdx + 1
+      var entries: [AgendaEntry<SeptenaTask>] = []
+      var idx = start
+      while idx < rows.count {
+        switch rows[idx] {
+        case .event(let event):
+          entries.append(.event(event.item))
+        case .task(let task, _) where !task.isHeading
+            && AgendaOrder.minute(of: task, onDay: day) != nil:
+          entries.append(.task(task))
+        default:
+          break
+        }
+        if entries.count != idx - start + 1 { break }
+        idx += 1
+      }
+      guard !entries.isEmpty, gap >= start, gap <= idx else { return nil }
+      let dayStart = SeptenaDate.startOfDay(for: day) ?? Calendar.current.startOfDay(for: Date())
+      return AgendaDropContext(day: day, dayStart: dayStart, entries: entries, gap: gap - start)
+
+    default:
+      return nil
+    }
+  }
+
+  private func isAgendaDroppable(_ task: SeptenaTask) -> Bool {
+    !task.isHeading && task.status == .open && !task.isProposalBox
+  }
+
+  /// Resolves `ids` from on-screen rows first (falling back to single-id store
+  /// lookups for cross-window drags) and returns them only when every id is an
+  /// open, non-heading, non-proposal task.
+  private func agendaDroppableTasks(for ids: [String]) -> [SeptenaTask]? {
+    guard !ids.isEmpty else { return nil }
+    let onScreen = Dictionary(rows.compactMap(\.task).map { ($0.id, $0) },
+                              uniquingKeysWith: { a, _ in a })
+    var seen = Set<String>()
+    var resolved: [SeptenaTask] = []
+    for id in ids where seen.insert(id).inserted {
+      guard let task = onScreen[id] ?? LocalCache.task(id: id, in: context),
+            isAgendaDroppable(task) else { return nil }
+      resolved.append(task)
+    }
+    return resolved.isEmpty ? nil : resolved
+  }
+
+  private func isValidAgendaDrop(ids: [String]) -> Bool {
+    agendaDroppableTasks(for: ids) != nil
+  }
+
+  private func acceptAgendaDrop(ids: [String], agenda: AgendaDropContext) -> Bool {
+    guard let tasks = agendaDroppableTasks(for: ids) else { return false }
+    let draggedIDs = Set(tasks.map(\.id))
+    let isToday = agenda.day == DayClock.appToday
+    let remainingTimed = agenda.entries.filter { entry in
+      switch entry {
+      case .event(let item): return !item.isAllDay
+      case .task(let task): return !draggedIDs.contains(task.id)
+      }
+    }
+    if remainingTimed.isEmpty {
+      let allAlreadyTimedOnDay = tasks.allSatisfy { task in
+        isToday
+          ? AgendaOrder.minute(of: task, today: agenda.day) != nil
+          : AgendaOrder.minute(of: task, onDay: agenda.day) != nil
+      }
+      if allAlreadyTimedOnDay { return false }
+    }
+    let (above, below) = AgendaOrder.dropNeighbors(
+      in: agenda.entries, at: agenda.gap, excluding: draggedIDs, dayStart: agenda.dayStart
+    )
+    let starts = AgendaOrder.dropStarts(above: above, below: below,
+                                        durations: tasks.map(\.durationMinutes))
+    let before = tasks.map(TaskUndo.ScheduleSnapshot.init)
+    let targetDate = SeptenaDate.parse(agenda.day)
+    var changed = false
+    for (task, startMinute) in zip(tasks, starts) {
+      let hhmm = AgendaOrder.hhmm(minute: startMinute)
+      let duration = task.durationMinutes.flatMap { $0 > 0 ? $0 : nil } ?? AgendaOrder.defaultDurationMinutes
+      let needsTodayMove = isToday && task.scheduled != nil && task.scheduled != agenda.day
+      let needsDayMove = !isToday && task.scheduled != agenda.day
+      let needsTimeWrite = needsTodayMove || needsDayMove
+        || task.startTime != hhmm
+        || task.durationMinutes != duration
+        || (isToday && !task.isOnToday)
+      guard needsTimeWrite else { continue }
+      if needsTodayMove {
+        guard let mode = rescheduleMode(for: task, newDate: targetDate) else { continue }
+        mutator.apply(.putOnToday, to: task.id, mode: mode)
+      } else if needsDayMove, let targetDate {
+        guard let mode = rescheduleMode(for: task, newDate: targetDate) else { continue }
+        mutator.apply(.scheduleFor(targetDate), to: task.id, mode: mode)
+      }
+      mutator.apply(.setTimeSlot(startTime: hhmm, durationMinutes: duration, timeZone: task.timeZone),
+                    to: task.id)
+      changed = true
+    }
+    guard changed else { return false }
+    noteInboxGesture(ids: tasks.map(\.id))
+    TaskUndo.recordSetTime(before: before, context: context, mutator: mutator)
     reload()
     return true
   }

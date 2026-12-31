@@ -766,6 +766,7 @@ targets:
       - path: SeptenaCore/DemoSeedMode.swift
       - path: SeptenaCore/RatingPrompt.swift
       - path: SeptenaCore/ZipArchive.swift
+      - path: SeptenaCore/AgendaDrop.swift
     dependencies:
       - package: SeptenaSharedCore
     configFiles:

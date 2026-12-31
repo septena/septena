@@ -90,6 +90,7 @@ class TaskReorderDragState {
         val rect: Rect,
         val ownerTaskId: String?,
         val accepts: TaskDragPayload,
+        val canAccept: ((ids: List<String>) -> Boolean)?,
         val onDrop: (ids: List<String>, before: Boolean) -> Unit,
     )
 
@@ -127,10 +128,19 @@ class TaskReorderDragState {
         rect: Rect,
         ownerTaskId: String? = null,
         accepts: TaskDragPayload = TaskDragPayload.Tasks,
+        canAccept: ((ids: List<String>) -> Boolean)? = null,
         onDrop: (ids: List<String>, before: Boolean) -> Unit,
     ) {
         if (rect.height <= 0f || rect.width <= 0f) return
-        zones[id] = Zone(id = id, kind = kind, rect = rect, ownerTaskId = ownerTaskId, accepts = accepts, onDrop = onDrop)
+        zones[id] = Zone(
+            id = id,
+            kind = kind,
+            rect = rect,
+            ownerTaskId = ownerTaskId,
+            accepts = accepts,
+            canAccept = canAccept,
+            onDrop = onDrop,
+        )
     }
 
     fun unregister(id: String) {
@@ -249,6 +259,7 @@ class TaskReorderDragState {
         for (zone in zones.values) {
             if (zone.accepts != draggedPayload) continue
             if (zone.ownerTaskId != null && zone.ownerTaskId in draggedSet) continue
+            if (zone.canAccept != null && !zone.canAccept.invoke(draggedIds)) continue
             when (zone.kind) {
                 TaskReorderDropKind.TaskRow -> {
                     points += Gap(zone.rect.top, zone.id, zone.kind, before = true, rank = 0)
@@ -439,6 +450,7 @@ fun Modifier.taskReorderRowDrop(
     id: String,
     taskId: String,
     enabled: Boolean,
+    canAccept: ((ids: List<String>) -> Boolean)? = null,
     onDrop: (ids: List<String>, before: Boolean) -> Unit,
 ): Modifier = composed {
     val drag = LocalTaskReorderDrag.current
@@ -457,7 +469,14 @@ fun Modifier.taskReorderRowDrop(
     )
     this
         .onGloballyPositioned { coords ->
-            drag.register(id, TaskReorderDropKind.TaskRow, coords.boundsInRoot(), ownerTaskId = taskId, onDrop = onDrop)
+            drag.register(
+                id = id,
+                kind = TaskReorderDropKind.TaskRow,
+                rect = coords.boundsInRoot(),
+                ownerTaskId = taskId,
+                canAccept = canAccept,
+                onDrop = onDrop,
+            )
         }
         .drawInsertionMark(tint, markAlpha, atTop = hoveredBefore == true, visible = hoveredBefore != null)
 }

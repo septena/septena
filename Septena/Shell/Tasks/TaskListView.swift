@@ -757,10 +757,21 @@ struct TaskListView: View {
   }
 
   private func dragPayload(for task: SeptenaTask) -> TaskDragIDs {
+    let ids: [String]
     if selection.contains(task.id), selection.count > 1 {
-      return TaskDragIDs(ids: orderedActionIDs())
+      ids = orderedActionIDs()
+    } else {
+      ids = [task.id]
     }
-    return TaskDragIDs(ids: [task.id])
+    let allAgendaDroppable = !ids.isEmpty && ids.allSatisfy { id in
+      guard let candidate = currentTask(id: id) else { return false }
+      return isAgendaDroppable(candidate)
+    }
+    return TaskDragIDs(ids: ids, blocksAgendaDrop: !allAgendaDroppable)
+  }
+
+  private func isAgendaDroppable(_ task: SeptenaTask) -> Bool {
+    !task.isHeading && task.status == .open && !task.isProposalBox
   }
 
   // Local semantic sorter — populates a "→ Suggested" chip on Inbox rows.
@@ -6493,6 +6504,9 @@ struct TaskListView: View {
                                         ?? Calendar.current.startOfDay(for: Date()))
       groupHeader(icon: "calendar",
                   title: String(localized: "Agenda", comment: "SeptenaKit: Today calendar group"))
+        .modifier(TaskMoveDrop(perform: { ids in
+          handleAgendaDrop(ids: ids, entries: entries, gap: 0, day: clock.today)
+        }, showsMark: true, rejectsNonAgenda: true))
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
       agendaCard(entries, day: clock.today)
     }
@@ -6506,6 +6520,8 @@ struct TaskListView: View {
 
   /// One Agenda card: each event or timed task is its own card slice, in the
   /// order `AgendaOrder.merge` gives. Today and every Upcoming day draw it.
+  /// Every gap between rows (and above the first / below the last) accepts a
+  /// task drop to assign a start time (`docs/AGENDA_SCHEDULING_SPEC.md` §5).
   private func agendaCard(_ entries: [AgendaEntry<SeptenaTask>], day: String) -> some View {
     let keyed = entries.enumerated().map {
       AgendaSlot(id: $0.element.agendaID(day: day), index: $0.offset, entry: $0.element)
@@ -6513,21 +6529,28 @@ struct TaskListView: View {
     return ForEach(keyed) { item in
       let entry = item.entry
       let position = TaskCardPosition(index: item.index, count: entries.count)
+      let onAgendaDrop: ([String], Bool) -> Bool = { ids, before in
+        let gap = before ? item.index : item.index + 1
+        return handleAgendaDrop(ids: ids, entries: entries, gap: gap, day: day)
+      }
       switch entry {
       case .event(let event):
         AnyView(CalendarEventRow(event: event)
           .asListRow()
           .taskCardChrome(position)
+          .modifier(TaskReorderDrop(rejectsNonAgenda: true, perform: onAgendaDrop))
           .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit))
       case .task(let task):
-        AnyView(agendaTaskRow(task, position: position))
+        AnyView(agendaTaskRow(task, position: position, onAgendaDrop: onAgendaDrop))
       }
     }
   }
 
-  /// A timed task in the Agenda: the `cardedRows` row without the reorder
-  /// and move drops (the Agenda orders by time, not by hand).
-  private func agendaTaskRow(_ task: SeptenaTask, position: TaskCardPosition) -> some View {
+  /// A timed task in the Agenda: keeps selection, menu, swipes, drag, and
+  /// accepts Agenda time drops onto its top/bottom gaps.
+  private func agendaTaskRow(_ task: SeptenaTask,
+                             position: TaskCardPosition,
+                             onAgendaDrop: @escaping ([String], Bool) -> Bool) -> some View {
     let isExpanded = expandedEditId == task.id
     return taskRow(task)
       .taskCardChrome(position,
@@ -6536,6 +6559,7 @@ struct TaskListView: View {
       .taskLeaveExitInPlace(model.leave.entry(for: task.id),
                             trailingSign: layoutDirection == .rightToLeft ? -1 : 1)
       .taskCardContextMenu(position) { taskContextMenu(for: task) }
+      .modifier(TaskReorderDrop(rejectsNonAgenda: true, perform: isExpanded ? nil : onAgendaDrop))
       .zIndex(isExpanded ? 1 : 0)
       .inlineEditDimmed(isInlineEditing && !isExpanded, onDismiss: collapseEdit)
       .taskRowSwipeActions(
@@ -6543,6 +6567,77 @@ struct TaskListView: View {
         isSelected: touchSelectionActive && selection.contains(task.id)
       ) { action in performSwipe(action, on: task) }
       .transition(rowTransition(task, position))
+  }
+
+  /// Drops one or more tasks onto an Agenda gap on `day` (`YYYY-MM-DD`),
+  /// assigning sequential start times from `AgendaOrder.dropStart` in a single
+  /// undo step ("Set Time"). Rejects headings, completed tasks, and Inbox
+  /// proposals (`docs/AGENDA_SCHEDULING_SPEC.md` §5).
+  private func handleAgendaDrop(ids: [String],
+                                entries: [AgendaEntry<SeptenaTask>],
+                                gap: Int,
+                                day: String) -> Bool {
+    guard !ids.isEmpty, !TaskDragIDs.isNewTaskPayload(ids) else { return false }
+    var seen = Set<String>()
+    var uniqueIDs: [String] = []
+    for id in ids where seen.insert(id).inserted {
+      uniqueIDs.append(id)
+    }
+    let resolved = uniqueIDs.compactMap { currentTask(id: $0) ?? LocalCache.task(id: $0, in: modelContext) }
+    guard resolved.count == uniqueIDs.count, resolved.allSatisfy(isAgendaDroppable) else {
+      return false
+    }
+    let draggedIDs = Set(resolved.map(\.id))
+    let isToday = (day == clock.today)
+    let remainingTimed = entries.filter { entry in
+      switch entry {
+      case .event(let item): return !item.isAllDay
+      case .task(let task): return !draggedIDs.contains(task.id)
+      }
+    }
+    if remainingTimed.isEmpty {
+      let allAlreadyTimedOnDay = resolved.allSatisfy { task in
+        isToday
+          ? AgendaOrder.minute(of: task, today: day) != nil
+          : AgendaOrder.minute(of: task, onDay: day) != nil
+      }
+      if allAlreadyTimedOnDay { return false }
+    }
+    let dayStart = SeptenaDate.startOfDay(for: day) ?? Calendar.current.startOfDay(for: Date())
+    let (above, below) = AgendaOrder.dropNeighbors(
+      in: entries, at: gap, excluding: draggedIDs, dayStart: dayStart
+    )
+    let starts = AgendaOrder.dropStarts(above: above, below: below,
+                                        durations: resolved.map(\.durationMinutes))
+    let before = resolved.map(TaskUndo.ScheduleSnapshot.init)
+    let targetDate = SeptenaDate.parse(day)
+    var changed = false
+    for (task, startMinute) in zip(resolved, starts) {
+      let hhmm = AgendaOrder.hhmm(minute: startMinute)
+      let duration = task.durationMinutes.flatMap { $0 > 0 ? $0 : nil } ?? AgendaOrder.defaultDurationMinutes
+      let needsTodayMove = isToday && task.scheduled != nil && task.scheduled != day
+      let needsDayMove = !isToday && task.scheduled != day
+      let needsTimeWrite = needsTodayMove || needsDayMove
+        || task.startTime != hhmm
+        || task.durationMinutes != duration
+        || (isToday && !task.isOnToday)
+      guard needsTimeWrite else { continue }
+      if needsTodayMove {
+        mutator.apply(.putOnToday, to: task.id)
+      } else if needsDayMove, let targetDate {
+        mutator.apply(.scheduleFor(targetDate), to: task.id)
+      }
+      mutator.apply(.setTimeSlot(startTime: hhmm, durationMinutes: duration, timeZone: task.timeZone),
+                    to: task.id)
+      changed = true
+    }
+    guard changed else { return false }
+    Haptics.commit()
+    noteInboxGesture(ids: resolved.map(\.id))
+    TaskUndo.recordSetTime(before: before, context: modelContext, mutator: mutator)
+    if touchSelectionActive { clearSelection() }
+    Task { await load() }
+    return true
   }
 
   /// Today's open tasks with a start time today. They sit in the Agenda, and

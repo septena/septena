@@ -80,6 +80,9 @@ struct TaskMoveDrop: ViewModifier {
   /// The target is a row or a header in a task list: show the insertion mark
   /// under it.
   var showsMark = false
+  /// Agenda drop targets reject headings, completed tasks, and Inbox proposals
+  /// at hover time (no insertion mark, no write).
+  var rejectsNonAgenda = false
   @State private var isTargeted = false
 
   func body(content: Content) -> some View {
@@ -93,6 +96,7 @@ struct TaskMoveDrop: ViewModifier {
         .taskInsertionMark(before: isTargeted && showsMark ? false : nil)
         .onDrop(of: [.septenaTaskDragIDs],
                 delegate: TaskMoveDropDelegate(isTargeted: $isTargeted,
+                                               rejectsNonAgenda: rejectsNonAgenda,
                                                perform: perform))
     } else {
       content
@@ -102,15 +106,27 @@ struct TaskMoveDrop: ViewModifier {
 
 private struct TaskMoveDropDelegate: DropDelegate {
   @Binding var isTargeted: Bool
+  let rejectsNonAgenda: Bool
   let perform: (_ ids: [String]) -> Bool
 
   func validateDrop(info: DropInfo) -> Bool {
-    info.hasItemsConforming(to: [.septenaTaskDragIDs])
+    guard info.hasItemsConforming(to: [.septenaTaskDragIDs]) else { return false }
+    if rejectsNonAgenda {
+      if info.hasItemsConforming(to: [.septenaHeadingDragIDs])
+          || info.hasItemsConforming(to: [.septenaNonAgendaDragIDs]) {
+        return false
+      }
+    }
+    return true
   }
 
-  func dropEntered(info: DropInfo) { isTargeted = true }
+  func dropEntered(info: DropInfo) { isTargeted = validateDrop(info: info) }
 
   func dropUpdated(info: DropInfo) -> DropProposal? {
+    guard validateDrop(info: info) else {
+      isTargeted = false
+      return DropProposal(operation: .cancel)
+    }
     isTargeted = true
     return DropProposal(operation: .move)
   }

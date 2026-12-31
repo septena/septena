@@ -13,6 +13,28 @@ struct TaskDragIDs: Codable, Hashable, Transferable {
   static let newTask = TaskDragIDs(ids: [newTaskSentinel])
 
   let ids: [String]
+  /// True when the dragged selection cannot be dropped into an Agenda gap
+  /// (a heading, completed task, or Inbox proposal). Drives an extra UTType so
+  /// `DropDelegate.validateDrop` refuses the insertion mark without decoding.
+  var blocksAgendaDrop: Bool = false
+
+  enum CodingKeys: String, CodingKey { case ids }
+
+  init(ids: [String], blocksAgendaDrop: Bool = false) {
+    self.ids = ids
+    self.blocksAgendaDrop = blocksAgendaDrop
+  }
+
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    ids = try container.decode([String].self, forKey: .ids)
+    blocksAgendaDrop = false
+  }
+
+  func encode(to encoder: Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(ids, forKey: .ids)
+  }
 
   static func isNewTaskPayload(_ ids: [String]) -> Bool {
     ids == [newTaskSentinel]
@@ -20,6 +42,8 @@ struct TaskDragIDs: Codable, Hashable, Transferable {
 
   static var transferRepresentation: some TransferRepresentation {
     CodableRepresentation(contentType: .septenaTaskDragIDs)
+    DataRepresentation(exportedContentType: .septenaNonAgendaDragIDs) { _ in Data() }
+      .exportingCondition(\.blocksAgendaDrop)
   }
 }
 
@@ -52,6 +76,7 @@ enum SidebarStructureDragItem: Codable, Hashable, Transferable {
 extension UTType {
   static let septenaTaskDragIDs = UTType(exportedAs: "com.septena.task-drag-ids")
   static let septenaHeadingDragIDs = UTType(exportedAs: "com.septena.heading-drag-ids")
+  static let septenaNonAgendaDragIDs = UTType(exportedAs: "com.septena.non-agenda-drag-ids")
   static let septenaStructureDragItem = UTType(exportedAs: "com.septena.structure-drag-item")
 }
 
@@ -70,6 +95,9 @@ struct TaskReorderDrop: ViewModifier {
   /// On a heading row only a heading can land above it. A task goes under the
   /// heading, so its mark is always below.
   var isHeading = false
+  /// Agenda drop targets reject headings, completed tasks, and Inbox proposals
+  /// at hover time (no insertion mark, no write).
+  var rejectsNonAgenda = false
   let perform: ((_ ids: [String], _ before: Bool) -> Bool)?
   /// nil = no drag hovering; true = would insert above this row; false = below.
   @State private var hoverBefore: Bool? = nil
@@ -84,6 +112,7 @@ struct TaskReorderDrop: ViewModifier {
                 delegate: TaskReorderDropDelegate(hoverBefore: $hoverBefore,
                                                   rowHeight: { rowHeight },
                                                   isHeading: isHeading,
+                                                  rejectsNonAgenda: rejectsNonAgenda,
                                                   perform: perform))
     } else {
       content
@@ -95,15 +124,30 @@ private struct TaskReorderDropDelegate: DropDelegate {
   @Binding var hoverBefore: Bool?
   let rowHeight: () -> CGFloat
   let isHeading: Bool
+  let rejectsNonAgenda: Bool
   let perform: (_ ids: [String], _ before: Bool) -> Bool
 
   func validateDrop(info: DropInfo) -> Bool {
-    info.hasItemsConforming(to: [.septenaTaskDragIDs])
+    guard info.hasItemsConforming(to: [.septenaTaskDragIDs]) else { return false }
+    if rejectsNonAgenda {
+      if info.hasItemsConforming(to: [.septenaHeadingDragIDs])
+          || info.hasItemsConforming(to: [.septenaNonAgendaDragIDs]) {
+        return false
+      }
+    }
+    return true
   }
 
-  func dropEntered(info: DropInfo) { update(info) }
+  func dropEntered(info: DropInfo) {
+    guard validateDrop(info: info) else { hoverBefore = nil; return }
+    update(info)
+  }
 
   func dropUpdated(info: DropInfo) -> DropProposal? {
+    guard validateDrop(info: info) else {
+      hoverBefore = nil
+      return DropProposal(operation: .cancel)
+    }
     update(info)
     return DropProposal(operation: .move)
   }

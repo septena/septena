@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "description": "Golden vectors for AgendaOrder.dropStart(above:below:) and sequential multi-task drops (docs/AGENDA_SCHEDULING_SPEC.md §5). Shell list-shaping rule (not yet in the shared Rust core), so it lives in registry/shell-conformance/. Run by SeptenaCoreTests (Swift AgendaOrder) and android/app unit tests (Kotlin AgendaOrder).",
+  "cases": [
+    {
+      "name": "after an event ending 10:07 rounds up to 10:10",
+      "above": { "kind": "event", "start": "09:30", "end": "10:07" },
+      "below": null,
+      "expected": "10:10",
+      "expectedMinute": 610
+    },
+    {
+      "name": "after an event ending on a 5-minute mark stays on 10:30",
+      "above": { "kind": "event", "start": "10:00", "end": "10:30" },
+      "below": { "kind": "event", "start": "11:00", "end": "11:30" },
+      "expected": "10:30",
+      "expectedMinute": 630
+    },
+    {
+      "name": "after a timed task 09:00 + 45 gives 09:45",
+      "above": { "kind": "task", "start": "09:00", "durationMinutes": 45 },
+      "below": null,
+      "expected": "09:45",
+      "expectedMinute": 585
+    },
+    {
+      "name": "after a timed task with no duration 09:00 uses 30m default to give 09:30",
+      "above": { "kind": "task", "start": "09:00", "durationMinutes": null },
+      "below": null,
+      "expected": "09:30",
+      "expectedMinute": 570
+    },
+    {
+      "name": "after a timed task ending off-boundary 09:02 + 20 rounds up to 09:25",
+      "above": { "kind": "task", "start": "09:02", "durationMinutes": 20 },
+      "below": null,
+      "expected": "09:25",
+      "expectedMinute": 565
+    },
+    {
+      "name": "above a first timed event at 08:15 gives 07:45",
+      "above": null,
+      "below": { "kind": "event", "start": "08:15", "end": "09:00" },
+      "expected": "07:45",
+      "expectedMinute": 465
+    },
+    {
+      "name": "above a first timed task at 08:15 gives 07:45",
+      "above": null,
+      "below": { "kind": "task", "start": "08:15", "durationMinutes": 30 },
+      "expected": "07:45",
+      "expectedMinute": 465
+    },
+    {
+      "name": "above a first row at 00:10 floors at 00:00",
+      "above": null,
+      "below": { "kind": "event", "start": "00:10", "end": "00:40" },
+      "expected": "00:00",
+      "expectedMinute": 0
+    },
+    {
+      "name": "above a first row at 00:00 stays at 00:00",
+      "above": null,
+      "below": { "kind": "event", "start": "00:00", "end": "00:30" },
+      "expected": "00:00",
+      "expectedMinute": 0
+    },
+    {
+      "name": "below only all-day events falls back to 09:00",
+      "above": { "kind": "allDay" },
+      "below": null,
+      "expected": "09:00",
+      "expectedMinute": 540
+    },
+    {
+      "name": "between two all-day events with no timed row falls back to 09:00",
+      "above": { "kind": "allDay" },
+      "below": { "kind": "allDay" },
+      "expected": "09:00",
+      "expectedMinute": 540
+    },
+    {
+      "name": "below an all-day event and above a timed row at 10:00 uses first timed row minus 30",
+      "above": { "kind": "allDay" },
+      "below": { "kind": "event", "start": "10:00", "end": "10:30" },
+      "expected": "09:30",
+      "expectedMinute": 570
+    },
+    {
+      "name": "empty gap with no rows falls back to 09:00",
+      "above": null,
+      "below": null,
+      "expected": "09:00",
+      "expectedMinute": 540
+    },
+    {
+      "name": "after an event ending 23:58 clamps to 23:55",
+      "above": { "kind": "event", "start": "23:00", "end": "23:58" },
+      "below": null,
+      "expected": "23:55",
+      "expectedMinute": 1435
+    },
+    {
+      "name": "after a timed task 23:40 + 30 clamps to 23:55",
+      "above": { "kind": "task", "start": "23:40", "durationMinutes": 30 },
+      "below": null,
+      "expected": "23:55",
+      "expectedMinute": 1435
+    }
+  ],
+  "sequences": [
+    {
+      "name": "three dropped tasks chain one after another after an event ending 10:07",
+      "above": { "kind": "event", "start": "09:30", "end": "10:07" },
+      "below": null,
+      "durations": [45, null, 60],
+      "expected": ["10:10", "10:55", "11:25"]
+    },
+    {
+      "name": "chained tasks late in the day clamp to 23:55",
+      "above": { "kind": "event", "start": "23:00", "end": "23:40" },
+      "below": null,
+      "durations": [30, 30],
+      "expected": ["23:40", "23:55"]
+    }
+  ]
+}

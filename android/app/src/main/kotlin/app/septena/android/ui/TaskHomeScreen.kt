@@ -2337,6 +2337,18 @@ private fun TaskHomeScaffold(
                                 calendarEvents = calendarEvents,
                                 calendarNowMillis = calendarNowMillis,
                                 onCalendarEventClick = { AndroidCalendarReader.openEvent(context, it) },
+                                todayIso = graph.clock.today(graph.clock.now()).toString(),
+                                onDropOnAgenda = if (isTodayList || isUpcomingList) {
+                                    { ids, aboveKey, belowKey, dayIso ->
+                                        homeViewModel.setTimeFromAgendaDrop(
+                                            ids = ids,
+                                            aboveKey = aboveKey,
+                                            belowKey = belowKey,
+                                            dayIso = dayIso,
+                                            calendarEvents = calendarEvents,
+                                        )
+                                    }
+                                } else null,
                                 canQuickAdd = state.canQuickAdd,
                                 canComplete = state.canComplete,
                                 errorMessage = state.errorMessage,
