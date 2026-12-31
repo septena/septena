@@ -211,6 +211,17 @@ enum TaskUndo {
            redo: { restore(after, using: mutator) })
   }
 
+  /// Register undo for an Agenda time-slot drop (`docs/AGENDA_SCHEDULING_SPEC.md` §5).
+  static func recordSetTime(before: [ScheduleSnapshot],
+                            context: ModelContext,
+                            mutator: TaskMutator) {
+    recordScheduleChange(
+      name: String(localized: "Set Time", comment: "Undo action name: drop task in Agenda"),
+      before: before,
+      context: context,
+      mutator: mutator)
+  }
+
   /// A defer (docs/TASK_FADE_SPEC.md §3): the task left Today, or its
   /// scheduled day moved later than it was. Scheduling an unscheduled task is
   /// not a defer.

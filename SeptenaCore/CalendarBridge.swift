@@ -300,9 +300,9 @@ enum AgendaEntry<Task> {
   case task(Task)
 }
 
-/// The one Agenda order rule on Apple platforms, shared by the SwiftUI list
-/// and the AppKit table. Android holds the same rule in `AgendaOrder.kt`.
-enum AgendaOrder {
+/// Calendar & task helpers on `AgendaOrder` (the pure drop-time rule lives in
+/// `AgendaDrop.swift` so `SeptenaCoreTests` compiles it without EventKit/SwiftUI).
+extension AgendaOrder {
   /// A Today task's minute of the day when it joins the Agenda: it has a
   /// start time, and no date or the date `today`. A task carried over from
   /// an earlier day keeps its group: its time was for that day.
@@ -337,6 +337,37 @@ enum AgendaOrder {
       keyed.append(((1, entry.minute, 1, i), .task(entry.task)))
     }
     return keyed.sorted { $0.0 < $1.0 }.map(\.1)
+  }
+
+  /// Project an Agenda row onto `AgendaDropRow` for `dropStart(above:below:)`.
+  static func dropRow(for entry: AgendaEntry<SeptenaTask>, dayStart: Date) -> AgendaDropRow? {
+    switch entry {
+    case .event(let item):
+      if item.isAllDay { return .allDay }
+      let start = max(0, Int(floor(item.startDate.timeIntervalSince(dayStart) / 60.0)))
+      let end = max(start, Int(ceil(item.endDate.timeIntervalSince(dayStart) / 60.0)))
+      return .event(startMinute: start, endMinute: end)
+    case .task(let task):
+      guard let (h, m) = TaskTimeSlot.parse(task.startTime) else { return nil }
+      return .task(startMinute: h * 60 + m, durationMinutes: task.durationMinutes)
+    }
+  }
+
+  /// Nearest non-all-day Agenda rows above and below `gap` (`0...entries.count`),
+  /// skipping any tasks currently being dragged.
+  static func dropNeighbors(in entries: [AgendaEntry<SeptenaTask>],
+                            at gap: Int,
+                            excluding draggedIDs: Set<String>,
+                            dayStart: Date) -> (above: AgendaDropRow?, below: AgendaDropRow?) {
+    let clamped = min(max(gap, 0), entries.count)
+    func timedRow(_ entry: AgendaEntry<SeptenaTask>) -> AgendaDropRow? {
+      if case .task(let task) = entry, draggedIDs.contains(task.id) { return nil }
+      guard let row = dropRow(for: entry, dayStart: dayStart), !row.isAllDay else { return nil }
+      return row
+    }
+    let above = entries[0..<clamped].reversed().lazy.compactMap(timedRow).first
+    let below = entries[clamped..<entries.count].lazy.compactMap(timedRow).first
+    return (above, below)
   }
 }
 

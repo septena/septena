@@ -249,6 +249,7 @@ fun buildTaskListItem(
         } else {
             null
         },
+        durationMinutes = snapshot.durationMinutes,
         scheduledDay = snapshot.scheduled,
         checklistDone = checklistDone,
         checklistTotal = checklistTotal,

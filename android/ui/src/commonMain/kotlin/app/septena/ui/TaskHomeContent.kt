@@ -148,6 +148,8 @@ data class TaskListItem(
     val agendaMinute: Int? = null,
     /** Minute of the day of an open task's start time, on [scheduledDay]: Upcoming's day agenda. */
     val startMinute: Int? = null,
+    /** Optional task duration in minutes, used by Agenda drop chaining (`AgendaOrder.dropStart`). */
+    val durationMinutes: Int? = null,
     /** The task's scheduled day (YYYY-MM-DD), when it has one. */
     val scheduledDay: String? = null,
     /** Checklist progress summary (`done/total`). Zero chrome when [checklistTotal] == 0. */
@@ -521,6 +523,10 @@ fun TaskHomeContent(
     onReorderInboxRow: ((ids: List<String>, index: Int, before: Boolean) -> Unit)? = null,
     onReorderTaskRow: ((ids: List<String>, index: Int, before: Boolean) -> Unit)? = null,
     onReorderGroupHeader: ((ids: List<String>, targetLocationKey: String) -> Unit)? = null,
+    /** Today's ISO date (`YYYY-MM-DD`) for Agenda drop targets. */
+    todayIso: String = LocalDate.now().toString(),
+    /** Drop one or more tasks onto an Agenda gap on [dayIso] (`docs/AGENDA_SCHEDULING_SPEC.md` §5). */
+    onDropOnAgenda: ((ids: List<String>, aboveKey: String?, belowKey: String?, dayIso: String) -> Unit)? = null,
     reviewAcceptTitle: String = "",
     reviewSendBackTitle: String = "",
     onAcceptReview: ((String) -> Unit)? = null,
@@ -539,9 +545,17 @@ fun TaskHomeContent(
     settleIn: TodaySettleInRun? = null,
 ) {
     val orderedSelectionIds = if (selection.isActive) {
-        (inboxTasks + tasks).map(TaskListItem::id).filter { it in selection.selectedIds }
+        (agendaTasks + inboxTasks + tasks).map(TaskListItem::id).filter { it in selection.selectedIds }
     } else {
         emptyList()
+    }
+    val agendaDroppableIds = remember(agendaTasks, inboxTasks, tasks) {
+        (agendaTasks + inboxTasks + tasks)
+            .filter { !it.isCompleted && !it.isCancelled && !it.isProposal }
+            .mapTo(HashSet()) { it.id }
+    }
+    val canAcceptAgendaDrop: (List<String>) -> Boolean = { ids ->
+        ids.isNotEmpty() && ids.all { it in agendaDroppableIds }
     }
     Column(
         modifier = modifier.fillMaxSize(),
@@ -559,7 +573,30 @@ fun TaskHomeContent(
         val listState = key(listKey) { rememberLazyListState() }
         TodaySettleInClock(settleIn)
         // One Agenda line: an event or a timed task, drawn the same on Today and every Upcoming day.
-        val agendaRow: @Composable LazyItemScope.(AgendaEntry, TaskCardPosition) -> Unit = { entry, position ->
+        // Each gap between rows (and above the first / below the last) accepts a task drop to assign
+        // a start time (`docs/AGENDA_SCHEDULING_SPEC.md` §5).
+        val agendaRow: @Composable LazyItemScope.(List<AgendaEntry>, Int, String) -> Unit = { entries, index, dayIso ->
+            val entry = entries[index]
+            val position = cardPosition(index, entries.size)
+            val handleDrop: (List<String>, Boolean) -> Unit = { ids, before ->
+                if (onDropOnAgenda != null && canAcceptAgendaDrop(ids)) {
+                    val draggedSet = ids.toSet()
+                    val remainingTimed = entries.any { item ->
+                        when (item) {
+                            is AgendaEntry.Event -> !item.event.isAllDay
+                            is AgendaEntry.Task -> item.task.id !in draggedSet
+                        }
+                    }
+                    val allAlreadyInAgenda = ids.all { id ->
+                        entries.any { it is AgendaEntry.Task && it.task.id == id }
+                    }
+                    if (remainingTimed || !allAlreadyInAgenda) {
+                        val gap = if (before) index else index + 1
+                        val (aboveKey, belowKey) = AgendaOrder.dropNeighborKeys(entries, gap, draggedSet)
+                        onDropOnAgenda(ids, aboveKey, belowKey, dayIso)
+                    }
+                }
+            }
             when (entry) {
                 is AgendaEntry.Event -> CalendarAgendaCardRow(
                     event = entry.event,
@@ -569,7 +606,14 @@ fun TaskHomeContent(
                     nowMillis = calendarNowMillis,
                     onClick = { onCalendarEventClick(entry.event) },
                     // An agenda that changes after the first frame fades and slides like the rows.
-                    modifier = taskListMotion(),
+                    modifier = taskListMotion()
+                        .taskReorderRowDrop(
+                            id = "agenda-drop-$dayIso-${entry.key}",
+                            taskId = entry.key,
+                            enabled = onDropOnAgenda != null,
+                            canAccept = canAcceptAgendaDrop,
+                            onDrop = handleDrop,
+                        ),
                 )
                 is AgendaEntry.Task -> {
                     val task = entry.task
@@ -595,9 +639,17 @@ fun TaskHomeContent(
                             rowMenuAccessibilityLabel = rowMenuAccessibilityLabel,
                             selection = selection,
                             onTaskAction = onTaskAction,
-                            canReorder = false,
+                            canReorder = onDropOnAgenda != null && task.leave == null &&
+                                !task.isCompleted && !task.isCancelled && !task.isProposal,
                             orderedDragIds = orderedSelectionIds,
-                            dropModifier = taskListMotion(),
+                            dropModifier = taskListMotion()
+                                .taskReorderRowDrop(
+                                    id = "agenda-drop-$dayIso-${entry.key}",
+                                    taskId = task.id,
+                                    enabled = onDropOnAgenda != null && task.leave == null,
+                                    canAccept = canAcceptAgendaDrop,
+                                    onDrop = handleDrop,
+                                ),
                         )
                     }
                 }
@@ -630,16 +682,15 @@ fun TaskHomeContent(
 
             if (!isUpcoming && (calendarEvents.isNotEmpty() || agendaTasks.isNotEmpty())) {
                 // Today's Agenda: the day's events and the timed tasks in one time order
-                // (docs/AGENDA_SCHEDULING_SPEC.md §4, `AgendaOrder`). A timed task keeps its full
-                // row; it does not drag-reorder here, its time is its order.
-                val dayStartMillis = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                // (docs/AGENDA_SCHEDULING_SPEC.md §4–5, `AgendaOrder`).
+                val dayStartMillis = LocalDate.parse(todayIso).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
                 val entries = AgendaOrder.merge(calendarEvents, agendaTasks, dayStartMillis)
                 itemsIndexed(
                     entries,
                     key = { _, entry -> entry.key },
                     contentType = { _, entry -> entry.javaClass.simpleName },
-                ) { index, entry ->
-                    agendaRow(this, entry, cardPosition(index, entries.size))
+                ) { index, _ ->
+                    agendaRow(this, entries, index, todayIso)
                 }
             }
 
@@ -804,8 +855,8 @@ fun TaskHomeContent(
                             entries,
                             key = { _, entry -> "$dayIso:${entry.key}" },
                             contentType = { _, entry -> entry.javaClass.simpleName },
-                        ) { index, entry ->
-                            agendaRow(this, entry, cardPosition(index, entries.size))
+                        ) { index, _ ->
+                            agendaRow(this, entries, index, dayIso)
                         }
                     }
                     val dayRest = dayTasks.filter { AgendaOrder.minuteOnDay(it.second, dayIso) == null }
