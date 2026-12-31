@@ -17,6 +17,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -2377,6 +2378,8 @@ fun ReviewTaskCardRow(
     onComplete: (String) -> Unit,
     onAccept: ((String) -> Unit)?,
     onSendBack: ((String) -> Unit)?,
+    onLoadReviewImage: (suspend (attachmentId: String, maxPixel: Int) -> ImageBitmap?)? = null,
+    onOpenReviewImage: ((attachmentId: String) -> Unit)? = null,
     onTaskAction: (String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -2581,6 +2584,15 @@ fun ReviewTaskCardRow(
                                 }
                             }
                         }
+                    }
+
+                    review.imagePreview?.let { preview ->
+                        ReviewImagePreview(
+                            preview = preview,
+                            onLoadImage = onLoadReviewImage,
+                            onOpenImage = onOpenReviewImage,
+                            onOpenTask = { onOpenTask(task.id) },
+                        )
                     }
 
                     // Same order on every surface: Accept first, Send back second.

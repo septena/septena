@@ -29,3 +29,11 @@ test("tokens: the Move picker row never undercuts the touch target on a touch sc
 test("tokens: the Swift section holds the Move picker constants", () => {
   assert.ok(sectionLines(swiftTokens).some((l) => l.includes("enum MovePicker")));
 });
+
+test("tokens: reviewPreview.maxHeight is a positive integer and emitted to Swift", () => {
+  assert.ok(Number.isInteger(docs.tokens.reviewPreview.maxHeight) && docs.tokens.reviewPreview.maxHeight > 0);
+  const broken = structuredClone(docs.tokens);
+  broken.reviewPreview.maxHeight = 0;
+  assert.throws(() => validateTokens(broken, docs.icons), /reviewPreview\.maxHeight/);
+  assert.ok(sectionLines(swiftTokens).some((l) => l.includes("enum ReviewPreview")));
+});

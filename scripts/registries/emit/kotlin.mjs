@@ -252,6 +252,11 @@ export function generateKotlinCore(bundle) {
   lines.push(`    const val SELECTED_HOLD_MS: Long = ${tokens.movePicker.selectedHoldMs}L`);
   lines.push("}");
   lines.push("");
+  lines.push("/** The attached image preview above Accept in Review and on the task page, in dp (`registry/tokens.json` `reviewPreview`, #1915). */");
+  lines.push("object RegistryReviewPreview {");
+  lines.push(`    const val MAX_HEIGHT: Float = ${Number(tokens.reviewPreview.maxHeight)}f`);
+  lines.push("}");
+  lines.push("");
   lines.push("/** Pointer hover wash: the accent at this opacity (`registry/tokens.json` `selection.pointerHoverAlpha*`, #851). */");
   lines.push("object RegistryPointerHover {");
   lines.push(`    const val ALPHA_LIGHT: Float = ${Number(tokens.selection.pointerHoverAlphaLight)}f`);

@@ -1336,6 +1336,10 @@ private fun DesktopTasksContent(
                     status = savedStatus
                 }
             },
+            onLoadReviewImage = workspace::loadReviewImage,
+            onOpenReviewImage = { id ->
+                scope.launch { workspace.openReviewImage(id) }
+            },
             onOpenPlanUpsell = { upsellId ->
                 planSheetRequest = upsellId to DesktopPlanRegistry.recommendedTier(upsellId, planModel?.plan)
             },
@@ -2043,7 +2047,13 @@ private fun DesktopTasksContent(
                     selection = taskSelection,
                     settleIn = todaySettleIn,
                     reviewAcceptTitle = actionTitle(RegistryActionIds.TASK_ACCEPT_REVIEW, languageTag),
+                    reviewSendBackTitle = actionTitle(RegistryActionIds.TASK_SEND_BACK_REVIEW, languageTag),
                     onAcceptReview = { id -> handleTaskAction(id, RegistryActionIds.TASK_ACCEPT_REVIEW) },
+                    onSendBackReview = { id -> openTask(id) },
+                    onLoadReviewImage = workspace::loadReviewImage,
+                    onOpenReviewImage = { id ->
+                        scope.launch { workspace.openReviewImage(id) }
+                    },
                     levelOffers = if (smart?.id == RegistryDestinationIds.REVIEW) levelOffers else emptyList(),
                     onAnswerLevelOffer = ::answerLevelOffer,
                     onComplete = { id ->

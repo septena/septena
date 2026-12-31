@@ -39,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.ImageBitmap
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -241,6 +242,8 @@ data class ReviewRowContent(
     val starred: Boolean = false,
     /** Finished work artifact cue title. */
     val artifactTitle: String? = null,
+    /** Finished work attached image preview shown between the note and Accept (#1915). */
+    val imagePreview: ReviewImagePreviewModel? = null,
     /** Single inline action label (Got It Back on Waiting, Resume on Stopped). */
     val singleActionLabel: String? = null,
     /** Action id routed through `onTaskAction` when [singleActionLabel] is tapped. */
@@ -531,6 +534,8 @@ fun TaskHomeContent(
     reviewSendBackTitle: String = "",
     onAcceptReview: ((String) -> Unit)? = null,
     onSendBackReview: ((String) -> Unit)? = null,
+    onLoadReviewImage: (suspend (attachmentId: String, maxPixel: Int) -> ImageBitmap?)? = null,
+    onOpenReviewImage: ((attachmentId: String) -> Unit)? = null,
     /** Review's level offers (ADR 0098): their own group after the ones that wait on the person. */
     levelOffers: List<LevelOffer> = emptyList(),
     onAnswerLevelOffer: ((LevelOffer, Boolean) -> Unit)? = null,
@@ -941,6 +946,8 @@ fun TaskHomeContent(
                     reviewSendBackTitle = reviewSendBackTitle,
                     onAcceptReview = onAcceptReview,
                     onSendBackReview = onSendBackReview,
+                    onLoadReviewImage = onLoadReviewImage,
+                    onOpenReviewImage = onOpenReviewImage,
                     expandedTaskId = expandedTaskId,
                     expandedTaskContent = expandedTaskContent,
                     // Review: the offers sit between the groups that wait on the person and the rest.
@@ -1036,6 +1043,8 @@ private fun LazyListScope.taskCardRows(
     reviewSendBackTitle: String = "",
     onAcceptReview: ((String) -> Unit)? = null,
     onSendBackReview: ((String) -> Unit)? = null,
+    onLoadReviewImage: (suspend (attachmentId: String, maxPixel: Int) -> ImageBitmap?)? = null,
+    onOpenReviewImage: ((attachmentId: String) -> Unit)? = null,
     expandedTaskId: String? = null,
     expandedTaskContent: (@Composable (task: TaskListItem, position: TaskCardPosition, modifier: Modifier) -> Unit)? = null,
     /** Drawn once, after the last Review group that waits on the person. */
@@ -1124,6 +1133,8 @@ private fun LazyListScope.taskCardRows(
                     onComplete = onComplete,
                     onAccept = onAcceptReview,
                     onSendBack = onSendBackReview,
+                    onLoadReviewImage = onLoadReviewImage,
+                    onOpenReviewImage = onOpenReviewImage,
                     onTaskAction = onTaskAction,
                     modifier = taskListMotion().handBackSlideIn(task.handedBackAt).todaySettleIn(settleIn, settleIndex),
                 )

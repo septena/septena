@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SelectionMarkControl } from "./TaskRowItem";
 import { REVIEW_ROW } from "@/lib/reviewRow";
 import { LeaveChip, leaveRowAttrs, type RowLeave } from "./LeaveChip";
@@ -40,6 +41,8 @@ export interface ReviewRowProps {
   trackedLink?: TrackedLink | null;
   /** Finished work artifact title cue; clicking opens the task page. */
   artifactTitle?: string | null;
+  /** Finished work attached image preview rendered between the note and Accept (#1915). */
+  imagePreview?: ReactNode;
   opacity: number;
   selected: boolean;
   multiSelected: boolean;
@@ -214,6 +217,8 @@ export function ReviewRow(props: ReviewRowProps) {
                 </span>
               </div>
             )}
+
+            {props.imagePreview}
 
             {actions && (
               <div className="mt-3 flex items-center gap-2">

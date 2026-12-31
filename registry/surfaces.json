@@ -2774,6 +2774,11 @@
         "format": "reviewRow.queueProgress"
       }
     },
+    "imagePreview": {
+      "accessibilityLabel": {
+        "format": "Attached image: {name}"
+      }
+    },
     "age": {
       "questions": {
         "format": "asked {ago}"

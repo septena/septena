@@ -1,5 +1,6 @@
 package app.septena.desktop
 
+import androidx.compose.ui.graphics.ImageBitmap
 import app.septena.ui.ChecklistSuggestion
 import app.septena.ui.checklistSuggestions as sharedChecklistSuggestions
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
@@ -140,6 +141,9 @@ internal open class DesktopTaskWorkspace(
                 runCatching { TaskConversation.from(record, store.turns(record.id)) }.getOrNull()?.let { record.id to it }
             }.toMap()
         val taskRefs = store.records(RegistryEntityNames.TASK_REF).mapNotNull(TaskRefRecord::from).groupBy(TaskRefRecord::taskId)
+        val attachmentsByTask = store.records(RegistryEntityNames.ATTACHMENT)
+            .filter { it.deletedAt == null }
+            .groupBy { it.fields[RegistryEntityFields.Attachment.TASK_ID].stringValue().orEmpty() }
         val sortPreferences = DesktopListSort.loadPreferences(settings)
         val lastFadeSweepAt = DesktopFadeSweepMutator.lastSweepAt(settings)
         val dismissedFadeSweepWeek = DesktopFadeSweepMutator.dismissedSweepWeek(settings)
@@ -152,6 +156,8 @@ internal open class DesktopTaskWorkspace(
             catalog = catalog,
             conversations = conversations,
             taskRefs = taskRefs,
+            attachmentsByTask = attachmentsByTask,
+            attachmentStore = attachmentStore,
             archivedRecords = archived,
             sortPreferences = sortPreferences,
             areaRecords = areaRecords,
@@ -322,6 +328,12 @@ internal open class DesktopTaskWorkspace(
 
     suspend fun openAttachment(record: SyncRecord): Path =
         attachmentStore.openableFile(record)
+
+    suspend fun loadReviewImage(attachmentId: String, maxPixel: Int): ImageBitmap? =
+        DesktopReviewImageLoader.loadPreview(store, attachmentStore, attachmentId, maxPixel)
+
+    suspend fun openReviewImage(attachmentId: String): Boolean =
+        DesktopReviewImageLoader.openFullImage(store, attachmentStore, attachmentId)
 
     suspend fun downloadAttachment(record: SyncRecord, destination: Path): Path =
         attachmentStore.downloadTo(record, destination)

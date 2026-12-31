@@ -222,9 +222,13 @@ struct ConversationCard: View {
   /// agent prompt: what to check in full, Accept, then Send back with a note.
   @ViewBuilder private var reviewBlock: some View {
     if isTaskOpen {
+      let pickedPreview = ReviewImagePicker.pick(for: taskID)
       AgentPromptCard(
         kicker: convo.reviewKicker(now: DayClock.appNow),
         question: reviewQuestion,
+        preview: pickedPreview.map {
+          AnyView(ReviewImagePreview(attachment: $0.attachment, extraCount: $0.extraCount))
+        },
         choices: [
           AgentPromptChoice(id: "accept", title: RegistryActions.title(.taskAcceptReview),
                             isPrimary: true, action: acceptReview),

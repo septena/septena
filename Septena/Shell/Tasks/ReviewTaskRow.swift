@@ -214,6 +214,14 @@ struct ReviewTaskRow: View {
         .buttonStyle(.plain)
       }
 
+      if group == .finished, let preview = ReviewImagePicker.pick(for: task.id) {
+        ReviewImagePreview(
+          attachment: preview.attachment,
+          extraCount: preview.extraCount,
+          onOpenTask: onOpen
+        )
+      }
+
       if let onAccept, let onSendBack {
         // Same order as the task page's agent prompt: Accept, then Send back.
         ReviewRowDecision(primaryTitle: RegistryActions.title(.taskAcceptReview),

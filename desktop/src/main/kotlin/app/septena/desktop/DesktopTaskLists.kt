@@ -10,6 +10,7 @@ import app.septena.core.NotesProposal
 import app.septena.core.ProjectShare
 import app.septena.core.RegistryCatalog
 import app.septena.core.ReviewGroupIds
+import app.septena.core.ReviewImagePicker
 import app.septena.core.SyncRecord
 import app.septena.core.TaskConversation
 import app.septena.core.TaskProvenance
@@ -21,7 +22,10 @@ import app.septena.core.formatUpcomingDayHeader
 import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
+import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.stringValue
+import app.septena.ui.ReviewImagePreviewModel
+import app.septena.ui.ReviewRowContent
 import app.septena.ui.TaskGroupHeader
 import app.septena.ui.TaskListItem
 import app.septena.ui.TaskRowMetadataCatalog
@@ -94,6 +98,8 @@ internal fun desktopTaskLists(
     catalog: TaskRowMetadataCatalog = TaskRowMetadataCatalog(),
     conversations: Map<String, TaskConversation> = emptyMap(),
     taskRefs: Map<String, List<TaskRefRecord>> = emptyMap(),
+    attachmentsByTask: Map<String, List<SyncRecord>> = emptyMap(),
+    attachmentStore: DesktopTaskAttachmentStore? = null,
     archivedRecords: List<SyncRecord> = emptyList(),
     sortPreferences: ListSortPreferences = ListSortPreferences(),
     areaRecords: List<SyncRecord> = emptyList(),
@@ -219,6 +225,40 @@ internal fun desktopTaskLists(
                         } else {
                             null
                         }
+                        val reviewRow = if (groupId == ReviewGroupIds.FINISHED) {
+                            val note = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty)
+                            val fallback = RegistryCatalog.surface(RegistryTaskPageBlockIds.TASK_PAGE_CONVERSATION)
+                                ?.fields?.get("reviewFallback").stringValue().orEmpty()
+                                .let { raw -> RegistryCatalog.localizedString(raw, languageTag) ?: raw }
+                            val pickedImage = ReviewImagePicker.pickFromRecords(attachmentsByTask[task.id].orEmpty())?.let { picked ->
+                                val filename = attachmentStore?.filename(picked.item)
+                                    ?: picked.item.fields[RegistryEntityFields.Attachment.FILENAME].stringValue().orEmpty()
+                                val contentType = attachmentStore?.mimeType(picked.item)
+                                    ?: picked.item.fields[RegistryEntityFields.Attachment.CONTENT_TYPE].stringValue().orEmpty()
+                                val isElsewhere = if (attachmentStore != null) {
+                                    !attachmentStore.hasLocalCopy(picked.item) && !attachmentStore.isUploaded(picked.item)
+                                } else {
+                                    picked.item.fields[RegistryEntityFields.Attachment.UPLOADED_AT].stringValue() == null
+                                }
+                                ReviewImagePreviewModel(
+                                    attachmentId = picked.item.id,
+                                    filename = filename,
+                                    contentType = contentType,
+                                    extraCount = picked.extraCount,
+                                    isElsewhere = isElsewhere,
+                                    accessibilityLabel = ReviewImagePicker.accessibilityLabel(filename, languageTag),
+                                )
+                            }
+                            ReviewRowContent(
+                                context = note ?: fallback,
+                                meta = "",
+                                showsActions = true,
+                                headline = note,
+                                imagePreview = pickedImage,
+                            )
+                        } else {
+                            null
+                        }
                         rows += row.copy(
                             group = TaskGroupHeader(
                                 key = groupId,
@@ -230,6 +270,7 @@ internal fun desktopTaskLists(
                                 .takeIf { groupId == ReviewGroupIds.TRACKED },
                             trackedLinkUrl = trackedLink?.second,
                             trackedLinkTitle = trackedLink?.let { (ref, url) -> ref.displayTitle(url) },
+                            reviewRow = reviewRow,
                         )
                     }
                 }
