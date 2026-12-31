@@ -173,6 +173,9 @@ enum WidgetSpacing {
     }
   }
 
+  /// The top and bottom margin of a small or medium iPhone or iPad widget.
+  static let shortMargin: CGFloat = 10
+
   /// Inner shapes (`tokens.radii.small`).
   static let radius = CGFloat(RegistryTokens.Radii.small)
 }

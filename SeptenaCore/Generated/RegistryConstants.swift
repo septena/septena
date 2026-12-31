@@ -210,7 +210,7 @@ enum RegistryWidgets {
   ]
   static let densities: [RegistryWidgetDensity] = [
     RegistryWidgetDensity(id: .compact, rowSpacing: "xs", rows: ["small": 5, "medium": 6, "large": 12, "extraLarge": 16], rowItems: ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred"]),
-    RegistryWidgetDensity(id: .roomy, rowSpacing: "sm", rows: ["small": 4, "medium": 5, "large": 9, "extraLarge": 13], rowItems: ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred", "place"]),
+    RegistryWidgetDensity(id: .roomy, rowSpacing: "sm", rows: ["small": 5, "medium": 5, "large": 9, "extraLarge": 13], rowItems: ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred", "place"]),
   ]
   static let controls: [RegistryWidgetControl] = [
     RegistryWidgetControl(id: .quickAdd, featureId: "widgets.controls", title: RegistryL10n.t("Quick Add"), iconId: "action.add", sfSymbol: "plus", action: "quickAdd"),

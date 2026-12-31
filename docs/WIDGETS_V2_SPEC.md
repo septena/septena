@@ -258,7 +258,9 @@ No session (not signed in, or Mac Developer ID gap): skip step 2.
   The folder glyph goes away.
 - **Spacing from tokens.** Row spacing is `spacing.<widgets.density.rowSpacing>`;
   the box is the app's box size; the content margin is the system's
-  (`contentMarginsDisabled` is not used). Inner shapes use `radii.small`.
+  (`contentMarginsDisabled` is not used), except that a small or medium Tasks
+  widget on iPhone and iPad draws up to 10 pt from the top and bottom edge, so
+  five rows fit. It closes the row gaps before it drops a row. Inner shapes use `radii.small`.
   The widget's own corner is the system's (`ContainerRelativeShape`).
 - **Text size follows the app.** The snapshot carries `textSizeStep`
   (`registry/settings.json` `textSizeStep`). iOS: shift `dynamicTypeSize` by
@@ -350,8 +352,8 @@ offered: `inbox` (a band on Today), `review` and its groups, `logbook`
 
 | id | rowSpacing | rows (small / medium / large / extraLarge) | rowItems |
 |---|---|---|---|
-| `compact` | `xs` | 3 / 5 / 11 / 16 | box marks, deadline, time, star |
-| `roomy` | `sm` | 3 / 4 / 8 / 13 | + place subtitle (unless `hideSubtitle`) |
+| `compact` | `xs` | 5 / 6 / 12 / 16 | box marks, deadline, time, star |
+| `roomy` | `sm` | 5 / 5 / 9 / 13 | + place subtitle (unless `hideSubtitle`) |
 
 ### 7.4 Relevance
 
@@ -429,8 +431,8 @@ large family.
   ],
   "lists": { "destinations": ["today", "upcoming", "anytime", "starred"], "places": ["project", "area"], "default": "today" },
   "density": {
-    "compact": { "rowSpacing": "xs", "rows": { "small": 3, "medium": 5, "large": 11, "extraLarge": 16 }, "rowItems": ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.time", "taskRow.starred"] },
-    "roomy":   { "rowSpacing": "sm", "rows": { "small": 3, "medium": 4, "large": 8,  "extraLarge": 13 }, "rowItems": ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.time", "taskRow.starred", "place"] }
+    "compact": { "rowSpacing": "xs", "rows": { "small": 5, "medium": 6, "large": 12, "extraLarge": 16 }, "rowItems": ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.time", "taskRow.starred"] },
+    "roomy":   { "rowSpacing": "sm", "rows": { "small": 5, "medium": 5, "large": 9,  "extraLarge": 13 }, "rowItems": ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.time", "taskRow.starred", "place"] }
   },
   "controls": [
     { "id": "quickAdd", "featureId": "widgets.controls", "title": "Quick Add", "icon": "action.add", "action": "quickAdd" },

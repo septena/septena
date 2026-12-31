@@ -19,7 +19,7 @@
   "lists": { "destinations": ["today", "upcoming", "anytime", "starred"], "places": ["project", "area"], "default": "today" },
   "density": {
     "compact": { "rowSpacing": "xs", "rows": { "small": 5, "medium": 6, "large": 12, "extraLarge": 16 }, "rowItems": ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred"] },
-    "roomy":   { "rowSpacing": "sm", "rows": { "small": 4, "medium": 5, "large": 9,  "extraLarge": 13 }, "rowItems": ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred", "place"] }
+    "roomy":   { "rowSpacing": "sm", "rows": { "small": 5, "medium": 5, "large": 9,  "extraLarge": 13 }, "rowItems": ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred", "place"] }
   },
   "controls": [
     { "id": "quickAdd", "featureId": "widgets.controls", "title": "Quick Add", "icon": "action.add", "action": "quickAdd" },

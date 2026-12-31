@@ -1941,7 +1941,7 @@ object RegistryWidgets {
     )
     val DENSITIES: List<RegistryWidgetDensity> = listOf(
         RegistryWidgetDensity("compact", "xs", mapOf("small" to 5, "medium" to 6, "large" to 12, "extraLarge" to 16), listOf("taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred")),
-        RegistryWidgetDensity("roomy", "sm", mapOf("small" to 4, "medium" to 5, "large" to 9, "extraLarge" to 13), listOf("taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred", "place")),
+        RegistryWidgetDensity("roomy", "sm", mapOf("small" to 5, "medium" to 5, "large" to 9, "extraLarge" to 13), listOf("taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred", "place")),
     )
     val CONTROLS: List<RegistryWidgetControl> = listOf(
         RegistryWidgetControl("quickAdd", "widgets.controls", "Quick Add", "action.add", "quickAdd"),
