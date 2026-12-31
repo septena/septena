@@ -233,6 +233,10 @@
       "reason": "Today rolled-in notice on Android is not rendered yet.",
       "issue": "#682"
     },
+    "RegistrySettingKeys.NOTICES_SEEN": {
+      "reason": "Today explainer notices on Android are not rendered yet; any future explainer will read noticesSeen.",
+      "issue": "#682"
+    },
     "RegistrySettingKeys.HOME_TIMEZONE": {
       "reason": "Android settings screen renders settings.json rows dynamically; task time zone picker uses device timezone.",
       "issue": "#367"

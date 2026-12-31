@@ -106,6 +106,7 @@ enum SeptenaSyncedSettings {
     case "getStartedDismissed": return s.getStartedDismissed.map { .bool($0) } ?? .null
     case "getStartedSteps": return s.getStartedSteps.map { .array($0.map { .string($0) }) } ?? .null
     case "upsellsSeen": return s.upsellsSeen.map { .array($0.map { .string($0) }) } ?? .null
+    case "noticesSeen": return s.noticesSeen.map { .array($0.map { .string($0) }) } ?? .null
     // A `Date` on device, an ISO instant on the wire (registry format "stamp").
     case "onboardedAt": return s.onboardedAt.map { d in .string(stampBasicFormatter.withLockUnchecked { $0.string(from: d) }) } ?? .null
     case "accentColor": return .from(s.accentColor)
@@ -244,6 +245,15 @@ enum SeptenaSyncedSettings {
         let ids = list.compactMap(\.stringValue)
         guard ids.count == list.count else { return false }
         s.upsellsSeen = ids
+      default: return false
+      }
+    case "noticesSeen":
+      switch v {
+      case .null: s.noticesSeen = nil
+      case .array(let list):
+        let ids = list.compactMap(\.stringValue)
+        guard ids.count == list.count else { return false }
+        s.noticesSeen = ids
       default: return false
       }
     case "calendarHiddenTitles":
