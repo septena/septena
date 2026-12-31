@@ -69,6 +69,12 @@ export function validatePlaceNotes(surfaces, caps) {
   for (const key of ["showMore", "showLess", "projectPlaceholder", "areaPlaceholder"]) {
     assert(typeof t[key]?.title === "string" && t[key].title.length > 0, `surfaces.json: placeNotes.${key} needs a title`);
   }
+  const p = t.proposal;
+  assert(p && typeof p === "object", "surfaces.json: placeNotes.proposal is required");
+  for (const key of ["heading", "accept", "reject", "noChanges", "logPreservedHint", "undoAccept", "undoReject"]) {
+    assert(typeof p[key]?.title === "string" && p[key].title.length > 0, `surfaces.json: placeNotes.proposal.${key} needs a title`);
+  }
+  assert(p.heading.title.includes("{agent}"), "surfaces.json: placeNotes.proposal.heading needs {agent}");
 }
 
 // Do (docs/DO_SPEC.md §3 to §5): the copy of the screen, the notice and the
@@ -465,6 +471,18 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
   lines.push(`  static let previewLines = ${placeNotes.previewLines}`);
   for (const key of ["showMore", "showLess", "projectPlaceholder", "areaPlaceholder"]) {
     lines.push(`  static let ${key}${key.endsWith("Placeholder") ? "" : "Title"}: String = ${L(placeNotes[key].title, placeNotes[key], "title")}`);
+  }
+  const proposal = placeNotes.proposal;
+  lines.push(`  static func proposalHeading(agent: String) -> String { ${L10N.swiftTemplate(BY_KEY, tmplKey(proposal.heading.title, proposal.heading, "title")).body} }`);
+  for (const [key, swiftName] of [
+    ["accept", "proposalAcceptTitle"],
+    ["reject", "proposalRejectTitle"],
+    ["noChanges", "proposalNoChangesTitle"],
+    ["logPreservedHint", "proposalLogPreservedHintTitle"],
+    ["undoAccept", "proposalUndoAcceptTitle"],
+    ["undoReject", "proposalUndoRejectTitle"],
+  ]) {
+    lines.push(`  static let ${swiftName}: String = ${L(proposal[key].title, proposal[key], "title")}`);
   }
   lines.push("}");
   lines.push("");

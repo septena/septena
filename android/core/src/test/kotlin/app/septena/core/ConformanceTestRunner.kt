@@ -46,6 +46,7 @@ object ConformanceTestRunner {
         ListSortRulesTest().touchedVectors()
         FixedRepeatRescheduleConformanceTest().runAll()
         RecurringCompletionCommitTest().runAll()
+        PlaceNotesTest().runAll()
         NavigationHistoryTest().run {
             conformanceVectors()
             limitComesFromTheRegistry()

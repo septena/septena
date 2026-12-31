@@ -458,6 +458,49 @@ class DesktopListsParityTest {
             assertTrue(preview[0] is NotesPreviewLine.Heading)
             assertTrue(preview[1] is NotesPreviewLine.Item)
 
+            // Agent notes proposal on Project & Area: Accept merges brief & keeps ## Log, Reject clears, Undo restores
+            val proposalJson = JsonValue.ObjectValue(
+                linkedMapOf(
+                    "body" to JsonValue.StringValue("Updated project brief"),
+                    "agent" to JsonValue.StringValue("Claude Code"),
+                    "at" to JsonValue.StringValue("2026-12-31T10:00:00Z"),
+                    "why" to JsonValue.StringValue("Summarized decisions"),
+                ),
+            )
+            DesktopPlaceNotes.saveNotes(h.entities, DesktopLocation.Project(regular.id), "Old brief\n\n## Log\n### 2026-12-30 · Claude\nKept")
+            h.entities.update(
+                RegistryEntityNames.PROJECT,
+                regular.id,
+                mapOf(RegistryEntityFields.Project.NOTES_PROPOSAL to proposalJson),
+            )
+            val acceptedProject = checkNotNull(
+                DesktopPlaceNotes.acceptProposal(h.store, h.entities, h.undo, DesktopLocation.Project(regular.id)),
+            )
+            assertEquals(
+                "Updated project brief\n\n## Log\n### 2026-12-30 · Claude\nKept",
+                DesktopPlaceNotes.readNotes(acceptedProject),
+            )
+            assertNull(DesktopPlaceNotes.readProposal(acceptedProject))
+            assertTrue(h.undo.undo(h.tasks, entityMutator = h.entities))
+            val restoredProject = checkNotNull(h.store.record(RegistryEntityNames.PROJECT, regular.id))
+            assertEquals("Old brief\n\n## Log\n### 2026-12-30 · Claude\nKept", DesktopPlaceNotes.readNotes(restoredProject))
+            assertEquals("Updated project brief", DesktopPlaceNotes.readProposal(restoredProject)?.body)
+
+            h.entities.update(
+                RegistryEntityNames.AREA,
+                area.id,
+                mapOf(RegistryEntityFields.Area.NOTES_PROPOSAL to proposalJson),
+            )
+            val rejectedArea = checkNotNull(
+                DesktopPlaceNotes.rejectProposal(h.store, h.entities, h.undo, DesktopLocation.Area(area.id)),
+            )
+            assertNull(DesktopPlaceNotes.readProposal(rejectedArea))
+            assertTrue(h.undo.undo(h.tasks, entityMutator = h.entities))
+            assertEquals(
+                "Updated project brief",
+                DesktopPlaceNotes.readProposal(checkNotNull(h.store.record(RegistryEntityNames.AREA, area.id)))?.body,
+            )
+
             // Rename, move project to no-area, mark done, cancel
             assertTrue(DesktopPlaceActions.renamePlace(h.entities, h.tasks, DesktopLocation.Project(regular.id), "Kitchen"))
             assertEquals("Kitchen", checkNotNull(h.store.record(RegistryEntityNames.PROJECT, regular.id)).fields[RegistryEntityFields.Project.TITLE].stringValue())

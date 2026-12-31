@@ -20,6 +20,7 @@ import {
   taskRefId,
 } from "../core/index.ts";
 import { evaluateConversation, groupTurnsByTask } from "../conversation.ts";
+import { replacingBrief } from "../containerNotes.ts";
 import { resolveDo } from "../doing.ts";
 import { fadeInput, isProposal, type FadeClock } from "../fade.ts";
 import { nextStructurePosition } from "../listOrder.ts";
@@ -2041,6 +2042,22 @@ export class WebSyncEngine {
     );
   }
 
+  /** Accepts the area's pending notes proposal in one sync write (replaces brief, clears proposal). */
+  async acceptAreaNotesProposal(area: AreaRow): Promise<string | null> {
+    const proposal = area.notesProposal;
+    if (!proposal) return null;
+    const merged = replacingBrief(area.context, proposal.body);
+    const nextContext = merged.length > 0 ? merged : null;
+    await this.updateArea(area, { context: nextContext, notesProposal: null });
+    return nextContext;
+  }
+
+  /** Rejects the area's pending notes proposal (clears proposal). */
+  async rejectAreaNotesProposal(area: AreaRow): Promise<void> {
+    if (!area.notesProposal) return;
+    await this.updateArea(area, { notesProposal: null });
+  }
+
   async deleteArea(area: AreaRow): Promise<void> {
     await this.commit(
       [{ entity: "area", action: "delete", id: area.id }],
@@ -2078,6 +2095,22 @@ export class WebSyncEngine {
       [{ entity: "project", action: "put", id: project.id, row }],
       [{ clientOpId: newClientOpId(), op: "upsert", entity: "project", id: project.id, fields, queuedAt: Date.now() }],
     );
+  }
+
+  /** Accepts the project's pending notes proposal in one sync write (replaces brief, clears proposal). */
+  async acceptProjectNotesProposal(project: ProjectRow): Promise<string | null> {
+    const proposal = project.notesProposal;
+    if (!proposal) return null;
+    const merged = replacingBrief(project.notes, proposal.body);
+    const nextNotes = merged.length > 0 ? merged : null;
+    await this.updateProject(project, { notes: nextNotes, notesProposal: null });
+    return nextNotes;
+  }
+
+  /** Rejects the project's pending notes proposal (clears proposal). */
+  async rejectProjectNotesProposal(project: ProjectRow): Promise<void> {
+    if (!project.notesProposal) return;
+    await this.updateProject(project, { notesProposal: null });
   }
 
   async deleteProject(project: ProjectRow): Promise<void> {

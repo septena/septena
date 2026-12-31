@@ -97,6 +97,10 @@
         }
       }
     },
+    "%@ suggested a notes update" : {
+      "comment" : "Generated from registry surfaces.placeNotes.proposal.heading.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "%@ made %lld changes in %@ days. You undid none." : {
       "comment" : "Generated from registry agentAccess.offer.up. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -3988,6 +3992,10 @@
           }
         }
       }
+    },
+    "Accept Notes Suggestion" : {
+      "comment" : "Generated from registry surfaces.placeNotes.proposal.undoAccept.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Accepted" : {
       "comment" : "Generated from registry surfaces.taskPage.blocks.taskPage.conversation.acceptedLabel. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -15893,6 +15901,10 @@
         }
       }
     },
+    "Entries under ## Log stay untouched." : {
+      "comment" : "Generated from registry surfaces.placeNotes.proposal.logPreservedHint.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Error" : {
       "comment" : "Generated from registry surfaces.prompts.error.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -25251,6 +25263,10 @@
         }
       }
     },
+    "No changes to the brief." : {
+      "comment" : "Generated from registry surfaces.placeNotes.proposal.noChanges.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "No date" : {
       "comment" : "Generated from registry surfaces.waiting.sheet.noCheckBack.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -30997,6 +31013,14 @@
     },
     "Refused" : {
       "comment" : "Generated from registry agentAccess.activity.refused. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Reject" : {
+      "comment" : "Generated from registry surfaces.placeNotes.proposal.reject.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Reject Notes Suggestion" : {
+      "comment" : "Generated from registry surfaces.placeNotes.proposal.undoReject.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Remind" : {

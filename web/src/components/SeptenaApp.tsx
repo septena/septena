@@ -43,6 +43,7 @@ import {
   type CoreProjection,
 } from "@/lib/core";
 import { evaluateConversation, groupTurnsByTask } from "@/lib/conversation";
+import { replacingBrief } from "@/lib/containerNotes";
 import { historyStepForKey, isMacPlatform } from "@/lib/historyKeys";
 import { isPointerSelectClick } from "@/lib/rowPointer";
 import {
@@ -200,6 +201,7 @@ import { BetaCard, useBeta } from "./BetaCard";
 import { Arrival } from "./Arrival";
 import { QuickAddModal, type QuickAddInitial } from "./QuickAddModal";
 import { QuickFindModal, type CommandBarItem } from "./QuickFindModal";
+import { NotesProposalCard } from "./NotesProposalCard";
 import { RegistryIcon } from "./RegistryIcon";
 import { SettingsModal, type SettingsTab } from "./SettingsModal";
 import { PlanSheet, PlanUpsellBanner } from "./PlanLanguage";
@@ -709,6 +711,8 @@ export function SeptenaApp() {
   // The phone top bar's Star: show only starred tasks of the open list (registry topBar `star`).
   const [starredOnly, setStarredOnly] = useState(false);
   const [containerNotesDraft, setContainerNotesDraft] = useState("");
+  const activeDestinationRef = useRef<ActiveDestination>(destination);
+  activeDestinationRef.current = destination;
 
   // Drag-and-drop state
   const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
@@ -4068,6 +4072,131 @@ export function SeptenaApp() {
     };
   }, [areaById, destination, lang, logbookTab, projectById]);
 
+  // Accept or reject an agent's proposed brief update for the active area or project (ADR 0012, #1024).
+  const handleAcceptNotesProposal = async () => {
+    if (destination.kind === "area") {
+      const area = areaById.get(destination.id);
+      const proposal = area?.notesProposal;
+      if (!area || !proposal) return;
+      const beforeContext = showContainerNotes
+        ? (containerNotesDraft.trim() ? containerNotesDraft : null)
+        : (area.context ?? null);
+      const merged = replacingBrief(beforeContext, proposal.body);
+      const afterContext = merged.length > 0 ? merged : null;
+      const areaId = area.id;
+      setContainerNotesDraft(afterContext ?? "");
+      await engine.updateArea(area, { context: afterContext, notesProposal: null });
+      undoStack.record(
+        {
+          label: registryText(SURFACES_CATALOG.placeNotes.proposal.undoAccept.title, lang),
+          undo: async () => {
+            const live = engine.getState().snapshot.areas.find((a) => a.id === areaId);
+            if (!live) return;
+            await engine.updateArea(live, { context: beforeContext, notesProposal: proposal });
+            if (activeDestinationRef.current.kind === "area" && activeDestinationRef.current.id === areaId) {
+              setContainerNotesDraft(beforeContext ?? "");
+            }
+          },
+          redo: async () => {
+            const live = engine.getState().snapshot.areas.find((a) => a.id === areaId);
+            if (!live) return;
+            await engine.updateArea(live, { context: afterContext, notesProposal: null });
+            if (activeDestinationRef.current.kind === "area" && activeDestinationRef.current.id === areaId) {
+              setContainerNotesDraft(afterContext ?? "");
+            }
+          },
+        },
+        true,
+      );
+      return;
+    }
+    if (destination.kind === "project") {
+      const proj = projectById.get(destination.id);
+      const proposal = proj?.notesProposal;
+      if (!proj || !proposal) return;
+      const beforeNotes = showContainerNotes
+        ? (containerNotesDraft.trim() ? containerNotesDraft : null)
+        : (proj.notes ?? null);
+      const merged = replacingBrief(beforeNotes, proposal.body);
+      const afterNotes = merged.length > 0 ? merged : null;
+      const projectId = proj.id;
+      setContainerNotesDraft(afterNotes ?? "");
+      await engine.updateProject(proj, { notes: afterNotes, notesProposal: null });
+      undoStack.record(
+        {
+          label: registryText(SURFACES_CATALOG.placeNotes.proposal.undoAccept.title, lang),
+          undo: async () => {
+            const live = engine.getState().snapshot.projects.find((p) => p.id === projectId);
+            if (!live) return;
+            await engine.updateProject(live, { notes: beforeNotes, notesProposal: proposal });
+            if (activeDestinationRef.current.kind === "project" && activeDestinationRef.current.id === projectId) {
+              setContainerNotesDraft(beforeNotes ?? "");
+            }
+          },
+          redo: async () => {
+            const live = engine.getState().snapshot.projects.find((p) => p.id === projectId);
+            if (!live) return;
+            await engine.updateProject(live, { notes: afterNotes, notesProposal: null });
+            if (activeDestinationRef.current.kind === "project" && activeDestinationRef.current.id === projectId) {
+              setContainerNotesDraft(afterNotes ?? "");
+            }
+          },
+        },
+        true,
+      );
+    }
+  };
+
+  const handleRejectNotesProposal = async () => {
+    if (destination.kind === "area") {
+      const area = areaById.get(destination.id);
+      const proposal = area?.notesProposal;
+      if (!area || !proposal) return;
+      const areaId = area.id;
+      await engine.rejectAreaNotesProposal(area);
+      undoStack.record(
+        {
+          label: registryText(SURFACES_CATALOG.placeNotes.proposal.undoReject.title, lang),
+          undo: async () => {
+            const live = engine.getState().snapshot.areas.find((a) => a.id === areaId);
+            if (!live) return;
+            await engine.updateArea(live, { notesProposal: proposal });
+          },
+          redo: async () => {
+            const live = engine.getState().snapshot.areas.find((a) => a.id === areaId);
+            if (!live) return;
+            await engine.rejectAreaNotesProposal(live);
+          },
+        },
+        true,
+      );
+      return;
+    }
+    if (destination.kind === "project") {
+      const proj = projectById.get(destination.id);
+      const proposal = proj?.notesProposal;
+      if (!proj || !proposal) return;
+      const projectId = proj.id;
+      await engine.rejectProjectNotesProposal(proj);
+      undoStack.record(
+        {
+          label: registryText(SURFACES_CATALOG.placeNotes.proposal.undoReject.title, lang),
+          undo: async () => {
+            const live = engine.getState().snapshot.projects.find((p) => p.id === projectId);
+            if (!live) return;
+            await engine.updateProject(live, { notesProposal: proposal });
+          },
+          redo: async () => {
+            const live = engine.getState().snapshot.projects.find((p) => p.id === projectId);
+            if (!live) return;
+            await engine.rejectProjectNotesProposal(live);
+          },
+        },
+        true,
+      );
+    }
+  };
+
   // A new task on the shared undo stack (Apple TaskUndo.recordCreate): undo deletes it for good,
   // the same two steps as Delete Permanently (delete, then purge the local tombstone), so it
   // leaves no Recently Deleted entry. Redo creates it again, with a new id, as on Apple.
@@ -7343,6 +7472,30 @@ export function SeptenaApp() {
               </div>
               </Arrival>
             )}
+
+            {/* Agent notes proposal card (ADR 0012, docs/PROJECT_NOTES_SPEC.md §6, #1024) */}
+            {(destination.kind === "area" || destination.kind === "project") && (() => {
+              const container =
+                destination.kind === "area"
+                  ? areaById.get(destination.id)
+                  : projectById.get(destination.id);
+              const proposal = container?.notesProposal;
+              if (!proposal) return null;
+              const currentNotes = showContainerNotes
+                ? containerNotesDraft
+                : destination.kind === "area"
+                  ? (areaById.get(destination.id)?.context ?? "")
+                  : (projectById.get(destination.id)?.notes ?? "");
+              return (
+                <NotesProposalCard
+                  proposal={proposal}
+                  currentNotes={currentNotes}
+                  lang={lang}
+                  onAccept={() => void handleAcceptNotesProposal()}
+                  onReject={() => void handleRejectNotesProposal()}
+                />
+              );
+            })()}
 
             {/* Area / Project Notes (ADR 0012: brief + ## Log) */}
             {showContainerNotes && (destination.kind === "area" || destination.kind === "project") && (

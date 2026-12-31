@@ -394,6 +394,12 @@ internal open class DesktopTaskWorkspace(
     suspend fun savePlaceNotes(location: DesktopLocation, notes: String, baseNotes: String? = null): SyncRecord? =
         DesktopPlaceNotes.saveNotes(entityMutator, location, notes, baseNotes)
 
+    suspend fun acceptPlaceNotesProposal(location: DesktopLocation): SyncRecord? =
+        DesktopPlaceNotes.acceptProposal(store, entityMutator, undoHistory, location)
+
+    suspend fun rejectPlaceNotesProposal(location: DesktopLocation): SyncRecord? =
+        DesktopPlaceNotes.rejectProposal(store, entityMutator, undoHistory, location)
+
     suspend fun addProjectOrChecklist(title: String, areaId: String?, checklistMode: String?): DesktopLocation.Project {
         if (areaId != null) requirePlace(DesktopLocation.Area(areaId))
         val created = DesktopProjectChecklist.createProjectOrChecklist(store, entityMutator, clock, title, areaId, checklistMode)
@@ -479,7 +485,7 @@ internal open class DesktopTaskWorkspace(
     suspend fun setRepeat(id: String, rule: RecurrenceRule?, paused: Boolean): TaskRecord =
         editTask(id) { mutator.setRepeat(id, rule, paused) }
 
-    suspend fun undo(): Boolean = undoHistory.undo(mutator)
+    suspend fun undo(): Boolean = undoHistory.undo(mutator, entityMutator = entityMutator)
 
     private suspend fun editTask(id: String, write: suspend () -> TaskRecord?): TaskRecord {
         val before = checkNotNull(task(id))
