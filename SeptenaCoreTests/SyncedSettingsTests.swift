@@ -21,6 +21,7 @@ import Testing
     "getStartedDismissed": .bool(true),
     "getStartedSteps": .array([.string("connectAI")]),
     "upsellsSeen": .array([.string("file_sync")]),
+    "noticesSeen": .array([.string("fadeIntro")]),
     "onboardedAt": .string("2026-11-25T06:00:00Z"),
     "accentColor": .string("persimmon"),
     "canvasTexture": .string("topography"),

@@ -173,6 +173,24 @@ enum SettingsMirror {
     upsert(settings: settings, context: context, engine: engine)
   }
 
+  // MARK: - Explainer notices (#93)
+
+  /// The explainer notice ids this account has dismissed, on any device.
+  static func noticesSeen(context: ModelContext) -> Set<String> {
+    Set(loadSettings(context: context)?.noticesSeen ?? [])
+  }
+
+  /// Marks one explainer notice dismissed account-wide, so sibling devices do
+  /// not show it again. Idempotent: a repeat write changes no bytes and pushes
+  /// nothing.
+  static func markNoticeSeen(_ id: String, context: ModelContext, engine: CKEngine?) {
+    var settings = loadSettings(context: context) ?? AppSettings()
+    var seen = Set(settings.noticesSeen ?? [])
+    guard seen.insert(id).inserted else { return }
+    settings.noticesSeen = seen.sorted()
+    upsert(settings: settings, context: context, engine: engine)
+  }
+
   /// Reads the synced settings, changes them, and pushes what changed.
   static func updateSynced(_ change: (inout AppSettings) -> Void) {
     let context = LocalStore.shared.container.mainContext

@@ -77,6 +77,11 @@ struct AppSettings: Codable {
   /// not repeat it (docs/SYNC_SUBSCRIPTION_SPEC.md §7.1). Nil → none seen.
   var upsellsSeen: [String]? = nil
 
+  /// Dismissed explainer notices (`registry/surfaces.json` `notices` ids) this
+  /// account has seen. Synced so dismissing an explainer on one device hides it
+  /// on every other device (#93). Nil → none seen.
+  var noticesSeen: [String]? = nil
+
   /// Appearance customization (ADR 0019 / docs/CUSTOMIZATION_SPEC.md). Synced
   /// across devices when device-local `syncTheme` is enabled.
   var accentColor: String? = nil
@@ -148,6 +153,7 @@ struct AppSettings: Codable {
     case getStartedDismissed = "get_started_dismissed"
     case getStartedSteps = "get_started_steps"
     case upsellsSeen = "upsells_seen"
+    case noticesSeen = "notices_seen"
     case onboardedAt = "onboarded_at"
     case telemetryLevel = "telemetry_level"
     case calendarHiddenTitles = "calendar_hidden_titles"

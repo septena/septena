@@ -169,7 +169,7 @@ enum TaskNotices {
     // The Get started checklist is retired (#812): the starter project's
     // real tasks teach the same steps. Its synced keys stay for older
     // clients, and `getStarted(context:)` stays for them to read.
-    if let explainer = explainers(pool: pool).first {
+    if let explainer = explainers(pool: pool, context: context).first {
       out.append(explainer)
     }
     // A notice whose capability does not ship here never shows (ADR 0015).
@@ -181,8 +181,9 @@ enum TaskNotices {
     return RegistryCapabilities.isAvailable(row.featureId, on: RegistryPlatform.current)
   }
 
-  /// Remembers a dismissal. Rolled-in and Get started are account-wide (synced);
-  /// other explainers are once per device until they get a synced key.
+  /// Remembers a dismissal. Rolled-in, Get started, weekly sweep, and
+  /// account-scoped explainers (`noticesSeen`) are account-wide (synced);
+  /// device-scoped notices (`signIn`) stay local to this device.
   static func dismiss(_ id: TaskNotice.ID, today: String, context: ModelContext) {
     switch id {
     case .signIn:
@@ -197,7 +198,7 @@ enum TaskNotices {
     case .weeklySweep:
       TaskFade.dismissSweepForCurrentWeek(now: DayClock.appNow)
     case .fadeIntro:
-      markSeen(id)
+      markSeen(id, context: context)
     case .beta:
       BetaCenter.shared.dismissCard()
     }
@@ -476,9 +477,9 @@ enum TaskNotices {
   // `registry/surfaces.json` (copy through the humanizer pass), an `ID` case
   // and a trigger here.
 
-  private static func explainers(pool: [SeptenaTask]) -> [TaskNotice] {
+  private static func explainers(pool: [SeptenaTask], context: ModelContext) -> [TaskNotice] {
     var out: [TaskNotice] = []
-    if !hasSeen(.fadeIntro),
+    if !hasSeen(.fadeIntro, context: context),
        pool.contains(where: { $0.fadeFill() != nil }) {
       out.append(notice(.fadeIntro))
     }
@@ -487,14 +488,37 @@ enum TaskNotices {
 
   private static let seenKey = "septena.notices.seen.v1"
 
-  private static func hasSeen(_ id: TaskNotice.ID) -> Bool {
-    (UserDefaults.standard.stringArray(forKey: seenKey) ?? []).contains(id.rawValue)
+  /// Whether `id`'s dismissal syncs in `AppSettings.noticesSeen` (account-scoped
+  /// explainers such as `fadeIntro`, not device-local notices like `signIn` or
+  /// notices with their own dedicated synced key like `getStarted`).
+  private static func syncsViaNoticesSeen(_ id: TaskNotice.ID) -> Bool {
+    guard id != .getStarted, let regID = id.registryID,
+          let row = RegistryNotices.byId[regID] else { return false }
+    return row.dismissScope == "account"
   }
 
-  private static func markSeen(_ id: TaskNotice.ID) {
+  private static func hasSeen(_ id: TaskNotice.ID, context: ModelContext? = nil) -> Bool {
+    let local = (UserDefaults.standard.stringArray(forKey: seenKey) ?? []).contains(id.rawValue)
+    guard syncsViaNoticesSeen(id) else { return local }
+    let ctx = context ?? LocalStore.shared.container.mainContext
+    let synced = SettingsMirror.noticesSeen(context: ctx).contains(id.rawValue)
+    if local && !synced {
+      // Promote a pre-sync device-local dismissal so sibling devices hide it too.
+      SettingsMirror.markNoticeSeen(id.rawValue, context: ctx,
+                                    engine: SeptenaServices.shared.ckEngine)
+    }
+    return local || synced
+  }
+
+  private static func markSeen(_ id: TaskNotice.ID, context: ModelContext? = nil) {
     var seen = Set(UserDefaults.standard.stringArray(forKey: seenKey) ?? [])
     seen.insert(id.rawValue)
     UserDefaults.standard.set(seen.sorted(), forKey: seenKey)
+    if syncsViaNoticesSeen(id) {
+      let ctx = context ?? LocalStore.shared.container.mainContext
+      SettingsMirror.markNoticeSeen(id.rawValue, context: ctx,
+                                    engine: SeptenaServices.shared.ckEngine)
+    }
   }
 }
 
