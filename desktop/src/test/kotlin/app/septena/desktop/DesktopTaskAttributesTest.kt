@@ -485,6 +485,7 @@ class DesktopTaskAttributesTest {
                 RegistryTaskAttributeIds.DEADLINE,
                 RegistryTaskAttributeIds.REMINDER,
                 RegistryTaskAttributeIds.REPEAT,
+                RegistryTaskAttributeIds.LIST,
                 RegistryTaskAttributeIds.TAGS,
             ),
             desktopAttrs.map { it.id },

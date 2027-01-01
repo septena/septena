@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -33,9 +34,12 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -49,13 +53,21 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.septena.ui.CloseSmallGlyph
 import app.septena.core.DateBoardRowKinds
 import app.septena.core.JsonValue
 import app.septena.core.ProjectShare
@@ -119,6 +131,10 @@ internal data class DesktopTaskExtras(
     val onCreateAndAssignTag: ((String) -> Unit)? = null,
     val onSetTimeSlot: ((startTime: String?, durationMinutes: Int?, timeZone: String?) -> Unit)? = null,
     val onSetReminder: ((reminderAt: String?, mode: String?) -> Unit)? = null,
+    /** Formatted current List value (Area · Project · Section, or Inbox) for the List attribute row (#1523). */
+    val listLabel: String = "",
+    /** Opens the Move picker from the List attribute row (#1523). */
+    val onMoveTask: (() -> Unit)? = null,
     val onSetWaiting: ((name: String, checkBackDay: LocalDate?) -> Unit)? = null,
     val onGotItBack: (() -> Unit)? = null,
     val references: List<TaskRefRecord> = emptyList(),
@@ -166,6 +182,7 @@ internal val DESKTOP_TASK_ATTRIBUTE_IDS: Set<String> = setOf(
     RegistryTaskAttributeIds.DEADLINE,
     RegistryTaskAttributeIds.REMINDER,
     RegistryTaskAttributeIds.REPEAT,
+    RegistryTaskAttributeIds.LIST,
     RegistryTaskAttributeIds.TAGS,
 )
 
@@ -206,9 +223,17 @@ internal fun DesktopTaskEditor(
     onDismiss: () -> Unit,
     onTaskAction: ((String) -> Unit)? = null,
     extras: DesktopTaskExtras = DesktopTaskExtras(),
+    hostMode: DesktopTaskPageHostMode = DesktopTaskPageHostMode.Dialog,
+    textFlushHolder: DesktopTaskTextFlushHolder? = null,
+    onCommitText: (DesktopPendingTaskText) -> Unit = {},
+    onSubDialogOpenChange: (Boolean) -> Unit = {},
+    modifier: Modifier = Modifier,
     onEdit: (DesktopTaskEdit, () -> Unit) -> Unit,
 ) {
     var panel by remember(task.id) { mutableStateOf(TaskEditorPanel.Details) }
+    val latestSubDialogChange by rememberUpdatedState(onSubDialogOpenChange)
+    LaunchedEffect(panel) { latestSubDialogChange(panel != TaskEditorPanel.Details) }
+    DisposableEffect(Unit) { onDispose { latestSubDialogChange(false) } }
     LaunchedEffect(task.id, extras.openPanel) {
         when (extras.openPanel) {
             RegistryTaskAttributeIds.TAGS -> panel = TaskEditorPanel.Tags
@@ -219,9 +244,28 @@ internal fun DesktopTaskEditor(
     }
     var rescheduleDay by remember(task.id) { mutableStateOf<LocalDate?>(null) }
     var title by remember(task.id) { mutableStateOf(task.title) }
+    var titleBase by remember(task.id) { mutableStateOf(task.title) }
+    var titleFocused by remember(task.id) { mutableStateOf(false) }
     val currentNotes = task.fields[Task.NOTES].stringValue().orEmpty()
     var notes by remember(task.id) { mutableStateOf(currentNotes) }
+    var notesBase by remember(task.id) { mutableStateOf(currentNotes) }
+    var notesFocused by remember(task.id) { mutableStateOf(false) }
+    // Keep title and notes in sync when Undo or Sync updates the open task externally (#1523).
+    LaunchedEffect(task.id, task.title) {
+        if (!titleFocused || title.trim() == titleBase) {
+            title = task.title
+            titleBase = task.title
+        }
+    }
+    LaunchedEffect(task.id, currentNotes) {
+        if (!notesFocused || notes == notesBase) {
+            notes = currentNotes
+            notesBase = currentNotes
+        }
+    }
     val stepFocus = remember(task.id) { NotesStepFocus() }
+    val scrollState = rememberScrollState()
+    LaunchedEffect(task.id) { scrollState.scrollTo(0) }
     val copy = remember(languageTag) { TaskEditorCopy(languageTag) }
     val tagLabels = remember(languageTag) { desktopTagPickerLabels(languageTag) }
     val blocks = remember(languageTag) { desktopTaskPageBlocks(languageTag) }
@@ -250,7 +294,61 @@ internal fun DesktopTaskEditor(
     val waitingOn = DesktopWaiting.waitingOn(task)
     val waitingSummary = DesktopWaiting.formatLabel(task, today, languageTag)
     val isEditableTask = task.deletedAt == null && task.status == TaskStatus.OPEN
+    val canEditText = task.deletedAt == null
     val back = { panel = TaskEditorPanel.Details }
+
+    fun claimPendingTitle(): DesktopPendingTaskText? {
+        if (!canEditText) return null
+        val clean = title.trim()
+        if (clean.isEmpty()) {
+            title = titleBase
+            return null
+        }
+        if (clean == titleBase) {
+            if (title != clean) title = clean
+            return null
+        }
+        title = clean
+        titleBase = clean
+        return DesktopPendingTaskText(taskId = task.id, title = clean, notes = null, baseNotes = null)
+    }
+
+    fun claimPendingNotes(): DesktopPendingTaskText? {
+        if (!canEditText) return null
+        if (notes == notesBase) return null
+        val previous = notesBase.ifEmpty { null }
+        notesBase = notes
+        return DesktopPendingTaskText(taskId = task.id, title = null, notes = notes, baseNotes = previous)
+    }
+
+    fun claimAllPendingText(): DesktopPendingTaskText? {
+        val pendingTitle = claimPendingTitle()
+        val pendingNotes = claimPendingNotes()
+        if (pendingTitle == null && pendingNotes == null) return null
+        return DesktopPendingTaskText(
+            taskId = task.id,
+            title = pendingTitle?.title,
+            notes = pendingNotes?.notes,
+            baseNotes = pendingNotes?.baseNotes,
+        )
+    }
+
+    val latestClaim by rememberUpdatedState(::claimAllPendingText)
+    val latestCommitText by rememberUpdatedState(onCommitText)
+    DisposableEffect(task.id, textFlushHolder) {
+        val claimer = { latestClaim() }
+        textFlushHolder?.claim = claimer
+        onDispose {
+            if (textFlushHolder?.claim === claimer) textFlushHolder.claim = { null }
+            latestClaim()?.let(latestCommitText)
+        }
+    }
+
+    fun closeWithFlush() {
+        claimAllPendingText()?.let(onCommitText)
+        onDismiss()
+    }
+
     // An open agent question shows in the task itself, not in a second dialog (#1414).
     LaunchedEffect(task.id, conversation.state.thread.lastOrNull()?.sequence, panel) {
         if (panel == TaskEditorPanel.Conversation || conversation.question() != null) {
@@ -267,238 +365,315 @@ internal fun DesktopTaskEditor(
     val done = copy.label("Done")
     val cancel = copy.control(RegistryTaskDetail.Controls.CANCEL)
 
-    when (panel) {
-        TaskEditorPanel.Details -> AlertDialog(
+    val pageBody: @Composable () -> Unit = {
+        // The registry owns which blocks show and their order. No section order is written here.
+        for (block in blocks) when (block.kind) {
+            TaskPageBlockKinds.HEADER -> {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    singleLine = true,
+                    enabled = canEditText,
+                    label = { Text(copy.field(RegistryTaskDetail.Fields.TITLE)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { state ->
+                            val wasFocused = titleFocused
+                            titleFocused = state.isFocused
+                            if (wasFocused && !state.isFocused) {
+                                claimPendingTitle()?.let(onCommitText)
+                            }
+                        }
+                        .onPreviewKeyEvent { event ->
+                            if (event.type == KeyEventType.KeyDown &&
+                                (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
+                                !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed && !event.isShiftPressed
+                            ) {
+                                claimPendingTitle()?.let(onCommitText)
+                                true
+                            } else {
+                                false
+                            }
+                        },
+                )
+                if (isEditableTask && (waitingSummary != null || extras.onSetWaiting != null || (extras.projectShare != null && extras.onAssignMember != null))) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        if (extras.projectShare != null && extras.onAssignMember != null) {
+                            val assignedTo = task.fields[Task.ASSIGNED_TO].stringValue()
+                            val assignText = if (assignedTo.isNullOrBlank()) {
+                                DesktopProjectSharing.assignActionTitle(languageTag)
+                            } else {
+                                "${DesktopProjectSharing.assignActionTitle(languageTag)}: ${
+                                    DesktopProjectSharing.assigneeLabel(extras.projectShare, assignedTo, languageTag)
+                                }"
+                            }
+                            OutlinedButton(enabled = !busy, onClick = { panel = TaskEditorPanel.Assign }) {
+                                Text(assignText)
+                            }
+                        }
+                        if (waitingSummary != null) {
+                            Text(
+                                text = waitingSummary,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.align(Alignment.CenterVertically),
+                            )
+                        }
+                        if (extras.onSetWaiting != null) {
+                            TextButton(enabled = !busy, onClick = { panel = TaskEditorPanel.Waiting }) {
+                                Text(copy.action(RegistryActionIds.TASK_WAITING_ON))
+                            }
+                        }
+                        if (waitingOn != null && extras.onGotItBack != null) {
+                            TextButton(enabled = !busy, onClick = { extras.onGotItBack.invoke() }) {
+                                Text(copy.action(RegistryActionIds.TASK_GOT_IT_BACK))
+                            }
+                        }
+                    }
+                }
+            }
+            TaskPageBlockKinds.NOTES, TaskPageBlockKinds.CHECKLIST, TaskPageBlockKinds.ATTACHMENTS,
+            TaskPageBlockKinds.REFERENCES -> DesktopTaskPageBlockView(
+                block = block,
+                task = task,
+                title = title,
+                notes = notes,
+                stepFocus = stepFocus,
+                onNotesChange = { notes = it },
+                languageTag = languageTag,
+                enabled = !busy && task.deletedAt == null,
+                notesEnabled = canEditText,
+                notesModifier = Modifier.onFocusChanged { state ->
+                    val wasFocused = notesFocused
+                    notesFocused = state.isFocused
+                    if (wasFocused && !state.isFocused) {
+                        claimPendingNotes()?.let(onCommitText)
+                    }
+                },
+                // The starter button commits pending text, closes the task page, then opens Settings.
+                extras = extras.copy(
+                    onOpenSettingsPage = extras.onOpenSettingsPage?.let { open ->
+                        { page: String ->
+                            closeWithFlush()
+                            open(page)
+                        }
+                    },
+                ),
+            )
+            TaskPageBlockKinds.ATTRIBUTES -> for (attribute in attributes) {
+                when (attribute.id) {
+                    RegistryTaskAttributeIds.WHEN -> {
+                        val whenSummary = when {
+                            whenDay != null && timeSlotText != null -> "${copy.dayLabel(whenDay, today)} · $timeSlotText"
+                            whenDay != null -> copy.dayLabel(whenDay, today)
+                            timeSlotText != null -> timeSlotText
+                            else -> copy.control(RegistryTaskDetail.Controls.NO_DATE)
+                        }
+                        EditorAttribute(copy.field(RegistryTaskDetail.Fields.WHEN), whenSummary, !busy) {
+                            panel = TaskEditorPanel.When
+                        }
+                        if (extras.onSetTimeSlot != null || timeSlotText != null) {
+                            EditorAttribute(
+                                label = copy.addTimeLabel,
+                                value = timeSlotText.orEmpty(),
+                                enabled = !busy && extras.onSetTimeSlot != null,
+                            ) {
+                                panel = TaskEditorPanel.TimeSlot
+                            }
+                        }
+                    }
+                    RegistryTaskAttributeIds.DEADLINE ->
+                        EditorAttribute(copy.field(RegistryTaskDetail.Fields.DEADLINE), copy.dayLabel(deadline, today), !busy) {
+                            panel = TaskEditorPanel.Deadline
+                        }
+                    RegistryTaskAttributeIds.REMINDER ->
+                        EditorAttribute(
+                            label = attribute.label,
+                            value = reminderText,
+                            enabled = !busy && extras.onSetReminder != null,
+                        ) {
+                            panel = TaskEditorPanel.Reminder
+                        }
+                    RegistryTaskAttributeIds.REPEAT -> {
+                        val repeatLabel = rule?.let { "${it.interval} ${copy.units[it.unit].orEmpty()}" }.orEmpty()
+                        EditorAttribute(copy.field(RegistryTaskDetail.Fields.REPEAT), repeatLabel, !busy) {
+                            panel = TaskEditorPanel.Repeat
+                        }
+                    }
+                    RegistryTaskAttributeIds.LIST -> {
+                        EditorAttribute(
+                            label = attribute.label,
+                            value = extras.listLabel,
+                            enabled = !busy && isEditableTask && extras.onMoveTask != null,
+                        ) {
+                            extras.onMoveTask?.invoke()
+                        }
+                    }
+                    RegistryTaskAttributeIds.TAGS -> {
+                        val tagsSummary = selectedTagNames.joinToString(", ").ifEmpty { tagLabels.emptyTitle }
+                        EditorAttribute(
+                            label = attribute.label,
+                            value = tagsSummary,
+                            enabled = !busy && (extras.onToggleTag != null || extras.onCreateAndAssignTag != null),
+                        ) {
+                            panel = TaskEditorPanel.Tags
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+            TaskPageBlockKinds.CONVERSATION -> {
+                if (openQuestion != null) {
+                    DesktopQuestionCard(openQuestion, questionFlow, languageTag, !busy, !busy && task.status == TaskStatus.OPEN)
+                } else if (conversation.state.needsHumanReview && isEditableTask) {
+                    val convoCopy = RegistryCatalog.surface(RegistryTaskPageBlockIds.TASK_PAGE_CONVERSATION)?.fields
+                    val reviewNote = conversation.state.endStateNote?.takeIf(String::isNotBlank)
+                        ?: copy.label(convoCopy?.get("reviewFallback").stringValue().orEmpty())
+                    val reviewPreview = remember(extras.attachments, languageTag) {
+                        ReviewImagePicker.pickFromRecords(extras.attachments.map(DesktopAttachmentItem::record))?.let { picked ->
+                            val item = extras.attachments.firstOrNull { it.record.id == picked.item.id }
+                            val filename = item?.filename ?: picked.item.id
+                            ReviewImagePreviewModel(
+                                attachmentId = picked.item.id,
+                                filename = filename,
+                                contentType = item?.mimeType.orEmpty(),
+                                extraCount = picked.extraCount,
+                                isElsewhere = item?.isElsewhere ?: false,
+                                accessibilityLabel = ReviewImagePicker.accessibilityLabel(filename, languageTag),
+                            )
+                        }
+                    }
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CodeRichText(
+                            text = reviewNote,
+                            languageTag = languageTag,
+                            onCopy = { (extras.onCopyText ?: DesktopAwtActions::copyToClipboard)(it) },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        reviewPreview?.let { preview ->
+                            ReviewImagePreview(
+                                preview = preview,
+                                onLoadImage = extras.onLoadReviewImage,
+                                onOpenImage = extras.onOpenReviewImage,
+                            )
+                        }
+                        if (onTaskAction != null) {
+                            Button(
+                                enabled = !busy,
+                                onClick = {
+                                    onTaskAction(RegistryActionIds.TASK_ACCEPT_REVIEW)
+                                    closeWithFlush()
+                                },
+                            ) {
+                                Text(copy.action(RegistryActionIds.TASK_ACCEPT_REVIEW))
+                            }
+                        }
+                    }
+                }
+                EditorAttribute(block.label.orEmpty(), "", !busy) { panel = TaskEditorPanel.Conversation }
+                if (extras.agentRuns.isNotEmpty()) {
+                    DesktopAgentRunsList(
+                        runs = extras.agentRuns,
+                        languageTag = languageTag,
+                        canRetry = !busy && task.status == TaskStatus.OPEN && conversation.state.stoppedAt == null,
+                        onRetry = extras.onRetryAgentRun,
+                    )
+                }
+            }
+            TaskPageBlockKinds.PROVENANCE ->
+                DesktopProvenanceRow(task, block.label.orEmpty(), languageTag)
+            TaskPageBlockKinds.HISTORY ->
+                EditorAttribute(
+                    label = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
+                    value = "",
+                    enabled = !busy,
+                ) { panel = TaskEditorPanel.History }
+            else -> Unit
+        }
+        if ((onTaskAction != null || extras.onCopyText != null) && isEditableTask) {
+            EditorQuickActions(
+                task = task,
+                checklistItems = extras.checklistItems,
+                copy = copy,
+                enabled = !busy,
+                onTaskAction = onTaskAction,
+                onCopyText = extras.onCopyText,
+            )
+        }
+        EditorError(error)
+    }
+
+    if (hostMode == DesktopTaskPageHostMode.Pane) {
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            modifier = modifier.fillMaxHeight(),
+        ) {
+            Column(Modifier.fillMaxHeight()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = copy.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IconButton(
+                        enabled = !busy,
+                        onClick = ::closeWithFlush,
+                        modifier = Modifier.semantics { contentDescription = copy.closeLabel },
+                    ) {
+                        CloseSmallGlyph(tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 16.dp)
+                    }
+                }
+                HorizontalDivider()
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(scrollState)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    pageBody()
+                }
+            }
+        }
+    } else if (panel == TaskEditorPanel.Details) {
+        AlertDialog(
             modifier = Modifier.onPreviewKeyEvent { event ->
-                if (!busy && event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
-                    onDismiss()
+                val isCloseKey = (event.type == KeyEventType.KeyDown && event.key == Key.Escape) ||
+                    event.toDesktopShortcut() == DesktopShortcut.Action(DesktopShortcutAction.ToggleInfo)
+                if (!busy && isCloseKey) {
+                    closeWithFlush()
                     true
                 } else false
             },
-            onDismissRequest = { if (!busy) onDismiss() },
+            onDismissRequest = { if (!busy) closeWithFlush() },
             title = { Text(copy.title) },
             text = {
                 Column(
-                    modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                    modifier = Modifier.heightIn(max = 520.dp).verticalScroll(scrollState),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    // The registry owns which blocks show and their order. No section order is written here.
-                    for (block in blocks) when (block.kind) {
-                        TaskPageBlockKinds.HEADER -> {
-                            OutlinedTextField(
-                                value = title,
-                                onValueChange = { title = it },
-                                singleLine = true,
-                                enabled = !busy,
-                                label = { Text(copy.field(RegistryTaskDetail.Fields.TITLE)) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            if (isEditableTask && (waitingSummary != null || extras.onSetWaiting != null || (extras.projectShare != null && extras.onAssignMember != null))) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.Center,
-                                ) {
-                                    if (extras.projectShare != null && extras.onAssignMember != null) {
-                                        val assignedTo = task.fields[Task.ASSIGNED_TO].stringValue()
-                                        val assignText = if (assignedTo.isNullOrBlank()) {
-                                            DesktopProjectSharing.assignActionTitle(languageTag)
-                                        } else {
-                                            "${DesktopProjectSharing.assignActionTitle(languageTag)}: ${
-                                                DesktopProjectSharing.assigneeLabel(extras.projectShare, assignedTo, languageTag)
-                                            }"
-                                        }
-                                        OutlinedButton(enabled = !busy, onClick = { panel = TaskEditorPanel.Assign }) {
-                                            Text(assignText)
-                                        }
-                                    }
-                                    if (waitingSummary != null) {
-                                        Text(
-                                            text = waitingSummary,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.align(Alignment.CenterVertically),
-                                        )
-                                    }
-                                    if (extras.onSetWaiting != null) {
-                                        TextButton(enabled = !busy, onClick = { panel = TaskEditorPanel.Waiting }) {
-                                            Text(copy.action(RegistryActionIds.TASK_WAITING_ON))
-                                        }
-                                    }
-                                    if (waitingOn != null && extras.onGotItBack != null) {
-                                        TextButton(enabled = !busy, onClick = { extras.onGotItBack.invoke() }) {
-                                            Text(copy.action(RegistryActionIds.TASK_GOT_IT_BACK))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        TaskPageBlockKinds.NOTES, TaskPageBlockKinds.CHECKLIST, TaskPageBlockKinds.ATTACHMENTS,
-                        TaskPageBlockKinds.REFERENCES -> DesktopTaskPageBlockView(
-                            block = block,
-                            task = task,
-                            title = title,
-                            notes = notes,
-                            stepFocus = stepFocus,
-                            onNotesChange = { notes = it },
-                            languageTag = languageTag,
-                            enabled = !busy && task.deletedAt == null,
-                            notesEnabled = !busy,
-                            // The starter button saves the text, closes the editor, then opens Settings.
-                            extras = extras.copy(
-                                onOpenSettingsPage = extras.onOpenSettingsPage?.let { open ->
-                                    { page: String ->
-                                        val changed = title.trim() != task.title || notes != currentNotes
-                                        val then = { onDismiss(); open(page) }
-                                        if (changed && title.isNotBlank()) onEdit(DesktopTaskEdit.Text(title, notes), then) else then()
-                                    }
-                                },
-                            ),
-                        )
-                        TaskPageBlockKinds.ATTRIBUTES -> for (attribute in attributes) {
-                            when (attribute.id) {
-                                RegistryTaskAttributeIds.WHEN -> {
-                                    val whenSummary = when {
-                                        whenDay != null && timeSlotText != null -> "${copy.dayLabel(whenDay, today)} · $timeSlotText"
-                                        whenDay != null -> copy.dayLabel(whenDay, today)
-                                        timeSlotText != null -> timeSlotText
-                                        else -> copy.control(RegistryTaskDetail.Controls.NO_DATE)
-                                    }
-                                    EditorAttribute(copy.field(RegistryTaskDetail.Fields.WHEN), whenSummary, !busy) {
-                                        panel = TaskEditorPanel.When
-                                    }
-                                    if (extras.onSetTimeSlot != null || timeSlotText != null) {
-                                        EditorAttribute(
-                                            label = copy.addTimeLabel,
-                                            value = timeSlotText.orEmpty(),
-                                            enabled = !busy && extras.onSetTimeSlot != null,
-                                        ) {
-                                            panel = TaskEditorPanel.TimeSlot
-                                        }
-                                    }
-                                }
-                                RegistryTaskAttributeIds.DEADLINE ->
-                                    EditorAttribute(copy.field(RegistryTaskDetail.Fields.DEADLINE), copy.dayLabel(deadline, today), !busy) {
-                                        panel = TaskEditorPanel.Deadline
-                                    }
-                                RegistryTaskAttributeIds.REMINDER ->
-                                    EditorAttribute(
-                                        label = attribute.label,
-                                        value = reminderText,
-                                        enabled = !busy && extras.onSetReminder != null,
-                                    ) {
-                                        panel = TaskEditorPanel.Reminder
-                                    }
-                                RegistryTaskAttributeIds.REPEAT -> {
-                                    val repeatLabel = rule?.let { "${it.interval} ${copy.units[it.unit].orEmpty()}" }.orEmpty()
-                                    EditorAttribute(copy.field(RegistryTaskDetail.Fields.REPEAT), repeatLabel, !busy) {
-                                        panel = TaskEditorPanel.Repeat
-                                    }
-                                }
-                                RegistryTaskAttributeIds.TAGS -> {
-                                    val tagsSummary = selectedTagNames.joinToString(", ").ifEmpty { tagLabels.emptyTitle }
-                                    EditorAttribute(
-                                        label = attribute.label,
-                                        value = tagsSummary,
-                                        enabled = !busy && (extras.onToggleTag != null || extras.onCreateAndAssignTag != null),
-                                    ) {
-                                        panel = TaskEditorPanel.Tags
-                                    }
-                                }
-                                else -> Unit
-                            }
-                        }
-                        TaskPageBlockKinds.CONVERSATION -> {
-                            if (openQuestion != null) {
-                                DesktopQuestionCard(openQuestion, questionFlow, languageTag, !busy, !busy && task.status == TaskStatus.OPEN)
-                            } else if (conversation.state.needsHumanReview && isEditableTask) {
-                                val convoCopy = RegistryCatalog.surface(RegistryTaskPageBlockIds.TASK_PAGE_CONVERSATION)?.fields
-                                val reviewNote = conversation.state.endStateNote?.takeIf(String::isNotBlank)
-                                    ?: copy.label(convoCopy?.get("reviewFallback").stringValue().orEmpty())
-                                val reviewPreview = remember(extras.attachments, languageTag) {
-                                    ReviewImagePicker.pickFromRecords(extras.attachments.map(DesktopAttachmentItem::record))?.let { picked ->
-                                        val item = extras.attachments.firstOrNull { it.record.id == picked.item.id }
-                                        val filename = item?.filename ?: picked.item.id
-                                        ReviewImagePreviewModel(
-                                            attachmentId = picked.item.id,
-                                            filename = filename,
-                                            contentType = item?.mimeType.orEmpty(),
-                                            extraCount = picked.extraCount,
-                                            isElsewhere = item?.isElsewhere ?: false,
-                                            accessibilityLabel = ReviewImagePicker.accessibilityLabel(filename, languageTag),
-                                        )
-                                    }
-                                }
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    CodeRichText(
-                                        text = reviewNote,
-                                        languageTag = languageTag,
-                                        onCopy = { (extras.onCopyText ?: DesktopAwtActions::copyToClipboard)(it) },
-                                        style = MaterialTheme.typography.bodyMedium,
-                                    )
-                                    reviewPreview?.let { preview ->
-                                        ReviewImagePreview(
-                                            preview = preview,
-                                            onLoadImage = extras.onLoadReviewImage,
-                                            onOpenImage = extras.onOpenReviewImage,
-                                        )
-                                    }
-                                    if (onTaskAction != null) {
-                                        Button(
-                                            enabled = !busy,
-                                            onClick = {
-                                                onTaskAction(RegistryActionIds.TASK_ACCEPT_REVIEW)
-                                                onDismiss()
-                                            },
-                                        ) {
-                                            Text(copy.action(RegistryActionIds.TASK_ACCEPT_REVIEW))
-                                        }
-                                    }
-                                }
-                            }
-                            EditorAttribute(block.label.orEmpty(), "", !busy) { panel = TaskEditorPanel.Conversation }
-                            if (extras.agentRuns.isNotEmpty()) {
-                                DesktopAgentRunsList(
-                                    runs = extras.agentRuns,
-                                    languageTag = languageTag,
-                                    canRetry = !busy && task.status == TaskStatus.OPEN && conversation.state.stoppedAt == null,
-                                    onRetry = extras.onRetryAgentRun,
-                                )
-                            }
-                        }
-                        TaskPageBlockKinds.PROVENANCE ->
-                            DesktopProvenanceRow(task, block.label.orEmpty(), languageTag)
-                        TaskPageBlockKinds.HISTORY ->
-                            EditorAttribute(
-                                label = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
-                                value = "",
-                                enabled = !busy,
-                            ) { panel = TaskEditorPanel.History }
-                        else -> Unit
-                    }
-                    if ((onTaskAction != null || extras.onCopyText != null) && isEditableTask) {
-                        EditorQuickActions(
-                            task = task,
-                            checklistItems = extras.checklistItems,
-                            copy = copy,
-                            enabled = !busy,
-                            onTaskAction = onTaskAction,
-                            onCopyText = extras.onCopyText,
-                        )
-                    }
-                    EditorError(error)
+                    pageBody()
                 }
             },
             confirmButton = {
-                val changed = title.trim() != task.title || notes != currentNotes
-                Button(enabled = !busy && title.isNotBlank(), onClick = {
-                    if (changed) onEdit(DesktopTaskEdit.Text(title, notes), onDismiss) else onDismiss()
-                }) { Text(if (changed) copy.label("Save") else done) }
+                TextButton(enabled = !busy, onClick = ::closeWithFlush) { Text(done) }
             },
-            dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(cancel) } },
         )
+    }
+
+    when (panel) {
+        TaskEditorPanel.Details -> Unit
         TaskEditorPanel.When, TaskEditorPanel.Deadline -> {
             val editingWhen = panel == TaskEditorPanel.When
             DateEditor(
@@ -1044,6 +1219,7 @@ private fun EditorError(error: String?) {
 private class TaskEditorCopy(private val languageTag: String) {
     private val surface = RegistryCatalog.surface(RegistryTaskDetail.ID)
     val title = label(surface?.get("title").stringValue().orEmpty())
+    val closeLabel = label("Close")
     val todayTitle = RegistryCatalog.destinationTitle(RegistryDestinationIds.TODAY, languageTag).orEmpty()
     val tomorrowTitle = RegistryCatalog.tomorrowLabel(languageTag)
     val addTimeLabel = RegistryCatalog.dateBoardRows(

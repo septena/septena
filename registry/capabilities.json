@@ -1100,11 +1100,9 @@
       "watchos": "partial",
       "gaps": {
         "windows": [
-          "septena#1523",
           "septena#1524"
         ],
         "linux": [
-          "septena#1523",
           "septena#1524"
         ],
         "watchos": [
@@ -1112,7 +1110,6 @@
         ]
       },
       "refs": [
-        "septena#1523",
         "septena#1524",
         "septena#1559"
       ]

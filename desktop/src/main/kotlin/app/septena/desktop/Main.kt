@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -178,6 +179,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.awt.Dimension
 import java.awt.GraphicsEnvironment
@@ -320,10 +323,10 @@ private fun computerName(): String? =
 
 private fun defaultWindowSize(): Pair<Int, Int> = runCatching {
     val bounds = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
-    val width = minOf(980, bounds.width - 24).coerceAtLeast(640)
-    val height = minOf(700, bounds.height - 24).coerceAtLeast(480)
+    val width = minOf(1160, bounds.width - 24).coerceAtLeast(640)
+    val height = minOf(740, bounds.height - 24).coerceAtLeast(480)
     width to height
-}.getOrElse { 980 to 680 }
+}.getOrElse { 1160 to 720 }
 
 /** The app window with the theme, the task row anatomy, icon, min size, and desktop shortcuts. */
 @Composable
@@ -809,6 +812,14 @@ internal fun DesktopTasks(
 private class DesktopTasksModalState {
     var editor by mutableStateOf<NameEditor?>(null)
     var editingTask by mutableStateOf<OpenTaskEditorState?>(null)
+    /** The one row a mouse click selected: double-click/Return opens it, and an open wide pane follows it (#1414, #1523). */
+    var focusedTaskId by mutableStateOf<String?>(null)
+    var taskPageHostMode by mutableStateOf(DesktopTaskPageHostMode.Pane)
+    /** True while a sub-dialog opened from the task page (When, Tags, Conversation, etc.) is active. */
+    var taskSubDialogOpen by mutableStateOf(false)
+    val textFlushHolder = DesktopTaskTextFlushHolder()
+    val taskPageMutex = Mutex()
+    var openTaskSeq: Long = 0L
     /** Ctrl+Shift+C opened the editor: its checklist new-step field takes focus once (#1481). */
     var focusChecklistAdd by mutableStateOf(false)
     var openEditorPanel by mutableStateOf<String?>(null)
@@ -841,7 +852,7 @@ private class DesktopTasksModalState {
 
     fun isAnyBlockingDialogOpen(): Boolean =
         editor != null ||
-            editingTask != null ||
+            (editingTask != null && (taskPageHostMode == DesktopTaskPageHostMode.Dialog || taskSubDialogOpen)) ||
             movingTask != null ||
             batchMoving != null ||
             quickFind != null ||
@@ -876,6 +887,9 @@ private class DesktopTasksActions(
     val loadEditorState: suspend (String) -> OpenTaskEditorState,
     val openEditor: (NameEditor) -> Unit,
     val openTask: (String, QuickFindTarget.Task?) -> Unit,
+    val closeTaskPage: () -> Unit,
+    val commitTaskText: (DesktopPendingTaskText) -> Unit,
+    val applyTaskEdit: (TaskRecord, DesktopTaskEdit, () -> Unit) -> Unit,
     val openQuickFind: () -> Unit,
     val openNewTaskEditor: () -> Unit,
     val openPlaceRename: (DesktopLocation) -> Unit,
@@ -1024,20 +1038,31 @@ private fun DesktopTasksContent(
         busy = true
         onBusyChange(true)
         error = null
+        val openTaskId = modals.editingTask?.task?.id
         scope.launch {
             try {
                 val (result, refreshed) = withContext(Dispatchers.IO) {
                     val result = action()
                     if (writes) live?.account?.noteLocalChange()
                     val failedRuns = live?.account?.agentRuns?.failedRunsByTask().orEmpty()
-                    val payload = if (refresh) workspace.lists(languageTag, failedRuns) to workspace.resolveDo() else null
+                    val payload = if (refresh) {
+                        Triple(
+                            workspace.lists(languageTag, failedRuns),
+                            workspace.resolveDo(),
+                            openTaskId?.let { id -> runCatching { loadEditorState(id) }.getOrNull() },
+                        )
+                    } else null
                     result to payload
                 }
                 if (refreshed != null) {
-                    val (rows, currentDo) = refreshed
+                    val (rows, currentDo, refreshedEditor) = refreshed
                     lists = rows
                     doing = currentDo
                     selectionController.retain(rows.snapshotsById.keys)
+                    if (modals.focusedTaskId !in rows.snapshotsById.keys) modals.focusedTaskId = null
+                    if (openTaskId != null && modals.editingTask?.task?.id == openTaskId) {
+                        modals.editingTask = refreshedEditor
+                    }
                     if (destination !is DesktopLocation.Smart && rows.places.place(destination) == null) {
                         destination = today
                     }
@@ -1060,10 +1085,110 @@ private fun DesktopTasksContent(
         modals.editor = value
     }
 
+    fun commitTaskText(pending: DesktopPendingTaskText) {
+        if (pending.title == null && pending.notes == null) return
+        scope.launch {
+            try {
+                val refreshed = modals.taskPageMutex.withLock {
+                    withContext(Dispatchers.IO) {
+                        pending.title?.let { workspace.saveTitle(pending.taskId, it) }
+                        pending.notes?.let { workspace.saveNotes(pending.taskId, it, pending.baseNotes) }
+                        live?.account?.noteLocalChange()
+                        val failedRuns = live?.account?.agentRuns?.failedRunsByTask().orEmpty()
+                        val rows = workspace.lists(languageTag, failedRuns)
+                        val currentDo = workspace.resolveDo()
+                        val openId = modals.editingTask?.task?.id
+                        val openState = openId?.let { id -> runCatching { loadEditorState(id) }.getOrNull() }
+                        Triple(rows, currentDo, openId to openState)
+                    }
+                }
+                lists = refreshed.first
+                doing = refreshed.second
+                val (openId, openState) = refreshed.third
+                if (openId != null && modals.editingTask?.task?.id == openId) {
+                    modals.editingTask = openState
+                }
+                status = savedStatus
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                error = failureText(failure, languageTag)
+            }
+        }
+    }
+
+    fun closeTaskPage() {
+        val pending = modals.textFlushHolder.claim()
+        modals.editingTask = null
+        modals.taskSubDialogOpen = false
+        if (pending != null) commitTaskText(pending)
+    }
+
     fun openTask(id: String, hit: QuickFindTarget.Task? = null) {
-        work({ loadEditorState(id) }, refresh = false) { selected ->
-            hit?.let { target -> quickFindTaskLocation(target, selected.task, lists)?.let { destination = it } }
-            modals.editingTask = selected
+        val pending = modals.textFlushHolder.claim()
+        modals.focusedTaskId = id
+        val seq = ++modals.openTaskSeq
+        error = null
+        scope.launch {
+            try {
+                val (selected, refreshed) = modals.taskPageMutex.withLock {
+                    withContext(Dispatchers.IO) {
+                        var payload: Pair<DesktopTaskLists, DesktopDoState?>? = null
+                        if (pending != null && (pending.title != null || pending.notes != null)) {
+                            pending.title?.let { workspace.saveTitle(pending.taskId, it) }
+                            pending.notes?.let { workspace.saveNotes(pending.taskId, it, pending.baseNotes) }
+                            live?.account?.noteLocalChange()
+                            val failedRuns = live?.account?.agentRuns?.failedRunsByTask().orEmpty()
+                            payload = workspace.lists(languageTag, failedRuns) to workspace.resolveDo()
+                        }
+                        loadEditorState(id) to payload
+                    }
+                }
+                if (refreshed != null) {
+                    lists = refreshed.first
+                    doing = refreshed.second
+                    status = savedStatus
+                }
+                if (modals.openTaskSeq == seq) {
+                    hit?.let { target -> quickFindTaskLocation(target, selected.task, lists)?.let { destination = it } }
+                    modals.editingTask = selected
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (modals.openTaskSeq == seq) error = failureText(failure, languageTag)
+            }
+        }
+    }
+
+    fun toggleTaskInfo(fallbackTaskId: String? = null) {
+        if (!loaded || busy) return
+        val nextId = toggleDesktopTaskPageInfo(
+            openTaskId = modals.editingTask?.task?.id,
+            selectedTaskId = fallbackTaskId ?: selectedIds.singleOrNull() ?: modals.focusedTaskId,
+        )
+        if (nextId == null) {
+            if (modals.editingTask != null) closeTaskPage()
+        } else if (destination != DesktopLocation.Smart(RegistryDestinationIds.RECENTLY_DELETED)) {
+            openTask(nextId)
+        }
+    }
+
+    fun applyTaskEdit(task: TaskRecord, change: DesktopTaskEdit, done: () -> Unit) {
+        leaveStore.noteLocal(listOf(task.id))
+        work({
+            when (change) {
+                is DesktopTaskEdit.Text -> workspace.saveText(task, change.title, change.notes)
+                is DesktopTaskEdit.When -> workspace.setWhen(task.id, change.day, change.mode)
+                is DesktopTaskEdit.Deadline -> workspace.setDeadline(task.id, change.day)
+                is DesktopTaskEdit.Repeat -> workspace.setRepeat(task.id, change.rule, change.paused)
+                is DesktopTaskEdit.Conversation -> workspace.changeConversation(task.id, change.edit)
+            }
+            loadEditorState(task.id)
+        }) { updated ->
+            if (modals.editingTask?.task?.id == task.id) modals.editingTask = updated
+            status = savedStatus
+            done()
         }
     }
 
@@ -1297,6 +1422,13 @@ private fun DesktopTasksContent(
                     status = savedStatus
                 }
             },
+            listLabel = desktopTaskListLabel(task, lists.places, languageTag),
+            onMoveTask = {
+                if (!busy) {
+                    error = null
+                    modals.movingTask = task.id
+                }
+            },
             onSetWaiting = { name, checkBackDay ->
                 leaveStore.noteLocal(listOf(task.id))
                 work({
@@ -1409,6 +1541,12 @@ private fun DesktopTasksContent(
     fun handleTaskAction(id: String, action: String, refreshOpenEditor: Boolean = false) {
         if (busy) return
         when (action) {
+            RegistryActionIds.TASK_OPEN -> {
+                if (smart?.id != RegistryDestinationIds.RECENTLY_DELETED) openTask(id)
+            }
+            RegistryActionIds.TASK_TOGGLE_INFO -> {
+                toggleTaskInfo(id)
+            }
             app.septena.core.AgentRun.RETRY_ACTION_ID -> {
                 retryAgentRun(id)
             }
@@ -1428,7 +1566,6 @@ private fun DesktopTasksContent(
             }
             RegistryActionIds.TASK_MOVE -> {
                 error = null
-                if (refreshOpenEditor) modals.editingTask = null
                 modals.movingTask = id
             }
             RegistryActionIds.TASK_TOGGLE_TODAY -> {
@@ -1597,15 +1734,22 @@ private fun DesktopTasksContent(
                 if (model.plan == null) null else model.isPlusOrHigher || (model.attachmentsGb ?: 0.0) > 0.0
             }
             val failedRuns = live.account.agentRuns.failedRunsByTask()
-            val (rows, currentDo, uploadedAttachments) = withContext(Dispatchers.IO) {
+            val openTaskId = modals.editingTask?.task?.id
+            val (syncTriple, refreshedEditor) = withContext(Dispatchers.IO) {
                 val rows = workspace.lists(languageTag, failedRuns)
                 val currentDo = workspace.resolveDo()
                 val uploaded = workspace.syncAttachments(fileSyncInPlan)
-                Triple(rows, currentDo, uploaded)
+                val editor = openTaskId?.let { id -> runCatching { loadEditorState(id) }.getOrNull() }
+                Triple(rows, currentDo, uploaded) to editor
             }
+            val (rows, currentDo, uploadedAttachments) = syncTriple
             lists = rows
             doing = currentDo
             selectionController.retain(rows.snapshotsById.keys)
+            if (modals.focusedTaskId !in rows.snapshotsById.keys) modals.focusedTaskId = null
+            if (openTaskId != null && modals.editingTask?.task?.id == openTaskId) {
+                modals.editingTask = refreshedEditor
+            }
             if (destination !is DesktopLocation.Smart && rows.places.place(destination) == null) destination = today
             if (uploadedAttachments) live.account.sync.requestSync()
         } catch (cancelled: CancellationException) {
@@ -1639,6 +1783,7 @@ private fun DesktopTasksContent(
     LaunchedEffect(destination) {
         leaveStore.clearAll()
         selectionController.clear()
+        modals.focusedTaskId = null
         reorderDrag.reset()
     }
     LaunchedEffect(lists, destination, leaveState) {
@@ -1667,8 +1812,9 @@ private fun DesktopTasksContent(
                 DesktopShortcutAction.QuickFind -> openQuickFind()
                 DesktopShortcutAction.NewTask -> openNewTaskEditor()
                 DesktopShortcutAction.Undo -> if (!busy && undo.canUndo) {
-                    work({ workspace.undo() }) { changed -> if (changed) status = savedStatus }
+                    work({ modals.taskPageMutex.withLock { workspace.undo() } }) { changed -> if (changed) status = savedStatus }
                 }
+                DesktopShortcutAction.ToggleInfo -> toggleTaskInfo()
                 DesktopShortcutAction.Settings -> if (loaded && !busy) modals.showSettings = true
                 DesktopShortcutAction.TextSizeIncrease -> onPreferencesChange(
                     preferences.copy(
@@ -1685,7 +1831,7 @@ private fun DesktopTasksContent(
                 DesktopShortcutAction.TextSizeReset -> onPreferencesChange(preferences.copy(textSizeStep = 0))
                 DesktopShortcutAction.KeyboardShortcuts -> if (loaded && !busy) modals.showShortcuts = true
                 DesktopShortcutAction.AddChecklistItem -> if (loaded && !busy) {
-                    val targetId = selectedIds.singleOrNull()
+                    val targetId = selectedIds.singleOrNull() ?: modals.editingTask?.task?.id ?: modals.focusedTaskId
                     if (targetId != null) {
                         work({ loadEditorState(targetId) }, refresh = false) { selected ->
                             val open = selected.task.deletedAt == null &&
@@ -1698,7 +1844,7 @@ private fun DesktopTasksContent(
                     }
                 }
                 DesktopShortcutAction.OpenTags, DesktopShortcutAction.OpenReminder -> if (loaded && !busy) {
-                    val targetId = selectedIds.singleOrNull()
+                    val targetId = selectedIds.singleOrNull() ?: modals.editingTask?.task?.id ?: modals.focusedTaskId
                     if (targetId != null) {
                         val attribute = if (shortcut.action == DesktopShortcutAction.OpenTags) {
                             RegistryTaskAttributeIds.TAGS
@@ -1742,6 +1888,9 @@ private fun DesktopTasksContent(
         loadEditorState = ::loadEditorState,
         openEditor = ::openEditor,
         openTask = ::openTask,
+        closeTaskPage = ::closeTaskPage,
+        commitTaskText = ::commitTaskText,
+        applyTaskEdit = ::applyTaskEdit,
         openQuickFind = ::openQuickFind,
         openNewTaskEditor = ::openNewTaskEditor,
         openPlaceRename = ::openPlaceRename,
@@ -1778,65 +1927,112 @@ private fun DesktopTasksContent(
         LocalTaskReorderDrag provides reorderDrag,
         LocalMagicPlusColor provides MaterialTheme.colorScheme.primary,
     ) {
-        Box(LocalDesktopWindowCapture.current?.record(Modifier.fillMaxSize()) ?: Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxSize()) {
-                DesktopTasksSidebar(
-                    sidebarDestinations = sidebarDestinations,
-                    outline = outline,
-                    destination = destination,
-                    lists = lists,
-                    loaded = loaded,
-                    busy = busy,
-                    hasLiveAccount = live != null,
-                    languageTag = languageTag,
-                    savedStatus = savedStatus,
-                    workspace = workspace,
-                    modals = modals,
-                    actions = actions,
-                )
-                VerticalDivider()
-                DesktopTasksMainColumn(
-                    input = DesktopMainColumnInput(
-                        workspace = workspace,
-                        mode = mode,
-                        live = live,
-                        liveSync = liveSync?.value,
-                        openExternalUrl = openExternalUrl,
+        Box(
+            (LocalDesktopWindowCapture.current?.record(Modifier.fillMaxSize()) ?: Modifier.fillMaxSize())
+                .onPreviewKeyEvent { event ->
+                    if (!busy &&
+                        modals.taskPageHostMode == DesktopTaskPageHostMode.Pane &&
+                        modals.editingTask != null &&
+                        !modals.isAnyBlockingDialogOpen() &&
+                        event.type == KeyEventType.KeyDown &&
+                        event.key == Key.Escape &&
+                        !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed && !event.isShiftPressed
+                    ) {
+                        closeTaskPage()
+                        true
+                    } else {
+                        false
+                    }
+                },
+        ) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val windowWidthDp = maxWidth.value.toInt()
+                val hostMode = desktopTaskPageHostMode(windowWidthDp)
+                LaunchedEffect(hostMode) { modals.taskPageHostMode = hostMode }
+                Row(Modifier.fillMaxSize()) {
+                    DesktopTasksSidebar(
+                        sidebarDestinations = sidebarDestinations,
+                        outline = outline,
                         destination = destination,
-                        smart = smart,
-                        place = place,
-                        project = project,
-                        isToday = isToday,
-                        isUpcoming = isUpcoming,
                         lists = lists,
-                        inbox = inbox,
-                        rows = rows,
-                        agendaTasks = agendaTasks,
-                        calendarModel = calendarModel,
-                        calendarNowMillis = calendarNowMillis,
-                        currentToday = currentToday,
-                        showCalendarEvents = preferences.showCalendarEvents,
-                        selectionController = selectionController,
-                        selectedIds = selectedIds,
-                        leaveStore = leaveStore,
-                        levelOffers = levelOffers,
-                        doing = doing,
-                        undoCanUndo = undo.canUndo,
-                        canAdd = canAdd,
-                        newTaskTitle = newTaskTitle,
                         loaded = loaded,
                         busy = busy,
-                        online = online,
-                        status = status,
-                        savedStatus = savedStatus,
-                        error = error,
-                        isDarkTheme = isDarkTheme,
+                        hasLiveAccount = live != null,
                         languageTag = languageTag,
-                    ),
-                    modals = modals,
-                    actions = actions,
-                    modifier = Modifier.weight(1f),
-                )
+                        savedStatus = savedStatus,
+                        workspace = workspace,
+                        modals = modals,
+                        actions = actions,
+                    )
+                    VerticalDivider()
+                    DesktopTasksMainColumn(
+                        input = DesktopMainColumnInput(
+                            workspace = workspace,
+                            mode = mode,
+                            live = live,
+                            liveSync = liveSync?.value,
+                            openExternalUrl = openExternalUrl,
+                            destination = destination,
+                            smart = smart,
+                            place = place,
+                            project = project,
+                            isToday = isToday,
+                            isUpcoming = isUpcoming,
+                            lists = lists,
+                            inbox = inbox,
+                            rows = rows,
+                            agendaTasks = agendaTasks,
+                            calendarModel = calendarModel,
+                            calendarNowMillis = calendarNowMillis,
+                            currentToday = currentToday,
+                            showCalendarEvents = preferences.showCalendarEvents,
+                            selectionController = selectionController,
+                            selectedIds = selectedIds,
+                            leaveStore = leaveStore,
+                            levelOffers = levelOffers,
+                            doing = doing,
+                            undoCanUndo = undo.canUndo,
+                            canAdd = canAdd,
+                            newTaskTitle = newTaskTitle,
+                            loaded = loaded,
+                            busy = busy,
+                            online = online,
+                            status = status,
+                            savedStatus = savedStatus,
+                            error = error,
+                            isDarkTheme = isDarkTheme,
+                            languageTag = languageTag,
+                        ),
+                        modals = modals,
+                        actions = actions,
+                        modifier = Modifier.weight(1f),
+                    )
+                    val openTaskState = modals.editingTask
+                    if (hostMode == DesktopTaskPageHostMode.Pane && openTaskState != null) {
+                        DesktopTaskPaneHost(
+                            state = openTaskState,
+                            windowWidthDp = windowWidthDp,
+                            today = workspace.today(),
+                            now = workspace.now(),
+                            languageTag = languageTag,
+                            busy = busy,
+                            error = error,
+                            textFlushHolder = modals.textFlushHolder,
+                            onDismiss = ::closeTaskPage,
+                            onTaskAction = { actionId -> handleTaskAction(openTaskState.task.id, actionId, true) },
+                            extras = taskExtras(
+                                openTaskState,
+                                modals.focusChecklistAdd,
+                                { modals.focusChecklistAdd = false },
+                                modals.openEditorPanel,
+                                { modals.openEditorPanel = null },
+                            ) { refreshed -> modals.editingTask = refreshed },
+                            onCommitText = ::commitTaskText,
+                            onSubDialogOpenChange = { modals.taskSubDialogOpen = it },
+                            onEdit = { change, done -> applyTaskEdit(openTaskState.task, change, done) },
+                        )
+                    }
+                }
             }
             DesktopDoOverlay(
                 doing = doing,
@@ -2125,15 +2321,29 @@ private fun DesktopTasksMainColumn(
     val selectionSummary = remember(input.selectedIds, visibleRows, smart?.id) {
         input.selectionController.summary(visibleRows, smart?.id)
     }
-    // The one row a mouse click selected: a double-click or Return opens it (#1414).
-    var focusedTaskId by remember { mutableStateOf<String?>(null) }
+    // The one row a mouse click selected: double-click/Return opens it, and an open wide pane follows it (#1414, #1523).
+    val focusedTaskId = modals.focusedTaskId
     val taskSelection = remember(input.selectedIds, visibleRows, smart?.id, languageTag, focusedTaskId) {
         input.selectionController.toTaskSelection(
             visibleTasks = visibleRows,
             destinationId = smart?.id,
             languageTag = languageTag,
             onSelectionAction = actions.handleBatchAction,
-        ).copy(focusedId = focusedTaskId, onFocus = { id -> focusedTaskId = id })
+        ).copy(
+            focusedId = focusedTaskId,
+            onFocus = { id ->
+                modals.focusedTaskId = id
+                val nextId = followDesktopTaskPageSelection(
+                    mode = modals.taskPageHostMode,
+                    openTaskId = modals.editingTask?.task?.id,
+                    focusedTaskId = id,
+                    multiSelectActive = input.selectedIds.isNotEmpty(),
+                )
+                if (nextId != null && nextId != modals.editingTask?.task?.id && smart?.id != RegistryDestinationIds.RECENTLY_DELETED) {
+                    actions.openTask(nextId, null)
+                }
+            },
+        )
     }
     val currentSort = remember(destination, lists.sortPreferences) {
         lists.sortPreferences.sortFor(DesktopListSort.sortKey(destination))
@@ -2452,7 +2662,7 @@ private fun DesktopTasksHeaderAndToolbar(
             Text(actionTitle(RegistryActionIds.APP_QUICK_FIND, languageTag))
         }
         TextButton(enabled = !busy && input.undoCanUndo, onClick = {
-            actions.work.run({ workspace.undo() }) { changed ->
+            actions.work.run({ modals.taskPageMutex.withLock { workspace.undo() } }) { changed ->
                 if (changed) actions.onStatusChange(savedStatus)
             }
         }) { Text(actionTitle(RegistryActionIds.APP_UNDO, languageTag)) }
@@ -2671,54 +2881,47 @@ private fun DesktopTaskDialogs(
             }
         }
     }
-    modals.editingTask?.let { state ->
-        val task = state.task
-        DesktopTaskEditor(
-            task = task,
-            conversation = state.conversation,
-            today = workspace.today(),
-            now = workspace.now(),
-            languageTag = languageTag,
-            busy = busy,
-            error = error,
-            onDismiss = { modals.editingTask = null },
-            onTaskAction = { actionId -> actions.handleTaskAction(task.id, actionId, true) },
-            extras = actions.taskExtras(
-                state,
-                modals.focusChecklistAdd,
-                { modals.focusChecklistAdd = false },
-                modals.openEditorPanel,
-                { modals.openEditorPanel = null },
-            ) { refreshed -> modals.editingTask = refreshed },
-        ) { change, done ->
-            leaveStore.noteLocal(listOf(task.id))
-            actions.work.run({
-                when (change) {
-                    is DesktopTaskEdit.Text -> workspace.saveText(task, change.title, change.notes)
-                    is DesktopTaskEdit.When -> workspace.setWhen(task.id, change.day, change.mode)
-                    is DesktopTaskEdit.Deadline -> workspace.setDeadline(task.id, change.day)
-                    is DesktopTaskEdit.Repeat -> workspace.setRepeat(task.id, change.rule, change.paused)
-                    is DesktopTaskEdit.Conversation -> workspace.changeConversation(task.id, change.edit)
-                }
-                actions.loadEditorState(task.id)
-            }) { updated ->
-                modals.editingTask = updated
-                actions.onStatusChange(savedStatus)
-                done()
-            }
+    if (modals.taskPageHostMode == DesktopTaskPageHostMode.Dialog && modals.movingTask == null) {
+        modals.editingTask?.let { state ->
+            val task = state.task
+            DesktopTaskEditor(
+                task = task,
+                conversation = state.conversation,
+                today = workspace.today(),
+                now = workspace.now(),
+                languageTag = languageTag,
+                busy = busy,
+                error = error,
+                onDismiss = actions.closeTaskPage,
+                onTaskAction = { actionId -> actions.handleTaskAction(task.id, actionId, true) },
+                extras = actions.taskExtras(
+                    state,
+                    modals.focusChecklistAdd,
+                    { modals.focusChecklistAdd = false },
+                    modals.openEditorPanel,
+                    { modals.openEditorPanel = null },
+                ) { refreshed -> modals.editingTask = refreshed },
+                hostMode = DesktopTaskPageHostMode.Dialog,
+                textFlushHolder = modals.textFlushHolder,
+                onCommitText = actions.commitTaskText,
+                onSubDialogOpenChange = { modals.taskSubDialogOpen = it },
+                onEdit = { change, done -> actions.applyTaskEdit(task, change, done) },
+            )
         }
     }
     val currentProjectSections = project?.let { lists.places.sections[it.id].orEmpty() }.orEmpty()
     modals.movingTask?.let { id ->
         val showsInbox = remember(id) { !lists.allInInbox(setOf(id)) }
+        val moveProjectId = lists.snapshotsById[id]?.project ?: project?.id
+        val moveSections = moveProjectId?.let { lists.places.sections[it].orEmpty() }.orEmpty()
         MoveTaskDialog(
             places = outline,
             showsInbox = showsInbox,
             busy = busy,
             error = error,
             languageTag = languageTag,
-            currentProjectId = project?.id,
-            currentSections = currentProjectSections,
+            currentProjectId = moveProjectId,
+            currentSections = moveSections,
             onDismiss = { modals.movingTask = null },
         ) { place ->
             leaveStore.noteLocal(listOf(id))
@@ -3134,6 +3337,11 @@ private fun desktopRowMenuGroups(smartId: String?, languageTag: String): List<Li
     RegistryDestinationIds.LOGBOOK -> listOf(
         listOf(
             TaskRowMenuAction(
+                RegistryActionIds.TASK_OPEN,
+                actionTitle(RegistryActionIds.TASK_OPEN, languageTag),
+                icon = TaskMenuActionIcon.Open,
+            ),
+            TaskRowMenuAction(
                 RegistryActionIds.TASK_TOGGLE_COMPLETE,
                 actionTitle(RegistryActionIds.TASK_RESTORE, languageTag),
                 icon = TaskMenuActionIcon.Restore,
@@ -3148,6 +3356,11 @@ private fun desktopRowMenuGroups(smartId: String?, languageTag: String): List<Li
     )
     else -> listOf(
         listOf(
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_OPEN,
+                actionTitle(RegistryActionIds.TASK_OPEN, languageTag),
+                icon = TaskMenuActionIcon.Open,
+            ),
             TaskRowMenuAction(
                 RegistryActionIds.TASK_ACCEPT_REVIEW,
                 actionTitle(RegistryActionIds.TASK_ACCEPT_REVIEW, languageTag),
