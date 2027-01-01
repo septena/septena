@@ -5452,7 +5452,7 @@ export function SeptenaApp() {
       onSetScheduled: (day) => void setTaskDay("when", [task.id], day),
       onSetDeadline: (day) => void setTaskDay("deadline", [task.id], day),
       onSetTimeSlot: (st, dur) => void engine.setTaskTimeSlot(task, st, dur),
-      onSetReminder: (reminderAt) => void engine.setTaskReminder(task, reminderAt),
+      onSetReminder: (reminderAt, mode) => void engine.setTaskReminder(task, reminderAt, mode),
       onSetRecurrence: (rule) => void engine.setTaskRecurrence(task, rule),
       onMoveTask: (target) => {
         noteInboxGesture([task.id]);

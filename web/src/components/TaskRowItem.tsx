@@ -55,16 +55,20 @@ import {
 import { agentStageTitle } from "@/lib/destinations";
 import { COMPLETION_MOTION } from "@/lib/settle";
 import {
+  conversationInAttributesCard,
   foldedAttributes,
+  formatReminderValue,
   inlineAttributes,
   orderTaskRefs,
   referencePlaceholder,
+  repeatSummaryLabel,
   taskAttributeLabel,
   taskPageAttributes,
   taskDetailControl,
   taskPageBlockText,
   taskPageBlocks,
   taskPageDepth,
+  togglePagePicker,
   turnProviderLine,
   type TaskAttributeId,
   type TaskPageAttribute,
@@ -92,7 +96,15 @@ import { openQuestionTurn as findOpenQuestionTurn, turnAnswers, turnQuestions, a
 import { relativeAgo } from "@/lib/reviewRow";
 import { InlinePlanUpsell } from "./PlanLanguage";
 import { QuestionCard } from "./QuestionCard";
-import { DateBoardButton, DateBoardPopover, anchorOf, type DateBoardAnchor, type FoldedBoardRow } from "./DateBoard";
+import { DateBoardButton, DateBoardInline, DateBoardPopover, anchorOf, type DateBoardAnchor, type FoldedBoardRow } from "./DateBoard";
+import {
+  AttributeFoldRow,
+  EmbeddedListPicker,
+  EmbeddedReminderPicker,
+  EmbeddedRepeatPicker,
+  EmbeddedTagsPicker,
+} from "./PagePickers";
+import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { ContextMenu, type ContextMenuEntry, type ContextMenuState } from "./ContextMenu";
 import { resolveRegistryMenu, type RegistryMenuHandlers } from "./registryMenu";
 import { RegistryIcon } from "./RegistryIcon";
@@ -190,7 +202,7 @@ export interface TaskRowItemProps {
   onSetScheduled: (day: string | null) => void;
   onSetDeadline: (day: string | null) => void;
   onSetTimeSlot: (startTime: string | null, durationMinutes: number | null) => void;
-  onSetReminder: (reminderAt: string | null) => void;
+  onSetReminder: (reminderAt: string | null, mode?: "floating" | "fixed") => void;
   onSetRecurrence: (rule: {
     unit: "day" | "week" | "month" | "year" | null;
     interval?: number;
@@ -622,9 +634,13 @@ export function TaskDetailEditor({
   const [discussProblem, setDiscussProblem] = useState<string | null>(null);
   const [discussWorking, setDiscussWorking] = useState(false);
   const [openPanel, setOpenPanel] = useState<TaskAttributeId | null>(null);
+  // Page depth embedded pickers (docs/TASK_PAGE_SPEC.md §3): one open at a time; Escape closes it.
+  const [openPagePicker, setOpenPagePicker] = useState<TaskAttributeId | null>(null);
   const [board, setBoard] = useState<{ attribute: "when" | "deadline"; anchor: DateBoardAnchor } | null>(null);
   const [moreMenu, setMoreMenu] = useState<ContextMenuState | null>(null);
   const [pending, setPending] = useState<"checklist" | "file" | "repeat" | null>(null);
+
+  useEscapeToClose(isPageMode && openPagePicker !== null, () => setOpenPagePicker(null));
 
   useEffect(() => {
     setTitleDraft(task.title);
@@ -641,6 +657,7 @@ export function TaskDetailEditor({
     setRevealed(new Set());
     setDiscussProblem(null);
     setOpenPanel(null);
+    setOpenPagePicker(null);
     setBoard(null);
     setMoreMenu(null);
   }, [task.id]);
@@ -849,6 +866,7 @@ export function TaskDetailEditor({
         .sort((x, y) => onlyKinds.indexOf(x.kind) - onlyKinds.indexOf(y.kind))
     : taskPageBlocks(depth, lang, undefined, undefined, Boolean(convoState?.hasStarted) || (props.agentRuns?.length ?? 0) > 0, depth === "inline" ? shownKinds : null);
   const attributes = taskPageAttributes(lang);
+  const conversationInAttributes = conversationInAttributesCard(depth, blocks);
   const hasHistoryBlock = blocks.some((b) => b.kind === "history");
   const orderedRefs = orderTaskRefs(taskRefs);
   const agentFallbackName = taskPageBlockText("provenance", "agentFallbackName", lang);
@@ -1083,6 +1101,504 @@ export function TaskDetailEditor({
         return null;
     }
   };
+
+  /**
+   * Page-depth attribute row (docs/TASK_PAGE_SPEC.md §3): tapping a row folds
+   * its embedded picker open inside the page card (no floating popover, no
+   * native `datetime-local` or `select`). Only one picker stays open at a time.
+   */
+  const renderPageAttribute = (attribute: TaskPageAttribute) => {
+    const expanded = openPagePicker === attribute.id;
+    const toggle = () => setOpenPagePicker((current) => togglePagePicker(current, attribute.id));
+    const close = () => setOpenPagePicker(null);
+
+    switch (attribute.id) {
+      case "when": {
+        const currentWhen = whenDay(task, props.todayYMD);
+        const datePart = currentWhen ? dayValueLabel(currentWhen, props.todayYMD, lang) : null;
+        const timePart = task.startTime ? (timeSlotLabel(task.startTime, task.durationMinutes) ?? task.startTime) : null;
+        const whenValue =
+          datePart && timePart
+            ? `${datePart} · ${timePart}`
+            : datePart ?? timePart ?? taskDetailControl("noDate", lang);
+        const whenIsSet = Boolean(datePart || timePart);
+        return (
+          <AttributeFoldRow
+            attributeId="when"
+            icon={
+              isToday ? (
+                <Sun className="h-3.5 w-3.5" style={{ color: todayColor }} />
+              ) : (
+                <Calendar className="h-3.5 w-3.5" style={whenIsSet ? { color: "var(--accent)" } : undefined} />
+              )
+            }
+            label={attribute.label}
+            value={whenValue}
+            valueTone={whenIsSet ? "accent" : "muted"}
+            expanded={expanded}
+            onToggle={toggle}
+          >
+            <DateBoardInline
+              key="when"
+              attribute="when"
+              value={currentWhen}
+              today={props.todayYMD}
+              lang={lang}
+              startTime={task.startTime}
+              durationMinutes={task.durationMinutes}
+              repeatTitle={repeatTitle(task, lang)}
+              onPick={props.onSetScheduled}
+              onClear={() => props.onSetScheduled(null)}
+              onTimeSlotChange={props.onSetTimeSlot}
+              onRepeat={() => setOpenPagePicker("repeat")}
+              onClose={close}
+            />
+          </AttributeFoldRow>
+        );
+      }
+      case "deadline": {
+        const deadlineValue = task.deadline
+          ? dayValueLabel(task.deadline, props.todayYMD, lang)
+          : taskDetailControl("noDate", lang);
+        return (
+          <AttributeFoldRow
+            attributeId="deadline"
+            icon={
+              <Flag
+                className="h-3.5 w-3.5"
+                style={membership.deadlineRed ? { color: "var(--overdue-red)" } : undefined}
+              />
+            }
+            label={attribute.label}
+            value={deadlineValue}
+            valueTone={membership.deadlineRed ? "red" : task.deadline ? "primary" : "muted"}
+            expanded={expanded}
+            onToggle={toggle}
+          >
+            <DateBoardInline
+              key="deadline"
+              attribute="deadline"
+              value={task.deadline ?? null}
+              today={props.todayYMD}
+              lang={lang}
+              onPick={props.onSetDeadline}
+              onClear={() => props.onSetDeadline(null)}
+              onClose={close}
+            />
+          </AttributeFoldRow>
+        );
+      }
+      case "reminder": {
+        const reminderValue = formatReminderValue(task.reminderAt, task.reminderSnoozedUntil, props.todayYMD, lang);
+        return (
+          <AttributeFoldRow
+            attributeId="reminder"
+            icon={
+              <SymbolMotion moment="reminderSet" value={Boolean(task.reminderAt)} whenTrue>
+                <Bell className="h-3.5 w-3.5" style={task.reminderAt ? { color: "var(--accent)" } : undefined} />
+              </SymbolMotion>
+            }
+            label={attribute.label}
+            value={reminderValue}
+            valueTone={task.reminderAt ? "accent" : "muted"}
+            expanded={expanded}
+            onToggle={toggle}
+          >
+            <EmbeddedReminderPicker
+              reminderAt={task.reminderAt}
+              reminderMode={task.reminderMode}
+              today={props.todayYMD}
+              lang={lang}
+              onSet={(iso, mode) => props.onSetReminder(iso, mode)}
+              onClear={() => props.onSetReminder(null)}
+              onClose={close}
+            />
+          </AttributeFoldRow>
+        );
+      }
+      case "repeat": {
+        const repeatValue = repeatSummaryLabel(task, lang);
+        return (
+          <AttributeFoldRow
+            attributeId="repeat"
+            icon={<Repeat className="h-3.5 w-3.5" style={task.recurrenceUnit ? { color: "var(--accent)" } : undefined} />}
+            label={attribute.label}
+            value={repeatValue}
+            valueTone={task.recurrenceUnit ? "accent" : "muted"}
+            expanded={expanded}
+            onToggle={toggle}
+          >
+            <EmbeddedRepeatPicker
+              task={task}
+              lang={lang}
+              onSetRecurrence={props.onSetRecurrence}
+              onClose={close}
+            />
+          </AttributeFoldRow>
+        );
+      }
+      case "list": {
+        const project = task.project ? projects.find((p) => p.id === task.project) : undefined;
+        const area = task.area ? areas.find((a) => a.id === task.area) : undefined;
+        const listValue = project?.title ?? area?.title ?? registryText("Inbox (top of Today)", lang);
+        const listIsSet = Boolean(project || area);
+        return (
+          <AttributeFoldRow
+            attributeId="list"
+            icon={<Folder className="h-3.5 w-3.5" style={listIsSet ? { color: "var(--accent)" } : undefined} />}
+            label={attribute.label}
+            value={listValue}
+            valueTone={listIsSet ? "primary" : "muted"}
+            expanded={expanded}
+            onToggle={toggle}
+          >
+            <EmbeddedListPicker
+              task={task}
+              areas={areas}
+              projects={projects}
+              lang={lang}
+              onMoveTask={props.onMoveTask}
+              onClose={close}
+            />
+          </AttributeFoldRow>
+        );
+      }
+      case "tags": {
+        const selectedNames = allTags.filter((t) => taskTagIds.includes(t.id)).map((t) => t.name);
+        return (
+          <AttributeFoldRow
+            attributeId="tags"
+            icon={
+              <Tag
+                className="h-3.5 w-3.5"
+                style={selectedNames.length > 0 ? { color: "var(--accent)" } : undefined}
+              />
+            }
+            label={attribute.label}
+            value={selectedNames.join(", ")}
+            valueTone={selectedNames.length > 0 ? "primary" : "muted"}
+            expanded={expanded}
+            onToggle={toggle}
+          >
+            <EmbeddedTagsPicker
+              allTags={allTags}
+              selectedTagIds={taskTagIds}
+              lang={lang}
+              onToggleTag={props.onToggleTag}
+              onCreateAndToggleTag={props.onCreateAndToggleTag}
+            />
+          </AttributeFoldRow>
+        );
+      }
+      default:
+        return null;
+    }
+  };
+
+  /**
+   * The Discuss card (conversation thread, Review/Accept/Send back, image
+   * preview, QuestionCard, artifact, handoff, reply form, and agent runs).
+   * On the page depth it renders under the attribute rows inside the attributes
+   * block (`conversationInAttributes`); on inline and review depths it renders
+   * in the conversation block's registry position.
+   */
+  const renderConversation = () => (
+    <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
+          <MessageSquare className="h-3.5 w-3.5 text-[var(--accent)]" />
+          {taskAttributeLabel("discuss", lang)}
+          {convoState?.agentStage && (
+            <span className="rounded bg-[var(--bg-selected)] px-1.5 py-0.5 text-[10px] font-medium">
+              {agentStageTitle(convoState.agentStage)}
+            </span>
+          )}
+        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => props.onAssignToAgent(convo?.assignee === "claude" ? "me" : "claude")}
+            className={`rounded-md px-2 py-1 font-medium ${
+              convo?.assignee === "claude"
+                ? "bg-[var(--accent)]"
+                : "bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+            style={convo?.assignee === "claude" ? { color: "var(--accent-check)" } : undefined}
+          >
+            {registryText(convo?.assignee === "claude" ? "Assigned to Claude" : "Assign to Claude", lang)}
+          </button>
+          {convo?.assignee === "claude" &&
+            (convo.stoppedAt ? (
+              <button
+                type="button"
+                onClick={props.onResumeAgent}
+                className="rounded-md bg-[var(--accent)] px-2 py-1 font-medium text-[var(--accent-check)]"
+              >
+                {registryText("Resume", lang)}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={props.onStopAgent}
+                className="rounded-md bg-[var(--bg-hover)] px-2 py-1 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                {registryText("Stop", lang)}
+              </button>
+            ))}
+        </div>
+      </div>
+
+      {discussProblem && <p className="text-[11px] text-[var(--text-secondary)]">{discussProblem}</p>}
+
+      {openQuestionTurn && turnProviderLine(openQuestionTurn.provider, lang) && (
+        <p className="text-[10px] text-[var(--text-secondary)]">{turnProviderLine(openQuestionTurn.provider, lang)}</p>
+      )}
+
+      {openQuestionTurn && (
+        <QuestionCard
+          turn={openQuestionTurn}
+          lang={lang}
+          age={relativeAgo(openQuestionTurn.ts, Date.now(), lang)}
+          held={heldForTurn}
+          autoFocus={isAnswerPage}
+          onAnswer={(answers, hold) => props.onAnswerQuestion(openQuestionTurn, answers, hold)}
+        />
+      )}
+
+      {convoState?.needsHumanReview && (() => {
+        const reviewImage = props.onFetchAttachmentBlob ? pickReviewImage(attachments) : null;
+        return (
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-hover)] p-2.5">
+          <p className="text-[10px] font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
+            {taskPageBlockText("conversation", "reviewKicker", lang)}
+          </p>
+          <p className="mt-0.5 whitespace-pre-wrap text-[var(--text-primary)] select-text">
+            {convo?.endStateNote || taskPageBlockText("conversation", "reviewFallback", lang)}
+          </p>
+          {reviewImage && props.onFetchAttachmentBlob && (
+            <ReviewImagePreview
+              attachment={reviewImage.attachment}
+              extraCount={reviewImage.extraCount}
+              lang={lang}
+              fetchBlob={() => props.onFetchAttachmentBlob!(reviewImage.attachment)}
+            />
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={props.onAcceptReview}
+              className="rounded-md bg-[var(--accent)] px-2.5 py-1 font-medium text-[var(--accent-check)] hover:opacity-90"
+            >
+              {registryText("Accept", lang)}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSendBackOpen((v) => !v)}
+              className="rounded-md bg-[var(--bg-elevated)] px-2.5 py-1 font-medium text-[var(--text-primary)]"
+            >
+              {registryText("Send Back…", lang)}
+            </button>
+          </div>
+          {sendBackOpen && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!sendBackNote.trim()) return;
+                props.onSendBackReview(sendBackNote);
+                setSendBackNote("");
+                setSendBackOpen(false);
+              }}
+              className="mt-2 flex gap-1.5"
+            >
+              <input
+                type="text"
+                value={sendBackNote}
+                onChange={(e) => setSendBackNote(e.target.value)}
+                placeholder={registryText("What needs another pass?", lang)}
+                className="min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-xs outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!sendBackNote.trim()}
+                className="rounded-md bg-[var(--accent)] px-2.5 py-1 font-medium disabled:opacity-50"
+                style={{ color: "var(--accent-check)" }}
+              >
+                {registryText("Send back", lang)}
+              </button>
+            </form>
+          )}
+        </div>
+        );
+      })()}
+
+      {convo?.artifact && (
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5">
+          <p className="font-medium text-[var(--text-primary)]">{convo.artifact.title}</p>
+          <p className="mt-1 whitespace-pre-wrap text-[var(--text-secondary)] select-text">
+            {convo.artifact.body}
+          </p>
+        </div>
+      )}
+
+      {convo?.handoff && (
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5">
+          <span className="text-[var(--text-secondary)] select-text">{convo.handoff.instruction}</span>
+          {convo.handoff.actionType === "open_url" && convo.handoff.payload && (
+            <a
+              href={convo.handoff.payload}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--accent)] px-2 py-1 font-medium"
+              style={{ color: "var(--accent-check)" }}
+            >
+              Open <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+        </div>
+      )}
+
+      {threadTurns.length > 0 && (
+        <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+          {threadTurns.map((turn) => {
+            const isUser = turn.role === "user";
+            const asked = isUser ? [] : turnQuestions(turn);
+            const answers = isUser ? turnAnswers(turn) : [];
+            const answeredQuestions =
+              isUser && turn.inReplyTo != null ? turnQuestions(turnBySeq.get(turn.inReplyTo) ?? {}) : [];
+            const structuredAnswer = isUser && Array.isArray(turn.answers) && answers.length > 0;
+            return (
+              <div
+                key={turn.id}
+                className={`rounded-lg px-2.5 py-2 ${
+                  isUser
+                    ? "ml-6 bg-[var(--bg-selected)] text-[var(--text-primary)]"
+                    : "mr-4 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
+                }`}
+              >
+                <div className="mb-0.5 flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
+                  <span className="font-medium">{isUser ? selfLabel : (turnProviderLine(turn.provider, lang) || turn.provider || agentFallbackName)}</span>
+                  <span className="font-mono-tabular">#{turn.seq}</span>
+                </div>
+                {asked.length > 1 || (asked.length === 1 && asked[0].header) ? (
+                  <div className="space-y-1">
+                    {asked.map((q, i) => (
+                      <p key={i} className="text-[var(--text-primary)] select-text">
+                        {q.header && <span className="mr-1.5 text-[10px] font-semibold text-[var(--accent)]">{q.header}</span>}
+                        <span className="font-medium">{q.question}</span>
+                      </p>
+                    ))}
+                  </div>
+                ) : (
+                  turn.question && <p className="font-medium text-[var(--text-primary)] select-text">{turn.question}</p>
+                )}
+                {structuredAnswer ? (
+                  <div className="space-y-0.5">
+                    {answers.map((a, i) => (
+                      <p key={i} className="whitespace-pre-wrap select-text">
+                        {answeredQuestions[i]?.header && answers.length > 1 && (
+                          <span className="mr-1.5 text-[10px] text-[var(--text-muted)]">{answeredQuestions[i].header}</span>
+                        )}
+                        <span className="font-medium">{answerText(a)}</span>
+                      </p>
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    {turn.chosen && <p className="font-medium select-text">{turn.chosen}</p>}
+                    {turn.otherText && <p className="whitespace-pre-wrap select-text">{turn.otherText}</p>}
+                  </>
+                )}
+                {turn.note && <p className="mt-0.5 whitespace-pre-wrap select-text">{turn.note}</p>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!replyDraft.trim()) return;
+          props.onSendReply(replyDraft.trim());
+          setReplyDraft("");
+        }}
+        className="flex items-center gap-1.5"
+      >
+        <input
+          type="text"
+          value={replyDraft}
+          onChange={(e) => setReplyDraft(e.target.value)}
+          placeholder={registryText("Write a note or reply in this thread…", lang)}
+          className="min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+        />
+        <button
+          type="submit"
+          disabled={!replyDraft.trim()}
+          className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-medium disabled:opacity-40"
+          style={{ color: "var(--accent-check)" }}
+        >
+          <Send className="h-3 w-3" />
+        </button>
+      </form>
+
+      {(props.agentRuns?.length ?? 0) > 0 && (
+        <div className="space-y-1.5 border-t border-[var(--border-hairline)] pt-2">
+          <p className="text-[11px] font-medium text-[var(--text-secondary)]">
+            {registryText(AGENT_ACCESS.runs.title, lang)}
+          </p>
+          <ul className="space-y-1.5">
+            {(props.agentRuns ?? []).map((run, idx) => {
+              const reason = agentRunReasonText(run, lang);
+              const ago = relativeAgo(run.endedAt ?? run.startedAt, Date.now(), lang);
+              const dotColor =
+                run.state === "failed"
+                  ? "var(--overdue-red)"
+                  : run.state === "finished" || run.state === "started"
+                    ? "var(--accent)"
+                    : "var(--text-secondary)";
+              return (
+                <li key={run.id} className="flex items-start gap-2 text-[11px]">
+                  <span
+                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: dotColor }}
+                    aria-hidden
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span
+                        className="truncate font-medium"
+                        style={{ color: run.state === "failed" ? "var(--overdue-red)" : "var(--text-primary)" }}
+                      >
+                        {agentRunStateLabel(run.state, lang)}
+                        {run.agentName ? (
+                          <span className="font-normal text-[var(--text-secondary)]"> · {run.agentName}</span>
+                        ) : null}
+                      </span>
+                      {ago && <span className="shrink-0 text-[10px] text-[var(--text-secondary)]">{ago}</span>}
+                    </div>
+                    {reason && <p className="text-[11px] text-[var(--text-secondary)]">{reason}</p>}
+                    {idx === 0 &&
+                      run.state === "failed" &&
+                      task.status === "open" &&
+                      !convo?.stoppedAt &&
+                      props.onRetryAgentRun && (
+                        <button
+                          type="button"
+                          onClick={() => props.onRetryAgentRun?.(run.id)}
+                          className="mt-1 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                        >
+                          {registryText(AGENT_ACCESS.runs.tryAgain, lang)}
+                        </button>
+                      )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
 
   const isInline = depth === "inline";
   const pillClass =
@@ -1449,16 +1965,19 @@ export function TaskDetailEditor({
         );
       case "attributes":
         if (isInline) return renderInlineBar();
-        // The page lists every attribute as a row, set or not: it is where the
-        // quick editor's hidden attributes are found (docs/TASK_DISCLOSURE_SPEC.md).
+        // The page lists every attribute as a row, set or not, with its picker
+        // embedded under the row; the conversation sits directly below inside
+        // the Discuss card (docs/TASK_PAGE_SPEC.md §3, docs/TASK_DISCLOSURE_SPEC.md).
         return (
-          <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
-            {attributes.map((attribute) => (
-              <div key={attribute.id} className="flex items-start gap-3">
-                <span className="w-20 shrink-0 pt-1 text-[var(--text-secondary)]">{attribute.label}</span>
-                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{renderAttribute(attribute)}</div>
-              </div>
-            ))}
+          <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3 text-xs">
+            <div className="divide-y divide-[var(--border-subtle)] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sidebar)]">
+              {attributes.map((attribute) => (
+                <Fragment key={attribute.id}>{renderPageAttribute(attribute)}</Fragment>
+              ))}
+            </div>
+            {conversationInAttributes && (
+              <div data-discuss-card="attributes">{renderConversation()}</div>
+            )}
           </div>
         );
       case "checklist":
@@ -1669,303 +2188,10 @@ export function TaskDetailEditor({
           </div>
         );
       case "conversation":
-        return (
-          <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-3 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
-                <MessageSquare className="h-3.5 w-3.5 text-[var(--accent)]" />
-                {taskAttributeLabel("discuss", lang)}
-                {convoState?.agentStage && (
-                  <span className="rounded bg-[var(--bg-selected)] px-1.5 py-0.5 text-[10px] font-medium">
-                    {agentStageTitle(convoState.agentStage)}
-                  </span>
-                )}
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => props.onAssignToAgent(convo?.assignee === "claude" ? "me" : "claude")}
-                  className={`rounded-md px-2 py-1 font-medium ${
-                    convo?.assignee === "claude"
-                      ? "bg-[var(--accent)]"
-                      : "bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                  }`}
-                  style={convo?.assignee === "claude" ? { color: "var(--accent-check)" } : undefined}
-                >
-                  {registryText(convo?.assignee === "claude" ? "Assigned to Claude" : "Assign to Claude", lang)}
-                </button>
-                {convo?.assignee === "claude" &&
-                  (convo.stoppedAt ? (
-                    <button
-                      type="button"
-                      onClick={props.onResumeAgent}
-                      className="rounded-md bg-[var(--accent)] px-2 py-1 font-medium text-[var(--accent-check)]"
-                    >
-                      {registryText("Resume", lang)}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={props.onStopAgent}
-                      className="rounded-md bg-[var(--bg-hover)] px-2 py-1 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    >
-                      {registryText("Stop", lang)}
-                    </button>
-                  ))}
-              </div>
-            </div>
-
-            {discussProblem && <p className="text-[11px] text-[var(--text-secondary)]">{discussProblem}</p>}
-
-            {openQuestionTurn && turnProviderLine(openQuestionTurn.provider, lang) && (
-              <p className="text-[10px] text-[var(--text-secondary)]">{turnProviderLine(openQuestionTurn.provider, lang)}</p>
-            )}
-
-            {openQuestionTurn && (
-              <QuestionCard
-                turn={openQuestionTurn}
-                lang={lang}
-                age={relativeAgo(openQuestionTurn.ts, Date.now(), lang)}
-                held={heldForTurn}
-                autoFocus={isAnswerPage}
-                onAnswer={(answers, hold) => props.onAnswerQuestion(openQuestionTurn, answers, hold)}
-              />
-            )}
-
-            {convoState?.needsHumanReview && (() => {
-              const reviewImage = props.onFetchAttachmentBlob ? pickReviewImage(attachments) : null;
-              return (
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-hover)] p-2.5">
-                <p className="text-[10px] font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
-                  {taskPageBlockText("conversation", "reviewKicker", lang)}
-                </p>
-                <p className="mt-0.5 whitespace-pre-wrap text-[var(--text-primary)] select-text">
-                  {convo?.endStateNote || taskPageBlockText("conversation", "reviewFallback", lang)}
-                </p>
-                {reviewImage && props.onFetchAttachmentBlob && (
-                  <ReviewImagePreview
-                    attachment={reviewImage.attachment}
-                    extraCount={reviewImage.extraCount}
-                    lang={lang}
-                    fetchBlob={() => props.onFetchAttachmentBlob!(reviewImage.attachment)}
-                  />
-                )}
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={props.onAcceptReview}
-                    className="rounded-md bg-[var(--accent)] px-2.5 py-1 font-medium text-[var(--accent-check)] hover:opacity-90"
-                  >
-                    {registryText("Accept", lang)}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSendBackOpen((v) => !v)}
-                    className="rounded-md bg-[var(--bg-elevated)] px-2.5 py-1 font-medium text-[var(--text-primary)]"
-                  >
-                    {registryText("Send Back…", lang)}
-                  </button>
-                </div>
-                {sendBackOpen && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      if (!sendBackNote.trim()) return;
-                      props.onSendBackReview(sendBackNote);
-                      setSendBackNote("");
-                      setSendBackOpen(false);
-                    }}
-                    className="mt-2 flex gap-1.5"
-                  >
-                    <input
-                      type="text"
-                      value={sendBackNote}
-                      onChange={(e) => setSendBackNote(e.target.value)}
-                      placeholder={registryText("What needs another pass?", lang)}
-                      className="min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-xs outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={!sendBackNote.trim()}
-                      className="rounded-md bg-[var(--accent)] px-2.5 py-1 font-medium disabled:opacity-50"
-                      style={{ color: "var(--accent-check)" }}
-                    >
-                      {registryText("Send back", lang)}
-                    </button>
-                  </form>
-                )}
-              </div>
-              );
-            })()}
-
-            {convo?.artifact && (
-              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5">
-                <p className="font-medium text-[var(--text-primary)]">{convo.artifact.title}</p>
-                <p className="mt-1 whitespace-pre-wrap text-[var(--text-secondary)] select-text">
-                  {convo.artifact.body}
-                </p>
-              </div>
-            )}
-
-            {convo?.handoff && (
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5">
-                <span className="text-[var(--text-secondary)] select-text">{convo.handoff.instruction}</span>
-                {convo.handoff.actionType === "open_url" && convo.handoff.payload && (
-                  <a
-                    href={convo.handoff.payload}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--accent)] px-2 py-1 font-medium"
-                    style={{ color: "var(--accent-check)" }}
-                  >
-                    Open <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
-              </div>
-            )}
-
-            {threadTurns.length > 0 && (
-              <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
-                {threadTurns.map((turn) => {
-                  const isUser = turn.role === "user";
-                  const asked = isUser ? [] : turnQuestions(turn);
-                  const answers = isUser ? turnAnswers(turn) : [];
-                  const answeredQuestions =
-                    isUser && turn.inReplyTo != null ? turnQuestions(turnBySeq.get(turn.inReplyTo) ?? {}) : [];
-                  const structuredAnswer = isUser && Array.isArray(turn.answers) && answers.length > 0;
-                  return (
-                    <div
-                      key={turn.id}
-                      className={`rounded-lg px-2.5 py-2 ${
-                        isUser
-                          ? "ml-6 bg-[var(--bg-selected)] text-[var(--text-primary)]"
-                          : "mr-4 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
-                      }`}
-                    >
-                      <div className="mb-0.5 flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
-                        <span className="font-medium">{isUser ? selfLabel : (turnProviderLine(turn.provider, lang) || turn.provider || agentFallbackName)}</span>
-                        <span className="font-mono-tabular">#{turn.seq}</span>
-                      </div>
-                      {asked.length > 1 || (asked.length === 1 && asked[0].header) ? (
-                        <div className="space-y-1">
-                          {asked.map((q, i) => (
-                            <p key={i} className="text-[var(--text-primary)] select-text">
-                              {q.header && <span className="mr-1.5 text-[10px] font-semibold text-[var(--accent)]">{q.header}</span>}
-                              <span className="font-medium">{q.question}</span>
-                            </p>
-                          ))}
-                        </div>
-                      ) : (
-                        turn.question && <p className="font-medium text-[var(--text-primary)] select-text">{turn.question}</p>
-                      )}
-                      {structuredAnswer ? (
-                        <div className="space-y-0.5">
-                          {answers.map((a, i) => (
-                            <p key={i} className="whitespace-pre-wrap select-text">
-                              {answeredQuestions[i]?.header && answers.length > 1 && (
-                                <span className="mr-1.5 text-[10px] text-[var(--text-muted)]">{answeredQuestions[i].header}</span>
-                              )}
-                              <span className="font-medium">{answerText(a)}</span>
-                            </p>
-                          ))}
-                        </div>
-                      ) : (
-                        <>
-                          {turn.chosen && <p className="font-medium select-text">{turn.chosen}</p>}
-                          {turn.otherText && <p className="whitespace-pre-wrap select-text">{turn.otherText}</p>}
-                        </>
-                      )}
-                      {turn.note && <p className="mt-0.5 whitespace-pre-wrap select-text">{turn.note}</p>}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!replyDraft.trim()) return;
-                props.onSendReply(replyDraft.trim());
-                setReplyDraft("");
-              }}
-              className="flex items-center gap-1.5"
-            >
-              <input
-                type="text"
-                value={replyDraft}
-                onChange={(e) => setReplyDraft(e.target.value)}
-                placeholder={registryText("Write a note or reply in this thread…", lang)}
-                className="min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
-              />
-              <button
-                type="submit"
-                disabled={!replyDraft.trim()}
-                className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-medium disabled:opacity-40"
-                style={{ color: "var(--accent-check)" }}
-              >
-                <Send className="h-3 w-3" />
-              </button>
-            </form>
-
-            {(props.agentRuns?.length ?? 0) > 0 && (
-              <div className="space-y-1.5 border-t border-[var(--border-hairline)] pt-2">
-                <p className="text-[11px] font-medium text-[var(--text-secondary)]">
-                  {registryText(AGENT_ACCESS.runs.title, lang)}
-                </p>
-                <ul className="space-y-1.5">
-                  {(props.agentRuns ?? []).map((run, idx) => {
-                    const reason = agentRunReasonText(run, lang);
-                    const ago = relativeAgo(run.endedAt ?? run.startedAt, Date.now(), lang);
-                    const dotColor =
-                      run.state === "failed"
-                        ? "var(--overdue-red)"
-                        : run.state === "finished" || run.state === "started"
-                          ? "var(--accent)"
-                          : "var(--text-secondary)";
-                    return (
-                      <li key={run.id} className="flex items-start gap-2 text-[11px]">
-                        <span
-                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: dotColor }}
-                          aria-hidden
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <span
-                              className="truncate font-medium"
-                              style={{ color: run.state === "failed" ? "var(--overdue-red)" : "var(--text-primary)" }}
-                            >
-                              {agentRunStateLabel(run.state, lang)}
-                              {run.agentName ? (
-                                <span className="font-normal text-[var(--text-secondary)]"> · {run.agentName}</span>
-                              ) : null}
-                            </span>
-                            {ago && <span className="shrink-0 text-[10px] text-[var(--text-secondary)]">{ago}</span>}
-                          </div>
-                          {reason && <p className="text-[11px] text-[var(--text-secondary)]">{reason}</p>}
-                          {idx === 0 &&
-                            run.state === "failed" &&
-                            task.status === "open" &&
-                            !convo?.stoppedAt &&
-                            props.onRetryAgentRun && (
-                              <button
-                                type="button"
-                                onClick={() => props.onRetryAgentRun?.(run.id)}
-                                className="mt-1 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                              >
-                                {registryText(AGENT_ACCESS.runs.tryAgain, lang)}
-                              </button>
-                            )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-          </div>
-        );
+        // On the page depth, the conversation sits inside the Discuss card
+        // under the attributes (docs/TASK_PAGE_SPEC.md §3).
+        if (conversationInAttributes) return null;
+        return renderConversation();
       case "provenance":
         return (
           <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
