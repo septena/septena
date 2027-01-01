@@ -1,7 +1,12 @@
 package app.septena.android.ui
 
 import app.septena.ui.FencedCodeBlocksStrip
+import app.septena.ui.INLINE_FOLD_CONTROLS
+import app.septena.ui.InlineAttributeGlyph
+import app.septena.ui.InlineAttributePill
+import app.septena.ui.InlinePillText
 import app.septena.ui.NotesStepFocus
+import app.septena.ui.WhenSummaryPill
 import app.septena.ui.formatShortLocalDay
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
@@ -1191,12 +1196,12 @@ internal fun TaskInlineFoldout(
                                         } else {
                                             CalendarSmallGlyph(tint = accent, size = 13.dp)
                                         }
-                                        PillText(whenShortValue)
+                                        InlinePillText(whenShortValue)
                                     }
                                     if (deadlineShortValue != null) {
                                         val flagTint = if (deadlineIsOverdue) overdueRed else accent
                                         DeadlineFlagGlyph(tint = flagTint, size = 12.dp)
-                                        PillText(deadlineShortValue, color = if (deadlineIsOverdue) overdueRed else null)
+                                        InlinePillText(deadlineShortValue, color = if (deadlineIsOverdue) overdueRed else null)
                                     }
                                     if (reminderAt != null) {
                                         BellSmallGlyph(
@@ -1692,57 +1697,6 @@ internal fun TaskInlineFoldout(
     }
 }
 
-@Composable
-private fun InlineAttributePill(
-    label: String,
-    isSet: Boolean,
-    isActive: Boolean,
-    isDark: Boolean,
-    enabled: Boolean,
-    tint: Color,
-    icon: @Composable (Color) -> Unit,
-    onClick: () -> Unit,
-) {
-    val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant
-    val bg = when {
-        isActive -> tint.copy(alpha = if (isDark) 0.24f else 0.16f)
-        isSet -> tint.copy(alpha = if (isDark) 0.16f else 0.11f)
-        isDark -> Color.White.copy(alpha = 0.08f)
-        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.055f)
-    }
-    val rim = when {
-        isActive || isSet -> tint.copy(alpha = if (isDark) 0.36f else 0.26f)
-        isDark -> Color.White.copy(alpha = 0.11f)
-        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-    }
-    val contentTint = if (isSet || isActive) tint else mutedInk
-    Surface(
-        color = bg,
-        shape = CircleShape,
-        modifier = Modifier
-            .clip(CircleShape)
-            .border(0.6.dp, rim, CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-        ) {
-            icon(contentTint)
-            Text(
-                text = label,
-                fontSize = 12.5.sp,
-                lineHeight = 15.sp,
-                fontWeight = if (isSet || isActive) FontWeight.Medium else FontWeight.Normal,
-                color = if (isSet || isActive) MaterialTheme.colorScheme.onSurface else mutedInk,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
 /** The quick editor's ⋯ menu (`actions.json` `contextMenus["task.editorMore"]`). */
 private const val EDITOR_MORE_MENU_ID = "task.editorMore"
 
@@ -1769,78 +1723,7 @@ private const val TASK_ROW_MENU_ID = "task.row"
 private const val MORE_SUBMENU_ID = "more"
 
 /** The attributes the quick editor has a control for (`revealControl`). */
-private val INLINE_CONTROLS = setOf(
-    RegistryTaskAttributeIds.WHEN,
-    RegistryTaskAttributeIds.DEADLINE,
-    RegistryTaskAttributeIds.REMINDER,
-    RegistryTaskAttributeIds.REPEAT,
-    RegistryTaskAttributeIds.STAR,
-    RegistryTaskAttributeIds.LIST,
-    RegistryTaskAttributeIds.TAGS,
-    RegistryTaskAttributeIds.CHECKLIST,
-    RegistryTaskAttributeIds.ATTACHMENTS,
-    RegistryTaskAttributeIds.DISCUSS,
-)
-
-/** An attribute's glyph: the shell's own glyph where it has one, else the registry icon. */
-@Composable
-internal fun InlineAttributeGlyph(id: String, icon: String, tint: Color, size: androidx.compose.ui.unit.Dp) {
-    when (id) {
-        RegistryTaskAttributeIds.WHEN -> CalendarSmallGlyph(tint = tint, size = size)
-        RegistryTaskAttributeIds.DEADLINE -> DeadlineFlagGlyph(tint = tint, size = size)
-        RegistryTaskAttributeIds.REMINDER -> BellSmallGlyph(tint = tint, size = size)
-        RegistryTaskAttributeIds.REPEAT -> RepeatSmallGlyph(tint = tint, size = size)
-        RegistryTaskAttributeIds.STAR -> StarGlyph(filled = false, tint = tint, size = size)
-        RegistryTaskAttributeIds.LIST -> SeptenaGlyph(kind = SeptenaIconKind.Area, tint = tint, size = size)
-        RegistryTaskAttributeIds.TAGS -> TagSmallGlyph(tint = tint, size = size)
-        RegistryTaskAttributeIds.CHECKLIST -> ChecklistSmallGlyph(tint = tint, size = size)
-        RegistryTaskAttributeIds.ATTACHMENTS -> AttachmentSmallGlyph(tint = tint, size = size)
-        RegistryTaskAttributeIds.DISCUSS -> AgentSparkleBubbleGlyph(tint = tint, size = size)
-        else -> RegistryIconGlyph(material = RegistryCatalog.iconMaterial(icon), tint = tint, size = size)
-    }
-}
-
-/** The When pill: the When day and time, the deadline, a bell and the repeat mark in one capsule. */
-@Composable
-private fun WhenSummaryPill(
-    label: String,
-    isDark: Boolean,
-    enabled: Boolean,
-    tint: Color,
-    onClick: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Surface(
-        color = tint.copy(alpha = if (isDark) 0.16f else 0.11f),
-        shape = CircleShape,
-        modifier = Modifier
-            .clip(CircleShape)
-            .border(0.6.dp, tint.copy(alpha = if (isDark) 0.36f else 0.26f), CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun PillText(text: String, color: Color? = null) {
-    Text(
-        text = text,
-        fontSize = 12.5.sp,
-        lineHeight = 15.sp,
-        fontWeight = FontWeight.Medium,
-        color = color ?: MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
+private val INLINE_CONTROLS = INLINE_FOLD_CONTROLS
 
 /** The foldout request behind Add Checklist Item (⇧⌘C): always a new focused step (#1481). */
 internal const val CHECKLIST_ADD_REQUEST = "checklist.add"

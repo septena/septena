@@ -338,12 +338,6 @@
       "issue": "#1608"
     },
     {
-      "file": "android/app/src/main/kotlin/app/septena/android/ui/TaskDateBoard.kt",
-      "literal": "Time",
-      "reason": "Fallback literal in RegistryCatalog.localizedString(\"Time\", languageTag) ?: \"Time\"; now owned by taskDateBoard.time (#1604).",
-      "issue": "#367"
-    },
-    {
       "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
       "literal": "No Area",
       "reason": "Area picker empty option; now owned by taskChrome.sidebar (#1606). Moves to the registry with AreasProjectsView.",

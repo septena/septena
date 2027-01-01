@@ -1095,22 +1095,15 @@
       "macos": "ships",
       "web": "ships",
       "android": "ships",
-      "windows": "partial",
-      "linux": "partial",
+      "windows": "ships",
+      "linux": "ships",
       "watchos": "partial",
       "gaps": {
-        "windows": [
-          "septena#1524"
-        ],
-        "linux": [
-          "septena#1524"
-        ],
         "watchos": [
           "septena#1559"
         ]
       },
       "refs": [
-        "septena#1524",
         "septena#1559"
       ]
     },
