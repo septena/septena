@@ -241,7 +241,22 @@ import {
   type PlanPreviewPreset,
 } from "@/lib/planPreview";
 import { ceilingNotice } from "@/lib/ceilings";
-import { accountPlan, addsNoFiles, attachmentsAllowed, fileSyncInPlan, planBrandHex, planColors, upsellMoment } from "@/lib/plans";
+import {
+  FILE_UPSELL_ID,
+  accountPlan,
+  addsNoFiles,
+  attachmentsAllowed,
+  fileSyncInPlan,
+  parseApiUpsell,
+  planBrandHex,
+  planColors,
+  upsellMoment,
+} from "@/lib/plans";
+import {
+  SHARE_TARGET_QUERY_PARAM,
+  consumePendingSharePayload,
+  parseShareSearchParams,
+} from "@/lib/shareTarget";
 import { BootSplash } from "./BootSplash";
 import { SignInScreen, oidcReturnCard } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
@@ -546,6 +561,7 @@ export function SeptenaApp() {
   const [quickFindOpen, setQuickFindOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [quickAddInitial, setQuickAddInitial] = useState<QuickAddInitial | null>(null);
+  const handledShareKeyRef = useRef<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The plan sheet opened from a server limit (HTTP 402 `upsell`), by moment id.
   const [upsellSheet, setUpsellSheet] = useState<string | null>(null);
@@ -956,26 +972,51 @@ export function SeptenaApp() {
     }
   }, []);
 
-  // Handle PWA Web Share Target query params (?share_title=&share_text=&share_url=).
+  // Handle PWA Web Share Target hand-offs (?share_target=<id> from sw.js POST
+  // and backwards-compatible GET ?share_title=&share_text=&share_url= params).
   useEffect(() => {
     if (typeof window === "undefined" || !appOpen) return;
     const params = new URLSearchParams(window.location.search);
-    const shareTitle = params.get("share_title") ?? "";
-    const shareText = params.get("share_text") ?? "";
-    const shareUrl = params.get("share_url") ?? "";
-    if (!shareTitle && !shareText && !shareUrl) return;
+    const shareTargetId = params.get(SHARE_TARGET_QUERY_PARAM);
+    if (shareTargetId) {
+      const shareKey = `target:${shareTargetId}`;
+      if (handledShareKeyRef.current === shareKey) return;
+      handledShareKeyRef.current = shareKey;
+      const cleanPath = destinationPath(destination, logbookTab);
+      void consumePendingSharePayload(shareTargetId)
+        .then((payload) => {
+          window.history.replaceState({}, "", cleanPath);
+          if (!payload) return;
+          setQuickAddInitial({
+            addedVia: "share",
+            title: payload.title,
+            notes: payload.notes,
+            referenceUrl: payload.referenceUrl,
+            referenceTitle: payload.referenceTitle,
+            files: payload.files,
+            today: false,
+          });
+          setQuickAddOpen(true);
+        })
+        .catch(() => {
+          window.history.replaceState({}, "", cleanPath);
+        });
+      return;
+    }
 
-    const extractedUrl =
-      shareUrl ||
-      (shareText.match(/https?:\/\/\S+/)?.[0] ?? "");
-    const title = shareTitle.trim() || shareText.trim().split("\n")[0] || extractedUrl;
-    const notes = shareTitle && shareText && shareText !== shareTitle ? shareText : "";
+    const queryPayload = parseShareSearchParams(window.location.search);
+    if (!queryPayload) return;
+    const shareKey = `query:${window.location.search}`;
+    if (handledShareKeyRef.current === shareKey) return;
+    handledShareKeyRef.current = shareKey;
 
     setQuickAddInitial({
       addedVia: "share",
-      title,
-      notes,
-      referenceUrl: extractedUrl || undefined,
+      title: queryPayload.title,
+      notes: queryPayload.notes,
+      referenceUrl: queryPayload.referenceUrl,
+      referenceTitle: queryPayload.referenceTitle,
+      files: queryPayload.files,
       today: false,
     });
     setQuickAddOpen(true);
@@ -8988,11 +9029,17 @@ export function SeptenaApp() {
         projects={activeProjects}
         todayYMD={todayYMD}
         lang={lang}
+        signedIn={bootPhase === "signed_in"}
+        addsNoFiles={addsNoFiles(effectiveEntitlement, bootPhase === "signed_in")}
+        upsellsSeen={effectiveUpsellsSeen}
+        onMarkUpsellSeen={markUpsellSeen}
+        onOpenPlanSheet={(id) => setUpsellSheet(id)}
         onClose={() => {
           setQuickAddOpen(false);
           setQuickAddInitial(null);
         }}
         onCreate={async (input) => {
+          const addedVia = quickAddInitial?.addedVia ?? "quick_add";
           const created = await engine.createTask({
             title: input.title,
             notes: input.notes,
@@ -9002,13 +9049,55 @@ export function SeptenaApp() {
             deadline: input.deadline,
             area: input.area,
             project: input.project,
-            addedVia: quickAddInitial?.addedVia ?? "quick_add",
+            addedVia,
           });
           if (input.referenceUrl) {
             try {
-              await engine.addReference(created.id, input.referenceUrl);
+              await engine.addReference(created.id, input.referenceUrl, {
+                title: input.referenceTitle,
+                role: addedVia === "share" ? "from" : "about",
+              });
             } catch {
               // Ignore unparseable reference URL.
+            }
+          }
+          const pendingFiles = input.files ?? [];
+          if (
+            pendingFiles.length > 0 &&
+            bootPhase === "signed_in" &&
+            !addsNoFiles(effectiveEntitlement, true)
+          ) {
+            // Push the new task first so the server accepts its attachment metadata and bytes.
+            await engine.syncNow();
+            let failedCount = 0;
+            let upsellId: string | null = null;
+            let ceilingMessage: string | null = null;
+            for (const file of pendingFiles) {
+              if (upsellId) {
+                failedCount++;
+                continue;
+              }
+              try {
+                await engine.uploadAttachment(created.id, file);
+              } catch (err) {
+                failedCount++;
+                if (err instanceof ApiError && err.status === 402) {
+                  upsellId = parseApiUpsell(err.rawBody) ?? FILE_UPSELL_ID;
+                } else if (!ceilingMessage && err instanceof Error) {
+                  ceilingMessage = ceilingNotice(err.message, null, lang)?.message ?? null;
+                }
+              }
+            }
+            if (upsellId) {
+              setUpsellSheet(upsellId);
+            } else if (ceilingMessage) {
+              showToast(ceilingMessage);
+            } else if (failedCount > 0) {
+              showToast(
+                registryText("Attachments not added: {count}", lang, {
+                  count: String(failedCount),
+                }),
+              );
             }
           }
         }}

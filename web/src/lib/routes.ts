@@ -96,6 +96,7 @@ const TRANSIENT_CALLBACK_PARAMS = [
   "oidc_code",
   "oidc_error",
   "oidc_link",
+  "share_target",
   "share_title",
   "share_text",
   "share_url",

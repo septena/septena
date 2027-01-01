@@ -24,7 +24,7 @@ import { replacingBrief } from "../containerNotes.ts";
 import { resolveDo } from "../doing.ts";
 import { fadeInput, isProposal, type FadeClock } from "../fade.ts";
 import { nextStructurePosition } from "../listOrder.ts";
-import { ATTACHMENTS_NOT_IN_PLAN, clampCeilingFields, isQuietRejection } from "../ceilings.ts";
+import { ATTACHMENTS_NOT_IN_PLAN, clampCeilingFields, clampText, isQuietRejection } from "../ceilings.ts";
 import { FILE_UPSELL_ID } from "../plans.ts";
 import { clearWaitingFields, isAssignedToOther, projectShareOf, setWaitingFields, sharedWaitingTarget, waitingName } from "../waiting.ts";
 import {
@@ -1542,7 +1542,11 @@ export class WebSyncEngine {
 
   // ---- References (validated & normalized via shared Rust WASM core) ----
 
-  async addReference(taskId: string, rawInput: string): Promise<TaskRefRow> {
+  async addReference(
+    taskId: string,
+    rawInput: string,
+    opts?: { title?: string; role?: "about" | "from" | "blocked_by" | "follow_up" },
+  ): Promise<TaskRefRow> {
     await ensureCoreReady();
     const parsed = parseRef(rawInput.trim());
     const deletedCount = this.state.snapshot.taskRefs.filter(
@@ -1550,15 +1554,18 @@ export class WebSyncEngine {
     ).length;
     const id = taskRefId(taskId, parsed.key, deletedCount);
     const now = new Date().toISOString();
+    const role = opts?.role ?? "about";
+    const rawTitle = opts?.title?.trim();
+    const snapshotTitle = rawTitle ? clampText(rawTitle, 200) : parsed.rawId;
     const snapshot = {
-      title: parsed.rawId,
+      title: snapshotTitle,
       ...(parsed.url ? { url: parsed.url } : {}),
       rawId: parsed.rawId,
     };
     const fields: Record<string, unknown> = {
       taskId,
       key: parsed.key,
-      role: "about",
+      role,
       snapshot,
       createdAt: now,
     };
@@ -1567,7 +1574,7 @@ export class WebSyncEngine {
       taskId,
       key: parsed.key,
       kind: parsed.kind,
-      role: "about",
+      role,
       snapshot,
       createdAt: now,
     };
