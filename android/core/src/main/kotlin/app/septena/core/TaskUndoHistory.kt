@@ -105,6 +105,25 @@ class TaskUndoHistory {
         record(Entry(listOf(Step(taskId = created.id, operation = UndoOperation.DeleteCreatedEntity(created.entity)))))
     }
 
+    /**
+     * Records every row created by one batch gesture (such as an import) as ONE undo step.
+     * Pass [records] in creation order (areas, projects, headings, tasks); [undo] replays them
+     * in reverse order so tasks are removed before their containers.
+     */
+    suspend fun recordCreatedBatch(records: List<SyncRecord>) {
+        val steps = records
+            .filter { it.deletedAt == null }
+            .map { rec ->
+                if (rec.entity == RegistryEntityNames.TASK) {
+                    Step(taskId = rec.id, operation = UndoOperation.DeleteCreated)
+                } else {
+                    Step(taskId = rec.id, operation = UndoOperation.DeleteCreatedEntity(rec.entity))
+                }
+            }
+        if (steps.isEmpty()) return
+        record(Entry(steps))
+    }
+
     /** Called after a user gesture edits fields of a non-task row (e.g. area/project notes proposal), so Undo restores them. */
     suspend fun recordEntityEdit(before: SyncRecord?, after: SyncRecord?) {
         if (before == null || after == null ||

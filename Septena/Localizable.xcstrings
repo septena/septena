@@ -9525,6 +9525,10 @@
       "comment" : "Generated from registry settings.copy.import_sources.fieldChecklist.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Checklists: %lld" : {
+      "comment" : "Generated from registry settings.copy.import_sources.fillChecklists.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Checkout opens with the App Store release." : {
       "comment" : "Generated from registry plans.checkout.notice. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -17168,6 +17172,10 @@
       "comment" : "Generated from registry settings.copy.import_sources.fillIn.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Filled %@" : {
+      "comment" : "Generated from registry settings.copy.import_sources.fillSummary.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Find any task, project, or area." : {
       "localizations" : {
         "de" : {
@@ -19683,6 +19691,10 @@
         }
       }
     },
+    "Import from %@" : {
+      "comment" : "Generated from registry settings.copy.import_sources.importFrom.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Import from another app" : {
       "comment" : "Generated from registry surfaces.notices.items.getStarted.steps.importTasks.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -20201,6 +20213,14 @@
         }
       }
     },
+    "Include cancelled" : {
+      "comment" : "Generated from registry settings.copy.import_sources.optionIncludeCancelled.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Include completed" : {
+      "comment" : "Generated from registry settings.copy.import_sources.optionIncludeCompleted.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Include diagnostics" : {
       "comment" : "Generated from registry surfaces.support.copy.diagnosticsLabel.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -20242,6 +20262,10 @@
           }
         }
       }
+    },
+    "Include trashed" : {
+      "comment" : "Generated from registry settings.copy.import_sources.optionIncludeTrashed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Include unfiled Inbox tasks and agent proposals on companion displays." : {
       "comment" : "Generated from registry settings.pages.devices_access.sections.companion_displays.items.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -25676,6 +25700,10 @@
         }
       }
     },
+    "No imports on this device yet." : {
+      "comment" : "Generated from registry settings.copy.import_sources.noPastImports.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "No limit" : {
       "comment" : "Generated from registry plans.outcomes.agents.rows.connected.cells.free. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -29546,7 +29574,7 @@
       "extractionState" : "manual"
     },
     "Planned" : {
-      "comment" : "Generated from registry plans.labels.planned. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.copy.import_sources.planned.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -29586,6 +29614,10 @@
           }
         }
       }
+    },
+    "Planned, #%@" : {
+      "comment" : "Generated from registry settings.copy.import_sources.plannedIssue.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Plus" : {
       "comment" : "Generated from registry plans.shortName. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -37558,6 +37590,10 @@
       "comment" : "Generated from registry settings.copy.import_sources.fieldStarred.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Stars: %lld" : {
+      "comment" : "Generated from registry settings.copy.import_sources.fillStars.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Start on one device without an account. A free account syncs your list on all your devices and works with every agent. Plus adds synced attachments and sharing with up to 10 people." : {
       "comment" : "Generated from registry plans.subhead. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -37899,6 +37935,10 @@
           }
         }
       }
+    },
+    "Stopped early. Run the import again to finish it." : {
+      "comment" : "Generated from registry settings.copy.import_sources.statePartial.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Submit" : {
       "localizations" : {
@@ -38587,6 +38627,10 @@
           }
         }
       }
+    },
+    "Tags: %lld" : {
+      "comment" : "Generated from registry settings.copy.import_sources.fillTags.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Tags…" : {
       "comment" : "Generated from registry actions.actions.task.tags.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -39777,6 +39821,10 @@
         }
       }
     },
+    "That import could not be found on this device." : {
+      "comment" : "Generated from registry settings.copy.import_sources.errorBatchNotFound.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "That sign-in method already belongs to another Septena account." : {
       "comment" : "Generated from registry signIn.manage.alreadyLinked. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -39983,6 +40031,10 @@
     },
     "The image must be 5 MB or smaller." : {
       "comment" : "Generated from registry surfaces.support.copy.screenshotTooLarge.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "The import contains the same %@ twice." : {
+      "comment" : "Generated from registry settings.copy.import_sources.errorDuplicateSourceIds.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "The other app was not changed. You can undo this import below." : {
@@ -40791,6 +40843,18 @@
     },
     "This export needs an update. Reload and try again." : {
       "comment" : "Generated from registry settings.copy.export_formats.openExportUnavailable.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "This file is not a Septena import." : {
+      "comment" : "Generated from registry settings.copy.import_sources.errorNotABundle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "This import ran before Septena kept a record of imports, so it cannot be undone." : {
+      "comment" : "Generated from registry settings.copy.import_sources.errorLegacyBatch.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "This import was made by a newer version of Septena (format %@). Update the app and try again." : {
+      "comment" : "Generated from registry settings.copy.import_sources.errorUnknownVersion.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "This invite no longer works. Ask for a new link." : {

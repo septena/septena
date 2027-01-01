@@ -1822,6 +1822,10 @@
         "label": "Microsoft sign-in is not set up in this build, so Septena cannot read Microsoft To Do yet."
       },
       {
+        "id": "importFrom",
+        "label": "Import from {source}"
+      },
+      {
         "id": "readingSource",
         "label": "Reading {source}…"
       },
@@ -1840,6 +1844,18 @@
       {
         "id": "optionsHeader",
         "label": "Options"
+      },
+      {
+        "id": "optionIncludeCompleted",
+        "label": "Include completed"
+      },
+      {
+        "id": "optionIncludeCancelled",
+        "label": "Include cancelled"
+      },
+      {
+        "id": "optionIncludeTrashed",
+        "label": "Include trashed"
       },
       {
         "id": "mergeMatchingTitles",
@@ -1890,6 +1906,18 @@
         "label": "Past imports"
       },
       {
+        "id": "noPastImports",
+        "label": "No imports on this device yet."
+      },
+      {
+        "id": "planned",
+        "label": "Planned"
+      },
+      {
+        "id": "plannedIssue",
+        "label": "Planned, #{issue}"
+      },
+      {
         "id": "undoImport",
         "label": "Undo import"
       },
@@ -1920,6 +1948,26 @@
       {
         "id": "undoSummaryKept",
         "label": "Undone. {kept} kept because you changed them or they hold your own tasks."
+      },
+      {
+        "id": "statePartial",
+        "label": "Stopped early. Run the import again to finish it."
+      },
+      {
+        "id": "fillSummary",
+        "label": "Filled {parts}"
+      },
+      {
+        "id": "fillChecklists",
+        "label": "Checklists: {count}"
+      },
+      {
+        "id": "fillTags",
+        "label": "Tags: {count}"
+      },
+      {
+        "id": "fillStars",
+        "label": "Stars: {count}"
       },
       {
         "id": "entityArea",
@@ -2036,6 +2084,26 @@
       {
         "id": "resultCreatedMerged",
         "label": "{created} created, {merged} matched, of {planned} planned"
+      },
+      {
+        "id": "errorNotABundle",
+        "label": "This file is not a Septena import."
+      },
+      {
+        "id": "errorUnknownVersion",
+        "label": "This import was made by a newer version of Septena (format {version}). Update the app and try again."
+      },
+      {
+        "id": "errorDuplicateSourceIds",
+        "label": "The import contains the same {entity} twice."
+      },
+      {
+        "id": "errorBatchNotFound",
+        "label": "That import could not be found on this device."
+      },
+      {
+        "id": "errorLegacyBatch",
+        "label": "This import ran before Septena kept a record of imports, so it cannot be undone."
       },
       {
         "id": "errorMissingToken",
@@ -3013,7 +3081,8 @@
             "ios",
             "ipados",
             "macos",
-            "web"
+            "web",
+            "android"
           ],
           "items": [
             {
@@ -3025,9 +3094,10 @@
                 "ios",
                 "ipados",
                 "macos",
-                "web"
+                "web",
+                "android"
               ],
-              "featureId": "import.things"
+              "featureId": "import.todoist"
             }
           ]
         },

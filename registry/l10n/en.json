@@ -1461,6 +1461,15 @@
       "settings.copy.import_sources.fieldChecklist.label"
     ]
   },
+  "Checklists: {count}": {
+    "text": "Checklists: {count}",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.import_sources.fillChecklists.label"
+    ]
+  },
   "Checkout opens with the App Store release.": {
     "text": "Checkout opens with the App Store release.",
     "paths": [
@@ -3042,6 +3051,15 @@
       "settings.copy.import_sources.fillIn.label"
     ]
   },
+  "Filled {parts}": {
+    "text": "Filled {parts}",
+    "placeholders": [
+      "parts"
+    ],
+    "paths": [
+      "settings.copy.import_sources.fillSummary.label"
+    ]
+  },
   "Find Septena in the Claude directory and add it.": {
     "text": "Find Septena in the Claude directory and add it.",
     "paths": [
@@ -3580,6 +3598,15 @@
       "plans.fullApp.points.import.title"
     ]
   },
+  "Import from {source}": {
+    "text": "Import from {source}",
+    "placeholders": [
+      "source"
+    ],
+    "paths": [
+      "settings.copy.import_sources.importFrom.label"
+    ]
+  },
   "Import stopped early": {
     "text": "Import stopped early",
     "paths": [
@@ -3672,10 +3699,28 @@
       "settings.copy.calendar_detail.include.label"
     ]
   },
+  "Include cancelled": {
+    "text": "Include cancelled",
+    "paths": [
+      "settings.copy.import_sources.optionIncludeCancelled.label"
+    ]
+  },
+  "Include completed": {
+    "text": "Include completed",
+    "paths": [
+      "settings.copy.import_sources.optionIncludeCompleted.label"
+    ]
+  },
   "Include diagnostics": {
     "text": "Include diagnostics",
     "paths": [
       "surfaces.support.copy.diagnosticsLabel.label"
+    ]
+  },
+  "Include trashed": {
+    "text": "Include trashed",
+    "paths": [
+      "settings.copy.import_sources.optionIncludeTrashed.label"
     ]
   },
   "Include unfiled Inbox tasks and agent proposals on companion displays.": {
@@ -4667,6 +4712,12 @@
       "surfaces.fadeSweep.emptyTitle"
     ]
   },
+  "No imports on this device yet.": {
+    "text": "No imports on this device yet.",
+    "paths": [
+      "settings.copy.import_sources.noPastImports.label"
+    ]
+  },
   "No length": {
     "text": "No length",
     "paths": [
@@ -5392,7 +5443,17 @@
   "Planned": {
     "text": "Planned",
     "paths": [
+      "settings.copy.import_sources.planned.label",
       "plans.labels.planned"
+    ]
+  },
+  "Planned, #{issue}": {
+    "text": "Planned, #{issue}",
+    "placeholders": [
+      "issue"
+    ],
+    "paths": [
+      "settings.copy.import_sources.plannedIssue.label"
     ]
   },
   "Plus": {
@@ -6946,6 +7007,15 @@
       "settings.copy.import_sources.fieldStarred.label"
     ]
   },
+  "Stars: {count}": {
+    "text": "Stars: {count}",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.import_sources.fillStars.label"
+    ]
+  },
   "Start fresh next time": {
     "text": "Start fresh next time",
     "paths": [
@@ -7077,6 +7147,12 @@
     "text": "Stopped",
     "paths": [
       "destinations.destinations.review.groups.stopped.title"
+    ]
+  },
+  "Stopped early. Run the import again to finish it.": {
+    "text": "Stopped early. Run the import again to finish it.",
+    "paths": [
+      "settings.copy.import_sources.statePartial.label"
     ]
   },
   "Stopped for now": {
@@ -7221,6 +7297,15 @@
     "paths": [
       "settings.copy.import_sources.fieldTags.label",
       "surfaces.taskAttributes.tags.label"
+    ]
+  },
+  "Tags: {count}": {
+    "text": "Tags: {count}",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.import_sources.fillTags.label"
     ]
   },
   "Tags…": {
@@ -7456,6 +7541,12 @@
       "settings.copy.access_devices.signOutMessage.label"
     ]
   },
+  "That import could not be found on this device.": {
+    "text": "That import could not be found on this device.",
+    "paths": [
+      "settings.copy.import_sources.errorBatchNotFound.label"
+    ]
+  },
   "That sign-in method already belongs to another Septena account.": {
     "text": "That sign-in method already belongs to another Septena account.",
     "paths": [
@@ -7538,6 +7629,15 @@
     "text": "The image must be 5 MB or smaller.",
     "paths": [
       "surfaces.support.copy.screenshotTooLarge.label"
+    ]
+  },
+  "The import contains the same {entity} twice.": {
+    "text": "The import contains the same {entity} twice.",
+    "placeholders": [
+      "entity"
+    ],
+    "paths": [
+      "settings.copy.import_sources.errorDuplicateSourceIds.label"
     ]
   },
   "The other app was not changed. You can undo this import below.": {
@@ -7715,6 +7815,27 @@
     "text": "This export needs an update. Reload and try again.",
     "paths": [
       "settings.copy.export_formats.openExportUnavailable.label"
+    ]
+  },
+  "This file is not a Septena import.": {
+    "text": "This file is not a Septena import.",
+    "paths": [
+      "settings.copy.import_sources.errorNotABundle.label"
+    ]
+  },
+  "This import ran before Septena kept a record of imports, so it cannot be undone.": {
+    "text": "This import ran before Septena kept a record of imports, so it cannot be undone.",
+    "paths": [
+      "settings.copy.import_sources.errorLegacyBatch.label"
+    ]
+  },
+  "This import was made by a newer version of Septena (format {version}). Update the app and try again.": {
+    "text": "This import was made by a newer version of Septena (format {version}). Update the app and try again.",
+    "placeholders": [
+      "version"
+    ],
+    "paths": [
+      "settings.copy.import_sources.errorUnknownVersion.label"
     ]
   },
   "This invite no longer works. Ask for a new link.": {

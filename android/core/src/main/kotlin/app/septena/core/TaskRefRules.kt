@@ -282,6 +282,7 @@ class TaskRefMutator(
         taskId: String,
         input: String,
         role: String = RegistryEntityEnums.TaskRefRole.ABOUT,
+        snapshot: Map<String, JsonValue>? = null,
     ): TaskRefAddResult {
         val trimmed = input.trim()
         if (trimmed.isEmpty()) return TaskRefAddResult.Invalid
@@ -322,6 +323,9 @@ class TaskRefMutator(
         }
         if (parsed.kind == "issue") {
             snapshotFields["title"] = JsonValue.StringValue(parsed.id)
+        }
+        snapshot?.forEach { (k, v) ->
+            if (v !is JsonValue.Null) snapshotFields[k] = v
         }
         val snapshotValue = JsonValue.ObjectValue(snapshotFields).takeIf {
             snapshotFields.isNotEmpty() &&

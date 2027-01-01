@@ -134,32 +134,7 @@
     },
     {
       "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Include completed",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Include cancelled",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Include trashed",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Importing",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
       "literal": "Choose a different file",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "No imports on this device yet.",
       "reasonId": "predates-rule"
     },
     {
