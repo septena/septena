@@ -27,7 +27,6 @@ struct TodayView: View {
   /// Lists is the root and Today opens on top of it, so the top-left
   /// control is always the system back chevron, never a custom button.
   @State private var path: [WatchRoute] = [.today]
-  @State private var captured: String?
   /// The Quick Add control opened the app (`TasksWidgetDeepLink.quickAdd`).
   @State private var quickAdd = false
   @Environment(\.scenePhase) private var scenePhase
@@ -42,7 +41,7 @@ struct TodayView: View {
               .navigationTitle(WatchRegistry.destination(.today).title)
               .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                  CaptureButton { captured = $0 }
+                  CaptureButton { store.create(title: $0, when: .inbox) }
                 }
               }
           case .task(let task, let onToday): TaskDetailView(task: task, onToday: onToday)
@@ -59,12 +58,6 @@ struct TodayView: View {
         }
     }
     .undoToast()
-    .sheet(item: Binding(get: { captured.map(CapturedTitle.init) }, set: { captured = $0?.title })) { item in
-      WhenPicker(title: item.title) { when in
-        store.create(title: item.title, when: when)
-        captured = nil
-      }
-    }
     .sheet(isPresented: $quickAdd) {
       QuickAddSheet { quickAdd = false }
     }
@@ -170,11 +163,6 @@ struct TodayView: View {
                 onOpen: { path.append(.task(task, onToday: true)) })
       .watchSwipes(task, onToday: true)
   }
-}
-
-private struct CapturedTitle: Identifiable {
-  let title: String
-  var id: String { title }
 }
 
 struct SectionHeader: View {
