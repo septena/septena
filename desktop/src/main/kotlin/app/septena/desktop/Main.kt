@@ -1423,7 +1423,12 @@ private fun DesktopTasksContent(
                 }
             },
             listLabel = desktopTaskListLabel(task, lists.places, languageTag),
-            onMoveTask = { handleTaskAction(task.id, RegistryActionIds.TASK_MOVE, true) },
+            onMoveTask = {
+                if (!busy) {
+                    error = null
+                    modals.movingTask = task.id
+                }
+            },
             onSetWaiting = { name, checkBackDay ->
                 leaveStore.noteLocal(listOf(task.id))
                 work({
