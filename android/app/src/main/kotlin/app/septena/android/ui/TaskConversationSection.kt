@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -51,6 +52,7 @@ import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.stringValue
 import app.septena.ui.AgentPromptField
 import app.septena.ui.AgentQuestionCard
+import app.septena.ui.CodeRichText
 import app.septena.ui.QuestionCardAnswer
 import app.septena.ui.QuestionCardCopy
 import app.septena.ui.QuestionCardOption
@@ -114,7 +116,11 @@ internal fun TaskConversationSection(
 ) {
     val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val view = LocalView.current
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
+    val onCopyCode: (String) -> Unit = remember(context, view, languageTag) {
+        { code -> copyCodeToClipboard(context, view, code, languageTag) }
+    }
     val scope = rememberCoroutineScope()
     var data by remember(taskId) { mutableStateOf<ConversationSectionData?>(null) }
     var replyVisible by remember(taskId) { mutableStateOf(false) }
@@ -401,8 +407,10 @@ internal fun TaskConversationSection(
             }
             if (!text.isNullOrBlank()) {
                 Column {
-                    Text(
+                    CodeRichText(
                         text = text,
+                        languageTag = languageTag,
+                        onCopy = onCopyCode,
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (line.role == RegistryEntityEnums.ConvoTurnRole.PROVIDER && line.question == null) {
                             MaterialTheme.colorScheme.onSurfaceVariant
@@ -415,7 +423,7 @@ internal fun TaskConversationSection(
             }
         }
 
-        if (part != ConversationPart.PROMPT) ConversationArtifact(current.record)
+        if (part != ConversationPart.PROMPT) ConversationArtifact(current.record, languageTag, onCopyCode)
 
         // The question card (docs/AGENT_QUESTIONS_SPEC.md §3): kicker, progress, the
         // question, the options as full-width rows, and Other… that turns into a field.
@@ -436,6 +444,8 @@ internal fun TaskConversationSection(
                     enabled = canWrite && !busy,
                     heldAnswer = held?.takeIf { it.questionSequence == openQuestion.sequence }?.answers?.firstOrNull(),
                     onAnswer = { answers, hold -> answer(openQuestion, answers, hold) },
+                    languageTag = languageTag,
+                    onCopyCode = onCopyCode,
                 )
             }
         } else if (conversation.needsHumanReview) {
@@ -443,8 +453,10 @@ internal fun TaskConversationSection(
                 // The Answer page draws the review prompt after the header.
             } else if (isTaskOpen) {
                 AgentPromptKicker(reviewKicker)
-                Text(
-                    conversation.endStateNote?.takeIf(String::isNotBlank) ?: readyForReview,
+                CodeRichText(
+                    text = conversation.endStateNote?.takeIf(String::isNotBlank) ?: readyForReview,
+                    languageTag = languageTag,
+                    onCopy = onCopyCode,
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 current.reviewImagePreview?.let { preview ->
@@ -486,7 +498,9 @@ internal fun TaskConversationSection(
                     }
                 }
             } else {
-                conversation.endStateNote?.takeIf(String::isNotBlank)?.let { Text(it) }
+                conversation.endStateNote?.takeIf(String::isNotBlank)?.let {
+                    CodeRichText(text = it, languageTag = languageTag, onCopy = onCopyCode)
+                }
             }
         } else if (part != ConversationPart.PROMPT) {
             ConversationStatus(current.record, conversation, stopTitle, canWrite && !busy, languageTag, ::toggleStopped)

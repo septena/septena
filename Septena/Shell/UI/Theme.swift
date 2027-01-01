@@ -525,6 +525,8 @@ extension Font {
   static var septenaMeta: Font         { .system(size: SeptenaTypeScale.size(.footnote)).monospacedDigit() }
   static var septenaMetaStrong: Font   { .system(size: SeptenaTypeScale.size(.footnote), weight: .semibold).monospacedDigit() }
   static var septenaMetric: Font       { .system(size: SeptenaTypeScale.size(.body), design: .monospaced).monospacedDigit() }
+  /// Monospace code face for fenced blocks and inline commands (#1918).
+  static var septenaCode: Font         { .system(size: SeptenaTypeScale.size(.footnote), design: .monospaced) }
 
   /// Chip / segment label — see the iOS definition for the rationale.
   static func septenaChip(isSelected: Bool = false) -> Font {
@@ -613,6 +615,8 @@ extension Font {
   static let septenaMeta         = Font.system(.footnote).monospacedDigit()
   static let septenaMetaStrong   = Font.system(.footnote, weight: .semibold).monospacedDigit()
   static let septenaMetric       = Font.system(.body, design: .monospaced).monospacedDigit()
+  /// Monospace code face for fenced blocks and inline commands (#1918).
+  static let septenaCode         = Font.system(.footnote, design: .monospaced)
 
   // MARK: Hero metric (SF Rounded, tabular)
   /// The large, standalone, glanceable number — and the ONLY sanctioned use of

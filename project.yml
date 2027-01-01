@@ -783,6 +783,7 @@ targets:
       - path: SeptenaCore/RatingPrompt.swift
       - path: SeptenaCore/ZipArchive.swift
       - path: SeptenaCore/AgendaDrop.swift
+      - path: SeptenaCore/CodeBlocks.swift
       - path: SeptenaCore/EntityTextLimit.swift
       - path: SeptenaCore/SharedTaskCapture.swift
       - path: SeptenaCore/ShareCaptureParser.swift

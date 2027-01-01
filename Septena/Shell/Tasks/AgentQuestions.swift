@@ -280,11 +280,11 @@ struct AgentQuestionCard: View {
             .padding(.vertical, 3)
             .background(Color.accentColor.opacity(0.14), in: Capsule())
         }
-        Text(question.question)
-          .font(.septenaTaskTitle)
-          .foregroundStyle(Theme.inkPrimary)
-          .fixedSize(horizontal: false, vertical: true)
-          .textSelection(.enabled)
+        CodeAwareText(
+          text: question.question,
+          font: .septenaTaskTitle,
+          foreground: Theme.inkPrimary
+        )
       }
 
       VStack(alignment: .leading, spacing: 8) {

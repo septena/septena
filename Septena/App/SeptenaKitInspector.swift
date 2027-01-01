@@ -42,7 +42,8 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   /// only at the review depth (docs/AGENT_PROMPT_SPEC.md "Review page"): the
   /// full page has the List row instead.
   private let reviewListLabel = NSTextField(labelWithString: "")
-  private let notesView = NSTextView()
+  private let notesView = KitNotesTextView()
+  private let notesCodeStrip = KitFencedCodeBlocksStrip()
   private let whenButton = KitInspectorAttributeButton()
   private let deadlineButton = KitInspectorAttributeButton()
   private let reminderButton = KitInspectorAttributeButton()
@@ -561,6 +562,8 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     form.addArrangedSubview(notesScroll)
     fillWidth(notesScroll)
     blockConstraints.append(notesScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 120))
+    form.addArrangedSubview(notesCodeStrip)
+    fillWidth(notesCodeStrip)
     starterActionButton.bezelStyle = .rounded
     starterActionButton.target = self
     starterActionButton.action = #selector(openStarterAction)
@@ -986,6 +989,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     notesView.textStorage?.setAttributedString(
       MarkdownNotesStyle.attributed(notes, fontSize: fontSize))
     notesView.typingAttributes = MarkdownNotesStyle.baseAttributes(fontSize: fontSize)
+    notesCodeStrip.configure(text: notes)
   }
 
   /// Same task, newer store values (an undo, a sync, an edit from the list's
@@ -1196,6 +1200,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   func textDidChange(_ notification: Notification) {
     guard let textView = notification.object as? NSTextView, textView === notesView else { return }
     MarkdownNotesStyle.restyle(textView, fontSize: SeptenaKitTheme.notesFontSize)
+    notesCodeStrip.configure(text: textView.string)
   }
 
   func textDidEndEditing(_ notification: Notification) { flushPendingEdits() }

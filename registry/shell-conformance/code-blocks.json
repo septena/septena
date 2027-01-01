@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "description": "Golden vectors for code extraction in notes and conversations (issue #1918): fenced code blocks (```lang ... ```) and inline code (`...`). Unclosed fences stay plain text so editing notes does not swallow text into a block until closed. Copyable code strips fences, backticks, language info, and adds no trailing newline while preserving internal line breaks and indentation. Shell rule run by Swift (SeptenaCoreTests), TypeScript (web/test), and Kotlin (android/core & desktop tests).",
+  "cases": [
+    {
+      "name": "empty text",
+      "input": "",
+      "blocks": [],
+      "copyableFenced": [],
+      "inlineCodes": []
+    },
+    {
+      "name": "plain text without code",
+      "input": "Buy groceries\nCall Alice tomorrow",
+      "blocks": [
+        { "kind": "text", "text": "Buy groceries\nCall Alice tomorrow" }
+      ],
+      "copyableFenced": [],
+      "inlineCodes": []
+    },
+    {
+      "name": "single fenced block without language",
+      "input": "Run this:\n```\ngit status\n```",
+      "blocks": [
+        { "kind": "text", "text": "Run this:" },
+        { "kind": "fenced", "language": null, "code": "git status" }
+      ],
+      "copyableFenced": [
+        { "language": null, "code": "git status" }
+      ],
+      "inlineCodes": []
+    },
+    {
+      "name": "fenced block with language name",
+      "input": "```bash\npnpm test\n```",
+      "blocks": [
+        { "kind": "fenced", "language": "bash", "code": "pnpm test" }
+      ],
+      "copyableFenced": [
+        { "language": "bash", "code": "pnpm test" }
+      ],
+      "inlineCodes": []
+    },
+    {
+      "name": "fenced block with language and extra info string",
+      "input": "```ts title=\"main.ts\"\nconsole.log('hi')\n```",
+      "blocks": [
+        { "kind": "fenced", "language": "ts", "code": "console.log('hi')" }
+      ],
+      "copyableFenced": [
+        { "language": "ts", "code": "console.log('hi')" }
+      ],
+      "inlineCodes": []
+    },
+    {
+      "name": "multi-line indented command keeps internal newlines and indentation without trailing newline",
+      "input": "Deploy:\n```sh\ncd backend\n  pnpm deploy \\\n    --env prod\n```\nDone.",
+      "blocks": [
+        { "kind": "text", "text": "Deploy:" },
+        { "kind": "fenced", "language": "sh", "code": "cd backend\n  pnpm deploy \\\n    --env prod" },
+        { "kind": "text", "text": "Done." }
+      ],
+      "copyableFenced": [
+        { "language": "sh", "code": "cd backend\n  pnpm deploy \\\n    --env prod" }
+      ],
+      "inlineCodes": []
+    },
+    {
+      "name": "empty fenced block",
+      "input": "Before\n```\n```\nAfter",
+      "blocks": [
+        { "kind": "text", "text": "Before" },
+        { "kind": "fenced", "language": null, "code": "" },
+        { "kind": "text", "text": "After" }
+      ],
+      "copyableFenced": [],
+      "inlineCodes": []
+    },
+    {
+      "name": "empty fenced block with language",
+      "input": "```bash\n```",
+      "blocks": [
+        { "kind": "fenced", "language": "bash", "code": "" }
+      ],
+      "copyableFenced": [],
+      "inlineCodes": []
+    },
+    {
+      "name": "whitespace-only fenced block is not copyable",
+      "input": "```\n   \n  \n```",
+      "blocks": [
+        { "kind": "fenced", "language": null, "code": "   \n  " }
+      ],
+      "copyableFenced": [],
+      "inlineCodes": []
+    },
+    {
+      "name": "unclosed fence stays plain text",
+      "input": "Draft:\n```bash\ngit status",
+      "blocks": [
+        { "kind": "text", "text": "Draft:\n```bash\ngit status" }
+      ],
+      "copyableFenced": [],
+      "inlineCodes": []
+    },
+    {
+      "name": "two fenced blocks in one note",
+      "input": "First:\n```sh\nnpm ci\n```\nThen:\n```sh\nnpm test\n```\nAll set.",
+      "blocks": [
+        { "kind": "text", "text": "First:" },
+        { "kind": "fenced", "language": "sh", "code": "npm ci" },
+        { "kind": "text", "text": "Then:" },
+        { "kind": "fenced", "language": "sh", "code": "npm test" },
+        { "kind": "text", "text": "All set." }
+      ],
+      "copyableFenced": [
+        { "language": "sh", "code": "npm ci" },
+        { "language": "sh", "code": "npm test" }
+      ],
+      "inlineCodes": []
+    },
+    {
+      "name": "up to 3 spaces before fence are allowed, 4 spaces are not a fence",
+      "input": "   ```sh\n   echo ok\n   ```\n    ```\n    not fenced\n    ```",
+      "blocks": [
+        { "kind": "fenced", "language": "sh", "code": "   echo ok" },
+        { "kind": "text", "text": "    ```\n    not fenced\n    ```" }
+      ],
+      "copyableFenced": [
+        { "language": "sh", "code": "   echo ok" }
+      ],
+      "inlineCodes": []
+    },
+    {
+      "name": "four-backtick fence wraps triple backticks inside",
+      "input": "````markdown\n```bash\necho hi\n```\n````",
+      "blocks": [
+        { "kind": "fenced", "language": "markdown", "code": "```bash\necho hi\n```" }
+      ],
+      "copyableFenced": [
+        { "language": "markdown", "code": "```bash\necho hi\n```" }
+      ],
+      "inlineCodes": []
+    },
+    {
+      "name": "CRLF line endings normalize to LF inside extracted code",
+      "input": "```sh\r\nline1\r\nline2\r\n```",
+      "blocks": [
+        { "kind": "fenced", "language": "sh", "code": "line1\nline2" }
+      ],
+      "copyableFenced": [
+        { "language": "sh", "code": "line1\nline2" }
+      ],
+      "inlineCodes": []
+    },
+    {
+      "name": "inline code in prose",
+      "input": "Run `git status` and then `git diff`.",
+      "blocks": [
+        { "kind": "text", "text": "Run `git status` and then `git diff`." }
+      ],
+      "copyableFenced": [],
+      "inlineCodes": ["git status", "git diff"],
+      "inlineSegments": [
+        { "kind": "text", "text": "Run " },
+        { "kind": "code", "code": "git status" },
+        { "kind": "text", "text": " and then " },
+        { "kind": "code", "code": "git diff" },
+        { "kind": "text", "text": "." }
+      ]
+    },
+    {
+      "name": "double-backtick inline code with nested backtick strips one matching space",
+      "input": "Try `` echo `whoami` `` now",
+      "blocks": [
+        { "kind": "text", "text": "Try `` echo `whoami` `` now" }
+      ],
+      "copyableFenced": [],
+      "inlineCodes": ["echo `whoami`"],
+      "inlineSegments": [
+        { "kind": "text", "text": "Try " },
+        { "kind": "code", "code": "echo `whoami`" },
+        { "kind": "text", "text": " now" }
+      ]
+    },
+    {
+      "name": "escaped backticks stay plain text",
+      "input": "Keep \\`literal\\` backticks",
+      "blocks": [
+        { "kind": "text", "text": "Keep \\`literal\\` backticks" }
+      ],
+      "copyableFenced": [],
+      "inlineCodes": [],
+      "inlineSegments": [
+        { "kind": "text", "text": "Keep \\`literal\\` backticks" }
+      ]
+    },
+    {
+      "name": "unclosed inline backtick and empty backticks stay plain text",
+      "input": "Empty `` and `unclosed",
+      "blocks": [
+        { "kind": "text", "text": "Empty `` and `unclosed" }
+      ],
+      "copyableFenced": [],
+      "inlineCodes": [],
+      "inlineSegments": [
+        { "kind": "text", "text": "Empty `` and `unclosed" }
+      ]
+    },
+    {
+      "name": "single-line triple backticks parse as inline code not fenced block",
+      "input": "```git pull```",
+      "blocks": [
+        { "kind": "text", "text": "```git pull```" }
+      ],
+      "copyableFenced": [],
+      "inlineCodes": ["git pull"],
+      "inlineSegments": [
+        { "kind": "code", "code": "git pull" }
+      ]
+    },
+    {
+      "name": "inline backticks do not span across newlines",
+      "input": "First `open\nSecond `close",
+      "blocks": [
+        { "kind": "text", "text": "First `open\nSecond `close" }
+      ],
+      "copyableFenced": [],
+      "inlineCodes": [],
+      "inlineSegments": [
+        { "kind": "text", "text": "First `open\nSecond `close" }
+      ]
+    },
+    {
+      "name": "combined fenced block and inline code keeps backticks inside fence out of inlineCodes",
+      "input": "Check `env` first:\n```sh\necho `date`\n```\nThen run `make test`.",
+      "blocks": [
+        { "kind": "text", "text": "Check `env` first:" },
+        { "kind": "fenced", "language": "sh", "code": "echo `date`" },
+        { "kind": "text", "text": "Then run `make test`." }
+      ],
+      "copyableFenced": [
+        { "language": "sh", "code": "echo `date`" }
+      ],
+      "inlineCodes": ["env", "make test"]
+    }
+  ]
+}

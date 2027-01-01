@@ -9,6 +9,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import app.septena.ui.CodeRichText
+import app.septena.ui.FencedCodeBlocksStrip
 import app.septena.ui.NotesStepFocus
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -430,8 +432,10 @@ internal fun DesktopTaskEditor(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Text(
+                                    CodeRichText(
                                         text = reviewNote,
+                                        languageTag = languageTag,
+                                        onCopy = { (extras.onCopyText ?: DesktopAwtActions::copyToClipboard)(it) },
                                         style = MaterialTheme.typography.bodyMedium,
                                     )
                                     reviewPreview?.let { preview ->
@@ -690,6 +694,11 @@ internal fun DesktopTaskPageBlockView(
                         label = { Text(notesLabel) },
                     )
                 },
+            )
+            FencedCodeBlocksStrip(
+                text = notes,
+                languageTag = languageTag,
+                onCopy = { (extras.onCopyText ?: DesktopAwtActions::copyToClipboard)(it) },
             )
             // A starter task's button under its notes (#938), found by the task's saved title.
             val starterAction = remember(task.title, languageTag) { RegistryCatalog.starterTaskAction(task.title, languageTag) }

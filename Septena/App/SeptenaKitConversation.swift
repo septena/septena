@@ -344,20 +344,17 @@ final class KitConversationView: NSView {
     glyph.setContentHuggingPriority(.required, for: .horizontal)
     glyph.kitA11yIgnore()
 
-    let label = NSTextField(wrappingLabelWithString: text)
-    label.font = font
-    label.textColor = ink
-    label.isSelectable = true
-    label.drawsBackground = false
-    label.isBordered = false
+    let bodyView = KitCodeAwareTextView.make(text: text, font: font, ink: ink)
 
-    let line = NSStackView(views: [glyph, label])
+    let line = NSStackView(views: [glyph, bodyView])
     line.orientation = .horizontal
-    line.alignment = .firstBaseline
+    line.alignment = CodeBlocks.hasFencedBlocks(in: text) ? .top : .firstBaseline
     line.spacing = 6
-    line.setAccessibilityElement(true)
-    line.setAccessibilityRole(.staticText)
-    line.setAccessibilityLabel(text)
+    if !CodeBlocks.hasFencedBlocks(in: text) {
+      line.setAccessibilityElement(true)
+      line.setAccessibilityRole(.staticText)
+      line.setAccessibilityLabel(text)
+    }
     return line
   }
 
@@ -443,12 +440,13 @@ final class KitConversationView: NSView {
       block.setCustomSpacing(2, after: chip)
     }
 
-    let questionLabel = NSTextField(wrappingLabelWithString: question.question)
-    questionLabel.font = SeptenaKitTheme.taskTitle
-    questionLabel.textColor = SeptenaKitTheme.inkPrimary
-    questionLabel.isSelectable = true
-    block.addArrangedSubview(questionLabel)
-    block.setCustomSpacing(10, after: questionLabel)
+    let questionView = KitCodeAwareTextView.make(
+      text: question.question,
+      font: SeptenaKitTheme.taskTitle,
+      ink: SeptenaKitTheme.inkPrimary
+    )
+    block.addArrangedSubview(questionView)
+    block.setCustomSpacing(10, after: questionView)
 
     let held = taskID.flatMap { AgentAnswerHold.shared.heldAnswer(taskID: $0, replyTo: turn.seq) }
     for (index, option) in question.options.enumerated() {
@@ -560,12 +558,13 @@ final class KitConversationView: NSView {
     block.addArrangedSubview(kickerLabel)
     block.setCustomSpacing(4, after: kickerLabel)
 
-    let questionLabel = NSTextField(wrappingLabelWithString: question)
-    questionLabel.font = SeptenaKitTheme.taskTitle
-    questionLabel.textColor = SeptenaKitTheme.inkPrimary
-    questionLabel.isSelectable = true
-    block.addArrangedSubview(questionLabel)
-    block.setCustomSpacing(10, after: questionLabel)
+    let questionView = KitCodeAwareTextView.make(
+      text: question,
+      font: SeptenaKitTheme.taskTitle,
+      ink: SeptenaKitTheme.inkPrimary
+    )
+    block.addArrangedSubview(questionView)
+    block.setCustomSpacing(10, after: questionView)
 
     if let preview {
       block.addArrangedSubview(preview)
@@ -676,11 +675,13 @@ final class KitConversationView: NSView {
                                    font: SeptenaKitTheme.taskTitle,
                                    ink: SeptenaKitTheme.inkPrimary))
       if !note.isEmpty {
-        let detail = NSTextField(wrappingLabelWithString: note)
-        detail.font = SeptenaKitTheme.meta
-        detail.textColor = SeptenaKitTheme.inkSecondary
-        detail.isSelectable = true
+        let detail = KitCodeAwareTextView.make(
+          text: note,
+          font: SeptenaKitTheme.meta,
+          ink: SeptenaKitTheme.inkSecondary
+        )
         block.addArrangedSubview(detail)
+        detail.widthAnchor.constraint(equalTo: block.widthAnchor).isActive = true
       }
       return block
     }
@@ -735,11 +736,13 @@ final class KitConversationView: NSView {
       detail.isSelectable = true
       block.addArrangedSubview(detail)
     } else if let note = convo.endStateNote, !note.isEmpty {
-      let detail = NSTextField(wrappingLabelWithString: note)
-      detail.font = SeptenaKitTheme.meta
-      detail.textColor = SeptenaKitTheme.inkSecondary
-      detail.isSelectable = true
+      let detail = KitCodeAwareTextView.make(
+        text: note,
+        font: SeptenaKitTheme.meta,
+        ink: SeptenaKitTheme.inkSecondary
+      )
       block.addArrangedSubview(detail)
+      detail.widthAnchor.constraint(equalTo: block.widthAnchor).isActive = true
     }
     return block
   }
@@ -758,11 +761,13 @@ final class KitConversationView: NSView {
     block.spacing = 6
     block.edgeInsets = NSEdgeInsets(top: 10, left: 10, bottom: 10, right: 10)
     if !artifact.body.isEmpty {
-      let body = NSTextField(wrappingLabelWithString: artifact.body)
-      body.font = SeptenaKitTheme.meta
-      body.textColor = SeptenaKitTheme.inkPrimary
-      body.isSelectable = true
+      let body = KitCodeAwareTextView.make(
+        text: artifact.body,
+        font: SeptenaKitTheme.meta,
+        ink: SeptenaKitTheme.inkPrimary
+      )
       block.addArrangedSubview(body)
+      body.widthAnchor.constraint(equalTo: block.widthAnchor, constant: -20).isActive = true
     }
     if let refs = artifact.refs, !refs.isEmpty {
       for ref in refs {

@@ -30,6 +30,7 @@ import {
 import { ApiError, SeptenaApiClient } from "@/lib/api/client";
 import { pickReviewImage } from "@/lib/reviewImage";
 import { ReviewImagePreview } from "./ReviewImagePreview";
+import { CodeBlocksCopyStrip } from "./CodeText";
 import {
   completedLocalDay,
   ensureCoreReady,
@@ -7962,6 +7963,7 @@ export function SeptenaApp() {
                   placeholder={registryText(SURFACES_CATALOG.placeNotes[destination.kind === "area" ? "areaPlaceholder" : "projectPlaceholder"].title, lang)}
                   className="w-full resize-y bg-transparent text-sm leading-relaxed text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
                 />
+                <CodeBlocksCopyStrip text={containerNotesDraft} lang={lang} />
               </div>
             )}
 

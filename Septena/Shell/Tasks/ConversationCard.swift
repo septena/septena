@@ -247,8 +247,12 @@ struct ConversationCard: View {
                    weight: Font.Weight = .regular, dim: Bool = false) -> some View {
     HStack(alignment: .top, spacing: 6) {
       Image(systemName: icon).font(.caption).foregroundStyle(tint)
-      Text(text).font(font).fontWeight(weight)
-        .foregroundStyle(dim ? Color.secondary : Color.primary)
+      CodeAwareText(
+        text: text,
+        font: font,
+        weight: weight,
+        foreground: dim ? Color.secondary : Color.primary
+      )
       Spacer(minLength: 0)
     }
   }
@@ -327,8 +331,7 @@ struct ConversationCard: View {
         VStack(alignment: .leading, spacing: 2) {
           Text(RegistrySurfaces.agentPromptAcceptedLabel).font(.septenaLabel)
           if let note = convo.endStateNote, !note.isEmpty {
-            Text(note).font(.septenaMeta).foregroundStyle(.secondary)
-              .fixedSize(horizontal: false, vertical: true)
+            CodeAwareText(text: note, font: .septenaMeta, foreground: .secondary)
           }
         }
       }
@@ -373,7 +376,7 @@ struct ConversationCard: View {
           }
           .font(.caption).foregroundStyle(.secondary)
         } else if let note = convo.endStateNote {
-          Text(note).font(.caption).foregroundStyle(.secondary)
+          CodeAwareText(text: note, font: .caption, foreground: .secondary)
         }
       }
     }
@@ -386,7 +389,7 @@ struct ConversationCard: View {
       Label(a.title, systemImage: "doc.text")
         .font(.septenaLabel)
       if !a.body.isEmpty {
-        Text(a.body).font(.septenaCaption).foregroundStyle(.primary)
+        CodeAwareText(text: a.body, font: .septenaCaption, foreground: .primary)
       }
       if let refs = a.refs, !refs.isEmpty {
         ForEach(refs, id: \.self) { ref in

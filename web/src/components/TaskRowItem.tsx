@@ -4,6 +4,7 @@ import { SURFACES_CATALOG } from "../lib/generated/registries";
 import type { MissedRepeatBehavior } from "../lib/types";
 import { pickReviewImage } from "../lib/reviewImage";
 import { ReviewImagePreview } from "./ReviewImagePreview";
+import { CodeBlocksCopyStrip, CodeRichText } from "./CodeText";
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
@@ -1372,9 +1373,11 @@ export function TaskDetailEditor({
           <p className="text-[10px] font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
             {taskPageBlockText("conversation", "reviewKicker", lang)}
           </p>
-          <p className="mt-0.5 whitespace-pre-wrap text-[var(--text-primary)] select-text">
-            {convo?.endStateNote || taskPageBlockText("conversation", "reviewFallback", lang)}
-          </p>
+          <CodeRichText
+            text={convo?.endStateNote || taskPageBlockText("conversation", "reviewFallback", lang)}
+            lang={lang}
+            className="mt-0.5 whitespace-pre-wrap text-[var(--text-primary)] select-text"
+          />
           {reviewImage && props.onFetchAttachmentBlob && (
             <ReviewImagePreview
               attachment={reviewImage.attachment}
@@ -1434,9 +1437,11 @@ export function TaskDetailEditor({
       {convo?.artifact && (
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5">
           <p className="font-medium text-[var(--text-primary)]">{convo.artifact.title}</p>
-          <p className="mt-1 whitespace-pre-wrap text-[var(--text-secondary)] select-text">
-            {convo.artifact.body}
-          </p>
+          <CodeRichText
+            text={convo.artifact.body}
+            lang={lang}
+            className="mt-1 whitespace-pre-wrap text-[var(--text-secondary)] select-text"
+          />
         </div>
       )}
 
@@ -1482,33 +1487,35 @@ export function TaskDetailEditor({
                 {asked.length > 1 || (asked.length === 1 && asked[0].header) ? (
                   <div className="space-y-1">
                     {asked.map((q, i) => (
-                      <p key={i} className="text-[var(--text-primary)] select-text">
+                      <div key={i} className="text-[var(--text-primary)] select-text">
                         {q.header && <span className="mr-1.5 text-[10px] font-semibold text-[var(--accent)]">{q.header}</span>}
-                        <span className="font-medium">{q.question}</span>
-                      </p>
+                        <CodeRichText text={q.question} lang={lang} className="font-medium whitespace-pre-wrap text-[var(--text-primary)] select-text" />
+                      </div>
                     ))}
                   </div>
                 ) : (
-                  turn.question && <p className="font-medium text-[var(--text-primary)] select-text">{turn.question}</p>
+                  turn.question && (
+                    <CodeRichText text={turn.question} lang={lang} className="font-medium whitespace-pre-wrap text-[var(--text-primary)] select-text" />
+                  )
                 )}
                 {structuredAnswer ? (
                   <div className="space-y-0.5">
                     {answers.map((a, i) => (
-                      <p key={i} className="whitespace-pre-wrap select-text">
+                      <div key={i} className="whitespace-pre-wrap select-text">
                         {answeredQuestions[i]?.header && answers.length > 1 && (
                           <span className="mr-1.5 text-[10px] text-[var(--text-muted)]">{answeredQuestions[i].header}</span>
                         )}
-                        <span className="font-medium">{answerText(a)}</span>
-                      </p>
+                        <CodeRichText text={answerText(a)} lang={lang} className="font-medium whitespace-pre-wrap select-text" />
+                      </div>
                     ))}
                   </div>
                 ) : (
                   <>
-                    {turn.chosen && <p className="font-medium select-text">{turn.chosen}</p>}
-                    {turn.otherText && <p className="whitespace-pre-wrap select-text">{turn.otherText}</p>}
+                    {turn.chosen && <CodeRichText text={turn.chosen} lang={lang} className="font-medium whitespace-pre-wrap select-text" />}
+                    {turn.otherText && <CodeRichText text={turn.otherText} lang={lang} className="whitespace-pre-wrap select-text" />}
                   </>
                 )}
-                {turn.note && <p className="mt-0.5 whitespace-pre-wrap select-text">{turn.note}</p>}
+                {turn.note && <CodeRichText text={turn.note} lang={lang} className="mt-0.5 whitespace-pre-wrap select-text" />}
               </div>
             );
           })}
@@ -1913,7 +1920,11 @@ export function TaskDetailEditor({
       case "notes":
         if (isAnswerPage) {
           return task.notes ? (
-            <p className="text-sm leading-relaxed whitespace-pre-wrap text-[var(--text-secondary)] select-text">{task.notes}</p>
+            <CodeRichText
+              text={task.notes}
+              lang={lang}
+              className="text-sm leading-relaxed whitespace-pre-wrap text-[var(--text-secondary)] select-text"
+            />
           ) : null;
         }
         return (
@@ -1949,6 +1960,7 @@ export function TaskDetailEditor({
             placeholder={taskAttributeLabel("notes", lang)}
             className="w-full resize-y bg-transparent text-sm leading-relaxed text-[var(--text-secondary)] outline-none placeholder:text-[var(--text-secondary)]"
           />
+          <CodeBlocksCopyStrip text={notesDraft} lang={lang} />
           {starterAction && props.onOpenSettingsPage && (
             <button
               type="button"

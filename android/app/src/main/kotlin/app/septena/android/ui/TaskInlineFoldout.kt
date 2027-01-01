@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import app.septena.ui.FencedCodeBlocksStrip
 import app.septena.ui.NotesStepFocus
 import app.septena.ui.formatShortLocalDay
 import androidx.activity.compose.BackHandler
@@ -55,6 +56,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
@@ -1021,6 +1024,8 @@ internal fun TaskInlineFoldout(
 
                 if (TaskPageBlockKinds.NOTES in blockKinds) {
                     val notesLabel = labels.field(RegistryTaskDetail.Fields.NOTES)
+                    val notesContext = LocalContext.current
+                    val notesView = LocalView.current
                     Box(modifier = Modifier.fillMaxWidth()) {
                         if (notesDraft.isEmpty()) {
                             Text(
@@ -1056,6 +1061,11 @@ internal fun TaskInlineFoldout(
                                 .then(stepFocus.notesModifier(hasSteps = data?.checklist.orEmpty().isNotEmpty())),
                         )
                     }
+                    FencedCodeBlocksStrip(
+                        text = notesDraft,
+                        languageTag = languageTag,
+                        onCopy = { code -> copyCodeToClipboard(notesContext, notesView, code, languageTag) },
+                    )
                     // A starter task's button under its notes (#938), found by the saved title.
                     val starterAction = remember(titleBase, languageTag) {
                         RegistryCatalog.starterTaskAction(titleBase, languageTag)

@@ -38,6 +38,7 @@ import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.longValue
 import app.septena.core.stringValue
 import app.septena.ui.AgentQuestionCard
+import app.septena.ui.CodeRichText
 import app.septena.ui.QuestionCardAnswer
 import app.septena.ui.QuestionCardCopy
 import app.septena.ui.QuestionCardOption
@@ -177,6 +178,8 @@ internal fun DesktopQuestionCard(
         onAnswer = { answers, hold ->
             if (hold) flow.held = HeldDesktopAnswer(answers) else flow.send(answers)
         },
+        languageTag = languageTag,
+        onCopyCode = { DesktopAwtActions.copyToClipboard(it) },
     )
     flow.held?.takeIf { !it.sending }?.let {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -221,7 +224,12 @@ internal fun DesktopConversationDialog(
                 for (turn in conversation.turns) {
                     if (turn == question) continue
                     turn.displayText(conversation.turns)?.let { text ->
-                        Text(text, style = MaterialTheme.typography.bodyMedium)
+                        CodeRichText(
+                            text = text,
+                            languageTag = languageTag,
+                            onCopy = { DesktopAwtActions.copyToClipboard(it) },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
                         if (turn.isPending) {
                             Text(localized("Pending"), style = MaterialTheme.typography.labelSmall)
                         }
