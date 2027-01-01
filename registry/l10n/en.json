@@ -2765,6 +2765,12 @@
       "surfaces.doing.exits.closed.label"
     ]
   },
+  "Enter a calendar address starting with https:// or webcal://.": {
+    "text": "Enter a calendar address starting with https:// or webcal://.",
+    "paths": [
+      "settings.copy.calendar_detail.sourcesInvalidUrl.label"
+    ]
+  },
   "Enter a valid email address.": {
     "text": "Enter a valid email address.",
     "paths": [
@@ -2799,6 +2805,15 @@
     "text": "Event",
     "paths": [
       "surfaces.webMessages.calendarEventFallback.label"
+    ]
+  },
+  "Events from {name} will stop appearing in Today and Upcoming.": {
+    "text": "Events from {name} will stop appearing in Today and Upcoming.",
+    "placeholders": [
+      "name"
+    ],
+    "paths": [
+      "settings.copy.calendar_detail.sourcesRemoveMessage.label"
     ]
   },
   "Every change this agent made, and every change Septena refused, newest first. Undo puts a change back while nothing has changed it since.": {
@@ -5777,6 +5792,12 @@
     "text": "Remove Screenshot",
     "paths": [
       "surfaces.support.copy.screenshotRemove.label"
+    ]
+  },
+  "Remove calendar?": {
+    "text": "Remove calendar?",
+    "paths": [
+      "settings.copy.calendar_detail.sourcesRemoveTitle.label"
     ]
   },
   "Remove from Reminders after import": {

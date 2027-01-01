@@ -1539,6 +1539,14 @@
         "label": "Remove"
       },
       {
+        "id": "sourcesRemoveTitle",
+        "label": "Remove calendar?"
+      },
+      {
+        "id": "sourcesRemoveMessage",
+        "label": "Events from {name} will stop appearing in Today and Upcoming."
+      },
+      {
         "id": "renameSource",
         "label": "Rename"
       },
@@ -1569,6 +1577,10 @@
       {
         "id": "sourceLimitReached",
         "label": "You can add up to {max} calendars."
+      },
+      {
+        "id": "sourcesInvalidUrl",
+        "label": "Enter a calendar address starting with https:// or webcal://."
       }
     ],
     "export_formats": [

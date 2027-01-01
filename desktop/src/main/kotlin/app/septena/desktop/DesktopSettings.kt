@@ -52,6 +52,7 @@ import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
 import app.septena.desktop.workspace.BackupFormat
 import app.septena.transport.SeptenaAccessClient
+import app.septena.transport.SeptenaCalendarClient
 import app.septena.transport.SeptenaSupportClient
 import app.septena.transport.SupportDiagnostics
 import app.septena.ui.FruitAccent
@@ -91,6 +92,8 @@ internal data class DesktopPreferences(
     val welcomeSeenAt: String? = null,
     /** `betaFeedbackButton` (device setting, default on): the floating beta feedback button. */
     val betaFeedbackButton: Boolean = true,
+    /** `tasksShowCalendarEvents` (device setting, default on): show calendar events in Today and Upcoming. */
+    val showCalendarEvents: Boolean = true,
 ) {
     /** Clamps [textSizeStep] into `-2..4`. */
     fun clampedTextSizeStep(): Int = textSizeStep.coerceIn(MIN_TEXT_SIZE_STEP, MAX_TEXT_SIZE_STEP)
@@ -133,12 +136,14 @@ internal class DesktopPreferencesStore(private val path: Path) {
             ?.coerceIn(DesktopPreferences.MIN_TEXT_SIZE_STEP, DesktopPreferences.MAX_TEXT_SIZE_STEP)
             ?: 0
         val betaFeedbackButton = properties.getProperty(KEY_BETA_FEEDBACK_BUTTON)?.trim()?.toBooleanStrictOrNull() ?: true
+        val showCalendarEvents = properties.getProperty(KEY_SHOW_CALENDAR_EVENTS)?.trim()?.toBooleanStrictOrNull() ?: true
         return DesktopPreferences(
             appearanceMode = mode,
             accentId = accentId,
             textSizeStep = step,
             welcomeSeenAt = properties.getProperty(KEY_WELCOME_SEEN_AT)?.trim()?.takeIf { it.isNotEmpty() },
             betaFeedbackButton = betaFeedbackButton,
+            showCalendarEvents = showCalendarEvents,
         )
     }
 
@@ -150,6 +155,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
             setProperty(KEY_TEXT_SIZE_STEP, preferences.clampedTextSizeStep().toString())
             preferences.welcomeSeenAt?.let { setProperty(KEY_WELCOME_SEEN_AT, it) }
             setProperty(KEY_BETA_FEEDBACK_BUTTON, preferences.betaFeedbackButton.toString())
+            setProperty(KEY_SHOW_CALENDAR_EVENTS, preferences.showCalendarEvents.toString())
         }
         val absolute = path.toAbsolutePath()
         val parent = absolute.parent
@@ -177,6 +183,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
         const val KEY_TEXT_SIZE_STEP = "textSizeStep"
         const val KEY_WELCOME_SEEN_AT = "welcomeSeenAt"
         const val KEY_BETA_FEEDBACK_BUTTON = "betaFeedbackButton"
+        const val KEY_SHOW_CALENDAR_EVENTS = RegistrySettingKeys.TASKS_SHOW_CALENDAR_EVENTS
     }
 }
 
@@ -208,6 +215,10 @@ internal fun DesktopSettingsDialog(
     onApplyImport: (suspend (DesktopTransferPreview) -> Int)? = null,
     onImportCompleted: (() -> Unit)? = null,
     accessClient: SeptenaAccessClient? = null,
+    calendarClient: SeptenaCalendarClient? = null,
+    calendarHiddenTitles: Set<String> = emptySet(),
+    onToggleCalendarHidden: ((title: String, hidden: Boolean) -> Unit)? = null,
+    onCalendarSourcesChanged: (() -> Unit)? = null,
     supportClient: SeptenaSupportClient? = null,
     supportKey: String? = null,
     supportDiagnostics: (() -> SupportDiagnostics?)? = null,
@@ -511,14 +522,41 @@ internal fun DesktopSettingsDialog(
                     }
                 }
 
-                if (accessClient != null) {
-                    HorizontalDivider()
-                    DesktopCalendarFeedSection(
-                        client = accessClient,
-                        languageTag = languageTag,
-                        onCopyToClipboard = onCopyToClipboard,
-                        onOpenUrl = onOpenUrl,
+                HorizontalDivider()
+                SettingsSection(desktopSettingsPageTitle("calendar", "Calendar", languageTag)) {
+                    DisplayToggleRow(
+                        label = settingsCopy("calendar_detail", "deviceToggle", languageTag),
+                        detail = settingsCopy("calendar_detail", "deviceToggleDetail", languageTag),
+                        checked = preferences.showCalendarEvents,
+                        onCheckedChange = { checked ->
+                            onPreferencesChange(preferences.copy(showCalendarEvents = checked))
+                        },
                     )
+                    if (calendarClient != null) {
+                        DesktopCalendarSourcesSection(
+                            client = calendarClient,
+                            hiddenTitles = calendarHiddenTitles,
+                            showCalendarEvents = preferences.showCalendarEvents,
+                            languageTag = languageTag,
+                            onToggleHidden = onToggleCalendarHidden,
+                            onSourcesChanged = onCalendarSourcesChanged,
+                        )
+                    } else {
+                        Text(
+                            settingsCopy("calendar_detail", "sourcesSignIn", languageTag),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (accessClient != null) {
+                        HorizontalDivider()
+                        DesktopCalendarFeedSection(
+                            client = accessClient,
+                            languageTag = languageTag,
+                            onCopyToClipboard = onCopyToClipboard,
+                            onOpenUrl = onOpenUrl,
+                        )
+                    }
                 }
 
                 if (resolvedExport != null || resolvedImport != null) {

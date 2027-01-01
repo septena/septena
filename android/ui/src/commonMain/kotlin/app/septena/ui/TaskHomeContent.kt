@@ -750,6 +750,7 @@ fun TaskHomeContent(
                     onOpenGroupTarget = onOpenGroupTarget,
                     onDropRow = onDropInboxRow,
                     canReorder = canReorder && onReorderInboxRow != null,
+                    canDragToAgenda = isToday && onDropOnAgenda != null,
                     orderedDragIds = orderedSelectionIds,
                     onReorderRow = onReorderInboxRow,
                     onReorderGroupHeader = null,
@@ -894,7 +895,8 @@ fun TaskHomeContent(
                                     rowMenuAccessibilityLabel = rowMenuAccessibilityLabel,
                                     selection = selection,
                                     onTaskAction = onTaskAction,
-                                    canReorder = canReorder && onReorderTaskRow != null,
+                                    canReorder = (canReorder && onReorderTaskRow != null) ||
+                                        (onDropOnAgenda != null && !task.isCompleted && !task.isCancelled && !task.isProposal),
                                     orderedDragIds = orderedSelectionIds,
                                     dropModifier = taskListMotion()
                                         .magicPlusRowDrop(
@@ -938,6 +940,7 @@ fun TaskHomeContent(
                     onDropRow = onDropTaskRow,
                     onDropGroupHeader = onDropGroupHeader,
                     canReorder = canReorder && onReorderTaskRow != null,
+                    canDragToAgenda = isToday && onDropOnAgenda != null,
                     reorderBetweenRows = reorderBetweenRows,
                     orderedDragIds = orderedSelectionIds,
                     onReorderRow = onReorderTaskRow,
@@ -1035,6 +1038,7 @@ private fun LazyListScope.taskCardRows(
     onDropRow: ((index: Int, before: Boolean) -> Unit)?,
     onDropGroupHeader: ((targetLocationKey: String) -> Unit)? = null,
     canReorder: Boolean = false,
+    canDragToAgenda: Boolean = false,
     reorderBetweenRows: Boolean = true,
     orderedDragIds: List<String> = emptyList(),
     onReorderRow: ((ids: List<String>, index: Int, before: Boolean) -> Unit)? = null,
@@ -1160,7 +1164,7 @@ private fun LazyListScope.taskCardRows(
                     rowMenuAccessibilityLabel = rowMenuAccessibilityLabel,
                     selection = selection,
                     onTaskAction = onTaskAction,
-                    canReorder = canReorder,
+                    canReorder = canReorder || (canDragToAgenda && !task.isCompleted && !task.isCancelled && !task.isProposal),
                     orderedDragIds = orderedDragIds,
                     dropModifier = taskListMotion()
                         .todaySettleIn(settleIn, settleIndex)
