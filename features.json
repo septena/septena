@@ -809,12 +809,11 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "partial",
-        "linux": "partial",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "partial"
       },
       "refs": [
-        "septena#1524",
         "septena#1559"
       ]
     },

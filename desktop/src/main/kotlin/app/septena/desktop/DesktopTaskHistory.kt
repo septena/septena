@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -364,6 +365,86 @@ private sealed interface DesktopHistoryUiState {
     data object Loading : DesktopHistoryUiState
     data object Unavailable : DesktopHistoryUiState
     data class Loaded(val rows: List<DesktopTaskHistoryRow>) : DesktopHistoryUiState
+}
+
+/**
+ * Inline History block rendered inside an expandable fold row on the task page (#1524).
+ * Loads lazily when expanded and shows the same registry-formatted history lines as Android.
+ */
+@Composable
+internal fun DesktopTaskHistoryBlock(
+    taskId: String,
+    languageTag: String,
+    loadHistory: (suspend (String) -> DesktopHistoryLoadResult)?,
+) {
+    fun localized(key: String): String = RegistryCatalog.localizedString(key, languageTag) ?: key
+    val detailControls = remember(languageTag) {
+        (RegistryCatalog.surface(RegistryTaskDetail.ID)?.get("controls") as? JsonValue.ObjectValue)?.fields.orEmpty()
+    }
+    fun control(id: String): String = localized(detailControls[id].stringValue().orEmpty())
+
+    var state by remember(taskId, loadHistory) {
+        mutableStateOf<DesktopHistoryUiState>(
+            if (loadHistory == null) DesktopHistoryUiState.Unavailable else DesktopHistoryUiState.Loading,
+        )
+    }
+    val formatter = remember(languageTag) {
+        DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .withLocale(Locale.forLanguageTag(languageTag))
+    }
+    val zone = remember { ZoneId.systemDefault() }
+
+    LaunchedEffect(taskId, loadHistory) {
+        if (loadHistory == null) {
+            state = DesktopHistoryUiState.Unavailable
+            return@LaunchedEffect
+        }
+        state = DesktopHistoryUiState.Loading
+        state = when (val loaded = loadHistory(taskId)) {
+            is DesktopHistoryLoadResult.Loaded -> {
+                val rows = DesktopTaskHistoryText(::control, languageTag)
+                    .rows(loaded.page.changes) { loaded.listTitles[it] }
+                DesktopHistoryUiState.Loaded(rows)
+            }
+            DesktopHistoryLoadResult.Unavailable -> DesktopHistoryUiState.Unavailable
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        when (val current = state) {
+            DesktopHistoryUiState.Loading -> CircularProgressIndicator()
+            DesktopHistoryUiState.Unavailable -> Text(
+                text = control(RegistryTaskDetail.Controls.HISTORY_LOAD_FAILED),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            is DesktopHistoryUiState.Loaded -> if (current.rows.isEmpty()) {
+                Text(
+                    text = control(RegistryTaskDetail.Controls.HISTORY_EMPTY),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                for (row in current.rows) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        for (line in row.lines) {
+                            Text(line, style = MaterialTheme.typography.bodySmall)
+                        }
+                        val whenText = row.at?.let { formatter.format(it.atZone(zone)) }
+                        Text(
+                            text = listOfNotNull(row.who, whenText).joinToString(" · "),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (row.byAgent) FontWeight.SemiBold else FontWeight.Normal,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

@@ -93,10 +93,11 @@ internal data class DesktopPendingTaskText(
     val baseNotes: String?,
 )
 
-/** Allows the window host to synchronously claim dirty editor text before switching or closing. */
+/** Allows the window host to synchronously claim dirty editor text or dismiss an open embedded picker on Escape. */
 @Stable
 internal class DesktopTaskTextFlushHolder {
     var claim: () -> DesktopPendingTaskText? = { null }
+    var consumeEscape: () -> Boolean = { false }
 }
 
 /**
@@ -118,6 +119,7 @@ internal fun DesktopTaskPaneHost(
     extras: DesktopTaskExtras,
     onCommitText: (DesktopPendingTaskText) -> Unit,
     onSubDialogOpenChange: (Boolean) -> Unit,
+    openSendBackInitially: Boolean = false,
     onEdit: (DesktopTaskEdit, () -> Unit) -> Unit,
 ) {
     VerticalDivider()
@@ -136,6 +138,7 @@ internal fun DesktopTaskPaneHost(
         textFlushHolder = textFlushHolder,
         onCommitText = onCommitText,
         onSubDialogOpenChange = onSubDialogOpenChange,
+        openSendBackInitially = openSendBackInitially,
         modifier = Modifier.width(desktopTaskPaneWidthDp(windowWidthDp).dp).fillMaxHeight(),
         onEdit = onEdit,
     )

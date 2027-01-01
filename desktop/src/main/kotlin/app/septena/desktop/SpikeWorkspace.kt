@@ -261,7 +261,7 @@ internal open class DesktopTaskWorkspace(
     suspend fun conversation(id: String): DesktopConversation {
         val record = store.record(RegistryEntityNames.CONVO, id) ?: SyncRecord(RegistryEntityNames.CONVO, id, emptyMap())
         val turns = store.turns(id)
-        return DesktopConversation(TaskConversation.from(record, turns), turns)
+        return DesktopConversation(TaskConversation.from(record, turns), turns, record = record)
     }
 
     suspend fun changeConversation(id: String, edit: ConversationEdit) {
@@ -287,6 +287,20 @@ internal open class DesktopTaskWorkspace(
                 val reply = edit.text.trim()
                 require(reply.isNotEmpty())
                 appendUserTurn(id, RegistryEntityEnums.ConvoTurnStep.WORK, mapOf("note" to JsonValue.StringValue(reply)))
+            }
+            is ConversationEdit.SendBack -> {
+                val note = edit.note.trim()
+                require(note.isNotEmpty())
+                appendUserTurn(id, RegistryEntityEnums.ConvoTurnStep.WORK, mapOf("note" to JsonValue.StringValue(note)))
+                conversationMutator.update(
+                    id,
+                    mapOf(
+                        RegistryEntityFields.Convo.END_STATE to JsonValue.StringValue(RegistryEntityEnums.ConvoEndState.OPEN),
+                        RegistryEntityFields.Convo.END_STATE_NOTE to JsonValue.Null,
+                        RegistryEntityFields.Convo.STOPPED_AT to JsonValue.Null,
+                        RegistryEntityFields.Convo.ASSIGNEE to JsonValue.StringValue(RegistryEntityEnums.ConvoAssignee.CLAUDE),
+                    ),
+                )
             }
         }
     }

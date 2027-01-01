@@ -165,10 +165,6 @@
       "reason": "Android reads taskPage metadata dynamically via RegistryCatalog; Task Page parity is tracked in #305.",
       "issue": "#305"
     },
-    "RegistrySurfaceIds.TASK_DATE_BOARD": {
-      "reason": "Android reads Date Board copy via RegistryTaskDateBoard rather than RegistrySurfaceIds.",
-      "issue": "#367"
-    },
     "RegistrySurfaceIds.TASK_DETAIL": {
       "reason": "Android reads Task Detail copy via RegistryTaskDetail rather than RegistrySurfaceIds.",
       "issue": "#367"
