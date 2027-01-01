@@ -105,6 +105,9 @@ export const SETTING_VALUES = {
   /// "Pause all agents" (docs/TASK_FACTORY_SPEC.md §10). While true, the
   /// store refuses every agent write and claim, and the agent queue reads as empty.
   agentsPaused: z.boolean(),
+  /// Opt-in switch for the content-free agent index (ADR 0091 §6,
+  /// docs/AGENT_INDEX_SPEC.md §2). Default false (off).
+  agentIndexOptIn: z.boolean(),
   /// Global mode for agent comment push notifications (#743).
   agentCommentNotifications: z.enum(AGENT_COMMENT_NOTIFICATION_MODES),
   /// Per-agent notification override keyed by agent connection name (#743).

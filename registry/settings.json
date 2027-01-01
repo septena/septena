@@ -125,6 +125,22 @@
       ],
       "featureId": "agents.stop-pause"
     },
+    "agentIndexOptIn": {
+      "scope": "synced",
+      "type": "bool",
+      "default": false,
+      "ui": false,
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
+      "featureId": "agents.connector"
+    },
     "agentCommentNotifications": {
       "scope": "synced",
       "type": "enum",

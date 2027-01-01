@@ -114,6 +114,10 @@ RETENTION = "dry"
 # ASC_ISSUER_ID (scripts/setup-beta-secrets.sh).
 ASC_APP_ID = "6836809027"
 ASC_BETA_GROUP_ID = "d2c1fcf6-eee2-40e8-934c-a1d5b2b873b5"
+# Opt-in, content-free agent index (ADR 0091 §6, docs/AGENT_INDEX_SPEC.md).
+# Stays "false" until the privacy policy disclosure is live on septena.app
+# (septena/site#537, AI2) and AGENT_INDEX is provisioned below.
+AGENT_INDEX_COLLECT = "false"
 # The open beta stops enrolling at the App Store launch (ADR 0078 amendment 2).
 # The launch date is not fixed (mz, 2026-12-09), so BETA_OPEN_UNTIL is unset
 # and the open beta has no end. Set it to the launch time, as an ISO date, when
@@ -131,6 +135,17 @@ crons = ["17 * * * *", "*/10 * * * *"]
 binding = "SIGNUPS"
 database_name = "septena-signups"
 database_id = "ee8460cc-b23d-4cd5-8bb2-e3ba2ac5699f"
+
+# Opt-in, content-free agent index (ADR 0091 §6, docs/AGENT_INDEX_SPEC.md).
+# Provision once before enabling AGENT_INDEX_COLLECT:
+#   wrangler d1 create septena-agent-index
+#   wrangler d1 execute septena-agent-index --remote --file=migrations/agent-index/0001_init.sql
+# Then uncomment and paste the returned database_id:
+# [[d1_databases]]
+# binding = "AGENT_INDEX"
+# database_name = "septena-agent-index"
+# database_id = "<paste database_id from wrangler d1 create>"
+# migrations_dir = "migrations/agent-index"
 
 # Created via `wrangler kv namespace create <NAME>`; paste returned IDs here.
 [[kv_namespaces]]

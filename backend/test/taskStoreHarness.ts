@@ -142,7 +142,11 @@ function makeSqlStorage(db: DatabaseSync) {
 /// Creates a real `TaskStore` instance backed by an in-memory SQLite database.
 /// Pass `existing` to open a second store on the same database, the way a
 /// Durable Object restarts on its stored data (runs migrations again).
-export async function createTestTaskStore(existing?: DatabaseSync, envOverrides: Record<string, unknown> = {}) {
+export async function createTestTaskStore(
+  existing?: DatabaseSync,
+  envOverrides: Record<string, unknown> = {},
+  options: { accountId?: string; id?: { name?: string; toString: () => string; equals?: (other: unknown) => boolean } } = {},
+) {
   installWorkerTestHooks();
   const { TaskStore } = await import("../src/store/TaskStore.ts");
   const db = existing ?? new DatabaseSync(":memory:");
@@ -151,7 +155,16 @@ export async function createTestTaskStore(existing?: DatabaseSync, envOverrides:
   const pendingWaitUntil: Promise<unknown>[] = [];
   const sockets: Array<{ ws: WebSocket; tags: string[] }> = [];
 
+  const id = options.id ?? (options.accountId
+    ? {
+      name: options.accountId,
+      toString: () => options.accountId!,
+      equals: (other: unknown) => String(other) === options.accountId,
+    }
+    : undefined);
+
   const ctx = {
+    ...(id ? { id } : {}),
     storage: {
       sql: makeSqlStorage(db),
       transactionSync<T>(fn: () => T): T {

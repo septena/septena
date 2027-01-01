@@ -114,6 +114,8 @@ export function generateTS(bundle) {
   lines.push(`export const BETA_MAILS = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.betaMails))} as const;`);
   lines.push("/** User stats metrics, notes and summary rules (registry/stats.json, docs/USER_STATS_SPEC.md). The core counts; this names what it counts. */");
   lines.push(`export const STATS_CATALOG = ${JSON.stringify({ metrics: bundle.stats.metrics, roles: bundle.stats.roles, notes: bundle.stats.notes.map(({ when, ...n }) => n), rules: bundle.stats.rules })} as const;`);
+  lines.push("/** Opt-in, content-free agent index metrics, answer-time buckets and rules (registry/stats.json, docs/AGENT_INDEX_SPEC.md, ADR 0091 §6). */");
+  lines.push(`export const AGENT_INDEX_CATALOG = ${JSON.stringify({ metrics: bundle.stats.agentIndex.metrics, rules: bundle.stats.agentIndex.rules })} as const;`);
   lines.push("/** Widgets, controls and their options (registry/widgets.json, docs/WIDGETS_V2_SPEC.md, ADR 0073). English copy; localize with registryText(). The widget view and the snapshot limits read this. */");
   lines.push(`export const REGISTRY_WIDGETS = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.widgets))} as const;`);
   lines.push("/** The site events (registry/analytics.json, factory telemetry standard §3). The admin page's goal list and the site Worker's allowlist read this. */");

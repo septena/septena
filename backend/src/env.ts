@@ -96,6 +96,10 @@ export interface Env {
   /// "on" warns and deletes, "dry" only logs what it would do, anything
   /// else does nothing.
   RETENTION?: string;
+  /// Opt-in, content-free agent index (ADR 0091 §6, docs/AGENT_INDEX_SPEC.md).
+  /// "true" writes daily counts to AGENT_INDEX for opted-in accounts; anything
+  /// else collects nothing. Stays "false" until septena.app/privacy is live (AI2).
+  AGENT_INDEX_COLLECT?: string;
 
   /// Contact Support (ADR 0054, src/support/). APP_INTAKE_KEY is a secret: 64
   /// hex, shared with the Starlings septena workspace (SEPTENA_APP_INTAKE_KEY
@@ -193,6 +197,9 @@ export interface Env {
   PROJECT_STORE?: DurableObjectNamespace<ProjectStore>;
   /// Website signups (septena-site). The admin page reads it; nothing here writes.
   SIGNUPS?: D1Database;
+  /// Opt-in, content-free agent index counter table (ADR 0091 §6,
+  /// docs/AGENT_INDEX_SPEC.md). Unbound until `wrangler d1 create septena-agent-index`.
+  AGENT_INDEX?: D1Database;
   /// Read-only Plausible Stats API key for the admin page's website block
   /// (src/admin/plausible.ts). Unset: the page says the block is off.
   PLAUSIBLE_API_KEY?: string;

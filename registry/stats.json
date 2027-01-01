@@ -27,5 +27,28 @@
     "recentSweepWeeks": 4,
     "returnAfterQuietDays": 7,
     "quietWeekMax": 1
+  },
+  "agentIndex": {
+    "description": "Opt-in, content-free daily counts of agent work per agent client (docs/AGENT_INDEX_SPEC.md, ADR 0091 §6). Stored in Cloudflare D1 agent_index_days (day, metric, agent_client, count) with no account, user, task, or device columns.",
+    "metrics": [
+      { "id": "agent_assigned", "kind": "event" },
+      { "id": "agent_claimed", "kind": "event" },
+      { "id": "agent_handed_off", "kind": "event" },
+      { "id": "agent_accepted", "kind": "event" },
+      { "id": "agent_sent_back", "kind": "event" },
+      { "id": "agent_answer_under_5m", "kind": "answer_bucket", "minSeconds": 0, "maxSeconds": 300 },
+      { "id": "agent_answer_5m_to_1h", "kind": "answer_bucket", "minSeconds": 300, "maxSeconds": 3600 },
+      { "id": "agent_answer_1h_to_24h", "kind": "answer_bucket", "minSeconds": 3600, "maxSeconds": 86400 },
+      { "id": "agent_answer_1d_to_7d", "kind": "answer_bucket", "minSeconds": 86400, "maxSeconds": 604800 },
+      { "id": "agent_answer_over_7d", "kind": "answer_bucket", "minSeconds": 604800, "maxSeconds": null }
+    ],
+    "rules": {
+      "minClientCount": 100,
+      "anyClient": "any",
+      "apiKeyFallbackClient": "agent-key",
+      "unknownClient": "unknown",
+      "otherClient": "other",
+      "maxClientSlugLength": 40
+    }
   }
 }
