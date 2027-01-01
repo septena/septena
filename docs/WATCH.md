@@ -52,10 +52,9 @@ api.septena.app  ◀────────────────────
 - **Today (opens first).** Lists is the root of the navigation stack and
   Today opens on top of it, so the top-left control is always the system
   back chevron (to Lists); there is no custom Lists button. Inbox section, then the rest of Today, in the phone's
-  order. When the phone groups Today by list (`todayGroupByList`), the watch
-  does too: the Inbox takes the loose rows,
-  then one section per area and project in sidebar order
-  (`SeptenaWatch/TodayGroups.swift`). The circle completes (with haptic and an Undo toast); the row opens
+  order. Today is always flat: no area or project headers, also when the phone
+  groups Today by list, because headers take the room of tasks on a small
+  screen (#1925). The circle completes (with haptic and an Undo toast); the row opens
   the detail. Swipe right = Complete; swipe left = Tomorrow / Remove from
   Today. Footer: last sync, offline, waiting changes.
 - **From the registry.** The watch hand-codes no list name, icon, empty

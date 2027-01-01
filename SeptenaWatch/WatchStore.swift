@@ -136,13 +136,6 @@ final class WatchStore {
     settingsRevision &+= 1
   }
 
-  /// Group Today by List, as the phone has it.
-  var todayGroupByList: Bool {
-    _ = settingsRevision
-    return UserDefaults.standard.object(forKey: RegistrySettings.StorageKey.todayGroupByList) as? Bool
-      ?? RegistrySettings.Defaults.todayGroupByList
-  }
-
   /// Also on disk (`undoable.json`) while the window is open: watchOS
   /// suspends the app when the wrist drops.
   struct Undoable: Codable, Equatable {
