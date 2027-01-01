@@ -52,7 +52,7 @@ internal val SETTINGS_SURFACES = setOf(
     "about_header", "open_source", "open_community", "open_help", "open_changelog", CONTACT_SUPPORT, BETA_FEEDBACK, "beta_checklist", "privacy_explainer", "ai_explainer",
     "mcp_skills", "sync_diagnostics", "smart_lists_editor", "plus_offer", "calendar_detail",
     "reset_first_run", DELETE_ACCOUNT, CLEAR_REFLECTION_STATS,
-    "sign_in_approval", "sign_in_methods", "claude_connector", "agent_directories", "export_formats", "backup_import", "device_storage",
+    "sign_in_approval", "sign_in_methods", "claude_connector", "agent_directories", "export_formats", "backup_import", "device_storage", "import_sources",
 )
 
 @Composable
@@ -108,6 +108,7 @@ internal fun SettingsCustomSurface(
         "export_formats" -> ExportSection(env.graph, languageTag)
         "backup_import" -> BackupImportSection(env.graph, languageTag)
         "device_storage" -> DeviceStorageSection(env.graph, languageTag)
+        "import_sources" -> ImportSourcesSection(env.graph, languageTag)
     }
 }
 

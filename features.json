@@ -924,20 +924,19 @@
       "id": "import-todoist",
       "name": "One-time Todoist import",
       "area": "Import",
-      "owner": "SeptenaCore/Import/Adapters/TodoistImportSource.swift, web/src/lib/import/todoist.ts, registry/import-sources.json",
+      "owner": "SeptenaCore/Import/Adapters/TodoistImportSource.swift, web/src/lib/import/todoist.ts, android/core/src/main/kotlin/app/septena/core/import/TodoistImportSource.kt, registry/import-sources.json",
       "surfaces": {
         "ios": "ships",
         "ipad": "ships",
         "mac": "ships",
         "web": "ships",
-        "android": "planned",
+        "android": "ships",
         "windows": "planned",
         "linux": "planned",
         "watch": "no"
       },
       "refs": [
-        "septena#1536",
-        "septena#1541"
+        "septena#1536"
       ]
     },
     {

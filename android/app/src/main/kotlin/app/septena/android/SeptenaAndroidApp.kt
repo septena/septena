@@ -108,6 +108,7 @@ class AndroidAppGraph(application: Application) {
     val doSessions = DoSessionMutator(taskStore, clock, ids)
     val taskMutator = TaskMutator(taskStore, clock, ids, doSessions)
     val taskUndoHistory = TaskUndoHistory()
+    val importLedger = app.septena.core.importing.ImportLedger(java.io.File(application.filesDir, "imports"))
     val deviceSettings = app.septena.android.ui.AndroidDeviceSettings(application)
     val inboxZeroBudget = app.septena.android.ui.AndroidInboxZeroBudget(application)
     val filingSuggestions = app.septena.android.ui.FilingSuggestionEngine(application)

@@ -265,9 +265,9 @@ struct ImportFlowView: View {
 
   private var optionsSection: some View {
     Section {
-      Toggle("Include completed", isOn: $options.includeCompleted)
-      Toggle("Include cancelled", isOn: $options.includeCancelled)
-      Toggle("Include trashed", isOn: $options.includeTrashed)
+      Toggle(RegistrySettings.copy("import_sources", "optionIncludeCompleted"), isOn: $options.includeCompleted)
+      Toggle(RegistrySettings.copy("import_sources", "optionIncludeCancelled"), isOn: $options.includeCancelled)
+      Toggle(RegistrySettings.copy("import_sources", "optionIncludeTrashed"), isOn: $options.includeTrashed)
       Toggle(RegistrySettings.copy("import_sources", "mergeMatchingTitles"), isOn: $options.mergeMatchingTitles)
       Toggle(RegistrySettings.copy("import_sources", "reimportDeleted"), isOn: $options.reimportDeleted)
     } header: {
@@ -284,7 +284,7 @@ struct ImportFlowView: View {
     }
     Section {
       if isApplying {
-        ProgressView(value: progress) { Text("Importing") }
+        ProgressView(value: progress) { Text(RegistrySettings.copy("import_sources", "importing")) }
       } else {
         let count = plan.report.tasksToCreate
         Button {
@@ -458,7 +458,7 @@ struct ImportReportSections: View {
       }
       if report.danglingReferences > 0 {
         Text(report.danglingReferences == 1
-             ? String(localized: "1 task points to a project or section that is not in the file. It lands in its area or the Inbox.")
+             ? RegistrySettings.copy("import_sources", "danglingOne")
              : String(localized: "\(report.danglingReferences) tasks point to a project or section that is not in the file. They land in their area or the Inbox."))
           .font(.callout)
           .foregroundStyle(.secondary)
@@ -531,7 +531,7 @@ struct ImportResultSection: View {
     } footer: {
       Text(batch.state == .partial
            ? String(localized: "Run the import again with the same file to finish it. Items already imported are skipped.")
-           : String(localized: "The other app was not changed. You can undo this import in Past imports."))
+           : RegistrySettings.copy("import_sources", "importCompleteFooter"))
     }
   }
 }
@@ -560,7 +560,7 @@ struct ImportBatchListView: View {
         Section { Text(undoError).foregroundStyle(OverdueRed.color).font(.callout) }
       }
       if loaded, batches.isEmpty {
-        Section { Text("No imports on this device yet.").foregroundStyle(.secondary) }
+        Section { Text(RegistrySettings.copy("import_sources", "noPastImports")).foregroundStyle(.secondary) }
       }
       ForEach(batches) { batch in
         Section { batchRow(batch) }
@@ -703,7 +703,7 @@ enum ImportCopy {
   static func stateLine(_ batch: ImportLedgerBatch, undoResult: ImportUndoResult?) -> String? {
     switch batch.state {
     case .applying, .partial:
-      return String(localized: "Stopped early. Run the import again to finish it.")
+      return RegistrySettings.copy("import_sources", "statePartial")
     case .applied:
       return nil
     case .undone:

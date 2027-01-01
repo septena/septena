@@ -153,6 +153,7 @@ object RegistryCatalog {
         "surfaces" to { RegistryDocuments.surfacesJson },
         "firstRunTour" to { RegistryDocuments.firstRunTourJson },
         "plans" to { RegistryDocuments.plansJson },
+        "import-sources" to { RegistryDocuments.importSourcesJson },
         "beta" to { RegistryDocuments.betaJson },
         "sign-in" to { RegistryDocuments.signInJson },
         "conformance" to { RegistryDocuments.conformanceJson },

@@ -538,6 +538,7 @@ export function generateKotlinCore(bundle) {
     // The shape tour with its `sample` keys resolved from the cast (ADR 0087), so no client reads registry/cast.
     firstRunTour: bundle.firstRunTour,
     plans: bundle.plans,
+    importSources: bundle.importSources,
     beta: bundle.beta,
     signIn: bundle.signIn,
     conformance: bundle.conformance,
