@@ -930,13 +930,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#1536"
-      ]
+      }
     },
     {
       "id": "import-microsoft-todo",
