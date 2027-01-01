@@ -98,7 +98,8 @@ it. The pages work at phone width.
   counted both groups; the snapshots keep that key for those days only.
 - **Excluded accounts**: the account ids in the `ADMIN_EXCLUDED_ACCOUNTS`
   secret (mz's own account), the directory reviewer demo account
-  (`REVIEWER_ACCOUNT_ID`, ADR 0055) and the store reviewer demo account
+  (`REVIEWER_ACCOUNT_ID`, ADR 0055), the deploy smoke check account
+  (`SMOKE_ACCOUNT_ID`, #1926) and the store reviewer demo account
   (the fixed id `u_store-reviewer-demo-account`, ADR 0055) are out of every count, series, cohort,
   mix and daily snapshot. One filter does it: `splitAccounts` in
   `backend/src/admin/accounts.ts`, called by the page and by the snapshot
