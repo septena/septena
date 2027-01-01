@@ -55,6 +55,8 @@ internal data class DesktopTaskLists(
     val places: DesktopPlaces = DesktopPlaces(),
     val byPlace: Map<DesktopLocation, List<TaskListItem>> = emptyMap(),
     val agentsPaused: Boolean = false,
+    /** Opt-in to the content-free daily agent index (synced setting `agentIndexOptIn`, docs/AGENT_INDEX_SPEC.md §2). */
+    val agentIndexOptIn: Boolean = false,
     /** The account's Personal Brief (synced setting `personalBrief`, ADR 0094). */
     val personalBrief: String = "",
     /** Calendar titles hidden from Today and Upcoming (synced setting `calendarHiddenTitles`). */

@@ -13,6 +13,7 @@ import Testing
     "rolledInDismissedOn": .string("2026-11-25"),
     "homeTimezone": .string("Europe/Amsterdam"),
     "agentsPaused": .bool(true),
+    "agentIndexOptIn": .bool(true),
     "agentCommentNotifications": .string("every_comment"),
     "agentCommentNotificationsByAgent": .object(["Claude": .string("daily_digest")]),
     "tasksShowAging": .bool(false),

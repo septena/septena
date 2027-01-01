@@ -205,6 +205,8 @@ internal fun DesktopSettingsDialog(
     onSyncNow: (() -> Unit)?,
     agentsPaused: Boolean,
     onToggleAgentsPaused: ((Boolean) -> Unit)?,
+    agentIndexOptIn: Boolean = false,
+    onToggleAgentIndexOptIn: ((Boolean) -> Unit)? = null,
     exportBackup: (suspend (BackupFormat, Instant) -> String?)?,
     onSignOut: (() -> Unit)?,
     appVersion: String,
@@ -562,9 +564,23 @@ internal fun DesktopSettingsDialog(
                     }
                 }
 
-                if (resolvedExport != null || resolvedImport != null || workspace != null) {
+                if ((onToggleAgentIndexOptIn != null && accessClient != null) || resolvedExport != null || resolvedImport != null || workspace != null) {
                     HorizontalDivider()
                     SettingsSection(desktopSettingsPageTitle("privacy", "Privacy & Data", languageTag)) {
+                        if (onToggleAgentIndexOptIn != null && accessClient != null) {
+                            settingSectionHeader("privacy", "agent_index", languageTag)?.let { header ->
+                                Text(header, style = MaterialTheme.typography.labelMedium)
+                            }
+                            DisplayToggleRow(
+                                label = settingItemLabel("privacy", RegistrySettingKeys.AGENT_INDEX_OPT_IN, languageTag),
+                                detail = settingItemDetail("privacy", RegistrySettingKeys.AGENT_INDEX_OPT_IN, languageTag),
+                                checked = agentIndexOptIn,
+                                onCheckedChange = onToggleAgentIndexOptIn,
+                            )
+                            if (workspace != null || resolvedExport != null || resolvedImport != null) {
+                                HorizontalDivider()
+                            }
+                        }
                         if (workspace != null) {
                             DesktopImportSourcesSection(
                                 workspace = workspace,
@@ -802,6 +818,18 @@ private fun appearanceModeOptions(languageTag: String): List<Pair<DesktopAppeara
             mode to label
         }
     }
+}
+
+private fun settingSectionHeader(pageId: String, sectionId: String, languageTag: String): String? {
+    val pages = (RegistryCatalog.document("settings").fields["pages"] as? JsonValue.ArrayValue)
+        ?.values.orEmpty().mapNotNull { it as? JsonValue.ObjectValue }
+    val page = pages.firstOrNull { it.fields["id"].stringValue() == pageId } ?: return null
+    val sections = (page.fields["sections"] as? JsonValue.ArrayValue)
+        ?.values.orEmpty().mapNotNull { it as? JsonValue.ObjectValue }
+    val header = sections.firstOrNull { it.fields["id"].stringValue() == sectionId }
+        ?.fields?.get("header")?.stringValue()
+        ?: return null
+    return localized(header, languageTag)
 }
 
 private fun settingItemObject(pageId: String, key: String): JsonValue.ObjectValue? {

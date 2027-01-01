@@ -772,12 +772,19 @@ private struct SeptenaAccountPane: View {
 
 // MARK: - Privacy (Depth 1)
 
-/// Concise privacy overview, what this device holds, and the ways to Import
-/// and Export. The app sends no
-/// usage data, so there is nothing to set (#436).
+/// Concise privacy overview, what this device holds, the opt-in agent index
+/// switch (signed-in accounts, off by default), and the ways to Import and Export.
 private struct SeptenaPrivacyPane: View {
+  @Environment(SettingsStore.self) private var store
+  @Environment(\.modelContext) private var modelContext
+  private var sync: TaskSyncEngine { .shared }
+
   private var dataSection: RegistrySettingsSection? {
     RegistrySettings.section("data_locality", page: RegistrySettings.PageID.privacy)
+  }
+
+  private var agentIndexSection: RegistrySettingsSection? {
+    RegistrySettings.section("agent_index", page: RegistrySettings.PageID.privacy)
   }
 
   var body: some View {
@@ -791,6 +798,28 @@ private struct SeptenaPrivacyPane: View {
       SeptenaDeviceStorageSection()
 
       SeptenaClearReflectionStatsSection()
+
+      if sync.signedIn,
+         let section = agentIndexSection,
+         let item = section.items.first(where: { $0.key == "agentIndexOptIn" }) {
+        Section {
+          Toggle(isOn: Binding(
+            get: { store.agentIndexOptIn },
+            set: { store.setAgentIndexOptIn($0, context: modelContext, engine: nil) }
+          )) {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(item.label ?? "")
+              if let detail = item.detail, !detail.isEmpty {
+                Text(detail)
+                  .font(.caption)
+                  .foregroundStyle(.secondary)
+              }
+            }
+          }
+        } header: {
+          Text(section.header ?? "")
+        }
+      }
 
       if let transfer = RegistrySettings.section("transfer", page: RegistrySettings.PageID.privacy) {
         Section {

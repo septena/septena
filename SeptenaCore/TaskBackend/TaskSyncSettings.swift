@@ -97,6 +97,7 @@ enum SeptenaSyncedSettings {
     case "rolledInDismissedOn": return .from(s.rolledInDismissedOn)
     case "homeTimezone": return .from(s.time?.homeTimezone)
     case "agentsPaused": return s.agentsPaused.map { .bool($0) } ?? .null
+    case "agentIndexOptIn": return s.agentIndexOptIn.map { .bool($0) } ?? .null
     case "agentCommentNotifications": return .from(s.agentCommentNotifications)
     case "agentCommentNotificationsByAgent":
       return s.agentCommentNotificationsByAgent.map { .object($0.mapValues { .string($0) }) } ?? .null
@@ -174,6 +175,12 @@ enum SeptenaSyncedSettings {
       switch v {
       case .null: s.agentsPaused = nil
       case .bool(let b): s.agentsPaused = b
+      default: return false
+      }
+    case "agentIndexOptIn":
+      switch v {
+      case .null: s.agentIndexOptIn = nil
+      case .bool(let b): s.agentIndexOptIn = b
       default: return false
       }
     case "companionShowInbox":

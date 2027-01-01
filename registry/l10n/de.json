@@ -1099,5 +1099,8 @@
   "Adds, edits, schedules and moves tasks. Asks before it completes, cancels or changes areas and projects.": "Fügt Aufgaben hinzu, bearbeitet, plant und verschiebt sie. Fragt, bevor er Aufgaben abschließt oder abbricht oder Bereiche und Projekte ändert.",
   "Full access": "Voller Zugriff",
   "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.": "Kann alles, was du kannst, auch löschen. Stoppen, Pausieren und das Annehmen fertiger Arbeit bleiben bei dir.",
-  "On Today because it is due {date}": "Heute, weil fällig am {date}"
+  "On Today because it is due {date}": "Heute, weil fällig am {date}",
+  "Agent index": "Agenten-Index",
+  "Add my counts to the agent index": "Meine Zahlen zum Agenten-Index hinzufügen",
+  "Share daily, content-free counts of agent work (assignments, claims, hand-offs, answers, and response time). No task text, names, or account IDs are ever included.": "Teile tägliche, inhaltsfreie Zahlen zur Agentenarbeit (Zuweisungen, Übernahmen, Übergaben, Antworten und Reaktionszeit). Aufgabentexte, Namen oder Konto-IDs werden niemals einbezogen."
 }

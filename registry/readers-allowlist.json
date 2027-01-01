@@ -480,10 +480,6 @@
     "RegistrySettingKeys.TASKS_SHOW_AGING": {
       "reason": "Retired synced setting (2026-12-16): no client reads it; the key stays so the backend still accepts pushes from older clients.",
       "issue": "#1790"
-    },
-    "RegistrySettingKeys.AGENT_INDEX_OPT_IN": {
-      "reason": "Agent index AI0 (#1927) adds the synced opt-in key first; the Settings ▸ Privacy & Data switch ships on all platforms in AI1 (#1929).",
-      "issue": "#1929"
     }
   },
   "ships": {

@@ -131,6 +131,20 @@ final class SettingsStore {
     SettingsMirror.upsert(settings: s, context: context, engine: engine)
   }
 
+  /// Opt-in to the content-free daily agent index (docs/AGENT_INDEX_SPEC.md §2).
+  /// Synced account-wide; off by default.
+  var agentIndexOptIn: Bool {
+    serverSettings?.agentIndexOptIn ?? RegistrySettings.Defaults.agentIndexOptIn
+  }
+
+  func setAgentIndexOptIn(_ optedIn: Bool, context: ModelContext, engine: CKEngine?) {
+    guard agentIndexOptIn != optedIn else { return }
+    var s = serverSettings ?? AppSettings()
+    s.agentIndexOptIn = optedIn
+    serverSettings = s
+    SettingsMirror.upsert(settings: s, context: context, engine: engine)
+  }
+
   /// Account-level Personal Brief ("Compass", ADR 0094 / #1751). Synced
   /// across devices and served to every connected agent on `tasks_orientation`.
   var personalBrief: String { serverSettings?.personalBrief ?? "" }
