@@ -15975,6 +15975,10 @@
         }
       }
     },
+    "Enter a calendar address starting with https:// or webcal://." : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.sourcesInvalidUrl.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Enter a valid email address." : {
       "comment" : "Generated from registry signIn.errors.invalidEmail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -16073,6 +16077,10 @@
     },
     "Event" : {
       "comment" : "Generated from registry surfaces.webMessages.calendarEventFallback.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Events from %@ will stop appearing in Today and Upcoming." : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.sourcesRemoveMessage.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Every" : {
@@ -31572,6 +31580,10 @@
           }
         }
       }
+    },
+    "Remove calendar?" : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.sourcesRemoveTitle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Remove from Reminders after import" : {
       "comment" : "Generated from registry settings.copy.reminders_inbox.removeToggle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

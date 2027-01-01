@@ -31,6 +31,7 @@ import app.septena.core.SyncedSettingsMutator
 import app.septena.core.SystemDayClock
 import app.septena.core.TaskConversation
 import app.septena.core.TaskMutator
+import app.septena.core.TaskProvenance
 import app.septena.core.TaskRecord
 import app.septena.core.TaskRefAddResult
 import app.septena.core.TaskRefMutator
@@ -38,7 +39,9 @@ import app.septena.core.TaskRefRecord
 import app.septena.core.TaskStore
 import app.septena.core.TaskSnapshot
 import app.septena.core.TaskSyncEngine
+import app.septena.core.TaskTimeSlot
 import app.septena.core.TaskUndoHistory
+import app.septena.core.TaskViewRules
 import app.septena.core.UuidTaskIdGenerator
 import app.septena.core.WireTimestamp
 import app.septena.core.asSyncRecord
@@ -52,6 +55,9 @@ import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
 import app.septena.store.SqlDelightTaskStore
+import app.septena.ui.AgendaDropRow
+import app.septena.ui.AgendaOrder
+import app.septena.ui.CalendarAgendaRow
 import app.septena.ui.TaskRowMetadataCatalog
 import app.septena.store.db.SeptenaDatabase
 import app.septena.sharedcore.RescheduleMode
@@ -63,6 +69,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * The task operations of the desktop window over one account database (#805): lists, the editor,
@@ -171,6 +178,7 @@ internal open class DesktopTaskWorkspace(
         ).copy(
             agentsPaused = settings.value(RegistrySettingKeys.AGENTS_PAUSED).booleanValue() == true,
             personalBrief = settings.value(RegistrySettingKeys.PERSONAL_BRIEF).stringValue().orEmpty(),
+            calendarHiddenTitles = calendarHiddenTitles(),
             upsellsSeen = upsellsSeen(),
         )
     }
@@ -256,6 +264,27 @@ internal open class DesktopTaskWorkspace(
         settingsMutator.set(RegistrySettingKeys.PERSONAL_BRIEF, JsonValue.StringValue(text))
     }
 
+    private suspend fun calendarHiddenTitles(): Set<String> =
+        (settings.value(RegistrySettingKeys.CALENDAR_HIDDEN_TITLES) as? JsonValue.ArrayValue)
+            ?.values
+            ?.mapNotNull { it.stringValue() }
+            ?.toSet()
+            .orEmpty()
+
+    /** Updates the synced `calendarHiddenTitles` setting (`docs/TASK_TIMES_AND_ICAL_SPEC.md` §5.2). */
+    suspend fun setCalendarHiddenTitles(titles: Set<String>) {
+        val sorted = titles.map(String::trim).filter(String::isNotEmpty).distinct().sorted()
+            .map { JsonValue.StringValue(it) }
+        settingsMutator.set(RegistrySettingKeys.CALENDAR_HIDDEN_TITLES, JsonValue.ArrayValue(sorted))
+    }
+
+    /** Toggles one calendar title in the synced `calendarHiddenTitles` setting. */
+    suspend fun setCalendarHidden(title: String, hidden: Boolean) {
+        val current = calendarHiddenTitles()
+        val next = if (hidden) current + title else current - title
+        if (next != current) setCalendarHiddenTitles(next)
+    }
+
     private suspend fun upsellsSeen(): Set<String> =
         (settings.value(RegistrySettingKeys.UPSELLS_SEEN) as? JsonValue.ArrayValue)
             ?.values
@@ -300,6 +329,96 @@ internal open class DesktopTaskWorkspace(
 
     suspend fun setTimeSlot(id: String, startTime: String?, durationMinutes: Int?, timeZone: String?): TaskRecord? =
         editTaskOrNull(id) { mutator.setTimeSlot(id, startTime, durationMinutes?.toLong(), timeZone) }
+
+    /**
+     * Drops one or more tasks onto an Agenda gap on [dayIso] (`YYYY-MM-DD`), computing sequential
+     * start times via [AgendaOrder.dropStarts], moving/scheduling to [dayIso] when needed, and
+     * writing `setTimeSlot` in a single undo entry (`docs/AGENDA_SCHEDULING_SPEC.md` §5, #1628).
+     * Rejects headings, completed/deleted tasks, and Inbox proposals.
+     */
+    suspend fun dropOnAgenda(
+        ids: List<String>,
+        aboveKey: String?,
+        belowKey: String?,
+        dayIso: String,
+        calendarEvents: List<CalendarAgendaRow>,
+        zoneId: ZoneId = ZoneId.systemDefault(),
+    ): Boolean {
+        val uniqueIds = ids.distinct()
+        if (uniqueIds.isEmpty()) return false
+        val parsedDay = runCatching { LocalDate.parse(dayIso) }.getOrNull() ?: return false
+        val dayStartMillis = parsedDay.atStartOfDay(zoneId).toInstant().toEpochMilli()
+        val eventsByKey = calendarEvents.associateBy { "cal:${it.id}" }
+
+        val now = clock.now()
+        val today = clock.today(now)
+        val todayIso = today.toString()
+
+        val validSnapshots = uniqueIds.mapNotNull { id ->
+            val record = store.record(RegistryEntityNames.TASK, id) ?: return@mapNotNull null
+            if (record.deletedAt != null) return@mapNotNull null
+            val snapshot = TaskSnapshot.from(record)
+            if (snapshot.kind == RegistryEntityEnums.TaskKind.HEADING) return@mapNotNull null
+            if (snapshot.status != RegistryEntityEnums.TaskStatus.OPEN) return@mapNotNull null
+            val membership = TaskViewRules.membership(snapshot, today, now)
+            if (TaskProvenance.isInboxProposal(membership.inTriageBand, snapshot.source)) return@mapNotNull null
+            Triple(record, snapshot, membership)
+        }
+        if (validSnapshots.size != uniqueIds.size || validSnapshots.isEmpty()) return false
+
+        suspend fun resolveDropRow(key: String?): AgendaDropRow? {
+            if (key == null) return null
+            if (key.startsWith("cal:")) {
+                val event = eventsByKey[key] ?: return null
+                return AgendaOrder.dropRow(event, dayStartMillis)
+            }
+            if (key.startsWith("agenda-task:")) {
+                val taskId = key.removePrefix("agenda-task:")
+                val record = store.record(RegistryEntityNames.TASK, taskId) ?: return null
+                val snap = TaskSnapshot.from(record)
+                val (h, m) = TaskTimeSlot.parse(snap.startTime) ?: return null
+                return AgendaDropRow.Task(start = h * 60 + m, durationMinutes = snap.durationMinutes)
+            }
+            return null
+        }
+
+        val above = resolveDropRow(aboveKey)
+        val below = resolveDropRow(belowKey)
+        val starts = AgendaOrder.dropStarts(
+            above = above,
+            below = below,
+            durations = validSnapshots.map { it.second.durationMinutes },
+        )
+        val isToday = dayIso == todayIso
+        data class PlannedDrop(val before: SyncRecord, val snap: TaskSnapshot, val hhmm: String, val duration: Int)
+        val planned = validSnapshots.zip(starts).mapNotNull { (triple, startMinute) ->
+            val (record, snap, membership) = triple
+            val hhmm = TaskTimeSlot.hhmm(startMinute / 60, startMinute % 60)
+            val duration = snap.durationMinutes?.takeIf { it > 0 } ?: AgendaOrder.DEFAULT_DURATION_MINUTES
+            val needsTodayMove = isToday && snap.scheduled != null && snap.scheduled != todayIso
+            val needsDayMove = !isToday && snap.scheduled != dayIso
+            val needsTimeWrite = needsTodayMove || needsDayMove ||
+                snap.startTime != hhmm ||
+                snap.durationMinutes != duration ||
+                (isToday && !membership.isOnToday)
+            if (!needsTimeWrite) null else PlannedDrop(record, snap, hhmm, duration)
+        }
+        if (planned.isEmpty()) return false
+
+        for (item in planned) {
+            val id = item.snap.id
+            if (isToday) {
+                if (item.snap.scheduled != null && item.snap.scheduled != todayIso) {
+                    mutator.setWhen(id, todayIso)
+                }
+            } else if (item.snap.scheduled != dayIso) {
+                mutator.setWhen(id, dayIso)
+            }
+            mutator.setTimeSlot(id, item.hhmm, item.duration.toLong(), item.snap.timeZone)
+        }
+        undoHistory.recordEdits(planned.map { it.before to task(it.snap.id) })
+        return true
+    }
 
     suspend fun setReminder(id: String, reminderAt: String?, mode: String?): TaskRecord? =
         editTaskOrNull(id) { mutator.setReminder(id, reminderAt, mode) }

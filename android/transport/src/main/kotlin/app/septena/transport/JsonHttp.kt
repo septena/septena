@@ -2,9 +2,15 @@ package app.septena.transport
 
 import java.io.File
 import java.io.IOException
+import java.lang.reflect.InvocationTargetException
 import java.net.HttpURLConnection
+import java.net.ProtocolException
+import java.net.URI
 import java.net.URL
+import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
+import java.time.Duration
+import java.util.Optional
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
@@ -56,16 +62,32 @@ internal object JsonHttp {
         headers: Map<String, String> = emptyMap(),
         identity: ClientIdentity = ClientIdentity.ANDROID,
     ): HttpResponse = perform(pool) { onOpened ->
-        execute(baseUrl, path, method, clientVersion, bearer, identity, accept = "application/json", onOpened, headers) { connection ->
-            if (body != null) {
-                connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                connection.outputStream.use { output ->
-                    output.write(body.toByteArray(StandardCharsets.UTF_8))
+        try {
+            execute(baseUrl, path, method, clientVersion, bearer, identity, accept = "application/json", onOpened, headers) { connection ->
+                if (body != null) {
+                    connection.doOutput = true
+                    connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    connection.outputStream.use { output ->
+                        output.write(body.toByteArray(StandardCharsets.UTF_8))
+                    }
                 }
+                val status = connection.responseCode
+                HttpResponse(status, connection.readBody(status))
             }
-            val status = connection.responseCode
-            HttpResponse(status, connection.readBody(status))
+        } catch (unsupportedMethod: ProtocolException) {
+            // Desktop OpenJDK HttpURLConnection rejects PATCH; fall back to JDK 11+ java.net.http.HttpClient
+            // via public reflection so Android builds stay free of java.net.http bytecode references.
+            sendViaJavaHttpClient(
+                baseUrl = baseUrl,
+                path = path,
+                method = method,
+                body = body,
+                clientVersion = clientVersion,
+                bearer = bearer,
+                headers = headers,
+                identity = identity,
+                originalError = unsupportedMethod,
+            )
         }
     }
 
@@ -178,5 +200,83 @@ internal object JsonHttp {
     private fun HttpURLConnection.readBody(status: Int): String {
         val stream = if (status in 200..299) inputStream else errorStream
         return stream?.use { it.readBytes().toString(StandardCharsets.UTF_8) }.orEmpty()
+    }
+
+    private val javaHttpClient: Any? by lazy {
+        runCatching {
+            val clientClass = Class.forName("java.net.http.HttpClient")
+            val builderClass = Class.forName("java.net.http.HttpClient\$Builder")
+            val redirectEnum = Class.forName("java.net.http.HttpClient\$Redirect")
+            val builder = clientClass.getMethod("newBuilder").invoke(null)
+            val never = java.lang.Enum.valueOf(redirectEnum.asSubclass(Enum::class.java), "NEVER")
+            builderClass.getMethod("followRedirects", redirectEnum).invoke(builder, never)
+            builderClass.getMethod("connectTimeout", Duration::class.java)
+                .invoke(builder, Duration.ofMillis(CONNECT_TIMEOUT_MS.toLong()))
+            builderClass.getMethod("build").invoke(builder)
+        }.getOrNull()
+    }
+
+    private fun sendViaJavaHttpClient(
+        baseUrl: String,
+        path: String,
+        method: String,
+        body: String?,
+        clientVersion: String,
+        bearer: String?,
+        headers: Map<String, String>,
+        identity: ClientIdentity,
+        originalError: ProtocolException,
+    ): HttpResponse {
+        val client = javaHttpClient ?: throw originalError
+        try {
+            val clientClass = Class.forName("java.net.http.HttpClient")
+            val requestClass = Class.forName("java.net.http.HttpRequest")
+            val requestBuilderClass = Class.forName("java.net.http.HttpRequest\$Builder")
+            val bodyPublisherClass = Class.forName("java.net.http.HttpRequest\$BodyPublisher")
+            val bodyPublishersClass = Class.forName("java.net.http.HttpRequest\$BodyPublishers")
+            val responseClass = Class.forName("java.net.http.HttpResponse")
+            val bodyHandlerClass = Class.forName("java.net.http.HttpResponse\$BodyHandler")
+            val bodyHandlersClass = Class.forName("java.net.http.HttpResponse\$BodyHandlers")
+            val httpHeadersClass = Class.forName("java.net.http.HttpHeaders")
+
+            val reqBuilder = requestClass.getMethod("newBuilder", URI::class.java)
+                .invoke(null, URI.create(baseUrl.trimEnd('/') + path))
+            val publisher = if (body != null) {
+                bodyPublishersClass.getMethod("ofString", String::class.java, Charset::class.java)
+                    .invoke(null, body, StandardCharsets.UTF_8)
+            } else {
+                bodyPublishersClass.getMethod("noBody").invoke(null)
+            }
+            requestBuilderClass.getMethod("method", String::class.java, bodyPublisherClass)
+                .invoke(reqBuilder, method, publisher)
+            requestBuilderClass.getMethod("timeout", Duration::class.java)
+                .invoke(reqBuilder, Duration.ofMillis(READ_TIMEOUT_MS.toLong()))
+
+            val headerMethod = requestBuilderClass.getMethod("header", String::class.java, String::class.java)
+            headerMethod.invoke(reqBuilder, "Accept", "application/json")
+            headerMethod.invoke(reqBuilder, "X-Septena-Client", identity.userAgent)
+            headerMethod.invoke(reqBuilder, "X-Septena-Version", clientVersion)
+            if (bearer != null) headerMethod.invoke(reqBuilder, "Authorization", "Bearer $bearer")
+            if (body != null) headerMethod.invoke(reqBuilder, "Content-Type", "application/json; charset=utf-8")
+            for ((name, value) in headers) headerMethod.invoke(reqBuilder, name, value)
+
+            val request = requestBuilderClass.getMethod("build").invoke(reqBuilder)
+            val stringHandler = bodyHandlersClass.getMethod("ofString", Charset::class.java)
+                .invoke(null, StandardCharsets.UTF_8)
+            val response = clientClass.getMethod("send", requestClass, bodyHandlerClass)
+                .invoke(client, request, stringHandler)
+
+            val status = responseClass.getMethod("statusCode").invoke(response) as Int
+            val responseBody = responseClass.getMethod("body").invoke(response) as? String ?: ""
+            val responseHeaders = responseClass.getMethod("headers").invoke(response)
+            val reqId = (httpHeadersClass.getMethod("firstValue", String::class.java)
+                .invoke(responseHeaders, SupportRequestId.HEADER) as Optional<*>).orElse(null) as? String
+            if (!path.startsWith("/v1/support/")) {
+                SupportRequestId.note(status, reqId)
+            }
+            return HttpResponse(status, responseBody)
+        } catch (wrapped: InvocationTargetException) {
+            throw wrapped.targetException ?: wrapped
+        }
     }
 }

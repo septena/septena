@@ -488,10 +488,6 @@
     "RegistrySettingKeys.TASKS_SHOW_AGING": {
       "reason": "Retired synced setting (2026-12-16): no client reads it; the key stays so the backend still accepts pushes from older clients.",
       "issue": "#1790"
-    },
-    "RegistryCalendarEvent.calendarTitle": {
-      "reason": "Desktop and Android transport client for GET /v1/calendar/events ships in #1537.",
-      "issue": "#1537"
     }
   },
   "ships": {

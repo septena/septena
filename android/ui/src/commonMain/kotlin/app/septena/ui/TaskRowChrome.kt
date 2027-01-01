@@ -15,6 +15,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.ImageBitmap
@@ -1016,6 +1023,7 @@ private fun Modifier.draggableTaskRow(
     // Plain non-snapshot holder so onGloballyPositioned during scroll never
     // triggers Compose snapshot invalidations on every visible row.
     val rowOriginRef = remember(taskId) { RowOriginHolder() }
+    val keyFocus = remember { FocusRequester() }
     // Drag over a new drop target: selection (docs/HAPTICS_SPEC.md §2).
     val hapticTick: () -> Unit = { haptics?.selection() }
     val dragIds = if (selection.isActive && taskId in selection.selectedIds && orderedDragIds.isNotEmpty()) {
@@ -1025,6 +1033,15 @@ private fun Modifier.draggableTaskRow(
     }
 
     return this
+        .focusRequester(keyFocus)
+        .onPreviewKeyEvent { event ->
+            if (event.type == KeyEventType.KeyDown && event.key == Key.Enter && !selection.isActive) {
+                onOpen(taskId)
+                true
+            } else {
+                false
+            }
+        }
         .onGloballyPositioned { coords -> rowOriginRef.origin = coords.positionInRoot() }
         .pointerInput(taskId, taskTitle, selection.isActive, dragIds, drag) {
             val touchSlop = viewConfiguration.touchSlop
@@ -1032,36 +1049,55 @@ private fun Modifier.draggableTaskRow(
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val downPos = down.position
+                val isMouse = down.type == PointerType.Mouse
                 var longPressed = false
                 var dragging = false
+                var dragStartPos = downPos
 
-                // Phase 1: wait for long-press timeout; vertical scroll wins immediately on movement.
+                // Phase 1: wait for long-press timeout; vertical touch scroll wins immediately on movement,
+                // while a mouse drag starts immediately once the pointer moves past touchSlop.
                 val beforeLongPress = withTimeoutOrNull(longPressTimeout) {
                     while (true) {
                         val event = awaitPointerEvent()
                         val change = event.changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull "cancel"
                         if (!change.pressed) return@withTimeoutOrNull "tap"
                         if (hypot(change.position.x - downPos.x, change.position.y - downPos.y) > touchSlop) {
+                            if (isMouse) {
+                                dragStartPos = change.position
+                                change.consume()
+                                return@withTimeoutOrNull "mouse-drag"
+                            }
                             return@withTimeoutOrNull "scroll"
                         }
                     }
                 }
                 when (beforeLongPress) {
                     "tap" -> {
-                        selection.rowTapped(taskId, down.type == PointerType.Mouse, onOpen)
+                        if (isMouse) runCatching { keyFocus.requestFocus() }
+                        selection.rowTapped(taskId, isMouse, onOpen)
                         return@awaitEachGesture
                     }
                     "scroll", "cancel" -> return@awaitEachGesture
+                    "mouse-drag" -> {
+                        dragging = true
+                        drag.beginDrag(
+                            ids = dragIds,
+                            primaryTitle = taskTitle,
+                            location = rowOriginRef.origin + dragStartPos,
+                            density = density,
+                            onHapticTick = hapticTick,
+                        )
+                    }
                     null -> {
-                        // Long-press timeout elapsed while finger held stationary!
+                        // Long-press timeout elapsed while pointer held stationary!
                         longPressed = true
                         haptics?.press()
                     }
                 }
 
-                // Phase 2: finger held past long-press. Slide > dragSlop to drag-reorder; lift stationary to open menu.
+                // Phase 2: drag active (mouse) or held past long-press (touch/mouse).
                 try {
-                    while (longPressed) {
+                    while (longPressed || dragging) {
                         val event = awaitPointerEvent()
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         if (!change.pressed) {

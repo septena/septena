@@ -24,6 +24,7 @@ import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.stringValue
+import app.septena.ui.AgendaOrder
 import app.septena.ui.ReviewImagePreviewModel
 import app.septena.ui.ReviewRowContent
 import app.septena.ui.TaskGroupHeader
@@ -48,12 +49,16 @@ internal val desktopDestinations = listOf(
 
 internal data class DesktopTaskLists(
     val inbox: List<TaskListItem> = emptyList(),
+    /** Today's timed tasks: they sit in Today's Agenda, not in [inbox] or [byDestination][TODAY] (`docs/AGENDA_SCHEDULING_SPEC.md` §4). */
+    val todayAgendaTasks: List<TaskListItem> = emptyList(),
     val byDestination: Map<String, List<TaskListItem>> = emptyMap(),
     val places: DesktopPlaces = DesktopPlaces(),
     val byPlace: Map<DesktopLocation, List<TaskListItem>> = emptyMap(),
     val agentsPaused: Boolean = false,
     /** The account's Personal Brief (synced setting `personalBrief`, ADR 0094). */
     val personalBrief: String = "",
+    /** Calendar titles hidden from Today and Upcoming (synced setting `calendarHiddenTitles`). */
+    val calendarHiddenTitles: Set<String> = emptySet(),
     /** Plan notices the account has seen (synced setting `upsellsSeen`): a seen one stays away. */
     val upsellsSeen: Set<String> = emptySet(),
     /** A Checklist project's checked rows (#860), shown as one Checked group after its rows. */
@@ -370,7 +375,16 @@ internal fun desktopTaskLists(
             ordered
         }
     }
-    val reviewRows = byDestination[RegistryDestinationIds.REVIEW].orEmpty()
+    val todayRaw = byDestination[RegistryDestinationIds.TODAY].orEmpty()
+    val todayAgendaTasks = AgendaOrder.timedTasks(inbox + todayRaw)
+    val todayAgendaIds = todayAgendaTasks.mapTo(HashSet()) { it.id }
+    val remainingInbox = if (todayAgendaIds.isEmpty()) inbox else inbox.filterNot { it.id in todayAgendaIds }
+    val adjustedByDestination = if (todayAgendaIds.isEmpty()) {
+        byDestination
+    } else {
+        byDestination + (RegistryDestinationIds.TODAY to todayRaw.filterNot { it.id in todayAgendaIds })
+    }
+    val reviewRows = adjustedByDestination[RegistryDestinationIds.REVIEW].orEmpty()
     val reviewBadgeCount = reviewRows.count { it.group?.key in ReviewGroupIds.BADGE }
     val checklistProjectIds = projectRecords
         .filter(DesktopProjectChecklist::isChecklist)
@@ -407,9 +421,9 @@ internal fun desktopTaskLists(
     val counts = buildMap {
         for (id in desktopDestinations) {
             val count = when (id) {
-                RegistryDestinationIds.TODAY -> inbox.size + byDestination[id].orEmpty().size
+                RegistryDestinationIds.TODAY -> todayAgendaTasks.size + remainingInbox.size + adjustedByDestination[id].orEmpty().size
                 RegistryDestinationIds.REVIEW -> reviewRows.size
-                else -> byDestination[id].orEmpty().size
+                else -> adjustedByDestination[id].orEmpty().size
             }
             put(DesktopLocation.Smart(id), count)
         }
@@ -427,8 +441,9 @@ internal fun desktopTaskLists(
         }
     }
     return DesktopTaskLists(
-        inbox = inbox,
-        byDestination = byDestination,
+        inbox = remainingInbox,
+        todayAgendaTasks = todayAgendaTasks,
+        byDestination = adjustedByDestination,
         places = places,
         byPlace = sortedByPlace,
         checkedByProject = checkedByProject,
