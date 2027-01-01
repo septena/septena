@@ -69,8 +69,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   private let referencesLabel = NSTextField(labelWithString: "")
   private let referencesView = KitReferencesView()
   private let addReferenceButton = KitInspectorAttributeButton()
-  private let placeholder = NSTextField(labelWithString: String(localized: "No Selection",
-                                                                 comment: "SeptenaKit: inspector empty"))
+  private let placeholder = NSTextField(labelWithString: RegistryTaskChrome.inspectorNoSelection)
   private let form = NSStackView()
   /// Views of the blocks the review depth leaves out, keyed by block kind.
   /// A task waiting for the user to accept it hides them (ADR 0029 `review`).
@@ -212,8 +211,8 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
       button.action = action
       button.styleAsRow(symbol: nil, splitsLabel: false)
     }
-    addChecklistButton.title = String(localized: "Add Checklist…", comment: "SeptenaKit: inspector add checklist")
-    attachFileButton.title = String(localized: "Attach File…", comment: "SeptenaKit: inspector attach file")
+    addChecklistButton.title = RegistryTaskChrome.inspectorAddChecklist
+    attachFileButton.title = RegistryTaskChrome.inspectorAttachFile
     let historyAttr = RegistrySurfaces.taskAttribute(.history)
     historyButton.title = historyAttr.label
     historyButton.styleAsRow(symbol: historyAttr.sfSymbol, splitsLabel: false)
@@ -276,13 +275,12 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     placeholder.textColor = SeptenaKitTheme.iconMuted
     placeholder.translatesAutoresizingMaskIntoConstraints = false
 
-    let closeLabel = String(localized: "Close Inspector",
-                            comment: "SeptenaKit: inspector close button")
+    let closeLabel = RegistryTaskChrome.inspectorCloseInspector
     closeButton.translatesAutoresizingMaskIntoConstraints = false
     closeButton.isBordered = false
     closeButton.bezelStyle = .inline
     closeButton.imagePosition = .imageOnly
-    closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: nil)?
+    closeButton.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.remove"), accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 11, weight: .semibold))
     closeButton.contentTintColor = SeptenaKitTheme.iconMuted
     closeButton.target = self
@@ -300,7 +298,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     moreButton.isBordered = false
     moreButton.bezelStyle = .inline
     moreButton.imagePosition = .imageOnly
-    moreButton.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: nil)?
+    moreButton.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.more_circle"), accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 12, weight: .regular))
     moreButton.contentTintColor = SeptenaKitTheme.iconMuted
     moreButton.target = self
@@ -942,7 +940,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     let item = NSMenuItem(title: RegistrySurfaces.agentPromptEditTaskTitle,
                           action: #selector(editTaskFromAnswerPage), keyEquivalent: "")
     item.target = self
-    item.image = NSImage(systemSymbolName: "pencil", accessibilityDescription: nil)
+    item.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.rename"), accessibilityDescription: nil)
     menu.addItem(item)
     let below = sender.isFlipped ? sender.bounds.maxY + 4 : sender.bounds.minY - 4
     menu.popUp(positioning: nil, at: NSPoint(x: 0, y: below), in: sender)
@@ -1034,7 +1032,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     let when = next.timeSlotLabel.map { "\(whenBase) · \($0)" } ?? whenBase
     whenButton.title = Self.field(.when, when)
     let deadlineValue = next.deadline.map(KitDayFormat.display)
-      ?? String(localized: "None", comment: "No deadline")
+      ?? RegistryTaskChrome.inspectorNoneValue
     deadlineButton.title = Self.field(.deadline, deadlineValue)
     if let badge = next.reminder?.badgeText() {
       reminderButton.title = Self.field(.reminder, badge.text)
@@ -1049,7 +1047,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
         ? String(localized: " (Paused)", comment: "Repeat paused suffix")
         : ""
       return "\(rule.shortLabel)\(paused)"
-    } ?? String(localized: "None", comment: "No repeat")
+    } ?? RegistryTaskChrome.inspectorNoneValue
     repeatButton.title = Self.field(.repeat, repeatValue)
     let starTitles = RegistryActions.alternateTitles[.taskToggleStar] ?? [:]
     let starLabel = RegistrySurfaces.taskAttribute(.star).label
@@ -1058,7 +1056,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
       : starTitles["addTitle"] ?? starLabel
     let resolvedTags = LocalCache.resolvedTags(for: next, tagsByID: LocalCache.tagsByID(in: context))
     tagsButton.title = resolvedTags.isEmpty
-      ? String(localized: "Add Tags…", comment: "SeptenaKit: inspector add tags")
+      ? RegistryTaskChrome.inspectorAddTags
       : Self.field(.tags, resolvedTags.map(\.name).joined(separator: ", "))
   }
 
@@ -1128,22 +1126,20 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
        let project = snapshot.projects.first(where: { $0.id == id }) {
       let glyph = ProjectGlyph(project, ratios: LocalCache.projectCompletionRatios(in: context))
       listButton.image = KitGlyph.project(glyph, tint: SeptenaKitTheme.inkSecondary, diameter: 12)
-      listButton.title = String(localized: "In \(project.title)",
-                                comment: "SeptenaKit: inspector list affiliation")
+      listButton.title = RegistryTaskChrome.inspectorInPlaceFormat(name: project.title)
       return
     }
     if let id = task.area,
        let area = snapshot.areas.first(where: { $0.id == id }) {
       listButton.image = KitGlyph.area(emoji: area.emoji, diameter: 14)
-      listButton.title = String(localized: "In \(area.title)",
-                                comment: "SeptenaKit: inspector list affiliation")
+      listButton.title = RegistryTaskChrome.inspectorInPlaceFormat(name: area.title)
       return
     }
     listButton.image = KitGlyph.symbol(RegistrySurfaces.taskAttribute(.list).sfSymbol,
                                        color: SeptenaKitTheme.iconMuted,
                                        cacheTag: "iconMuted",
                                        size: 14)
-    listButton.title = String(localized: "No list", comment: "SeptenaKit: inspector list affiliation")
+    listButton.title = RegistryTaskChrome.inspectorNoList
   }
 
   // MARK: - Commits
@@ -1411,8 +1407,8 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     let count = attachmentsView.attachmentCount
     attachmentsLabel.isHidden = count == 0
     attachFileButton.title = count == 0
-      ? String(localized: "Attach File…", comment: "SeptenaKit: inspector attach file")
-      : String(localized: "Attach Another File…", comment: "SeptenaKit: inspector attach another file")
+      ? RegistryTaskChrome.inspectorAttachFile
+      : RegistryTaskChrome.inspectorAttachAnotherFile
   }
 }
 

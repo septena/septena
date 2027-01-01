@@ -182,7 +182,19 @@
     "selection.partial": { "sfSymbol": "minus", "material": "remove", "lucide": "minus" },
     "ui.chevron_right": { "sfSymbol": "chevron.right", "material": "chevron_right", "lucide": "chevron-right" },
     "ui.chevron_down": { "sfSymbol": "chevron.down", "material": "expand_more", "lucide": "chevron-down" },
-    "action.add_circle": { "sfSymbol": "plus.circle", "material": "add_circle", "lucide": "circle-plus" }
+    "action.add_circle": { "sfSymbol": "plus.circle", "material": "add_circle", "lucide": "circle-plus" },
+    "ui.dot": { "sfSymbol": "circle.fill", "material": "fiber_manual_record", "lucide": "circle" },
+    "place.area_stack": { "sfSymbol": "square.stack.3d.up", "material": "layers", "lucide": "layers" },
+    "place.no_area": { "sfSymbol": "tray", "material": "inbox", "lucide": "inbox" },
+    "action.hide": { "sfSymbol": "eye.slash", "material": "visibility_off", "lucide": "eye-off" },
+    "action.move_circle": { "sfSymbol": "arrow.right.circle", "material": "arrow_circle_right", "lucide": "circle-arrow-right" },
+    "action.open_step": { "sfSymbol": "arrow.up.forward", "material": "open_in_new", "lucide": "arrow-up-right" },
+    "import.row": { "sfSymbol": "arrow.down", "material": "arrow_downward", "lucide": "arrow-down" },
+    "convo.acceptance": { "sfSymbol": "target", "material": "track_changes", "lucide": "target" },
+    "convo.agent_activity": { "sfSymbol": "ellipsis.bubble", "material": "chat_bubble_outline", "lucide": "message-circle-more" },
+    "convo.verified": { "sfSymbol": "checkmark.seal.fill", "material": "verified", "lucide": "badge-check" },
+    "convo.reply": { "sfSymbol": "arrowshape.turn.up.left", "material": "reply", "lucide": "reply" },
+    "privacy.locked": { "sfSymbol": "lock.fill", "material": "lock", "lucide": "lock" }
   },
   "agentLogos": {
     "description": "The mark on a connected agent's row in Settings, Agents. The first logo with a `match` term inside the agent's client name (lowercased) wins; no match draws `fallback`, the letters AI in a rounded square. Each `path` is one even-odd fill on a 24 by 24 grid, drawn in the row's text color. Marks come from LobeHub's AI icon set (@lobehub/icons-static-svg 1.105.0, MIT, mono variants); each belongs to its owner and identifies the client only.",

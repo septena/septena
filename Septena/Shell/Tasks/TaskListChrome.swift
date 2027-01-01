@@ -1087,7 +1087,7 @@ struct MagicPlusOrb: View {
               .strokeBorder(ink.opacity(0.22), lineWidth: 0.75)
           )
           .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
-        Image(systemName: "plus")
+        Image(systemName: RegistryIcons.sfSymbol(for: "action.add"))
           .scaledFont(size: 21, weight: .bold)
           .foregroundStyle(ink)
           .symbolMotion(.magicPlus, value: popTick)
@@ -1105,7 +1105,7 @@ struct MagicPlusOrb: View {
 
       ZStack {
         Color.clear
-        Image(systemName: "xmark")
+        Image(systemName: RegistryIcons.sfSymbol(for: "action.remove"))
           .scaledFont(size: 18, weight: .semibold)
           .foregroundStyle(drag.isOverCancelSocket ? OverdueRed.color : Color.secondary)
       }
@@ -1146,7 +1146,7 @@ struct MagicPlusOrb: View {
         }
     )
     .accessibilityAddTraits(.isButton)
-    .accessibilityLabel("New")
+    .accessibilityLabel(RegistryTaskChrome.listMagicPlusA11y)
     .accessibilityHint(Text(RegistrySurfaces.magicPlusHint))
     // VoiceOver: activate makes a task; the menu rows are custom actions.
     .accessibilityAction { pressNewTask() }
@@ -1295,7 +1295,7 @@ struct TaskDragStackPreview: View {
           RoundedRectangle(cornerRadius: 4, style: .continuous)
             .strokeBorder(Theme.inkSecondary.opacity(0.55), lineWidth: 1.25)
             .frame(width: 14, height: 14)
-          Text(title.isEmpty ? "Task" : title)
+          Text(title.isEmpty ? RegistryTaskChrome.a11yTask : title)
             .scaledFont(size: 13, weight: .medium)
             .foregroundStyle(Theme.inkPrimary)
             .lineLimit(1)
@@ -1467,11 +1467,11 @@ struct QuickDropProjectTray: View {
 
       VStack(spacing: 0) {
         HStack {
-          Text("Drop into…")
+          Text(RegistryTaskChrome.listDropIntoTitle)
             .font(.septenaLabel.weight(.semibold))
             .foregroundStyle(Theme.inkPrimary)
           Spacer(minLength: 0)
-          Button("Cancel") { onDismiss() }
+          Button(RegistryPrompts.cancelTitle) { onDismiss() }
             .font(.septenaMeta.weight(.medium))
         }
         .padding(.horizontal, 16)

@@ -472,9 +472,10 @@ export function swiftSurfaces(lines, bundle, ctx) {
   lines.push("  /// Discuss could not read the account to see whether Claude is connected (`taskDetail.controls`).");
   lines.push(`  static let conversationCheckFailed: String = ${L(detailControls.conversationCheckFailed, detailControls, "conversationCheckFailed")}`);
   lines.push("  /// Whose move it is on a task an agent holds (`taskDetail.controls`).");
-  for (const k of ["conversationWaiting", "conversationWorking", "conversationStopped"]) {
+  for (const k of ["conversationWaiting", "conversationWorking", "conversationStopped", "conversationResolved", "conversationWontDo"]) {
     lines.push(`  static let ${k}: String = ${L(detailControls[k], detailControls, k)}`);
   }
+  lines.push(tmplFn("conversationDoneWhen", tmplKey(detailControls.conversationDoneWhen, detailControls, "conversationDoneWhen")));
   lines.push("  /// The weekly fade sweep's title (`surfaces.json` `fadeSweep`).");
   lines.push(`  static let fadeSweepTitle: String = ${L(surfaces.fadeSweep.title, surfaces.fadeSweep, "title")}`);
   lines.push("  /// The sweep's closing line after Let the rest go (#711, a permission line).");
@@ -566,10 +567,15 @@ export function swiftSurfaces(lines, bundle, ctx) {
   lines.push("  /// \"Sorted by {sort}\": the list header line when the sort is not Manual.");
   lines.push(tmplFn("listSortSortedBy", tmplKey(ls.sortedBy, ls, "sortedBy")));
   const placesLabels = surfaces.prompts.placesScreen.labels;
+  const projectsHeadingEntry = placesLabels.find((x) => x.id === "areaProjectsHeading");
+  const tasksHeadingEntry = placesLabels.find((x) => x.id === "tasksHeading");
   const sectionsHeadingEntry = placesLabels.find((x) => x.id === "sectionsHeading");
   const noSectionEntry = placesLabels.find((x) => x.id === "noSection");
+  lines.push(`  static let projectsHeading: String = ${L(projectsHeadingEntry.label, projectsHeadingEntry, "label")}`);
+  lines.push(`  static let tasksHeading: String = ${L(tasksHeadingEntry.label, tasksHeadingEntry, "label")}`);
   lines.push(`  static let sectionsHeading: String = ${L(sectionsHeadingEntry.label, sectionsHeadingEntry, "label")}`);
   lines.push(`  static let noSectionLabel: String = ${L(noSectionEntry.label, noSectionEntry, "label")}`);
+  lines.push(tmplFn("taskSelectionCount", tmplKey(surfaces.taskSelection.format, surfaces.taskSelection, "format")));
   lines.push("  /// The block of `kind`. Each kind appears exactly once (the generator checks it).");
   lines.push("  static func taskPageBlock(_ kind: RegistryTaskPageBlockKind) -> RegistryTaskPageBlock {");
   lines.push("    guard let b = taskPageBlocks.first(where: { $0.kind == kind }) else { preconditionFailure(\"no task page block \\(kind)\") }");

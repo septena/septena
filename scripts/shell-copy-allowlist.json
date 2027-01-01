@@ -88,21 +88,6 @@
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septena/Shell/Sidebar/SidebarView.swift",
-      "literal": "Customize Lists…",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Sidebar/SidebarView.swift",
-      "literal": "Area",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Sidebar/SidebarView.swift",
-      "literal": "No Area",
-      "reasonId": "predates-rule"
-    },
-    {
       "file": "Septena/Shell/Tasks/AddTaskPage.swift",
       "literal": "Adding to",
       "reasonId": "predates-rule"
@@ -115,11 +100,6 @@
     {
       "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
       "literal": "From Reminders",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskComponents.swift",
-      "literal": "Set Date",
       "reasonId": "predates-rule"
     },
     {
@@ -140,11 +120,6 @@
     {
       "file": "Septena/Shell/Tasks/TaskInlineRows.swift",
       "literal": "New task",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
-      "literal": "Drop into…",
       "reasonId": "predates-rule"
     },
     {

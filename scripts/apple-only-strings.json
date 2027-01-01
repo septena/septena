@@ -26,7 +26,6 @@
   ],
   "waiting": [
     {"key": "%@ · Completed", "issue": "#1608", "reason": "Quick Find subtitle; the english-copy lint does not see a literal that starts with a value."},
-    {"key": "%@ selected", "issue": "#1606", "reason": "Selection count; the english-copy lint does not see a literal that starts with a value."},
     {"key": "↩ Inbox    ⌘↩ Today    esc Cancel", "issue": "#1608", "reason": "Quick entry key hint; the english-copy lint does not see it."},
     {"key": "Deadline: %@", "issue": "#1608", "reason": "Task history line; the english-copy lint does not scan this file."},
     {"key": "Default", "issue": "#1608", "reason": "Colour and app icon label; the english-copy lint does not see a returned label."},

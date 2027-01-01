@@ -412,7 +412,7 @@ final class KitConversationView: NSView {
       }
       chip.setContentHuggingPriority(.required, for: .horizontal)
       if answered {
-        chip.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)
+        chip.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "selection.checked"), accessibilityDescription: nil)
         chip.imagePosition = .imageLeading
       }
       return chip
@@ -471,7 +471,7 @@ final class KitConversationView: NSView {
       let button = KitPromptChoiceButton(title: title, primary: true) { [weak self] in
         self?.advanceFlow()
       }
-      button.image = NSImage(systemSymbolName: "chevron.right", accessibilityDescription: nil)
+      button.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "ui.chevron_right"), accessibilityDescription: nil)
       button.imagePosition = .imageTrailing
       block.addArrangedSubview(button)
     }
@@ -605,17 +605,15 @@ final class KitConversationView: NSView {
   private func metaRow() -> NSView? {
     var lines: [String] = []
     if let acceptance = convo.acceptance, !acceptance.isEmpty {
-      lines.append(String(localized: "Done when: \(acceptance)",
-                          comment: "SeptenaKit: conversation acceptance bar"))
+      lines.append(RegistrySurfaces.conversationDoneWhen(acceptance: acceptance))
     }
     if let assignee = convo.assignee {
       let who = switch assignee {
       case .me: RegistrySurfaces.provenanceSelfLabel
-      case .local: String(localized: "On-device AI", comment: "SeptenaKit: conversation assignee")
-      case .claude: String(localized: "Claude", comment: "SeptenaKit: conversation assignee") // septena-lint:allow registry-owned-literal
+      case .local: RegistryTaskChrome.conversationOnDeviceAI
+      case .claude: RegistrySurfaces.provenanceAgentFallbackName
       }
-      lines.append(String(localized: "Assigned to \(who)",
-                          comment: "SeptenaKit: conversation assignee line"))
+      lines.append(RegistryTaskChrome.conversationAssignedToFormat(who: who))
     }
     guard !lines.isEmpty else { return nil }
     let block = NSStackView()
@@ -710,10 +708,10 @@ final class KitConversationView: NSView {
     let wontDo = convo.endState == .wontDo
     let autoVerified = convo.endState == .agentVerifiedDone
     let heading = wontDo
-      ? String(localized: "Won't do", comment: "SeptenaKit: conversation end state")
+      ? RegistrySurfaces.conversationWontDo
       : autoVerified
         ? RegistryReviewRow.historyAutoVerified
-        : String(localized: "Resolved", comment: "SeptenaKit: conversation end state")
+        : RegistrySurfaces.conversationResolved
     let block = NSStackView()
     block.orientation = .vertical
     block.alignment = .leading

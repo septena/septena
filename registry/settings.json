@@ -1169,7 +1169,8 @@
       },
       {
         "id": "localBody",
-        "label": "Beyond conversations, {app} learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it."
+        "label": "Beyond conversations, {app} learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it.",
+        "swiftFunction": true
       },
       {
         "id": "privateHeader",
@@ -1177,7 +1178,8 @@
       },
       {
         "id": "privateBody",
-        "label": "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations."
+        "label": "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.",
+        "swiftFunction": true
       },
       {
         "id": "closing",

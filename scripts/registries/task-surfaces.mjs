@@ -708,6 +708,8 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
   lines.push(`  static let checklistAddStepA11y: String = ${L(db.checklist.addStepA11y, db.checklist, "addStepA11y")}`);
   lines.push(`  static let checklistDeleteStepA11y: String = ${L(db.checklist.deleteStepA11y, db.checklist, "deleteStepA11y")}`);
   lines.push(`  static let checklistDeleteStepMenu: String = ${L(db.checklist.deleteStepMenu, db.checklist, "deleteStepMenu")}`);
+  lines.push(`  static let checklistMoveUp: String = ${L(db.checklist.moveUp, db.checklist, "moveUp")}`);
+  lines.push(`  static let checklistMoveDown: String = ${L(db.checklist.moveDown, db.checklist, "moveDown")}`);
   lines.push(`  static let checklistUntitledStep: String = ${L(db.checklist.untitledStep, db.checklist, "untitledStep")}`);
   lines.push(`  static let checklistCheckedState: String = ${L(db.checklist.checkedState, db.checklist, "checkedState")}`);
   lines.push(`  static let checklistUncheckedState: String = ${L(db.checklist.uncheckedState, db.checklist, "uncheckedState")}`);
@@ -767,6 +769,24 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
       emitPickerTmpl(`dialog${cap(k)}`, ai.dialogs, k);
     } else {
       lines.push(`  static let dialog${cap(k)}: String = ${L(v, ai.dialogs, k)}`);
+    }
+  }
+  lines.push("}");
+  lines.push("");
+
+  // 8e. Task list, sidebar, inspector, composer, conversation, undo and a11y chrome (`surfaces.json` `taskChrome`, #1606)
+  const tc = surfaces.taskChrome;
+  lines.push("/// Task list, sidebar, inspector, composer, conversation, undo and a11y chrome copy (`registry/surfaces.json` `taskChrome`, #1606).");
+  lines.push("enum RegistryTaskChrome {");
+  for (const [group, obj] of Object.entries(tc)) {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) continue;
+    for (const [field, val] of Object.entries(obj)) {
+      const swiftName = `${group}${cap(field)}`;
+      if (typeof val === "string" && L10N.placeholdersOf(val).length === 0) {
+        lines.push(`  static let ${swiftName}: String = ${L(val, obj, field)}`);
+      } else {
+        emitPickerTmpl(swiftName, obj, field);
+      }
     }
   }
   lines.push("}");
