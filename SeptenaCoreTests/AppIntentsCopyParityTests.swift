@@ -43,7 +43,7 @@ import Testing
   private static func declarationBlock(named name: String, in source: String) throws -> String {
     let escaped = NSRegularExpression.escapedPattern(for: name)
     let startRegex = try NSRegularExpression(
-      pattern: #"(?m)^public (?:struct|enum) "# + escaped + #"\b[^\n]*\{"#
+      pattern: #"(?m)^(?:public )?(?:struct|enum) "# + escaped + #"\b[^\n]*\{"#
     )
     let ns = source as NSString
     guard let start = startRegex.firstMatch(in: source, range: NSRange(location: 0, length: ns.length)) else {
@@ -300,6 +300,10 @@ import Testing
     #expect(try Self.titleLiteral(in: reopen) == RegistryAppIntents.intentWidgetReopenTitle)
     #expect(try Self.descriptionLiteral(in: reopen) == RegistryAppIntents.intentWidgetReopenDescription)
     #expect(try Self.parameterSpecs(in: reopen).map(\.title) == [RegistryAppIntents.fieldTaskId])
+
+    let doSource = try Self.readSource("SeptenaWidgets/SeptenaDoWidget.swift")
+    let stopDo = try Self.declarationBlock(named: "StopDoWidgetIntent", in: doSource)
+    #expect(try Self.parameterSpecs(in: stopDo).map(\.title) == [RegistryAppIntents.fieldSessionId])
   }
 
   // MARK: - Runtime reminder & intent copy smoke checks

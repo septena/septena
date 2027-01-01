@@ -3034,7 +3034,8 @@
     "allDay": { "label": "All day" },
     "calendarEventFallback": { "label": "Event" },
     "calendarSourceLoadError": { "label": "Could not load {calendar}." },
-    "setTimeUndo": { "label": "Set time" }
+    "setTimeUndo": { "label": "Set time" },
+    "closeTaskPage": { "label": "Close task page" }
   },
   "appIntents": {
     "description": "Siri, Shortcuts and widget App Intents copy and icons (#1607). Runtime errors and dialogs read the generated constants directly; compile-time App Intents metadata literals stay in Swift and are parity-tested against these entries in SeptenaCoreTests/AppIntentsCopyParityTests.swift.",
@@ -3067,7 +3068,8 @@
       "note": "Note",
       "date": "Date",
       "step": "Step",
-      "taskId": "Task ID"
+      "taskId": "Task ID",
+      "sessionId": "Session ID"
     },
     "intents": {
       "addTaskTitle": "Add Task",
@@ -3186,7 +3188,13 @@
       "attachPrompt": "Attach",
       "quickLook": "Quick Look",
       "saveCopy": "Save Copy…",
-      "revealInFinder": "Reveal in Finder"
+      "revealInFinder": "Reveal in Finder",
+      "clipboardEmpty": "Nothing on the clipboard could be pasted.",
+      "attachmentTooLarge": "Attachments must be 25 MB or smaller.",
+      "removeImageA11y": "Remove image",
+      "removeAttachmentFormat": "Remove {name}",
+      "chooseFile": "Choose File…",
+      "addAnotherFile": "Add Another File…"
     },
     "conversation": {
       "onDeviceAI": "On-device AI",
@@ -3237,7 +3245,9 @@
       "keepTaskA11y": "Keep {title}",
       "setDate": "Set Date",
       "magicPlusA11y": "New",
-      "dropIntoTitle": "Drop into…"
+      "dropIntoTitle": "Drop into…",
+      "repeatValueFormat": "Repeat: {summary}",
+      "loadingTasksA11y": "Loading tasks"
     },
     "bulk": {
       "scheduleA11y": "Schedule selected tasks",
@@ -3265,7 +3275,8 @@
       "duplicateTask": "Duplicate Task",
       "restoreTask": "Restore Task",
       "reopenTask": "Reopen Task",
-      "completeTask": "Complete Task"
+      "completeTask": "Complete Task",
+      "changeSchedule": "Change Schedule"
     },
     "a11y": {
       "agentCue": "Added by Claude, not yet seen",
@@ -3286,7 +3297,126 @@
       "collapseFormat": "Collapse {title}",
       "scheduledTimeFormat": "Scheduled time {time}",
       "reminderFormat": "Reminder {time}",
-      "conversationStatusFormat": "Conversation: {status}"
+      "conversationStatusFormat": "Conversation: {status}",
+      "numberFormat": "Number {count}",
+      "answeredByFormat": "Answered by {model}",
+      "headingRole": "Heading",
+      "completeTaskFormat": "Complete {title}",
+      "reopenTaskFormat": "Reopen {title}"
+    },
+    "common": {
+      "settings": "Settings",
+      "next": "Next",
+      "discard": "Discard",
+      "keepEditing": "Keep Editing",
+      "navigation": "Navigation",
+      "loading": "Loading…",
+      "done": "Done"
+    },
+    "unavailable": {
+      "projectTitle": "Project Unavailable",
+      "projectDetail": "This project was deleted or is no longer available.",
+      "areaTitle": "Area Unavailable",
+      "areaDetail": "This area was deleted or is no longer available."
+    },
+    "notes": {
+      "editTooltip": "Edit notes",
+      "a11yFormat": "Notes: {text}",
+      "areaHeading": "Area notes",
+      "projectHeading": "Project notes"
+    },
+    "history": {
+      "loadFailed": "Couldn’t load history.",
+      "empty": "No changes yet."
+    },
+    "quickFind": {
+      "filterDestinationsA11y": "Filter destinations",
+      "quickEntryPlaceholder": "New task…",
+      "goToListA11y": "Go to list"
+    },
+    "addTask": {
+      "addingTo": "Adding to",
+      "addQuotedFormat": "Add: “{title}”",
+      "alreadyOnToday": "Already on Today"
+    },
+    "signIn": {
+      "appleFailed": "Apple sign-in couldn’t be completed.",
+      "pendingOpsFormat": "Not signed in. {count} changes are waiting on this device and sync when you sign in.",
+      "microsoftNotConfigured": "Microsoft sign-in is not set up in this build.",
+      "microsoftRefusedFormat": "Microsoft did not sign you in ({reason}). Try again.",
+      "microsoftBadResponse": "Microsoft sent an answer Septena could not read. Try again."
+    },
+    "emojiPicker": {
+      "searchPlaceholder": "Search or type emoji…",
+      "more": "More…",
+      "noMatchTitle": "No matching emoji",
+      "noMatchHintIOS": "Type or paste any emoji from your keyboard above.",
+      "noMatchHintMac": "Use More… to pick any emoji from the Character Viewer.",
+      "groupFocus": "Work & focus",
+      "groupRoutine": "Routine",
+      "groupHome": "Home & chores",
+      "groupHealth": "Health & body",
+      "groupFood": "Food & drink",
+      "groupActivity": "Activity & sport",
+      "groupNature": "Nature & life",
+      "groupSymbols": "Symbols & mood"
+    },
+    "notifications": {
+      "optionSlotFormat": "Option {count}"
+    },
+    "watch": {
+      "syncNow": "Sync Now",
+      "connectToPhone": "Connect to iPhone",
+      "connected": "Connected",
+      "notConnected": "Not connected",
+      "iphoneLink": "iPhone link",
+      "updatedLabel": "Updated",
+      "waitingLabel": "Waiting",
+      "updatedAtFormat": "Updated {time}",
+      "changesWaitingFormat": "{count} changes waiting",
+      "allClear": "All clear",
+      "nothingLeftToday": "Nothing left for today.",
+      "openPhoneToConnect": "Open Septena on your iPhone to connect your watch.",
+      "askedPhoneAtFormat": "Asked iPhone at {time}",
+      "cancelTaskConfirm": "Cancel this task?",
+      "dueToday": "Due today",
+      "movedToTomorrow": "Moved to Tomorrow",
+      "removedFromToday": "Removed from Today",
+      "taskCancelled": "Task cancelled",
+      "serverErrorFormat": "Server error {count}",
+      "badResponse": "Unexpected reply from the server",
+      "debugSection": "Debug",
+      "sampleData": "Sample data",
+      "useSampleData": "Use Sample Data"
+    },
+    "widgets": {
+      "openSeptena": "Open Septena"
+    },
+    "watchSettings": {
+      "notPaired": "Not paired",
+      "paired": "Paired",
+      "notInstalled": "Not installed",
+      "installed": "Installed",
+      "watchLabel": "Watch",
+      "septenaOnWatch": "Septena on Watch",
+      "lastConnected": "Last connected",
+      "never": "Never",
+      "installOnWatch": "Install on Apple Watch",
+      "installFooter": "Opens the Watch app. Scroll to Available Apps and tap Install next to Septena. To get it automatically next time, turn on Automatic App Install in Watch ▸ General.",
+      "connecting": "Connecting…",
+      "reconnectWatch": "Reconnect Watch",
+      "openWatchApp": "Open Watch App",
+      "reconnectFooter": "Reconnect sends your watch a fresh sign-in. Use it if the watch says it isn't connected.",
+      "signInOnPhoneFirst": "Sign in to Septena on this iPhone first."
+    },
+    "storeHealth": {
+      "header": "Store health",
+      "writesRolledBack": "Writes rolled back",
+      "mostRecent": "Most recent",
+      "footer": "A save that fails is rolled back, so that one change is not stored while later changes keep working. The count resets when the app relaunches. If this is above zero, the edit it names needs redoing."
+    },
+    "appearance": {
+      "appIcon": "App Icon"
     }
   }
 }

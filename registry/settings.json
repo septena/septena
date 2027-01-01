@@ -963,7 +963,8 @@
       },
       {
         "id": "signOutTitle",
-        "label": "Sign out {name}?"
+        "label": "Sign out {name}?",
+        "swiftFunction": true
       },
       {
         "id": "signOutMessage",
@@ -971,7 +972,8 @@
       },
       {
         "id": "active",
-        "label": "Active {time}"
+        "label": "Active {time}",
+        "swiftFunction": true
       },
       {
         "id": "activeNotSyncing",
@@ -1012,12 +1014,29 @@
       {
         "id": "addDeviceFreeFooter",
         "label": "You can sign in on another device at any time. A free account syncs all your devices."
+      },
+      {
+        "id": "signedOutHint",
+        "label": "Sign in to see every device and app that can reach your tasks."
+      },
+      {
+        "id": "tryAgain",
+        "label": "Try Again"
+      },
+      {
+        "id": "signOut",
+        "label": "Sign Out"
+      },
+      {
+        "id": "noDevices",
+        "label": "No devices"
       }
     ],
     "access_agents": [
       {
         "id": "lastUsed",
-        "label": "Last used {time}"
+        "label": "Last used {time}",
+        "swiftFunction": true
       },
       {
         "id": "paused",
@@ -1198,6 +1217,14 @@
       {
         "id": "loadFailed",
         "label": "The brief did not load. Check your connection and open this page again."
+      },
+      {
+        "id": "toolsHeading",
+        "label": "Tools"
+      },
+      {
+        "id": "conventionsHeading",
+        "label": "Conventions"
       }
     ],
     "sign_in_approval": [
@@ -1267,11 +1294,13 @@
       },
       {
         "id": "confirmDevice",
-        "label": "Sign in on {client}?"
+        "label": "Sign in on {client}?",
+        "swiftFunction": true
       },
       {
         "id": "confirmConnector",
-        "label": "Connect {client} to your tasks?"
+        "label": "Connect {client} to your tasks?",
+        "swiftFunction": true
       },
       {
         "id": "detailDevice",
@@ -1388,6 +1417,14 @@
       {
         "id": "autoNoModel",
         "label": "Septena has no on-device model here, so Discuss hands the task to your own Claude. Recommended."
+      },
+      {
+        "id": "notSupported",
+        "label": "Not supported on this device."
+      },
+      {
+        "id": "openSettings",
+        "label": "Open Settings"
       }
     ],
     "smart_lists_editor": [
@@ -1470,6 +1507,31 @@
       {
         "id": "devicePermissionAction",
         "label": "Allow calendar access"
+      },
+      {
+        "id": "deviceFooter",
+        "label": "Show your calendar events in Today and Upcoming. Hidden calendars stay untouched in Calendar."
+      },
+      {
+        "id": "grantAccess",
+        "label": "Grant Access to Calendar"
+      },
+      {
+        "id": "noCalendars",
+        "label": "No calendars found."
+      },
+      {
+        "id": "calendarsHeading",
+        "label": "Calendars"
+      },
+      {
+        "id": "writeOnlyDetail",
+        "label": "{app} has write-only access. Enable Full Access in Settings → Privacy → Calendars.",
+        "swiftFunction": true
+      },
+      {
+        "id": "deniedDetail",
+        "label": "Calendar access is denied. Enable it in Settings → Privacy → Calendars."
       },
       {
         "id": "feedHeader",
@@ -2341,6 +2403,68 @@
       {
         "id": "menuDelete",
         "label": "Delete from Reminders"
+      },
+      {
+        "id": "grantAccess",
+        "label": "Grant Access to Reminders"
+      },
+      {
+        "id": "sourceList",
+        "label": "Source list"
+      },
+      {
+        "id": "autoImportToggle",
+        "label": "Auto-import new reminders"
+      },
+      {
+        "id": "recentAutoImports",
+        "label": "Recent auto-imports"
+      },
+      {
+        "id": "clearLog",
+        "label": "Clear log"
+      },
+      {
+        "id": "fromReminders",
+        "label": "From Reminders"
+      },
+      {
+        "id": "importAllButton",
+        "label": "Import All"
+      },
+      {
+        "id": "pickListTitle",
+        "label": "Pick a Reminders list"
+      },
+      {
+        "id": "pickListSubtitle",
+        "label": "Move reminders from a list into your Inbox."
+      },
+      {
+        "id": "connectTitle",
+        "label": "Connect Apple Reminders"
+      },
+      {
+        "id": "connectSubtitle",
+        "label": "Allow access to move reminders into your Inbox."
+      },
+      {
+        "id": "blockedTitle",
+        "label": "Reminders access blocked"
+      },
+      {
+        "id": "blockedSubtitle",
+        "label": "Enable {app} in System Settings → Privacy → Reminders.",
+        "swiftFunction": true
+      },
+      {
+        "id": "writeOnlyDetail",
+        "label": "{app} has write-only access. Enable Full Access in Settings → Privacy → Reminders.",
+        "swiftFunction": true
+      },
+      {
+        "id": "deniedDetail",
+        "label": "Reminders access is denied. Enable it in Settings → Privacy → Reminders."
       }
     ]
   },

@@ -49,6 +49,12 @@ const ALLOW = [
   { file: "registry/beta-mails.json", path: "install.androidLater", category: "install-steps", reason: "Beta install steps: each line goes only to a tester who picked that store (#1569)." },
   { file: "registry/settings.json", path: "copy.import_sources[11].label", category: "this-device", reason: "Per-platform Things export steps, shown only on iOS and iPadOS." },
   { file: "registry/settings.json", path: "copy.import_sources[12].label", category: "this-device", reason: "Per-platform Things export steps, shown only on macOS." },
+  { file: "registry/surfaces.json", path: "taskChrome.watch.connectToPhone", category: "this-device", reason: "Apple Watch WatchConnectivity action; watchOS pairs only with iPhone." },
+  { file: "registry/surfaces.json", path: "taskChrome.watch.iphoneLink", category: "this-device", reason: "Apple Watch WatchConnectivity status row; watchOS pairs only with iPhone." },
+  { file: "registry/surfaces.json", path: "taskChrome.watch.openPhoneToConnect", category: "this-device", reason: "Apple Watch WatchConnectivity setup prompt; watchOS pairs only with iPhone." },
+  { file: "registry/surfaces.json", path: "taskChrome.watch.askedPhoneAtFormat", category: "this-device", reason: "Apple Watch WatchConnectivity request status; watchOS pairs only with iPhone." },
+  { file: "registry/surfaces.json", path: "taskChrome.watchSettings.installOnWatch", category: "this-device", reason: "iOS Settings > Apple Watch install action; iOS-only WatchConnectivity UI." },
+  { file: "registry/surfaces.json", path: "taskChrome.watchSettings.signInOnPhoneFirst", category: "this-device", reason: "iOS WatchBridge handoff error; shown only on iPhone." },
 ];
 
 const hits = lintCopy({

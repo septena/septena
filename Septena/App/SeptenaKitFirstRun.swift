@@ -28,7 +28,7 @@ enum SeptenaKitFirstRunWindow {
     let root = SeptenaKitFirstRunRoot { dismiss() }
     let host = NSHostingController(rootView: root)
     let window = KitHostingWindow(hosting: host, chrome: .plain)
-    window.title = String(localized: "Septena", comment: "First-run window title")
+    window.title = RegistryAppIntents.entitySeptena
     window.styleMask = [.titled, .fullSizeContentView]
     window.titlebarAppearsTransparent = true
     window.titleVisibility = .hidden

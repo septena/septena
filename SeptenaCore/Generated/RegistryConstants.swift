@@ -451,6 +451,22 @@ enum RegistryIcons {
     "convo.verified": "checkmark.seal.fill",
     "convo.reply": "arrowshape.turn.up.left",
     "privacy.locked": "lock.fill",
+    "ai.apple_intelligence": "apple.intelligence",
+    "device.watch": "applewatch",
+    "device.iphone_connect": "iphone.and.arrow.forward",
+    "action.reset": "arrow.counterclockwise",
+    "ui.chevron_left": "chevron.left",
+    "selection.active_circle": "circle.inset.filled",
+    "action.deadline_filled": "flag.fill",
+    "attachment.photo": "photo",
+    "action.sign_out": "rectangle.portrait.and.arrow.right",
+    "action.new_section": "rectangle.split.1x2",
+    "action.text_size_larger": "textformat.size.larger",
+    "action.text_size_smaller": "textformat.size.smaller",
+    "place.inbox_filled": "tray.fill",
+    "camera.unavailable": "video.slash",
+    "status.offline": "wifi.slash",
+    "action.clear_filled": "xmark.circle.fill",
   ]
 
   static func sfSymbol(for id: String) -> String {
@@ -1310,6 +1326,10 @@ enum RegistrySettings {
     "access_devices.widgets": RegistryL10n.t("Widgets"),
     "access_devices.signOutWidgets": RegistryL10n.t("Sign out widgets"),
     "access_devices.addDeviceFreeFooter": RegistryL10n.t("You can sign in on another device at any time. A free account syncs all your devices."),
+    "access_devices.signedOutHint": RegistryL10n.t("Sign in to see every device and app that can reach your tasks."),
+    "access_devices.tryAgain": RegistryL10n.t("Try Again"),
+    "access_devices.signOut": RegistryL10n.t("Sign Out"),
+    "access_devices.noDevices": RegistryL10n.t("No devices"),
     "access_agents.paused": RegistryL10n.t("Paused"),
     "access_agents.notificationsLabel": RegistryL10n.t("Notifications"),
     "access_agents.notificationsDefault": RegistryL10n.t("Use default"),
@@ -1351,6 +1371,8 @@ enum RegistrySettings {
     "mcp_skills.copySkill": RegistryL10n.t("Copy Skill"),
     "mcp_skills.copyFooter": RegistryL10n.t("Paste into a model's context to teach it the task tools without connecting MCP."),
     "mcp_skills.loadFailed": RegistryL10n.t("The brief did not load. Check your connection and open this page again."),
+    "mcp_skills.toolsHeading": RegistryL10n.t("Tools"),
+    "mcp_skills.conventionsHeading": RegistryL10n.t("Conventions"),
     "sign_in_approval.title": RegistryL10n.t("Approve a device sign-in"),
     "sign_in_approval.footer": RegistryL10n.t("To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or type that code here."),
     "sign_in_approval.footerNoCamera": RegistryL10n.t("To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then type that code here."),
@@ -1390,6 +1412,8 @@ enum RegistrySettings {
     "claude_connector.footer": RegistryL10n.t("When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself."),
     "aiMode.onDeviceOnlyNoModel": RegistryL10n.t("Discuss never leaves this device. Septena has no on-device model here, so Discuss is off."),
     "aiMode.autoNoModel": RegistryL10n.t("Septena has no on-device model here, so Discuss hands the task to your own Claude. Recommended."),
+    "aiMode.notSupported": RegistryL10n.t("Not supported on this device."),
+    "aiMode.openSettings": RegistryL10n.t("Open Settings"),
     "smart_lists_editor.topHeader": RegistryL10n.t("Above Areas & Projects"),
     "smart_lists_editor.topFooter": RegistryL10n.t("Working lists shown at the top of the sidebar."),
     "smart_lists_editor.bottomHeader": RegistryL10n.t("Below Areas & Projects"),
@@ -1409,6 +1433,11 @@ enum RegistrySettings {
     "calendar_detail.deviceToggle": RegistryL10n.t("Show calendar events"),
     "calendar_detail.deviceToggleDetail": RegistryL10n.t("Read-only agenda in Today and Upcoming"),
     "calendar_detail.devicePermissionAction": RegistryL10n.t("Allow calendar access"),
+    "calendar_detail.deviceFooter": RegistryL10n.t("Show your calendar events in Today and Upcoming. Hidden calendars stay untouched in Calendar."),
+    "calendar_detail.grantAccess": RegistryL10n.t("Grant Access to Calendar"),
+    "calendar_detail.noCalendars": RegistryL10n.t("No calendars found."),
+    "calendar_detail.calendarsHeading": RegistryL10n.t("Calendars"),
+    "calendar_detail.deniedDetail": RegistryL10n.t("Calendar access is denied. Enable it in Settings → Privacy → Calendars."),
     "calendar_detail.feedHeader": RegistryL10n.t("Calendar Feed (iCal)"),
     "calendar_detail.feedSignIn": RegistryL10n.t("Sign in to Septena sync to create a private calendar feed URL for Apple Calendar, Google Calendar, or Outlook."),
     "calendar_detail.feedToggle": RegistryL10n.t("Private iCal feed"),
@@ -1577,10 +1606,29 @@ enum RegistrySettings {
     "reminders_inbox.menuImport": RegistryL10n.t("Import"),
     "reminders_inbox.menuIgnore": RegistryL10n.t("Ignore"),
     "reminders_inbox.menuDelete": RegistryL10n.t("Delete from Reminders"),
+    "reminders_inbox.grantAccess": RegistryL10n.t("Grant Access to Reminders"),
+    "reminders_inbox.sourceList": RegistryL10n.t("Source list"),
+    "reminders_inbox.autoImportToggle": RegistryL10n.t("Auto-import new reminders"),
+    "reminders_inbox.recentAutoImports": RegistryL10n.t("Recent auto-imports"),
+    "reminders_inbox.clearLog": RegistryL10n.t("Clear log"),
+    "reminders_inbox.fromReminders": RegistryL10n.t("From Reminders"),
+    "reminders_inbox.importAllButton": RegistryL10n.t("Import All"),
+    "reminders_inbox.pickListTitle": RegistryL10n.t("Pick a Reminders list"),
+    "reminders_inbox.pickListSubtitle": RegistryL10n.t("Move reminders from a list into your Inbox."),
+    "reminders_inbox.connectTitle": RegistryL10n.t("Connect Apple Reminders"),
+    "reminders_inbox.connectSubtitle": RegistryL10n.t("Allow access to move reminders into your Inbox."),
+    "reminders_inbox.blockedTitle": RegistryL10n.t("Reminders access blocked"),
+    "reminders_inbox.deniedDetail": RegistryL10n.t("Reminders access is denied. Enable it in Settings → Privacy → Reminders."),
   ]
   /// Copy entries with placeholders, as functions (a copy entry with `swiftFunction`: `export_formats.openExportSkippedOther` is `exportFormatsOpenExportSkippedOther(count:)`).
+  static func accessDevicesSignOutTitle(name: String) -> String { RegistryL10n.format("Sign out %@?", english: "Sign out %@?", args: [name]) }
+  static func accessDevicesActive(time: String) -> String { RegistryL10n.format("Active %@", english: "Active %@", args: [time]) }
+  static func accessAgentsLastUsed(time: String) -> String { RegistryL10n.format("Last used %@", english: "Last used %@", args: [time]) }
   static func aiExplainerLocalBody(app: String) -> String { RegistryL10n.format("Beyond conversations, %@ learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it.", english: "Beyond conversations, %@ learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it.", args: [app]) }
   static func aiExplainerPrivateBody(app: String) -> String { RegistryL10n.format("%@’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.", english: "%@’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.", args: [app]) }
+  static func signInApprovalConfirmDevice(client: String) -> String { RegistryL10n.format("Sign in on %@?", english: "Sign in on %@?", args: [client]) }
+  static func signInApprovalConfirmConnector(client: String) -> String { RegistryL10n.format("Connect %@ to your tasks?", english: "Connect %@ to your tasks?", args: [client]) }
+  static func calendarDetailWriteOnlyDetail(app: String) -> String { RegistryL10n.format("%@ has write-only access. Enable Full Access in Settings → Privacy → Calendars.", english: "%@ has write-only access. Enable Full Access in Settings → Privacy → Calendars.", args: [app]) }
   static func exportFormatsSaveFormat(format: String) -> String { RegistryL10n.format("Save %@…", english: "Save %@…", args: [format]) }
   static func exportFormatsShareFormat(format: String) -> String { RegistryL10n.format("Share %@…", english: "Share %@…", args: [format]) }
   static func exportFormatsOpenExportSkippedOther(count: Int) -> String { RegistryL10n.format("%lld tasks could not be exported.", english: "%lld tasks could not be exported.", args: [count]) }
@@ -1612,6 +1660,20 @@ enum RegistrySettings {
   static func importSourcesBatchSummary(tasks: String, containers: String) -> String { RegistryL10n.format("%@ tasks, %@ areas and projects created", english: "%@ tasks, %@ areas and projects created", args: [tasks, containers]) }
   static func importSourcesResultCreated(created: String, planned: String) -> String { RegistryL10n.format("%@ created of %@ planned", english: "%@ created of %@ planned", args: [created, planned]) }
   static func importSourcesResultCreatedMerged(created: String, merged: String, planned: String) -> String { RegistryL10n.format("%@ created, %@ matched, of %@ planned", english: "%@ created, %@ matched, of %@ planned", args: [created, merged, planned]) }
+  static func remindersInboxBlockedSubtitle(app: String) -> String { RegistryL10n.format("Enable %@ in System Settings → Privacy → Reminders.", english: "Enable %@ in System Settings → Privacy → Reminders.", args: [app]) }
+  static func remindersInboxWriteOnlyDetail(app: String) -> String { RegistryL10n.format("%@ has write-only access. Enable Full Access in Settings → Privacy → Reminders.", english: "%@ has write-only access. Enable Full Access in Settings → Privacy → Reminders.", args: [app]) }
+  /// Label of a customSurface part (`parts` in settings.json); the part id when none.
+  static func partLabel(_ surface: String, _ id: String) -> String { partLabelTable[surface + "." + id] ?? id }
+  private static let partLabelTable: [String: String] = [
+    "accent_color.mode": RegistryL10n.t("Appearance"),
+    "accent_color.texture": RegistryL10n.t("Header Texture"),
+    "accent_color.motion": RegistryL10n.t("Slow drift"),
+  ]
+  /// Detail of a customSurface part (`parts` in settings.json); empty when none.
+  static func partDetail(_ surface: String, _ id: String) -> String { partDetailTable[surface + "." + id] ?? "" }
+  private static let partDetailTable: [String: String] = [
+    "accent_color.motion": RegistryL10n.t("Refreshes daily · pauses under Reduce Motion and Low Power."),
+  ]
 }
 
 /// Canonical smart-list IDs (`registry/destinations.json`).
@@ -2512,6 +2574,7 @@ enum RegistryActions {
     ]),
   ]
 
+  static let shortcutsGeneralTitle: String = RegistryL10n.t("General")
   static let shortcutsGeneral: [RegistryShortcutEntry] = [
     RegistryShortcutEntry(id: "app.newTask", actionId: .appNewTask, label: RegistryL10n.t("New Task"), keycaps: ["⌘", "N"], excludePlatforms: []),
     RegistryShortcutEntry(id: "app.quickAdd", actionId: .appQuickAdd, label: RegistryL10n.t("Quick Add…"), keycaps: ["⌘", "I"], excludePlatforms: []),
@@ -2523,6 +2586,7 @@ enum RegistryActions {
     RegistryShortcutEntry(id: "app.settings", actionId: .appSettings, label: RegistryL10n.t("Settings…"), keycaps: ["⌘", ","], excludePlatforms: []),
     RegistryShortcutEntry(id: "app.keyboardShortcuts", actionId: .appKeyboardShortcuts, label: RegistryL10n.t("Keyboard Shortcuts"), keycaps: ["⇧", "⌘", "/"], excludePlatforms: []),
   ]
+  static let shortcutsTaskListTitle: String = RegistryL10n.t("Task list")
   static let shortcutsTaskList: [RegistryShortcutEntry] = [
     RegistryShortcutEntry(id: "task.editDetails", actionId: .taskEditDetails, label: RegistryL10n.t("Edit Details…"), keycaps: ["⌘", "R"], excludePlatforms: []),
     RegistryShortcutEntry(id: "task.do", actionId: .taskDo, label: RegistryL10n.t("Do"), keycaps: ["⌘", "J"], excludePlatforms: []),
@@ -2924,10 +2988,19 @@ enum RegistrySurfaces {
   static let conversationResolved: String = RegistryL10n.t("Resolved")
   static let conversationWontDo: String = RegistryL10n.t("Won't do")
   static func conversationDoneWhen(acceptance: String) -> String { RegistryL10n.format("Done when: %@", english: "Done when: %@", args: [acceptance]) }
-  /// The weekly fade sweep's title (`surfaces.json` `fadeSweep`).
+  /// The weekly fade sweep's copy (`surfaces.json` `fadeSweep`).
   static let fadeSweepTitle: String = RegistryL10n.t("Faded Tasks")
+  static let fadeSweepDismissTitle: String = RegistryL10n.t("Not now")
+  static let fadeSweepIntro: String = RegistryL10n.t("Choose Keep for anything you still need. The rest move to your Logbook as let go, never deleted.")
+  static let fadeSweepKeptAllTitle: String = RegistryL10n.t("You kept everything.")
   /// The sweep's closing line after Let the rest go (#711, a permission line).
   static let fadeSweepLetGoTitle: String = RegistryL10n.t("It can wait. The rest is in your Logbook.")
+  static let fadeSweepEmptyTitle: String = RegistryL10n.t("No faded tasks to check.")
+  static let fadeSweepKeptAllDetail: String = RegistryL10n.t("Kept tasks are back in their lists.")
+  static let fadeSweepRemainingOne: String = RegistryL10n.t("1 task remaining")
+  static func fadeSweepRemainingOther(count: Int) -> String { RegistryL10n.format("%lld tasks remaining", english: "%lld tasks remaining", args: [count]) }
+  static let fadeSweepLetRestGoTitle: String = RegistryL10n.t("Let the rest go")
+  static let fadeSweepDoneTitle: String = RegistryL10n.t("Done")
   /// Weekly Reflection copy (`surfaces.json` `weeklyReflection`, #56): the two equal labels.
   static let weeklyReflectionDoneLabel: String = RegistryL10n.t("Done")
   static let weeklyReflectionLetGoLabel: String = RegistryL10n.t("Let go")
@@ -3653,6 +3726,7 @@ enum RegistryAppIntents {
   static let fieldDate: String = RegistryL10n.t("Date")
   static let fieldStep: String = RegistryL10n.t("Step")
   static let fieldTaskId: String = RegistryL10n.t("Task ID")
+  static let fieldSessionId: String = RegistryL10n.t("Session ID")
   static let intentAddTaskTitle: String = RegistryL10n.t("Add Task")
   static let intentAddTaskDescription: String = RegistryL10n.t("Creates a new task in Septena, optionally filed in an area or project, scheduled for Today or a specific date, or assigned directly to Claude.")
   static let intentAddTaskTitlePrompt: String = RegistryL10n.t("What's the task?")
@@ -3737,6 +3811,12 @@ enum RegistryTaskChrome {
   static let composerQuickLook: String = RegistryL10n.t("Quick Look")
   static let composerSaveCopy: String = RegistryL10n.t("Save Copy…")
   static let composerRevealInFinder: String = RegistryL10n.t("Reveal in Finder")
+  static let composerClipboardEmpty: String = RegistryL10n.t("Nothing on the clipboard could be pasted.")
+  static let composerAttachmentTooLarge: String = RegistryL10n.t("Attachments must be 25 MB or smaller.")
+  static let composerRemoveImageA11y: String = RegistryL10n.t("Remove image")
+  static func composerRemoveAttachmentFormat(name: String) -> String { RegistryL10n.format("Remove %@", english: "Remove %@", args: [name]) }
+  static let composerChooseFile: String = RegistryL10n.t("Choose File…")
+  static let composerAddAnotherFile: String = RegistryL10n.t("Add Another File…")
   static let conversationOnDeviceAI: String = RegistryL10n.t("On-device AI")
   static func conversationAssignedToFormat(who: String) -> String { RegistryL10n.format("Assigned to %@", english: "Assigned to %@", args: [who]) }
   static let inspectorNoSelection: String = RegistryL10n.t("No Selection")
@@ -3780,6 +3860,8 @@ enum RegistryTaskChrome {
   static let listSetDate: String = RegistryL10n.t("Set Date")
   static let listMagicPlusA11y: String = RegistryL10n.t("New")
   static let listDropIntoTitle: String = RegistryL10n.t("Drop into…")
+  static func listRepeatValueFormat(summary: String) -> String { RegistryL10n.format("Repeat: %@", english: "Repeat: %@", args: [summary]) }
+  static let listLoadingTasksA11y: String = RegistryL10n.t("Loading tasks")
   static let bulkScheduleA11y: String = RegistryL10n.t("Schedule selected tasks")
   static let bulkMoveA11y: String = RegistryL10n.t("Move selected tasks")
   static let bulkCompleteA11y: String = RegistryL10n.t("Complete selected tasks")
@@ -3804,6 +3886,7 @@ enum RegistryTaskChrome {
   static let undoRestoreTask: String = RegistryL10n.t("Restore Task")
   static let undoReopenTask: String = RegistryL10n.t("Reopen Task")
   static let undoCompleteTask: String = RegistryL10n.t("Complete Task")
+  static let undoChangeSchedule: String = RegistryL10n.t("Change Schedule")
   static let a11yAgentCue: String = RegistryL10n.t("Added by Claude, not yet seen")
   static let a11yArrivedToday: String = RegistryL10n.t("Arrived in Today")
   static let a11yHasNotes: String = RegistryL10n.t("Has notes")
@@ -3823,6 +3906,97 @@ enum RegistryTaskChrome {
   static func a11yScheduledTimeFormat(time: String) -> String { RegistryL10n.format("Scheduled time %@", english: "Scheduled time %@", args: [time]) }
   static func a11yReminderFormat(time: String) -> String { RegistryL10n.format("Reminder %@", english: "Reminder %@", args: [time]) }
   static func a11yConversationStatusFormat(status: String) -> String { RegistryL10n.format("Conversation: %@", english: "Conversation: %@", args: [status]) }
+  static func a11yNumberFormat(count: Int) -> String { RegistryL10n.format("Number %lld", english: "Number %lld", args: [count]) }
+  static func a11yAnsweredByFormat(model: String) -> String { RegistryL10n.format("Answered by %@", english: "Answered by %@", args: [model]) }
+  static let a11yHeadingRole: String = RegistryL10n.t("Heading")
+  static func a11yCompleteTaskFormat(title: String) -> String { RegistryL10n.format("Complete %@", english: "Complete %@", args: [title]) }
+  static func a11yReopenTaskFormat(title: String) -> String { RegistryL10n.format("Reopen %@", english: "Reopen %@", args: [title]) }
+  static let commonSettings: String = RegistryL10n.t("Settings")
+  static let commonNext: String = RegistryL10n.t("Next")
+  static let commonDiscard: String = RegistryL10n.t("Discard")
+  static let commonKeepEditing: String = RegistryL10n.t("Keep Editing")
+  static let commonNavigation: String = RegistryL10n.t("Navigation")
+  static let commonLoading: String = RegistryL10n.t("Loading…")
+  static let commonDone: String = RegistryL10n.t("Done")
+  static let unavailableProjectTitle: String = RegistryL10n.t("Project Unavailable")
+  static let unavailableProjectDetail: String = RegistryL10n.t("This project was deleted or is no longer available.")
+  static let unavailableAreaTitle: String = RegistryL10n.t("Area Unavailable")
+  static let unavailableAreaDetail: String = RegistryL10n.t("This area was deleted or is no longer available.")
+  static let notesEditTooltip: String = RegistryL10n.t("Edit notes")
+  static func notesA11yFormat(text: String) -> String { RegistryL10n.format("Notes: %@", english: "Notes: %@", args: [text]) }
+  static let notesAreaHeading: String = RegistryL10n.t("Area notes")
+  static let notesProjectHeading: String = RegistryL10n.t("Project notes")
+  static let historyLoadFailed: String = RegistryL10n.t("Couldn’t load history.")
+  static let historyEmpty: String = RegistryL10n.t("No changes yet.")
+  static let quickFindFilterDestinationsA11y: String = RegistryL10n.t("Filter destinations")
+  static let quickFindQuickEntryPlaceholder: String = RegistryL10n.t("New task…")
+  static let quickFindGoToListA11y: String = RegistryL10n.t("Go to list")
+  static let addTaskAddingTo: String = RegistryL10n.t("Adding to")
+  static func addTaskAddQuotedFormat(title: String) -> String { RegistryL10n.format("Add: “%@”", english: "Add: “%@”", args: [title]) }
+  static let addTaskAlreadyOnToday: String = RegistryL10n.t("Already on Today")
+  static let signInAppleFailed: String = RegistryL10n.t("Apple sign-in couldn’t be completed.")
+  static func signInPendingOpsFormat(count: Int) -> String { RegistryL10n.format("Not signed in. %lld changes are waiting on this device and sync when you sign in.", english: "Not signed in. %lld changes are waiting on this device and sync when you sign in.", args: [count]) }
+  static let signInMicrosoftNotConfigured: String = RegistryL10n.t("Microsoft sign-in is not set up in this build.")
+  static func signInMicrosoftRefusedFormat(reason: String) -> String { RegistryL10n.format("Microsoft did not sign you in (%@). Try again.", english: "Microsoft did not sign you in (%@). Try again.", args: [reason]) }
+  static let signInMicrosoftBadResponse: String = RegistryL10n.t("Microsoft sent an answer Septena could not read. Try again.")
+  static let emojiPickerSearchPlaceholder: String = RegistryL10n.t("Search or type emoji…")
+  static let emojiPickerMore: String = RegistryL10n.t("More…")
+  static let emojiPickerNoMatchTitle: String = RegistryL10n.t("No matching emoji")
+  static let emojiPickerNoMatchHintIOS: String = RegistryL10n.t("Type or paste any emoji from your keyboard above.")
+  static let emojiPickerNoMatchHintMac: String = RegistryL10n.t("Use More… to pick any emoji from the Character Viewer.")
+  static let emojiPickerGroupFocus: String = RegistryL10n.t("Work & focus")
+  static let emojiPickerGroupRoutine: String = RegistryL10n.t("Routine")
+  static let emojiPickerGroupHome: String = RegistryL10n.t("Home & chores")
+  static let emojiPickerGroupHealth: String = RegistryL10n.t("Health & body")
+  static let emojiPickerGroupFood: String = RegistryL10n.t("Food & drink")
+  static let emojiPickerGroupActivity: String = RegistryL10n.t("Activity & sport")
+  static let emojiPickerGroupNature: String = RegistryL10n.t("Nature & life")
+  static let emojiPickerGroupSymbols: String = RegistryL10n.t("Symbols & mood")
+  static func notificationsOptionSlotFormat(count: Int) -> String { RegistryL10n.format("Option %lld", english: "Option %lld", args: [count]) }
+  static let watchSyncNow: String = RegistryL10n.t("Sync Now")
+  static let watchConnectToPhone: String = RegistryL10n.t("Connect to iPhone")
+  static let watchConnected: String = RegistryL10n.t("Connected")
+  static let watchNotConnected: String = RegistryL10n.t("Not connected")
+  static let watchIphoneLink: String = RegistryL10n.t("iPhone link")
+  static let watchUpdatedLabel: String = RegistryL10n.t("Updated")
+  static let watchWaitingLabel: String = RegistryL10n.t("Waiting")
+  static func watchUpdatedAtFormat(time: String) -> String { RegistryL10n.format("Updated %@", english: "Updated %@", args: [time]) }
+  static func watchChangesWaitingFormat(count: Int) -> String { RegistryL10n.format("%lld changes waiting", english: "%lld changes waiting", args: [count]) }
+  static let watchAllClear: String = RegistryL10n.t("All clear")
+  static let watchNothingLeftToday: String = RegistryL10n.t("Nothing left for today.")
+  static let watchOpenPhoneToConnect: String = RegistryL10n.t("Open Septena on your iPhone to connect your watch.")
+  static func watchAskedPhoneAtFormat(time: String) -> String { RegistryL10n.format("Asked iPhone at %@", english: "Asked iPhone at %@", args: [time]) }
+  static let watchCancelTaskConfirm: String = RegistryL10n.t("Cancel this task?")
+  static let watchDueToday: String = RegistryL10n.t("Due today")
+  static let watchMovedToTomorrow: String = RegistryL10n.t("Moved to Tomorrow")
+  static let watchRemovedFromToday: String = RegistryL10n.t("Removed from Today")
+  static let watchTaskCancelled: String = RegistryL10n.t("Task cancelled")
+  static func watchServerErrorFormat(count: Int) -> String { RegistryL10n.format("Server error %lld", english: "Server error %lld", args: [count]) }
+  static let watchBadResponse: String = RegistryL10n.t("Unexpected reply from the server")
+  static let watchDebugSection: String = RegistryL10n.t("Debug")
+  static let watchSampleData: String = RegistryL10n.t("Sample data")
+  static let watchUseSampleData: String = RegistryL10n.t("Use Sample Data")
+  static let widgetsOpenSeptena: String = RegistryL10n.t("Open Septena")
+  static let watchSettingsNotPaired: String = RegistryL10n.t("Not paired")
+  static let watchSettingsPaired: String = RegistryL10n.t("Paired")
+  static let watchSettingsNotInstalled: String = RegistryL10n.t("Not installed")
+  static let watchSettingsInstalled: String = RegistryL10n.t("Installed")
+  static let watchSettingsWatchLabel: String = RegistryL10n.t("Watch")
+  static let watchSettingsSeptenaOnWatch: String = RegistryL10n.t("Septena on Watch")
+  static let watchSettingsLastConnected: String = RegistryL10n.t("Last connected")
+  static let watchSettingsNever: String = RegistryL10n.t("Never")
+  static let watchSettingsInstallOnWatch: String = RegistryL10n.t("Install on Apple Watch")
+  static let watchSettingsInstallFooter: String = RegistryL10n.t("Opens the Watch app. Scroll to Available Apps and tap Install next to Septena. To get it automatically next time, turn on Automatic App Install in Watch ▸ General.")
+  static let watchSettingsConnecting: String = RegistryL10n.t("Connecting…")
+  static let watchSettingsReconnectWatch: String = RegistryL10n.t("Reconnect Watch")
+  static let watchSettingsOpenWatchApp: String = RegistryL10n.t("Open Watch App")
+  static let watchSettingsReconnectFooter: String = RegistryL10n.t("Reconnect sends your watch a fresh sign-in. Use it if the watch says it isn't connected.")
+  static let watchSettingsSignInOnPhoneFirst: String = RegistryL10n.t("Sign in to Septena on this iPhone first.")
+  static let storeHealthHeader: String = RegistryL10n.t("Store health")
+  static let storeHealthWritesRolledBack: String = RegistryL10n.t("Writes rolled back")
+  static let storeHealthMostRecent: String = RegistryL10n.t("Most recent")
+  static let storeHealthFooter: String = RegistryL10n.t("A save that fails is rolled back, so that one change is not stored while later changes keep working. The count resets when the app relaunches. If this is above zero, the edit it names needs redoing.")
+  static let appearanceAppIcon: String = RegistryL10n.t("App Icon")
 }
 
 /// Canonical first-run step IDs (`registry/surfaces.json` `firstRun.steps`).
@@ -3985,6 +4159,7 @@ enum RegistryFirstRun {
   static let getUrl: String = "https://septena.app/get"
   static let lettersUrl: String = "https://septena.app/api/letters/subscribe"
   static let backTitle: String = RegistryL10n.t("Back")
+  static let closeTitle: String = RegistryL10n.t("Close")
   static let setupPrompt: String = RegistryL10n.t("Set up Septena for me using https://septena.app/agents.md")
   static let firstPrompt: String = RegistryL10n.t("Set up my Septena areas, projects, and tasks by following https://api.septena.app/onboard.md")
   static let agentConnectedTitle: String = RegistryL10n.t("{agent} is connected")

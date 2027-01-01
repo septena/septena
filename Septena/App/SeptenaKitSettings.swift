@@ -39,7 +39,7 @@ enum SeptenaKitSettingsWindow {
     let window = KitHostingWindow(hosting: host, chrome: .toolbar)
     // Keeps Settings out of the support form's window capture.
     window.identifier = NSUserInterfaceItemIdentifier("septena-settings")
-    window.title = String(localized: "Settings", comment: "Settings window title")
+    window.title = RegistryTaskChrome.commonSettings
     window.styleMask.formUnion([.titled, .closable, .miniaturizable, .resizable])
     window.setContentSize(NSSize(width: 820, height: 600))
     window.minSize = NSSize(width: 720, height: 480)

@@ -18,13 +18,13 @@ enum MicrosoftToDoSignInError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .notConfigured:
-      return String(localized: "Microsoft sign-in is not set up in this build.")
+      return RegistryTaskChrome.signInMicrosoftNotConfigured
     case .cancelled:
       return nil
     case .refused(let reason):
-      return String(localized: "Microsoft did not sign you in (\(reason)). Try again.")
+      return RegistryTaskChrome.signInMicrosoftRefusedFormat(reason: reason)
     case .badResponse:
-      return String(localized: "Microsoft sent an answer Septena could not read. Try again.")
+      return RegistryTaskChrome.signInMicrosoftBadResponse
     }
   }
 }

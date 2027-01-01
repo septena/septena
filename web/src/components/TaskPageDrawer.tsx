@@ -65,7 +65,7 @@ export function TaskPageDrawer({ open, mode, itemProps, language, onClose }: Tas
           type="button"
           onClick={handleClose}
           className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-          aria-label="Close task page"
+          aria-label={registryText("Close task page", language)}
         >
           <X className="h-4 w-4" />
         </button>

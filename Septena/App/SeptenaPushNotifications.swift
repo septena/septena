@@ -190,10 +190,7 @@ final class SeptenaPushNotifications {
 
   private func registerCategory(on center: UNUserNotificationCenter) {
     let actions: [UNNotificationAction] = AgentQuestionNotification.optionActionIDs.enumerated().map { idx, id in
-      let title = String(
-        format: String(localized: "Option %lld", comment: "Interactive agent question push notification option slot"),
-        Int64(idx + 1)
-      )
+      let title = RegistryTaskChrome.notificationsOptionSlotFormat(count: idx + 1)
       return UNNotificationAction(identifier: id, title: title, options: [])
     }
     let category = UNNotificationCategory(

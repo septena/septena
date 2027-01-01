@@ -82,8 +82,7 @@ final class SeptenaKitQuickEntry: NSObject, NSTextFieldDelegate, NSWindowDelegat
   private func ensurePanel() -> KitSurfacePanel {
     if let panel { return panel }
 
-    field.placeholderString = String(localized: "New task…",
-                                     comment: "SeptenaKit: quick entry placeholder")
+    field.placeholderString = RegistryTaskChrome.quickFindQuickEntryPlaceholder
     field.font = KitSurface.fieldFont
     field.isBordered = false
     field.drawsBackground = false

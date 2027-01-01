@@ -32,7 +32,7 @@ struct EmojiSlotPicker: View {
   /// committers (the Area editor) use it.
   var onSelect: ((String) -> Void)? = nil
   /// Affordance shown in the empty slot.
-  var placeholderSymbol: String = "face.smiling"
+  var placeholderSymbol: String = RegistryIcons.sfSymbol(for: "action.emoji")
   var width: CGFloat = 44
 
   @State private var showing = false
@@ -47,7 +47,7 @@ struct EmojiSlotPicker: View {
       slot
     }
     .buttonStyle(.plain)
-    .accessibilityLabel("Emoji")
+    .accessibilityLabel(RegistryAvatar.emoji)
     .popover(isPresented: $showing) {
       EmojiPickerContent(emoji: $emoji, onSelect: onSelect)
     }
@@ -139,7 +139,7 @@ struct EmojiPickerContent: View {
         Divider()
         gridBody
       }
-      .navigationTitle("Emoji")
+      .navigationTitle(RegistryAvatar.emoji)
       .septenaInlineTitle()
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -151,7 +151,7 @@ struct EmojiPickerContent: View {
               commit("")
             } label: {
               // iOS emoji picker remove action (#201).
-              Text("Remove") // septena-lint:allow shell-copy-literal septena-lint:allow registry-owned-literal — clears an emoji, not a task reference
+              Text(RegistrySharing.remove)
             }
           }
         }
@@ -168,11 +168,11 @@ struct EmojiPickerContent: View {
 
   private var iosSearchBar: some View {
     HStack(spacing: 8) {
-      Image(systemName: "magnifyingglass")
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.search"))
         .font(.septenaNotes)
         .foregroundStyle(Theme.inkSecondary)
       // iOS emoji picker search and direct emoji input placeholder (#201).
-      TextField("Search or type emoji…", text: $query) // septena-lint:allow shell-copy-literal
+      TextField(RegistryTaskChrome.emojiPickerSearchPlaceholder, text: $query)
         .textFieldStyle(.plain)
         .font(.septenaTaskTitle)
         .focused($searchFocused)
@@ -184,14 +184,14 @@ struct EmojiPickerContent: View {
         Button {
           query = ""
         } label: {
-          Image(systemName: "xmark.circle.fill")
+          Image(systemName: RegistryIcons.sfSymbol(for: "action.clear_filled"))
             .font(.septenaNotes)
             .foregroundStyle(Theme.inkSecondary)
             .frame(width: 28, height: 28)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Clear")
+        .accessibilityLabel(RegistryTaskPickers.clearTimeTitle)
       }
     }
     .padding(.horizontal, 12)
@@ -221,23 +221,23 @@ struct EmojiPickerContent: View {
   private var macHeader: some View {
     HStack(spacing: 8) {
       HStack(spacing: 6) {
-        Image(systemName: "magnifyingglass")
+        Image(systemName: RegistryIcons.sfSymbol(for: "action.search"))
           .font(.septenaCaption)
           .foregroundStyle(Theme.inkSecondary)
-        TextField("Emoji", text: $query)
+        TextField(RegistryAvatar.emoji, text: $query)
           .textFieldStyle(.plain)
           .font(.septenaNotes)
           .focused($searchFocused)
           .onSubmit { handleSubmit() }
         if !query.isEmpty {
           Button { query = "" } label: {
-            Image(systemName: "xmark.circle.fill")
+            Image(systemName: RegistryIcons.sfSymbol(for: "action.clear_filled"))
               .font(.septenaCaption)
               .foregroundStyle(Theme.inkSecondary)
               .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
-          .accessibilityLabel("Clear")
+          .accessibilityLabel(RegistryTaskPickers.clearTimeTitle)
         }
       }
       .padding(.horizontal, 8)
@@ -246,12 +246,12 @@ struct EmojiPickerContent: View {
 
       // Full set, straight from macOS Character Viewer (has search + skin tones).
       Button { openMacCharacterViewer() } label: {
-        Label("More…", systemImage: "face.smiling")
+        Label(RegistryTaskChrome.emojiPickerMore, systemImage: RegistryIcons.sfSymbol(for: "action.emoji"))
           .font(.septenaLabel)
       }
       .buttonStyle(.borderless)
 
-      Button("Clear") { commit("") }
+      Button(RegistryTaskPickers.clearTimeTitle) { commit("") }
         .buttonStyle(.borderless)
         .font(.septenaLabel)
         .disabled(emoji.isEmpty)
@@ -298,22 +298,22 @@ struct EmojiPickerContent: View {
 
   private var emptySearchState: some View {
     VStack(spacing: 8) {
-      Image(systemName: "face.smiling")
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.emoji"))
         .font(.system(size: 28))
         .foregroundStyle(Theme.iconMuted)
       // Empty search state inside the emoji picker (#201).
-      Text("No matching emoji") // septena-lint:allow shell-copy-literal
+      Text(RegistryTaskChrome.emojiPickerNoMatchTitle)
         .font(.septenaCardTitle)
         .foregroundStyle(Theme.inkPrimary)
       #if os(iOS)
       // Explains direct emoji keyboard input when curated search has no hits (#201).
-      Text("Type or paste any emoji from your keyboard above.") // septena-lint:allow shell-copy-literal
+      Text(RegistryTaskChrome.emojiPickerNoMatchHintIOS)
         .font(.septenaNotes)
         .foregroundStyle(Theme.inkSecondary)
         .multilineTextAlignment(.center)
       #else
       // Explains Character Viewer fallback when curated search has no hits (#201).
-      Text("Use More… to pick any emoji from the Character Viewer.") // septena-lint:allow shell-copy-literal
+      Text(RegistryTaskChrome.emojiPickerNoMatchHintMac)
         .font(.septenaNotes)
         .foregroundStyle(Theme.inkSecondary)
         .multilineTextAlignment(.center)
@@ -483,7 +483,7 @@ enum CuratedEmoji {
   }
 
   static let groups: [Group] = [
-    Group(id: "focus", title: "Work & focus", items: [
+    Group(id: "focus", title: RegistryTaskChrome.emojiPickerGroupFocus, items: [
       Item(glyph: "💻", keywords: "work laptop computer code tech mac dev"),
       Item(glyph: "💼", keywords: "work business briefcase job career office"),
       Item(glyph: "🚀", keywords: "launch rocket startup project ship space"),
@@ -507,7 +507,7 @@ enum CuratedEmoji {
       Item(glyph: "🎵", keywords: "music audio song instrument playlist"),
       Item(glyph: "✈️", keywords: "travel flight airplane trip vacation"),
     ]),
-    Group(id: "routine", title: "Routine", items: [
+    Group(id: "routine", title: RegistryTaskChrome.emojiPickerGroupRoutine, items: [
       Item(glyph: "💧", keywords: "water drink hydrate drop"),
       Item(glyph: "🏃", keywords: "run running jog cardio sprint exercise"),
       Item(glyph: "🚶", keywords: "walk walking steps stroll"),
@@ -525,7 +525,7 @@ enum CuratedEmoji {
       Item(glyph: "🎧", keywords: "headphones podcast music focus listen"),
       Item(glyph: "🙏", keywords: "gratitude pray thanks calm"),
     ]),
-    Group(id: "home", title: "Home & chores", items: [
+    Group(id: "home", title: RegistryTaskChrome.emojiPickerGroupHome, items: [
       Item(glyph: "🏠", keywords: "home house family living personal"),
       Item(glyph: "🛒", keywords: "shop shopping groceries cart errands"),
       Item(glyph: "📦", keywords: "package box delivery shipping move"),
@@ -551,7 +551,7 @@ enum CuratedEmoji {
       Item(glyph: "🧯", keywords: "safety fire extinguisher emergency"),
       Item(glyph: "🔌", keywords: "plug power electric cable charge"),
     ]),
-    Group(id: "health", title: "Health & body", items: [
+    Group(id: "health", title: RegistryTaskChrome.emojiPickerGroupHealth, items: [
       Item(glyph: "💊", keywords: "pill medicine vitamin supplement health"),
       Item(glyph: "💉", keywords: "vaccine injection shot doctor medical"),
       Item(glyph: "🩹", keywords: "bandage injury heal care first aid"),
@@ -577,7 +577,7 @@ enum CuratedEmoji {
       Item(glyph: "🪫", keywords: "low battery tired fatigue energy"),
       Item(glyph: "🩻", keywords: "xray scan medical doctor"),
     ]),
-    Group(id: "food", title: "Food & drink", items: [
+    Group(id: "food", title: RegistryTaskChrome.emojiPickerGroupFood, items: [
       Item(glyph: "🍎", keywords: "apple fruit snack healthy"),
       Item(glyph: "🍌", keywords: "banana fruit potassium snack"),
       Item(glyph: "🍓", keywords: "strawberry berry fruit sweet"),
@@ -602,7 +602,7 @@ enum CuratedEmoji {
       Item(glyph: "🧂", keywords: "salt seasoning electrolytes"),
       Item(glyph: "🌾", keywords: "grain wheat oats fiber"),
     ]),
-    Group(id: "activity", title: "Activity & sport", items: [
+    Group(id: "activity", title: RegistryTaskChrome.emojiPickerGroupActivity, items: [
       Item(glyph: "🏋️", keywords: "gym weights lift workout strength"),
       Item(glyph: "🚴", keywords: "bike cycling bicycle ride cardio"),
       Item(glyph: "🏊", keywords: "swim swimming pool laps water"),
@@ -617,7 +617,7 @@ enum CuratedEmoji {
       Item(glyph: "🥾", keywords: "hike hiking trail boot outdoor"),
       Item(glyph: "🏅", keywords: "medal race finish award"),
     ]),
-    Group(id: "nature", title: "Nature & life", items: [
+    Group(id: "nature", title: RegistryTaskChrome.emojiPickerGroupNature, items: [
       Item(glyph: "☀️", keywords: "sun sunny day morning summer bright"),
       Item(glyph: "🌙", keywords: "moon night evening sleep"),
       Item(glyph: "⭐", keywords: "star favorite top highlight"),
@@ -638,7 +638,7 @@ enum CuratedEmoji {
       Item(glyph: "🐾", keywords: "pet dog cat animal paw"),
       Item(glyph: "🎈", keywords: "balloon party birthday fun"),
     ]),
-    Group(id: "symbols", title: "Symbols & mood", items: [
+    Group(id: "symbols", title: RegistryTaskChrome.emojiPickerGroupSymbols, items: [
       Item(glyph: "❤️", keywords: "heart love red favorite care family"),
       Item(glyph: "🧡", keywords: "heart orange love warm"),
       Item(glyph: "💛", keywords: "heart yellow love happy"),

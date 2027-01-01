@@ -29,7 +29,7 @@ final class WatchPhoneLink: NSObject {
     let message = WatchLink.message(.requestSession)
     let time = Date().formatted(date: .omitted, time: .shortened)
     if s.isReachable {
-      lastAsked = String(localized: "Asked iPhone at \(time)")
+      lastAsked = RegistryTaskChrome.watchAskedPhoneAtFormat(time: time)
       s.sendMessage(message, replyHandler: { reply in
         let status = reply["status"] as? String ?? "?"
         Task { @MainActor in WatchPhoneLink.shared.lastAsked = "iPhone (\(time)): \(status)" }

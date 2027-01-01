@@ -273,11 +273,11 @@ private struct TaskRowView: View {
     case .done:
       Button(intent: ReopenTaskWidgetIntent(taskID: item.id)) { boxTarget(box) }
         .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Reopen \(item.title)"))
+        .accessibilityLabel(RegistryTaskChrome.a11yReopenTaskFormat(title: item.title))
     case .open:
       Button(intent: CompleteTaskWidgetIntent(taskID: item.id)) { boxTarget(box) }
         .buttonStyle(.plain)
-        .accessibilityLabel(String(localized: "Complete \(item.title)"))
+        .accessibilityLabel(RegistryTaskChrome.a11yCompleteTaskFormat(title: item.title))
     }
   }
 
@@ -443,7 +443,7 @@ private struct AllDoneView: View {
     VStack(alignment: .leading, spacing: 4) {
       Spacer(minLength: 0)
       HStack(spacing: 6) {
-        Image(systemName: "checkmark.circle")
+        Image(systemName: RegistryIcons.sfSymbol(for: "action.complete"))
           .widgetFont(compact ? .body : .row)
           .foregroundStyle(.secondary)
         Text(RegistryWidgets.allDone)
@@ -483,7 +483,7 @@ private struct RedactedCountView: View {
     VStack(alignment: .leading, spacing: 4) {
       Spacer(minLength: 0)
       HStack(spacing: 6) {
-        Image(systemName: "lock.fill")
+        Image(systemName: RegistryIcons.sfSymbol(for: "privacy.locked"))
           .widgetFont(.meta)
           .foregroundStyle(.secondary)
         Text(countPhrase)
@@ -558,7 +558,7 @@ private struct AccessoryCircularTasksView: View {
             .font(.caption2)
             .foregroundStyle(.secondary)
         } else {
-          Image(systemName: "checkmark")
+          Image(systemName: RegistryIcons.sfSymbol(for: "selection.checked"))
             .font(.body.weight(.semibold))
         }
       }
@@ -571,7 +571,7 @@ private struct AccessoryInlineTasksView: View {
 
   var body: some View {
     if entry.list.count == 0 {
-      Label(RegistryWidgets.allDone, systemImage: "checkmark.circle.fill")
+      Label(RegistryWidgets.allDone, systemImage: RegistryIcons.sfSymbol(for: "onboarding.done"))
     } else if entry.list.kind == .today {
       Text(RegistryWidgets.redactedToday(count: entry.list.count))
     } else {

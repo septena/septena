@@ -164,7 +164,7 @@ struct ScreenTitleMenuLabel: View {
         Text(title)
           .font(.septenaScreenTitle)
           .foregroundStyle(.primary)
-        Image(systemName: "chevron.down")
+        Image(systemName: RegistryIcons.sfSymbol(for: "ui.chevron_down"))
           .font(.headline.weight(.semibold))
           .foregroundStyle(.secondary)
       }
@@ -181,12 +181,12 @@ struct ScreenTitleMenuLabel: View {
 /// separate tap target.
 struct NavMenuChevron: View {
   var body: some View {
-    Image(systemName: "chevron.down")
+    Image(systemName: RegistryIcons.sfSymbol(for: "ui.chevron_down"))
       .font(.headline.weight(.semibold))
       .foregroundStyle(.secondary)
       .frame(width: 28, height: 28)
       .contentShape(Rectangle())
       .inlineHover(cornerRadius: 8)
-      .accessibilityLabel("Go to list")
+      .accessibilityLabel(RegistryTaskChrome.quickFindGoToListA11y)
   }
 }

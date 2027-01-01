@@ -20,7 +20,7 @@ struct AIModelTagBadge: View {
       .font(.caption2.weight(.medium))
       .foregroundStyle(tint)
       .labelStyle(.titleAndIcon)
-      .accessibilityLabel("Answered by \(tag.label)")
+      .accessibilityLabel(RegistryTaskChrome.a11yAnsweredByFormat(model: tag.label))
     }
   }
 }

@@ -55,8 +55,7 @@ enum SeptenaSignIn {
             let data = credential.identityToken,
             let token = String(data: data, encoding: .utf8),
             let rawNonce else {
-        return .error(String(localized: "Apple sign-in couldn’t be completed.",
-                             comment: "Septena sign-in: Apple returned no identity token"))
+        return .error(RegistryTaskChrome.signInAppleFailed)
       }
       do {
         try await TaskSyncEngine.shared.signIn(identityToken: token, rawNonce: rawNonce)
@@ -518,7 +517,7 @@ struct SeptenaSignInScreen: View {
           SeptenaSignInMethodList(purpose: purpose) { step = $0 }
           HStack {
             Spacer()
-            Button("Cancel", role: .cancel, action: onClose)
+            Button(RegistryPrompts.cancelTitle, role: .cancel, action: onClose)
               .keyboardShortcut(.cancelAction)
           }
         }
@@ -632,7 +631,7 @@ struct SeptenaEmailSignInForm: View {
       SeptenaSignInTermsLine()
       HStack {
         Spacer()
-        Button("Cancel", role: .cancel, action: onClose)
+        Button(RegistryPrompts.cancelTitle, role: .cancel, action: onClose)
           .keyboardShortcut(.cancelAction)
       }
     }
@@ -831,7 +830,7 @@ struct SeptenaSyncAccountSection: View {
         Button(role: .destructive) {
           Task { await sync.signOut() }
         } label: {
-          Label(RegistryActions.title(.accountSignOut), systemImage: "rectangle.portrait.and.arrow.right")
+          Label(RegistryActions.title(.accountSignOut), systemImage: RegistryIcons.sfSymbol(for: "action.sign_out"))
         }
       } else if SeptenaLocalMode.isOn {
         // Local mode (ADR 0077): what this device has, what an account adds,
@@ -856,8 +855,7 @@ struct SeptenaSyncAccountSection: View {
 
   private var signedOutLine: String {
     if sync.hadAccount, sync.pendingOps > 0 {
-      return String(localized: "Not signed in. \(sync.pendingOps) changes are waiting on this device and sync when you sign in.",
-                    comment: "Septena sync: signed out with queued edits")
+      return RegistryTaskChrome.signInPendingOpsFormat(count: sync.pendingOps)
     }
     if offered.contains(where: { RegistrySignIn.method($0)?.createsAccount == true }) {
       return RegistrySignIn.Copy.subheading
@@ -1346,7 +1344,7 @@ struct SeptenaDeleteAccountSection: View {
         Button(role: .destructive) {
           confirming = true
         } label: {
-          Label(RegistrySettings.copy("delete_account", "button"), systemImage: "trash")
+          Label(RegistrySettings.copy("delete_account", "button"), systemImage: RegistryIcons.sfSymbol(for: "action.delete"))
         }
         // On the button, not the Section: a Section's modifiers fan out to
         // its rows.
@@ -1371,10 +1369,10 @@ private struct SeptenaDeleteAccountSheet: View {
         .font(.title2.weight(.semibold))
       Text(RegistrySettings.copy("delete_account", "intro"))
       VStack(alignment: .leading, spacing: 6) {
-        Label(RegistrySettings.copy("delete_account", "tasks"), systemImage: "checklist")
-        Label(RegistrySettings.copy("delete_account", "attachments"), systemImage: "paperclip")
-        Label(RegistrySettings.copy("delete_account", "conversations"), systemImage: "bubble.left.and.text.bubble.right")
-        Label(RegistrySettings.copy("delete_account", "settings"), systemImage: "gearshape")
+        Label(RegistrySettings.copy("delete_account", "tasks"), systemImage: RegistryIcons.sfSymbol(for: "action.checklist"))
+        Label(RegistrySettings.copy("delete_account", "attachments"), systemImage: RegistryIcons.sfSymbol(for: "action.attachment"))
+        Label(RegistrySettings.copy("delete_account", "conversations"), systemImage: RegistryIcons.sfSymbol(for: "settings.claude"))
+        Label(RegistrySettings.copy("delete_account", "settings"), systemImage: RegistryIcons.sfSymbol(for: "action.settings"))
       }
       .padding(.leading, 4)
       Text(RegistrySettings.copy("delete_account", "consequence"))
@@ -1387,7 +1385,7 @@ private struct SeptenaDeleteAccountSheet: View {
       HStack {
         if working { ProgressView().controlSize(.small) }
         Spacer()
-        Button("Cancel") { dismiss() }
+        Button(RegistryPrompts.cancelTitle) { dismiss() }
           .keyboardShortcut(.defaultAction)
           .disabled(working)
         Button(RegistrySettings.copy("delete_account", "button"), role: .destructive) { delete() }

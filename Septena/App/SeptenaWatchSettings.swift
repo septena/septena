@@ -19,7 +19,7 @@ struct SeptenaWatchSettingsSection: View {
           LabeledContent {
             Text(statusText).foregroundStyle(.secondary)
           } label: {
-            Label(RegistrySettings.copy("access_devices", "deviceWatch"), systemImage: "applewatch")
+            Label(RegistrySettings.copy("access_devices", "deviceWatch"), systemImage: RegistryIcons.sfSymbol(for: "device.watch"))
           }
         }
       }
@@ -29,9 +29,9 @@ struct SeptenaWatchSettingsSection: View {
 
   private var statusText: String {
     let s = bridge.state
-    if !s.paired { return String(localized: "Not paired") }
-    if !s.installed { return String(localized: "Not installed") }
-    return bridge.lastHandoff == nil ? String(localized: "Not connected") : String(localized: "Connected")
+    if !s.paired { return RegistryTaskChrome.watchSettingsNotPaired }
+    if !s.installed { return RegistryTaskChrome.watchSettingsNotInstalled }
+    return bridge.lastHandoff == nil ? RegistryTaskChrome.watchNotConnected : RegistryTaskChrome.watchConnected
   }
 }
 
@@ -43,14 +43,14 @@ struct SeptenaWatchSettingsPage: View {
     let s = bridge.state
     Form {
       Section {
-        LabeledContent("Watch", value: s.paired ? String(localized: "Paired") : String(localized: "Not paired"))
-        LabeledContent("Septena on Watch", value: s.installed ? String(localized: "Installed") : String(localized: "Not installed"))
+        LabeledContent(RegistryTaskChrome.watchSettingsWatchLabel, value: s.paired ? RegistryTaskChrome.watchSettingsPaired : RegistryTaskChrome.watchSettingsNotPaired)
+        LabeledContent(RegistryTaskChrome.watchSettingsSeptenaOnWatch, value: s.installed ? RegistryTaskChrome.watchSettingsInstalled : RegistryTaskChrome.watchSettingsNotInstalled)
         if s.installed {
-          LabeledContent("Last connected") {
+          LabeledContent(RegistryTaskChrome.watchSettingsLastConnected) {
             if let at = bridge.lastHandoff {
               Text(at.formatted(date: .abbreviated, time: .shortened))
             } else {
-              Text("Never")
+              Text(RegistryTaskChrome.watchSettingsNever)
             }
           }
         }
@@ -65,10 +65,10 @@ struct SeptenaWatchSettingsPage: View {
           Button {
             openWatchApp()
           } label: {
-            Label("Install on Apple Watch", systemImage: "arrow.down.circle")
+            Label(RegistryTaskChrome.watchSettingsInstallOnWatch, systemImage: RegistryIcons.sfSymbol(for: "notice.rolled_in"))
           }
         } footer: {
-          Text("Opens the Watch app. Scroll to Available Apps and tap Install next to Septena. To get it automatically next time, turn on Automatic App Install in Watch ▸ General.")
+          Text(RegistryTaskChrome.watchSettingsInstallFooter)
         }
       }
 
@@ -77,16 +77,16 @@ struct SeptenaWatchSettingsPage: View {
           Button {
             bridge.reconnect()
           } label: {
-            Label(bridge.minting ? "Connecting…" : "Reconnect Watch", systemImage: "arrow.triangle.2.circlepath")
+            Label(bridge.minting ? RegistryTaskChrome.watchSettingsConnecting : RegistryTaskChrome.watchSettingsReconnectWatch, systemImage: RegistryIcons.sfSymbol(for: "status.syncing"))
           }
           .disabled(bridge.minting || !TaskBackendClient.hasSession)
           Button {
             openWatchApp()
           } label: {
-            Label("Open Watch App", systemImage: "applewatch")
+            Label(RegistryTaskChrome.watchSettingsOpenWatchApp, systemImage: RegistryIcons.sfSymbol(for: "device.watch"))
           }
         } footer: {
-          Text("Reconnect sends your watch a fresh sign-in. Use it if the watch says it isn't connected.")
+          Text(RegistryTaskChrome.watchSettingsReconnectFooter)
         }
       }
     }

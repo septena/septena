@@ -54,7 +54,7 @@ struct TaskRowView: View {
             RoundedRectangle(cornerRadius: Self.boxCorner, style: .continuous)
               .fill(store.accentColor)
               .frame(width: Self.boxSize, height: Self.boxSize)
-            Image(systemName: "checkmark")
+            Image(systemName: RegistryIcons.sfSymbol(for: "selection.checked"))
               .font(.system(size: Self.checkSize, weight: .bold))
               .foregroundStyle(store.accentInkColor)
           }
@@ -66,7 +66,7 @@ struct TaskRowView: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel("Complete \(task.title)")
+      .accessibilityLabel(RegistryTaskChrome.a11yCompleteTaskFormat(title: task.title))
 
       Button(action: onOpen) {
         VStack(alignment: .leading, spacing: 2) {
@@ -199,7 +199,7 @@ struct TaskMetaLine: View {
       out.append(item(.taskRowChecklist, text: "\(task.checklistDoneCount ?? 0)/\(total)"))
     }
     if task.isRepeating, let symbol = RegistryTaskRow.item(.taskRowRepeat).sfSymbol {
-      out.append(AnyView(Image(systemName: symbol).foregroundStyle(.secondary).accessibilityLabel("Repeats")))
+      out.append(AnyView(Image(systemName: symbol).foregroundStyle(.secondary).accessibilityLabel(RegistryTaskChrome.a11yRepeats)))
     }
     return out
   }

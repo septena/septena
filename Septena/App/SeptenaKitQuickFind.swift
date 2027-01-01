@@ -58,7 +58,7 @@ final class SeptenaKitQuickFind {
       case .task(_, let subtitle): return subtitle
       case .project: return TaskFilter.project("").title
       case .area: return TaskFilter.area("").title
-      case .list: return String(localized: "List", comment: "SeptenaKit: quick find kind")
+      case .list: return RegistrySurfaces.taskAttribute(.list).label
       }
     }
 
@@ -84,8 +84,7 @@ final class SeptenaKitQuickFind {
     let surface = KitFilterSurface(
       size: NSSize(width: 620, height: 420),
       a11yTitle: RegistryActions.title(.appQuickFind),
-      fieldA11yTitle: String(localized: "Search",
-                             comment: "SeptenaKit: quick find field a11y title"))
+      fieldA11yTitle: RegistryTaskPickers.moveSearchPlaceholder)
     surface.rowCount = { [weak self] in self?.hits.count ?? 0 }
     surface.rowView = { [weak self] row in self?.cell(for: row) }
     surface.onQueryChanged = { [weak self] in self?.reloadHits() }

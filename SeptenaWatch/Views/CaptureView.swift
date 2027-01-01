@@ -9,8 +9,8 @@ struct CaptureButton: View {
   private var store: WatchStore { .shared }
 
   var body: some View {
-    TextFieldLink(prompt: Text("New Task")) {
-      Image(systemName: "plus")
+    TextFieldLink(prompt: Text(RegistryActions.titles[.appNewTask] ?? "")) {
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.add"))
         .foregroundStyle(store.accentInkColor)
     } onSubmit: { text in
       let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -19,7 +19,7 @@ struct CaptureButton: View {
     .buttonStyle(.glassProminent)
     .buttonBorderShape(.circle)
     .tint(store.accentColor)
-    .accessibilityLabel("New Task")
+    .accessibilityLabel(RegistryActions.titles[.appNewTask] ?? "")
   }
 }
 

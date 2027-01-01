@@ -74,7 +74,7 @@ struct SeptenaDeviceSignInSheet: View {
       }
       HStack {
         Spacer()
-        Button("Cancel", role: .cancel, action: onClose)
+        Button(RegistryPrompts.cancelTitle, role: .cancel, action: onClose)
           .keyboardShortcut(.cancelAction)
       }
     }

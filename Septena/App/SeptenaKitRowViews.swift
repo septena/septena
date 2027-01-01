@@ -1160,7 +1160,7 @@ enum KitMoveMenu {
   /// Project ▸ Move… list — No Area, then every area in sidebar order.
   static func areaDestinations(areas: [Area]) -> [PickerRow] {
     var rows: [PickerRow] = [
-      PickerRow(title: String(localized: "No Area", comment: "SeptenaKit: project Move picker"),
+      PickerRow(title: RegistryTaskChrome.sidebarNoArea,
                 target: .none, emoji: nil, indent: false, projectId: nil)
     ]
     for area in areas {

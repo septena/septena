@@ -39,7 +39,7 @@ struct SeptenaSignInCodeScanner: View {
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
         case .unavailable:
-          Image(systemName: "video.slash")
+          Image(systemName: RegistryIcons.sfSymbol(for: "camera.unavailable"))
             .font(.largeTitle)
             .foregroundStyle(.secondary)
           Text(Self.unavailable?.title ?? "")
@@ -60,7 +60,7 @@ struct SeptenaSignInCodeScanner: View {
       #endif
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel") { dismiss() }
+          Button(RegistryPrompts.cancelTitle) { dismiss() }
             .keyboardShortcut(.cancelAction)
         }
       }

@@ -40,8 +40,8 @@ enum TodayProgressText {
   /// "3 of 7 done", "All clear", "Nothing on Today", or "Open Septena"
   /// before the app has written any data.
   static func caption(done: Int, left: Int, hasData: Bool) -> String {
-    if !hasData { return String(localized: "Open Septena") }
-    if left == 0 { return done > 0 ? String(localized: "All clear") : String(localized: "Nothing on Today") }
+    if !hasData { return RegistryTaskChrome.widgetsOpenSeptena }
+    if left == 0 { return done > 0 ? RegistryTaskChrome.watchAllClear : (RegistryDestinations.byId[.today]?.emptyTitle ?? "") }
     return String(localized: "\(done) of \(done + left) done")
   }
 
@@ -102,11 +102,11 @@ struct TodayProgressRing: View {
   @ViewBuilder
   private var center: some View {
     if !hasData {
-      Image(systemName: "checklist")
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.checklist"))
     } else if left > 0 {
       Text("\(left)")
     } else {
-      Image(systemName: "checkmark")
+      Image(systemName: RegistryIcons.sfSymbol(for: "selection.checked"))
     }
   }
 }
@@ -119,7 +119,7 @@ struct TodayProgressRectangular: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
-      Text("Today")
+      Text(RegistryDestinations.byId[.today]?.title ?? "")
         .font(.headline)
         .widgetAccentable()
       Text(TodayProgressText.caption(done: done, left: left, hasData: hasData))

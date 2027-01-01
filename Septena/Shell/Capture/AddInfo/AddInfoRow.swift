@@ -31,7 +31,7 @@ struct AddInfoRow: View {
           .padding(.horizontal, 9)
           .padding(.vertical, 3)
           .background(tint.opacity(0.15), in: Capsule())
-          .accessibilityLabel("Number \(leadingNumber)")
+          .accessibilityLabel(RegistryTaskChrome.a11yNumberFormat(count: leadingNumber))
       } else if let systemImage {
         Image(systemName: systemImage)
           .font(.body.weight(.medium))
@@ -55,7 +55,7 @@ struct AddInfoRow: View {
       case .none:
         EmptyView()
       case .chevron:
-        Image(systemName: "chevron.right")
+        Image(systemName: RegistryIcons.sfSymbol(for: "ui.chevron_right"))
           .font(.footnote)
           .foregroundStyle(.tertiary)
       case .check(let on):

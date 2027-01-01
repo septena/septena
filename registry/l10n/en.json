@@ -180,6 +180,12 @@
       "widgets.kinds.todayProgress.description"
     ]
   },
+  "A save that fails is rolled back, so that one change is not stored while later changes keep working. The count resets when the app relaunches. If this is above zero, the edit it names needs redoing.": {
+    "text": "A save that fails is rolled back, so that one change is not stored while later changes keep working. The count resets when the app relaunches. If this is above zero, the edit it names needs redoing.",
+    "paths": [
+      "surfaces.taskChrome.storeHealth.footer"
+    ]
+  },
   "A short checklist of parts to try, on a card at the top of Today.": {
     "text": "A short checklist of parts to try, on a card at the top of Today.",
     "paths": [
@@ -362,6 +368,12 @@
       "agentAccess.activity.title"
     ]
   },
+  "Activity & sport": {
+    "text": "Activity & sport",
+    "paths": [
+      "surfaces.taskChrome.emojiPicker.groupActivity"
+    ]
+  },
   "Add": {
     "text": "Add",
     "paths": [
@@ -377,6 +389,12 @@
     "text": "Add Agent",
     "paths": [
       "settings.pages.agents.sections.connect.addLabel"
+    ]
+  },
+  "Add Another File…": {
+    "text": "Add Another File…",
+    "paths": [
+      "surfaces.taskChrome.composer.addAnotherFile"
     ]
   },
   "Add Checklist Item": {
@@ -595,6 +613,15 @@
       "surfaces.checklistProjects.addTyped"
     ]
   },
+  "Add: “{title}”": {
+    "text": "Add: “{title}”",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.taskChrome.addTask.addQuotedFormat"
+    ]
+  },
   "Added": {
     "text": "Added",
     "paths": [
@@ -640,6 +667,12 @@
     ],
     "paths": [
       "surfaces.appIntents.dialogs.addedTo"
+    ]
+  },
+  "Adding to": {
+    "text": "Adding to",
+    "paths": [
+      "surfaces.taskChrome.addTask.addingTo"
     ]
   },
   "Adding…": {
@@ -805,6 +838,12 @@
       "agentAccess.pause.allPaused"
     ]
   },
+  "All clear": {
+    "text": "All clear",
+    "paths": [
+      "surfaces.taskChrome.watch.allClear"
+    ]
+  },
   "All dated tasks": {
     "text": "All dated tasks",
     "paths": [
@@ -851,6 +890,12 @@
       "agentAccess.offer.allow"
     ]
   },
+  "Allow access to move reminders into your Inbox.": {
+    "text": "Allow access to move reminders into your Inbox.",
+    "paths": [
+      "settings.copy.reminders_inbox.connectSubtitle.label"
+    ]
+  },
   "Allow browser notifications to get an alert when a task reminder is due.": {
     "text": "Allow browser notifications to get an alert when a task reminder is due.",
     "paths": [
@@ -891,6 +936,12 @@
     "text": "Already have an account? Sign in",
     "paths": [
       "surfaces.firstRun.steps.create.links.0.title"
+    ]
+  },
+  "Already on Today": {
+    "text": "Already on Today",
+    "paths": [
+      "surfaces.taskChrome.addTask.alreadyOnToday"
     ]
   },
   "Also in {name}": {
@@ -981,6 +1032,15 @@
       "surfaces.taskPage.blocks.taskPage.conversation.answeredToast"
     ]
   },
+  "Answered by {model}": {
+    "text": "Answered by {model}",
+    "placeholders": [
+      "model"
+    ],
+    "paths": [
+      "surfaces.taskChrome.a11y.answeredByFormat"
+    ]
+  },
   "Any other agent": {
     "text": "Any other agent",
     "paths": [
@@ -997,6 +1057,12 @@
     "text": "Anytime",
     "paths": [
       "destinations.destinations.anytime.title"
+    ]
+  },
+  "App Icon": {
+    "text": "App Icon",
+    "paths": [
+      "surfaces.taskChrome.appearance.appIcon"
     ]
   },
   "Appearance": {
@@ -1018,6 +1084,12 @@
     "text": "Apple Watch",
     "paths": [
       "settings.copy.access_devices.deviceWatch.label"
+    ]
+  },
+  "Apple sign-in couldn’t be completed.": {
+    "text": "Apple sign-in couldn’t be completed.",
+    "paths": [
+      "surfaces.taskChrome.signIn.appleFailed"
     ]
   },
   "Applied": {
@@ -1092,6 +1164,12 @@
       "surfaces.taskChrome.sidebar.areaLabel"
     ]
   },
+  "Area Unavailable": {
+    "text": "Area Unavailable",
+    "paths": [
+      "surfaces.taskChrome.unavailable.areaTitle"
+    ]
+  },
   "Area emoji (leave blank to clear)": {
     "text": "Area emoji (leave blank to clear)",
     "paths": [
@@ -1108,7 +1186,8 @@
   "Area notes": {
     "text": "Area notes",
     "paths": [
-      "surfaces.webMessages.areaNotes.label"
+      "surfaces.webMessages.areaNotes.label",
+      "surfaces.taskChrome.notes.areaHeading"
     ]
   },
   "Areas": {
@@ -1140,6 +1219,15 @@
     "text": "Ask me",
     "paths": [
       "agentAccess.states.ask.title"
+    ]
+  },
+  "Asked iPhone at {time}": {
+    "text": "Asked iPhone at {time}",
+    "placeholders": [
+      "time"
+    ],
+    "paths": [
+      "surfaces.taskChrome.watch.askedPhoneAtFormat"
     ]
   },
   "Assign Task to Claude": {
@@ -1269,6 +1357,12 @@
       "plans.status.filesSyncing"
     ]
   },
+  "Attachments must be 25 MB or smaller.": {
+    "text": "Attachments must be 25 MB or smaller.",
+    "paths": [
+      "surfaces.taskChrome.composer.attachmentTooLarge"
+    ]
+  },
   "Attachments need Plus": {
     "text": "Attachments need Plus",
     "paths": [
@@ -1297,6 +1391,12 @@
     ],
     "paths": [
       "settings.copy.backup_import.importAttachments.label"
+    ]
+  },
+  "Auto-import new reminders": {
+    "text": "Auto-import new reminders",
+    "paths": [
+      "settings.copy.reminders_inbox.autoImportToggle.label"
     ]
   },
   "Auto-verified": {
@@ -1473,6 +1573,12 @@
       "settings.copy.calendar_detail.feedHeader.label"
     ]
   },
+  "Calendar access is denied. Enable it in Settings → Privacy → Calendars.": {
+    "text": "Calendar access is denied. Enable it in Settings → Privacy → Calendars.",
+    "paths": [
+      "settings.copy.calendar_detail.deniedDetail.label"
+    ]
+  },
   "Calendar addresses": {
     "text": "Calendar addresses",
     "paths": [
@@ -1489,6 +1595,12 @@
     "text": "Calendar name",
     "paths": [
       "settings.copy.calendar_detail.sourceTitlePlaceholder.label"
+    ]
+  },
+  "Calendars": {
+    "text": "Calendars",
+    "paths": [
+      "settings.copy.calendar_detail.calendarsHeading.label"
     ]
   },
   "Can't reach Septena. Check your connection and try again.": {
@@ -1553,6 +1665,12 @@
       "agentAccess.primitives.cancel.detail"
     ]
   },
+  "Cancel this task?": {
+    "text": "Cancel this task?",
+    "paths": [
+      "surfaces.taskChrome.watch.cancelTaskConfirm"
+    ]
+  },
   "Cancelled": {
     "text": "Cancelled",
     "paths": [
@@ -1612,6 +1730,12 @@
     "text": "Change Repeat",
     "paths": [
       "surfaces.taskChrome.undo.changeRepeat"
+    ]
+  },
+  "Change Schedule": {
+    "text": "Change Schedule",
+    "paths": [
+      "surfaces.taskChrome.undo.changeSchedule"
     ]
   },
   "Change Time": {
@@ -1767,6 +1891,12 @@
       "settings.copy.backup_import.chooseFile.label"
     ]
   },
+  "Choose File…": {
+    "text": "Choose File…",
+    "paths": [
+      "surfaces.taskChrome.composer.chooseFile"
+    ]
+  },
   "Choose Image…": {
     "text": "Choose Image…",
     "paths": [
@@ -1918,6 +2048,12 @@
       "actions.actions.task.clearSchedule.title"
     ]
   },
+  "Clear log": {
+    "text": "Clear log",
+    "paths": [
+      "settings.copy.reminders_inbox.clearLog.label"
+    ]
+  },
   "Clear reflection stats": {
     "text": "Clear reflection stats",
     "paths": [
@@ -1995,6 +2131,12 @@
     "text": "Close Inspector",
     "paths": [
       "surfaces.taskChrome.inspector.closeInspector"
+    ]
+  },
+  "Close task page": {
+    "text": "Close task page",
+    "paths": [
+      "surfaces.webMessages.closeTaskPage.label"
     ]
   },
   "Code": {
@@ -2103,6 +2245,15 @@
       "surfaces.taskChrome.bulk.completeA11y"
     ]
   },
+  "Complete {title}": {
+    "text": "Complete {title}",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.taskChrome.a11y.completeTaskFormat"
+    ]
+  },
   "Completed": {
     "text": "Completed",
     "paths": [
@@ -2159,6 +2310,12 @@
       "settings.copy.ai_explainer.confirmTitle.label"
     ]
   },
+  "Connect Apple Reminders": {
+    "text": "Connect Apple Reminders",
+    "paths": [
+      "settings.copy.reminders_inbox.connectTitle.label"
+    ]
+  },
   "Connect Claude in Settings first, then tap Discuss.": {
     "text": "Connect Claude in Settings first, then tap Discuss.",
     "paths": [
@@ -2175,6 +2332,12 @@
     "text": "Connect an agent",
     "paths": [
       "settings.pages.agents.sections.connect.header"
+    ]
+  },
+  "Connect to iPhone": {
+    "text": "Connect to iPhone",
+    "paths": [
+      "surfaces.taskChrome.watch.connectToPhone"
     ]
   },
   "Connect your agent": {
@@ -2204,10 +2367,22 @@
       "settings.copy.claude_connector.connectDirectory.label"
     ]
   },
+  "Connected": {
+    "text": "Connected",
+    "paths": [
+      "surfaces.taskChrome.watch.connected"
+    ]
+  },
   "Connected agents": {
     "text": "Connected agents",
     "paths": [
       "settings.copy.access_agents.title.label"
+    ]
+  },
+  "Connecting…": {
+    "text": "Connecting…",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.connecting"
     ]
   },
   "Connections": {
@@ -2263,6 +2438,12 @@
     "text": "Continue with email",
     "paths": [
       "signIn.methods.email.title"
+    ]
+  },
+  "Conventions": {
+    "text": "Conventions",
+    "paths": [
+      "settings.copy.mcp_skills.conventionsHeading.label"
     ]
   },
   "Conversation": {
@@ -2536,6 +2717,12 @@
       "settings.copy.delete_account.failed.label"
     ]
   },
+  "Couldn’t load history.": {
+    "text": "Couldn’t load history.",
+    "paths": [
+      "surfaces.taskChrome.history.loadFailed"
+    ]
+  },
   "Couldn’t send right now. You can join anytime at septena.app/letters.": {
     "text": "Couldn’t send right now. You can join anytime at septena.app/letters.",
     "paths": [
@@ -2704,6 +2891,12 @@
     "text": "Deadline…",
     "paths": [
       "actions.actions.task.deadline.title"
+    ]
+  },
+  "Debug": {
+    "text": "Debug",
+    "paths": [
+      "surfaces.taskChrome.watch.debugSection"
     ]
   },
   "Decide": {
@@ -2975,6 +3168,12 @@
       "plans.outcomes.everywhere.rows.devices.label"
     ]
   },
+  "Discard": {
+    "text": "Discard",
+    "paths": [
+      "surfaces.taskChrome.common.discard"
+    ]
+  },
   "Disconnect": {
     "text": "Disconnect",
     "paths": [
@@ -3104,6 +3303,7 @@
       "surfaces.fadeSweep.doneTitle",
       "surfaces.weeklyReflection.doneLabel",
       "surfaces.reviewRow.history.done.title",
+      "surfaces.taskChrome.common.done",
       "plans.paywall.done"
     ]
   },
@@ -3159,6 +3359,12 @@
     "text": "Drop into…",
     "paths": [
       "surfaces.taskChrome.list.dropIntoTitle"
+    ]
+  },
+  "Due today": {
+    "text": "Due today",
+    "paths": [
+      "surfaces.taskChrome.watch.dueToday"
     ]
   },
   "Duplicate": {
@@ -3248,6 +3454,12 @@
       "surfaces.taskPage.blocks.taskPage.conversation.editTaskTitle"
     ]
   },
+  "Edit notes": {
+    "text": "Edit notes",
+    "paths": [
+      "surfaces.taskChrome.notes.editTooltip"
+    ]
+  },
   "Edit tasks": {
     "text": "Edit tasks",
     "paths": [
@@ -3298,6 +3510,15 @@
     "paths": [
       "actions.actions.task.emptyTrash.title",
       "surfaces.prompts.items.emptyTrash.confirmTitle"
+    ]
+  },
+  "Enable {app} in System Settings → Privacy → Reminders.": {
+    "text": "Enable {app} in System Settings → Privacy → Reminders.",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "settings.copy.reminders_inbox.blockedSubtitle.label"
     ]
   },
   "Ended": {
@@ -3629,6 +3850,12 @@
       "settings.copy.import_sources.fillSummary.label"
     ]
   },
+  "Filter destinations": {
+    "text": "Filter destinations",
+    "paths": [
+      "surfaces.taskChrome.quickFind.filterDestinationsA11y"
+    ]
+  },
   "Filter or create tag…": {
     "text": "Filter or create tag…",
     "paths": [
@@ -3717,6 +3944,12 @@
       "surfaces.taskReferences.roles.follow_up.label"
     ]
   },
+  "Food & drink": {
+    "text": "Food & drink",
+    "paths": [
+      "surfaces.taskChrome.emojiPicker.groupFood"
+    ]
+  },
   "For which day?": {
     "text": "For which day?",
     "paths": [
@@ -3800,6 +4033,12 @@
     "text": "From Private Cloud Compute",
     "paths": [
       "surfaces.taskPage.blocks.taskPage.conversation.turnFromCloud"
+    ]
+  },
+  "From Reminders": {
+    "text": "From Reminders",
+    "paths": [
+      "settings.copy.reminders_inbox.fromReminders.label"
     ]
   },
   "From the on-device model": {
@@ -3943,6 +4182,12 @@
       "surfaces.firstRun.starterProject.tasks.3.detail"
     ]
   },
+  "Go to list": {
+    "text": "Go to list",
+    "paths": [
+      "surfaces.taskChrome.quickFind.goToListA11y"
+    ]
+  },
   "Goal, decisions, who's involved. Your agents read this first.": {
     "text": "Goal, decisions, who's involved. Your agents read this first.",
     "paths": [
@@ -3953,6 +4198,18 @@
     "text": "Got It Back",
     "paths": [
       "actions.actions.task.gotItBack.title"
+    ]
+  },
+  "Grant Access to Calendar": {
+    "text": "Grant Access to Calendar",
+    "paths": [
+      "settings.copy.calendar_detail.grantAccess.label"
+    ]
+  },
+  "Grant Access to Reminders": {
+    "text": "Grant Access to Reminders",
+    "paths": [
+      "settings.copy.reminders_inbox.grantAccess.label"
     ]
   },
   "Group Today by list": {
@@ -3999,6 +4256,18 @@
     "text": "Header Texture",
     "paths": [
       "settings.pages.appearance.sections.appearance.items.0.parts.texture.label"
+    ]
+  },
+  "Heading": {
+    "text": "Heading",
+    "paths": [
+      "surfaces.taskChrome.a11y.headingRole"
+    ]
+  },
+  "Health & body": {
+    "text": "Health & body",
+    "paths": [
+      "surfaces.taskChrome.emojiPicker.groupHealth"
     ]
   },
   "Height Map": {
@@ -4132,6 +4401,12 @@
       "surfaces.taskAttributes.history.label"
     ]
   },
+  "Home & chores": {
+    "text": "Home & chores",
+    "paths": [
+      "surfaces.taskChrome.emojiPicker.groupHome"
+    ]
+  },
   "Home for you and your agents": {
     "text": "Home for you and your agents",
     "paths": [
@@ -4225,6 +4500,12 @@
     "text": "Import 1 task",
     "paths": [
       "settings.copy.import_sources.importButtonOne.label"
+    ]
+  },
+  "Import All": {
+    "text": "Import All",
+    "paths": [
+      "settings.copy.reminders_inbox.importAllButton.label"
     ]
   },
   "Import JSON backup…": {
@@ -4507,6 +4788,18 @@
       "surfaces.avatar.copy.initials.label"
     ]
   },
+  "Install on Apple Watch": {
+    "text": "Install on Apple Watch",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.installOnWatch"
+    ]
+  },
+  "Installed": {
+    "text": "Installed",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.installed"
+    ]
+  },
   "Intensity": {
     "text": "Intensity",
     "paths": [
@@ -4621,6 +4914,12 @@
       "actions.actions.task.keepFaded.title"
     ]
   },
+  "Keep Editing": {
+    "text": "Keep Editing",
+    "paths": [
+      "surfaces.taskChrome.common.keepEditing"
+    ]
+  },
   "Keep each occurrence": {
     "text": "Keep each occurrence",
     "paths": [
@@ -4699,6 +4998,12 @@
     "text": "Last",
     "paths": [
       "surfaces.taskDetail.ordinals.4.title"
+    ]
+  },
+  "Last connected": {
+    "text": "Last connected",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.lastConnected"
     ]
   },
   "Last day": {
@@ -4859,6 +5164,12 @@
       "surfaces.webMessages.loadingHistory.label"
     ]
   },
+  "Loading tasks": {
+    "text": "Loading tasks",
+    "paths": [
+      "surfaces.taskChrome.list.loadingTasksA11y"
+    ]
+  },
   "Loading updates…": {
     "text": "Loading updates…",
     "paths": [
@@ -4868,7 +5179,8 @@
   "Loading…": {
     "text": "Loading…",
     "paths": [
-      "surfaces.webMessages.loading.label"
+      "surfaces.webMessages.loading.label",
+      "surfaces.taskChrome.common.loading"
     ]
   },
   "Logbook": {
@@ -5067,10 +5379,31 @@
       "settings.copy.import_sources.microsoftAccountHeader.label"
     ]
   },
+  "Microsoft did not sign you in ({reason}). Try again.": {
+    "text": "Microsoft did not sign you in ({reason}). Try again.",
+    "placeholders": [
+      "reason"
+    ],
+    "paths": [
+      "surfaces.taskChrome.signIn.microsoftRefusedFormat"
+    ]
+  },
+  "Microsoft sent an answer Septena could not read. Try again.": {
+    "text": "Microsoft sent an answer Septena could not read. Try again.",
+    "paths": [
+      "surfaces.taskChrome.signIn.microsoftBadResponse"
+    ]
+  },
   "Microsoft sign-in is not set up in this build, so Septena cannot read Microsoft To Do yet.": {
     "text": "Microsoft sign-in is not set up in this build, so Septena cannot read Microsoft To Do yet.",
     "paths": [
       "settings.copy.import_sources.microsoftNotConfigured.label"
+    ]
+  },
+  "Microsoft sign-in is not set up in this build.": {
+    "text": "Microsoft sign-in is not set up in this build.",
+    "paths": [
+      "surfaces.taskChrome.signIn.microsoftNotConfigured"
     ]
   },
   "Missing the Septena export header (septena_export_version, section, tables).": {
@@ -5118,10 +5451,22 @@
       "surfaces.firstRun.tour.link.title"
     ]
   },
+  "More…": {
+    "text": "More…",
+    "paths": [
+      "surfaces.taskChrome.emojiPicker.more"
+    ]
+  },
   "Most answers are in Help.": {
     "text": "Most answers are in Help.",
     "paths": [
       "surfaces.support.copy.helpHint.label"
+    ]
+  },
+  "Most recent": {
+    "text": "Most recent",
+    "paths": [
+      "surfaces.taskChrome.storeHealth.mostRecent"
     ]
   },
   "Move": {
@@ -5253,6 +5598,12 @@
       "surfaces.prompts.items.rescheduleFixedRepeat.message"
     ]
   },
+  "Move reminders from a list into your Inbox.": {
+    "text": "Move reminders from a list into your Inbox.",
+    "paths": [
+      "settings.copy.reminders_inbox.pickListSubtitle.label"
+    ]
+  },
   "Move selected tasks": {
     "text": "Move selected tasks",
     "paths": [
@@ -5333,6 +5684,12 @@
     "text": "Moved",
     "paths": [
       "surfaces.logbookRhythm.details.moved"
+    ]
+  },
+  "Moved to Tomorrow": {
+    "text": "Moved to Tomorrow",
+    "paths": [
+      "surfaces.taskChrome.watch.movedToTomorrow"
     ]
   },
   "Moved to later": {
@@ -5432,10 +5789,17 @@
       "surfaces.prompts.text.nameAgent.title"
     ]
   },
+  "Nature & life": {
+    "text": "Nature & life",
+    "paths": [
+      "surfaces.taskChrome.emojiPicker.groupNature"
+    ]
+  },
   "Navigation": {
     "text": "Navigation",
     "paths": [
-      "surfaces.webMessages.shortcutsNavigation.label"
+      "surfaces.webMessages.shortcutsNavigation.label",
+      "surfaces.taskChrome.common.navigation"
     ]
   },
   "Needs my answer or approval": {
@@ -5448,6 +5812,12 @@
     "text": "Needs your call",
     "paths": [
       "surfaces.todayCallsBand.title"
+    ]
+  },
+  "Never": {
+    "text": "Never",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.never"
     ]
   },
   "New": {
@@ -5577,6 +5947,12 @@
       "surfaces.firstRun.todayCue"
     ]
   },
+  "New task…": {
+    "text": "New task…",
+    "paths": [
+      "surfaces.taskChrome.quickFind.quickEntryPlaceholder"
+    ]
+  },
   "New to Septena? Create an account": {
     "text": "New to Septena? Create an account",
     "paths": [
@@ -5586,7 +5962,8 @@
   "Next": {
     "text": "Next",
     "paths": [
-      "surfaces.firstRun.tour.chrome.tourNext.label"
+      "surfaces.firstRun.tour.chrome.tourNext.label",
+      "surfaces.taskChrome.common.next"
     ]
   },
   "Next in line for an agent.": {
@@ -5670,10 +6047,22 @@
       "settings.copy.calendar_detail.sourcesEmpty.label"
     ]
   },
+  "No calendars found.": {
+    "text": "No calendars found.",
+    "paths": [
+      "settings.copy.calendar_detail.noCalendars.label"
+    ]
+  },
   "No changes to the brief.": {
     "text": "No changes to the brief.",
     "paths": [
       "surfaces.placeNotes.proposal.noChanges.title"
+    ]
+  },
+  "No changes yet.": {
+    "text": "No changes yet.",
+    "paths": [
+      "surfaces.taskChrome.history.empty"
     ]
   },
   "No date": {
@@ -5687,6 +6076,12 @@
     "text": "No decisions yet.",
     "paths": [
       "surfaces.reviewRow.history.empty.title"
+    ]
+  },
+  "No devices": {
+    "text": "No devices",
+    "paths": [
+      "settings.copy.access_devices.noDevices.label"
     ]
   },
   "No faded tasks to check.": {
@@ -5725,6 +6120,12 @@
     "text": "No matches",
     "paths": [
       "surfaces.quickFind.noResults.title"
+    ]
+  },
+  "No matching emoji": {
+    "text": "No matching emoji",
+    "paths": [
+      "surfaces.taskChrome.emojiPicker.noMatchTitle"
     ]
   },
   "No messages yet.": {
@@ -5859,6 +6260,12 @@
       "agentAccess.states.off.title"
     ]
   },
+  "Not connected": {
+    "text": "Not connected",
+    "paths": [
+      "surfaces.taskChrome.watch.notConnected"
+    ]
+  },
   "Not imported": {
     "text": "Not imported",
     "paths": [
@@ -5872,6 +6279,12 @@
       "plans.labels.notIncluded"
     ]
   },
+  "Not installed": {
+    "text": "Not installed",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.notInstalled"
+    ]
+  },
   "Not now": {
     "text": "Not now",
     "paths": [
@@ -5880,10 +6293,31 @@
       "agentAccess.offer.dismiss"
     ]
   },
+  "Not paired": {
+    "text": "Not paired",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.notPaired"
+    ]
+  },
   "Not signed in": {
     "text": "Not signed in",
     "paths": [
       "surfaces.notices.items.signIn.title"
+    ]
+  },
+  "Not signed in. {count} changes are waiting on this device and sync when you sign in.": {
+    "text": "Not signed in. {count} changes are waiting on this device and sync when you sign in.",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.taskChrome.signIn.pendingOpsFormat"
+    ]
+  },
+  "Not supported on this device.": {
+    "text": "Not supported on this device.",
+    "paths": [
+      "settings.copy.aiMode.notSupported.label"
     ]
   },
   "Not syncing": {
@@ -5911,6 +6345,15 @@
       "surfaces.appIntents.fields.notes"
     ]
   },
+  "Notes: {text}": {
+    "text": "Notes: {text}",
+    "placeholders": [
+      "text"
+    ],
+    "paths": [
+      "surfaces.taskChrome.notes.a11yFormat"
+    ]
+  },
   "Nothing here yet": {
     "text": "Nothing here yet",
     "paths": [
@@ -5935,10 +6378,22 @@
       "widgets.copy.nothingInDo"
     ]
   },
+  "Nothing left for today.": {
+    "text": "Nothing left for today.",
+    "paths": [
+      "surfaces.taskChrome.watch.nothingLeftToday"
+    ]
+  },
   "Nothing on Today": {
     "text": "Nothing on Today",
     "paths": [
       "destinations.destinations.today.emptyState.title"
+    ]
+  },
+  "Nothing on the clipboard could be pasted.": {
+    "text": "Nothing on the clipboard could be pasted.",
+    "paths": [
+      "surfaces.taskChrome.composer.clipboardEmpty"
     ]
   },
   "Nothing to add": {
@@ -5992,6 +6447,15 @@
     ],
     "paths": [
       "agentAccess.offer.now"
+    ]
+  },
+  "Number {count}": {
+    "text": "Number {count}",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.taskChrome.a11y.numberFormat"
     ]
   },
   "OK": {
@@ -6209,16 +6673,34 @@
       "surfaces.todayCallsBand.openReview.label"
     ]
   },
+  "Open Septena": {
+    "text": "Open Septena",
+    "paths": [
+      "surfaces.taskChrome.widgets.openSeptena"
+    ]
+  },
   "Open Septena on a second device": {
     "text": "Open Septena on a second device",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.5.title"
     ]
   },
+  "Open Septena on your iPhone to connect your watch.": {
+    "text": "Open Septena on your iPhone to connect your watch.",
+    "paths": [
+      "surfaces.taskChrome.watch.openPhoneToConnect"
+    ]
+  },
   "Open Septena to sign in": {
     "text": "Open Septena to sign in",
     "paths": [
       "widgets.copy.signedOut"
+    ]
+  },
+  "Open Settings": {
+    "text": "Open Settings",
+    "paths": [
+      "settings.copy.aiMode.openSettings.label"
     ]
   },
   "Open Settings ▸ Agents and connect the agent you already use. When it worked, its name shows there. No agent yet? Check this off. Septena works without one.": {
@@ -6272,6 +6754,12 @@
     "text": "Open Todoist integrations",
     "paths": [
       "settings.copy.import_sources.todoistTokenLink.label"
+    ]
+  },
+  "Open Watch App": {
+    "text": "Open Watch App",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.openWatchApp"
     ]
   },
   "Open a task conversation in {app}": {
@@ -6373,6 +6861,21 @@
       "surfaces.appIntents.intents.openTaskConversationDescription"
     ]
   },
+  "Opens the Watch app. Scroll to Available Apps and tap Install next to Septena. To get it automatically next time, turn on Automatic App Install in Watch ▸ General.": {
+    "text": "Opens the Watch app. Scroll to Available Apps and tap Install next to Septena. To get it automatically next time, turn on Automatic App Install in Watch ▸ General.",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.installFooter"
+    ]
+  },
+  "Option {count}": {
+    "text": "Option {count}",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.taskChrome.notifications.optionSlotFormat"
+    ]
+  },
   "Options": {
     "text": "Options",
     "paths": [
@@ -6421,6 +6924,12 @@
     "text": "Owner",
     "paths": [
       "surfaces.sharing.copy.owner.label"
+    ]
+  },
+  "Paired": {
+    "text": "Paired",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.paired"
     ]
   },
   "Pantry": {
@@ -6550,6 +7059,12 @@
     "text": "Photo",
     "paths": [
       "surfaces.avatar.copy.photo.label"
+    ]
+  },
+  "Pick a Reminders list": {
+    "text": "Pick a Reminders list",
+    "paths": [
+      "settings.copy.reminders_inbox.pickListTitle.label"
     ]
   },
   "Pick another date": {
@@ -6753,11 +7268,23 @@
       "surfaces.appIntents.fields.project"
     ]
   },
+  "Project Unavailable": {
+    "text": "Project Unavailable",
+    "paths": [
+      "surfaces.taskChrome.unavailable.projectTitle"
+    ]
+  },
   "Project name": {
     "text": "Project name",
     "paths": [
       "surfaces.prompts.text.newProject.placeholder",
       "surfaces.prompts.text.renameProject.placeholder"
+    ]
+  },
+  "Project notes": {
+    "text": "Project notes",
+    "paths": [
+      "surfaces.taskChrome.notes.projectHeading"
     ]
   },
   "Project notes and agent brief": {
@@ -6928,6 +7455,12 @@
       "settings.copy.backup_import.readyToImport.label"
     ]
   },
+  "Recent auto-imports": {
+    "text": "Recent auto-imports",
+    "paths": [
+      "settings.copy.reminders_inbox.recentAutoImports.label"
+    ]
+  },
   "Recent weeks": {
     "text": "Recent weeks",
     "paths": [
@@ -6944,6 +7477,18 @@
     "text": "Recommended",
     "paths": [
       "surfaces.taskPage.blocks.taskPage.conversation.recommendedLabel"
+    ]
+  },
+  "Reconnect Watch": {
+    "text": "Reconnect Watch",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.reconnectWatch"
+    ]
+  },
+  "Reconnect sends your watch a fresh sign-in. Use it if the watch says it isn't connected.": {
+    "text": "Reconnect sends your watch a fresh sign-in. Use it if the watch says it isn't connected.",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.reconnectFooter"
     ]
   },
   "Reference": {
@@ -7047,6 +7592,18 @@
       "settings.pages.reminders.title"
     ]
   },
+  "Reminders access blocked": {
+    "text": "Reminders access blocked",
+    "paths": [
+      "settings.copy.reminders_inbox.blockedTitle.label"
+    ]
+  },
+  "Reminders access is denied. Enable it in Settings → Privacy → Reminders.": {
+    "text": "Reminders access is denied. Enable it in Settings → Privacy → Reminders.",
+    "paths": [
+      "settings.copy.reminders_inbox.deniedDetail.label"
+    ]
+  },
   "Reminders show as banners while Septena is open in this browser.": {
     "text": "Reminders show as banners while Septena is open in this browser.",
     "paths": [
@@ -7098,10 +7655,25 @@
       "actions.actions.task.toggleToday.removeTitle"
     ]
   },
+  "Remove image": {
+    "text": "Remove image",
+    "paths": [
+      "surfaces.taskChrome.composer.removeImageA11y"
+    ]
+  },
   "Remove reference": {
     "text": "Remove reference",
     "paths": [
       "surfaces.webMessages.removeReference.label"
+    ]
+  },
+  "Remove {name}": {
+    "text": "Remove {name}",
+    "placeholders": [
+      "name"
+    ],
+    "paths": [
+      "surfaces.taskChrome.composer.removeAttachmentFormat"
     ]
   },
   "Removed": {
@@ -7113,7 +7685,8 @@
   "Removed from Today": {
     "text": "Removed from Today",
     "paths": [
-      "surfaces.webMessages.removedFromToday.label"
+      "surfaces.webMessages.removedFromToday.label",
+      "surfaces.taskChrome.watch.removedFromToday"
     ]
   },
   "Removed “{title}” from Today": {
@@ -7200,6 +7773,15 @@
       "surfaces.reviewRow.history.reopenExpired.title"
     ]
   },
+  "Reopen {title}": {
+    "text": "Reopen {title}",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.taskChrome.a11y.reopenTaskFormat"
+    ]
+  },
   "Reopened": {
     "text": "Reopened",
     "paths": [
@@ -7255,6 +7837,15 @@
     "text": "Repeat schedule",
     "paths": [
       "surfaces.webMessages.repeatSchedule.label"
+    ]
+  },
+  "Repeat: {summary}": {
+    "text": "Repeat: {summary}",
+    "placeholders": [
+      "summary"
+    ],
+    "paths": [
+      "surfaces.taskChrome.list.repeatValueFormat"
     ]
   },
   "Repeating": {
@@ -7483,6 +8074,12 @@
       "settings.copy.calendar_detail.rotateMessage.label"
     ]
   },
+  "Routine": {
+    "text": "Routine",
+    "paths": [
+      "surfaces.taskChrome.emojiPicker.groupRoutine"
+    ]
+  },
   "Run the import again to finish it. Items already imported are skipped.": {
     "text": "Run the import again to finish it. Items already imported are skipped.",
     "paths": [
@@ -7499,6 +8096,12 @@
     "text": "Same day",
     "paths": [
       "surfaces.taskDetail.monthlyRules.0.title"
+    ]
+  },
+  "Sample data": {
+    "text": "Sample data",
+    "paths": [
+      "surfaces.taskChrome.watch.sampleData"
     ]
   },
   "Saturday": {
@@ -7650,6 +8253,12 @@
     "text": "Search or run a command…",
     "paths": [
       "surfaces.quickFind.commandPlaceholder"
+    ]
+  },
+  "Search or type emoji…": {
+    "text": "Search or type emoji…",
+    "paths": [
+      "surfaces.taskChrome.emojiPicker.searchPlaceholder"
     ]
   },
   "Search tasks, projects, areas…": {
@@ -7939,6 +8548,12 @@
       "settings.pages.ai_preferences.sections.reach.footer"
     ]
   },
+  "Septena on Watch": {
+    "text": "Septena on Watch",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.septenaOnWatch"
+    ]
+  },
   "Septena runs the sync server and the connector. When you connect Claude or another agent, its bill stays with that provider.": {
     "text": "Septena runs the sync server and the connector. When you connect Claude or another agent, its bill stays with that provider.",
     "paths": [
@@ -7961,6 +8576,21 @@
     "text": "Septena’s server reads this calendar to show your events here. Events are never saved on the server, and you can remove a calendar at any time.",
     "paths": [
       "settings.copy.calendar_detail.sourcesPrivacy.label"
+    ]
+  },
+  "Server error {count}": {
+    "text": "Server error {count}",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.taskChrome.watch.serverErrorFormat"
+    ]
+  },
+  "Session ID": {
+    "text": "Session ID",
+    "paths": [
+      "surfaces.appIntents.fields.sessionId"
     ]
   },
   "Set": {
@@ -8024,7 +8654,8 @@
   "Settings": {
     "text": "Settings",
     "paths": [
-      "surfaces.webMessages.settings.label"
+      "surfaces.webMessages.settings.label",
+      "surfaces.taskChrome.common.settings"
     ]
   },
   "Settings…": {
@@ -8264,6 +8895,12 @@
       "settings.pages.beta.sections.feedback.items.1.label"
     ]
   },
+  "Show your calendar events in Today and Upcoming. Hidden calendars stay untouched in Calendar.": {
+    "text": "Show your calendar events in Today and Upcoming. Hidden calendars stay untouched in Calendar.",
+    "paths": [
+      "settings.copy.calendar_detail.deviceFooter.label"
+    ]
+  },
   "Show {count} More": {
     "text": "Show {count} More",
     "placeholders": [
@@ -8322,6 +8959,12 @@
       "surfaces.support.copy.screenshotDetail.label"
     ]
   },
+  "Sign Out": {
+    "text": "Sign Out",
+    "paths": [
+      "settings.copy.access_devices.signOut.label"
+    ]
+  },
   "Sign in": {
     "text": "Sign in",
     "paths": [
@@ -8360,6 +9003,12 @@
       "surfaces.sharing.copy.signInFirst.label"
     ]
   },
+  "Sign in to Septena on this iPhone first.": {
+    "text": "Sign in to Septena on this iPhone first.",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.signInOnPhoneFirst"
+    ]
+  },
   "Sign in to Septena sync to create a private calendar feed URL for Apple Calendar, Google Calendar, or Outlook.": {
     "text": "Sign in to Septena sync to create a private calendar feed URL for Apple Calendar, Google Calendar, or Outlook.",
     "paths": [
@@ -8376,6 +9025,12 @@
     "text": "Sign in to connect an agent",
     "paths": [
       "settings.copy.claude_connector.signInHeader.label"
+    ]
+  },
+  "Sign in to see every device and app that can reach your tasks.": {
+    "text": "Sign in to see every device and app that can reach your tasks.",
+    "paths": [
+      "settings.copy.access_devices.signedOutHint.label"
     ]
   },
   "Sign in with Microsoft": {
@@ -8546,6 +9201,12 @@
     ],
     "paths": [
       "surfaces.listSort.sortedBy"
+    ]
+  },
+  "Source list": {
+    "text": "Source list",
+    "paths": [
+      "settings.copy.reminders_inbox.sourceList.label"
     ]
   },
   "Spreadsheet-friendly table of tasks": {
@@ -8785,6 +9446,12 @@
       "surfaces.appIntents.intents.stopDoingDescription"
     ]
   },
+  "Store health": {
+    "text": "Store health",
+    "paths": [
+      "surfaces.taskChrome.storeHealth.header"
+    ]
+  },
   "Submit": {
     "text": "Submit",
     "paths": [
@@ -8853,6 +9520,12 @@
       "surfaces.doing.exits.replaced.label"
     ]
   },
+  "Symbols & mood": {
+    "text": "Symbols & mood",
+    "paths": [
+      "surfaces.taskChrome.emojiPicker.groupSymbols"
+    ]
+  },
   "Sync": {
     "text": "Sync",
     "paths": [
@@ -8863,6 +9536,12 @@
     "text": "Sync & storage diagnostics",
     "paths": [
       "settings.pages.advanced.sections.diagnostics.items.0.label"
+    ]
+  },
+  "Sync Now": {
+    "text": "Sync Now",
+    "paths": [
+      "surfaces.taskChrome.watch.syncNow"
     ]
   },
   "Sync issues": {
@@ -9033,6 +9712,12 @@
     "text": "Task Reminder",
     "paths": [
       "surfaces.taskDetail.controls.reminderNotificationTitle"
+    ]
+  },
+  "Task cancelled": {
+    "text": "Task cancelled",
+    "paths": [
+      "surfaces.taskChrome.watch.taskCancelled"
     ]
   },
   "Task conversations with the on-device model": {
@@ -9447,6 +10132,12 @@
       "plans.paywall.ownedOtherAccount"
     ]
   },
+  "This area was deleted or is no longer available.": {
+    "text": "This area was deleted or is no longer available.",
+    "paths": [
+      "surfaces.taskChrome.unavailable.areaDetail"
+    ]
+  },
   "This attachment is on another device": {
     "text": "This attachment is on another device",
     "paths": [
@@ -9544,6 +10235,12 @@
     "text": "This project has no room for another member or invite.",
     "paths": [
       "surfaces.sharing.copy.full.label"
+    ]
+  },
+  "This project was deleted or is no longer available.": {
+    "text": "This project was deleted or is no longer available.",
+    "paths": [
+      "surfaces.taskChrome.unavailable.projectDetail"
     ]
   },
   "This removes it from Apple Reminders. You can’t undo this.": {
@@ -9762,6 +10459,12 @@
       "settings.copy.sign_in_approval.tooManyAttempts.label"
     ]
   },
+  "Tools": {
+    "text": "Tools",
+    "paths": [
+      "settings.copy.mcp_skills.toolsHeading.label"
+    ]
+  },
   "Topography": {
     "text": "Topography",
     "paths": [
@@ -9784,6 +10487,12 @@
     "text": "Trashed areas and projects",
     "paths": [
       "settings.copy.import_sources.fieldTrashedAreasProjects.label"
+    ]
+  },
+  "Try Again": {
+    "text": "Try Again",
+    "paths": [
+      "settings.copy.access_devices.tryAgain.label"
     ]
   },
   "Try again": {
@@ -9840,6 +10549,12 @@
     "text": "Type above to add your first task.",
     "paths": [
       "destinations.genericEmptyState.detail"
+    ]
+  },
+  "Type or paste any emoji from your keyboard above.": {
+    "text": "Type or paste any emoji from your keyboard above.",
+    "paths": [
+      "surfaces.taskChrome.emojiPicker.noMatchHintIOS"
     ]
   },
   "Type your answer": {
@@ -9928,6 +10643,12 @@
       "settings.copy.import_sources.undoSummaryKept.label"
     ]
   },
+  "Unexpected reply from the server": {
+    "text": "Unexpected reply from the server",
+    "paths": [
+      "surfaces.taskChrome.watch.badResponse"
+    ]
+  },
   "Ungrouped": {
     "text": "Ungrouped",
     "paths": [
@@ -10006,6 +10727,21 @@
       "surfaces.prompts.items.rescheduleFixedRepeat.options.updateRule.title"
     ]
   },
+  "Updated": {
+    "text": "Updated",
+    "paths": [
+      "surfaces.taskChrome.watch.updatedLabel"
+    ]
+  },
+  "Updated {time}": {
+    "text": "Updated {time}",
+    "placeholders": [
+      "time"
+    ],
+    "paths": [
+      "surfaces.taskChrome.watch.updatedAtFormat"
+    ]
+  },
   "Upload failed": {
     "text": "Upload failed",
     "paths": [
@@ -10018,10 +10754,22 @@
       "surfaces.webMessages.uploading.label"
     ]
   },
+  "Use More… to pick any emoji from the Character Viewer.": {
+    "text": "Use More… to pick any emoji from the Character Viewer.",
+    "paths": [
+      "surfaces.taskChrome.emojiPicker.noMatchHintMac"
+    ]
+  },
   "Use Photo": {
     "text": "Use Photo",
     "paths": [
       "surfaces.avatar.copy.usePhoto.label"
+    ]
+  },
+  "Use Sample Data": {
+    "text": "Use Sample Data",
+    "paths": [
+      "surfaces.taskChrome.watch.useSampleData"
     ]
   },
   "Use a device where Septena is already signed in.": {
@@ -10091,7 +10839,8 @@
   "Waiting": {
     "text": "Waiting",
     "paths": [
-      "destinations.destinations.review.groups.waiting.title"
+      "destinations.destinations.review.groups.waiting.title",
+      "surfaces.taskChrome.watch.waitingLabel"
     ]
   },
   "Waiting On": {
@@ -10149,6 +10898,12 @@
     "text": "Washi Paper",
     "paths": [
       "tokens.textures.washiPaper.name"
+    ]
+  },
+  "Watch": {
+    "text": "Watch",
+    "paths": [
+      "surfaces.taskChrome.watchSettings.watchLabel"
     ]
   },
   "We need your email to reply.": {
@@ -10487,6 +11242,12 @@
       "settings.copy.ai_explainer.workTitle.label"
     ]
   },
+  "Work & focus": {
+    "text": "Work & focus",
+    "paths": [
+      "surfaces.taskChrome.emojiPicker.groupFocus"
+    ]
+  },
   "Work on tasks": {
     "text": "Work on tasks",
     "paths": [
@@ -10533,6 +11294,12 @@
     "text": "Write one line in this project’s notes",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.3.title"
+    ]
+  },
+  "Writes rolled back": {
+    "text": "Writes rolled back",
+    "paths": [
+      "surfaces.taskChrome.storeHealth.writesRolledBack"
     ]
   },
   "Year": {
@@ -10995,6 +11762,12 @@
       "settings.copy.export_formats.exportIcsName.label"
     ]
   },
+  "iPhone link": {
+    "text": "iPhone link",
+    "paths": [
+      "surfaces.taskChrome.watch.iphoneLink"
+    ]
+  },
   "iPhone or iPad": {
     "text": "iPhone or iPad",
     "paths": [
@@ -11148,6 +11921,24 @@
       "surfaces.placeNotes.proposal.heading.title"
     ]
   },
+  "{app} has write-only access. Enable Full Access in Settings → Privacy → Calendars.": {
+    "text": "{app} has write-only access. Enable Full Access in Settings → Privacy → Calendars.",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "settings.copy.calendar_detail.writeOnlyDetail.label"
+    ]
+  },
+  "{app} has write-only access. Enable Full Access in Settings → Privacy → Reminders.": {
+    "text": "{app} has write-only access. Enable Full Access in Settings → Privacy → Reminders.",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "settings.copy.reminders_inbox.writeOnlyDetail.label"
+    ]
+  },
   "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.": {
     "text": "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.",
     "placeholders": [
@@ -11212,6 +12003,15 @@
     ],
     "paths": [
       "surfaces.desktopSync.sentOther.label"
+    ]
+  },
+  "{count} changes waiting": {
+    "text": "{count} changes waiting",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.taskChrome.watch.changesWaitingFormat"
     ]
   },
   "{count} changes were not sent yet and will be lost.": {

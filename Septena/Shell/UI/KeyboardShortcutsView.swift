@@ -32,7 +32,7 @@ enum KeyboardShortcutsCatalogue {
     let items: [KeyboardShortcut2] = prefs.enabledDestinations.compactMap { dest in
       digits[dest.id].map { KeyboardShortcut2(keys: $0.keycaps, label: dest.title) }
     }
-    return KeyboardShortcutGroup(title: "Navigation", shortcuts: items)
+    return KeyboardShortcutGroup(title: RegistryTaskChrome.commonNavigation, shortcuts: items)
   }
 
   private static var currentPlatformKey: String {
@@ -55,7 +55,7 @@ enum KeyboardShortcutsCatalogue {
   }
 
   private static var generalGroup: KeyboardShortcutGroup {
-    KeyboardShortcutGroup(title: "General", shortcuts: fromRegistry(RegistryActions.shortcutsGeneral))
+    KeyboardShortcutGroup(title: RegistryActions.shortcutsGeneralTitle, shortcuts: fromRegistry(RegistryActions.shortcutsGeneral))
   }
 
   /// Row commands are GENERATED from `RegistryActions` so
@@ -70,7 +70,7 @@ enum KeyboardShortcutsCatalogue {
       KeyboardShortcut2(keys: ["esc"], label: "Save and close the open task"),
     ]
     shortcuts += fromRegistry(RegistryActions.shortcutsTaskList)
-    return KeyboardShortcutGroup(title: "Task list", shortcuts: shortcuts)
+    return KeyboardShortcutGroup(title: RegistryActions.shortcutsTaskListTitle, shortcuts: shortcuts)
   }
 
   @MainActor static var groups: [KeyboardShortcutGroup] { [
@@ -108,7 +108,7 @@ struct KeyboardShortcutsView: View {
       #endif
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
-          Button("Done") { dismiss() }
+          Button(RegistryTaskChrome.commonDone) { dismiss() }
             .keyboardShortcut(.cancelAction) // Esc closes
         }
       }

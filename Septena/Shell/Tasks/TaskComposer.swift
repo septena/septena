@@ -453,7 +453,7 @@ struct TaskComposerCard: View {
         .toolbar {
           ToolbarItemGroup(placement: .keyboard) {
             Spacer()
-            Button("Done") { saveAndCloseFromKeyboard() }
+            Button(RegistryTaskChrome.commonDone) { saveAndCloseFromKeyboard() }
               .fontWeight(.semibold)
           }
         }
@@ -495,10 +495,10 @@ struct TaskComposerCard: View {
         guard let task = editingTask else { return }
         a11yAnimate { editDepthTaskID = task.id }
       } label: {
-        Label(RegistrySurfaces.agentPromptEditTaskTitle, systemImage: "pencil")
+        Label(RegistrySurfaces.agentPromptEditTaskTitle, systemImage: RegistryIcons.sfSymbol(for: "action.rename"))
       }
     } label: {
-      Label(RegistrySurfaces.agentPromptEditTaskTitle, systemImage: "ellipsis.circle")
+      Label(RegistrySurfaces.agentPromptEditTaskTitle, systemImage: RegistryIcons.sfSymbol(for: "action.more_circle"))
         .labelStyle(.iconOnly)
     }
   }
@@ -1178,8 +1178,7 @@ struct TaskComposerCard: View {
     } else {
       pasteOffered = false
       Haptics.warning()
-      pasteError = String(localized: "Nothing on the clipboard could be pasted.",
-                          comment: "New task: the Paste chip found no text or image")
+      pasteError = RegistryTaskChrome.composerClipboardEmpty
     }
   }
 
@@ -1194,7 +1193,7 @@ struct TaskComposerCard: View {
     }
     guard image.fitsAttachmentLimit else {
       Haptics.warning()
-      pasteError = String(localized: "Attachments must be 25 MB or smaller.")
+      pasteError = RegistryTaskChrome.composerAttachmentTooLarge
       return
     }
     pasteError = nil
@@ -1207,7 +1206,7 @@ struct TaskComposerCard: View {
   /// saves like any titled task instead of reading as an empty draft.
   private func titleImageOnlyDraft() {
     guard draft.trimmedTitle.isEmpty, !pastedImages.isEmpty else { return }
-    draft.title = String(localized: "Image", comment: "Title of a new task made from a pasted image")
+    draft.title = RegistryTaskChrome.composerPastedImageTitle
   }
 
   /// Write the held images onto the task that now exists, then forget them.
@@ -1249,14 +1248,14 @@ struct TaskComposerCard: View {
                       pastedImages.removeAll { $0.id == image.id }
                     }
                   } label: {
-                    Image(systemName: "xmark.circle.fill")
+                    Image(systemName: RegistryIcons.sfSymbol(for: "action.clear_filled"))
                       .symbolRenderingMode(.palette)
                       .foregroundStyle(.white, .black.opacity(0.6))
                       .padding(3)
                       .contentShape(Rectangle())
                   }
                   .buttonStyle(.plain)
-                  .accessibilityLabel(Text("Remove image"))
+                  .accessibilityLabel(Text(RegistryTaskChrome.composerRemoveImageA11y))
                 }
             }
           }

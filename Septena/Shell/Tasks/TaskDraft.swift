@@ -234,7 +234,7 @@ struct TaskDraft: Equatable {
     guard let undoContext else { return titleWriteLanded }
     if scheduleChanged {
       TaskUndo.recordScheduleChange(
-        name: String(localized: "Change Schedule", comment: "Undo action name"),
+        name: RegistryTaskChrome.undoChangeSchedule,
         before: [scheduleBefore], context: undoContext, mutator: mutator)
     }
     if filingChanged {

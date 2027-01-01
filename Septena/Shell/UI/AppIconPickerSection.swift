@@ -23,7 +23,7 @@ struct AppIconPickerSection: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(alignment: .firstTextBaseline) {
-        Text("App Icon")
+        Text(RegistryTaskChrome.appearanceAppIcon)
           .font(.subheadline.weight(.medium))
         Spacer()
         Text(summaryLabel)

@@ -26,7 +26,7 @@ struct SeptenaDevicesAccessPane: View {
         Section { SeptenaLocalModeCard(momentID: "local_device") }
       } else if !sync.signedIn {
         Section {
-          Text("Sign in to see every device and app that can reach your tasks.")
+          Text(RegistrySettings.copy("access_devices", "signedOutHint"))
             .foregroundStyle(.secondary)
           SeptenaSignInButton()
         }
@@ -35,7 +35,7 @@ struct SeptenaDevicesAccessPane: View {
         if let error {
           Section {
             Text(error).font(.caption).foregroundStyle(OverdueRed.color)
-            Button("Try Again") { Task { await load() } }
+            Button(RegistrySettings.copy("access_devices", "tryAgain")) { Task { await load() } }
           }
         }
         SeptenaSignInApprovalSection()
@@ -55,12 +55,12 @@ struct SeptenaDevicesAccessPane: View {
     .task(id: sync.signedIn) { await load() }
     .refreshable { await load() }
     .confirmationDialog(
-      pendingDevice.map { String(localized: "Sign out \(Self.deviceName($0.client))?") } ?? "",
+      pendingDevice.map { RegistrySettings.accessDevicesSignOutTitle(name: Self.deviceName($0.client)) } ?? "",
       isPresented: Binding(get: { pendingDevice != nil }, set: { if !$0 { pendingDevice = nil } }),
       titleVisibility: .visible,
       presenting: pendingDevice
     ) { device in
-      Button("Sign Out", role: .destructive) { Task { await signOut(device) } }
+      Button(RegistrySettings.copy("access_devices", "signOut"), role: .destructive) { Task { await signOut(device) } }
       Button(RegistryPrompts.cancelTitle, role: .cancel) {}
     } message: { _ in
       Text(RegistrySettings.copy("access_devices", "signOutMessage"))
@@ -133,7 +133,7 @@ struct SeptenaDevicesAccessPane: View {
       // so the list has no slot count and no plan card.
       if let devices = access?.devices {
         if devices.isEmpty {
-          Text("No devices").foregroundStyle(.secondary)
+          Text(RegistrySettings.copy("access_devices", "noDevices")).foregroundStyle(.secondary)
         }
         ForEach(devices) { device in
           deviceRow(device)
@@ -153,7 +153,7 @@ struct SeptenaDevicesAccessPane: View {
       if device.current {
         Text(RegistrySettings.copy("access_devices", "currentDevice")).foregroundStyle(.secondary)
       } else {
-        Button("Sign Out", role: .destructive) { pendingDevice = device }
+        Button(RegistrySettings.copy("access_devices", "signOut"), role: .destructive) { pendingDevice = device }
           .buttonStyle(.borderless)
       }
     } label: {
@@ -170,7 +170,7 @@ struct SeptenaDevicesAccessPane: View {
     }
     .contextMenu {
       if !device.current {
-        Button("Sign Out", role: .destructive) { pendingDevice = device }
+        Button(RegistrySettings.copy("access_devices", "signOut"), role: .destructive) { pendingDevice = device }
       }
     }
   }
@@ -212,7 +212,7 @@ struct SeptenaDevicesAccessPane: View {
 
   private static func lastSeenLine(_ device: BackendAccess.Device) -> String {
     let seen = date(device.lastSeen).formatted(.relative(presentation: .named))
-    return String(localized: "Active \(seen)")
+    return RegistrySettings.accessDevicesActive(time: seen)
   }
 
   /// A device's `X-Septena-Client` name, in words.

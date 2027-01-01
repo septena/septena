@@ -48,9 +48,9 @@ struct TaskHistoryPanel: View {
     if loadedFor != taskID {
       ProgressView().controlSize(.small)
     } else if failed {
-      Text("Couldn’t load history.").font(.caption).foregroundStyle(.secondary)
+      Text(RegistryTaskChrome.historyLoadFailed).font(.caption).foregroundStyle(.secondary)
     } else if rows.isEmpty, sessions.isEmpty {
-      Text("No changes yet.").font(.caption).foregroundStyle(.secondary)
+      Text(RegistryTaskChrome.historyEmpty).font(.caption).foregroundStyle(.secondary)
     } else {
       ForEach(rows) { TaskHistoryRowView(row: $0) }
     }

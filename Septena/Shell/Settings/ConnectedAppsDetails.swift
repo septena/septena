@@ -36,7 +36,7 @@ struct RemindersInboxDetail: View {
       switch access {
       case .notDetermined:
         Section {
-          Button("Grant Access to Reminders") {
+          Button(RegistrySettings.copy("reminders_inbox", "grantAccess")) {
             Task {
               _ = await bridge.requestAccess()
               refresh()
@@ -46,15 +46,15 @@ struct RemindersInboxDetail: View {
       case .denied, .writeOnly:
         Section {
           Text(access == .writeOnly
-               ? "\(AppDisplayName.current) has write-only access. Enable Full Access in Settings → Privacy → Reminders."
-               : "Reminders access is denied. Enable it in Settings → Privacy → Reminders.")
+               ? RegistrySettings.remindersInboxWriteOnlyDetail(app: AppDisplayName.current)
+               : RegistrySettings.copy("reminders_inbox", "deniedDetail"))
             .font(.callout)
         }
       case .granted:
         syncSection
 
-        Section("Source list") {
-          pickerRow(title: "None", tint: nil, id: nil)
+        Section(RegistrySettings.copy("reminders_inbox", "sourceList")) {
+          pickerRow(title: RegistryTaskChrome.inspectorNoneValue, tint: nil, id: nil)
           ForEach(lists, id: \.calendarIdentifier) { cal in
             pickerRow(title: cal.title,
                       tint: Color(cgColor: cal.cgColor),
@@ -63,7 +63,7 @@ struct RemindersInboxDetail: View {
         }
 
         Section {
-          Toggle("Auto-import new reminders", isOn: Binding(
+          Toggle(RegistrySettings.copy("reminders_inbox", "autoImportToggle"), isOn: Binding(
             get: { bridge.autoImport },
             set: { bridge.autoImport = $0 }
           ))
@@ -82,11 +82,11 @@ struct RemindersInboxDetail: View {
         }
 
         if !bridge.recentImports.isEmpty {
-          Section("Recent auto-imports") {
+          Section(RegistrySettings.copy("reminders_inbox", "recentAutoImports")) {
             ForEach(bridge.recentImports.prefix(10)) { entry in
               autoImportRow(entry)
             }
-            Button("Clear log", role: .destructive) {
+            Button(RegistrySettings.copy("reminders_inbox", "clearLog"), role: .destructive) {
               bridge.recentImports = []
             }
           }
@@ -146,7 +146,7 @@ struct RemindersInboxDetail: View {
         Text(title).foregroundStyle(.primary)
         Spacer()
         if selectedID == id {
-          Image(systemName: "checkmark")
+          Image(systemName: RegistryIcons.sfSymbol(for: "selection.checked"))
             .scaledFont(size: 13, weight: .semibold)
             .foregroundStyle(.tint)
         }
@@ -262,13 +262,13 @@ struct CalendarDetail: View {
       Section {
         Toggle(RegistrySettings.copy("calendar_detail", "deviceToggle"), isOn: $showCalendarEvents)
       } footer: {
-        Text("Show your calendar events in Today and Upcoming. Hidden calendars stay untouched in Calendar.")
+        Text(RegistrySettings.copy("calendar_detail", "deviceFooter"))
       }
 
       switch access {
       case .notDetermined:
         Section {
-          Button("Grant Access to Calendar") {
+          Button(RegistrySettings.copy("calendar_detail", "grantAccess")) {
             Task {
               _ = await bridge.requestAccess()
               refresh()
@@ -278,18 +278,18 @@ struct CalendarDetail: View {
       case .denied, .writeOnly:
         Section {
           Text(access == .writeOnly
-               ? "\(AppDisplayName.current) has write-only access. Enable Full Access in Settings → Privacy → Calendars."
-               : "Calendar access is denied. Enable it in Settings → Privacy → Calendars.")
+               ? RegistrySettings.calendarDetailWriteOnlyDetail(app: AppDisplayName.current)
+               : RegistrySettings.copy("calendar_detail", "deniedDetail"))
             .font(.callout)
         }
       case .granted:
         if calendars.isEmpty {
           Section {
-            Text("No calendars found.")
+            Text(RegistrySettings.copy("calendar_detail", "noCalendars"))
               .foregroundStyle(.secondary)
           }
         } else {
-          Section("Calendars") {
+          Section(RegistrySettings.copy("calendar_detail", "calendarsHeading")) {
             ForEach(calendars, id: \.calendarIdentifier) { cal in
               calendarRow(cal)
             }
@@ -319,7 +319,7 @@ struct CalendarDetail: View {
       Button(RegistrySettings.copy("calendar_detail", "rotate"), role: .destructive) {
         Task { await rotateIcalFeed() }
       }
-      Button("Cancel", role: .cancel) {}
+      Button(RegistryPrompts.cancelTitle, role: .cancel) {}
     } message: {
       Text(RegistrySettings.copy("calendar_detail", "rotateMessage"))
     }
@@ -359,7 +359,7 @@ struct CalendarDetail: View {
                 .textSelection(.enabled)
 
               HStack(spacing: 12) {
-                Button(icalCopied ? "Copied" : RegistrySettings.copy("calendar_detail", "copyUrl")) {
+                Button(icalCopied ? RegistrySettings.copy("sync_account_status", "copied") : RegistrySettings.copy("calendar_detail", "copyUrl")) {
                   copyToPasteboard(webcal)
                   icalCopied = true
                   Task {

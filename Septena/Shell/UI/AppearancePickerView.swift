@@ -46,10 +46,10 @@ struct AppearancePickerView: View {
       // 1. Appearance Mode (device-local)
       VStack(alignment: .leading, spacing: 6) {
         HStack {
-          Text("Appearance")
+          Text(RegistrySettings.partLabel("accent_color", "mode"))
             .font(.subheadline.weight(.medium))
           Spacer()
-          Picker("Appearance", selection: $prefs.appearanceMode) {
+          Picker(RegistrySettings.partLabel("accent_color", "mode"), selection: $prefs.appearanceMode) {
             ForEach(AppearanceMode.allCases) { mode in
               Text(mode.title).tag(mode)
             }
@@ -64,7 +64,7 @@ struct AppearancePickerView: View {
 
       // 2. Accent Color (Colorful + 7 fruits)
       VStack(alignment: .leading, spacing: 8) {
-        Text("Accent")
+        Text(RegistrySettings.label(surface: "accent_color"))
           .font(.subheadline.weight(.medium))
 
         LazyVGrid(columns: accentColumns, spacing: 8) {
@@ -92,7 +92,7 @@ struct AppearancePickerView: View {
 
       // 4. Header Wash Texture (Pure Canvas + 5 procedural surfaces)
       VStack(alignment: .leading, spacing: 8) {
-        Text("Header Texture")
+        Text(RegistrySettings.partLabel("accent_color", "texture"))
           .font(.subheadline.weight(.medium))
 
         LazyVGrid(columns: textureColumns, spacing: 8) {
@@ -122,9 +122,9 @@ struct AppearancePickerView: View {
             set: { appearance.textureMotion = $0 ? .slowDrift : .still }
           )) {
             VStack(alignment: .leading, spacing: 1) {
-              Text("Slow drift")
+              Text(RegistrySettings.partLabel("accent_color", "motion"))
                 .font(.subheadline)
-              Text("Refreshes daily · pauses under Reduce Motion and Low Power.")
+              Text(RegistrySettings.partDetail("accent_color", "motion"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
@@ -170,7 +170,7 @@ private struct AccentTileButton: View {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
               .fill(swatchColor)
               .frame(width: 11, height: 11)
-            Image(systemName: "checkmark")
+            Image(systemName: RegistryIcons.sfSymbol(for: "selection.checked"))
               .font(.system(size: 7, weight: .bold))
               .foregroundStyle(checkColor)
           }

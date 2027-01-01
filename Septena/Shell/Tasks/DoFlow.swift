@@ -77,7 +77,7 @@ enum DoFlow {
   static func saveLater(_ doing: DoState, date: Date, mode: RecurrenceRescheduleMode,
                         mutator: TaskMutator, context: ModelContext, nav: NavigationState) {
     Haptics.commit()
-    recordingSchedule(String(localized: "Schedule Task", comment: "Undo action name"),
+    recordingSchedule(RegistryTaskChrome.undoScheduleTask,
                       doing.taskID, mutator: mutator, context: context) {
       mutator.apply(.scheduleFor(date), to: doing.taskID, mode: mode)
     }
@@ -233,7 +233,7 @@ private struct DoFlowSheets: ViewModifier {
       initialStartTime: task?.startTime,
       initialDurationMinutes: task?.durationMinutes,
       onTimeSlotChange: { start, minutes in
-        DoFlow.recordingSchedule(String(localized: "Change Time", comment: "Undo action name"),
+        DoFlow.recordingSchedule(RegistryTaskChrome.undoChangeTime,
                                  doing.taskID, mutator: mutator, context: modelContext) {
           mutator.apply(.setTimeSlot(startTime: start, durationMinutes: minutes, timeZone: nil),
                         to: doing.taskID)
@@ -254,7 +254,7 @@ private struct DoFlowSheets: ViewModifier {
 
   private func clearWhen(_ doing: DoState) {
     Haptics.commit()
-    DoFlow.recordingSchedule(String(localized: "Schedule Task", comment: "Undo action name"),
+    DoFlow.recordingSchedule(RegistryTaskChrome.undoScheduleTask,
                              doing.taskID, mutator: mutator, context: modelContext) {
       mutator.apply(.clearWhenDate, to: doing.taskID)
     }

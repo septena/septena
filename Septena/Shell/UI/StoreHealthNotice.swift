@@ -48,7 +48,7 @@ struct StoreHealthAlertModifier: ViewModifier {
         state.acknowledge()
         SeptenaSupport.open(.contact, fromError: true)
       }
-      Button(String(localized: "OK", comment: "Store health alert — dismiss")) {
+      Button(RegistryPrompts.errorConfirmTitle) {
         state.acknowledge()
       }
     } message: {
@@ -77,12 +77,10 @@ struct StoreHealthSettingsSection: View {
     if let last = state.lastFailure {
       Section {
         LabeledContent(
-          String(localized: "Writes rolled back",
-                 comment: "Store health diagnostics — count of failed saves this launch"),
+          RegistryTaskChrome.storeHealthWritesRolledBack,
           value: "\(state.saveFailures + state.refusedWrites)")
         LabeledContent(
-          String(localized: "Most recent",
-                 comment: "Store health diagnostics — when the last save failed"),
+          RegistryTaskChrome.storeHealthMostRecent,
           value: last.at.formatted(date: .abbreviated, time: .standard))
         // The raw summary names the entity and attribute that failed, which is
         // what makes a report actionable. Selectable so it can be pasted into
@@ -92,16 +90,9 @@ struct StoreHealthSettingsSection: View {
           .textSelection(.enabled)
           .foregroundStyle(.secondary)
       } header: {
-        Text(String(localized: "Store health",
-                    comment: "Store health diagnostics — section header"))
+        Text(RegistryTaskChrome.storeHealthHeader)
       } footer: {
-        Text(String(
-          localized: """
-            A save that fails is rolled back, so that one change is not stored \
-            while later changes keep working. The count resets when the app \
-            relaunches. If this is above zero, the edit it names needs redoing.
-            """,
-          comment: "Store health diagnostics — section footer"))
+        Text(RegistryTaskChrome.storeHealthFooter)
       }
     }
   }

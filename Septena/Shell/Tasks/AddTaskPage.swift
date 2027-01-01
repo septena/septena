@@ -98,7 +98,7 @@ struct AddTaskPage: View {
 
       Section {
         HStack(spacing: 6) {
-          Text("Adding to").foregroundStyle(.secondary)
+          Text(RegistryTaskChrome.addTaskAddingTo).foregroundStyle(.secondary)
           Text(bucketLabel).fontWeight(.medium)
           Spacer()
         }
@@ -119,9 +119,9 @@ struct AddTaskPage: View {
         Section {
           Button { commit(title: trimmed) } label: {
             AddInfoRow(
-              title: "Add: “\(trimmed)”",
+              title: RegistryTaskChrome.addTaskAddQuotedFormat(title: trimmed),
               subtitle: bucketLabel,
-              systemImage: "plus.circle.fill",
+              systemImage: RegistryIcons.sfSymbol(for: "settings.plus"),
               tint: tint
             )
           }
@@ -132,7 +132,7 @@ struct AddTaskPage: View {
 
       let filtered = todays.filter { matches($0.title) }
       if !filtered.isEmpty {
-        Section("Today") {
+        Section(RegistryDestinations.byId[.today]?.title ?? "") {
           ForEach(filtered) { task in
             if task.isOnToday {
               // Already on Today: shown so you don't add a duplicate. Not a
@@ -140,8 +140,8 @@ struct AddTaskPage: View {
               // nothing on the row announced.
               AddInfoRow(
                 title: task.title,
-                subtitle: "Already on Today",
-                systemImage: "circle.inset.filled",
+                subtitle: RegistryTaskChrome.addTaskAlreadyOnToday,
+                systemImage: RegistryIcons.sfSymbol(for: "selection.active_circle"),
                 tint: tint
               )
             } else {
@@ -151,7 +151,7 @@ struct AddTaskPage: View {
                 AddInfoRow(
                   title: task.title,
                   subtitle: RegistryActions.title(.taskToggleToday, .add),
-                  systemImage: "circle",
+                  systemImage: RegistryIcons.sfSymbol(for: "selection.mark"),
                   tint: tint
                 )
                 .contentShape(Rectangle())
@@ -172,7 +172,7 @@ struct AddTaskPage: View {
           DrawerCloseButton { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Add") { commit(title: trimmed) }
+          Button(RegistryTagsPicker.addTitle) { commit(title: trimmed) }
             .disabled(trimmed.isEmpty || working)
         }
       }

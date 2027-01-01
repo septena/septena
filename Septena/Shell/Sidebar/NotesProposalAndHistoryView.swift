@@ -25,7 +25,7 @@ struct NotesProposalCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(alignment: .firstTextBaseline, spacing: 6) {
-        Image(systemName: "sparkles")
+        Image(systemName: RegistryIcons.sfSymbol(for: "notice.get_started"))
           .font(.septenaLabel)
           .foregroundStyle(Color.accentColor)
         Text(ContainerNotesCopy.proposalHeading(agent: proposal.displayAgent))
@@ -212,7 +212,7 @@ struct NotesHistorySheet: View {
           }
         }
         Spacer()
-        Button("Done") { close() }
+        Button(RegistryTaskChrome.commonDone) { close() }
           .keyboardShortcut(.cancelAction)
       }
       .padding(.horizontal, 16)
@@ -303,7 +303,7 @@ struct NotesHistorySheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
-          Button("Done") { close() }
+          Button(RegistryTaskChrome.commonDone) { close() }
             .keyboardShortcut(.cancelAction)
         }
       }

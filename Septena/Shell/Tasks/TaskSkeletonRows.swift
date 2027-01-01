@@ -37,7 +37,7 @@ struct TaskSkeletonRows: View {
     .onAppear { dimmed = true }
     .allowsHitTesting(false)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text("Loading tasks"))
+    .accessibilityLabel(Text(RegistryTaskChrome.listLoadingTasksA11y))
   }
 }
 
