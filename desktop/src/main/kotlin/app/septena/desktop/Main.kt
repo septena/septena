@@ -3630,7 +3630,7 @@ private fun actionTitle(id: String, languageTag: String): String =
     RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty()
 
 /** A failure whose message is already registry text in the person's language. */
-private class ShownFailure(message: String) : IllegalStateException(message)
+internal class ShownFailure(message: String) : IllegalStateException(message)
 
 /** The error line for a failed change: registry text only, never a raw exception message (#1222). */
 private fun failureText(failure: Exception, languageTag: String): String = when (failure) {
