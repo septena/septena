@@ -32,19 +32,7 @@
       "issue": "#894"
     },
     {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Color",
-      "reason": "Tag color picker label; the registry string is the avatar editor's.",
-      "issue": "#894"
-    },
-    {
       "file": "Septena/App/SeptenaKitComposer.swift",
-      "literal": "Today",
-      "reason": "Relative date or quick pick; the registry has no datePickers block yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
       "literal": "Today",
       "reason": "Relative date or quick pick; the registry has no datePickers block yet.",
       "issue": "#218"
@@ -68,12 +56,6 @@
       "issue": "#218"
     },
     {
-      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
-      "literal": "Today",
-      "reason": "Relative date or quick pick; the registry has no datePickers block yet.",
-      "issue": "#218"
-    },
-    {
       "file": "Septena/Shell/Tasks/TaskComponents.swift",
       "literal": "Today",
       "reason": "Relative date or quick pick; the registry has no datePickers block yet.",
@@ -83,12 +65,6 @@
       "file": "Septena/Shell/Tasks/TaskDraft.swift",
       "literal": "Today",
       "reason": "Relative date or quick pick; the registry has no datePickers block yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Repeat",
-      "reason": "Repeat editor copy; belongs to the datePickers block.",
       "issue": "#218"
     },
     {
@@ -194,18 +170,6 @@
       "issue": "#260"
     },
     {
-      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
-      "literal": "Move Down",
-      "reason": "Checklist or tag picker copy; actions.json has no checklist or tag-picker actions yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
-      "literal": "Move Up",
-      "reason": "Checklist or tag picker copy; actions.json has no checklist or tag-picker actions yet.",
-      "issue": "#260"
-    },
-    {
       "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
       "literal": "Not now",
       "reason": "Placeholder, section title or label with no registry field yet.",
@@ -221,18 +185,6 @@
       "file": "Septena/Shell/Tasks/TaskListView.swift",
       "literal": "Inbox",
       "reason": "iOS bulk toolbar title with no registry action title yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Rename",
-      "reason": "Checklist or tag picker copy; actions.json has no checklist or tag-picker actions yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Tags",
-      "reason": "Checklist or tag picker copy; actions.json has no checklist or tag-picker actions yet.",
       "issue": "#260"
     },
     {
@@ -324,150 +276,6 @@
       "literal": "Tasks",
       "reason": "Heading word that the places screen and import flow now hold in surfaces.json (#238); the Swift shells do not read it yet.",
       "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Monday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Tuesday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Wednesday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Thursday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Friday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Saturday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Sunday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Last",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Same day",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "On day",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Ordinal",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Day",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "literal": "Monday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "literal": "Tuesday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "literal": "Wednesday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "literal": "Thursday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "literal": "Friday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "literal": "Saturday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "literal": "Sunday",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "literal": "Last",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "literal": "Same day",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "literal": "On day",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "literal": "Ordinal",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "literal": "Day",
-      "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
-      "issue": "#218"
     },
     {
       "file": "Septena/App/SeptenaKitTaskList.swift",
@@ -596,30 +404,6 @@
       "issue": "#946"
     },
     {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Daily",
-      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
-      "issue": "#946"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Weekly",
-      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
-      "issue": "#946"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Monthly",
-      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
-      "issue": "#946"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "literal": "Yearly",
-      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
-      "issue": "#946"
-    },
-    {
       "file": "Septena/Shell/Tasks/TaskSkeletonRows.swift",
       "literal": "Task title",
       "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
@@ -678,6 +462,48 @@
       "literal": "Event",
       "reason": "Same text as the web key that #1538 added to registry/surfaces.json webMessages. The Android reader still uses its fallback literal; it moves to the registry with the calendar parity cleanup.",
       "issue": "#1537"
+    },
+    {
+      "file": "Septena/Shell/UI/HomeChrome.swift",
+      "literal": "Search",
+      "reason": "Search button accessibility label; now owned by taskDateBoard.move (#1604). Moves to the registry with HomeChrome.",
+      "issue": "#1608"
+    },
+    {
+      "file": "Septena/App/SeptenaKitQuickFind.swift",
+      "literal": "Search",
+      "reason": "Quick Find search field accessibility title; now owned by taskDateBoard.move (#1604). Moves to the registry with SeptenaKitQuickFind.",
+      "issue": "#1608"
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Add step",
+      "reason": "Mac inline checklist button; now owned by taskDateBoard.checklist (#1604). Moves to the registry with SeptenaKitComposer.",
+      "issue": "#1606"
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Checklist item",
+      "reason": "Mac inline checklist placeholder; now owned by taskDetail.fields (#1604). Moves to the registry with SeptenaKitComposer.",
+      "issue": "#1606"
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Delete step",
+      "reason": "Mac inline checklist accessibility label; now owned by taskDateBoard.checklist (#1604). Moves to the registry with SeptenaKitComposer.",
+      "issue": "#1606"
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Delete Step",
+      "reason": "Mac inline checklist context menu item; now owned by taskDateBoard.checklist (#1604). Moves to the registry with SeptenaKitComposer.",
+      "issue": "#1606"
+    },
+    {
+      "file": "android/app/src/main/kotlin/app/septena/android/ui/TaskDateBoard.kt",
+      "literal": "Time",
+      "reason": "Fallback literal in RegistryCatalog.localizedString(\"Time\", languageTag) ?: \"Time\"; now owned by taskDateBoard.time (#1604).",
+      "issue": "#367"
     }
   ]
 }

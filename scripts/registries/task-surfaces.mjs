@@ -561,4 +561,142 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
   for (const e of supportCopy.copy) lines.push(`  static let ${e.id}: String = ${L(e.label, e, "label")}`);
   lines.push("}");
   lines.push("");
+
+  // 8b. Task date, reminder, repeat, move and checklist pickers (`taskDateBoard` + `taskDetail`, #1604)
+  const db = surfaces.taskDateBoard;
+  const td = surfaces.taskDetail;
+  const tdc = td.controls;
+  const emitPickerTmpl = (name, obj, field) => {
+    const t = L10N.swiftTemplate(BY_KEY, tmplKey(obj[field], obj, field));
+    lines.push(`  static func ${name}(${t.params}) -> String { ${t.body} }`);
+  };
+  lines.push("/// One weekday pill in the Repeat picker (`surfaces.json` `taskDetail.weekdays`).");
+  lines.push("struct RegistryRepeatWeekday: Sendable, Hashable {");
+  lines.push("  let value: Int");
+  lines.push("  let title: String");
+  lines.push("  let shortTitle: String");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// One integer-tagged choice in the Repeat picker (`surfaces.json` `taskDetail`).");
+  lines.push("struct RegistryLabeledIntOption: Sendable, Hashable {");
+  lines.push("  let value: Int");
+  lines.push("  let title: String");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// Date, reminder, repeat, move and checklist picker copy (`surfaces.json` `taskDateBoard` & `taskDetail`, #1604).");
+  lines.push("enum RegistryTaskPickers {");
+  lines.push(`  static let timeLabel: String = ${L(db.time.label, db.time, "label")}`);
+  lines.push(`  static let startTimeLabel: String = ${L(db.time.startTimeLabel, db.time, "startTimeLabel")}`);
+  lines.push(`  static let clearTimeTitle: String = ${L(db.time.clearTitle, db.time, "clearTitle")}`);
+  lines.push(`  static let typedDateHint: String = ${L(db.typed.hint, db.typed, "hint")}`);
+  lines.push(`  static let typedDateNoMatch: String = ${L(db.typed.noMatch, db.typed, "noMatch")}`);
+  emitPickerTmpl("calendarSetDate", db.calendar, "setFormat");
+  lines.push(`  static let reminderTitle: String = ${L(db.reminder.title, db.reminder, "title")}`);
+  lines.push(`  static let reminderNotificationsOff: String = ${L(tdc.reminderNotificationsOff, tdc, "reminderNotificationsOff")}`);
+  lines.push(`  static let reminderRemindAt: String = ${L(tdc.reminderRemindAt, tdc, "reminderRemindAt")}`);
+  lines.push(`  static let reminderTimeZoneOptions: String = ${L(db.reminder.timeZoneOptions, db.reminder, "timeZoneOptions")}`);
+  lines.push(`  static let reminderHideTimeZoneOptions: String = ${L(db.reminder.hideTimeZoneOptions, db.reminder, "hideTimeZoneOptions")}`);
+  lines.push(`  static let reminderFixedTimeZone: String = ${L(tdc.reminderFixedTimeZone, tdc, "reminderFixedTimeZone")}`);
+  lines.push(`  static let reminderFixedTimeZoneDetail: String = ${L(db.reminder.fixedTimeZoneDetail, db.reminder, "fixedTimeZoneDetail")}`);
+  lines.push(`  static let reminderFloatingTimeZoneDetail: String = ${L(db.reminder.floatingTimeZoneDetail, db.reminder, "floatingTimeZoneDetail")}`);
+  lines.push(`  static let reminderClear: String = ${L(tdc.reminderClear, tdc, "reminderClear")}`);
+  lines.push(`  static let reminderCustomLabel: String = ${L(db.reminder.customLabel, db.reminder, "customLabel")}`);
+  lines.push(`  static let reminderSet: String = ${L(tdc.reminderSet, tdc, "reminderSet")}`);
+  lines.push(`  static let repeatDaily: String = ${L(db.repeat.daily, db.repeat, "daily")}`);
+  lines.push(`  static let repeatWeekdaysChip: String = ${L(db.repeat.weekdaysChip, db.repeat, "weekdaysChip")}`);
+  lines.push(`  static let repeatWeekdaysPreset: String = ${L(tdc.weekdays, tdc, "weekdays")}`);
+  lines.push(`  static let repeatWeekly: String = ${L(db.repeat.weekly, db.repeat, "weekly")}`);
+  lines.push(`  static let repeatMonthly: String = ${L(db.repeat.monthly, db.repeat, "monthly")}`);
+  lines.push(`  static let repeatYearly: String = ${L(db.repeat.yearly, db.repeat, "yearly")}`);
+  lines.push(`  static let repeatEvery: String = ${L(db.repeat.every, db.repeat, "every")}`);
+  lines.push(`  static let repeatEveryA11y: String = ${L(db.repeat.repeatEveryA11y, db.repeat, "repeatEveryA11y")}`);
+  lines.push(`  static let repeatUnitLabel: String = ${L(db.repeat.unitLabel, db.repeat, "unitLabel")}`);
+  lines.push(`  static let repeatWeekdayLabel: String = ${L(db.repeat.weekdayLabel, db.repeat, "weekdayLabel")}`);
+  lines.push(`  static let repeatAfterCompletionOption: String = ${L(db.repeat.afterCompletionOption, db.repeat, "afterCompletionOption")}`);
+  lines.push(`  static let repeatOnScheduledDateOption: String = ${L(db.repeat.onScheduledDateOption, db.repeat, "onScheduledDateOption")}`);
+  lines.push(`  static let repeatAfterCompletionSentence: String = ${L(db.repeat.afterCompletionSentence, db.repeat, "afterCompletionSentence")}`);
+  lines.push(`  static let repeatAfterScheduledSentence: String = ${L(db.repeat.afterScheduledSentence, db.repeat, "afterScheduledSentence")}`);
+  lines.push(`  static let repeatAfterCompletionRow: String = ${L(db.repeat.afterCompletionRow, db.repeat, "afterCompletionRow")}`);
+  lines.push(`  static let repeatOnScheduledDateRow: String = ${L(db.repeat.onScheduledDateRow, db.repeat, "onScheduledDateRow")}`);
+  lines.push(`  static let repeatOnScheduledDateUnavailable: String = ${L(db.repeat.onScheduledDateUnavailable, db.repeat, "onScheduledDateUnavailable")}`);
+  lines.push(`  static let repeatCustomOptions: String = ${L(tdc.customOptions, tdc, "customOptions")}`);
+  lines.push(`  static let repeatHideCustomOptions: String = ${L(tdc.hideCustomOptions, tdc, "hideCustomOptions")}`);
+  lines.push(`  static let repeatMonthlyRuleLabel: String = ${L(tdc.monthlyRule, tdc, "monthlyRule")}`);
+  const dayUnit = td.repeatUnits.find((u) => u.value === "day");
+  lines.push(`  static let repeatDayLabel: String = ${L(dayUnit.title, dayUnit, "title")}`);
+  lines.push(`  static let repeatDayOfMonthLabel: String = ${L(tdc.dayOfMonth, tdc, "dayOfMonth")}`);
+  lines.push(`  static let repeatLastDay: String = ${L(tdc.lastDay, tdc, "lastDay")}`);
+  lines.push(`  static let repeatOnThe: String = ${L(tdc.onThe, tdc, "onThe")}`);
+  lines.push(`  static let repeatOrdinalLabel: String = ${L(tdc.ordinal, tdc, "ordinal")}`);
+  lines.push(`  static let repeatNoScheduleForFixed: String = ${L(tdc.noScheduleForFixed, tdc, "noScheduleForFixed")}`);
+  lines.push(`  static let repeatDontRepeat: String = ${L(db.repeat.dontRepeat, db.repeat, "dontRepeat")}`);
+  lines.push("  static func repeatUnitName(_ unit: String, count: Int) -> String {");
+  lines.push("    switch unit {");
+  lines.push(`    case "day": return count == 1 ? ${L(db.repeat.unitDayOne, db.repeat, "unitDayOne")} : ${L(db.repeat.unitDayOther, db.repeat, "unitDayOther")}`);
+  lines.push(`    case "week": return count == 1 ? ${L(db.repeat.unitWeekOne, db.repeat, "unitWeekOne")} : ${L(db.repeat.unitWeekOther, db.repeat, "unitWeekOther")}`);
+  lines.push(`    case "month": return count == 1 ? ${L(db.repeat.unitMonthOne, db.repeat, "unitMonthOne")} : ${L(db.repeat.unitMonthOther, db.repeat, "unitMonthOther")}`);
+  lines.push(`    case "year": return count == 1 ? ${L(db.repeat.unitYearOne, db.repeat, "unitYearOne")} : ${L(db.repeat.unitYearOther, db.repeat, "unitYearOther")}`);
+  lines.push("    default: return unit");
+  lines.push("    }");
+  lines.push("  }");
+  emitPickerTmpl("repeatNextInline", db.repeat, "nextInlineFormat");
+  emitPickerTmpl("repeatNextSentence", db.repeat, "nextSentenceFormat");
+  emitPickerTmpl("repeatSummaryCustom", db.repeat, "repeatsFormat");
+  emitPickerTmpl("repeatSummaryAfterCompletion", db.repeat, "summaryAfterCompletion");
+  emitPickerTmpl("repeatSummaryFixedSchedule", db.repeat, "summaryFixedSchedule");
+  emitPickerTmpl("repeatMixedSelectionSummary", db.repeat, "mixedSelectionSummary");
+  emitPickerTmpl("repeatAppliesToCount", db.repeat, "appliesToCount");
+  lines.push("  static let repeatWeekdays: [RegistryRepeatWeekday] = [");
+  for (const w of td.weekdays) {
+    lines.push(`    RegistryRepeatWeekday(value: ${w.value}, title: ${L(w.title, w, "title")}, shortTitle: ${swiftStr(w.shortTitle)}),`);
+  }
+  lines.push("  ]");
+  lines.push("  static let repeatCalendarWeekdays: [RegistryLabeledIntOption] = [");
+  for (const w of td.calendarWeekdays) {
+    lines.push(`    RegistryLabeledIntOption(value: ${w.value}, title: ${L(w.title, w, "title")}),`);
+  }
+  lines.push("  ]");
+  lines.push("  static let repeatOrdinals: [RegistryLabeledIntOption] = [");
+  for (const o of td.ordinals) {
+    lines.push(`    RegistryLabeledIntOption(value: ${o.value}, title: ${L(o.title, o, "title")}),`);
+  }
+  lines.push("  ]");
+  lines.push("  static func repeatMonthlyRuleTitle(_ value: String) -> String {");
+  lines.push("    switch value {");
+  for (const m of td.monthlyRules) {
+    lines.push(`    case ${swiftStr(m.value)}: return ${L(m.title, m, "title")}`);
+  }
+  lines.push("    default: return value");
+  lines.push("    }");
+  lines.push("  }");
+  lines.push(`  static let moveSearchPlaceholder: String = ${L(db.move.searchPlaceholder, db.move, "searchPlaceholder")}`);
+  emitPickerTmpl("moveBulkTitle", db.move, "bulkTitle");
+  lines.push(`  static let checklistItemPlaceholder: String = ${L(td.fields.checklistItem, td.fields, "checklistItem")}`);
+  lines.push(`  static let checklistAddStep: String = ${L(db.checklist.addStep, db.checklist, "addStep")}`);
+  lines.push(`  static let checklistAddStepA11y: String = ${L(db.checklist.addStepA11y, db.checklist, "addStepA11y")}`);
+  lines.push(`  static let checklistDeleteStepA11y: String = ${L(db.checklist.deleteStepA11y, db.checklist, "deleteStepA11y")}`);
+  lines.push(`  static let checklistDeleteStepMenu: String = ${L(db.checklist.deleteStepMenu, db.checklist, "deleteStepMenu")}`);
+  lines.push(`  static let checklistUntitledStep: String = ${L(db.checklist.untitledStep, db.checklist, "untitledStep")}`);
+  lines.push(`  static let checklistCheckedState: String = ${L(db.checklist.checkedState, db.checklist, "checkedState")}`);
+  lines.push(`  static let checklistUncheckedState: String = ${L(db.checklist.uncheckedState, db.checklist, "uncheckedState")}`);
+  emitPickerTmpl("checklistItemA11y", db.checklist, "itemA11y");
+  lines.push("}");
+  lines.push("");
+
+  // 8c. Tag picker & Manage Tags (`surfaces.json` `taskTagsPicker`, #1604)
+  const tp = surfaces.taskTagsPicker;
+  lines.push("/// Tag picker and Manage Tags copy (`registry/surfaces.json` `taskTagsPicker`, #1604).");
+  lines.push("enum RegistryTagsPicker {");
+  for (const field of [
+    "filterPlaceholder", "addTitle", "emptyTitle", "emptyDetail", "emptyDetailCompact",
+    "manageTitle", "manageTagsTitle", "manageTagsAction", "newTagPlaceholder",
+    "manageEmptyDetail", "manageFooter", "renameMenu", "colorMenu", "mergeIntoMenu",
+    "deleteTag", "renameTagTitle", "tagNamePlaceholder",
+  ]) {
+    lines.push(`  static let ${field}: String = ${L(tp[field], tp, field)}`);
+  }
+  emitPickerTmpl("create", tp, "createFormat");
+  emitPickerTmpl("actionsForTag", tp, "actionsForTag");
+  lines.push("}");
+  lines.push("");
 }

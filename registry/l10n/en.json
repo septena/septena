@@ -142,6 +142,26 @@
       "settings.copy.import_sources.optionsFooter.label"
     ]
   },
+  "A new copy appears {count} {unit} after the scheduled date.": {
+    "text": "A new copy appears {count} {unit} after the scheduled date.",
+    "placeholders": [
+      "count",
+      "unit"
+    ],
+    "paths": [
+      "surfaces.taskDateBoard.repeat.summaryFixedSchedule"
+    ]
+  },
+  "A new copy appears {count} {unit} after this one is checked off.": {
+    "text": "A new copy appears {count} {unit} after this one is checked off.",
+    "placeholders": [
+      "count",
+      "unit"
+    ],
+    "paths": [
+      "surfaces.taskDateBoard.repeat.summaryAfterCompletion"
+    ]
+  },
   "A project with its notes above the tasks. Your agent reads the notes before it starts on a task.": {
     "text": "A project with its notes above the tasks. Your agent reads the notes before it starts on a task.",
     "paths": [
@@ -303,6 +323,15 @@
       "settings.copy.sync_account_status.accountIdLabel.label"
     ]
   },
+  "Actions for {name}": {
+    "text": "Actions for {name}",
+    "placeholders": [
+      "name"
+    ],
+    "paths": [
+      "surfaces.taskTagsPicker.actionsForTag"
+    ]
+  },
   "Active": {
     "text": "Active",
     "paths": [
@@ -340,7 +369,8 @@
       "actions.actions.app.quickAdd.addTitle",
       "actions.actions.app.shareCapture.add.title",
       "surfaces.prompts.text.newSection.confirmTitle",
-      "surfaces.taskReferences.add.confirmTitle"
+      "surfaces.taskReferences.add.confirmTitle",
+      "surfaces.taskTagsPicker.addTitle"
     ]
   },
   "Add Agent": {
@@ -433,6 +463,12 @@
       "settings.copy.claude_connector.connectorUrlDetail.label"
     ]
   },
+  "Add checklist step": {
+    "text": "Add checklist step",
+    "paths": [
+      "surfaces.taskDateBoard.checklist.addStepA11y"
+    ]
+  },
   "Add email": {
     "text": "Add email",
     "paths": [
@@ -458,6 +494,12 @@
     "text": "Add new tasks. With Ask me, each one waits in your Inbox for you to keep or dismiss.",
     "paths": [
       "agentAccess.primitives.create.detail"
+    ]
+  },
+  "Add step": {
+    "text": "Add step",
+    "paths": [
+      "surfaces.taskDateBoard.checklist.addStep"
     ]
   },
   "Add tasks": {
@@ -546,6 +588,12 @@
     "text": "After completion",
     "paths": [
       "surfaces.webMessages.repeatAfterCompletion.label"
+    ]
+  },
+  "After it’s checked off": {
+    "text": "After it’s checked off",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.afterCompletionRow"
     ]
   },
   "Agenda": {
@@ -885,6 +933,15 @@
     "text": "Applies to Septena Orb and other companion displays. Calendar blocks send only start times, end times and colors.",
     "paths": [
       "settings.pages.devices_access.sections.companion_displays.footer"
+    ]
+  },
+  "Applies to {count} tasks.": {
+    "text": "Applies to {count} tasks.",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.taskDateBoard.repeat.appliesToCount"
     ]
   },
   "Approval failed": {
@@ -1468,6 +1525,12 @@
       "surfaces.checklistProjects.checklist"
     ]
   },
+  "Checklist item": {
+    "text": "Checklist item",
+    "paths": [
+      "surfaces.taskDetail.fields.checklistItem"
+    ]
+  },
   "Checklists": {
     "text": "Checklists",
     "paths": [
@@ -1523,6 +1586,12 @@
     "text": "Choose a Reminders list. Its open reminders appear in your Inbox, ready to import.",
     "paths": [
       "settings.copy.reminders_inbox.intro.label"
+    ]
+  },
+  "Choose a date to repeat on a fixed schedule.": {
+    "text": "Choose a date to repeat on a fixed schedule.",
+    "paths": [
+      "surfaces.taskDetail.controls.noScheduleForFixed"
     ]
   },
   "Choose a different file": {
@@ -1605,7 +1674,8 @@
     "text": "Clear",
     "paths": [
       "surfaces.prompts.items.clearReflectionStats.confirmTitle",
-      "surfaces.prompts.items.clearLogged.confirmTitle"
+      "surfaces.prompts.items.clearLogged.confirmTitle",
+      "surfaces.taskDateBoard.time.clearTitle"
     ]
   },
   "Clear (Anytime)": {
@@ -1618,6 +1688,12 @@
     "text": "Clear Logged…",
     "paths": [
       "actions.actions.logged.clear.title"
+    ]
+  },
+  "Clear Reminder": {
+    "text": "Clear Reminder",
+    "paths": [
+      "surfaces.taskDetail.controls.reminderClear"
     ]
   },
   "Clear When": {
@@ -1708,7 +1784,8 @@
   "Color": {
     "text": "Color",
     "paths": [
-      "surfaces.avatar.copy.color.label"
+      "surfaces.avatar.copy.color.label",
+      "surfaces.taskTagsPicker.colorMenu"
     ]
   },
   "Colorful": {
@@ -2211,6 +2288,15 @@
       "surfaces.firstRun.steps.create.title"
     ]
   },
+  "Create “{name}”": {
+    "text": "Create “{name}”",
+    "placeholders": [
+      "name"
+    ],
+    "paths": [
+      "surfaces.taskTagsPicker.createFormat"
+    ]
+  },
   "Created": {
     "text": "Created",
     "paths": [
@@ -2232,6 +2318,18 @@
       "settings.copy.access_devices.currentDevice.label"
     ]
   },
+  "Custom": {
+    "text": "Custom",
+    "paths": [
+      "surfaces.taskDateBoard.reminder.customLabel"
+    ]
+  },
+  "Custom options": {
+    "text": "Custom options",
+    "paths": [
+      "surfaces.taskDetail.controls.customOptions"
+    ]
+  },
   "Custom set": {
     "text": "Custom set",
     "paths": [
@@ -2241,6 +2339,7 @@
   "Daily": {
     "text": "Daily",
     "paths": [
+      "surfaces.taskDateBoard.repeat.daily",
       "surfaces.webMessages.repeatDaily.label"
     ]
   },
@@ -2272,6 +2371,12 @@
     "text": "Day",
     "paths": [
       "surfaces.taskDetail.repeatUnits.0.title"
+    ]
+  },
+  "Day of month": {
+    "text": "Day of month",
+    "paths": [
+      "surfaces.taskDetail.controls.dayOfMonth"
     ]
   },
   "Deadline": {
@@ -2347,6 +2452,18 @@
       "surfaces.prompts.items.deleteSection.confirmTitle"
     ]
   },
+  "Delete Step": {
+    "text": "Delete Step",
+    "paths": [
+      "surfaces.taskDateBoard.checklist.deleteStepMenu"
+    ]
+  },
+  "Delete Tag": {
+    "text": "Delete Tag",
+    "paths": [
+      "surfaces.taskTagsPicker.deleteTag"
+    ]
+  },
   "Delete Tasks": {
     "text": "Delete Tasks",
     "paths": [
@@ -2375,6 +2492,12 @@
     "text": "Delete from Reminders",
     "paths": [
       "settings.copy.reminders_inbox.menuDelete.label"
+    ]
+  },
+  "Delete step": {
+    "text": "Delete step",
+    "paths": [
+      "surfaces.taskDateBoard.checklist.deleteStepA11y"
     ]
   },
   "Delete tasks. A deleted task stays in Recently Deleted, where you can restore it.": {
@@ -2652,6 +2775,12 @@
       "surfaces.doing.screen.afterDone.empty.title"
     ]
   },
+  "Don’t Repeat": {
+    "text": "Don’t Repeat",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.dontRepeat"
+    ]
+  },
   "Download failed": {
     "text": "Download failed",
     "paths": [
@@ -2851,6 +2980,12 @@
     ],
     "paths": [
       "settings.copy.calendar_detail.sourcesRemoveMessage.label"
+    ]
+  },
+  "Every": {
+    "text": "Every",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.every"
     ]
   },
   "Every change this agent made, and every change Septena refused, newest first. Undo puts a change back while nothing has changed it since.": {
@@ -3104,6 +3239,12 @@
       "settings.copy.import_sources.fillSummary.label"
     ]
   },
+  "Filter or create tag…": {
+    "text": "Filter or create tag…",
+    "paths": [
+      "surfaces.taskTagsPicker.filterPlaceholder"
+    ]
+  },
   "Find Septena in the Claude directory and add it.": {
     "text": "Find Septena in the Claude directory and add it.",
     "paths": [
@@ -3150,6 +3291,24 @@
     "text": "Fixed",
     "paths": [
       "settings.copy.open_changelog.fixed.label"
+    ]
+  },
+  "Fixed time zone": {
+    "text": "Fixed time zone",
+    "paths": [
+      "surfaces.taskDetail.controls.reminderFixedTimeZone"
+    ]
+  },
+  "Fixed time zone (fires at exact instant)": {
+    "text": "Fixed time zone (fires at exact instant)",
+    "paths": [
+      "surfaces.taskDateBoard.reminder.fixedTimeZoneDetail"
+    ]
+  },
+  "Floating local time (follows device time zone)": {
+    "text": "Floating local time (follows device time zone)",
+    "paths": [
+      "surfaces.taskDateBoard.reminder.floatingTimeZoneDetail"
     ]
   },
   "Follow-up to": {
@@ -3481,6 +3640,12 @@
       "widgets.options.hideSubtitle.title"
     ]
   },
+  "Hide custom options": {
+    "text": "Hide custom options",
+    "paths": [
+      "surfaces.taskDetail.controls.hideCustomOptions"
+    ]
+  },
   "Hide from sidebar": {
     "text": "Hide from sidebar",
     "paths": [
@@ -3491,6 +3656,12 @@
     "text": "Hide rhythm",
     "paths": [
       "surfaces.logbookRhythm.collapseTitle"
+    ]
+  },
+  "Hide time zone options": {
+    "text": "Hide time zone options",
+    "paths": [
+      "surfaces.taskDateBoard.reminder.hideTimeZoneOptions"
     ]
   },
   "Hide {count} logged items": {
@@ -4022,6 +4193,12 @@
       "surfaces.taskDetail.ordinals.4.title"
     ]
   },
+  "Last day": {
+    "text": "Last day",
+    "paths": [
+      "surfaces.taskDetail.controls.lastDay"
+    ]
+  },
   "Last touched": {
     "text": "Last touched",
     "paths": [
@@ -4245,6 +4422,24 @@
       "plans.actions.manage"
     ]
   },
+  "Manage Tags": {
+    "text": "Manage Tags",
+    "paths": [
+      "surfaces.taskTagsPicker.manageTagsTitle"
+    ]
+  },
+  "Manage Tags…": {
+    "text": "Manage Tags…",
+    "paths": [
+      "surfaces.taskTagsPicker.manageTagsAction"
+    ]
+  },
+  "Manage…": {
+    "text": "Manage…",
+    "paths": [
+      "surfaces.taskTagsPicker.manageTitle"
+    ]
+  },
   "Manual": {
     "text": "Manual",
     "paths": [
@@ -4324,6 +4519,12 @@
       "plans.outcomes.nothing_lost.rows.memory.label"
     ]
   },
+  "Merge into…": {
+    "text": "Merge into…",
+    "paths": [
+      "surfaces.taskTagsPicker.mergeIntoMenu"
+    ]
+  },
   "Message": {
     "text": "Message",
     "paths": [
@@ -4364,6 +4565,7 @@
   "Monthly": {
     "text": "Monthly",
     "paths": [
+      "surfaces.taskDateBoard.repeat.monthly",
       "surfaces.webMessages.repeatMonthly.label"
     ]
   },
@@ -4514,6 +4716,15 @@
     "text": "Move up",
     "paths": [
       "settings.copy.smart_lists_editor.moveUp.label"
+    ]
+  },
+  "Move {count} Tasks": {
+    "text": "Move {count} Tasks",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.taskDateBoard.move.bulkTitle"
     ]
   },
   "Moved": {
@@ -4693,6 +4904,12 @@
       "surfaces.support.copy.unreadReply.label"
     ]
   },
+  "New tag…": {
+    "text": "New tag…",
+    "paths": [
+      "surfaces.taskTagsPicker.newTagPlaceholder"
+    ]
+  },
   "New task in {name}…": {
     "text": "New task in {name}…",
     "placeholders": [
@@ -4745,6 +4962,15 @@
     "text": "Next in line for an agent.",
     "paths": [
       "destinations.destinations.review.groups.queued.detail"
+    ]
+  },
+  "Next: {date}.": {
+    "text": "Next: {date}.",
+    "placeholders": [
+      "date"
+    ],
+    "paths": [
+      "surfaces.taskDateBoard.repeat.nextSentenceFormat"
     ]
   },
   "No Deadline": {
@@ -4924,6 +5150,18 @@
       "surfaces.webMessages.noSyncIssues.label"
     ]
   },
+  "No tags yet": {
+    "text": "No tags yet",
+    "paths": [
+      "surfaces.taskTagsPicker.emptyTitle"
+    ]
+  },
+  "No tags yet. Tags stay hidden across Septena until you create one.": {
+    "text": "No tags yet. Tags stay hidden across Septena until you create one.",
+    "paths": [
+      "surfaces.taskTagsPicker.manageEmptyDetail"
+    ]
+  },
   "No tasks, projects, or areas match your search.": {
     "text": "No tasks, projects, or areas match your search.",
     "paths": [
@@ -4946,6 +5184,12 @@
     "text": "Not Now",
     "paths": [
       "plans.actions.notNow"
+    ]
+  },
+  "Not a date": {
+    "text": "Not a date",
+    "paths": [
+      "surfaces.taskDateBoard.typed.noMatch"
     ]
   },
   "Not allowed": {
@@ -5061,6 +5305,12 @@
       "settings.pages.agents.sections.notifications.header"
     ]
   },
+  "Notifications are off. Open Settings": {
+    "text": "Notifications are off. Open Settings",
+    "paths": [
+      "surfaces.taskDetail.controls.reminderNotificationsOff"
+    ]
+  },
   "Now: {level}": {
     "text": "Now: {level}",
     "placeholders": [
@@ -5152,6 +5402,24 @@
     "text": "On scheduled date",
     "paths": [
       "surfaces.webMessages.repeatOnScheduledDate.label"
+    ]
+  },
+  "On the": {
+    "text": "On the",
+    "paths": [
+      "surfaces.taskDetail.controls.onThe"
+    ]
+  },
+  "On the scheduled date": {
+    "text": "On the scheduled date",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.onScheduledDateRow"
+    ]
+  },
+  "On the scheduled date (set a When date first)": {
+    "text": "On the scheduled date (set a When date first)",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.onScheduledDateUnavailable"
     ]
   },
   "On this device": {
@@ -5370,6 +5638,7 @@
   "Ordinal": {
     "text": "Ordinal",
     "paths": [
+      "surfaces.taskDetail.controls.ordinal",
       "surfaces.taskDetail.monthlyRules.2.title"
     ]
   },
@@ -5934,6 +6203,18 @@
       "surfaces.taskAttributes.reminder.label"
     ]
   },
+  "Remind at": {
+    "text": "Remind at",
+    "paths": [
+      "surfaces.taskDetail.controls.reminderRemindAt"
+    ]
+  },
+  "Reminder": {
+    "text": "Reminder",
+    "paths": [
+      "surfaces.taskDateBoard.reminder.title"
+    ]
+  },
   "Reminder ignored": {
     "text": "Reminder ignored",
     "paths": [
@@ -6076,6 +6357,24 @@
       "surfaces.prompts.text.renameSection.title"
     ]
   },
+  "Rename Tag": {
+    "text": "Rename Tag",
+    "paths": [
+      "surfaces.taskTagsPicker.renameTagTitle"
+    ]
+  },
+  "Rename…": {
+    "text": "Rename…",
+    "paths": [
+      "surfaces.taskTagsPicker.renameMenu"
+    ]
+  },
+  "Renaming a tag updates every task immediately. Deleting a tag removes the tag without touching your tasks.": {
+    "text": "Renaming a tag updates every task immediately. Deleting a tag removes the tag without touching your tasks.",
+    "paths": [
+      "surfaces.taskTagsPicker.manageFooter"
+    ]
+  },
   "Reopen": {
     "text": "Reopen",
     "paths": [
@@ -6109,6 +6408,18 @@
       "surfaces.taskAttributes.repeat.label"
     ]
   },
+  "Repeat every": {
+    "text": "Repeat every",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.repeatEveryA11y"
+    ]
+  },
+  "Repeat pattern": {
+    "text": "Repeat pattern",
+    "paths": [
+      "surfaces.taskDetail.controls.monthlyRule"
+    ]
+  },
   "Repeat schedule": {
     "text": "Repeat schedule",
     "paths": [
@@ -6137,6 +6448,15 @@
     "text": "Repeats",
     "paths": [
       "settings.copy.import_sources.fieldRecurrence.label"
+    ]
+  },
+  "Repeats: {summary}.": {
+    "text": "Repeats: {summary}.",
+    "placeholders": [
+      "summary"
+    ],
+    "paths": [
+      "surfaces.taskDateBoard.repeat.repeatsFormat"
     ]
   },
   "Repeat…": {
@@ -6400,6 +6720,12 @@
     ],
     "paths": [
       "surfaces.webMessages.scheduledTomorrow.label"
+    ]
+  },
+  "Search": {
+    "text": "Search",
+    "paths": [
+      "surfaces.taskDateBoard.move.searchPlaceholder"
     ]
   },
   "Search Tasks": {
@@ -6704,6 +7030,12 @@
       "actions.contextMenus.task.editorMore.set.title"
     ]
   },
+  "Set Reminder": {
+    "text": "Set Reminder",
+    "paths": [
+      "surfaces.taskDetail.controls.reminderSet"
+    ]
+  },
   "Set time": {
     "text": "Set time",
     "paths": [
@@ -6726,6 +7058,15 @@
     "text": "Set up your areas, projects, and tasks",
     "paths": [
       "settings.copy.claude_connector.firstPromptDetail.label"
+    ]
+  },
+  "Set {date}": {
+    "text": "Set {date}",
+    "placeholders": [
+      "date"
+    ],
+    "paths": [
+      "surfaces.taskDateBoard.calendar.setFormat"
     ]
   },
   "Settings": {
@@ -7238,6 +7579,12 @@
       "settings.copy.import_sources.startOver.label"
     ]
   },
+  "Start time": {
+    "text": "Start time",
+    "paths": [
+      "surfaces.taskDateBoard.time.startTimeLabel"
+    ]
+  },
   "Start with what’s on your mind. Choose what you’ll do today, hand a task to an agent, and find the decisions that need you in Review.": {
     "text": "Start with what’s on your mind. Choose what you’ll do today, hand a task to an agent, and find the decisions that need you in Review.",
     "paths": [
@@ -7494,6 +7841,12 @@
     "text": "Tag filter",
     "paths": [
       "surfaces.webMessages.tagFilter.label"
+    ]
+  },
+  "Tag name": {
+    "text": "Tag name",
+    "paths": [
+      "surfaces.taskTagsPicker.tagNamePlaceholder"
     ]
   },
   "Tags": {
@@ -8131,6 +8484,18 @@
       "surfaces.taskDetail.calendarWeekdays.4.title"
     ]
   },
+  "Time": {
+    "text": "Time",
+    "paths": [
+      "surfaces.taskDateBoard.time.label"
+    ]
+  },
+  "Time zone options…": {
+    "text": "Time zone options…",
+    "paths": [
+      "surfaces.taskDateBoard.reminder.timeZoneOptions"
+    ]
+  },
   "Timed reminders": {
     "text": "Timed reminders",
     "paths": [
@@ -8312,6 +8677,24 @@
       "plans.proPrices.pro_annual.detail"
     ]
   },
+  "Type a date: tomorrow, fri, +3, dec 4": {
+    "text": "Type a date: tomorrow, fri, +3, dec 4",
+    "paths": [
+      "surfaces.taskDateBoard.typed.hint"
+    ]
+  },
+  "Type a name above and press Return to create your first tag.": {
+    "text": "Type a name above and press Return to create your first tag.",
+    "paths": [
+      "surfaces.taskTagsPicker.emptyDetail"
+    ]
+  },
+  "Type a name and press Return to create a tag.": {
+    "text": "Type a name and press Return to create a tag.",
+    "paths": [
+      "surfaces.taskTagsPicker.emptyDetailCompact"
+    ]
+  },
   "Type above to add your first task.": {
     "text": "Type above to add your first task.",
     "paths": [
@@ -8410,6 +8793,12 @@
       "surfaces.checklistProjects.ungrouped"
     ]
   },
+  "Unit": {
+    "text": "Unit",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.unitLabel"
+    ]
+  },
   "Unknown device": {
     "text": "Unknown device",
     "paths": [
@@ -8432,6 +8821,12 @@
     "text": "Unstarred",
     "paths": [
       "surfaces.taskDetail.controls.historyUnstarred"
+    ]
+  },
+  "Untitled step": {
+    "text": "Untitled step",
+    "paths": [
+      "surfaces.taskDateBoard.checklist.untitledStep"
     ]
   },
   "Unused invites": {
@@ -8679,9 +9074,28 @@
       "surfaces.logbookRhythm.recentWeeks.weekLabel"
     ]
   },
+  "Weekday": {
+    "text": "Weekday",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.weekdayLabel"
+    ]
+  },
+  "Weekdays": {
+    "text": "Weekdays",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.weekdaysChip"
+    ]
+  },
+  "Weekdays (Monday to Friday)": {
+    "text": "Weekdays (Monday to Friday)",
+    "paths": [
+      "surfaces.taskDetail.controls.weekdays"
+    ]
+  },
   "Weekly": {
     "text": "Weekly",
     "paths": [
+      "surfaces.taskDateBoard.repeat.weekly",
       "surfaces.webMessages.repeatWeekly.label"
     ]
   },
@@ -8929,6 +9343,7 @@
   "Yearly": {
     "text": "Yearly",
     "paths": [
+      "surfaces.taskDateBoard.repeat.yearly",
       "surfaces.webMessages.repeatYearly.label"
     ]
   },
@@ -9304,6 +9719,24 @@
       "tokens.fruitAccents.yuzu.name"
     ]
   },
+  "after completion": {
+    "text": "after completion",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.afterCompletionOption"
+    ]
+  },
+  "after it’s checked off.": {
+    "text": "after it’s checked off.",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.afterCompletionSentence"
+    ]
+  },
+  "after the scheduled date.": {
+    "text": "after the scheduled date.",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.afterScheduledSentence"
+    ]
+  },
   "asked {ago}": {
     "text": "asked {ago}",
     "placeholders": [
@@ -9317,6 +9750,24 @@
     "text": "auth.email",
     "paths": [
       "surfaces.firstRun.steps.letters.icon"
+    ]
+  },
+  "checked": {
+    "text": "checked",
+    "paths": [
+      "surfaces.taskDateBoard.checklist.checkedState"
+    ]
+  },
+  "day": {
+    "text": "day",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.unitDayOne"
+    ]
+  },
+  "days": {
+    "text": "days",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.unitDayOther"
     ]
   },
   "failed {ago}": {
@@ -9354,6 +9805,24 @@
     "paths": [
       "surfaces.firstRun.steps.letters.id",
       "surfaces.firstRun.steps.letters.kind"
+    ]
+  },
+  "month": {
+    "text": "month",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.unitMonthOne"
+    ]
+  },
+  "months": {
+    "text": "months",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.unitMonthOther"
+    ]
+  },
+  "on scheduled date": {
+    "text": "on scheduled date",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.onScheduledDateOption"
     ]
   },
   "reviewRow.queueProgress": {
@@ -9396,6 +9865,12 @@
       "surfaces.reviewRow.age.tracked.format"
     ]
   },
+  "unchecked": {
+    "text": "unchecked",
+    "paths": [
+      "surfaces.taskDateBoard.checklist.uncheckedState"
+    ]
+  },
   "updated {ago}": {
     "text": "updated {ago}",
     "placeholders": [
@@ -9405,6 +9880,30 @@
       "surfaces.reviewRow.age.working.format",
       "surfaces.reviewRow.age.queued.format",
       "surfaces.reviewRow.age.stopped.format"
+    ]
+  },
+  "week": {
+    "text": "week",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.unitWeekOne"
+    ]
+  },
+  "weeks": {
+    "text": "weeks",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.unitWeekOther"
+    ]
+  },
+  "year": {
+    "text": "year",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.unitYearOne"
+    ]
+  },
+  "years": {
+    "text": "years",
+    "paths": [
+      "surfaces.taskDateBoard.repeat.unitYearOther"
     ]
   },
   "you@email.com": {
@@ -9757,6 +10256,15 @@
       "widgets.copy.redactedToday"
     ]
   },
+  "{count} tasks with different repeat settings. Only the settings you change will be updated.": {
+    "text": "{count} tasks with different repeat settings. Only the settings you change will be updated.",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.taskDateBoard.repeat.mixedSelectionSummary"
+    ]
+  },
   "{count} things need you": {
     "forms": {
       "one": "1 thing needs you",
@@ -9866,6 +10374,16 @@
       "settings.copy.import_sources.tokenField.label"
     ]
   },
+  "{summary} · Next: {date}": {
+    "text": "{summary} · Next: {date}",
+    "placeholders": [
+      "summary",
+      "date"
+    ],
+    "paths": [
+      "surfaces.taskDateBoard.repeat.nextInlineFormat"
+    ]
+  },
   "{tasks} tasks, {containers} areas and projects created": {
     "text": "{tasks} tasks, {containers} areas and projects created",
     "placeholders": [
@@ -9874,6 +10392,18 @@
     ],
     "paths": [
       "settings.copy.import_sources.batchSummary.label"
+    ]
+  },
+  "{title}, checklist item {index} of {total}, {state}": {
+    "text": "{title}, checklist item {index} of {total}, {state}",
+    "placeholders": [
+      "title",
+      "index",
+      "total",
+      "state"
+    ],
+    "paths": [
+      "surfaces.taskDateBoard.checklist.itemA11y"
     ]
   },
   "“{title}” deleted": {

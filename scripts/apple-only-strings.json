@@ -29,15 +29,10 @@
     {"key": "%@ · Completed", "issue": "#1608", "reason": "Quick Find subtitle; the english-copy lint does not see a literal that starts with a value."},
     {"key": "%@ selected", "issue": "#1606", "reason": "Selection count; the english-copy lint does not see a literal that starts with a value."},
     {"key": "↩ Inbox    ⌘↩ Today    esc Cancel", "issue": "#1608", "reason": "Quick entry key hint; the english-copy lint does not see it."},
-    {"key": "after completion", "issue": "#1604", "reason": "Repeat anchor; the english-copy lint does not see a lowercase phrase."},
-    {"key": "day", "issue": "#1604", "reason": "Repeat unit; the english-copy lint does not see a lowercase word."},
     {"key": "Deadline: %@", "issue": "#1608", "reason": "Task history line; the english-copy lint does not scan this file."},
     {"key": "Default", "issue": "#1608", "reason": "Colour and app icon label; the english-copy lint does not see a returned label."},
     {"key": "Goal", "issue": "#1608", "reason": "Project notes template heading; the english-copy lint does not scan this file."},
-    {"key": "month", "issue": "#1604", "reason": "Repeat unit; the english-copy lint does not see a lowercase word."},
     {"key": "Off", "issue": "#1608", "reason": "Settings status line; the english-copy lint does not see a returned word."},
-    {"key": "on scheduled date", "issue": "#1604", "reason": "Repeat anchor; the english-copy lint does not see a lowercase phrase."},
-    {"key": "week", "issue": "#1604", "reason": "Repeat unit; the english-copy lint does not see a lowercase word."},
     {"key": "When: %@", "issue": "#1608", "reason": "Task history line; the english-copy lint does not scan this file."},
     {"key": "Yesterday", "issue": "#1608", "reason": "Relative date; the english-copy lint does not scan this file."}
   ]

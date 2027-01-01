@@ -62,21 +62,6 @@
       "count": 1
     },
     {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "symbol": "checkmark",
-      "count": 1
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "symbol": "keyboard",
-      "count": 1
-    },
-    {
-      "file": "Septena/App/SeptenaKitDatePopover.swift",
-      "symbol": "minus",
-      "count": 1
-    },
-    {
       "file": "Septena/App/SeptenaKitDoScreen.swift",
       "symbol": "chevron.right",
       "count": 1
@@ -487,41 +472,6 @@
       "count": 1
     },
     {
-      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
-      "symbol": "arrow.down",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
-      "symbol": "arrow.up",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
-      "symbol": "chevron.right",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
-      "symbol": "ellipsis",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
-      "symbol": "plus",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
-      "symbol": "trash",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
-      "symbol": "xmark",
-      "count": 1
-    },
-    {
       "file": "Septena/Shell/Tasks/TaskCheckbox.swift",
       "symbol": "checkmark",
       "count": 1
@@ -654,66 +604,6 @@
     {
       "file": "Septena/Shell/Tasks/TaskListView.swift",
       "symbol": "xmark.circle",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "symbol": "arrow.clockwise",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "symbol": "arrow.triangle.merge",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "symbol": "bell.slash",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "symbol": "checkmark",
-      "count": 3
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "symbol": "ellipsis.circle",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "symbol": "magnifyingglass",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "symbol": "minus",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "symbol": "paintpalette",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "symbol": "pencil",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "symbol": "tag",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "symbol": "trash",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
-      "symbol": "tray.fill",
       "count": 1
     },
     {

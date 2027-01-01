@@ -33,7 +33,7 @@ private struct TaskPickerScroll<Content: View>: View {
 /// The search field an embedded picker draws itself: `.searchable` needs the
 /// navigation bar that only the sheet has.
 struct TaskPickerFilterField: View {
-  let placeholder: LocalizedStringKey
+  let placeholder: String
   let systemImage: String
   @Binding var text: String
 
@@ -222,10 +222,10 @@ struct DatePickerSheet: View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
         TaskDateBoardRowLabel(symbol: RegistryIcons.sfSymbol(for: "date.time"),
-                              title: String(localized: "Time"))
+                              title: RegistryTaskPickers.timeLabel)
         Spacer()
         DatePicker(
-          "Start time",
+          RegistryTaskPickers.startTimeLabel,
           selection: Binding(
             get: { TaskTimeSlot.pickerDate(from: startTime) },
             set: { setSlot(TaskTimeSlot.hhmm(from: $0), durationMinutes) }
@@ -233,7 +233,7 @@ struct DatePickerSheet: View {
           displayedComponents: .hourAndMinute
         )
         .labelsHidden()
-        Button("Clear") {
+        Button(RegistryTaskPickers.clearTimeTitle) {
           a11yAnimate(.snappy(duration: 0.18)) {
             setSlot(nil, nil)
             showTimeControls = false
@@ -340,7 +340,7 @@ struct ReminderPickerSheet: View {
       } else {
         NavigationStack {
           content
-            .navigationTitle("Reminder")
+            .navigationTitle(RegistryTaskPickers.reminderTitle)
             .septenaInlineTitle()
         }
         .macSheetFrame(width: 440, height: 340)
@@ -360,8 +360,8 @@ struct ReminderPickerSheet: View {
               TaskReminderScheduler.openNotificationSettings()
             } label: {
               HStack(spacing: 8) {
-                Image(systemName: "bell.slash")
-                Text("Notifications are off. Open Settings")
+                Image(systemName: RegistryIcons.sfSymbol(for: "action.reminder_off"))
+                Text(RegistryTaskPickers.reminderNotificationsOff)
                   .font(.subheadline.weight(.medium))
                 Spacer(minLength: 0)
               }
@@ -385,7 +385,7 @@ struct ReminderPickerSheet: View {
 
           VStack(alignment: .leading, spacing: 12) {
             DatePicker(
-              "Remind at",
+              RegistryTaskPickers.reminderRemindAt,
               selection: $pickedDate,
               displayedComponents: [.date, .hourAndMinute]
             )
@@ -395,9 +395,9 @@ struct ReminderPickerSheet: View {
               a11yAnimate(.snappy(duration: 0.2)) { showOptions.toggle() }
             } label: {
               HStack(spacing: 6) {
-                Image(systemName: showOptions ? "chevron.down" : "chevron.right")
+                Image(systemName: RegistryIcons.sfSymbol(for: showOptions ? "ui.chevron_down" : "ui.chevron_right"))
                   .font(.caption.weight(.semibold))
-                Text(showOptions ? "Hide time zone options" : "Time zone options…")
+                Text(showOptions ? RegistryTaskPickers.reminderHideTimeZoneOptions : RegistryTaskPickers.reminderTimeZoneOptions)
                   .font(.subheadline.weight(.medium))
                 Spacer(minLength: 0)
               }
@@ -408,7 +408,7 @@ struct ReminderPickerSheet: View {
 
             if showOptions {
               Toggle(
-                "Fixed time zone",
+                RegistryTaskPickers.reminderFixedTimeZone,
                 isOn: Binding(
                   get: { mode == .fixed },
                   set: { mode = $0 ? .fixed : .floating }
@@ -431,7 +431,7 @@ struct ReminderPickerSheet: View {
             Haptics.commit()
             save(nil)
           } label: {
-            Text("Clear Reminder")
+            Text(RegistryTaskPickers.reminderClear)
           }
           .buttonStyle(.bordered)
           .tint(Theme.inkPrimary)
@@ -441,11 +441,11 @@ struct ReminderPickerSheet: View {
 
         // Embedded, collapsing the row is Cancel.
         if embedding == nil {
-          Button("Cancel") { dismiss() }
+          Button(RegistryPrompts.cancelTitle) { dismiss() }
             .buttonStyle(.bordered)
         }
 
-        Button("Save") {
+        Button(RegistryWaiting.confirmTitle) {
           save(TaskReminder.make(date: pickedDate, mode: mode))
         }
         .buttonStyle(.borderedProminent)
@@ -486,21 +486,6 @@ struct RecurrencePickerSheet: View {
     case dayOfMonth = 1
     case ordinal = 2
   }
-
-  private static let weekdayPills: [(day: Int, short: String, full: String)] = [
-    (2, "M", "Monday"), (3, "T", "Tuesday"), (4, "W", "Wednesday"),
-    (5, "T", "Thursday"), (6, "F", "Friday"), (7, "S", "Saturday"),
-    (1, "S", "Sunday"),
-  ]
-
-  private static let ordinalChoices: [(value: Int, label: String)] = [
-    (1, "1st"), (2, "2nd"), (3, "3rd"), (4, "4th"), (-1, "Last"),
-  ]
-
-  private static let fullWeekdays: [(value: Int, label: String)] = [
-    (1, "Sunday"), (2, "Monday"), (3, "Tuesday"), (4, "Wednesday"),
-    (5, "Thursday"), (6, "Friday"), (7, "Saturday"),
-  ]
 
   private static let nextPreviewFormatter: DateFormatter = {
     let f = DateFormatter()
@@ -604,7 +589,7 @@ struct RecurrencePickerSheet: View {
     } else {
       NavigationStack {
         content
-          .navigationTitle("Repeat")
+          .navigationTitle(RegistrySurfaces.taskAttribute(.repeat).label)
           .septenaInlineTitle()
       }
       .macSheetFrame(width: 520, height: 400)
@@ -619,27 +604,27 @@ struct RecurrencePickerSheet: View {
             ZStack {
               Circle()
                 .fill(theme.accent.opacity(0.18))
-              Image(systemName: "arrow.clockwise")
+              Image(systemName: RegistryIcons.sfSymbol(for: "action.repeat"))
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(theme.accent)
             }
             .frame(width: 30, height: 30)
 
-            Text("Repeat")
+            Text(RegistrySurfaces.taskAttribute(.repeat).label)
               .font(.system(size: 18, weight: .semibold))
               .foregroundStyle(Theme.inkPrimary)
 
             Spacer(minLength: 8)
 
             if hasScheduledDate {
-              Picker("Repeat", selection: $afterCompletion) {
-                Text("after completion").tag(true)
-                Text("on scheduled date").tag(false)
+              Picker(RegistrySurfaces.taskAttribute(.repeat).label, selection: $afterCompletion) {
+                Text(RegistryTaskPickers.repeatAfterCompletionOption).tag(true)
+                Text(RegistryTaskPickers.repeatOnScheduledDateOption).tag(false)
               }
               .pickerStyle(.menu)
               .tint(Theme.inkPrimary)
             } else {
-              Text("after completion")
+              Text(RegistryTaskPickers.repeatAfterCompletionOption)
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(Theme.inkPrimary)
                 .padding(.horizontal, 10)
@@ -666,13 +651,13 @@ struct RecurrencePickerSheet: View {
           // Quick preset strip — calm defaults with 1-tap Weekdays & Yearly.
           ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-              SelectableChip("Daily",
+              SelectableChip(RegistryTaskPickers.repeatDaily,
                              isSelected: unit == .day && interval == 1,
                              tint: theme.accent) {
                 unit = .day; interval = 1; weekdays = []; monthlyMode = .anchor
               }
               if hasScheduledDate {
-                SelectableChip("Weekdays",
+                SelectableChip(RegistryTaskPickers.repeatWeekdaysChip,
                                isSelected: !afterCompletion && unit == .week && interval == 1
                                  && weekdays == Set([2, 3, 4, 5, 6]),
                                tint: theme.accent) {
@@ -680,17 +665,17 @@ struct RecurrencePickerSheet: View {
                   weekdays = Set([2, 3, 4, 5, 6]); monthlyMode = .anchor
                 }
               }
-              SelectableChip("Weekly",
+              SelectableChip(RegistryTaskPickers.repeatWeekly,
                              isSelected: unit == .week && interval == 1 && weekdays.isEmpty,
                              tint: theme.accent) {
                 unit = .week; interval = 1; weekdays = []; monthlyMode = .anchor
               }
-              SelectableChip("Monthly",
+              SelectableChip(RegistryTaskPickers.repeatMonthly,
                              isSelected: unit == .month && interval == 1 && monthlyMode == .anchor,
                              tint: theme.accent) {
                 unit = .month; interval = 1; weekdays = []; monthlyMode = .anchor
               }
-              SelectableChip("Yearly",
+              SelectableChip(RegistryTaskPickers.repeatYearly,
                              isSelected: unit == .year && interval == 1 && monthlyMode == .anchor,
                              tint: theme.accent) {
                 unit = .year; interval = 1; weekdays = []; monthlyMode = .anchor
@@ -711,11 +696,11 @@ struct RecurrencePickerSheet: View {
               Stepper("", value: $interval, in: 1...99)
                 .labelsHidden()
 
-              Picker("Unit", selection: $unit) {
-                Text(interval == 1 ? "day" : "days").tag(Recurrence.Unit.day)
-                Text(interval == 1 ? "week" : "weeks").tag(Recurrence.Unit.week)
-                Text(interval == 1 ? "month" : "months").tag(Recurrence.Unit.month)
-                Text(interval == 1 ? "year" : "years").tag(Recurrence.Unit.year)
+              Picker(RegistryTaskPickers.repeatUnitLabel, selection: $unit) {
+                Text(RegistryTaskPickers.repeatUnitName("day", count: interval)).tag(Recurrence.Unit.day)
+                Text(RegistryTaskPickers.repeatUnitName("week", count: interval)).tag(Recurrence.Unit.week)
+                Text(RegistryTaskPickers.repeatUnitName("month", count: interval)).tag(Recurrence.Unit.month)
+                Text(RegistryTaskPickers.repeatUnitName("year", count: interval)).tag(Recurrence.Unit.year)
               }
               .pickerStyle(.menu)
               .tint(Theme.inkPrimary)
@@ -731,9 +716,9 @@ struct RecurrencePickerSheet: View {
                 a11yAnimate(.snappy(duration: 0.2)) { showCustom.toggle() }
               } label: {
                 HStack(spacing: 6) {
-                  Image(systemName: showCustom ? "chevron.down" : "chevron.right")
+                  Image(systemName: RegistryIcons.sfSymbol(for: showCustom ? "ui.chevron_down" : "ui.chevron_right"))
                     .font(.caption.weight(.semibold))
-                  Text(showCustom ? "Hide custom options" : "Custom options…")
+                  Text(showCustom ? RegistryTaskPickers.repeatHideCustomOptions : RegistryTaskPickers.repeatCustomOptions)
                     .font(.subheadline.weight(.medium))
                   Spacer(minLength: 0)
                 }
@@ -745,59 +730,59 @@ struct RecurrencePickerSheet: View {
               if showCustom {
                 if unit == .week {
                   HStack(spacing: 6) {
-                    ForEach(Self.weekdayPills, id: \.day) { item in
-                      SelectableChip(item.short,
-                                     isSelected: weekdays.contains(item.day),
+                    ForEach(RegistryTaskPickers.repeatWeekdays, id: \.value) { item in
+                      SelectableChip(item.shortTitle,
+                                     isSelected: weekdays.contains(item.value),
                                      tint: theme.accent,
                                      shape: .roundedRect,
                                      fillsWidth: true) {
-                        if weekdays.contains(item.day) {
-                          weekdays.remove(item.day)
+                        if weekdays.contains(item.value) {
+                          weekdays.remove(item.value)
                         } else {
-                          weekdays.insert(item.day)
+                          weekdays.insert(item.value)
                         }
                       }
-                      .accessibilityLabel(item.full)
+                      .accessibilityLabel(item.title)
                     }
                   }
                 } else if unit == .month || unit == .year {
-                  Picker("Monthly rule", selection: $monthlyMode) {
-                    Text("Same day").tag(MonthlyMode.anchor)
-                    Text("On day").tag(MonthlyMode.dayOfMonth)
-                    Text("Ordinal").tag(MonthlyMode.ordinal)
+                  Picker(RegistryTaskPickers.repeatMonthlyRuleLabel, selection: $monthlyMode) {
+                    Text(RegistryTaskPickers.repeatMonthlyRuleTitle("anchor")).tag(MonthlyMode.anchor)
+                    Text(RegistryTaskPickers.repeatMonthlyRuleTitle("dayOfMonth")).tag(MonthlyMode.dayOfMonth)
+                    Text(RegistryTaskPickers.repeatMonthlyRuleTitle("ordinal")).tag(MonthlyMode.ordinal)
                   }
                   .pickerStyle(.segmented)
 
                   if monthlyMode == .dayOfMonth {
                     HStack(spacing: 8) {
-                      Text("Day")
+                      Text(RegistryTaskPickers.repeatDayLabel)
                         .font(.subheadline)
                         .foregroundStyle(Theme.inkSecondary)
-                      Picker("Day of month", selection: $monthDay) {
+                      Picker(RegistryTaskPickers.repeatDayOfMonthLabel, selection: $monthDay) {
                         ForEach(1...31, id: \.self) { day in
                           Text("\(day)").tag(day)
                         }
-                        Text("Last day").tag(-1)
+                        Text(RegistryTaskPickers.repeatLastDay).tag(-1)
                       }
                       .pickerStyle(.menu)
                       .tint(Theme.inkPrimary)
                     }
                   } else if monthlyMode == .ordinal {
                     HStack(spacing: 8) {
-                      Text("On the")
+                      Text(RegistryTaskPickers.repeatOnThe)
                         .font(.subheadline)
                         .foregroundStyle(Theme.inkSecondary)
-                      Picker("Ordinal", selection: $ordinal) {
-                        ForEach(Self.ordinalChoices, id: \.value) { item in
-                          Text(item.label).tag(item.value)
+                      Picker(RegistryTaskPickers.repeatOrdinalLabel, selection: $ordinal) {
+                        ForEach(RegistryTaskPickers.repeatOrdinals, id: \.value) { item in
+                          Text(item.title).tag(item.value)
                         }
                       }
                       .pickerStyle(.menu)
                       .tint(Theme.inkPrimary)
 
-                      Picker("Weekday", selection: $ordinalWeekdayNum) {
-                        ForEach(Self.fullWeekdays, id: \.value) { item in
-                          Text(item.label).tag(item.value)
+                      Picker(RegistryTaskPickers.repeatWeekdayLabel, selection: $ordinalWeekdayNum) {
+                        ForEach(RegistryTaskPickers.repeatCalendarWeekdays, id: \.value) { item in
+                          Text(item.title).tag(item.value)
                         }
                       }
                       .pickerStyle(.menu)
@@ -809,14 +794,14 @@ struct RecurrencePickerSheet: View {
             }
 
             if let next = nextPreviewLabel {
-              Text("\(candidateRecurrence.shortLabel) · Next: \(next)")
+              Text(RegistryTaskPickers.repeatNextInline(summary: candidateRecurrence.shortLabel, date: next))
                 .font(.caption)
                 .foregroundStyle(Theme.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
 
             if !hasScheduledDate {
-              Text("Give the task a date to repeat on a fixed schedule.")
+              Text(RegistryTaskPickers.repeatNoScheduleForFixed)
                 .font(.caption)
                 .foregroundStyle(Theme.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -834,7 +819,7 @@ struct RecurrencePickerSheet: View {
               onPauseChanged(paused)
             } label: {
               Label(paused ? RegistryActions.title(.taskPauseResumeRepeat, .active) : RegistryActions.title(.taskPauseResumeRepeat),
-                    systemImage: paused ? "play.circle" : "pause.circle")
+                    systemImage: RegistryIcons.sfSymbol(for: paused ? "action.repeat_resume" : "action.repeat_pause"))
             }
             .buttonStyle(.bordered)
             .tint(theme.accent)
@@ -852,7 +837,7 @@ struct RecurrencePickerSheet: View {
             onPick(nil)
             close()
           } label: {
-            Text("Don't Repeat")
+            Text(RegistryTaskPickers.repeatDontRepeat)
           }
           .buttonStyle(.bordered)
           .tint(Theme.inkPrimary)
@@ -862,11 +847,11 @@ struct RecurrencePickerSheet: View {
 
         // Embedded, collapsing the row is Cancel.
         if embedding == nil {
-          Button("Cancel") { dismiss() }
+          Button(RegistryPrompts.cancelTitle) { dismiss() }
             .buttonStyle(.bordered)
         }
 
-        Button("OK") {
+        Button(RegistryPrompts.errorConfirmTitle) {
           onPick(candidateRecurrence)
           close()
         }
@@ -880,8 +865,8 @@ struct RecurrencePickerSheet: View {
 
   private func cadenceDescription() -> String {
     afterCompletion
-      ? "after it’s checked off."
-      : "after the scheduled date."
+      ? RegistryTaskPickers.repeatAfterCompletionSentence
+      : RegistryTaskPickers.repeatAfterScheduledSentence
   }
 }
 
@@ -930,7 +915,9 @@ struct MovePickerSheet: View {
     if embedding != nil {
       // The page scrolls; the search field sits on top of the rows.
       VStack(alignment: .leading, spacing: 4) {
-        TaskPickerFilterField(placeholder: "Search", systemImage: "magnifyingglass", text: $query)
+        TaskPickerFilterField(placeholder: RegistryTaskPickers.moveSearchPlaceholder,
+                              systemImage: RegistryIcons.sfSymbol(for: "action.search"),
+                              text: $query)
           .padding(.horizontal, Theme.hPadding)
         rows
       }
@@ -941,7 +928,9 @@ struct MovePickerSheet: View {
           .background(Theme.paperBackground)
           .task { loadProgress() }
           .septenaAlwaysVisibleSearch(text: $query)
-          .navigationTitle(bulkCount > 1 ? "Move \(bulkCount) Tasks" : "Move")
+          .navigationTitle(bulkCount > 1
+            ? RegistryTaskPickers.moveBulkTitle(count: bulkCount)
+            : RegistryActions.title(.taskMove, .short))
           .septenaInlineTitle()
           .toolbar {
             // Picking a row is the commit; the only other choice is to leave
@@ -1114,7 +1103,7 @@ struct MovePickerSheet: View {
           .foregroundStyle(Theme.inkPrimary)
         Spacer()
         if isSelected {
-          Image(systemName: "checkmark")
+          Image(systemName: RegistryIcons.sfSymbol(for: "selection.checked"))
             .scaledFont(size: 14, weight: .semibold)
             .foregroundStyle(Theme.inkSecondary)
         }
@@ -1142,7 +1131,7 @@ struct MovePickerSheet: View {
         .scaledFont(size: 14)
         .foregroundStyle(Theme.iconMuted)
     case .inbox:
-      Image(systemName: "tray.fill")
+      Image(systemName: RegistryIcons.sfSymbol(for: "list.inbox"))
         .scaledFont(size: 16)
         .foregroundStyle(Theme.iconMuted)
     case .area:
@@ -1267,7 +1256,7 @@ struct TagPickerSheet: View {
       // Each tap applies at once, so there is no Done; Manage sits under the list.
       VStack(alignment: .leading, spacing: 12) {
         content
-        Button("Manage…") { showingManageTags = true }
+        Button(RegistryTagsPicker.manageTitle) { showingManageTags = true }
           .buttonStyle(.plain)
           .font(.septenaLabel)
           .foregroundStyle(Theme.inkSecondary)
@@ -1286,16 +1275,16 @@ struct TagPickerSheet: View {
           Spacer(minLength: 0)
         }
         .padding(.top, 12)
-        .navigationTitle(Text("Tags"))
+        .navigationTitle(Text(RegistrySurfaces.taskAttribute(.tags).label))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
-            Button("Manage…") { showingManageTags = true }
+            Button(RegistryTagsPicker.manageTitle) { showingManageTags = true }
           }
           ToolbarItem(placement: .confirmationAction) {
-            Button("Done") {
+            Button(RegistryActions.title(.doDone)) {
               onDone?()
               dismiss()
             }
@@ -1314,14 +1303,14 @@ struct TagPickerSheet: View {
   @ViewBuilder
   private var content: some View {
         HStack(spacing: 8) {
-          Image(systemName: "tag")
+          Image(systemName: RegistryIcons.sfSymbol(for: "action.tag"))
             .foregroundStyle(Theme.inkSecondary)
-          TextField("Filter or create tag…", text: $newTagName)
+          TextField(RegistryTagsPicker.filterPlaceholder, text: $newTagName)
             .textFieldStyle(.plain)
             .focused($fieldFocused)
             .onSubmit { createOrToggleFromField() }
           if !newTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            Button("Add") { createOrToggleFromField() }
+            Button(RegistryTagsPicker.addTitle) { createOrToggleFromField() }
               .buttonStyle(.plain)
               .font(.septenaLabel)
               .foregroundStyle(Theme.inkPrimary)
@@ -1335,10 +1324,10 @@ struct TagPickerSheet: View {
 
         if filteredTags.isEmpty && newTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
           VStack(spacing: 6) {
-            Text("No tags yet")
+            Text(RegistryTagsPicker.emptyTitle)
               .font(.septenaLabel)
               .foregroundStyle(Theme.inkSecondary)
-            Text("Type a name above and press Return to create your first tag.")
+            Text(RegistryTagsPicker.emptyDetail)
               .font(.septenaCaption)
               .foregroundStyle(Theme.inkSecondary)
               .multilineTextAlignment(.center)
@@ -1363,11 +1352,11 @@ struct TagPickerSheet: View {
                       .foregroundStyle(Theme.inkPrimary)
                     Spacer()
                     if state == .all {
-                      Image(systemName: "checkmark")
+                      Image(systemName: RegistryIcons.sfSymbol(for: "selection.checked"))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.inkPrimary)
                     } else if state == .some {
-                      Image(systemName: "minus")
+                      Image(systemName: RegistryIcons.sfSymbol(for: "selection.partial"))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.inkSecondary)
                     }
@@ -1443,16 +1432,16 @@ struct ManageTagsSheet: View {
       Form {
         Section {
           HStack(spacing: 8) {
-            TextField("New tag…", text: $newTagName)
+            TextField(RegistryTagsPicker.newTagPlaceholder, text: $newTagName)
               .onSubmit { addNewTag() }
-            Button("Add") { addNewTag() }
+            Button(RegistryTagsPicker.addTitle) { addNewTag() }
               .disabled(newTagName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
           }
         }
 
         Section {
           if tags.isEmpty {
-            Text("No tags yet. Tags stay hidden across Septena until you create one.")
+            Text(RegistryTagsPicker.manageEmptyDetail)
               .font(.septenaCaption)
               .foregroundStyle(Theme.inkSecondary)
           } else {
@@ -1475,7 +1464,7 @@ struct ManageTagsSheet: View {
                     renameDraft = tag.name
                     renameTarget = tag
                   } label: {
-                    Label("Rename…", systemImage: "pencil")
+                    Label(RegistryTagsPicker.renameMenu, systemImage: RegistryIcons.sfSymbol(for: "action.rename"))
                   }
                   Menu {
                     ForEach(TagColorPalette.swatches) { swatch in
@@ -1485,13 +1474,13 @@ struct ManageTagsSheet: View {
                         HStack {
                           Text(swatch.label)
                           if TagColorPalette.fruitID(for: tag.color) == swatch.token {
-                            Image(systemName: "checkmark")
+                            Image(systemName: RegistryIcons.sfSymbol(for: "selection.checked"))
                           }
                         }
                       }
                     }
                   } label: {
-                    Label("Color", systemImage: "paintpalette")
+                    Label(RegistryTagsPicker.colorMenu, systemImage: RegistryIcons.sfSymbol(for: "settings.appearance"))
                   }
                   let others = tags.filter { $0.id != tag.id }
                   if !others.isEmpty {
@@ -1503,17 +1492,17 @@ struct ManageTagsSheet: View {
                         }
                       }
                     } label: {
-                      Label("Merge into…", systemImage: "arrow.triangle.merge")
+                      Label(RegistryTagsPicker.mergeIntoMenu, systemImage: RegistryIcons.sfSymbol(for: "action.merge"))
                     }
                   }
                   Divider()
                   Button(role: .destructive) {
                     delete(tag)
                   } label: {
-                    Label("Delete Tag", systemImage: "trash")
+                    Label(RegistryTagsPicker.deleteTag, systemImage: RegistryIcons.sfSymbol(for: "action.delete"))
                   }
                 } label: {
-                  Image(systemName: "ellipsis.circle")
+                  Image(systemName: RegistryIcons.sfSymbol(for: "action.more_circle"))
                     .foregroundStyle(Theme.inkSecondary)
                     .contentShape(Rectangle())
                 }
@@ -1521,37 +1510,37 @@ struct ManageTagsSheet: View {
                 .menuStyle(.borderlessButton)
                 #endif
                 .fixedSize()
-                .accessibilityLabel(Text("Actions for \(tag.name)"))
+                .accessibilityLabel(Text(RegistryTagsPicker.actionsForTag(name: tag.name)))
               }
             }
           }
         } header: {
-          Text("Tags")
+          Text(RegistrySurfaces.taskAttribute(.tags).label)
         } footer: {
-          Text("Renaming a tag updates every task immediately. Deleting a tag removes the tag without touching your tasks.")
+          Text(RegistryTagsPicker.manageFooter)
         }
       }
       .formStyle(.grouped)
-      .navigationTitle(Text("Manage Tags"))
+      .navigationTitle(Text(RegistryTagsPicker.manageTagsTitle))
       #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
       #endif
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
-          Button("Done") { dismiss() }
+          Button(RegistryActions.title(.doDone)) { dismiss() }
             .keyboardShortcut(.cancelAction)
         }
       }
-      .alert("Rename Tag", isPresented: Binding(
+      .alert(RegistryTagsPicker.renameTagTitle, isPresented: Binding(
         get: { renameTarget != nil },
         set: { if !$0 { renameTarget = nil } }
       )) {
-        TextField("Tag name", text: $renameDraft)
-        Button("Rename") {
+        TextField(RegistryTagsPicker.tagNamePlaceholder, text: $renameDraft)
+        Button(RegistryActions.title(.areaRename)) {
           if let t = renameTarget { commitRename(t, newName: renameDraft) }
           renameTarget = nil
         }
-        Button("Cancel", role: .cancel) { renameTarget = nil }
+        Button(RegistryPrompts.cancelTitle, role: .cancel) { renameTarget = nil }
       }
       .onAppear { reload() }
       .onReceive(NotificationCenter.default.publisher(for: .septenaTasksChanged)) { _ in reload() }

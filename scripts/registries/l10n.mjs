@@ -105,7 +105,26 @@ function collectFile(fileId, json) {
       // The Discuss connect-first lines and the agent's status on a task:
       // Android and web read them by name, Apple reads the generated constants.
       const connectFirstCopy = p === "surfaces.taskDetail.controls" && ["conversationConnectFirst", "conversationCheckFailed", "conversationWaiting", "conversationWorking", "conversationStopped"].includes(k) && typeof v === "string";
-      if ((fields.has(k) || connectFirstCopy || checklistCopy || reflectionCopy || rhythmCopy || fadeSweepCopy || lettersCopy)&& !SKIP_PATHS.some((re) => re.test(here))) {
+      // Task picker copy (`taskDateBoard` sub-objects, `taskTagsPicker`, and
+      // the picker labels in `taskDetail`; #1604): Apple reads the generated
+      // constants and every platform shares their translations.
+      const dateBoardSubCopy = (p === "surfaces.taskDateBoard.time"
+        || p === "surfaces.taskDateBoard.typed"
+        || p === "surfaces.taskDateBoard.calendar"
+        || p === "surfaces.taskDateBoard.reminder"
+        || p === "surfaces.taskDateBoard.repeat"
+        || p === "surfaces.taskDateBoard.move"
+        || p === "surfaces.taskDateBoard.checklist")
+        && typeof v === "string";
+      const tagsPickerCopy = p === "surfaces.taskTagsPicker" && k !== "id" && typeof v === "string";
+      const taskDetailPickerCopy = (p === "surfaces.taskDetail.fields" && k === "checklistItem")
+        || (p === "surfaces.taskDetail.controls" && [
+          "customOptions", "hideCustomOptions", "weekdays", "monthlyRule",
+          "ordinal", "dayOfMonth", "lastDay", "onThe", "noScheduleForFixed",
+          "reminderRemindAt", "reminderSet", "reminderFixedTimeZone",
+          "reminderClear", "reminderNotificationsOff",
+        ].includes(k) && typeof v === "string");
+      if ((fields.has(k) || connectFirstCopy || dateBoardSubCopy || tagsPickerCopy || taskDetailPickerCopy || checklistCopy || reflectionCopy || rhythmCopy || fadeSweepCopy || lettersCopy)&& !SKIP_PATHS.some((re) => re.test(here))) {
         const key = node.l10nKeys?.[k];
         if (typeof v === "string") {
           out.push({ key: key ?? v, english: v, path: here });
