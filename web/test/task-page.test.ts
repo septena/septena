@@ -9,10 +9,14 @@ import { SURFACES_CATALOG } from "../src/lib/generated/registries.ts";
 import {
   WEB_TASK_ATTRIBUTE_IDS,
   WEB_TASK_PAGE_KINDS,
+  WIDE_TASK_PANE_MEDIA_QUERY,
+  WIDE_TASK_PANE_MIN_WIDTH,
   clampRepeatInterval,
   combineLocalDateTime,
   conversationInAttributesCard,
   escapePagePicker,
+  escapeTaskPage,
+  followTaskPageSelection,
   formatReminderValue,
   localDateTimeParts,
   orderTaskRefs,
@@ -22,7 +26,9 @@ import {
   taskPageAttributes,
   taskPageBlocks,
   taskPageDepth,
+  taskPageHostMode,
   togglePagePicker,
+  toggleTaskPageInfo,
   type TaskPageDepth,
 } from "../src/lib/taskPage.ts";
 import { trackedLink } from "../src/lib/tracked.ts";
@@ -242,4 +248,82 @@ test("web task page embeds When, Deadline, Reminder and Repeat pickers without n
   assert.match(editorSource, /useEscapeToClose\(isPageMode && openPagePicker !== null/);
   assert.match(editorSource, /conversationInAttributesCard\(depth, blocks\)/);
   assert.match(editorSource, /data-discuss-card="attributes"/);
+});
+
+// Wide-window trailing pane (#1557, docs/TASK_PAGE_SPEC.md §2).
+test("taskPageHostMode docks as a trailing pane at wide widths and keeps the drawer below", () => {
+  assert.equal(WIDE_TASK_PANE_MIN_WIDTH, 1024);
+  assert.equal(WIDE_TASK_PANE_MEDIA_QUERY, "(min-width: 1024px)");
+  assert.equal(taskPageHostMode(390), "drawer");
+  assert.equal(taskPageHostMode(768), "drawer");
+  assert.equal(taskPageHostMode(1023), "drawer");
+  assert.equal(taskPageHostMode(1024), "pane");
+  assert.equal(taskPageHostMode(1440), "pane");
+});
+
+test("followTaskPageSelection swaps the wide pane on single-row selection and leaves closed or drawer states untouched", () => {
+  // Open pane on wide window follows single-row selection.
+  assert.equal(
+    followTaskPageSelection({ mode: "pane", openTaskPageId: "t1", selectedTaskId: "t2", selectedCount: 1 }),
+    "t2",
+  );
+  // Clicking a row while the pane is closed never opens it.
+  assert.equal(
+    followTaskPageSelection({ mode: "pane", openTaskPageId: null, selectedTaskId: "t2", selectedCount: 1 }),
+    null,
+  );
+  // Multi-select or empty selection keeps the current task in the pane.
+  assert.equal(
+    followTaskPageSelection({ mode: "pane", openTaskPageId: "t1", selectedTaskId: "t2", selectedCount: 2 }),
+    "t1",
+  );
+  assert.equal(
+    followTaskPageSelection({ mode: "pane", openTaskPageId: "t1", selectedTaskId: null, selectedCount: 0 }),
+    "t1",
+  );
+  // Narrow modal drawer does not swap on background selection changes.
+  assert.equal(
+    followTaskPageSelection({ mode: "drawer", openTaskPageId: "t1", selectedTaskId: "t2", selectedCount: 1 }),
+    "t1",
+  );
+});
+
+test("toggleTaskPageInfo (⌥⌘I) opens the selected task and hides an open page cleanly", () => {
+  assert.equal(toggleTaskPageInfo({ openTaskPageId: null, selectedTaskId: "t1" }), "t1");
+  assert.equal(toggleTaskPageInfo({ openTaskPageId: "t1", selectedTaskId: "t1" }), null);
+  assert.equal(toggleTaskPageInfo({ openTaskPageId: "t1", selectedTaskId: "t2" }), null);
+  assert.equal(toggleTaskPageInfo({ openTaskPageId: "t1", selectedTaskId: null }), null);
+  assert.equal(toggleTaskPageInfo({ openTaskPageId: null, selectedTaskId: null }), null);
+});
+
+test("escapeTaskPage closes sub-calendar, then embedded picker, then the task page pane/drawer", () => {
+  const s1 = escapeTaskPage({ openTaskPageId: "t1", openPicker: "when", calendarOpen: true });
+  assert.deepEqual(s1, { openTaskPageId: "t1", openPicker: "when", calendarOpen: false, handled: true });
+
+  const s2 = escapeTaskPage(s1);
+  assert.deepEqual(s2, { openTaskPageId: "t1", openPicker: null, calendarOpen: false, handled: true });
+
+  const s3 = escapeTaskPage(s2);
+  assert.deepEqual(s3, { openTaskPageId: null, openPicker: null, calendarOpen: false, handled: true });
+
+  const s4 = escapeTaskPage(s3);
+  assert.deepEqual(s4, { openTaskPageId: null, openPicker: null, calendarOpen: false, handled: false });
+});
+
+test("TaskPageDrawer and SeptenaApp wire wide trailing pane beside the list with no backdrop and keep narrow drawer", () => {
+  const drawerSource = readFileSync(new URL("../src/components/TaskPageDrawer.tsx", import.meta.url), "utf8");
+  const appSource = readFileSync(new URL("../src/components/SeptenaApp.tsx", import.meta.url), "utf8");
+
+  assert.match(drawerSource, /mode === "pane"/);
+  assert.match(drawerSource, /data-task-page-host="pane"/);
+  assert.match(drawerSource, /data-task-page-host="drawer"/);
+  assert.match(drawerSource, /bg-black\/25/);
+  assert.match(drawerSource, /useEscapeToClose\(open, handleClose\)/);
+  assert.match(drawerSource, /<TaskDetailEditor key=\{itemProps\.task\.id\}/);
+
+  assert.match(appSource, /WIDE_TASK_PANE_MEDIA_QUERY/);
+  assert.match(appSource, /followTaskPageSelection\(/);
+  assert.match(appSource, /toggleTaskPageInfo\(/);
+  assert.match(appSource, /e\.code === "KeyI"/);
+  assert.match(appSource, /<\/main>\s*<TaskPageDrawer/);
 });

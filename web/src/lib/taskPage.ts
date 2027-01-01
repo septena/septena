@@ -317,6 +317,86 @@ export function escapePagePicker(state: {
 }
 
 /**
+ * Wide window breakpoint (`lg` = 1024px) where the task page docks as a
+ * trailing split pane beside the list (`docs/TASK_PAGE_SPEC.md` §2).
+ */
+export const WIDE_TASK_PANE_MIN_WIDTH = 1024;
+export const WIDE_TASK_PANE_MEDIA_QUERY = `(min-width: ${WIDE_TASK_PANE_MIN_WIDTH}px)`;
+
+export type TaskPageHostMode = "pane" | "drawer";
+
+/**
+ * Decides whether the task page renders as a docked trailing pane beside the
+ * list (`"pane"`) or as a modal slide-over drawer (`"drawer"`).
+ */
+export function taskPageHostMode(viewportWidth: number): TaskPageHostMode {
+  return viewportWidth >= WIDE_TASK_PANE_MIN_WIDTH ? "pane" : "drawer";
+}
+
+/**
+ * On a wide window (`"pane"`), an open task page follows single-row selection
+ * changes in the list (`docs/TASK_PAGE_SPEC.md` §2). Below the breakpoint
+ * (`"drawer"`), while closed, or during multi-select / empty selection, the
+ * open page ID stays unchanged.
+ */
+export function followTaskPageSelection(params: {
+  mode: TaskPageHostMode;
+  openTaskPageId: string | null;
+  selectedTaskId: string | null;
+  selectedCount: number;
+}): string | null {
+  const { mode, openTaskPageId, selectedTaskId, selectedCount } = params;
+  if (mode !== "pane" || openTaskPageId === null) return openTaskPageId;
+  if (selectedCount !== 1 || !selectedTaskId) return openTaskPageId;
+  return selectedTaskId;
+}
+
+/**
+ * Computes the next task page ID when `task.toggleInfo` (⌥⌘I) runs:
+ * hides the pane/drawer if open, otherwise opens the selected task.
+ */
+export function toggleTaskPageInfo(params: {
+  openTaskPageId: string | null;
+  selectedTaskId: string | null;
+}): string | null {
+  if (params.openTaskPageId !== null) return null;
+  return params.selectedTaskId;
+}
+
+/**
+ * Full layered Escape sequence on the task page: sub-calendar -> embedded
+ * picker -> task page pane/drawer. When the page is already closed, Escape is
+ * not handled here so the list's own Escape runs.
+ */
+export function escapeTaskPage(state: {
+  openTaskPageId: string | null;
+  openPicker: TaskAttributeId | null;
+  calendarOpen: boolean;
+}): {
+  openTaskPageId: string | null;
+  openPicker: TaskAttributeId | null;
+  calendarOpen: boolean;
+  handled: boolean;
+} {
+  if (state.openTaskPageId === null) {
+    return { openTaskPageId: null, openPicker: null, calendarOpen: false, handled: false };
+  }
+  const pickerStep = escapePagePicker({
+    openPicker: state.openPicker,
+    calendarOpen: state.calendarOpen,
+  });
+  if (pickerStep.handled) {
+    return {
+      openTaskPageId: state.openTaskPageId,
+      openPicker: pickerStep.openPicker,
+      calendarOpen: pickerStep.calendarOpen,
+      handled: true,
+    };
+  }
+  return { openTaskPageId: null, openPicker: null, calendarOpen: false, handled: true };
+}
+
+/**
  * On the page depth (docs/TASK_PAGE_SPEC.md §3), the conversation renders
  * inside the Discuss card under the attribute rows rather than as a separate
  * top-level block. Mirrors Android's `conversationInAttributes` and Apple's
