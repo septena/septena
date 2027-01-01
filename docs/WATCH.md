@@ -77,8 +77,8 @@ api.septena.app  ◀────────────────────
 - **Detail.** Title, due / scheduled / time / repeat / checklist, notes.
   Complete (big, double-tap gesture), Tomorrow, Remove from Today (or Today,
   from other lists), Cancel Task (confirmed).
-- **Capture (+).** `TextFieldLink`: dictation / Scribble opens at once, then
-  one tap picks **Inbox** (default, double-tap) · Today · Tomorrow.
+- **Capture (+).** `TextFieldLink`: dictation / Scribble opens at once. The task
+  goes straight to the **Inbox** when the input closes, with a success haptic.
 - **Lists.** Upcoming (grouped by day) and Anytime (undated backlog; swipe
   left = Today). **Sync** shows connection, last sync, queue, last error,
   Sync Now, and in DEBUG a *Sample data* toggle.
@@ -126,8 +126,8 @@ api.septena.app  ◀────────────────────
   `RegistryWidgets.controls`. They open the Quick Add and Today deep
   links (`TasksWidgetDeepLink`); the watch app registers the app's URL
   schemes and `TodayView` routes them. Quick Add shows a
-  sheet with the + (the system text input opens only on a tap), then the
-  usual Inbox / Today / Tomorrow choice. No Do control: the watch has no Do
+  sheet with the + (the system text input opens only on a tap); the task goes
+  to the Inbox and the sheet closes. No Do control: the watch has no Do
   yet.
 
 Not on the watch, on purpose: areas / projects drill-down, editing titles,
