@@ -83,22 +83,30 @@ type ReviewTask = Pick<TaskRow, "status" | "kind" | "deletedAt" | "fadedAt" | "w
 const IN_PROGRESS_GROUP_IDS = new Set(["working", "queued", "stopped"]);
 
 /** Review groups that wait on the user. Only they count in the Review badge. Waiting does not. */
-export const BADGE_GROUP_IDS: ReadonlySet<string> = new Set(["questions", "finished"]);
+export const BADGE_GROUP_IDS: ReadonlySet<string> = new Set(["questions", "finished", "failed"]);
 
 /**
  * The Review group a task is in, or null. A faded task is in Faded only. What
- * waits on the user comes first, then work handed to a person (Waiting,
- * REVIEW_SPEC §6), then agent work in progress by its stage.
+ * waits on the user comes first (Questions, Finished work, Failed starts),
+ * then work handed to a person (Waiting, REVIEW_SPEC §6), then agent work in
+ * progress by its stage.
  */
 export function reviewGroupOf(
   task: ReviewTask,
   convoState: Pick<CoreConversationState, "reviewGroup" | "agentStage"> | null,
   share?: ProjectShareInfo | null,
+  hasFailedStart = false,
 ): string | null {
   if (task.status !== "open" || task.deletedAt || task.kind === "heading") return null;
+  if (convoState?.reviewGroup === "questions" || convoState?.reviewGroup === "finished") {
+    return convoState.reviewGroup;
+  }
+  const stage = convoState?.agentStage;
+  if (hasFailedStart && stage !== "stopped" && stage !== "working" && stage !== "done" && convoState?.reviewGroup !== "tracked") {
+    return "failed";
+  }
   if (convoState?.reviewGroup) return convoState.reviewGroup;
   if (isWaitingTask(task, share)) return "waiting";
-  const stage = convoState?.agentStage;
   if (stage && IN_PROGRESS_GROUP_IDS.has(stage)) return stage;
   return task.fadedAt ? "faded" : null;
 }

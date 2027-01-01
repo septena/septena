@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-31
+verified: 2027-01-01
 owns:
   - registry/actions.json
   - registry/destinations.json
@@ -25,10 +25,10 @@ else in the app is called Review. There is no separate Agent list (ADR 0046).
 Review organizes its 8 groups around **whose turn it is** (ADR 0094, 2026-12-15),
 so active decisions never blend into passive status monitoring:
 
-1. **Your turn** — items waiting on your call (`Questions`, `Finished work`) or
-   your weekly keep-or-let-go decision (`Faded`). A level offer (§2.3) sits
-   here too. Only `Questions` and
-   `Finished work` count in the Review badge (`waitsOnUser`).
+1. **Your turn** — items waiting on your call (`Questions`, `Finished work`,
+   `Failed starts`) or your weekly keep-or-let-go decision (`Faded`). A level
+   offer (§2.3) sits here too. `Questions`, `Finished work`, and `Failed starts`
+   count in the Review badge (`waitsOnUser`).
 2. **Agent's turn** — work currently held by an agent (`Working`, `Queued`,
    `Stopped`). Visually quieter, never counted in the badge.
 3. **Others / Elsewhere** — work held by another person (`Waiting`) or
@@ -44,6 +44,7 @@ elsewhere`; #1752 aligns the visual section headers to the three turns above.)*
 |---|---|---|---|---|
 | **Questions** | The last turn is a provider turn with options, on an open task that is not stopped. | The user answers (the row leaves at once, even while the answer waits out its undo window), stops the agent, or closes the task. | Newest question turn first. | Stays. Does not fade. |
 | **Finished work** | `endState = needs_verify` on an open task. | The user accepts, sends back, or closes the task. | Newest `endStateAt` first. | Stays. Does not fade. |
+| **Failed starts** | The newest run in `agent_run_log` (`#1914`) is `failed` on an open, non-stopped, non-terminal task that is not claimed. | The user taps **Try again**, an agent claims the task later (`started`), or the user stops or closes the task. | Newest failed run first. | Stays. Does not fade. Does not also appear in Queued. |
 
 ### Zone 2: In flight & elsewhere
 
@@ -60,8 +61,8 @@ elsewhere`; #1752 aligns the visual section headers to the three turns above.)*
 ### Precedence & membership rules
 
 - **First group that fits wins.** A task shows in one group only, evaluated in
-  exact table order: `Questions` → `Finished work` → `Waiting` → `Working` →
-  `Queued` → `Stopped` → `Tracked` → `Faded`.
+  exact table order: `Questions` → `Finished work` → `Failed starts` →
+  `Waiting` → `Working` → `Queued` → `Stopped` → `Tracked` → `Faded`.
   - *Exception:* `Tracked` (`endState = decomposed`) beats `Waiting` so a
     tracked task that also names a person stays in `Tracked`.
   - *Core alignment (RV0):* `Questions` strictly precedes `Finished work` in
@@ -84,7 +85,7 @@ elsewhere`; #1752 aligns the visual section headers to the three turns above.)*
 
 - **Sidebar:** right below Today by default, even when empty. Go ▸ Review and
   Quick Find always open it.
-- **Badge:** `Questions` + `Finished work` only. Zone 2 (`Waiting`, `Working`,
+- **Badge:** `Questions` + `Finished work` + `Failed starts` only. Zone 2 (`Waiting`, `Working`,
   `Queued`, `Stopped`, `Tracked`, `Faded`, `Projects`) never counts.
 - **Clear state for "Needs you" (RV1):** when `Questions` and `Finished work`
   are both empty while Zone 2 still has items, the top of Review renders a
@@ -145,6 +146,7 @@ spacing. Copy comes from `registry/surfaces.json` `reviewRow`.
 |---|---|---|
 | **Questions** | *(RV2)* **Single, single-select question (2–4 options):** every option renders directly on the row as a tappable button (Recommended option prominent; optional 1-line description underneath), plus a subtle `Other…` button that opens the Answer page. **Multi-question or multi-select:** a prominent `Answer` button that opens the Answer page. | Tapping an option answers immediately using the same 5-second held-answer undo rule as `AGENT_QUESTIONS_SPEC.md` §4. |
 | **Finished work** | **Accept** (prominent) + **Send Back…** (plain). | Accept completes the task (§4). Send Back… opens the task page with the Send back field open and focused (the row never hosts a text field). |
+| **Failed starts** | **Try again** (prominent). | Calls `POST /v1/tasks/:id/runs/:runId/retry` to re-enqueue the wake event (idempotent; refused while agents are paused or the task is stopped). Shows the failure reason as secondary context. |
 | **Waiting** | *(RV2)* **Got It Back** (plain). | Clears `waitingOn` / `waitingSince` (or takes ownership back on a shared task); Undo restores the wait. |
 | **Stopped** | *(RV2)* **Resume** (plain). | Clears `stoppedAt` so the agent can pick the task up again; Undo restores `stoppedAt`. |
 | **Working, Queued, Tracked** | None (Tracked shows its issue link; Bring Back, Complete, Delete live in `task.tracked` row menu). | Tap opens the task page. |
@@ -152,6 +154,7 @@ spacing. Copy comes from `registry/surfaces.json` `reviewRow`.
 - **Age:**
   - `Questions`: `"asked {ago}"` from the open question turn (`ts`).
   - `Finished work`: `"handed over {ago}"` from `endStateAt`.
+  - `Failed starts`: `"failed {ago}"` from the failed run's `endedAt` (or `startedAt`).
   - `Waiting`: `"started waiting {ago}"` from `waitingSince` / `assignedAt`,
     counted in whole days (`"today"`, `"yesterday"`, `"5 days ago"`).
   - `Working`, `Queued`, `Stopped`: `"updated {ago}"` from the newest

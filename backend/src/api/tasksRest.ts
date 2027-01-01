@@ -138,6 +138,15 @@ export interface ClientTask {
   /// The structured questions of that turn, when the agent sent them (ADR 0071).
   questions?: unknown[];
   turnSeq?: number;
+  /// Failed start detail (docs/TASK_FACTORY_SPEC.md §9, #1914) for Review on Watch.
+  failedRun?: {
+    id: string;
+    reason: string | null;
+    httpStatus: number | null;
+    startedAt: string;
+    endedAt: string | null;
+    agentName: string | null;
+  };
 }
 
 /// The user's synced accent with its hexes, so a thin client that has no
@@ -668,6 +677,37 @@ tasksRest.post("/:id/send_back", async (c) => {
     const sent = await sendBackReview(ctx, id.data, body.note);
     await touchTask(ctx, id.data);
     return sent;
+  });
+});
+
+/// Retries a failed agent start for a task (docs/TASK_FACTORY_SPEC.md §9, #1914).
+/// App session only (mounted behind `requireUser`). Idempotent: repeating the
+/// same request creates at most one new run. Refuses while agents are paused or
+/// the task is stopped.
+tasksRest.post("/:id/runs/:runId/retry", async (c) => {
+  const id = zId.safeParse(c.req.param("id"));
+  const runId = zId.safeParse(c.req.param("runId"));
+  if (!id.success || !runId.success) return c.json({ error: "invalid_request" }, 400);
+  const store = rpcStoreFor(c.env, c.get("userId"));
+  const result = await store.retryAgentRun(id.data, runId.data);
+  if (result.status === "not_found") return c.json({ error: "not_found" }, 404);
+  if (result.status === "paused") {
+    return c.json({ error: "rejected", reason: "paused", message: "Agents are paused. Resume agents to try again." }, 409);
+  }
+  if (result.status === "stopped") {
+    return c.json({ error: "rejected", reason: "stopped", message: "This task is stopped. Resume it to try again." }, 409);
+  }
+  if (result.status === "closed") {
+    return c.json({ error: "rejected", reason: "closed", message: "The task is closed." }, 422);
+  }
+  if (result.status !== "ok") {
+    return stale(c);
+  }
+  return c.json({
+    ok: true,
+    run: result.run,
+    ...(result.alreadyRetried ? { alreadyRetried: true } : {}),
+    ...(result.alreadyStarted ? { alreadyStarted: true } : {}),
   });
 });
 

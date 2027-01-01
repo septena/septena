@@ -2494,7 +2494,7 @@ internal suspend fun loadTaskDetail(graph: AndroidAppGraph, taskId: String): Tas
         attachmentCount = attachmentCount,
         needsReview = conversation?.needsHumanReview == true,
         hasOpenQuestion = conversation?.hasOpenProviderQuestion == true,
-        conversationStarted = conversation?.hasStarted == true,
+        conversationStarted = conversation?.hasStarted == true || graph.agentRuns.runsFor(taskId).isNotEmpty(),
         projectShare = projectShare,
     )
 }

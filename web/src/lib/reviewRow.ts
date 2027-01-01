@@ -3,7 +3,8 @@
 // `reviewRow`; the row component is `ReviewRow.tsx`.
 
 import { SURFACES_CATALOG, registryText } from "./generated/registries.ts";
-import type { ConvoRow, ProjectShareInfo, TaskRow, TurnRow } from "./types";
+import { agentRunReasonText } from "./agentRuns.ts";
+import type { AgentRun, ConvoRow, ProjectShareInfo, TaskRow, TurnRow } from "./types";
 import { effectiveWaitingSince, sharedWaitingTarget, waitingDays, waitingName, WAITING_SURFACE } from "./waiting.ts";
 
 export const REVIEW_ROW = SURFACES_CATALOG.reviewRow;
@@ -35,6 +36,7 @@ export function reviewContext(
   turns: TurnRow[],
   lang: string,
   share?: ProjectShareInfo | null,
+  failedRun?: AgentRun | null,
 ): string | null {
   switch (groupId) {
     case "questions": {
@@ -43,6 +45,8 @@ export function reviewContext(
     }
     case "finished":
       return trimmed(convo?.endStateNote) ?? registryText(REVIEW_FALLBACK, lang);
+    case "failed":
+      return failedRun ? agentRunReasonText(failedRun, lang) : null;
     case "tracked":
       return trimmed(convo?.endStateNote);
     case "waiting": {
@@ -97,6 +101,7 @@ export function reviewAge(
   nowMs: number,
   lang: string,
   share?: ProjectShareInfo | null,
+  failedRun?: AgentRun | null,
 ): string | null {
   if (!isAgeGroup(groupId)) return null;
   let ago: string | null = null;
@@ -107,6 +112,9 @@ export function reviewAge(
     case "finished":
     case "tracked":
       ago = relativeAgo(convo?.endStateAt, nowMs, lang);
+      break;
+    case "failed":
+      ago = relativeAgo(failedRun?.endedAt ?? failedRun?.startedAt, nowMs, lang);
       break;
     case "waiting": {
       const days = waitingDays(effectiveWaitingSince(task, share), todayYMD);

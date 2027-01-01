@@ -41,7 +41,8 @@ import { isCaretOnLastLine } from "@/lib/caret";
 import { attributeLabel, dayValueLabel } from "@/lib/dateBoard";
 import { timeSlotLabel } from "@/lib/timeSlot";
 import { PROPOSAL_ACCEPT, isProposalBox, observeProposalBox } from "@/lib/proposalAccept";
-import { ACTIONS_CATALOG, DESIGN_TOKENS, ENTITY_LIMITS, PLAN_UI, registryText } from "@/lib/generated/registries";
+import { ACTIONS_CATALOG, AGENT_ACCESS, DESIGN_TOKENS, ENTITY_LIMITS, PLAN_UI, registryText } from "@/lib/generated/registries";
+import { agentRunReasonText, agentRunStateLabel } from "@/lib/agentRuns";
 import { ApiError } from "@/lib/api/client";
 import { FILE_UPSELL_ID, parseApiUpsell, upsellMoment } from "@/lib/plans";
 import { ceilingNotice } from "@/lib/ceilings";
@@ -73,6 +74,7 @@ import {
 import { trackedLink } from "@/lib/tracked";
 import { assigneeLabel, sharedWaitingTarget, sharingCopy, waitingLabel, waitingName } from "@/lib/waiting";
 import type {
+  AgentRun,
   AreaRow,
   AttachmentRow,
   ChangesPage,
@@ -157,6 +159,8 @@ export interface TaskRowItemProps {
   attachments: AttachmentRow[];
   convo: ConvoRow | null;
   turns: TurnRow[];
+  agentRuns?: AgentRun[];
+  onRetryAgentRun?: (runId: string) => void;
   convoProjection: CoreProjection | null;
   convoState: CoreConversationState | null;
   areas: AreaRow[];
@@ -843,7 +847,7 @@ export function TaskDetailEditor({
     ? taskPageBlocks("page", lang)
         .filter((b) => onlyKinds.includes(b.kind))
         .sort((x, y) => onlyKinds.indexOf(x.kind) - onlyKinds.indexOf(y.kind))
-    : taskPageBlocks(depth, lang, undefined, undefined, Boolean(convoState?.hasStarted), depth === "inline" ? shownKinds : null);
+    : taskPageBlocks(depth, lang, undefined, undefined, Boolean(convoState?.hasStarted) || (props.agentRuns?.length ?? 0) > 0, depth === "inline" ? shownKinds : null);
   const attributes = taskPageAttributes(lang);
   const hasHistoryBlock = blocks.some((b) => b.kind === "history");
   const orderedRefs = orderTaskRefs(taskRefs);
@@ -1903,6 +1907,63 @@ export function TaskDetailEditor({
                 <Send className="h-3 w-3" />
               </button>
             </form>
+
+            {(props.agentRuns?.length ?? 0) > 0 && (
+              <div className="space-y-1.5 border-t border-[var(--border-hairline)] pt-2">
+                <p className="text-[11px] font-medium text-[var(--text-secondary)]">
+                  {registryText(AGENT_ACCESS.runs.title, lang)}
+                </p>
+                <ul className="space-y-1.5">
+                  {(props.agentRuns ?? []).map((run, idx) => {
+                    const reason = agentRunReasonText(run, lang);
+                    const ago = relativeAgo(run.endedAt ?? run.startedAt, Date.now(), lang);
+                    const dotColor =
+                      run.state === "failed"
+                        ? "var(--overdue-red)"
+                        : run.state === "finished" || run.state === "started"
+                          ? "var(--accent)"
+                          : "var(--text-secondary)";
+                    return (
+                      <li key={run.id} className="flex items-start gap-2 text-[11px]">
+                        <span
+                          className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: dotColor }}
+                          aria-hidden
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span
+                              className="truncate font-medium"
+                              style={{ color: run.state === "failed" ? "var(--overdue-red)" : "var(--text-primary)" }}
+                            >
+                              {agentRunStateLabel(run.state, lang)}
+                              {run.agentName ? (
+                                <span className="font-normal text-[var(--text-secondary)]"> · {run.agentName}</span>
+                              ) : null}
+                            </span>
+                            {ago && <span className="shrink-0 text-[10px] text-[var(--text-secondary)]">{ago}</span>}
+                          </div>
+                          {reason && <p className="text-[11px] text-[var(--text-secondary)]">{reason}</p>}
+                          {idx === 0 &&
+                            run.state === "failed" &&
+                            task.status === "open" &&
+                            !convo?.stoppedAt &&
+                            props.onRetryAgentRun && (
+                              <button
+                                type="button"
+                                onClick={() => props.onRetryAgentRun?.(run.id)}
+                                className="mt-1 rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                              >
+                                {registryText(AGENT_ACCESS.runs.tryAgain, lang)}
+                              </button>
+                            )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
           </div>
         );
       case "provenance":

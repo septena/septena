@@ -131,6 +131,7 @@ const EMPTY_SNAPSHOT: StoreSnapshot = {
   settings: {},
   statDays: [],
   levelOffers: [],
+  agentRuns: [],
   outbox: [],
   cursor: 0,
   userId: null,
@@ -372,6 +373,20 @@ export class WebSyncEngine {
     this.broadcastChange();
     void this.syncNow();
     return result;
+  }
+
+  /** Retries a failed agent start (`POST /v1/tasks/:id/runs/:runId/retry`, #1914). */
+  async retryAgentRun(taskId: string, runId: string): Promise<"ok" | "paused" | "stopped" | "stale"> {
+    const result = await this.api.retryAgentRun(taskId, runId);
+    if (result.status === "ok") {
+      await this.store.upsertAgentRun(result.run);
+      await this.reloadFromDisk();
+      this.broadcastChange();
+      void this.syncNow();
+      return "ok";
+    }
+    if (result.status === "stale") void this.syncNow();
+    return result.status;
   }
 
   clearNotSynced(): void {
@@ -2736,7 +2751,7 @@ export class WebSyncEngine {
         }
       }
 
-      await this.store.applyPulledBatch(mutations, page.nextSince, Date.now(), page.statDays, page.levelOffers);
+      await this.store.applyPulledBatch(mutations, page.nextSince, Date.now(), page.statDays, page.levelOffers, page.agentRuns);
       if (notify && !this.stopped) {
         for (const alert of page.alerts ?? []) this.onReviewAlert?.(alert.id, alert.title);
       }

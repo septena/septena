@@ -106,9 +106,11 @@ internal fun desktopTaskLists(
     projectRecords: List<SyncRecord> = emptyList(),
     lastFadeSweepAt: Instant? = null,
     dismissedFadeSweepWeek: LocalDate? = null,
+    failedRunsByTask: Map<String, app.septena.core.AgentRun> = emptyMap(),
 ): DesktopTaskLists {
     val now = clock.now()
     val today = clock.today(now)
+    val runsCopy = app.septena.core.AgentAccessCopy.load(languageTag).runs
     val convoStates = conversations.mapValues { (_, convo) -> convo.evaluate(now) }
     val effectiveCatalog = if (conversations.isEmpty()) {
         catalog
@@ -218,46 +220,62 @@ internal fun desktopTaskLists(
                 RegistryDestinationIds.LOGBOOK,
                 RegistryDestinationIds.RECENTLY_DELETED -> continue
                 RegistryDestinationIds.REVIEW -> {
-                    val groupId = TaskViewRules.reviewGroup(task, convoState?.reviewGroup, convoState?.agentStage)
+                    val failedRun = failedRunsByTask[task.id]
+                    val groupId = TaskViewRules.reviewGroup(
+                        task,
+                        convoState?.reviewGroup,
+                        convoState?.agentStage,
+                        hasFailedStart = failedRun != null,
+                    )
                     if (groupId != null) {
                         val trackedLink = if (groupId == ReviewGroupIds.TRACKED) {
                             TaskRefResolver.trackedLink(taskRefs[task.id].orEmpty())
                         } else {
                             null
                         }
-                        val reviewRow = if (groupId == ReviewGroupIds.FINISHED) {
-                            val note = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty)
-                            val fallback = RegistryCatalog.surface(RegistryTaskPageBlockIds.TASK_PAGE_CONVERSATION)
-                                ?.fields?.get("reviewFallback").stringValue().orEmpty()
-                                .let { raw -> RegistryCatalog.localizedString(raw, languageTag) ?: raw }
-                            val pickedImage = ReviewImagePicker.pickFromRecords(attachmentsByTask[task.id].orEmpty())?.let { picked ->
-                                val filename = attachmentStore?.filename(picked.item)
-                                    ?: picked.item.fields[RegistryEntityFields.Attachment.FILENAME].stringValue().orEmpty()
-                                val contentType = attachmentStore?.mimeType(picked.item)
-                                    ?: picked.item.fields[RegistryEntityFields.Attachment.CONTENT_TYPE].stringValue().orEmpty()
-                                val isElsewhere = if (attachmentStore != null) {
-                                    !attachmentStore.hasLocalCopy(picked.item) && !attachmentStore.isUploaded(picked.item)
-                                } else {
-                                    picked.item.fields[RegistryEntityFields.Attachment.UPLOADED_AT].stringValue() == null
+                        val reviewRow = when (groupId) {
+                            ReviewGroupIds.FINISHED -> {
+                                val note = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty)
+                                val fallback = RegistryCatalog.surface(RegistryTaskPageBlockIds.TASK_PAGE_CONVERSATION)
+                                    ?.fields?.get("reviewFallback").stringValue().orEmpty()
+                                    .let { raw -> RegistryCatalog.localizedString(raw, languageTag) ?: raw }
+                                val pickedImage = ReviewImagePicker.pickFromRecords(attachmentsByTask[task.id].orEmpty())?.let { picked ->
+                                    val filename = attachmentStore?.filename(picked.item)
+                                        ?: picked.item.fields[RegistryEntityFields.Attachment.FILENAME].stringValue().orEmpty()
+                                    val contentType = attachmentStore?.mimeType(picked.item)
+                                        ?: picked.item.fields[RegistryEntityFields.Attachment.CONTENT_TYPE].stringValue().orEmpty()
+                                    val isElsewhere = if (attachmentStore != null) {
+                                        !attachmentStore.hasLocalCopy(picked.item) && !attachmentStore.isUploaded(picked.item)
+                                    } else {
+                                        picked.item.fields[RegistryEntityFields.Attachment.UPLOADED_AT].stringValue() == null
+                                    }
+                                    ReviewImagePreviewModel(
+                                        attachmentId = picked.item.id,
+                                        filename = filename,
+                                        contentType = contentType,
+                                        extraCount = picked.extraCount,
+                                        isElsewhere = isElsewhere,
+                                        accessibilityLabel = ReviewImagePicker.accessibilityLabel(filename, languageTag),
+                                    )
                                 }
-                                ReviewImagePreviewModel(
-                                    attachmentId = picked.item.id,
-                                    filename = filename,
-                                    contentType = contentType,
-                                    extraCount = picked.extraCount,
-                                    isElsewhere = isElsewhere,
-                                    accessibilityLabel = ReviewImagePicker.accessibilityLabel(filename, languageTag),
+                                ReviewRowContent(
+                                    context = note ?: fallback,
+                                    meta = "",
+                                    showsActions = true,
+                                    headline = note,
+                                    imagePreview = pickedImage,
                                 )
                             }
-                            ReviewRowContent(
-                                context = note ?: fallback,
-                                meta = "",
-                                showsActions = true,
-                                headline = note,
-                                imagePreview = pickedImage,
-                            )
-                        } else {
-                            null
+                            ReviewGroupIds.FAILED -> {
+                                ReviewRowContent(
+                                    context = failedRun?.let(runsCopy::reasonText),
+                                    meta = "",
+                                    showsActions = false,
+                                    singleActionLabel = runsCopy.tryAgain,
+                                    singleActionId = app.septena.core.AgentRun.RETRY_ACTION_ID,
+                                )
+                            }
+                            else -> null
                         }
                         rows += row.copy(
                             group = TaskGroupHeader(

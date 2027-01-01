@@ -1976,6 +1976,7 @@ final class TaskSyncEngine {
     Task { @MainActor in await PlanStatus.shared.refresh() }
     AvatarStore.shared.clear()
     LevelOffers.shared.clear()
+    AgentRuns.shared.clear()
     // The launch snapshot shows this account's Today (#82).
     TodaySnapshotStore.invalidate()
     TasksWidgetSnapshotStore.invalidate()
@@ -2119,6 +2120,7 @@ final class TaskSyncEngine {
     SmartListPreferences.shared.clearLocalForAccountSwitch()
     ListSortPreferences.shared.clearLocalForAccountSwitch()
     LevelOffers.shared.clear()
+    AgentRuns.shared.clear()
     // Account switch / delete: the launch snapshot holds the old rows (#82).
     TodaySnapshotStore.invalidate()
     TasksWidgetSnapshotStore.invalidate()

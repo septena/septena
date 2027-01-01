@@ -1264,6 +1264,108 @@
         }
       }
     },
+    "/v1/tasks/{id}/runs/{runId}/retry": {
+      "post": {
+        "operationId": "post_tasks_by_id_runs_by_runId_retry",
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Retry a failed agent start on a task. App session only; idempotent; refuses while agents are paused or the task is stopped.",
+        "security": [
+          {
+            "appSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            }
+          },
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/ErrorFormat"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Retried, or already started.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The credential is missing, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A call with this idempotency key is still running (`idempotency_in_progress`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The write was refused. `reason` (or the envelope's `code`) names the refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tasks/{id}/{verb}": {
       "post": {
         "operationId": "post_tasks_by_id_by_verb",
@@ -7442,7 +7544,7 @@
         "tags": [
           "sync"
         ],
-        "summary": "Pull the changes after a revision. With `levelOffers=1`, every page also carries the agent level offers the person sees (ADR 0098).",
+        "summary": "Pull the changes after a revision. With `levelOffers=1`, every page also carries the agent level offers the person sees (ADR 0098). With `agentRuns=1`, every page carries the newest 20 agent runs per task.",
         "security": [
           {
             "appSession": []
@@ -7563,6 +7665,19 @@
           },
           {
             "name": "levelOffers",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ],
+              "default": "0"
+            }
+          },
+          {
+            "name": "agentRuns",
             "in": "query",
             "required": false,
             "schema": {

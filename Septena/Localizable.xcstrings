@@ -5623,6 +5623,10 @@
         }
       }
     },
+    "Agents are paused. Resume agents to try again." : {
+      "comment" : "Generated from registry agentAccess.runs.paused. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Agents on this account reached today's change limit. They can make changes again after midnight UTC." : {
       "comment" : "Generated from registry plans.upsells.connector_cap.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -6467,6 +6471,10 @@
           }
         }
       }
+    },
+    "An agent could not start on these. Try again or take the task back." : {
+      "comment" : "Generated from registry destinations.destinations.review.groups.failed.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "An agent helped with %@ of the %@ you finished." : {
       "comment" : "Generated from registry surfaces.weeklyReflection.notes.with_agent.text. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -17044,6 +17052,18 @@
         }
       }
     },
+    "Failed" : {
+      "comment" : "Generated from registry agentAccess.runs.states.failed. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "failed %@" : {
+      "comment" : "Generated from registry surfaces.reviewRow.age.failed.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Failed starts" : {
+      "comment" : "Generated from registry destinations.destinations.review.groups.failed.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Field Matrix" : {
       "comment" : "Generated from registry tokens.textures.fieldMatrix.name. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -17186,6 +17206,10 @@
     },
     "Find your tasks, projects and areas in system search. Task conversations stay out." : {
       "comment" : "Generated from registry settings.pages.shortcuts.sections.actions.items.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Finished" : {
+      "comment" : "Generated from registry agentAccess.runs.states.finished. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Finished work" : {
@@ -25337,6 +25361,10 @@
       "comment" : "Generated from registry agentAccess.activity.empty. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "No agent claimed the task within 30 minutes." : {
+      "comment" : "Generated from registry agentAccess.runs.reasons.claim_timeout. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "No agent work" : {
       "comment" : "Generated from registry destinations.destinations.agent.emptyState.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -33337,6 +33365,10 @@
       "comment" : "Generated from registry settings.copy.import_sources.importStoppedFooter.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Runs" : {
+      "comment" : "Generated from registry agentAccess.runs.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Same day" : {
       "comment" : "Generated from registry surfaces.taskDetail.monthlyRules.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -37534,6 +37566,10 @@
       "comment" : "Generated from registry plans.introOffer.action. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Started" : {
+      "comment" : "Generated from registry agentAccess.runs.states.started. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "started waiting %@" : {
       "comment" : "Generated from registry surfaces.reviewRow.age.waiting.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -37621,6 +37657,14 @@
           }
         }
       }
+    },
+    "Starting" : {
+      "comment" : "Generated from registry agentAccess.runs.states.starting. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Starting again" : {
+      "comment" : "Generated from registry agentAccess.runs.retrying. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Step %@ of %@" : {
       "comment" : "Generated from registry surfaces.firstRun.tour.chrome.tourProgress.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -41041,6 +41085,10 @@
         }
       }
     },
+    "This task is stopped. Resume it to try again." : {
+      "comment" : "Generated from registry agentAccess.runs.stopped. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "This week" : {
       "comment" : "Generated from registry surfaces.logbookRhythm.recentWeeks.thisWeek. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -43272,6 +43320,18 @@
           }
         }
       }
+    },
+    "Webhook answered HTTP %@." : {
+      "comment" : "Generated from registry agentAccess.runs.reasons.webhook_failed_status. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Webhook did not answer." : {
+      "comment" : "Generated from registry agentAccess.runs.reasons.webhook_failed. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Webhook is turned off." : {
+      "comment" : "Generated from registry agentAccess.runs.reasons.webhook_disabled. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Wednesday" : {
       "comment" : "Generated from registry surfaces.taskDetail.weekdays.2.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

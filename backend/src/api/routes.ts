@@ -728,6 +728,9 @@ export const zSyncPullQuery = z.object({
     // `levelOffers=1`: every page carries `levelOffers`, the offers to move an
     // agent one level (ADR 0098). Read-only.
     levelOffers: z.enum(["0", "1"]).default("0"),
+    // `agentRuns=1`: every page carries `agentRuns`, the newest 20 agent runs
+    // per task (docs/TASK_FACTORY_SPEC.md §9, #1914). Read-only.
+    agentRuns: z.enum(["0", "1"]).default("0"),
   });
 
 api.get("/sync/pull", async (c) => {
@@ -744,6 +747,7 @@ api.get("/sync/pull", async (c) => {
     q.data.repeatWindows === "1",
     q.data.statDays === "1",
     q.data.levelOffers === "1",
+    q.data.agentRuns === "1",
   ));
 });
 

@@ -555,9 +555,10 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       if task.starred { starredCount += 1 }
       if let unit = task.recurrenceUnit, Recurrence.Unit(rawValue: unit) != nil { repeatingCount += 1 }
       let waiting = task.isWaiting(projectShares: shares)
-      if task.conversationJSON != nil || waiting {
+      let failedStart = AgentRuns.hasFailedStart(taskID: task.id)
+      if task.conversationJSON != nil || waiting || failedStart {
         let convo = task.conversationJSON == nil ? TaskConvo() : task.conversation
-        if var group = convo.reviewGroup(at: now, waiting: waiting) {
+        if var group = convo.reviewGroup(at: now, waiting: waiting, hasFailedStart: failedStart) {
           // A tapped answer waiting in the undo window counts as answered (spec §4).
           if group == .questions, held.contains(task.id) { group = .queued }
           if group.countsInBadge { reviewCount += 1 } else { agentCount += 1 }

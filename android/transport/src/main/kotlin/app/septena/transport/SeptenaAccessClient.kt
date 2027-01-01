@@ -1,5 +1,6 @@
 package app.septena.transport
 
+import app.septena.core.AgentRun
 import app.septena.core.JsonValue
 import app.septena.core.LevelOffer
 import app.septena.core.booleanValue
@@ -345,6 +346,38 @@ class SeptenaAccessClient(
         true
     } catch (e: AccessHttpException) {
         if (e.statusCode == HttpURLConnection.HTTP_CONFLICT || e.statusCode == HttpURLConnection.HTTP_NOT_FOUND) false else throw e
+    }
+
+    /** Outcome of retrying a failed start (`POST /v1/tasks/:id/runs/:runId/retry`, #1914). */
+    sealed class AgentRunRetryResult {
+        data class Ok(val run: AgentRun) : AgentRunRetryResult()
+        data object Paused : AgentRunRetryResult()
+        data object Stopped : AgentRunRetryResult()
+        data object Stale : AgentRunRetryResult()
+    }
+
+    /** Retries a failed agent start for [taskId] (`POST /v1/tasks/:id/runs/:runId/retry`, #1914). */
+    suspend fun retryAgentRun(taskId: String, runId: String): AgentRunRetryResult = try {
+        val raw = request("/v1/tasks/${taskId.pathSegment()}/runs/${runId.pathSegment()}/retry", "POST", body = null)
+        val obj = JsonValue.parse(raw) as? JsonValue.ObjectValue
+        val runObj = (obj?.fields?.get("run") as? JsonValue.ObjectValue)?.fields
+        val run = runObj?.let(AgentRun::fromObject)
+        if (run != null) AgentRunRetryResult.Ok(run) else AgentRunRetryResult.Stale
+    } catch (e: AccessHttpException) {
+        if (e.statusCode == HttpURLConnection.HTTP_CONFLICT || e.statusCode == 422) {
+            val reason = runCatching {
+                (JsonValue.parse(e.responseBody) as? JsonValue.ObjectValue)?.fields?.get("reason").stringValue()
+            }.getOrNull()
+            when (reason) {
+                "paused" -> AgentRunRetryResult.Paused
+                "stopped" -> AgentRunRetryResult.Stopped
+                else -> AgentRunRetryResult.Stale
+            }
+        } else if (e.statusCode == HttpURLConnection.HTTP_NOT_FOUND) {
+            AgentRunRetryResult.Stale
+        } else {
+            throw e
+        }
     }
 
     private suspend fun patchConnection(connectionId: String, fields: Map<String, JsonValue>) {

@@ -311,7 +311,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         graph.sync.dataVersion,
         graph.deviceSettings.changes,
         graph.taskLeave.state,
-        graph.levelOffers.offers,
+        combine(graph.levelOffers.offers, graph.agentRuns.runs) { offers, runs -> offers to runs },
     ) { selected, _, _, leaves, _ ->
         selected to leaves
     }.mapLatest { (selected, leaves) ->
@@ -1311,6 +1311,33 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         completeTask(id, playHaptic = false)
     }
 
+    /** Retries a failed agent start (`POST /v1/tasks/:id/runs/:runId/retry`, #1914). */
+    fun retryFailedRun(taskId: String, runId: String? = null) {
+        val targetRunId = runId ?: graph.agentRuns.latestFailedRun(taskId)?.id ?: return
+        viewModelScope.launch {
+            val languageTag = Locale.getDefault().toLanguageTag()
+            val runsCopy = AgentAccessCopy.load(languageTag).runs
+            try {
+                when (val result = graph.access.retryAgentRun(taskId, targetRunId)) {
+                    is app.septena.transport.SeptenaAccessClient.AgentRunRetryResult.Ok -> {
+                        graph.agentRuns.upsert(result.run)
+                        graph.sync.requestSync()
+                    }
+                    app.septena.transport.SeptenaAccessClient.AgentRunRetryResult.Paused ->
+                        errorMessage.value = runsCopy.paused
+                    app.septena.transport.SeptenaAccessClient.AgentRunRetryResult.Stopped ->
+                        errorMessage.value = runsCopy.stopped
+                    app.septena.transport.SeptenaAccessClient.AgentRunRetryResult.Stale ->
+                        graph.sync.requestSync()
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                errorMessage.value = WriteRefusals.prompt(RefusedWriteNotice(RegistryPromptIds.CHANGE_NOT_SAVED), languageTag).title
+            }
+        }
+    }
+
     /** Allow or Not now on a level offer (ADR 0098). The server decides; the row leaves when it answered. */
     fun answerLevelOffer(offer: LevelOffer, allow: Boolean) {
         if (answeringLevelOffer) return
@@ -1926,6 +1953,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         var anytimeCount = 0
         val offerCopy = AgentAccessCopy.load(Locale.getDefault().toLanguageTag())
         val levelOffers = graph.levelOffers.offers.value.filter { offerCopy.offerLines(it) != null }
+        val failedRunsByTask = graph.agentRuns.failedRunsByTask()
         var reviewCount = 0
         val agentRequestTimes = mutableListOf<java.time.Instant>()
         var agentCount = 0
@@ -1961,7 +1989,12 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     if (membership.matchesView[RegistryDestinationIds.UPCOMING] == true) upcomingCount += 1
                     if (membership.matchesView[RegistryDestinationIds.ANYTIME] == true) anytimeCount += 1
                     if (TaskViewRules.matchesView(snapshot, membership, RegistryDestinationIds.REPEATING)) repeatingCount += 1
-                    val reviewGroup = TaskViewRules.reviewGroup(snapshot, convoState?.reviewGroup, convoState?.agentStage)
+                    val reviewGroup = TaskViewRules.reviewGroup(
+                        snapshot,
+                        convoState?.reviewGroup,
+                        convoState?.agentStage,
+                        hasFailedStart = snapshot.id in failedRunsByTask,
+                    )
                     // The badge counts what waits on an answer: questions and finished work. Agent work in
                     // progress keeps Review in the sidebar without a badge; faded tasks are counted apart.
                     if (reviewGroup in ReviewGroupIds.BADGE) reviewCount += 1
@@ -2210,7 +2243,12 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     val groupHeader = when (resolvedLocation.destinationId) {
                         RegistryDestinationIds.REVIEW ->
                             (if (isSettling) settleEntry?.reviewGroupId?.let { key -> reviewGroups.values.firstOrNull { it.key == key } } else null)
-                                ?: reviewGroups[TaskViewRules.reviewGroup(matchSnapshot, convoState?.reviewGroup, convoState?.agentStage)]
+                                ?: reviewGroups[TaskViewRules.reviewGroup(
+                                    matchSnapshot,
+                                    convoState?.reviewGroup,
+                                    convoState?.agentStage,
+                                    hasFailedStart = snapshot.id in failedRunsByTask,
+                                )]
                         else -> null
                     }
                     val listed = when (resolvedLocation.destinationId) {
@@ -2299,6 +2337,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                                                 }
                                             },
                                             reviewFallback = reviewFallback,
+                                            failedRun = failedRunsByTask[snapshot.id],
+                                            runsCopy = offerCopy.runs,
                                             today = today,
                                             now = now,
                                         ),
@@ -2653,6 +2693,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         waitingName: String?,
         listLabel: String,
         reviewFallback: String,
+        failedRun: app.septena.core.AgentRun? = null,
+        runsCopy: app.septena.core.AgentAccessRunsCopy? = null,
         today: java.time.LocalDate,
         now: java.time.Instant,
     ): ReviewRowContent {
@@ -2664,6 +2706,12 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             ReviewGroupIds.FINISHED -> {
                 context = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty) ?: reviewFallback
                 agoText = conversation?.endStateAt
+                    ?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
+                    ?.let { ReviewRowCopy.relative(it, now) }
+            }
+            ReviewGroupIds.FAILED -> {
+                context = failedRun?.let { runsCopy?.reasonText(it) }
+                agoText = (failedRun?.endedAt ?: failedRun?.startedAt)
                     ?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
                     ?.let { ReviewRowCopy.relative(it, now) }
             }
@@ -2714,6 +2762,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         val urgentDeadline = snapshot.deadline?.takeIf { it.isNotBlank() && it <= today.toString() }
         val waitingCheckBack = if (groupId == ReviewGroupIds.WAITING) snapshot.scheduled?.takeIf(String::isNotBlank) else null
         val singleAction = when (groupId) {
+            ReviewGroupIds.FAILED -> runsCopy?.tryAgain?.takeIf(String::isNotBlank)?.let {
+                Pair(it, app.septena.core.AgentRun.RETRY_ACTION_ID)
+            }
             ReviewGroupIds.WAITING -> RegistryCatalog.actionTitle(RegistryActionIds.TASK_GOT_IT_BACK, languageTag)?.let {
                 Pair(it, RegistryActionIds.TASK_GOT_IT_BACK)
             }

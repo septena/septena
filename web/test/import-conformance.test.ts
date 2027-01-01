@@ -180,6 +180,7 @@ function makeMemoryEngine() {
     settings: {},
     statDays: [],
     levelOffers: [],
+    agentRuns: [],
     outbox: [],
     cursor: 0,
     userId: "u-test",

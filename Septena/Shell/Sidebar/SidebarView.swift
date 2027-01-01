@@ -1602,11 +1602,12 @@ struct SidebarRootView: View {
       if t.starred { starred += 1 }
       if let unit = t.recurrenceUnit, Recurrence.Unit(rawValue: unit) != nil { repeating += 1 }
       let waiting = t.isWaiting(projectShares: shares)
-      if t.conversationJSON != nil || waiting {
+      let failedStart = AgentRuns.hasFailedStart(taskID: t.id)
+      if t.conversationJSON != nil || waiting || failedStart {
         let convo = t.conversationJSON == nil ? TaskConvo() : t.conversation
         // Review shows both; only what waits on the user counts in its badge.
         // Waiting (docs/REVIEW_SPEC.md §6) shows but does not count.
-        if var group = convo.reviewGroup(at: now, waiting: waiting) {
+        if var group = convo.reviewGroup(at: now, waiting: waiting, hasFailedStart: failedStart) {
           if group == .questions, held.contains(t.id) { group = .queued }
           if group.countsInBadge { review += 1 } else { agent += 1 }
         }

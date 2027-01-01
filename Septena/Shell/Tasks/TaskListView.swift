@@ -3288,7 +3288,7 @@ struct TaskListView: View {
   @ViewBuilder
   private var reviewGroupRows: some View {
     let byGroup = ReviewGroup.grouped(visibleItems, answered: AgentAnswerHold.shared.heldTaskIDs)
-    let needsYouGroups: [ReviewGroup] = [.questions, .finished]
+    let needsYouGroups: [ReviewGroup] = [.questions, .finished, .failed]
     let fadedTasks = byGroup[.faded] ?? []
     let agentTurnGroups: [ReviewGroup] = [.working, .queued, .stopped]
     let othersTurnGroups: [ReviewGroup] = [.waiting, .tracked]
@@ -3502,6 +3502,9 @@ struct TaskListView: View {
         onResume: group == .stopped ? {
           resumeStoppedAgent(task)
         } : nil,
+        onRetry: group == .failed ? {
+          retryFailedRun(task)
+        } : nil,
         link: trackedLinks[task.id]
       )
       .asListRow()
@@ -3531,6 +3534,18 @@ struct TaskListView: View {
     Haptics.commit()
     mutator.setConvoStopped(id: task.id, false)
     Task { await load() }
+  }
+
+  /// Inline Try again on a Failed starts row (#1914).
+  private func retryFailedRun(_ task: SeptenaTask) {
+    guard let run = AgentRuns.shared.latestFailedRun(for: task.id) else { return }
+    Haptics.commit()
+    Task {
+      let outcome = await AgentRuns.shared.retry(taskID: task.id, runID: run.id)
+      if let note = AgentRuns.note(for: outcome) {
+        toastStore.show(note, undo: nil)
+      }
+    }
   }
 
   /// Opens a Review row; when the row is in Zone 1 ("Needs you"), starts the

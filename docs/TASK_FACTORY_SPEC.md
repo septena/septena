@@ -1,5 +1,5 @@
 ---
-verified: 2026-11-28
+verified: 2027-01-01
 owns:
   - SeptenaCore/TaskConvo.swift
   - scripts/task-runner.sh
@@ -292,16 +292,39 @@ queue for team work)*. Then all of mz's agent questions are in one app.
 
 ## 9. Run log
 
-A new append-only `runs` table on the backend: taskId, runId, actor, startedAt,
-endedAt, stagesAdvanced, result (`advanced`, `waiting`, `blocked`, `failed`),
-summary (one line), cost (tokens and money, when the runner reports them),
-links (issue, PR, commit).
+**Built 2027-01-01 (`backend/src/store/agentRunLog.ts`, `#1914`).**
 
-- The task inspector shows runs as a compact list under the thread.
-- The runner writes one summary turn per run as `note`, so the thread stays
-  readable without the run list.
-- A daily digest (optional) lists what agents did, in words, not ids: the
-  `factory-day` morning report, sourced from this table.
+An append-only `agent_run_log` table in `TaskStore` (`agent_runs` is already
+used by `agentOutcomes.ts` for answer streaks): run id, task id, cause rev,
+agent name, state (`starting`, `started`, `finished`, `failed`), reason code
+(`webhook_failed`, `webhook_disabled`, `claim_timeout`), HTTP status, started
+at, ended at. Never holds task content.
+
+- **One run per task and wake event:**
+  - `starting` when the wake event enters the webhook outbox.
+  - `started` when an agent claims the task. A claim with no wake event creates
+    a run directly in `started`; a later claim changes a `failed` start to
+    `started`.
+  - `finished` on release, a question, or a hand-off.
+  - `failed` when every webhook for the event failed for the last time or is
+    off, or when no agent claimed the task 30 minutes after a delivery
+    *(default)*. An account with no webhook gets no `failed` run, because a
+    polling agent has no promised start time *(default)*.
+- **Retry (`POST /v1/tasks/:id/runs/:runId/retry`):** app session only. Puts
+  the wake event in the outbox again. Idempotent (the same request twice makes
+  one start). Refused while agents are paused or the task is stopped.
+- **Sync and retention:** `GET /v1/sync/pull?agentRuns=1` returns the newest
+  20 runs per live task (omitted when `agentRuns` is absent, so older builds
+  see nothing new). Runs are deleted with their task, with the account, and
+  after 90 days.
+- **Clients:** iPhone, iPad, Mac, web, Android, Windows and Linux show the runs
+  as a compact list under the thread on the task page, and put a failed start
+  in Review under Needs you with the reason and **Try again** (excluded from
+  Queued, counted in the Review badge). Apple Watch shows the failed start in
+  Review with the reason and **Try again** (no run list on the task page).
+- **Deferred *(default)*:** cost (tokens/money) and links (issue/PR/commit)
+  stay out of this version because no agent reports them yet. Daily digest
+  remains future work (F4).
 
 ## 10. Safety
 

@@ -552,9 +552,10 @@ struct TaskComposerCard: View {
     // `inlineWhenStarted`): an agent's question or hand-off reads in place.
     // The quick edit also hides an empty checklist, attachments and
     // references until the person opens one (`inlineWhenSet`).
+    let hasRuns = editingTask.map { !AgentRuns.shared.runs(for: $0.id).isEmpty } ?? false
     let blocks = RegistrySurfaces.taskPageBlocks(pageDepth, on: RegistryPlatform.current,
                                                  isEditing: editingTask != nil && !deferredCreate,
-                                                 conversationStarted: editingTask?.conversation.hasStarted == true,
+                                                 conversationStarted: editingTask?.conversation.hasStarted == true || hasRuns,
                                                  shownKinds: pageDepth == .inline ? revealedKinds.union(contentKinds) : nil)
     return blocks
   }

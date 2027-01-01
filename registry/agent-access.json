@@ -96,6 +96,25 @@
     "detail": "While paused, this agent can still read your lists, and cannot claim or change tasks. Its level and lists stay as they are.",
     "allPaused": "All agents are paused. Resume all does not resume an agent you paused alone."
   },
+  "runs": {
+    "title": "Runs",
+    "tryAgain": "Try again",
+    "retrying": "Starting again",
+    "paused": "Agents are paused. Resume agents to try again.",
+    "stopped": "This task is stopped. Resume it to try again.",
+    "states": {
+      "starting": "Starting",
+      "started": "Started",
+      "finished": "Finished",
+      "failed": "Failed"
+    },
+    "reasons": {
+      "webhook_failed": "Webhook did not answer.",
+      "webhook_failed_status": "Webhook answered HTTP {status}.",
+      "webhook_disabled": "Webhook is turned off.",
+      "claim_timeout": "No agent claimed the task within 30 minutes."
+    }
+  },
   "accessTitle": "Access",
   "accessFooter": "Stop, pause and accepting finished work stay yours at every level."
 }

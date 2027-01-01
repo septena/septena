@@ -588,6 +588,7 @@ export class SeptenaApiClient {
       repeatWindows: "1",
       statDays: "1",
       levelOffers: "1",
+      agentRuns: "1",
     });
     const res = await this.authedFetch(`/v1/sync/pull?${qs.toString()}`, { method: "GET" });
     if (!res.ok) {
@@ -831,6 +832,32 @@ export class SeptenaApiClient {
       throw new ApiError(res.status, err.error ?? "level_offer_failed", err.message, raw);
     }
     return "saved";
+  }
+
+  /** Retries a failed agent start (`POST /v1/tasks/:id/runs/:runId/retry`, #1914). */
+  async retryAgentRun(
+    taskId: string,
+    runId: string,
+  ): Promise<{ status: "ok"; run: import("../types").AgentRun } | { status: "paused" | "stopped" | "stale" }> {
+    const res = await this.authedFetch(
+      `/v1/tasks/${encodeURIComponent(taskId)}/runs/${encodeURIComponent(runId)}/retry`,
+      { method: "POST" },
+    );
+    if (res.status === 409 || res.status === 422) {
+      const raw = await res.text().catch(() => "");
+      const err = parseErr(raw) as { reason?: string };
+      if (err.reason === "paused") return { status: "paused" };
+      if (err.reason === "stopped") return { status: "stopped" };
+      return { status: "stale" };
+    }
+    if (res.status === 404) return { status: "stale" };
+    if (!res.ok) {
+      const raw = await res.text().catch(() => "");
+      const err = parseErr(raw);
+      throw new ApiError(res.status, err.error ?? "retry_run_failed", err.message, raw);
+    }
+    const body = (await res.json()) as { run: import("../types").AgentRun };
+    return { status: "ok", run: body.run };
   }
 
   async inspectPairingCode(code: string): Promise<{ kind: "connector" | "device"; client: string; expiresIn: number }> {

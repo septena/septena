@@ -140,6 +140,9 @@ internal data class DesktopTaskExtras(
     val onOpenPlanUpsell: ((String) -> Unit)? = null,
     /** A starter task's button under its notes (#938): opens Settings on this page id. */
     val onOpenSettingsPage: ((String) -> Unit)? = null,
+    /** Newest 20 agent runs for this task (docs/TASK_FACTORY_SPEC.md §9, #1914). */
+    val agentRuns: List<app.septena.core.AgentRun> = emptyList(),
+    val onRetryAgentRun: ((String) -> Unit)? = null,
 )
 
 /** The block kinds the desktop editor has a renderer for. The registry decides their order (#952). */
@@ -452,6 +455,14 @@ internal fun DesktopTaskEditor(
                                 }
                             }
                             EditorAttribute(block.label.orEmpty(), "", !busy) { panel = TaskEditorPanel.Conversation }
+                            if (extras.agentRuns.isNotEmpty()) {
+                                DesktopAgentRunsList(
+                                    runs = extras.agentRuns,
+                                    languageTag = languageTag,
+                                    canRetry = !busy && task.status == TaskStatus.OPEN && conversation.state.stoppedAt == null,
+                                    onRetry = extras.onRetryAgentRun,
+                                )
+                            }
                         }
                         TaskPageBlockKinds.PROVENANCE ->
                             DesktopProvenanceRow(task, block.label.orEmpty(), languageTag)
@@ -580,6 +591,8 @@ internal fun DesktopTaskEditor(
         }
         TaskEditorPanel.Conversation -> DesktopConversationDialog(
             conversation, now, languageTag, !busy, task.status == TaskStatus.OPEN, error, back,
+            agentRuns = extras.agentRuns,
+            onRetryAgentRun = extras.onRetryAgentRun,
         ) { edit, done -> onEdit(DesktopTaskEdit.Conversation(edit), done) }
         TaskEditorPanel.History -> DesktopTaskHistoryDialog(
             taskId = task.id,

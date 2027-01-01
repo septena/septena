@@ -1588,6 +1588,22 @@
       }
     },
     {
+      "id": "agents-runs",
+      "name": "Agent run log: each run on the task page, with failed starts and Try again in Review",
+      "area": "Agents",
+      "owner": "registry/agent-access.json, backend/src/store/agentRunLog.ts",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "ships",
+        "android": "ships",
+        "windows": "ships",
+        "linux": "ships",
+        "watch": "ships"
+      }
+    },
+    {
       "id": "settings-display",
       "name": "Display, badge and privacy preferences",
       "area": "Settings",

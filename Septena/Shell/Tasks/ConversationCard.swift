@@ -18,6 +18,7 @@ struct ConversationCard: View {
   @State private var isTaskOpen: Bool = true
   @State private var showSendBack = false
   @State private var showReply = false
+  @State private var retryNote: String?
   /// The task's newest `issue` reference: the Open link.
   @State private var issue: TaskRefRow?
 
@@ -34,50 +35,57 @@ struct ConversationCard: View {
   }
 
   var body: some View {
+    let runs = AgentRuns.shared.runs(for: taskID)
     // A VStack, not a Group: with no conversation yet the Group had no child,
     // so `.onAppear` / `.onReceive` never ran and a thread that started later
     // never showed (CLAUDE.md Group-modifier trap).
     VStack(alignment: .leading, spacing: 0) {
-      if convo.hasStarted {
+      if convo.hasStarted || !runs.isEmpty {
         VStack(alignment: .leading, spacing: 12) {
-          // Resolved turns sit above as a compact history; the current open
-          // question is promoted to a prominent title over its option pills.
-          ForEach(historyTurns, id: \.seq) { turn in
-            VStack(alignment: .leading, spacing: 2) {
-              transcriptRow(turn)
-              providerCaption(turn)
+          if convo.hasStarted {
+            // Resolved turns sit above as a compact history; the current open
+            // question is promoted to a prominent title over its option pills.
+            ForEach(historyTurns, id: \.seq) { turn in
+              VStack(alignment: .leading, spacing: 2) {
+                transcriptRow(turn)
+                providerCaption(turn)
+              }
+            }
+
+            // Agent deliverable (agent_assisted) — what Claude produced.
+            if let artifact = convo.artifact { artifactBlock(artifact) }
+
+            // The task's issue, when the artifact block does not show it already.
+            if let issue, convo.artifact?.shows(issue) != true {
+              issueLinkPill(issue)
+            }
+
+            if let q = openQuestion {
+              questionBlock(q)
+            } else if convo.needsHumanReview || (convo.endState == .agentAssistedDone && !isTaskOpen) {
+              reviewBlock
+            } else if let handoff = convo.handoff {
+              handoffButton(handoff)            // human last-mile — show even when the agent's side is done
+            } else if convo.isTerminal {
+              terminalRow
+            } else if convo.showsAgentStatus(at: DayClock.appNow) {
+              agentRow
+            }
+
+            if openQuestion == nil, isTaskOpen, !convo.needsHumanReview {
+              followUpBlock
+            }
+
+            // The agent-done bar (distinct from task completion = human-done).
+            if let acceptance = convo.acceptance, !acceptance.isEmpty {
+              Divider()
+              Label("Done when: \(acceptance)", systemImage: "target")
+                .font(.caption2).foregroundStyle(.secondary)
             }
           }
 
-          // Agent deliverable (agent_assisted) — what Claude produced.
-          if let artifact = convo.artifact { artifactBlock(artifact) }
-
-          // The task's issue, when the artifact block does not show it already.
-          if let issue, convo.artifact?.shows(issue) != true {
-            issueLinkPill(issue)
-          }
-
-          if let q = openQuestion {
-            questionBlock(q)
-          } else if convo.needsHumanReview || (convo.endState == .agentAssistedDone && !isTaskOpen) {
-            reviewBlock
-          } else if let handoff = convo.handoff {
-            handoffButton(handoff)            // human last-mile — show even when the agent's side is done
-          } else if convo.isTerminal {
-            terminalRow
-          } else if convo.showsAgentStatus(at: DayClock.appNow) {
-            agentRow
-          }
-
-          if openQuestion == nil, isTaskOpen, !convo.needsHumanReview {
-            followUpBlock
-          }
-
-          // The agent-done bar (distinct from task completion = human-done).
-          if let acceptance = convo.acceptance, !acceptance.isEmpty {
-            Divider()
-            Label("Done when: \(acceptance)", systemImage: "target")
-              .font(.caption2).foregroundStyle(.secondary)
+          if !runs.isEmpty {
+            agentRunsBlock(runs)
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -101,6 +109,77 @@ struct ConversationCard: View {
     .onChange(of: taskID) { old, _ in
       AgentAnswerHold.shared.flush(taskID: old)
       reload()
+    }
+  }
+
+  /// Compact list of agent runs under the thread (docs/TASK_FACTORY_SPEC.md §9, #1914).
+  @ViewBuilder private func agentRunsBlock(_ runs: [AgentRun]) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Divider()
+      Text(RegistryAgentAccess.Runs.title)
+        .font(.caption)
+        .fontWeight(.medium)
+        .foregroundStyle(.secondary)
+      ForEach(Array(runs.enumerated()), id: \.element.id) { idx, run in
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          Circle()
+            .fill(runStateColor(run.state))
+            .frame(width: 6, height: 6)
+            .accessibilityHidden(true)
+          VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+              Text(run.stateTitle)
+                .font(.caption)
+                .fontWeight(.medium)
+                .foregroundStyle(run.state == "failed" ? OverdueRed.color : .primary)
+              if let agent = run.agentName, !agent.isEmpty {
+                Text("· \(agent)")
+                  .font(.caption)
+                  .foregroundStyle(.secondary)
+                  .lineLimit(1)
+              }
+              Spacer(minLength: 4)
+              if let at = run.sortDate {
+                Text(ReviewRowContent.ago(at, now: DayClock.appNow))
+                  .font(.caption2)
+                  .foregroundStyle(.secondary)
+              }
+            }
+            if let reason = run.reasonText {
+              Text(reason)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            if idx == 0, run.state == "failed", isTaskOpen, convo.stoppedAt == nil {
+              Button(RegistryAgentAccess.Runs.tryAgain) {
+                Task {
+                  let outcome = await AgentRuns.shared.retry(taskID: taskID, runID: run.id)
+                  retryNote = AgentRuns.note(for: outcome)
+                }
+              }
+              .buttonStyle(.bordered)
+              .controlSize(.mini)
+              .disabled(AgentRuns.shared.retryingRunID == run.id)
+              .padding(.top, 2)
+            }
+          }
+        }
+      }
+      if let retryNote {
+        Text(retryNote)
+          .font(.caption2)
+          .foregroundStyle(.secondary)
+      }
+    }
+  }
+
+  private func runStateColor(_ state: String) -> Color {
+    switch state {
+    case "failed": return OverdueRed.color
+    case "finished": return .green
+    case "started": return accent
+    default: return .secondary
     }
   }
 

@@ -141,6 +141,7 @@ object SyncWireCodec {
             hasMore = root.booleanRequired("hasMore"),
             statDays = root.fields["statDays"]?.let(UserStats::rows),
             levelOffers = root.fields["levelOffers"]?.let(LevelOffer::list),
+            agentRuns = root.fields["agentRuns"]?.let(AgentRun::list),
         )
     }
 

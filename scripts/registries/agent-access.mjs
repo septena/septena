@@ -69,6 +69,21 @@ export function validateAgentAccess(file) {
   for (const k of PAUSE_COPY) {
     assert(typeof pause[k] === "string" && pause[k] && !NO_DASH.test(pause[k]), `agent-access.json: pause.${k} needs text with no em or en dash`);
   }
+  // Agent run log (#1914).
+  const runs = file.runs;
+  assert(runs && typeof runs === "object", "agent-access.json: runs is required");
+  for (const k of RUNS_COPY) {
+    assert(typeof runs[k] === "string" && runs[k] && !NO_DASH.test(runs[k]), `agent-access.json: runs.${k} needs text with no em or en dash`);
+  }
+  assert(runs.states && typeof runs.states === "object", "agent-access.json: runs.states is required");
+  for (const k of RUN_STATES) {
+    assert(typeof runs.states[k] === "string" && runs.states[k] && !NO_DASH.test(runs.states[k]), `agent-access.json: runs.states.${k} needs text with no em or en dash`);
+  }
+  assert(runs.reasons && typeof runs.reasons === "object", "agent-access.json: runs.reasons is required");
+  for (const [k, names] of Object.entries(RUN_REASONS)) {
+    assert(typeof runs.reasons[k] === "string" && runs.reasons[k] && !NO_DASH.test(runs.reasons[k]), `agent-access.json: runs.reasons.${k} needs text with no em or en dash`);
+    for (const n of names) assert(runs.reasons[k].includes(`{${n}}`), `agent-access.json: runs.reasons.${k} must name {${n}}`);
+  }
 }
 
 /// The offer's strings, each with the placeholders it must name.
@@ -79,6 +94,16 @@ const OFFER_COPY = {
 
 /// The words for pausing one agent (#1916).
 const PAUSE_COPY = ["pause", "resume", "paused", "detail", "allPaused"];
+
+/// The words for agent runs and failed starts (#1914).
+const RUNS_COPY = ["title", "tryAgain", "retrying", "paused", "stopped"];
+const RUN_STATES = ["starting", "started", "finished", "failed"];
+const RUN_REASONS = {
+  webhook_failed: [],
+  webhook_failed_status: ["status"],
+  webhook_disabled: [],
+  claim_timeout: [],
+};
 
 /// The Activity words for a held change's state (#1817).
 const HELD_STATES = ["waiting", "applied", "dismissed", "expired"];
@@ -163,6 +188,22 @@ export function swiftAgentAccess(lines, bundle) {
   for (const k of PAUSE_COPY) {
     lines.push(`    static var ${k}: String { ${L(a.pause[k], a.pause, k)} }`);
   }
+  lines.push("  }");
+  lines.push("  /// Agent run log and failed starts (#1914).");
+  lines.push("  enum Runs {");
+  for (const k of RUNS_COPY) {
+    lines.push(`    static var ${k}: String { ${L(a.runs[k], a.runs, k)} }`);
+  }
+  lines.push("    static var stateTitles: [String: String] {");
+  lines.push(`      [${RUN_STATES.map((s) => `${swiftStr(s)}: ${L(a.runs.states[s], a.runs.states, s)}`).join(", ")}]`);
+  lines.push("    }");
+  lines.push(`    static var webhookFailed: String { ${L(a.runs.reasons.webhook_failed, a.runs.reasons, "webhook_failed")} }`);
+  {
+    const { params, body } = swiftTemplate(BY_KEY, a.runs.reasons.webhook_failed_status);
+    lines.push(`    static func webhookFailedStatus(${params}) -> String { ${body} }`);
+  }
+  lines.push(`    static var webhookDisabled: String { ${L(a.runs.reasons.webhook_disabled, a.runs.reasons, "webhook_disabled")} }`);
+  lines.push(`    static var claimTimeout: String { ${L(a.runs.reasons.claim_timeout, a.runs.reasons, "claim_timeout")} }`);
   lines.push("  }");
   lines.push(`  static var accessTitle: String { ${L(a.accessTitle, a, "accessTitle")} }`);
   lines.push(`  static var accessFooter: String { ${L(a.accessFooter, a, "accessFooter")} }`);

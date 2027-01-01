@@ -38,6 +38,32 @@ struct WatchTask: Codable, Identifiable, Equatable, Hashable, Sendable {
   var question: String?
   var options: [String]?
   var questions: [Question]?
+  var failedRun: FailedRun?
+
+  struct FailedRun: Codable, Hashable, Sendable {
+    let id: String
+    var reason: String?
+    var httpStatus: Int?
+    var startedAt: String
+    var endedAt: String?
+    var agentName: String?
+
+    var reasonText: String? {
+      switch reason {
+      case "webhook_failed":
+        if let status = httpStatus, status > 0 {
+          return RegistryAgentAccess.Runs.webhookFailedStatus(status: String(status))
+        }
+        return RegistryAgentAccess.Runs.webhookFailed
+      case "webhook_disabled":
+        return RegistryAgentAccess.Runs.webhookDisabled
+      case "claim_timeout":
+        return RegistryAgentAccess.Runs.claimTimeout
+      default:
+        return nil
+      }
+    }
+  }
 
   struct Question: Codable, Hashable, Sendable {
     let question: String
