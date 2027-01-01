@@ -101,4 +101,44 @@ describe("PWA install and Home Screen metadata", () => {
     assert.match(svg, /width="1024"\s+height="1024"/);
     assert.doesNotMatch(svg, /<filter\b|filter="url\(/);
   });
+
+  it("declares a multipart POST share_target for links, text, images, and documents handled by sw.js", () => {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(PUBLIC_DIR, "manifest.webmanifest"), "utf8"),
+    ) as {
+      share_target?: {
+        action?: string;
+        method?: string;
+        enctype?: string;
+        params?: {
+          title?: string;
+          text?: string;
+          url?: string;
+          files?: Array<{ name?: string; accept?: string[] }>;
+        };
+      };
+    };
+
+    const st = manifest.share_target;
+    assert.ok(st, "manifest must declare share_target");
+    assert.equal(st.action, "/share-target");
+    assert.equal(st.method, "POST");
+    assert.equal(st.enctype, "multipart/form-data");
+    assert.equal(st.params?.title, "share_title");
+    assert.equal(st.params?.text, "share_text");
+    assert.equal(st.params?.url, "share_url");
+
+    const fileGroup = st.params?.files?.find((f) => f.name === "share_files");
+    assert.ok(fileGroup, "share_target.params.files must declare share_files");
+    const accept = fileGroup.accept ?? [];
+    for (const expected of ["image/*", "application/pdf", "text/plain", ".pdf"]) {
+      assert.ok(accept.includes(expected), `share_files accept must include ${expected}`);
+    }
+
+    const sw = fs.readFileSync(path.join(PUBLIC_DIR, "sw.js"), "utf8");
+    assert.ok(sw.includes('"/share-target"'), "sw.js must intercept /share-target");
+    assert.ok(sw.includes("handleShareTargetPost"), "sw.js must handle POST /share-target");
+    assert.ok(sw.includes("303"), "sw.js must respond with 303 See Other after persisting shared payload");
+    assert.ok(sw.includes("septena-share-target-v1"), "sw.js must persist shared payload to the hand-off store");
+  });
 });

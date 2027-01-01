@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Folder, Link2, Star, Sun, X } from "lucide-react";
+import { Folder, Link2, Paperclip, Star, Sun, X } from "lucide-react";
 import type { AreaRow, ProjectRow, TaskAddedVia } from "@/lib/types";
 import { DateBoardButton } from "./DateBoard";
+import { InlinePlanUpsell } from "./PlanLanguage";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { ENTITY_LIMITS, registryText } from "@/lib/generated/registries";
+import { FILE_UPSELL_ID, upsellMoment } from "@/lib/plans";
+import { ceilingNotice } from "@/lib/ceilings";
 
 export interface QuickAddInitial {
   /** How the sheet was reached, recorded on the new task (ADR 0064). Default "quick_add". */
@@ -13,6 +16,8 @@ export interface QuickAddInitial {
   title?: string;
   notes?: string;
   referenceUrl?: string;
+  referenceTitle?: string;
+  files?: File[];
   today?: boolean;
   area?: string | null;
   project?: string | null;
@@ -25,6 +30,11 @@ interface QuickAddModalProps {
   projects: ProjectRow[];
   todayYMD: string;
   lang: string;
+  signedIn?: boolean;
+  addsNoFiles?: boolean;
+  upsellsSeen?: readonly string[];
+  onMarkUpsellSeen?: (id: string) => void;
+  onOpenPlanSheet?: (upsellId: string) => void;
   onClose: () => void;
   onCreate: (input: {
     title: string;
@@ -36,7 +46,15 @@ interface QuickAddModalProps {
     area: string | null;
     project: string | null;
     referenceUrl?: string;
+    referenceTitle?: string;
+    files?: File[];
   }) => Promise<void>;
+}
+
+function formatFileBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function QuickAddModal({
@@ -46,6 +64,11 @@ export function QuickAddModal({
   projects,
   todayYMD,
   lang,
+  signedIn = true,
+  addsNoFiles = false,
+  upsellsSeen,
+  onMarkUpsellSeen,
+  onOpenPlanSheet,
   onClose,
   onCreate,
 }: QuickAddModalProps) {
@@ -57,6 +80,8 @@ export function QuickAddModal({
   const [deadline, setDeadline] = useState("");
   const [moveValue, setMoveValue] = useState("inbox");
   const [referenceUrl, setReferenceUrl] = useState("");
+  const [referenceTitle, setReferenceTitle] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
   const titleRef = useRef<HTMLInputElement | null>(null);
 
@@ -69,6 +94,8 @@ export function QuickAddModal({
     setScheduled("");
     setDeadline("");
     setReferenceUrl(initial?.referenceUrl ?? "");
+    setReferenceTitle(initial?.referenceTitle ?? "");
+    setFiles(initial?.files ? [...initial.files] : []);
     if (initial?.project) setMoveValue(`project:${initial.project}`);
     else if (initial?.area) setMoveValue(`area:${initial.area}`);
     else setMoveValue("inbox");
@@ -78,6 +105,18 @@ export function QuickAddModal({
   useEscapeToClose(open, onClose);
 
   if (!open) return null;
+
+  const hasFiles = files.length > 0;
+  const fileUpsell = hasFiles && addsNoFiles ? upsellMoment(FILE_UPSELL_ID) : null;
+  const needsSignInForFiles = hasFiles && !signedIn && !addsNoFiles;
+  const hasOversizedFile =
+    hasFiles && !addsNoFiles && signedIn && files.some((f) => f.size > ENTITY_LIMITS.maxAttachmentBytes);
+  const hasTooManyFiles =
+    hasFiles && !addsNoFiles && signedIn && files.length > ENTITY_LIMITS.maxAttachmentsPerTask;
+  const fileLimitNotice =
+    hasOversizedFile || hasTooManyFiles
+      ? ceilingNotice("attachment_limit_exceeded", null, lang)?.message ?? null
+      : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,6 +142,8 @@ export function QuickAddModal({
         area,
         project,
         referenceUrl: referenceUrl.trim() || undefined,
+        referenceTitle: referenceTitle.trim() || undefined,
+        files: files.length > 0 ? files : undefined,
       });
       onClose();
     } finally {
@@ -165,17 +206,72 @@ export function QuickAddModal({
               <input
                 type="text"
                 value={referenceUrl}
-                onChange={(e) => setReferenceUrl(e.target.value)}
+                onChange={(e) => {
+                  setReferenceUrl(e.target.value);
+                  setReferenceTitle("");
+                }}
                 placeholder={registryText("Paste a link", lang)}
                 className="min-w-0 flex-1 bg-transparent text-[var(--text-primary)] outline-none"
               />
               <button
                 type="button"
-                onClick={() => setReferenceUrl("")}
+                onClick={() => {
+                  setReferenceUrl("");
+                  setReferenceTitle("");
+                }}
+                aria-label={registryText("Remove", lang)}
                 className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-3 w-3" />
               </button>
+            </div>
+          )}
+
+          {hasFiles && (
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <Paperclip className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
+                {files.map((file, idx) => (
+                  <span
+                    key={`${file.name}-${file.size}-${file.lastModified}-${idx}`}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[var(--bg-hover)] px-2 py-1 text-[var(--text-secondary)]"
+                  >
+                    <span className="max-w-[180px] truncate text-[var(--text-primary)]">
+                      {file.name}
+                    </span>
+                    <span className="font-mono-tabular text-[10px] text-[var(--text-secondary)]">
+                      {formatFileBytes(file.size)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
+                      className="ml-0.5 text-[var(--text-secondary)] hover:text-[var(--overdue-red)]"
+                      aria-label={registryText("Delete {name}", lang, { name: file.name })}
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+              {fileUpsell && (
+                <InlinePlanUpsell
+                  moment={fileUpsell}
+                  seen={Boolean(upsellsSeen?.includes(fileUpsell.id))}
+                  lang={lang}
+                  onSeePlus={() => {
+                    onMarkUpsellSeen?.(fileUpsell.id);
+                    onOpenPlanSheet?.(fileUpsell.id);
+                  }}
+                />
+              )}
+              {needsSignInForFiles && (
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  {registryText("Sign in to Septena first.", lang)}
+                </p>
+              )}
+              {fileLimitNotice && (
+                <p className="text-[11px] text-[var(--overdue-red)]">{fileLimitNotice}</p>
+              )}
             </div>
           )}
 
@@ -285,7 +381,7 @@ export function QuickAddModal({
               className="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 font-medium disabled:opacity-40"
               style={{ color: "var(--accent-check)" }}
             >
-              {registryText("Add", lang)}
+              {registryText(saving && hasFiles && signedIn && !addsNoFiles ? "Uploading…" : "Add", lang)}
             </button>
           </div>
         </div>

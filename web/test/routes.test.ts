@@ -178,6 +178,7 @@ describe("web URL routing", () => {
     assert.equal(hasPendingAuthOrShareParams("?oidc_code=123"), true);
     assert.equal(hasPendingAuthOrShareParams("?oidc_link=1&oidc_code=123"), true);
     assert.equal(hasPendingAuthOrShareParams("?share_title=Buy+milk"), true);
+    assert.equal(hasPendingAuthOrShareParams("?share_target=abc-123"), true);
   });
 
   it("parses and builds system preview URLs", () => {
