@@ -47,6 +47,12 @@
       "surfaces.accountSwitch.copy.tasksOne.label"
     ]
   },
+  "1 task points to a project or section that is not in the import. It lands in its area or the Inbox.": {
+    "text": "1 task points to a project or section that is not in the import. It lands in its area or the Inbox.",
+    "paths": [
+      "settings.copy.import_sources.danglingOne.label"
+    ]
+  },
   "1 task remaining": {
     "text": "1 task remaining",
     "paths": [
@@ -128,6 +134,12 @@
     "text": "A free account syncs your list on all your devices. When you sign in, the tasks on this device move into it.",
     "paths": [
       "plans.noAccount.upsells.local_device.detail"
+    ]
+  },
+  "A matched area or project takes the imported items into the one you already have. Items imported before stay skipped unless you deleted them and turn on Bring back.": {
+    "text": "A matched area or project takes the imported items into the one you already have. Items imported before stay skipped unless you deleted them and turn on Bring back.",
+    "paths": [
+      "settings.copy.import_sources.optionsFooter.label"
     ]
   },
   "A project with its notes above the tasks. Your agent reads the notes before it starts on a task.": {
@@ -933,7 +945,8 @@
   "Areas": {
     "text": "Areas",
     "paths": [
-      "settings.copy.device_storage.areas.label"
+      "settings.copy.device_storage.areas.label",
+      "settings.copy.import_sources.entityArea.label"
     ]
   },
   "Areas and projects": {
@@ -971,6 +984,12 @@
     "text": "Assigned to Claude",
     "paths": [
       "surfaces.webMessages.assignedToClaude.label"
+    ]
+  },
+  "Assignees": {
+    "text": "Assignees",
+    "paths": [
+      "settings.copy.import_sources.fieldAssignee.label"
     ]
   },
   "Assistant": {
@@ -1146,6 +1165,12 @@
     "text": "Bring Back",
     "paths": [
       "actions.actions.task.bringBack.title"
+    ]
+  },
+  "Bring back items you deleted": {
+    "text": "Bring back items you deleted",
+    "paths": [
+      "settings.copy.import_sources.reimportDeleted.label"
     ]
   },
   "Bring in your tasks": {
@@ -1335,6 +1360,12 @@
       "agentAccess.primitives.schedule.detail"
     ]
   },
+  "Changed to fit": {
+    "text": "Changed to fit",
+    "paths": [
+      "settings.copy.import_sources.dispositionTransformed.label"
+    ]
+  },
   "Changes the server refused appear here, newest first. The server kept its own version of each.": {
     "text": "Changes the server refused appear here, newest first. The server kept its own version of each.",
     "paths": [
@@ -1410,6 +1441,12 @@
       "settings.pages.beta.sections.checklist.items.0.label",
       "surfaces.taskAttributes.checklist.label",
       "surfaces.checklistProjects.checklist"
+    ]
+  },
+  "Checklists": {
+    "text": "Checklists",
+    "paths": [
+      "settings.copy.import_sources.fieldChecklist.label"
     ]
   },
   "Checkout opens with the App Store release.": {
@@ -1686,6 +1723,12 @@
       "surfaces.quickFind.completed.label"
     ]
   },
+  "Completed tasks": {
+    "text": "Completed tasks",
+    "paths": [
+      "settings.copy.import_sources.fieldCompletedTasks.label"
+    ]
+  },
   "Completed {count} tasks": {
     "forms": {
       "one": "Completed 1 task",
@@ -1705,6 +1748,12 @@
     ],
     "paths": [
       "surfaces.webMessages.completed.label"
+    ]
+  },
+  "Completion dates": {
+    "text": "Completion dates",
+    "paths": [
+      "settings.copy.import_sources.fieldCompletedAt.label"
     ]
   },
   "Confirm": {
@@ -1948,6 +1997,12 @@
       "settings.copy.calendar_detail.addSourceFailed.label"
     ]
   },
+  "Could not complete the import. Try again.": {
+    "text": "Could not complete the import. Try again.",
+    "paths": [
+      "settings.copy.import_sources.errorGeneric.label"
+    ]
+  },
   "Could not copy task": {
     "text": "Could not copy task",
     "paths": [
@@ -2010,6 +2065,15 @@
     "text": "Could not reach your account. Check your connection and try again.",
     "paths": [
       "surfaces.taskDetail.controls.conversationCheckFailed"
+    ]
+  },
+  "Could not read the account (error {status}). Try again later.": {
+    "text": "Could not read the account (error {status}). Try again later.",
+    "placeholders": [
+      "status"
+    ],
+    "paths": [
+      "settings.copy.import_sources.errorHttp.label"
     ]
   },
   "Could not remove sign-in method.": {
@@ -2584,6 +2648,12 @@
       "surfaces.webMessages.duplicatedTitle.label"
     ]
   },
+  "Durations": {
+    "text": "Durations",
+    "paths": [
+      "settings.copy.import_sources.fieldDuration.label"
+    ]
+  },
   "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices.": {
     "text": "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices.",
     "paths": [
@@ -2912,6 +2982,12 @@
     "text": "Field Matrix",
     "paths": [
       "tokens.textures.fieldMatrix.name"
+    ]
+  },
+  "Fields": {
+    "text": "Fields",
+    "paths": [
+      "settings.copy.import_sources.fieldsHeader.label"
     ]
   },
   "File": {
@@ -3393,9 +3469,16 @@
     "text": "Import",
     "paths": [
       "settings.copy.backup_import.importConfirm.label",
+      "settings.copy.import_sources.importButton.label",
       "settings.copy.reminders_inbox.menuImport.label",
       "settings.pages.privacy.sections.transfer.items.0.label",
       "settings.pages.data_import.title"
+    ]
+  },
+  "Import 1 task": {
+    "text": "Import 1 task",
+    "paths": [
+      "settings.copy.import_sources.importButtonOne.label"
     ]
   },
   "Import JSON backup…": {
@@ -3428,6 +3511,12 @@
       "settings.copy.reminders_inbox.importAllRemoving.label"
     ]
   },
+  "Import complete": {
+    "text": "Import complete",
+    "paths": [
+      "settings.copy.import_sources.importComplete.label"
+    ]
+  },
   "Import failed.": {
     "text": "Import failed.",
     "paths": [
@@ -3446,6 +3535,27 @@
       "plans.fullApp.points.import.title"
     ]
   },
+  "Import stopped early": {
+    "text": "Import stopped early",
+    "paths": [
+      "settings.copy.import_sources.importStoppedEarly.label"
+    ]
+  },
+  "Import {count} tasks": {
+    "text": "Import {count} tasks",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.import_sources.importButtonCount.label"
+    ]
+  },
+  "Imported": {
+    "text": "Imported",
+    "paths": [
+      "settings.copy.import_sources.dispositionMapped.label"
+    ]
+  },
   "Imported {count} items.": {
     "text": "Imported {count} items.",
     "placeholders": [
@@ -3458,6 +3568,7 @@
   "Importing…": {
     "text": "Importing…",
     "paths": [
+      "settings.copy.import_sources.importing.label",
       "surfaces.webMessages.importing.label"
     ]
   },
@@ -3502,6 +3613,12 @@
     "text": "Inbox is empty",
     "paths": [
       "destinations.destinations.inbox.emptyState.title"
+    ]
+  },
+  "Inbox sections": {
+    "text": "Inbox sections",
+    "paths": [
+      "settings.copy.import_sources.fieldInboxSections.label"
     ]
   },
   "Include": {
@@ -3666,6 +3783,12 @@
       "surfaces.fadeSweep.keptAllDetail"
     ]
   },
+  "Kept with the import": {
+    "text": "Kept with the import",
+    "paths": [
+      "settings.copy.import_sources.dispositionPreserved.label"
+    ]
+  },
   "Kept “{title}”": {
     "text": "Kept “{title}”",
     "placeholders": [
@@ -3819,6 +3942,12 @@
       "signIn.manage.addAppleDetail"
     ]
   },
+  "Links": {
+    "text": "Links",
+    "paths": [
+      "settings.copy.import_sources.fieldLinks.label"
+    ]
+  },
   "Links in this task": {
     "text": "Links in this task",
     "paths": [
@@ -3964,6 +4093,12 @@
     "text": "Mark tasks and steps done.",
     "paths": [
       "agentAccess.primitives.complete.detail"
+    ]
+  },
+  "Match areas and projects by name": {
+    "text": "Match areas and projects by name",
+    "paths": [
+      "settings.copy.import_sources.mergeMatchingTitles.label"
     ]
   },
   "Meat & Seafood": {
@@ -4609,6 +4744,13 @@
       "agentAccess.states.off.title"
     ]
   },
+  "Not imported": {
+    "text": "Not imported",
+    "paths": [
+      "settings.copy.import_sources.notImportedHeader.label",
+      "settings.copy.import_sources.dispositionUnsupported.label"
+    ]
+  },
   "Not included": {
     "text": "Not included",
     "paths": [
@@ -4669,6 +4811,12 @@
     "text": "Nothing on Today",
     "paths": [
       "destinations.destinations.today.emptyState.title"
+    ]
+  },
+  "Nothing to add": {
+    "text": "Nothing to add",
+    "paths": [
+      "settings.copy.import_sources.nothingToAdd.label"
     ]
   },
   "Nothing to review": {
@@ -4985,6 +5133,12 @@
       "surfaces.taskReferences.open.format"
     ]
   },
+  "Options": {
+    "text": "Options",
+    "paths": [
+      "settings.copy.import_sources.optionsHeader.label"
+    ]
+  },
   "Or press ⌃⌥Space anywhere on your Mac": {
     "text": "Or press ⌃⌥Space anywhere on your Mac",
     "paths": [
@@ -5040,6 +5194,12 @@
       "surfaces.fadeSweep.pastDate"
     ]
   },
+  "Past imports": {
+    "text": "Past imports",
+    "paths": [
+      "settings.copy.import_sources.pastImports.label"
+    ]
+  },
   "Paste": {
     "text": "Paste",
     "paths": [
@@ -5068,6 +5228,12 @@
     "text": "Paste into your agent to connect your account",
     "paths": [
       "settings.copy.claude_connector.setupPromptDetail.label"
+    ]
+  },
+  "Paste your API token first.": {
+    "text": "Paste your API token first.",
+    "paths": [
+      "settings.copy.import_sources.errorMissingToken.label"
     ]
   },
   "Pause": {
@@ -5333,6 +5499,7 @@
     "text": "Projects",
     "paths": [
       "settings.copy.device_storage.projects.label",
+      "settings.copy.import_sources.entityProject.label",
       "surfaces.prompts.placesScreen.labels.areaProjectsHeading.label"
     ]
   },
@@ -5428,6 +5595,15 @@
     "text": "Readable checklist grouped by area and project",
     "paths": [
       "settings.copy.export_formats.exportMarkdownDetail.label"
+    ]
+  },
+  "Reading {source}…": {
+    "text": "Reading {source}…",
+    "placeholders": [
+      "source"
+    ],
+    "paths": [
+      "settings.copy.import_sources.readingSource.label"
     ]
   },
   "Reads your lists and comments. Changes nothing.": {
@@ -5529,6 +5705,7 @@
   "Reminders": {
     "text": "Reminders",
     "paths": [
+      "settings.copy.import_sources.fieldReminder.label",
       "settings.pages.connections.sections.connections.items.1.label",
       "settings.pages.reminders.title"
     ]
@@ -5674,6 +5851,12 @@
     "text": "Repeating task",
     "paths": [
       "surfaces.webMessages.repeatingTask.label"
+    ]
+  },
+  "Repeats": {
+    "text": "Repeats",
+    "paths": [
+      "settings.copy.import_sources.fieldRecurrence.label"
     ]
   },
   "Repeat…": {
@@ -5835,6 +6018,12 @@
       "settings.copy.calendar_detail.rotateMessage.label"
     ]
   },
+  "Run the import again to finish it. Items already imported are skipped.": {
+    "text": "Run the import again to finish it. Items already imported are skipped.",
+    "paths": [
+      "settings.copy.import_sources.importStoppedFooter.label"
+    ]
+  },
   "Same day": {
     "text": "Same day",
     "paths": [
@@ -5940,6 +6129,7 @@
   "Sections": {
     "text": "Sections",
     "paths": [
+      "settings.copy.import_sources.entityHeading.label",
       "surfaces.prompts.placesScreen.labels.sectionsHeading.label"
     ]
   },
@@ -6687,6 +6877,12 @@
       "surfaces.taskDetail.controls.historyStarred"
     ]
   },
+  "Stars": {
+    "text": "Stars",
+    "paths": [
+      "settings.copy.import_sources.fieldStarred.label"
+    ]
+  },
   "Start fresh next time": {
     "text": "Start fresh next time",
     "paths": [
@@ -6942,6 +7138,7 @@
   "Tags": {
     "text": "Tags",
     "paths": [
+      "settings.copy.import_sources.fieldTags.label",
       "surfaces.taskAttributes.tags.label"
     ]
   },
@@ -7040,6 +7237,7 @@
     "text": "Tasks",
     "paths": [
       "settings.copy.device_storage.tasks.label",
+      "settings.copy.import_sources.entityTask.label",
       "surfaces.prompts.placesScreen.labels.tasksHeading.label",
       "widgets.kinds.tasks.title"
     ]
@@ -7183,6 +7381,12 @@
       "signIn.manage.alreadyLinked"
     ]
   },
+  "That token was not accepted. Copy it again and try again.": {
+    "text": "That token was not accepted. Copy it again and try again.",
+    "paths": [
+      "settings.copy.import_sources.errorTokenRefused.label"
+    ]
+  },
   "The Septena beta project in your list has one task for each part to try.": {
     "text": "The Septena beta project in your list has one task for each part to try.",
     "paths": [
@@ -7253,6 +7457,12 @@
     "text": "The image must be 5 MB or smaller.",
     "paths": [
       "surfaces.support.copy.screenshotTooLarge.label"
+    ]
+  },
+  "The other app was not changed. You can undo this import below.": {
+    "text": "The other app was not changed. You can undo this import below.",
+    "paths": [
+      "settings.copy.import_sources.importCompleteFooter.label"
     ]
   },
   "The other device declined this sign-in.": {
@@ -7351,6 +7561,12 @@
     "text": "The work goes on elsewhere, in an issue or smaller tasks.",
     "paths": [
       "destinations.destinations.review.groups.tracked.detail"
+    ]
+  },
+  "There is nothing to import.": {
+    "text": "There is nothing to import.",
+    "paths": [
+      "settings.copy.import_sources.errorEmptySource.label"
     ]
   },
   "Things to try": {
@@ -7598,6 +7814,12 @@
       "surfaces.support.copy.tooManyMessages.label"
     ]
   },
+  "Too many requests. Try again in a minute.": {
+    "text": "Too many requests. Try again in a minute.",
+    "paths": [
+      "settings.copy.import_sources.errorRateLimited.label"
+    ]
+  },
   "Too many requests. Try again later.": {
     "text": "Too many requests. Try again later.",
     "paths": [
@@ -7703,6 +7925,58 @@
     "text": "Undo / Redo",
     "paths": [
       "surfaces.webMessages.undoRedo.label"
+    ]
+  },
+  "Undo import": {
+    "text": "Undo import",
+    "paths": [
+      "settings.copy.import_sources.undoImport.label"
+    ]
+  },
+  "Undo this import?": {
+    "text": "Undo this import?",
+    "paths": [
+      "settings.copy.import_sources.undoConfirmTitle.label"
+    ]
+  },
+  "Undoing…": {
+    "text": "Undoing…",
+    "paths": [
+      "settings.copy.import_sources.undoingImport.label"
+    ]
+  },
+  "Undone.": {
+    "text": "Undone.",
+    "paths": [
+      "settings.copy.import_sources.undoSummary.label"
+    ]
+  },
+  "Undone. {deleted} removed, {kept} kept because you changed them or they hold your own tasks.": {
+    "text": "Undone. {deleted} removed, {kept} kept because you changed them or they hold your own tasks.",
+    "placeholders": [
+      "deleted",
+      "kept"
+    ],
+    "paths": [
+      "settings.copy.import_sources.undoDoneKept.label"
+    ]
+  },
+  "Undone. {deleted} removed.": {
+    "text": "Undone. {deleted} removed.",
+    "placeholders": [
+      "deleted"
+    ],
+    "paths": [
+      "settings.copy.import_sources.undoDone.label"
+    ]
+  },
+  "Undone. {kept} kept because you changed them or they hold your own tasks.": {
+    "text": "Undone. {kept} kept because you changed them or they hold your own tasks.",
+    "placeholders": [
+      "kept"
+    ],
+    "paths": [
+      "settings.copy.import_sources.undoSummaryKept.label"
     ]
   },
   "Ungrouped": {
@@ -7992,6 +8266,12 @@
       "surfaces.support.copy.betaPlaceholder.label"
     ]
   },
+  "What comes in": {
+    "text": "What comes in",
+    "paths": [
+      "settings.copy.import_sources.whatComesIn.label"
+    ]
+  },
   "What happened, and what did you expect?": {
     "text": "What happened, and what did you expect?",
     "paths": [
@@ -8008,6 +8288,12 @@
     "text": "What this area covers. Your agents read this first.",
     "paths": [
       "surfaces.placeNotes.areaPlaceholder.title"
+    ]
+  },
+  "What this import created moves to Recently Deleted. Anything you changed since, and areas or projects that now hold your own tasks, stay.": {
+    "text": "What this import created moves to Recently Deleted. Anything you changed since, and areas or projects that now hold your own tasks, stay.",
+    "paths": [
+      "settings.copy.import_sources.undoConfirmBody.label"
     ]
   },
   "What your agents should know before they act: your current focus, preferences, and ground rules.": {
@@ -8749,6 +9035,15 @@
       "surfaces.prompts.countPhrases.agents.label"
     ]
   },
+  "{count} already imported": {
+    "text": "{count} already imported",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.import_sources.countAlreadyImported.label"
+    ]
+  },
   "{count} changes sent": {
     "text": "{count} changes sent",
     "placeholders": [
@@ -8803,6 +9098,24 @@
       "surfaces.taskAttributes.attachments.countLabel"
     ]
   },
+  "{count} left out": {
+    "text": "{count} left out",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.import_sources.countFiltered.label"
+    ]
+  },
+  "{count} matched to yours": {
+    "text": "{count} matched to yours",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.import_sources.countMatched.label"
+    ]
+  },
   "{count} min": {
     "text": "{count} min",
     "placeholders": [
@@ -8822,6 +9135,15 @@
     ],
     "paths": [
       "surfaces.doing.plannedEnd.format"
+    ]
+  },
+  "{count} new": {
+    "text": "{count} new",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.import_sources.countNew.label"
     ]
   },
   "{count} non-task records will be skipped.": {
@@ -8932,6 +9254,15 @@
       "surfaces.notices.items.weeklySweep.title"
     ]
   },
+  "{count} tasks point to a project or section that is not in the import. They land in their area or the Inbox.": {
+    "text": "{count} tasks point to a project or section that is not in the import. They land in their area or the Inbox.",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.import_sources.danglingMany.label"
+    ]
+  },
   "{count} tasks remaining": {
     "text": "{count} tasks remaining",
     "placeholders": [
@@ -8987,6 +9318,27 @@
     ],
     "paths": [
       "surfaces.doing.screen.count.format"
+    ]
+  },
+  "{created} created of {planned} planned": {
+    "text": "{created} created of {planned} planned",
+    "placeholders": [
+      "created",
+      "planned"
+    ],
+    "paths": [
+      "settings.copy.import_sources.resultCreated.label"
+    ]
+  },
+  "{created} created, {merged} matched, of {planned} planned": {
+    "text": "{created} created, {merged} matched, of {planned} planned",
+    "placeholders": [
+      "created",
+      "merged",
+      "planned"
+    ],
+    "paths": [
+      "settings.copy.import_sources.resultCreatedMerged.label"
     ]
   },
   "{date}: {price} for a year": {
@@ -9051,6 +9403,16 @@
     ],
     "paths": [
       "settings.copy.import_sources.tokenField.label"
+    ]
+  },
+  "{tasks} tasks, {containers} areas and projects created": {
+    "text": "{tasks} tasks, {containers} areas and projects created",
+    "placeholders": [
+      "tasks",
+      "containers"
+    ],
+    "paths": [
+      "settings.copy.import_sources.batchSummary.label"
     ]
   },
   "“{title}” deleted": {

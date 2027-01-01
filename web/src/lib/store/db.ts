@@ -1,3 +1,4 @@
+import type { ImportLedgerBatch } from "../import/ledger.ts";
 import type {
   AreaRow,
   AttachmentRow,
@@ -22,7 +23,7 @@ import type {
 // (docs/USER_STATS_SPEC.md §5.1: the web client never counts or pushes them).
 
 const DB_NAME = "septena-web-v1";
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 const STORES = {
   tasks: "tasks",
@@ -39,6 +40,7 @@ const STORES = {
   statDays: "statDays",
   outbox: "outbox",
   meta: "meta",
+  importBatches: "importBatches",
 } as const;
 
 type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -173,6 +175,7 @@ function openDb(): Promise<IDBDatabase> {
       createIfMissing(STORES.statDays, ["day", "metric"]);
       createIfMissing(STORES.outbox, "clientOpId");
       createIfMissing(STORES.meta, "key");
+      createIfMissing(STORES.importBatches, "id");
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error ?? new Error("Failed to open IndexedDB"));
@@ -441,6 +444,33 @@ export class LocalStore {
     const tx = db.transaction([STORES.statDays, STORES.meta], "readwrite");
     this.putStatDays(tx, rows);
     await txDone(tx);
+  }
+
+  async saveImportBatch(batch: ImportLedgerBatch): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction([STORES.importBatches], "readwrite");
+    tx.objectStore(STORES.importBatches).put(batch);
+    await txDone(tx);
+  }
+
+  async loadImportBatch(id: string): Promise<ImportLedgerBatch | null> {
+    const db = await this.db();
+    const tx = db.transaction([STORES.importBatches], "readonly");
+    const row = await reqPromise<ImportLedgerBatch | undefined>(
+      tx.objectStore(STORES.importBatches).get(id),
+    );
+    await txDone(tx);
+    return row ?? null;
+  }
+
+  async loadAllImportBatches(): Promise<ImportLedgerBatch[]> {
+    const db = await this.db();
+    const tx = db.transaction([STORES.importBatches], "readonly");
+    const rows = await reqPromise<ImportLedgerBatch[]>(
+      tx.objectStore(STORES.importBatches).getAll(),
+    );
+    await txDone(tx);
+    return rows;
   }
 
   async clearAll(): Promise<void> {

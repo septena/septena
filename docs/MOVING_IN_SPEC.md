@@ -1,8 +1,10 @@
 ---
-verified: 2026-12-31
+verified: 2027-01-01
 owns:
   - SeptenaCore/Import
   - Septena/Shell/Tasks/ImportFlowView.swift
+  - web/src/lib/import
+  - web/src/components/ImportSourcesPanel.tsx
   - registry/import-sources.json
 ---
 
@@ -236,8 +238,7 @@ Deleted and archived rows are left out.
 | Completed tasks | Not read (the full sync returns open tasks only). |
 | `duration`, assignees | Not imported. |
 
-The web and Android clients have no import engine yet; the TypeScript and
-Kotlin ports follow I6.
+The web client ships the TypeScript import engine and Todoist adapter (`web/src/lib/import/`, `web/src/components/ImportSourcesPanel.tsx`, #1540), verified against all three I6 conformance fixtures. The Android Kotlin port follows in #1541.
 
 ## 8. Microsoft To Do mapping (I3)
 

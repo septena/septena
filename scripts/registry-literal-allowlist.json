@@ -212,6 +212,12 @@
       "issue": "#260"
     },
     {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Repeats",
+      "reason": "VoiceOver cue label for task recurrence glyph; not import-sources field copy.",
+      "issue": "#260"
+    },
+    {
       "file": "Septena/Shell/Tasks/TaskAttributeBar.swift",
       "literal": "Move Down",
       "reason": "Checklist or tag picker copy; actions.json has no checklist or tag-picker actions yet.",

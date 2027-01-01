@@ -57,7 +57,7 @@ struct ImportSourcesSection: View {
       NavigationLink {
         ImportBatchListView()
       } label: {
-        Label("Past imports", systemImage: "clock.arrow.circlepath")
+        Label(RegistrySettings.copy("import_sources", "pastImports"), systemImage: "clock.arrow.circlepath")
       }
     } header: {
       Text(Self.section?.header ?? "")
@@ -268,12 +268,12 @@ struct ImportFlowView: View {
       Toggle("Include completed", isOn: $options.includeCompleted)
       Toggle("Include cancelled", isOn: $options.includeCancelled)
       Toggle("Include trashed", isOn: $options.includeTrashed)
-      Toggle("Match areas and projects by name", isOn: $options.mergeMatchingTitles)
-      Toggle("Bring back items you deleted", isOn: $options.reimportDeleted)
+      Toggle(RegistrySettings.copy("import_sources", "mergeMatchingTitles"), isOn: $options.mergeMatchingTitles)
+      Toggle(RegistrySettings.copy("import_sources", "reimportDeleted"), isOn: $options.reimportDeleted)
     } header: {
-      Text("Options")
+      Text(RegistrySettings.copy("import_sources", "optionsHeader"))
     } footer: {
-      Text("A matched area or project takes the imported items into the one you already have. Items imported before stay skipped unless you deleted them and turn on Bring back.")
+      Text(RegistrySettings.copy("import_sources", "optionsFooter"))
     }
   }
 
@@ -290,7 +290,7 @@ struct ImportFlowView: View {
         Button {
           Task { await apply(plan) }
         } label: {
-          Text(count == 1 ? String(localized: "Import 1 task") : String(localized: "Import \(count) tasks"))
+          Text(count == 1 ? RegistrySettings.copy("import_sources", "importButtonOne") : String(localized: "Import \(count) tasks"))
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
@@ -445,7 +445,7 @@ struct ImportReportSections: View {
   }
 
   var body: some View {
-    Section("What comes in") {
+    Section(RegistrySettings.copy("import_sources", "whatComesIn")) {
       ForEach(ImportEntity.allCases, id: \.self) { entity in
         if let counts = report.counts[entity], counts.inSource > 0 {
           VStack(alignment: .leading, spacing: 2) {
@@ -466,7 +466,7 @@ struct ImportReportSections: View {
     }
 
     if !report.fields.isEmpty {
-      Section("Fields") {
+      Section(RegistrySettings.copy("import_sources", "fieldsHeader")) {
         ForEach(report.fields, id: \.field) { field in
           VStack(alignment: .leading, spacing: 2) {
             LabeledContent(ImportCopy.fieldName(field.field)) {
@@ -496,7 +496,7 @@ struct ImportReportSections: View {
           }
         }
       } header: {
-        Text("Not imported")
+        Text(RegistrySettings.copy("import_sources", "notImportedHeader"))
       }
     }
   }
@@ -526,8 +526,8 @@ struct ImportResultSection: View {
       }
     } header: {
       Text(batch.state == .partial
-           ? String(localized: "Import stopped early")
-           : String(localized: "Import complete"))
+           ? RegistrySettings.copy("import_sources", "importStoppedEarly")
+           : RegistrySettings.copy("import_sources", "importComplete"))
     } footer: {
       Text(batch.state == .partial
            ? String(localized: "Run the import again with the same file to finish it. Items already imported are skipped.")
@@ -567,13 +567,13 @@ struct ImportBatchListView: View {
       }
     }
     .formStyle(.grouped)
-    .navigationTitle("Past imports")
+    .navigationTitle(RegistrySettings.copy("import_sources", "pastImports"))
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif
     .task { await reload() }
     .confirmationDialog(
-      "Undo this import?",
+      RegistrySettings.copy("import_sources", "undoConfirmTitle"),
       isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
       presenting: confirming
     ) { batch in
@@ -581,7 +581,7 @@ struct ImportBatchListView: View {
         Task { await undo(batch) }
       }
     } message: { _ in
-      Text("What this import created moves to Recently Deleted. Anything you changed since, and areas or projects that now hold your own tasks, stay.")
+      Text(RegistrySettings.copy("import_sources", "undoConfirmBody"))
     }
   }
 
@@ -685,7 +685,7 @@ enum ImportCopy {
     if c.merge > 0 { parts.append(String(localized: "\(c.merge) matched to yours")) }
     if c.alreadyImported > 0 { parts.append(String(localized: "\(c.alreadyImported) already imported")) }
     if c.filtered > 0 { parts.append(String(localized: "\(c.filtered) left out")) }
-    return parts.isEmpty ? String(localized: "Nothing to add") : parts.joined(separator: ", ")
+    return parts.isEmpty ? RegistrySettings.copy("import_sources", "nothingToAdd") : parts.joined(separator: ", ")
   }
 
   static func resultLine(created: Int, merged: Int, planned: Int) -> String {
@@ -716,7 +716,7 @@ enum ImportCopy {
       let kept = batch.keptOnUndo?.count ?? 0
       return kept > 0
         ? String(localized: "Undone. \(kept) kept because you changed them or they hold your own tasks.")
-        : String(localized: "Undone.")
+        : RegistrySettings.copy("import_sources", "undoSummary")
     }
   }
 
@@ -730,30 +730,30 @@ enum ImportCopy {
 
   static func dispositionName(_ d: ImportFieldDisposition) -> String {
     switch d {
-    case .mapped: String(localized: "Imported")
-    case .transformed: String(localized: "Changed to fit")
-    case .preserved: String(localized: "Kept with the import")
-    case .unsupported: String(localized: "Not imported")
+    case .mapped: RegistrySettings.copy("import_sources", "dispositionMapped")
+    case .transformed: RegistrySettings.copy("import_sources", "dispositionTransformed")
+    case .preserved: RegistrySettings.copy("import_sources", "dispositionPreserved")
+    case .unsupported: RegistrySettings.copy("import_sources", "dispositionUnsupported")
     }
   }
 
   static func fieldName(_ field: String) -> String {
     switch field {
-    case "checklist": String(localized: "Checklists")
+    case "checklist": RegistrySettings.copy("import_sources", "fieldChecklist")
     case "tags": String(localized: "Tags")
-    case "starred": String(localized: "Stars")
-    case "sourceURL", "refs": String(localized: "Links")
-    case "completedAt": String(localized: "Completion dates")
+    case "starred": RegistrySettings.copy("import_sources", "fieldStarred")
+    case "sourceURL", "refs": RegistrySettings.copy("import_sources", "fieldLinks")
+    case "completedAt": RegistrySettings.copy("import_sources", "fieldCompletedAt")
     case "reminder": String(localized: "Reminders")
-    case "recurrence": String(localized: "Repeats")
+    case "recurrence": RegistrySettings.copy("import_sources", "fieldRecurrence")
     case "someday": String(localized: "Someday (now Anytime)")
     case "reminderTime": String(localized: "Reminder times")
     case "repeating": String(localized: "Repeating tasks")
     case "trashedAreasProjects": String(localized: "Trashed areas and projects")
-    case "completedTasks": String(localized: "Completed tasks")
-    case "duration": String(localized: "Durations")
-    case "assignee": String(localized: "Assignees")
-    case "inboxSections": String(localized: "Inbox sections")
+    case "completedTasks": RegistrySettings.copy("import_sources", "fieldCompletedTasks")
+    case "duration": RegistrySettings.copy("import_sources", "fieldDuration")
+    case "assignee": RegistrySettings.copy("import_sources", "fieldAssignee")
+    case "inboxSections": RegistrySettings.copy("import_sources", "fieldInboxSections")
     default: field
     }
   }
