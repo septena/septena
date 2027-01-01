@@ -77,6 +77,7 @@ import {
   ACTIONS_CATALOG,
   DESIGN_TOKENS,
   DESTINATIONS,
+  DOMAIN_RULES,
   ENTITY_LIMITS,
   FIRST_RUN,
   GENERIC_EMPTY_STATE,
@@ -7832,7 +7833,12 @@ export function SeptenaApp() {
                 steps. The synced getStartedDismissed key stays for older clients. */}
 
             {destination.kind === "smart" && destination.id === "review" && (
-              <ReviewHistory lang={lang} api={api} open={setTaskPageId} />
+              <ReviewHistory
+                lang={lang}
+                api={api}
+                open={setTaskPageId}
+                onReopened={() => void engine.syncNow()}
+              />
             )}
 
             {agentsPaused &&
@@ -9452,10 +9458,24 @@ export function SeptenaApp() {
   );
 }
 
-function ReviewHistory({ api, open, lang }: { lang: string; api: SeptenaApiClient; open: (id: string) => void }) {
+function ReviewHistory({
+  api,
+  open,
+  lang,
+  onReopened,
+}: {
+  lang: string;
+  api: SeptenaApiClient;
+  open: (id: string) => void;
+  onReopened?: () => void;
+}) {
   const copy = SURFACES_CATALOG.reviewRow.history;
   const [rows, setRows] = useState<Awaited<ReturnType<SeptenaApiClient["decisionHistory"]>>>([]);
   const [state, setState] = useState<"idle" | "loading" | "more" | "end" | "failed">("idle");
+  const [reopening, setReopening] = useState<Record<string, boolean>>({});
+  const [reopenedIds, setReopenedIds] = useState<Record<string, boolean>>({});
+  const [reopenError, setReopenError] = useState<string | null>(null);
+
   async function load() {
     setState("loading");
     try {
@@ -9464,13 +9484,101 @@ function ReviewHistory({ api, open, lang }: { lang: string; api: SeptenaApiClien
       setState(page.length === 50 ? "more" : "end");
     } catch { setState("failed"); }
   }
-  return <details onToggle={e => { if (e.currentTarget.open && state === "idle") void load(); }}>
+
+  function isWithinReopenWindow(row: (typeof rows)[number]): boolean {
+    if (!row.reopenable) return false;
+    const stamp = row.receipt?.verifiedAt ?? row.at;
+    const ms = Date.parse(stamp);
+    if (!Number.isFinite(ms)) return true;
+    return Date.now() - ms <= DOMAIN_RULES.autoVerifyReopenDays * 24 * 60 * 60 * 1000;
+  }
+
+  async function handleReopen(taskId: string) {
+    if (reopening[taskId]) return;
+    setReopening((prev) => ({ ...prev, [taskId]: true }));
+    setReopenError(null);
+    try {
+      await api.reopenTask(taskId);
+      setReopenedIds((prev) => ({ ...prev, [taskId]: true }));
+      onReopened?.();
+    } catch (err) {
+      setReopenError(err instanceof Error ? err.message : "Failed to reopen task");
+    } finally {
+      setReopening((prev) => ({ ...prev, [taskId]: false }));
+    }
+  }
+
+  const autoRows = rows.filter((r) => r.kind === "auto_verified");
+  const decisionRows = rows.filter((r) => r.kind !== "auto_verified");
+
+  function renderRow(row: (typeof rows)[number]) {
+    const isAuto = row.kind === "auto_verified";
+    const wasReopened = Boolean(row.reopened || reopenedIds[row.id]);
+    return (
+      <div key={row.rev} className="border-b border-[var(--border-subtle)] py-2 last:border-b-0">
+        <button type="button" className="block w-full text-left text-sm" onClick={() => open(row.id)}>
+          <span className="block text-xs text-[var(--text-secondary)]">{row.at.slice(0, 10)} · {row.title}</span>
+          {row.request !== row.title && <span className="block">{row.request}</span>}
+          <strong className="whitespace-pre-line">
+            {row.kind === "answer"
+              ? row.outcome
+              : row.kind === "auto_verified"
+                ? registryText(copy.autoVerified.title, lang)
+                : registryText(copy[row.kind].title, lang)}
+          </strong>
+        </button>
+        {isAuto && row.receipt && (
+          <dl className="mt-1.5 space-y-0.5 text-xs text-[var(--text-secondary)]">
+            <div><span className="font-medium">{registryText(copy.receiptProducer.title, lang)}:</span> {row.receipt.producer}</div>
+            <div><span className="font-medium">{registryText(copy.receiptVerifier.title, lang)}:</span> {row.receipt.verifier}</div>
+            <div><span className="font-medium">{registryText(copy.receiptCheck.title, lang)}:</span> {row.receipt.check}</div>
+            <div><span className="font-medium">{registryText(copy.receiptEvidence.title, lang)}:</span> {row.receipt.evidence}</div>
+            <div><span className="font-medium">{registryText(copy.receiptRollback.title, lang)}:</span> {row.receipt.rollback}</div>
+          </dl>
+        )}
+        {isAuto && (
+          <div className="mt-1.5">
+            {wasReopened ? (
+              <span className="text-xs text-[var(--text-secondary)]">{registryText(copy.reopened.title, lang)}</span>
+            ) : isWithinReopenWindow(row) ? (
+              <button
+                type="button"
+                disabled={Boolean(reopening[row.id])}
+                onClick={() => void handleReopen(row.id)}
+                className="rounded border border-[var(--border-subtle)] px-2 py-0.5 text-xs font-medium hover:bg-[var(--bg-hover)] disabled:opacity-50"
+              >
+                {registryText(copy.reopen.title, lang)}
+              </button>
+            ) : (
+              <span className="text-xs text-[var(--text-secondary)]">{registryText(copy.reopenExpired.title, lang)}</span>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return <details className="mb-3" onToggle={e => { if (e.currentTarget.open && state === "idle") void load(); }}>
     <summary className="cursor-pointer py-2 text-sm font-medium">{registryText(copy.title.title, lang)}</summary>
-    {rows.map(row => <button key={row.rev} type="button" className="block w-full py-2 text-left text-sm" onClick={() => open(row.id)}>
-      <span className="block text-xs text-[var(--text-secondary)]">{row.at.slice(0, 10)} · {row.title}</span>
-      {row.request !== row.title && <span className="block">{row.request}</span>}
-      <strong className="whitespace-pre-line">{row.kind === "answer" ? row.outcome : registryText(copy[row.kind].title, lang)}</strong>
-    </button>)}
+    {reopenError && <p className="py-1 text-xs text-red-600 dark:text-red-400">{reopenError}</p>}
+    {autoRows.length > 0 && (
+      <div className="mb-2">
+        <div className="py-1 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+          {registryText(copy.autoVerified.title, lang)}
+        </div>
+        {autoRows.map(renderRow)}
+      </div>
+    )}
+    {decisionRows.length > 0 && (
+      <div className="mb-2">
+        {autoRows.length > 0 && (
+          <div className="py-1 text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
+            {registryText(copy.title.title, lang)}
+          </div>
+        )}
+        {decisionRows.map(renderRow)}
+      </div>
+    )}
     {state === "loading" && <span role="status">…</span>}
     {state === "end" && !rows.length && <span>{registryText(copy.empty.title, lang)}</span>}
     {(state === "more" || state === "failed") && <button type="button" onClick={load}>{registryText(state === "more" ? copy.more.title : copy.retry.title, lang)}</button>}

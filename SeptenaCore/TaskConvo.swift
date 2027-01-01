@@ -185,6 +185,16 @@ struct ConvoHandoff: Codable, Hashable {
   enum ActionType: String, Codable { case openURL = "open_url", compose, call, none }
 }
 
+/// Structured verification receipt for `verify:auto` (Tier 0/1) tasks (#1842).
+struct VerificationReceipt: Codable, Hashable, Sendable {
+  var producer: String
+  var verifier: String
+  var check: String
+  var evidence: String
+  var rollback: String
+  var verifiedAt: String
+}
+
 /// Terminal end-state of the CONVERSATION (≠ task `status`, which tracks the
 /// human's completion). Open/append-only — the dry-runs minted `needsVerify`
 /// and `decomposed` unbidden; expect more.
@@ -192,6 +202,7 @@ enum ConvoEndState: String, Codable {
   case agentDone = "agent_done"
   case humanDone = "human_done"
   case agentAssistedDone = "agent_assisted_done"
+  case agentVerifiedDone = "agent_verified_done"
   case needsVerify = "needs_verify"        // agent shipped; human must eyeball
   case decomposed                          // became subtasks; work lives in children
   case reminderSet = "reminder_set"        // human_only hand-off to notifications
@@ -228,6 +239,9 @@ struct TaskConvo: Codable, Hashable {
   /// When `endState` last changed, stamped by the backend. Server-owned:
   /// pulled, never pushed. Review shows it as "asked 2h ago".
   var endStateAt: Date?
+  /// Structured verification receipt stamped by the backend on `agent_verified_done`.
+  /// Server-owned: pulled, never pushed.
+  var verificationReceipt: VerificationReceipt?
 
   /// The next step runs on this device after the person answered: the last
   /// provider turn came from the on-device model or Private Cloud Compute,

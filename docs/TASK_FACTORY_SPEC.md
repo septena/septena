@@ -40,7 +40,8 @@ inbox for agent work, on every device.
 - The ball-in-court dot: your turn / agent's turn / done.
 - MCP tools: `tasks_pending_reasoning`, `tasks_thread_get`,
   `tasks_thread_append`, `tasks_set_assignee`, `tasks_set_artifact`,
-  `tasks_set_handoff`, `tasks_set_acceptance`, `tasks_set_endstate`.
+  `tasks_set_handoff`, `tasks_set_acceptance`, `tasks_set_endstate`,
+  `tasks_verify_receipt`.
 
 **Missing:**
 
@@ -240,8 +241,15 @@ note ─► confirm ─► ground ─► spec ─► issue ─► build ─► P
   (for this repo: no branches except `wt/`, build gate, no tests unless asked).
 - **PR / merge:** per profile. With `ship`, the agent merges when CI is green,
   per mz's global merge rule.
-- **needs_verify:** the agent sets `endStateNote` to what mz must test by
-  hand, in one short list. mz marks the task done after testing.
+- **needs_verify / verify:auto:** for `verify:human` tasks (the default), the
+  agent sets `endStateNote` to what mz must test by hand and hands over with
+  `needs_verify`. For Tier 0/1 tasks whose effective `verificationMode` (task
+  overrides project, default `human`) is `auto`, an independent verifier
+  (`verifier !== producer`) closes the task via `tasks_verify_receipt` with
+  `{ taskId, producer, verifier, check, evidence, rollback }`: the task closes
+  as `agent_verified_done` without entering human Review, logs the receipt in
+  the task thread and Decision History, and stays reopenable by mz for 7 days
+  (`REVIEW_SPEC.md` §3.1, `#1842`).
 
 ### 7.2 `research`
 

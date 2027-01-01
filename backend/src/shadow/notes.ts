@@ -88,6 +88,7 @@ export const zNotesArgs = {
     area: zId.optional(),
     notes: z.string().max(NOTES_MAX).optional(),
     githubRepo: zGithubRepo.optional(),
+    verificationMode: z.enum(["human", "auto"]).optional(),
     agent: zAgent.optional(),
     why: zWhy.optional(),
   }),
@@ -97,6 +98,7 @@ export const zNotesArgs = {
     status: z.enum(["active", "done", "cancelled"]).optional(),
     area: z.union([zId, z.literal("")]).nullable().optional(),
     githubRepo: z.union([zGithubRepo, z.literal("")]).nullable().optional(),
+    verificationMode: z.enum(["human", "auto"]).nullable().optional(),
     agent: zAgent.optional(),
     why: zWhy.optional(),
   }),
@@ -269,6 +271,7 @@ export const NOTES_TOOLS: Tool[] = [
         area: { type: "string", description: "Area id (from tasks_list_areas)." },
         notes: { type: "string", description: "The project's brief: Goal, Current state, People, Decisions, Constraints." },
         githubRepo: { type: "string", description: "owner/repo, when the project's work lives in a GitHub repo." },
+        verificationMode: { type: "string", enum: ["human", "auto"], description: "Default verification policy for tasks in this project ('human' default). Only the user can set 'auto'." },
         agent: AGENT_PROP,
         why: { type: "string", description: "One line for the activity log. Optional." },
       },
@@ -291,6 +294,7 @@ export const NOTES_TOOLS: Tool[] = [
         status: { type: "string", enum: ["active", "done", "cancelled"] },
         area: { type: ["string", "null"], description: "Area id (from tasks_list_areas), or null for no area." },
         githubRepo: { type: ["string", "null"], description: "owner/repo, or null to clear." },
+        verificationMode: { type: ["string", "null"], enum: ["human", "auto", null], description: "Default verification policy for tasks in this project ('human' default, null clears). Only the user can set 'auto'." },
         agent: AGENT_PROP,
         why: { type: "string", description: "One line for the activity log. Optional." },
       },
@@ -446,6 +450,7 @@ export async function runNotesTool(ctx: NotesContext, name: NotesToolName, args:
       if (area) fields.area = area;
       if (args.notes) fields.notes = args.notes;
       if (args.githubRepo) fields.githubRepo = args.githubRepo;
+      if (args.verificationMode) fields.verificationMode = args.verificationMode;
       const r = await pushOne(store, actor, { op: "upsert", entity: "project", id, fields }, undefined, why);
       if (r?.status !== "applied") throw refusalError(`Project not created`, r);
       return { id, title: args.title, area: area ?? null, noteRev: args.notes ? 1 : 0 };
@@ -471,6 +476,7 @@ export async function runNotesTool(ctx: NotesContext, name: NotesToolName, args:
         fields.area = area;
       }
       if (args.githubRepo !== undefined) fields.githubRepo = (args.githubRepo as string | null) || null;
+      if (args.verificationMode !== undefined) fields.verificationMode = (args.verificationMode as string | null) || null;
       return updateContainer(store, actor, "project", id, fields, why);
     }
 
@@ -581,6 +587,7 @@ async function projectGet(store: StoreRpc, id: string) {
     title: str(row.title) ?? "",
     status: str(row.status) ?? "active",
     githubRepo: str(row.githubRepo),
+    ...(str(row.verificationMode) ? { verificationMode: str(row.verificationMode) } : {}),
     notes: (row.notes as string | null | undefined) ?? null,
     noteRev: typeof row.noteRev === "number" ? row.noteRev : 0,
     notesProposal: row.notesProposal ?? undefined,

@@ -281,6 +281,15 @@ extension JSONDecoder {
   }()
 }
 
+struct ReviewDecisionReceipt: Decodable, Sendable, Hashable {
+  let producer: String
+  let verifier: String
+  let check: String
+  let evidence: String
+  let rollback: String
+  let verifiedAt: String
+}
+
 struct ReviewDecisionRecord: Decodable, Sendable {
   let rev: Int
   let id: String
@@ -289,4 +298,8 @@ struct ReviewDecisionRecord: Decodable, Sendable {
   let request: String
   let kind: String
   let outcome: String
+  let receipt: ReviewDecisionReceipt?
+  let reopenable: Bool?
+  let reopenUntil: String?
+  let reopened: Bool?
 }

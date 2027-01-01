@@ -2027,6 +2027,19 @@ private fun DesktopTasksSidebar(
     }
 }
 
+private fun desktopAutoVerifiedReopener(
+    smart: DesktopLocation.Smart?,
+    live: DesktopSyncMode.Live?,
+): (suspend (String) -> Unit)? {
+    if (smart?.id != RegistryDestinationIds.REVIEW || live == null) return null
+    return { taskId ->
+        withContext(Dispatchers.IO) {
+            live.taskBackendClient.reopenTask(taskId)
+            live.account.sync.syncAndWait()
+        }
+    }
+}
+
 private class DesktopMainColumnInput(
     val workspace: DesktopTaskWorkspace,
     val mode: DesktopSyncMode,
@@ -2273,6 +2286,7 @@ private fun DesktopTasksMainColumn(
         TaskHomeContent(
             decisionLanguage = languageTag,
             decisionHistory = if (smart?.id == RegistryDestinationIds.REVIEW && live != null) live.taskBackendClient::decisions else null,
+            onReopenAutoVerified = desktopAutoVerifiedReopener(smart, live),
             completeTitle = actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag),
             emptyTitle = emptyTitleFor(destination, languageTag),
             emptyDescription = smart?.let { RegistryCatalog.destinationEmptyDetail(it.id, languageTag) }.orEmpty(),

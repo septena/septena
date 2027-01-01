@@ -1264,6 +1264,143 @@
         }
       }
     },
+    "/v1/tasks/{id}/verify": {
+      "post": {
+        "operationId": "post_tasks_by_id_verify",
+        "tags": [
+          "tasks"
+        ],
+        "summary": "Close a verify:auto task with an independent verification receipt (Generator != Verifier, non-empty evidence).",
+        "security": [
+          {
+            "appSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/ErrorFormat"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "producer": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "verifier": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "check": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "maxLength": 10000
+                  },
+                  "rollback": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "idempotency_key": {
+                    "type": "string",
+                    "pattern": "^[\\x21-\\x7E]{1,255}$"
+                  }
+                },
+                "required": [
+                  "producer",
+                  "verifier",
+                  "check",
+                  "evidence",
+                  "rollback"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Auto-verified and closed as agent_verified_done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The credential is missing, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A call with this idempotency key is still running (`idempotency_in_progress`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The write was refused. `reason` (or the envelope's `code`) names the refusal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tasks/{id}/runs/{runId}/retry": {
       "post": {
         "operationId": "post_tasks_by_id_runs_by_runId_retry",
@@ -4748,6 +4885,20 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "verificationMode": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "human",
+                                        "auto"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
                                 }
                               },
                               "additionalProperties": false
@@ -5096,6 +5247,20 @@
                                   "anyOf": [
                                     {
                                       "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "verificationMode": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "human",
+                                        "auto"
+                                      ]
                                     },
                                     {
                                       "type": "null"
@@ -11831,6 +11996,11 @@
               "human_only:stoppedAt",
               "human_only:agentsPaused",
               "human_only:restore",
+              "human_only:verificationMode",
+              "self_verification",
+              "evidence_required",
+              "verification_requires_human",
+              "reopen_window_expired",
               "human_only_do",
               "not_allowed",
               "ask_first",

@@ -154,8 +154,44 @@ export class SeptenaApiClient {
     const res = await this.authedFetch(`/v1/changes/decisions${before ? "?before=" + before : ""}`, { method: "GET" });
     if (!res.ok) throw new Error("history");
     const { z } = await import("zod");
-    return z.array(z.object({ rev: z.number(), id: z.string(), title: z.string(), at: z.string(),
-      actor: z.string(), kind: z.enum(["accepted", "returned", "answer"]), request: z.string(), outcome: z.string() })).parse(await res.json());
+    const zReceipt = z.object({
+      producer: z.string(),
+      verifier: z.string(),
+      check: z.string(),
+      evidence: z.string(),
+      rollback: z.string(),
+      verifiedAt: z.string(),
+    });
+    return z.array(z.object({
+      rev: z.number(),
+      id: z.string(),
+      title: z.string(),
+      at: z.string(),
+      actor: z.string(),
+      kind: z.enum(["accepted", "returned", "answer", "auto_verified"]),
+      request: z.string(),
+      outcome: z.string(),
+      receipt: zReceipt.optional(),
+      reopenable: z.boolean().optional(),
+      reopenUntil: z.string().optional(),
+      reopened: z.boolean().optional(),
+    })).parse(await res.json());
+  }
+
+  async reopenTask(taskId: string): Promise<void> {
+    const res = await this.authedFetch(`/v1/tasks/${encodeURIComponent(taskId)}/reopen`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    if (!res.ok) {
+      let message = "Failed to reopen task";
+      try {
+        const err = (await res.json()) as { message?: string; error?: string };
+        message = err.message ?? err.error ?? message;
+      } catch { /* ignore */ }
+      throw new Error(message);
+    }
   }
 
   readonly apiBase: string;

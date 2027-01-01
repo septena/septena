@@ -28,7 +28,7 @@ import {
 } from "../tools/writeTasks.js";
 import { type ConvoTurn, appendNotes, notesRev, replaceNotesSection } from "../tools/taskShared.js";
 import { type ResolvedRef, parseRefArg, resolveRefs, snapshotFor, zRefKeys, zRefs } from "./refs.js";
-import { ENTITY_LIMITS, SURFACES_CATALOG } from "../generated/registries.js";
+import { DOMAIN_RULES, ENTITY_LIMITS, SURFACES_CATALOG } from "../generated/registries.js";
 
 // Task WRITE tools for the connector on api.septena.app (src/shadow/mcp.ts),
 // executed as TaskStore pushes. Same names, arguments, result shapes and error
@@ -68,7 +68,7 @@ type StoreMethod =
   | "readTaskRefs" | "findByRef" | "findItemsOf" | "isDismissed" | "newRefId"
   | "readChecklistItems" | "readChecklistItem" | "readChecklistCounts"
   | "readTags" | "readTagByName"
-  | "readOrderTop" | "readSetting" | "push" | "captureTask" | "claim" | "release" | "retryAgentRun" | "agentEvents" | "history" | "head"
+  | "readOrderTop" | "readSetting" | "push" | "captureTask" | "claim" | "release" | "verifyReceipt" | "retryAgentRun" | "agentEvents" | "history" | "head"
   | "readDoing" | "readDoSession" | "readDoSessions" | "readCompanionMeta" | "setCompanionDayBlocks"
   | "addUsage" | "connectionName" | "connectionAccess" | "pauseRefusal" | "taskAreas"
   | "readNote" | "noteRevisions" | "readContainer" | "readContainerTasks" | "readHeadings"
@@ -140,6 +140,8 @@ export const zWriteArgs = {
     refs: zRefs.optional(),
     allow_duplicate: z.boolean().optional(),
     origin: z.enum(["user_request", "agent_suggestion"]).optional(),
+    verification_mode: z.enum(["human", "auto"]).nullable().optional(),
+    verificationMode: z.enum(["human", "auto"]).nullable().optional(),
   }),
   tasks_complete: z.object({ id: zId }),
   tasks_update: z.object({
@@ -172,6 +174,8 @@ export const zWriteArgs = {
     tags: z.array(z.string().trim().min(1).max(TAG_NAME_MAX)).max(MAX_TAGS_PER_TASK).nullable().optional(),
     refs: zRefs.optional(),
     refs_remove: zRefKeys.optional(),
+    verification_mode: z.enum(["human", "auto"]).nullable().optional(),
+    verificationMode: z.enum(["human", "auto"]).nullable().optional(),
   }),
   tasks_defer: z.object({ id: zId, until: zDay }),
   tasks_set_waiting: z.object({
@@ -202,10 +206,18 @@ export const zWriteArgs = {
   tasks_set_endstate: z.object({
     id: zId,
     endState: z.enum([
-      "agent_done", "human_done", "agent_assisted_done", "needs_verify", "decomposed",
+      "agent_done", "human_done", "agent_assisted_done", "agent_verified_done", "needs_verify", "decomposed",
       "reminder_set", "promoted_to_today", "wont_do", "open",
     ]),
     note: z.string().optional(),
+  }),
+  tasks_verify_receipt: z.object({
+    taskId: zId,
+    producer: z.string().max(120),
+    verifier: z.string().max(120),
+    check: z.string().max(500),
+    evidence: z.string().max(10_000),
+    rollback: z.string().max(2_000),
   }),
   tasks_set_assignee: z.object({ id: zId, assignee: z.enum(["me", "local", "claude"]).nullable() }),
   tasks_set_artifact: z.object({
@@ -349,6 +361,10 @@ async function runWriteToolInner(ctx: WriteContext, name: WriteToolName, args: R
       await writeConvo(ctx, args.id as string, { endState, endStateNote: (args.note as string | undefined) ?? null });
       return { id: args.id, endState };
     }
+    case "tasks_verify_receipt":
+      return verifyReceiptTask(ctx, args as {
+        taskId: string; producer: string; verifier: string; check: string; evidence: string; rollback: string;
+      });
     case "tasks_set_assignee": {
       const assignee = (args.assignee as "me" | "local" | "claude" | null) ?? null;
       await writeConvo(ctx, args.id as string, { assignee });
@@ -688,6 +704,8 @@ async function createTask(ctx: WriteContext, input: CreateTaskInput) {
   else if (input.area) fields.area = input.area;
   if (input.heading) fields.heading = input.heading;
   if (input.notes) fields.notes = input.notes;
+  const createVerificationMode = input.verification_mode !== undefined ? input.verification_mode : input.verificationMode;
+  if (createVerificationMode) fields.verificationMode = createVerificationMode;
   if (plan.rule) {
     Object.assign(fields, recurrenceColumns(plan.rule));
     fields.recurrenceSeriesID = id;
@@ -832,6 +850,7 @@ async function updateTask(ctx: WriteContext, input: UpdateTaskInput) {
   if (heading !== undefined) fields.heading = heading;
   if (p.status !== undefined) fields.status = p.status;
   if (p.notes !== undefined) fields.notes = clear(p.notes);
+  if (p.verificationMode !== undefined) fields.verificationMode = p.verificationMode;
   if (p.recurrence !== undefined) {
     Object.assign(fields, recurrenceColumns(p.recurrence));
     if (p.recurrence) {
@@ -1015,18 +1034,62 @@ export async function reopenTask(ctx: WriteContext, id: string) {
   const current = await ctx.store.readTask(id);
   if (!current) throw new Error(`Task not found: ${id}`);
   if (current.task.status !== "done") throw new Error(`${id} is not done: only a done task reopens.`);
+  const isAutoVerified = current.convo?.endState === "agent_verified_done";
+  if (isAutoVerified) {
+    const receipt = current.convo?.verificationReceipt as { verifiedAt?: unknown } | null | undefined;
+    const verifiedAt = str(receipt?.verifiedAt) ?? str(current.convo?.endStateAt);
+    if (verifiedAt) {
+      const verifiedMs = Date.parse(verifiedAt);
+      const windowMs = DOMAIN_RULES.autoVerifyReopenDays * 24 * 60 * 60 * 1000;
+      if (Number.isFinite(verifiedMs) && Date.now() - verifiedMs > windowMs) {
+        throw new Refusal(
+          "reopen_window_expired",
+          `Task ${id} cannot be reopened: the ${DOMAIN_RULES.autoVerifyReopenDays}-day auto-verified reopen window ended.`,
+        );
+      }
+    }
+  }
   // The completion spawned the next occurrence. An untouched one goes away
   // with the undo, so one open copy remains. A touched one stays.
   const spawned = await untouchedOccurrence(ctx.store, current.task);
   const ops: NewOp[] = [{ op: "upsert", entity: "task", id, fields: { status: "open", completedAt: null } }];
+  if (isAutoVerified) {
+    ops.push({ op: "upsert", entity: "convo", id, fields: { endState: "open", endStateNote: null } });
+  }
   if (spawned) {
     for (const item of await ctx.store.readChecklistItems(spawned)) ops.push({ op: "delete", entity: "checklistItem", id: item.id as string });
     for (const ref of await ctx.store.readTaskRefs(spawned)) ops.push({ op: "delete", entity: "taskRef", id: ref.id as string });
     ops.push({ op: "delete", entity: "task", id: spawned });
   }
-  const [result] = await pushAs(ctx.store, ctx.actor, ops);
-  requireApplied(result, id);
-  return { id, status: "open", completedAt: null, ...(spawned ? { removedOccurrence: spawned } : {}) };
+  const results = await pushAs(ctx.store, ctx.actor, ops);
+  requireApplied(results[0], id);
+  if (isAutoVerified) requireApplied(results[1], id);
+  return {
+    id,
+    status: "open",
+    completedAt: null,
+    ...(isAutoVerified ? { endState: "open" } : {}),
+    ...(spawned ? { removedOccurrence: spawned } : {}),
+  };
+}
+
+async function verifyReceiptTask(
+  ctx: WriteContext,
+  input: { taskId: string; producer: string; verifier: string; check: string; evidence: string; rollback: string },
+) {
+  const completedAt = localServerTimestamp(ctx.timeZone);
+  const res = await ctx.store.verifyReceipt(input, completedAt, ctx.actor ?? MCP_ACTOR);
+  if (!res.ok) {
+    throw new Refusal(res.reason, res.rule ?? res.reason);
+  }
+  return {
+    id: res.taskId,
+    status: "done",
+    endState: res.endState,
+    completedAt: res.completedAt,
+    seq: res.seq,
+    receipt: res.receipt,
+  };
 }
 
 async function completeTask(ctx: WriteContext, id: string) {

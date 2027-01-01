@@ -299,6 +299,10 @@ export const ENTITIES = {
       // store never lets it go back (`TaskStore.apply`). Personal in a
       // shared project: it is not in `SHARED_FIELDS`.
       convoSeenSeq: { kind: "int", zod: z.number().int().min(0).nullable() },
+      // Verification policy (#1842): "auto" (Tier 0/1, machine-verifiable with
+      // independent receipt) or "human" (Tier 2 default). Null inherits from
+      // the task's project, else "human".
+      verificationMode: { kind: "text", zod: z.enum(ENTITY_ENUMS.verificationMode).nullable() },
     },
     requiredOnInsert: ["title", "status"],
   },
@@ -342,6 +346,8 @@ export const ENTITIES = {
       // Who shares this project (store/shares.ts `ShareInfo`). Null = private.
       // Never pushed.
       share: { kind: "json", zod: z.never() },
+      // Default verification policy for tasks in this project (#1842).
+      verificationMode: { kind: "text", zod: z.enum(ENTITY_ENUMS.verificationMode).nullable() },
     },
     requiredOnInsert: ["title", "status"],
   },
@@ -465,6 +471,10 @@ export const ENTITIES = {
       // Fresh claims since the human last wrote a turn. The run budget: at
       // AGENT_RUN_BUDGET the agent must ask before it may claim again.
       runsSinceUser: { kind: "int", zod: z.never() },
+      // Structured verification receipt for `endState = agent_verified_done`
+      // (#1842). Server-owned: stamped only by TaskStore.verifyReceipt after
+      // enforcing the Generator != Verifier invariant.
+      verificationReceipt: { kind: "json", zod: z.never() },
     },
     requiredOnInsert: [],
   },

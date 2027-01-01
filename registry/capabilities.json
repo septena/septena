@@ -173,12 +173,13 @@
       ]
     },
     "lists.review": {
-      "title": "Review (agent questions, finished work and decision history)",
+      "title": "Review (agent questions, finished work, decision history and auto-verified receipts)",
       "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_list",
         "tasks_notes_log",
-        "tasks_set_endstate"
+        "tasks_set_endstate",
+        "tasks_verify_receipt"
       ],
       "docs": [
         "agent-delegation"

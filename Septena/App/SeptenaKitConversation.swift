@@ -707,9 +707,12 @@ final class KitConversationView: NSView {
   /// outcome, not a failure.
   private func terminalRow() -> NSView {
     let wontDo = convo.endState == .wontDo
+    let autoVerified = convo.endState == .agentVerifiedDone
     let heading = wontDo
       ? String(localized: "Won't do", comment: "SeptenaKit: conversation end state")
-      : String(localized: "Resolved", comment: "SeptenaKit: conversation end state")
+      : autoVerified
+        ? RegistryReviewRow.historyAutoVerified
+        : String(localized: "Resolved", comment: "SeptenaKit: conversation end state")
     let block = NSStackView()
     block.orientation = .vertical
     block.alignment = .leading
@@ -718,7 +721,20 @@ final class KitConversationView: NSView {
                                  tint: wontDo ? SeptenaKitTheme.iconMuted : .systemGreen,
                                  text: heading, font: SeptenaKitTheme.taskTitle,
                                  ink: SeptenaKitTheme.inkPrimary))
-    if let note = convo.endStateNote, !note.isEmpty {
+    if let receipt = convo.verificationReceipt, autoVerified {
+      let lines = [
+        "\(RegistryReviewRow.historyReceiptProducer): \(receipt.producer)",
+        "\(RegistryReviewRow.historyReceiptVerifier): \(receipt.verifier)",
+        "\(RegistryReviewRow.historyReceiptCheck): \(receipt.check)",
+        "\(RegistryReviewRow.historyReceiptEvidence): \(receipt.evidence)",
+        "\(RegistryReviewRow.historyReceiptRollback): \(receipt.rollback)",
+      ].joined(separator: "\n")
+      let detail = NSTextField(wrappingLabelWithString: lines)
+      detail.font = SeptenaKitTheme.meta
+      detail.textColor = SeptenaKitTheme.inkSecondary
+      detail.isSelectable = true
+      block.addArrangedSubview(detail)
+    } else if let note = convo.endStateNote, !note.isEmpty {
       let detail = NSTextField(wrappingLabelWithString: note)
       detail.font = SeptenaKitTheme.meta
       detail.textColor = SeptenaKitTheme.inkSecondary

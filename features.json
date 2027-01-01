@@ -113,7 +113,7 @@
     },
     {
       "id": "lists-review",
-      "name": "Review (agent questions, finished work and decision history)",
+      "name": "Review (agent questions, finished work, decision history and auto-verified receipts)",
       "area": "Lists",
       "owner": "core/crates/septena-core, registry/destinations.json",
       "surfaces": {

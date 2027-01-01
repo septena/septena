@@ -1,6 +1,8 @@
 package app.septena.transport
 
 import app.septena.core.JsonValue
+import app.septena.core.VerificationReceipt
+import app.septena.core.booleanValue
 import app.septena.core.generated.RegistryEntityNames
 import app.septena.core.longValue
 import app.septena.core.stringValue
@@ -56,9 +58,25 @@ class SeptenaTaskBackendClient(
             val row = raw as? JsonValue.ObjectValue ?: throw IOException("Expected a decision")
             fun value(key: String) = row.fields[key].stringValue() ?: throw IOException("Missing $key")
             app.septena.core.ReviewDecision(
-                row.fields["rev"].longValue() ?: throw IOException("Missing revision"),
-                value("id"), value("title"), value("at"), value("request"), value("kind"), value("outcome"),
+                rev = row.fields["rev"].longValue() ?: throw IOException("Missing revision"),
+                id = value("id"),
+                title = value("title"),
+                at = value("at"),
+                request = value("request"),
+                kind = value("kind"),
+                outcome = value("outcome"),
+                receipt = VerificationReceipt.fromJson(row.fields["receipt"]),
+                reopenable = row.fields["reopenable"].booleanValue() == true,
+                reopenUntil = row.fields["reopenUntil"].stringValue(),
+                reopened = row.fields["reopened"].booleanValue() == true,
             )
+        }
+    }
+
+    /** Reopens a completed (including `agent_verified_done` within 7 days) task (`POST /v1/tasks/:id/reopen`). */
+    suspend fun reopenTask(taskId: String) {
+        authed { token ->
+            JsonHttp.send(baseUrl, "/v1/tasks/${taskId.encoded()}/reopen", "POST", "{}", clientVersion, bearer = token)
         }
     }
 

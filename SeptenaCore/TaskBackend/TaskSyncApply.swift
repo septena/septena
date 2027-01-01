@@ -774,6 +774,7 @@ extension TaskSyncEngine {
     take("assignedTo") { t.assignedTo = $0.stringValue }
     take("assignedBy") { t.assignedBy = $0.stringValue }
     take("assignedAt") { t.assignedAt = $0.stringValue }
+    take("verificationMode") { t.verificationModeRaw = $0.stringValue }
     return applied
   }
 
@@ -799,6 +800,26 @@ extension TaskSyncEngine {
     take("claimedBy") { convo.claimedBy = $0.stringValue }
     take("claimUntil") { convo.claimUntil = Self.parseStamp($0.stringValue) }
     take("endStateAt") { convo.endStateAt = Self.parseStamp($0.stringValue) }
+    take("verificationReceipt") { v in
+      guard case .object(let o) = v,
+            let producer = o["producer"]?.stringValue,
+            let verifier = o["verifier"]?.stringValue,
+            let check = o["check"]?.stringValue,
+            let evidence = o["evidence"]?.stringValue,
+            let rollback = o["rollback"]?.stringValue,
+            let verifiedAt = o["verifiedAt"]?.stringValue else {
+        convo.verificationReceipt = nil
+        return
+      }
+      convo.verificationReceipt = VerificationReceipt(
+        producer: producer,
+        verifier: verifier,
+        check: check,
+        evidence: evidence,
+        rollback: rollback,
+        verifiedAt: verifiedAt
+      )
+    }
     take("artifact") { v in
       guard case .object(let o) = v, let kind = o["kind"]?.stringValue, let title = o["title"]?.stringValue,
             let body = o["body"]?.stringValue else { convo.artifact = nil; return }
@@ -846,6 +867,7 @@ extension TaskSyncEngine {
     take("title") { p.title = $0.stringValue ?? p.title }
     take("status") { p.statusRaw = $0.stringValue ?? p.statusRaw }
     take("checklistMode") { p.checklistModeRaw = $0.stringValue }
+    take("verificationMode") { p.verificationModeRaw = $0.stringValue }
     take("area") { p.area = $0.stringValue }
     take("created") { p.created = $0.stringValue }
     take("completedAt") { p.completedAt = $0.stringValue }

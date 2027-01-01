@@ -156,6 +156,7 @@ enum TaskBackendMapping {
       "title": c.title(p.title),
       "status": c.text("status", p.statusRaw, max: 32),
       "checklistMode": c.text("checklistMode", p.checklistModeRaw, max: 32),
+      "verificationMode": c.text("verificationMode", p.verificationModeRaw, max: 16),
       "area": c.id("area", p.area),
       "created": c.day("created", p.created),
       "completedAt": c.stamp("completedAt", p.completedAt),
@@ -242,6 +243,7 @@ enum TaskBackendMapping {
       "dropReason": c.text("dropReason", t.dropReason, max: 16),
       "effort": c.text("effort", t.effort, max: 16),
       "assignedTo": c.text("assignedTo", t.assignedTo, max: 64),
+      "verificationMode": c.text("verificationMode", t.verificationModeRaw, max: 16),
     ]
     return finish(.task, t.id, c, fields, deleted: t.deletedAt != nil)
   }

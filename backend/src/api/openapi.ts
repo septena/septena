@@ -59,6 +59,7 @@ import {
   zSendBackBody,
   zTasksQuery,
   zVerb,
+  zVerifyReceiptBody,
 } from "./tasksRest.js";
 import { zWidgetQuery } from "./widgetRest.js";
 import { zShareCreateBody, zShareId, zShareJoinBody, zSharePreviewBody } from "./shares.js";
@@ -132,6 +133,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "POST", path: "/tasks/:id/answer", tag: "tasks", auth: "app", summary: "Answer the open question of an agent, as the person.", params: zTaskId, body: zAnswerBody, idempotent: true, ok: { 200: "The answer turn." } },
   { method: "POST", path: "/tasks/:id/accept", tag: "tasks", auth: "app", summary: "Accept a hand-off in Review. The task is done.", params: zTaskId, body: zAcceptBody, idempotent: true, ok: { 200: "Accepted, or already done." } },
   { method: "POST", path: "/tasks/:id/send_back", tag: "tasks", auth: "app", summary: "Send a hand-off in Review back to the agent with a note.", params: zTaskId, body: zSendBackBody, idempotent: true, ok: { 200: "Sent back." } },
+  { method: "POST", path: "/tasks/:id/verify", tag: "tasks", auth: "app", summary: "Close a verify:auto task with an independent verification receipt (Generator != Verifier, non-empty evidence).", params: zTaskId, body: zVerifyReceiptBody, idempotent: true, ok: { 200: "Auto-verified and closed as agent_verified_done." } },
   { method: "POST", path: "/tasks/:id/runs/:runId/retry", tag: "tasks", auth: "app", summary: "Retry a failed agent start on a task. App session only; idempotent; refuses while agents are paused or the task is stopped.", params: { id: zId, runId: zId }, idempotent: true, ok: { 200: "Retried, or already started." } },
   { method: "POST", path: "/tasks/:id/:verb", tag: "tasks", auth: "app", summary: "Complete, reopen, schedule, defer or cancel a task. `reopen` undoes a completion and answers 409 for a task that is not done. Only `defer` takes a body (`until`, `session`).", params: { id: zId, verb: zVerb }, body: zDeferBody.optional(), idempotent: true, ok: { 200: "The write result." } },
   { method: "GET", path: "/tasks/live", tag: "tasks", auth: "app", summary: "A WebSocket that carries the account's revision number.", stream: "websocket", ok: { 101: "Switching to WebSocket." } },

@@ -241,6 +241,36 @@ refusal carries its rule as text (`AGENT_WRITE_RULES`).
 | A hand-off has a note. | `note_required` |
 | A closed task cannot be handed over. | `closed` |
 | An agent does not give up a task that is assigned to it. | `human_only:assignee` |
+| Only the user can set `verificationMode` to `auto` (or clear an explicit `human` override). | `human_only:verificationMode` |
+| Auto-verification (`tasks_verify_receipt`) requires effective `verificationMode = auto` (task overrides project, default `human`). | `verification_requires_human` |
+| Auto-verification enforces Generator != Verifier (`verifier != producer`, case-insensitive / trimmed). | `self_verification` |
+| Auto-verification requires non-empty `evidence`. | `evidence_required` |
+
+### 3.1 Independent auto-verification (`verify:auto`, `#1842`)
+
+Tasks and projects carry an optional `verificationMode`: `auto` (Tier 0/1,
+machine-verifiable) or `human` (Tier 2 default for outward, pricing, money,
+privacy or taste work). Effective mode is `task.verificationMode ??
+project.verificationMode ?? "human"`.
+
+- **Human Review unchanged for `verify:human`:** tasks whose effective mode is
+  `human` keep `human_accepts` unchanged and hand over via `needs_verify`.
+- **Independent receipt path for `verify:auto`:** an independent verifier
+  closes an open `verify:auto` task through `tasks_verify_receipt` (MCP) or
+  `POST /v1/tasks/:id/verify` (REST) with `{ producer, verifier, check,
+  evidence, rollback }`. The store enforces `verifier !== producer`
+  (`self_verification`), non-empty `evidence` (`evidence_required`), and
+  effective `verificationMode === "auto"` (`verification_requires_human`).
+- **Out of Review, into Decision History:** a valid receipt closes the task
+  with `status = "done"` and `endState = "agent_verified_done"`, stamps the
+  server-owned `verificationReceipt` (with `verifiedAt`), appends a structured
+  receipt turn to the task thread, and records an `auto_verified` entry in
+  Decision History (`GET /v1/changes/decisions`) — never in human Review.
+- **7-day reopen window:** Apple, Android, Desktop, and Web Decision History
+  display auto-verified tasks separately with their receipt fields and a
+  **Reopen** action (`POST /v1/tasks/:id/reopen`) for `autoVerifyReopenDays`
+  (7 days). Reopening resets the task and conversation back to `open`; after
+  7 days, reopen is refused with `reopen_window_expired`.
 
 **Agent work** is a task assigned to `claude`, in Review, or claimed by an
 agent. It stays agent work after the claim ends (`convos.agentWorkAt`, a

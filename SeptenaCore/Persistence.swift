@@ -208,6 +208,8 @@ final class TaskEntity {
   /// heading moves only its own row; members render under it wherever it lands
   /// by construction. Additive CloudKit field, conditional write.
   var heading: String?
+  /// Verification policy override (`"auto"` | `"human"`), nil inherits from project.
+  var verificationModeRaw: String? = nil
 
   init(id: String,
        title: String,
@@ -475,6 +477,8 @@ final class TaskEntity {
 @Model
 final class ProjectEntity {
   var checklistModeRaw: String?
+  /// Default verification policy (`"auto"` | `"human"`), nil defaults to `"human"`.
+  var verificationModeRaw: String? = nil
   // Mirrors `TaskEntity` — the sidebar filters on both columns.
   #Index<ProjectEntity>([\.deletedAt], [\.area])
 
@@ -752,6 +756,7 @@ extension SeptenaTask {
       projectShare: share,
       kind: e.kind,
       heading: e.heading,
+      verificationMode: e.verificationModeRaw.flatMap(TaskVerificationMode.init(rawValue:)),
       conversation: conversation
     )
   }
@@ -902,6 +907,7 @@ extension Project {
               title: e.title,
               status: e.status,
               checklistMode: e.checklistModeRaw.flatMap(ProjectChecklistMode.init(rawValue:)),
+              verificationMode: e.verificationModeRaw.flatMap(TaskVerificationMode.init(rawValue:)),
               area: e.area,
               created: e.created,
               completedAt: e.completedAt,

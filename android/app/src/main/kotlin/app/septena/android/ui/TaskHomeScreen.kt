@@ -2325,6 +2325,12 @@ private fun TaskHomeScaffold(
                             TaskHomeContent(
                                 decisionLanguage = languageTag,
                                 decisionHistory = if (isReviewList) graph.taskBackend::decisions else null,
+                                onReopenAutoVerified = if (isReviewList) {
+                                    { taskId ->
+                                        graph.taskBackend.reopenTask(taskId)
+                                        graph.sync.syncAndWait()
+                                    }
+                                } else null,
                                 completeTitle = completeTitle,
                                 emptyTitle = emptyTitle,
                                 emptyDescription = emptyDescription,

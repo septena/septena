@@ -233,7 +233,7 @@ describe("question kinds and ask streaks", () => {
     const having = (field: string) => Object.keys(props).filter((n) => props[n].includes(field)).sort();
     assert.deepEqual(having("proposal_source"), ["tasks_create", "tasks_find_by_ref"]);
     const without = having("idempotency_key").filter((n) => !props[n].includes("ask_kind"));
-    assert.deepEqual(without, ["tasks_checklist_delete", "tasks_claim", "tasks_delete", "tasks_release", "tasks_thread_append"]);
+    assert.deepEqual(without, ["tasks_checklist_delete", "tasks_claim", "tasks_delete", "tasks_release", "tasks_thread_append", "tasks_verify_receipt"]);
     assert.deepEqual(having("ask_kind").filter((n) => !props[n].includes("idempotency_key")), []);
   });
 });

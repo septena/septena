@@ -49,6 +49,8 @@ data class TaskConversation(
     /** When the last turn was written. Kotlin-side only, like [endStateAt]. */
     val lastTurnAt: String? = null,
     val convoSeenSeq: Long = 0,
+    /** Structured verification receipt for `agent_verified_done` (#1842). */
+    val verificationReceipt: VerificationReceipt? = null,
 ) {
     /** The core's predicates (`convo.rs`), memoized per `(CoreTaskConversation, 15s bucket)`. */
     private fun state(now: Instant = Instant.now()): CoreConversationState {
@@ -76,6 +78,7 @@ data class TaskConversation(
     }
 
     val isTerminal: Boolean get() = state().isTerminal
+    val isAutoVerified: Boolean get() = endState == RegistryEntityEnums.ConvoEndState.AGENT_VERIFIED_DONE
     val needsHumanReview: Boolean get() = state().needsHumanReview
     val hasOpenProviderQuestion: Boolean get() = state().hasOpenProviderQuestion
     val awaitsHuman: Boolean get() = state().awaitsHuman
@@ -169,7 +172,21 @@ data class TaskConversation(
                 claimUntil = fields["claimUntil"].stringValue().takeIf { fields["claimedBy"].stringValue() != null },
                 endStateAt = fields[RegistryEntityFields.Convo.END_STATE_AT].stringValue(),
                 lastTurnAt = turns.maxByOrNull(SyncTurn::sequence)?.fields?.get("ts").stringValue(),
+                verificationReceipt = VerificationReceipt.fromJson(fields[RegistryEntityFields.Convo.VERIFICATION_RECEIPT]),
             )
+        }
+
+        /** Effective verification mode for a task: task overrides project, default is `human` (#1842). */
+        fun effectiveVerificationMode(task: SyncRecord, project: SyncRecord?): String {
+            val taskMode = task.fields[RegistryEntityFields.Task.VERIFICATION_MODE].stringValue()
+            if (taskMode == RegistryEntityEnums.VerificationMode.AUTO || taskMode == RegistryEntityEnums.VerificationMode.HUMAN) {
+                return taskMode
+            }
+            val projectMode = project?.fields?.get(RegistryEntityFields.Project.VERIFICATION_MODE).stringValue()
+            if (projectMode == RegistryEntityEnums.VerificationMode.AUTO || projectMode == RegistryEntityEnums.VerificationMode.HUMAN) {
+                return projectMode
+            }
+            return RegistryEntityEnums.VerificationMode.HUMAN
         }
     }
 }
