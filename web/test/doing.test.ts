@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import { ensureCoreReady } from "../src/lib/core/index.ts";
 import {
+  agentRequestTimeMs,
+  countAgentRequestsSince,
   currentDo,
   doCountForTask,
   doMinutes,
@@ -9,8 +11,11 @@ import {
   doRulesInput,
   hasChecklist,
   lastDoNote,
+  nextDoEnded,
+  type DoEnded,
   type DoState,
 } from "../src/lib/doing.ts";
+import { SURFACES_CATALOG, registryText } from "../src/lib/generated/registries.ts";
 import type { LocalMutation } from "../src/lib/store/db.ts";
 import { WebSyncEngine } from "../src/lib/sync/engine.ts";
 import type { SeptenaApiClient } from "../src/lib/api/client.ts";
@@ -121,6 +126,94 @@ describe("task reads", () => {
     assert.equal(hasChecklist(items, "t1"), true);
     assert.equal(hasChecklist(items.filter((i) => i.id !== "s1" && i.id !== "s2" && i.id !== "s3"), "t1"), false);
     assert.equal(hasChecklist(items, "t3"), false);
+  });
+});
+
+describe("post-Do needsYou notice", () => {
+  const active: DoState = {
+    sessionId: "s1",
+    taskId: "t1",
+    title: "Draft",
+    startedMs: 10 * MIN,
+    plannedMinutes: null,
+    plannedEndMs: null,
+    staleAtMs: 10 * MIN + 4 * HOUR,
+    isStale: false,
+  };
+  const stale: DoState = { ...active, isStale: true };
+  const other: DoState = { ...active, sessionId: "s2", taskId: "t2", startedMs: 20 * MIN };
+
+  it("records start and end on exit, clears on new Do, and ignores silent stale lapse", () => {
+    assert.equal(nextDoEnded(null, null, null, 30 * MIN), null);
+    assert.deepEqual(nextDoEnded(active, null, null, 30 * MIN), { startedMs: 10 * MIN, endedMs: 30 * MIN });
+
+    const explicit: DoEnded = { startedMs: 10 * MIN, endedMs: 25 * MIN };
+    assert.deepEqual(nextDoEnded(active, null, explicit, 30 * MIN), explicit);
+    assert.deepEqual(nextDoEnded(stale, null, explicit, 30 * MIN), explicit);
+    assert.equal(nextDoEnded(stale, null, null, 30 * MIN), null);
+    assert.equal(nextDoEnded(null, active, explicit, 30 * MIN), null);
+    assert.equal(nextDoEnded(active, other, explicit, 30 * MIN), null);
+  });
+
+  it("counts open agent requests that arrived at or after the Do started", () => {
+    const before = iso(5 * MIN);
+    const atStart = iso(10 * MIN);
+    const during = iso(15 * MIN);
+
+    // Finished work uses convo.endStateAt; open questions use the latest turn's ts by seq.
+    const finished = agentRequestTimeMs(
+      task("t1"),
+      { needsHumanReview: true, awaitsHuman: true },
+      { endStateAt: during },
+      [],
+    );
+    const question = agentRequestTimeMs(
+      task("t2"),
+      { needsHumanReview: false, awaitsHuman: true },
+      { endStateAt: null },
+      [
+        { seq: 2, ts: atStart },
+        { seq: 1, ts: before },
+      ],
+    );
+    const earlier = agentRequestTimeMs(
+      task("t3"),
+      { needsHumanReview: true, awaitsHuman: true },
+      { endStateAt: before },
+      [],
+    );
+    const closed = agentRequestTimeMs(
+      task("t4", { status: "done" }),
+      { needsHumanReview: true, awaitsHuman: true },
+      { endStateAt: during },
+      [],
+    );
+    const deleted = agentRequestTimeMs(
+      task("t5", { deletedAt: during }),
+      { needsHumanReview: true, awaitsHuman: true },
+      { endStateAt: during },
+      [],
+    );
+    const working = agentRequestTimeMs(
+      task("t6"),
+      { needsHumanReview: false, awaitsHuman: false },
+      { endStateAt: during },
+      [{ seq: 1, ts: during }],
+    );
+
+    assert.equal(closed, null);
+    assert.equal(deleted, null);
+    assert.equal(working, null);
+
+    const times = [finished, question, earlier].filter((t): t is number => t !== null);
+    const ended: DoEnded = { startedMs: 10 * MIN, endedMs: 20 * MIN };
+    assert.equal(countAgentRequestsSince(times, null), 0);
+    assert.equal(countAgentRequestsSince(times, ended), 2);
+  });
+
+  it("formats doing.needsYou copy from the registry", () => {
+    assert.equal(registryText(SURFACES_CATALOG.doing.needsYou.format.other, "en", { count: 1 }), "1 thing needs you");
+    assert.equal(registryText(SURFACES_CATALOG.doing.needsYou.format.other, "en", { count: 3 }), "3 things need you");
   });
 });
 

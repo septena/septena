@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
-import { ACTIONS_CATALOG, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
+import { ChevronDown, X } from "lucide-react";
+import { ACTIONS_CATALOG, DESTINATIONS, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import {
   doCountForTask,
@@ -25,6 +25,7 @@ import type { TaskPageBlockKind } from "@/lib/taskPage";
 
 const DOING = SURFACES_CATALOG.doing;
 const ACTIONS = ACTIONS_CATALOG.actions;
+const REVIEW_DESTINATION = DESTINATIONS.find((d) => d.id === "review")!;
 /** The task page blocks of the Details, in order (`doing.screen.details.blocks`). */
 const DETAIL_KINDS = DOING.screen.details.blocks as readonly TaskPageBlockKind[];
 
@@ -442,5 +443,55 @@ export function DoNotice({
         <span className="shrink-0 tabular-nums text-[var(--text-secondary)]">{formatDoLength(doMinutes(doing, now), lang)}</span>
       )}
     </button>
+  );
+}
+
+// surface-part: doing.needsYou
+/**
+ * After any exit from a Do, when agent requests came in during it (docs/DO_SPEC.md §4):
+ * one line in the notice slot that opens Review, and can be dismissed.
+ */
+export function DoNeedsYouNotice({
+  count,
+  lang,
+  onOpenReview,
+  onDismiss,
+}: {
+  count: number;
+  lang: string;
+  onOpenReview: () => void;
+  onDismiss: () => void;
+}) {
+  if (count <= 0) return null;
+  const line = registryText(DOING.needsYou.format.other, lang, { count });
+  const reviewLabel = registryText(REVIEW_DESTINATION.title, lang);
+  return (
+    <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 px-4 py-2.5 text-xs">
+      <button
+        type="button"
+        onClick={onOpenReview}
+        className="flex min-w-0 flex-1 items-center gap-2.5 text-left hover:opacity-80"
+      >
+        <RegistryIcon token={REVIEW_DESTINATION.icon} className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+        <span className="truncate font-medium text-[var(--text-primary)]">{line}</span>
+      </button>
+      <div className="flex shrink-0 items-center gap-2">
+        <button
+          type="button"
+          onClick={onOpenReview}
+          className="rounded-md bg-[var(--bg-selected)] px-2.5 py-1 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+        >
+          {reviewLabel}
+        </button>
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          aria-label={registryText(SURFACES_CATALOG.notices.dismissTitle, lang)}
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    </div>
   );
 }

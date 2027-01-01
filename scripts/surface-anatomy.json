@@ -13,10 +13,7 @@
         ],
         "windows": ["desktop/src/main/kotlin/app/septena/desktop/DesktopDoScreen.kt", "desktop/src/main/kotlin/app/septena/desktop/DesktopDoBar.kt"]
       },
-      "gaps": [
-        { "platform": "web", "ids": ["doing.needsYou"], "issue": "https://github.com/septena/septena/issues/1505" },
-        { "platform": "windows", "ids": ["doing.needsYou"], "issue": "https://github.com/septena/septena/issues/1505" }
-      ]
+      "gaps": []
     }
   }
 }

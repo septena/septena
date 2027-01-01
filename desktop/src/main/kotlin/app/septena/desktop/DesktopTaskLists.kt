@@ -35,6 +35,7 @@ import app.septena.ui.withFade
 import app.septena.ui.withUnreadContext
 import java.time.Instant
 import java.time.LocalDate
+import java.time.OffsetDateTime
 
 internal val desktopDestinations = listOf(
     RegistryDestinationIds.TODAY,
@@ -80,6 +81,8 @@ internal data class DesktopTaskLists(
     val projectRecords: List<SyncRecord> = emptyList(),
     val snapshotsById: Map<String, TaskSnapshot> = emptyMap(),
     val projectShares: Map<String, ProjectShare> = emptyMap(),
+    /** Timestamps of open agent requests waiting on a human decision (for post-Do `doing.needsYou`). */
+    val agentRequestTimes: List<Instant> = emptyList(),
 ) {
     val hasReviewItems: Boolean get() = rows(RegistryDestinationIds.REVIEW).isNotEmpty()
 
@@ -137,6 +140,7 @@ internal fun desktopTaskLists(
     val headings = places.sections.values.flatten().associateBy(DesktopPlace::location)
     val leaveRows = HashMap<String, LeaveRow>()
     val snapshotsById = HashMap<String, TaskSnapshot>()
+    val agentRequestTimes = mutableListOf<Instant>()
 
     for (record in allRecords) {
         val task = effectiveCatalog.snapshot(record)
@@ -194,6 +198,13 @@ internal fun desktopTaskLists(
         // row-mark: taskRow.box.open, taskRow.box.proposal, taskRow.box.today, taskRow.box.faded, taskRow.box.unread
         val conversation = conversations[task.id]
         val convoState = convoStates[task.id]
+        val requestedAt = when {
+            convoState?.needsHumanReview == true -> conversation?.endStateAt
+            convoState?.awaitsHuman == true -> conversation?.lastTurnAt
+            else -> null
+        }
+        requestedAt?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
+            ?.let(agentRequestTimes::add)
         fun rowFor(showTodayIndicator: Boolean, showsOwnAssignee: Boolean = false) = buildTaskListItem(
             record = record,
             snapshot = task,
@@ -463,6 +474,7 @@ internal fun desktopTaskLists(
         projectRecords = projectRecords,
         snapshotsById = snapshotsById,
         projectShares = effectiveCatalog.shares,
+        agentRequestTimes = agentRequestTimes,
     )
 }
 
