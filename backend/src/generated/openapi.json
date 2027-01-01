@@ -6298,6 +6298,51 @@
                               "const": "setting"
                             },
                             "id": {
+                              "const": "agentIndexOptIn"
+                            },
+                            "fields": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "boolean"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "value"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "clientOpId",
+                            "op",
+                            "entity",
+                            "id",
+                            "fields"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "clientOpId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{8,64}$"
+                            },
+                            "op": {
+                              "const": "upsert"
+                            },
+                            "entity": {
+                              "const": "setting"
+                            },
+                            "id": {
                               "const": "agentCommentNotifications"
                             },
                             "fields": {

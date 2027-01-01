@@ -38,6 +38,15 @@ import { RequestWindow, type RequestCount } from "../limits/requestBudget.js";
 import { REFUSALS, type RefusalCode } from "../errors.js";
 import { NO_AREA as NO_AREA_ID, agentEventVisible, areaInScope, cleanAreas, cleanStates, defaultAccess, filterAgentEvents, legacyAccess, levelOf, levelStates, parseAccess, primitivesFor, stateFor, type AgentAccess, type Primitive } from "./agentAccess.js";
 import {
+  AGENT_INDEX_ANY_CLIENT,
+  answerTimeBucket,
+  isExcludedAgentIndexStore,
+  normalizeAgentClient,
+  writeAgentIndexIncrements,
+  type AgentClientConnection,
+  type AgentIndexIncrement,
+} from "./agentIndex.js";
+import {
   sendAgentPushes,
   sendSyncPushes,
   type AgentPush,
@@ -746,11 +755,33 @@ export class TaskStore extends DurableObject<Env> {
 
   /// A person's write of a conversation's `endState`: out of Review is
   /// `accepted` or `sent_back`, back into Review takes that answer back.
-  private tallyReview(taskId: string, before: string | null, after: string | null, actor: string, now: string): void {
+  private tallyReview(
+    taskId: string,
+    before: string | null,
+    after: string | null,
+    actor: string,
+    now: string,
+    handedOffAt: string | null = null,
+    agentIndexEvents?: AgentIndexIncrement[],
+  ): void {
     if (!isOwnPerson(actor) || before === after) return;
     if (before === "needs_verify") {
       const outcome = reviewOutcome(after);
-      if (outcome) this.tally(() => this.outcomes.work(this.handoffFamily(taskId, Number.MAX_SAFE_INTEGER), outcome, now));
+      if (outcome) {
+        const source = this.handoffSource(taskId, Number.MAX_SAFE_INTEGER);
+        this.tally(() => this.outcomes.work(source?.agent ?? null, outcome, now));
+        if (agentIndexEvents && this.canCollectAgentIndex()) {
+          const day = now.slice(0, 10);
+          const agentClient = this.resolveAgentIndexClient(source?.agent ?? null, source?.actor ?? null);
+          agentIndexEvents.push({
+            day,
+            metric: outcome === "accepted" ? "agent_accepted" : "agent_sent_back",
+            agentClient,
+          });
+          const bucket = answerTimeBucket(handedOffAt, now);
+          if (bucket) agentIndexEvents.push({ day, metric: bucket, agentClient });
+        }
+      }
     } else if (after === "needs_verify") {
       this.tally(() => {
         // The write that took the work out: the newest `endState` change
@@ -766,13 +797,50 @@ export class TaskStore extends DurableObject<Env> {
     }
   }
 
+  /// The connection and actor whose write last set `needs_verify` before `rev`.
+  /// A person who takes an answer back also sets it: that is not a hand-off.
+  private handoffSource(taskId: string, rev: number): { agent: string | null; actor: string | null } | null {
+    return this.sql.exec<{ agent: string | null; actor: string | null }>(
+      `SELECT agent, actor FROM changes WHERE entity = 'convo' AND id = ? AND rev < ? AND actor LIKE 'mcp:%'
+         AND json_extract(diff, '$.endState[1]') = 'needs_verify' ORDER BY rev DESC LIMIT 1`, taskId, rev,
+    ).toArray()[0] ?? null;
+  }
+
   /// The connection whose write last set `needs_verify` before `rev`. A
   /// person who takes an answer back also sets it: that is not a hand-off.
   private handoffFamily(taskId: string, rev: number): string | null {
-    return this.sql.exec<{ agent: string | null }>(
-      `SELECT agent FROM changes WHERE entity = 'convo' AND id = ? AND rev < ? AND actor LIKE 'mcp:%'
-         AND json_extract(diff, '$.endState[1]') = 'needs_verify' ORDER BY rev DESC LIMIT 1`, taskId, rev,
-    ).toArray()[0]?.agent ?? null;
+    return this.handoffSource(taskId, rev)?.agent ?? null;
+  }
+
+  // ---- opt-in agent index (ADR 0091 §6, docs/AGENT_INDEX_SPEC.md) ----
+
+  private canCollectAgentIndex(): boolean {
+    return Boolean(this.env.AGENT_INDEX) && this.env.AGENT_INDEX_COLLECT === "true";
+  }
+
+  private resolveAgentIndexClient(familyId: string | null, actor: string | null): string {
+    const connection = familyId
+      ? (this.sql.exec<AgentClientConnection>(
+        "SELECT clientId, clientName, label FROM connections WHERE familyId = ?", familyId,
+      ).toArray()[0] ?? null)
+      : null;
+    return normalizeAgentClient({ connection, actor });
+  }
+
+  /// Non-blocking D1 increment after SQLite commit, gated on binding,
+  /// AGENT_INDEX_COLLECT, synced agentIndexOptIn, and non-excluded account.
+  private flushAgentIndex(increments: readonly AgentIndexIncrement[]): void {
+    if (increments.length === 0) return;
+    if (!this.env.AGENT_INDEX) return;
+    if (this.env.AGENT_INDEX_COLLECT !== "true") return;
+    if (this.readSetting("agentIndexOptIn") !== true) return;
+    if (isExcludedAgentIndexStore(this.ctx, this.env)) return;
+    const delivery = writeAgentIndexIncrements(this.env.AGENT_INDEX, increments);
+    if (typeof this.ctx.waitUntil === "function") {
+      this.ctx.waitUntil(delivery);
+    } else {
+      void delivery;
+    }
   }
 
   /// A person's write to a task an agent made: the answer to a proposal.
@@ -1508,6 +1576,7 @@ export class TaskStore extends DurableObject<Env> {
   private pushInner(ops: Op[], actor: string, reason: string | null): PushOutcome {
     const purgedAttachmentIds: string[] = [];
     const agentPushes: AgentPush[] = [];
+    const agentIndexEvents: AgentIndexIncrement[] = [];
     const prevRev = this.meta("rev");
     this.reason = reason;
     this.ceilingCounts.clear();
@@ -1523,7 +1592,7 @@ export class TaskStore extends DurableObject<Env> {
         const applied = ops.map((op) => {
           const seen = this.sql.exec<{ result: string }>("SELECT result FROM client_ops WHERE clientOpId = ?", op.clientOpId).toArray()[0];
           if (seen) return JSON.parse(seen.result) as OpResult;
-          const result = this.apply(op, actor, purgedAttachmentIds, agentPushes);
+          const result = this.apply(op, actor, purgedAttachmentIds, agentPushes, agentIndexEvents);
           const undone = this.undoing;
           if (undone && result.status === "applied") {
             this.tally(() => {
@@ -1542,6 +1611,7 @@ export class TaskStore extends DurableObject<Env> {
       this.doomedShares.clear();
       this.statClockCache = null;
     }
+    this.flushAgentIndex(agentIndexEvents);
     if (sharing) this.kickShares();
     const appliedThrough = this.meta("rev");
     if (offersChanged && !results.some((r) => r.status === "applied")) this.broadcast(appliedThrough);
@@ -1574,6 +1644,7 @@ export class TaskStore extends DurableObject<Env> {
     actor: string,
     purgedAttachmentIds: string[],
     agentPushes: AgentPush[],
+    agentIndexEvents: AgentIndexIncrement[] = [],
   ): OpResult {
     const now = new Date().toISOString();
     if (isAgentActor(actor) && !this.settling) {
@@ -1590,7 +1661,7 @@ export class TaskStore extends DurableObject<Env> {
       if (denied) return denied;
       const result = this.appendTurn(op.clientOpId, op.taskId, op.turn, actor, now, agentPushes, op.askKinds);
       if (result.status === "applied" && !isAgentActor(actor) && op.turn.role === "user" && op.turn.inReplyTo) {
-        this.settlePending(op.taskId, op.turn.inReplyTo, result.seq ?? 0, purgedAttachmentIds, agentPushes, now);
+        this.settlePending(op.taskId, op.turn.inReplyTo, result.seq ?? 0, purgedAttachmentIds, agentPushes, agentIndexEvents, now);
       }
       return result;
     }
@@ -1889,7 +1960,15 @@ export class TaskStore extends DurableObject<Env> {
     // back exactly what it replaced.
     const diff = this.diffFor(before, op.fields, (sharing && this.isShared(op.entity, op.id)) || isAgentActor(actor));
     if (op.entity === "convo" && "endState" in op.fields) {
-      this.tallyReview(op.id, (row?.endState as string | null | undefined) ?? null, (op.fields.endState as string | null) ?? null, actor, now);
+      this.tallyReview(
+        op.id,
+        (row?.endState as string | null | undefined) ?? null,
+        (op.fields.endState as string | null) ?? null,
+        actor,
+        now,
+        (row?.endStateAt as string | null | undefined) ?? null,
+        agentIndexEvents,
+      );
     }
     this.log(rev, op.entity, op.id, "upsert", names, op.clientOpId, actor, now, diff);
     if (UNDOABLE_ENTITIES.has(op.entity) && Object.keys(diff).some((name) => !UNDO_SKIPS.has(name))) this.tallyChange(actor, now);
@@ -1910,7 +1989,7 @@ export class TaskStore extends DurableObject<Env> {
             { op: "appendTurn", taskId, turn, clientOpId: op.clientOpId + "-request" },
           ];
           for (const child of operations) {
-            const result = this.apply(child, actor, purgedAttachmentIds, agentPushes);
+            const result = this.apply(child, actor, purgedAttachmentIds, agentPushes, agentIndexEvents);
             if (result.status !== "applied") throw new Error("Could not save the linked Review request.");
           }
         }
@@ -1957,8 +2036,21 @@ export class TaskStore extends DurableObject<Env> {
     } else if (op.entity === "convo" && "assignee" in op.fields && !isAgentActor(actor)) {
       this.setAgentWork(op.id, null);
     }
+    if (op.entity === "convo" && this.canCollectAgentIndex()) {
+      const day = now.slice(0, 10);
+      if (op.fields.assignee === "claude" && before?.assignee !== "claude" && (isOwnPerson(actor) || isAgentActor(actor))) {
+        agentIndexEvents.push({ day, metric: "agent_assigned", agentClient: AGENT_INDEX_ANY_CLIENT });
+      }
+      if (isAgentActor(actor) && op.fields.endState === "needs_verify" && before?.endState !== "needs_verify") {
+        agentIndexEvents.push({
+          day,
+          metric: "agent_handed_off",
+          agentClient: this.resolveAgentIndexClient(this.agentFamily, actor),
+        });
+      }
+    }
     if (op.entity === "task" && !isAgentActor(actor) && op.fields.status === "done") {
-      this.endReview(op.id, actor, now);
+      this.endReview(op.id, actor, now, agentIndexEvents);
     }
     if (op.entity === "task" && !isAgentActor(actor) && op.fields.status === "open" && row?.status === "done") {
       this.reopenAutoVerifiedConvo(op.id, actor, now);
@@ -2569,14 +2661,14 @@ export class TaskStore extends DurableObject<Env> {
   /// A task the user finished leaves Review, whichever button finished it, so
   /// opening it again does not put it back. A cancelled one keeps its
   /// hand-off: it is in no list, and undo brings it back as it was.
-  private endReview(taskId: string, actor: string, now: string): void {
+  private endReview(taskId: string, actor: string, now: string, agentIndexEvents?: AgentIndexIncrement[]): void {
     this.setAgentWork(taskId, null);
-    const row = this.sql.exec<{ endState: string | null }>(
-      "SELECT endState FROM convos WHERE id = ? AND deletedAt IS NULL", taskId,
+    const row = this.sql.exec<{ endState: string | null; endStateAt: string | null }>(
+      "SELECT endState, endStateAt FROM convos WHERE id = ? AND deletedAt IS NULL", taskId,
     ).toArray()[0];
     if (row?.endState !== "needs_verify") return;
     const statBefore = this.stats.task(taskId);
-    this.tallyReview(taskId, "needs_verify", "agent_assisted_done", actor, now);
+    this.tallyReview(taskId, "needs_verify", "agent_assisted_done", actor, now, row.endStateAt, agentIndexEvents);
     this.writeConvoServerFields(taskId, { endState: "agent_assisted_done", endStateAt: now }, "upsert", actor, now);
     // Accepting from Review: the done counts as done with an agent.
     this.countTask(taskId, statBefore, actor);
@@ -3457,6 +3549,7 @@ export class TaskStore extends DurableObject<Env> {
   /// question waits for the human, another holder's lease is live, or the
   /// run budget since the last human turn is spent.
   claim(taskId: string, holder: string, ttlMs: number, actor: string, reason: string | null, agent: string | null = null): ClaimResult {
+    let claimIndexEvent: AgentIndexIncrement | null = null;
     const result = this.ctx.storage.transactionSync((): ClaimResult => {
       const paused = this.pauseRefusal(isAgentActor(actor) ? agent : null);
       if (paused) return { ok: false, reason: paused };
@@ -3491,22 +3584,33 @@ export class TaskStore extends DurableObject<Env> {
       const renewed = live;
       const runs = (convo?.runsSinceUser ?? 0) + (renewed ? 0 : 1);
       if (!renewed && runs > AGENT_RUN_BUDGET) return { ok: false, reason: "budget" };
+      const nowIso = new Date(nowMs).toISOString();
       const claimUntil = new Date(nowMs + Math.min(Math.max(ttlMs, 60_000), CLAIM_TTL_MAX_MS)).toISOString();
       this.reason = reason;
       try {
-        this.writeConvoServerFields(taskId, { claimedBy: holder, claimUntil, runsSinceUser: runs }, renewed ? "renew" : "claim", actor, new Date(nowMs).toISOString());
+        this.writeConvoServerFields(taskId, { claimedBy: holder, claimUntil, runsSinceUser: runs }, renewed ? "renew" : "claim", actor, nowIso);
         this.sql.exec("UPDATE convos SET claimedFamily = ? WHERE id = ?", agent, taskId);
-        this.setAgentWork(taskId, new Date(nowMs).toISOString());
+        this.setAgentWork(taskId, nowIso);
         if (!renewed) {
           const agentDisplay = (agent && this.connectionName(agent)) || this.agentActorDisplayName(actor) || holder;
           this.runLog.recordClaim(taskId, agentDisplay, nowMs);
+          if (this.canCollectAgentIndex()) {
+            claimIndexEvent = {
+              day: nowIso.slice(0, 10),
+              metric: "agent_claimed",
+              agentClient: this.resolveAgentIndexClient(agent, actor),
+            };
+          }
         }
       } finally {
         this.reason = null;
       }
       return { ok: true, holder, claimUntil, renewed, runsSinceUser: runs };
     });
-    if (result.ok) this.broadcast(this.meta("rev"));
+    if (result.ok) {
+      this.broadcast(this.meta("rev"));
+      if (!result.renewed && claimIndexEvent) this.flushAgentIndex([claimIndexEvent]);
+    }
     return result;
   }
 
@@ -5213,7 +5317,7 @@ export class TaskStore extends DurableObject<Env> {
   /// Settles a held change when the person answers its question: Apply runs
   /// the held ops as the agent's change (so Activity lists it and Undo can
   /// take it back); any other answer dismisses it.
-  private settlePending(taskId: string, askedSeq: number, answerSeq: number, purgedAttachmentIds: string[], agentPushes: AgentPush[], now: string): void {
+  private settlePending(taskId: string, askedSeq: number, answerSeq: number, purgedAttachmentIds: string[], agentPushes: AgentPush[], agentIndexEvents: AgentIndexIncrement[], now: string): void {
     const pending = this.sql.exec<{ id: number; familyId: string; actor: string; ops: string }>(
       "SELECT id, familyId, actor, ops FROM pending_changes WHERE taskId = ? AND seq = ? AND state = 'pending'", taskId, askedSeq,
     ).toArray()[0];
@@ -5226,7 +5330,7 @@ export class TaskStore extends DurableObject<Env> {
       this.agentAccess = null;
       this.settling = true;
       try {
-        for (const op of JSON.parse(pending.ops) as Op[]) this.apply(op, pending.actor, purgedAttachmentIds, agentPushes);
+        for (const op of JSON.parse(pending.ops) as Op[]) this.apply(op, pending.actor, purgedAttachmentIds, agentPushes, agentIndexEvents);
       } finally {
         this.agentFamily = prev.family;
         this.agentAccess = prev.access;
