@@ -166,3 +166,29 @@ export function areaInScope(access: AgentAccess, area: string | null | undefined
   if (access.areas === null) return true;
   return access.areas.includes(area ?? NO_AREA);
 }
+
+/// True when an agent event is visible to a connection whose list scope is
+/// `areas` (`null` = all lists). Events without a task (`paused`, `unpaused`)
+/// are never filtered. Otherwise `taskAreas` maps existing task ids to their
+/// effective area (`null` = no area); a task absent from `taskAreas` is treated
+/// as out of scope (fail closed). Shared by the MCP connector, SSE/WebSocket
+/// wake stream, and outbound webhooks (spec §4, #1820).
+export function agentEventVisible(
+  event: { taskId: string | null },
+  areas: readonly string[] | null,
+  taskAreas: Readonly<Record<string, string | null>>,
+): boolean {
+  if (areas === null || event.taskId === null) return true;
+  if (!Object.prototype.hasOwnProperty.call(taskAreas, event.taskId)) return false;
+  return areas.includes(taskAreas[event.taskId] ?? NO_AREA);
+}
+
+/// Filters agent events to those visible under `areas` (`null` = all lists).
+export function filterAgentEvents<T extends { taskId: string | null }>(
+  events: readonly T[],
+  areas: readonly string[] | null,
+  taskAreas: Readonly<Record<string, string | null>>,
+): T[] {
+  if (areas === null) return [...events];
+  return events.filter((ev) => agentEventVisible(ev, areas, taskAreas));
+}

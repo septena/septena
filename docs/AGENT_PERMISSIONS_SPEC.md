@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-31
+verified: 2027-01-01
 owns:
   - registry/agent-access.json
   - backend/src/store/agentAccess.ts
@@ -137,8 +137,16 @@ in `areas`. A heading follows its project.
   (`backend/src/shadow/scopedStore.ts`). Each read method it allows filters
   its result. A method it does not know is refused with `out_of_scope`
   (fail closed). An agent with `areas: null` gets the store unwrapped.
-- Events (`tasks_agent_events`), the activity feed and search pass through
-  the same filter.
+- Events (`tasks_agent_events`), the wake stream (`GET /v1/agent/events/stream`,
+  SSE and WebSocket, live and replayed), webhooks bound to a connection
+  (`agent_webhooks.connectionId`), the activity feed and search pass through
+  the same filter (`agentEventVisible` in `backend/src/store/agentAccess.ts`).
+  The wake stream and webhooks read connection access at send/delivery time so
+  an access change takes effect at once, never filter task-less events
+  (`paused`, `unpaused`) or all-lists connections, and advance cursors past
+  filtered events so reconnects do not replay them. Removing a connection
+  deletes its webhooks and queued outbox rows. Webhooks created without a
+  `connectionId` keep receiving all events for backwards compatibility.
 
 ## 5. API
 
@@ -232,7 +240,7 @@ task, the Personal Brief setting, and every setting: no level lifts them.
 | P2 | Ask me on an edit makes a pending change in Review with Apply and Dismiss | #1817 (shipped) |
 | P3 | Trust for a session: Ask me stops asking for 8 hours, ends on Pause | #1818 |
 | P4 | Per-primitive editor (Custom by hand) and activity export | #1819 |
-| P5 | The wake stream and webhooks cut to the agent's lists (today they send task ids, no content) | #1820 |
+| P5 | The wake stream and webhooks cut to the agent's lists | #1820 (shipped) |
 | P6 | Trust follows the record: Septena offers one level up or down from the agent's record (ADR 0098), §10 | #1826 (shipped) |
 
 ## 10. Level offers (ADR 0098)

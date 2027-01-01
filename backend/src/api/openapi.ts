@@ -146,8 +146,8 @@ export const ROUTES: RouteDoc[] = [
   { method: "POST", path: "/agent/signup/start", tag: "agent", auth: "none", summary: "Start an account sign-up or connection for an agent. The person confirms from an email (ADR 0056).", body: zAgentSignupStartBody, ok: { 202: "The confirmation email is sent. Poll with the request id and secret." } },
   { method: "POST", path: "/agent/signup/poll", tag: "agent", auth: "none", summary: "Poll an agent sign-up. After the person confirms, it returns the agent's tokens.", body: zAgentSignupPollBody, ok: { 200: "Confirmed: the tokens.", 202: "Still pending." } },
   { method: "GET", path: "/agent/events/stream", tag: "agent", auth: "appOrAgent", summary: "Server-sent agent wake events. Resume with `since` or `Last-Event-ID`.", query: zAgentEventsQuery, stream: "sse", ok: { 200: "An event stream." } },
-  { method: "GET", path: "/agent/webhooks", tag: "agent", auth: "app", summary: "The account's agent wake webhooks.", ok: { 200: "The webhooks." } },
-  { method: "POST", path: "/agent/webhooks", tag: "agent", auth: "app", summary: "Add an agent wake webhook.", body: zCreateWebhookBody, ok: { 201: "The webhook, with its signing secret." } },
+  { method: "GET", path: "/agent/webhooks", tag: "agent", auth: "app", summary: "The account's agent wake webhooks, each with its optional `connectionId`.", ok: { 200: "The webhooks." } },
+  { method: "POST", path: "/agent/webhooks", tag: "agent", auth: "app", summary: "Add an agent wake webhook, optionally bound to one agent connection (`connectionId`) so deliveries follow its list access.", body: zCreateWebhookBody, ok: { 201: "The webhook, with its signing secret." } },
   { method: "DELETE", path: "/agent/webhooks/:id", tag: "agent", auth: "app", summary: "Remove an agent wake webhook.", params: { id: zId }, ok: { 204: "Removed." } },
   { method: "PUT", path: "/agent/upload", tag: "agent", auth: "uploadToken", summary: "Upload the bytes of a file an agent attaches. The token comes from the tasks_attachment_add tool.", binaryBody: true, stream: "bytes", ok: { 200: "The attachment." } },
 
