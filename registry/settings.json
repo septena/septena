@@ -623,8 +623,7 @@
         "web",
         "android",
         "windows",
-        "linux",
-        "watchos"
+        "linux"
       ],
       "featureId": "lists.today"
     },

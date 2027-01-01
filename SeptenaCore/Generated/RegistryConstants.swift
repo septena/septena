@@ -908,7 +908,7 @@ enum RegistrySettings {
   static let syncedKeys: [String] = ["welcomeName", "personalBrief", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "agentIndexOptIn", "agentCommentNotifications", "agentCommentNotificationsByAgent", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "noticesSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "companionShowInbox", "companionDayRing", "showReflectionStats", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
   /// Storage keys the phone hands to its watch (keys whose `platforms` list
   /// `watchos`). The watch draws with the phone's value, or the default.
-  static let watchStorageKeys: [String] = ["septena.today.groupByList"]
+  static let watchStorageKeys: [String] = []
 
   enum StorageKey {
     static let welcomeName = "septena.homepage.welcomeName"

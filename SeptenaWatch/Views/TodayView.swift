@@ -91,8 +91,6 @@ struct TodayView: View {
       LoadingList { await store.refreshNow(.today) }
     } else if rows.isEmpty {
       AllClearView()
-    } else if store.todayGroupByList {
-      grouped(rows)
     } else {
       let inbox = rows.filter(\.isInbox)
       let rest = rows.filter { !$0.isInbox }
@@ -119,34 +117,6 @@ struct TodayView: View {
         }
         .listRowBackground(Color.clear)
       }
-    }
-  }
-
-  /// Group Today by List is on (the phone's setting): Inbox with the loose
-  /// rows, then one section per area and project (`TodayGroups`).
-  private func grouped(_ rows: [WatchTask]) -> some View {
-    let split = TodayGroups.split(rows, structure: store.structure)
-    return List {
-      noticeSection
-      if !split.inbox.isEmpty {
-        Section {
-          ForEach(split.inbox) { row($0) }
-        } header: {
-          SectionHeader(title: WatchRegistry.destination(.inbox).title, count: split.inbox.count)
-        }
-      }
-      ForEach(split.groups) { group in
-        Section {
-          ForEach(group.tasks) { row($0) }
-        } header: {
-          SectionHeader(title: group.emoji.map { "\($0) \(group.title)" } ?? group.title,
-                        count: group.tasks.count)
-        }
-      }
-      Section {
-        SyncFooter()
-      }
-      .listRowBackground(Color.clear)
     }
   }
 
