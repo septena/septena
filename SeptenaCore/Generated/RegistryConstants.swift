@@ -438,6 +438,7 @@ enum RegistryIcons {
     "selection.partial": "minus",
     "ui.chevron_right": "chevron.right",
     "ui.chevron_down": "chevron.down",
+    "action.add_circle": "plus.circle",
   ]
 
   static func sfSymbol(for id: String) -> String {
@@ -3484,6 +3485,13 @@ enum RegistryTaskPickers {
   static let reminderClear: String = RegistryL10n.t("Clear Reminder")
   static let reminderCustomLabel: String = RegistryL10n.t("Custom")
   static let reminderSet: String = RegistryL10n.t("Set Reminder")
+  static let reminderInOneHour: String = RegistryL10n.t("In 1 hour")
+  static let reminderTonight: String = RegistryL10n.t("Tonight 18:00")
+  static let reminderTomorrow: String = RegistryL10n.t("Tomorrow 09:00")
+  static let reminderNotificationTitle: String = RegistryL10n.t("Task Reminder")
+  static let reminderComplete: String = RegistryL10n.t("Complete")
+  static let reminderSnooze15m: String = RegistryL10n.t("Snooze 15 min")
+  static let reminderSnooze1h: String = RegistryL10n.t("Snooze 1 hour")
   static let repeatDaily: String = RegistryL10n.t("Daily")
   static let repeatWeekdaysChip: String = RegistryL10n.t("Weekdays")
   static let repeatWeekdaysPreset: String = RegistryL10n.t("Weekdays (Monday to Friday)")
@@ -3594,6 +3602,109 @@ enum RegistryTagsPicker {
   static let tagNamePlaceholder: String = RegistryL10n.t("Tag name")
   static func create(name: String) -> String { RegistryL10n.format("Create “%@”", english: "Create “%@”", args: [name]) }
   static func actionsForTag(name: String) -> String { RegistryL10n.format("Actions for %@", english: "Actions for %@", args: [name]) }
+}
+
+/// Siri, Shortcuts and widget App Intents copy and icon IDs (`registry/surfaces.json` `appIntents`, #1607).
+enum RegistryAppIntents {
+  static let errorEmptyTitle: String = RegistryL10n.t("Please provide a task title.")
+  static let errorTaskNotFound: String = RegistryL10n.t("That task could not be found in Septena.")
+  static let errorNotSaved: String = RegistryL10n.t("Septena could not save that.")
+  static let entityTask: String = RegistryL10n.t("Task")
+  static let entityArea: String = RegistryL10n.t("Area")
+  static let entityProject: String = RegistryL10n.t("Project")
+  static let entityTaskList: String = RegistryL10n.t("Task List")
+  static let entityClaude: String = RegistryL10n.t("Claude")
+  static let entitySeptena: String = RegistryL10n.t("Septena")
+  static let fieldTitle: String = RegistryL10n.t("Title")
+  static let fieldNotes: String = RegistryL10n.t("Notes")
+  static let fieldToday: String = RegistryL10n.t("Today")
+  static let fieldCompleted: String = RegistryL10n.t("Completed")
+  static let fieldAssignedToClaude: String = RegistryL10n.t("Assigned to Claude")
+  static let fieldScheduledDate: String = RegistryL10n.t("Scheduled Date")
+  static let fieldProject: String = RegistryL10n.t("Project")
+  static let fieldArea: String = RegistryL10n.t("Area")
+  static let fieldEmoji: String = RegistryL10n.t("Emoji")
+  static let fieldAssignToClaude: String = RegistryL10n.t("Assign to Claude")
+  static let fieldNoteForClaude: String = RegistryL10n.t("Note for Claude")
+  static let fieldTask: String = RegistryL10n.t("Task")
+  static let fieldNote: String = RegistryL10n.t("Note")
+  static let fieldDate: String = RegistryL10n.t("Date")
+  static let fieldStep: String = RegistryL10n.t("Step")
+  static let fieldTaskId: String = RegistryL10n.t("Task ID")
+  static let intentAddTaskTitle: String = RegistryL10n.t("Add Task")
+  static let intentAddTaskDescription: String = RegistryL10n.t("Creates a new task in Septena, optionally filed in an area or project, scheduled for Today or a specific date, or assigned directly to Claude.")
+  static let intentAddTaskTitlePrompt: String = RegistryL10n.t("What's the task?")
+  static let intentCompleteTaskTitle: String = RegistryL10n.t("Complete Task")
+  static let intentCompleteTaskDescription: String = RegistryL10n.t("Marks a task as completed in Septena.")
+  static let intentCompleteTaskPrompt: String = RegistryL10n.t("Which task would you like to complete?")
+  static let intentShowTodayTitle: String = RegistryL10n.t("Show Today")
+  static let intentShowTodayDescription: String = RegistryL10n.t("Opens Septena to your Today task list.")
+  static let intentOpenTaskConversationTitle: String = RegistryL10n.t("Open Task Conversation")
+  static let intentOpenTaskConversationDescription: String = RegistryL10n.t("Opens a task and its conversation in Septena.")
+  static let intentOpenTaskConversationPrompt: String = RegistryL10n.t("Which task conversation would you like to open?")
+  static let intentAssignTaskToClaudeTitle: String = RegistryL10n.t("Assign Task to Claude")
+  static let intentAssignTaskToClaudeDescription: String = RegistryL10n.t("Assigns a task to Claude so your connected agent can pick it up.")
+  static let intentAssignTaskToClaudePrompt: String = RegistryL10n.t("Which task should be assigned to Claude?")
+  static let intentOpenTaskTitle: String = RegistryL10n.t("Open Task")
+  static let intentOpenProjectTitle: String = RegistryL10n.t("Open Project")
+  static let intentOpenAreaTitle: String = RegistryL10n.t("Open Area")
+  static let intentMoveTaskToTodayTitle: String = RegistryL10n.t("Move Task to Today")
+  static let intentMoveTaskToTodayDescription: String = RegistryL10n.t("Puts a task on Today.")
+  static let intentScheduleTaskTitle: String = RegistryL10n.t("Schedule Task")
+  static let intentScheduleTaskDescription: String = RegistryL10n.t("Plans a task for a day.")
+  static let intentScheduleTaskDatePrompt: String = RegistryL10n.t("For which day?")
+  static let intentMoveTaskToProjectTitle: String = RegistryL10n.t("Move Task to Project")
+  static let intentMoveTaskToProjectDescription: String = RegistryL10n.t("Files a task in a project.")
+  static let intentMoveTaskToProjectPrompt: String = RegistryL10n.t("To which project?")
+  static let intentAddChecklistStepTitle: String = RegistryL10n.t("Add Checklist Step")
+  static let intentAddChecklistStepDescription: String = RegistryL10n.t("Adds a step to a task's checklist.")
+  static let intentAddChecklistStepPrompt: String = RegistryL10n.t("What's the step?")
+  static let intentAddChecklistStepTaskPrompt: String = RegistryL10n.t("To which task?")
+  static let intentDoTaskTitle: String = RegistryL10n.t("Do Task")
+  static let intentDoTaskDescription: String = RegistryL10n.t("Starts a Do for a task.")
+  static let intentStopDoingTitle: String = RegistryL10n.t("Stop Doing")
+  static let intentStopDoingDescription: String = RegistryL10n.t("Stops the open Do for now.")
+  static let intentWhichTaskPrompt: String = RegistryL10n.t("Which task?")
+  static let intentWidgetConfigTitle: String = RegistryL10n.t("Septena Tasks")
+  static let intentWidgetConfigDescription: String = RegistryL10n.t("Choose which list to show in the widget. Defaults to Today.")
+  static let intentWidgetCompleteDescription: String = RegistryL10n.t("Marks a task done from a Septena widget.")
+  static let intentWidgetReopenTitle: String = RegistryL10n.t("Reopen Task")
+  static let intentWidgetReopenDescription: String = RegistryL10n.t("Opens a task again from a Septena widget.")
+  static let shortcutMoveToToday: String = RegistryL10n.t("Move to Today")
+  static let shortcutTaskConversation: String = RegistryL10n.t("Task Conversation")
+  static let shortcutAssignToClaude: String = RegistryL10n.t("Assign to Claude")
+  static let shortcutPhrases: [String: [String]] = [
+    "addTask": ["Add a task in {app}", "Add task to {app}", "Create a task in {app}"],
+    "completeTask": ["Complete a task in {app}", "Mark a task done in {app}", "Finish a task in {app}"],
+    "showToday": ["Show Today in {app}", "Open Today in {app}", "Show my tasks for today in {app}"],
+    "moveToToday": ["Move a task to Today in {app}", "Put a task on Today in {app}"],
+    "scheduleTask": ["Schedule a task in {app}", "Defer a task in {app}"],
+    "doTask": ["Start a task in {app}", "Do a task in {app}"],
+    "taskConversation": ["Open a task conversation in {app}", "Open task chat in {app}"],
+    "assignToClaude": ["Assign a task to Claude in {app}", "Hand a task to Claude in {app}", "Send a task to Claude in {app}"],
+  ]
+  static let shortcutIcons: [String: String] = [
+    "addTask": "action.add_circle",
+    "completeTask": "action.complete",
+    "showToday": "list.today",
+    "moveToToday": "action.today_add",
+    "scheduleTask": "action.schedule",
+    "doTask": "action.do",
+    "taskConversation": "settings.claude",
+    "assignToClaude": "list.agent",
+  ]
+  static func dialogAddedTo(title: String, destination: String) -> String { RegistryL10n.format("Added “%@” to %@.", english: "Added “%@” to %@.", args: [title, destination]) }
+  static func dialogAddedToAndAssigned(title: String, destination: String) -> String { RegistryL10n.format("Added “%@” to %@ and assigned it to Claude.", english: "Added “%@” to %@ and assigned it to Claude.", args: [title, destination]) }
+  static func dialogAlreadyCompleted(title: String) -> String { RegistryL10n.format("“%@” is already completed.", english: "“%@” is already completed.", args: [title]) }
+  static func dialogCompleted(title: String) -> String { RegistryL10n.format("Completed “%@”.", english: "Completed “%@”.", args: [title]) }
+  static func dialogAssignedToClaude(title: String) -> String { RegistryL10n.format("Assigned “%@” to Claude.", english: "Assigned “%@” to Claude.", args: [title]) }
+  static func dialogOnToday(title: String) -> String { RegistryL10n.format("“%@” is on Today.", english: "“%@” is on Today.", args: [title]) }
+  static func dialogScheduledFor(title: String, date: String) -> String { RegistryL10n.format("Scheduled “%@” for %@.", english: "Scheduled “%@” for %@.", args: [title, date]) }
+  static func dialogMovedToProject(title: String, project: String) -> String { RegistryL10n.format("Moved “%@” to %@.", english: "Moved “%@” to %@.", args: [title, project]) }
+  static func dialogAddedChecklistStep(title: String) -> String { RegistryL10n.format("Added a step to “%@”.", english: "Added a step to “%@”.", args: [title]) }
+  static func dialogDoing(title: String) -> String { RegistryL10n.format("Doing “%@”.", english: "Doing “%@”.", args: [title]) }
+  static let dialogNoDoOpen: String = RegistryL10n.t("No Do is open.")
+  static let dialogStopped: String = RegistryL10n.t("Stopped.")
 }
 
 /// Canonical first-run step IDs (`registry/surfaces.json` `firstRun.steps`).

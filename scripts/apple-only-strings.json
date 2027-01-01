@@ -18,7 +18,6 @@
     {"key": "•", "reason": "Punctuation or number layout only; no words to share."},
     {"key": "+", "reason": "Punctuation or number layout only; no words to share."},
     {"key": "+%@", "reason": "Punctuation or number layout only; no words to share."},
-    {"key": "Add Task", "reason": "App Intents metadata: it must be a compile-time literal in Apple code (#1607)."},
     {"key": "Apple", "reason": "Apple's company name; not translated."},
     {"key": "Delete Task", "reason": "Undo action name, shown in the Edit menu that macOS owns."},
     {"key": "Move Task", "reason": "Undo action name, shown in the Edit menu that macOS owns."},

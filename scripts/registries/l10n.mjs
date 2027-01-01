@@ -123,8 +123,20 @@ function collectFile(fileId, json) {
           "ordinal", "dayOfMonth", "lastDay", "onThe", "noScheduleForFixed",
           "reminderRemindAt", "reminderSet", "reminderFixedTimeZone",
           "reminderClear", "reminderNotificationsOff",
+          "reminderInOneHour", "reminderTonight", "reminderTomorrow",
+          "reminderNotificationTitle", "reminderComplete",
+          "reminderSnooze15m", "reminderSnooze1h",
         ].includes(k) && typeof v === "string");
-      if ((fields.has(k) || connectFirstCopy || dateBoardSubCopy || tagsPickerCopy || taskDetailPickerCopy || checklistCopy || reflectionCopy || rhythmCopy || fadeSweepCopy || lettersCopy)&& !SKIP_PATHS.some((re) => re.test(here))) {
+      // Siri, Shortcuts and widget App Intents copy (`surfaces.json` `appIntents`, #1607).
+      const appIntentsCopy = (p === "surfaces.appIntents.errors"
+        || p === "surfaces.appIntents.entities"
+        || p === "surfaces.appIntents.fields"
+        || p === "surfaces.appIntents.intents"
+        || p === "surfaces.appIntents.shortcuts"
+        || p === "surfaces.appIntents.shortcutPhrases"
+        || p === "surfaces.appIntents.dialogs")
+        && (typeof v === "string" || (Array.isArray(v) && v.every((x) => typeof x === "string")));
+      if ((fields.has(k) || connectFirstCopy || dateBoardSubCopy || tagsPickerCopy || taskDetailPickerCopy || appIntentsCopy || checklistCopy || reflectionCopy || rhythmCopy || fadeSweepCopy || lettersCopy)&& !SKIP_PATHS.some((re) => re.test(here))) {
         const key = node.l10nKeys?.[k];
         if (typeof v === "string") {
           out.push({ key: key ?? v, english: v, path: here });
