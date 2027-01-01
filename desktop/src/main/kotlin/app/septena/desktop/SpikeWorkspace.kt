@@ -242,6 +242,7 @@ internal open class DesktopTaskWorkspace(
             failedRunsByTask = failedRunsByTask,
         ).copy(
             agentsPaused = settings.value(RegistrySettingKeys.AGENTS_PAUSED).booleanValue() == true,
+            agentIndexOptIn = settings.value(RegistrySettingKeys.AGENT_INDEX_OPT_IN).booleanValue() == true,
             personalBrief = settings.value(RegistrySettingKeys.PERSONAL_BRIEF).stringValue().orEmpty(),
             calendarHiddenTitles = calendarHiddenTitles(),
             upsellsSeen = upsellsSeen(),
@@ -323,6 +324,10 @@ internal open class DesktopTaskWorkspace(
 
     suspend fun setAgentsPaused(paused: Boolean) {
         settingsMutator.set(RegistrySettingKeys.AGENTS_PAUSED, JsonValue.BooleanValue(paused))
+    }
+
+    suspend fun setAgentIndexOptIn(optedIn: Boolean) {
+        settingsMutator.set(RegistrySettingKeys.AGENT_INDEX_OPT_IN, JsonValue.BooleanValue(optedIn))
     }
 
     suspend fun setPersonalBrief(text: String) {

@@ -65,6 +65,7 @@ object ConformanceTestRunner {
             summarizeVectors()
             writeDeltas()
         }
+        SyncedSettingsTest().agentIndexOptInRoundTrip()
         ImportConformanceTest().runAll()
         println("Import conformance tests passed")
         // Every fixture once more through the core's own runner, as loaded here

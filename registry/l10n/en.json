@@ -490,6 +490,12 @@
       "surfaces.checklistProjects.addItemToGroup"
     ]
   },
+  "Add my counts to the agent index": {
+    "text": "Add my counts to the agent index",
+    "paths": [
+      "settings.pages.privacy.sections.agent_index.items.0.label"
+    ]
+  },
   "Add new tasks. With Ask me, each one waits in your Inbox for you to keep or dismiss.": {
     "text": "Add new tasks. With Ask me, each one waits in your Inbox for you to keep or dismiss.",
     "paths": [
@@ -630,6 +636,12 @@
     "text": "Agent control",
     "paths": [
       "plans.outcomes.agents.rows.agent_control.label"
+    ]
+  },
+  "Agent index": {
+    "text": "Agent index",
+    "paths": [
+      "settings.pages.privacy.sections.agent_index.header"
     ]
   },
   "Agent name": {
@@ -7099,6 +7111,12 @@
     "text": "Share Project…",
     "paths": [
       "actions.actions.project.share.title"
+    ]
+  },
+  "Share daily, content-free counts of agent work (assignments, claims, hand-offs, answers, and response time). No task text, names, or account IDs are ever included.": {
+    "text": "Share daily, content-free counts of agent work (assignments, claims, hand-offs, answers, and response time). No task text, names, or account IDs are ever included.",
+    "paths": [
+      "settings.pages.privacy.sections.agent_index.items.0.detail"
     ]
   },
   "Share this ID with support if you need help with your account.": {

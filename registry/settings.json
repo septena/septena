@@ -129,7 +129,6 @@
       "scope": "synced",
       "type": "bool",
       "default": false,
-      "ui": false,
       "platforms": [
         "ios",
         "ipados",
@@ -3214,6 +3213,19 @@
               "kind": "customSurface",
               "surface": "clear_reflection_stats",
               "featureId": "fade.sweep"
+            }
+          ]
+        },
+        {
+          "id": "agent_index",
+          "header": "Agent index",
+          "items": [
+            {
+              "kind": "setting",
+              "key": "agentIndexOptIn",
+              "label": "Add my counts to the agent index",
+              "detail": "Share daily, content-free counts of agent work (assignments, claims, hand-offs, answers, and response time). No task text, names, or account IDs are ever included.",
+              "visibility": "signedIn"
             }
           ]
         },

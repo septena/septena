@@ -625,6 +625,7 @@ export function SettingsModal({
     typeof snapshot.settings.textureIntensity === "number" ? snapshot.settings.textureIntensity : 55;
   const textureMotion = snapshot.settings.textureMotion === "slowDrift" ? "slowDrift" : "still";
   const agentsPaused = Boolean(snapshot.settings.agentsPaused);
+  const agentIndexOptIn = Boolean(snapshot.settings.agentIndexOptIn);
   const companionShowInbox = snapshot.settings.companionShowInbox !== false;
   const companionDayRing = Boolean(snapshot.settings.companionDayRing);
 
@@ -1113,6 +1114,15 @@ export function SettingsModal({
             detail={detail}
             checked={agentsPaused}
             onChange={(v) => void engine.setSetting("agentsPaused", v)}
+          />
+        );
+      case "agentIndexOptIn":
+        return (
+          <ToggleRow
+            label={label}
+            detail={detail}
+            checked={agentIndexOptIn}
+            onChange={(v) => void engine.setSetting("agentIndexOptIn", v)}
           />
         );
       case "personalBrief": {

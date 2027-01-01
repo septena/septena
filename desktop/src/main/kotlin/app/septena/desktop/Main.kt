@@ -3187,6 +3187,8 @@ private fun DesktopAccountAndSettingsDialogs(
             },
             agentsPaused = lists.agentsPaused,
             onToggleAgentsPaused = { pause -> actions.work.run({ workspace.setAgentsPaused(pause) }) },
+            agentIndexOptIn = lists.agentIndexOptIn,
+            onToggleAgentIndexOptIn = { optedIn -> actions.work.run({ workspace.setAgentIndexOptIn(optedIn) }) },
             personalBrief = lists.personalBrief,
             onSavePersonalBrief = { text -> actions.work.run({ workspace.setPersonalBrief(text) }) },
             agentAreas = lists.places.areas.mapNotNull { place ->

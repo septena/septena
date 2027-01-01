@@ -99,6 +99,7 @@ private suspend fun checkConversations(directory: Path, clock: DayClock) {
         val prompt = checkNotNull(workspace.conversation(id).question())
         check(prompt.choices() == listOf("Installer", "Task lists"))
         check(!workspace.lists("en").agentsPaused)
+        check(!workspace.lists("en").agentIndexOptIn)
         fixture.online = false
 
         check(runCatching { workspace.changeConversation(id, ConversationEdit.Answer(prompt.sequence + 1, "Installer")) }.isFailure)
@@ -110,9 +111,11 @@ private suspend fun checkConversations(directory: Path, clock: DayClock) {
         workspace.changeConversation(id, ConversationEdit.Reply("I will check the x64 image."))
         workspace.changeConversation(id, ConversationEdit.Stop(true))
         workspace.setAgentsPaused(true)
+        workspace.setAgentIndexOptIn(true)
         workspace.setPersonalBrief("Focus: ship the release.")
         check(workspace.conversation(id).state.stoppedAt != null)
         check(workspace.lists("en").agentsPaused)
+        check(workspace.lists("en").agentIndexOptIn)
     }
 
     SpikeWorkspace(path, fixture, clock).use { workspace ->
@@ -130,13 +133,16 @@ private suspend fun checkConversations(directory: Path, clock: DayClock) {
             check(thread.turns[1].fields["chosen"].stringValue() == "Installer")
             check(thread.turns[2].fields["note"].stringValue() == "I will check the x64 image.")
             check(thread.state.stoppedAt != null && peer.lists("en").agentsPaused)
+            check(peer.lists("en").agentIndexOptIn)
             check(peer.lists("en").personalBrief == "Focus: ship the release.")
 
             workspace.changeConversation(id, ConversationEdit.Stop(false))
             workspace.setAgentsPaused(false)
+            workspace.setAgentIndexOptIn(false)
             workspace.sync()
             peer.sync()
             check(peer.conversation(id).state.stoppedAt == null && !peer.lists("en").agentsPaused)
+            check(!peer.lists("en").agentIndexOptIn)
         }
     }
 }

@@ -4725,6 +4725,48 @@
       "comment" : "Generated from registry surfaces.checklistProjects.addItemToGroup. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Add my counts to the agent index" : {
+      "comment" : "Generated from registry settings.pages.privacy.sections.agent_index.items.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meine Zahlen zum Agenten-Index hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadir mis recuentos al índice de agentes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter mes compteurs à l’index des agents"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi i miei conteggi all’indice degli agenti"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mijn tellingen toevoegen aan de agent-index"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar minhas contagens ao índice de agentes"
+          }
+        }
+      }
+    },
     "Add new tasks. With Ask me, each one waits in your Inbox for you to keep or dismiss." : {
       "comment" : "Generated from registry agentAccess.primitives.create.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -5520,6 +5562,48 @@
     "Agent control" : {
       "comment" : "Generated from registry plans.outcomes.agents.rows.agent_control.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
+    },
+    "Agent index" : {
+      "comment" : "Generated from registry settings.pages.privacy.sections.agent_index.header. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenten-Index"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Índice de agentes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Index des agents"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indice degli agenti"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent-index"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Índice de agentes"
+          }
+        }
+      }
     },
     "Agent name" : {
       "comment" : "Generated from registry surfaces.prompts.text.renameAgent.placeholder. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -35777,6 +35861,48 @@
     "Share %@…" : {
       "comment" : "Generated from registry settings.copy.export_formats.shareFormat.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
+    },
+    "Share daily, content-free counts of agent work (assignments, claims, hand-offs, answers, and response time). No task text, names, or account IDs are ever included." : {
+      "comment" : "Generated from registry settings.pages.privacy.sections.agent_index.items.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teile tägliche, inhaltsfreie Zahlen zur Agentenarbeit (Zuweisungen, Übernahmen, Übergaben, Antworten und Reaktionszeit). Aufgabentexte, Namen oder Konto-IDs werden niemals einbezogen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comparte recuentos diarios sin contenido del trabajo de los agentes (asignaciones, tomas, entregas, respuestas y tiempo de respuesta). Nunca se incluye texto de tareas, nombres ni ID de cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partagez des compteurs quotidiens sans contenu sur le travail des agents (attributions, prises en charge, remises, réponses et temps de réponse). Aucun texte de tâche, nom ni identifiant de compte n’est jamais inclus."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Condividi conteggi giornalieri privi di contenuti sul lavoro degli agenti (assegnazioni, prese in carico, consegne, risposte e tempi di risposta). Testo delle attività, nomi e ID account non vengono mai inclusi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deel dagelijkse, inhoudsvrije tellingen van agentwerk (toewijzingen, overnames, opleveringen, antwoorden en reactietijd). Taaktekst, namen of account-ID’s worden nooit meegenomen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhe contagens diárias sem conteúdo do trabalho dos agentes (atribuições, reivindicações, entregas, respostas e tempo de resposta). Nenhum texto de tarefa, nome ou ID de conta é incluído."
+          }
+        }
+      }
     },
     "Share Project" : {
       "comment" : "Generated from registry surfaces.sharing.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

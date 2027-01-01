@@ -46,6 +46,10 @@ struct AppSettings: Codable {
   /// holds on all of them. Nil → not paused.
   var agentsPaused: Bool? = nil
 
+  /// Opt-in to the content-free daily agent index (docs/AGENT_INDEX_SPEC.md §2,
+  /// ADR 0091 §6). Synced account-wide; off by default. Nil → false.
+  var agentIndexOptIn: Bool? = nil
+
   /// Agent comment push notification mode (#743): `every_comment`, `needs_input`
   /// (default), `daily_digest`, or `off`. Synced account-wide.
   var agentCommentNotifications: String? = nil
@@ -145,6 +149,7 @@ struct AppSettings: Codable {
     case personalBrief = "personal_brief"
     case rolledInDismissedOn = "rolled_in_dismissed_on"
     case agentsPaused = "agents_paused"
+    case agentIndexOptIn = "agent_index_opt_in"
     case agentCommentNotifications = "agent_comment_notifications"
     case agentCommentNotificationsByAgent = "agent_comment_notifications_by_agent"
     case tasksShowAging = "tasks_show_aging"
