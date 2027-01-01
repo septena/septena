@@ -97,6 +97,7 @@ describe("admin closing the loop", () => {
     assert.deepEqual([...excludedAccountIds(env)], [userId(1), STORE_REVIEWER_ACCOUNT_ID]);
     assert.deepEqual([...excludedAccountIds({})], [STORE_REVIEWER_ACCOUNT_ID]);
     assert.deepEqual([...excludedAccountIds({ ...env, REVIEWER_ACCOUNT_ID: userId(3) })].sort(), [userId(1), userId(3), STORE_REVIEWER_ACCOUNT_ID].sort());
+    assert.deepEqual([...excludedAccountIds({ SMOKE_ACCOUNT_ID: userId(4) })], [userId(4), STORE_REVIEWER_ACCOUNT_ID]);
     const rows = [row(1, summary({ loopDays: [loop(0, { created: 5 })] })), row(2)];
     const split = splitAccounts(env, rows as never);
     assert.deepEqual(split.counted.map((r) => r.userId), [userId(2)]);

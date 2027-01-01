@@ -249,6 +249,8 @@ bucket_name = "septena-backups"
 # ADMIN_EXCLUDED_ACCOUNTS — optional. Comma-separated account ids (`u_…`)
 #                   the admin page leaves out of every count (mz's own
 #                   account). A secret because the repo is public.
+# SMOKE_ACCOUNT_ID — optional. Account id of the deploy smoke check (#1926),
+#                   left out of the same counts.
 # REVENUECAT_WEBHOOK_AUTH — optional. Exact Authorization header value
 #                   configured on the RevenueCat webhook integration. Unset = 404.
 # REVENUECAT_SECRET_KEY — optional. RevenueCat REST API secret key (`sk_...`)

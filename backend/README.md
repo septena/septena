@@ -229,6 +229,44 @@ The notification target (email, Slack or PagerDuty) is set in the same
 dashboard step. `account_sweep` always logs, so these alerts work at any
 `LOG_INFO_SAMPLE_RATE`.
 
+### Deploy smoke check
+
+After "Health check" the deploy job runs `scripts/smoke-mcp.mjs` (#1926). It
+calls `tasks_create`, `tasks_get`, `tasks_update` and `tasks_delete` on the
+public `/mcp` endpoint, and reads `isError` in each result. A network error or
+a 5xx gets at most 3 tries; `code: internal` fails at once. There is no
+automatic rollback.
+
+When the health check or the smoke check fails, `scripts/alert-mail.mjs` sends
+a mail with the failed step, the commit and the run URL. It calls Cloudflare
+Email Service from CI, so it works when the Worker does not.
+
+Secrets in the GitHub environment `cloudflare-deploy`. A missing one gives a
+warning and skips its step.
+
+| Name | Value |
+| --- | --- |
+| `SMOKE_AGENT_KEY` | Agent key (`sk1.`) of the smoke account. It acts only as that account |
+| `ALERT_MAIL_TO` | Address that gets the alert mail |
+| `CLOUDFLARE_API_TOKEN` | The deploy token. The mail needs the permission "Email Sending: Edit" too |
+
+To set up the smoke account, once:
+
+1. Use a new address that you can read, not the reviewer demo account or a
+   real account. Send `POST /v1/agent/signup/start` with
+   `{"email": "<address>", "agentName": "CI smoke", "access": "write"}`.
+2. Confirm in the mail, then send `POST /v1/agent/signup/poll` with
+   `requestId` and `pollSecret`. The reply holds the key.
+3. Sign in to the app with that address. In the settings of the agent
+   "CI smoke", allow Delete. It is off by default and the script needs it.
+4. Save the account id as the Worker secret `SMOKE_ACCOUNT_ID`
+   (`wrangler secret put`), so /admin does not count it. The id is the second
+   dot-separated part of the key, base64url decoded.
+5. Save the key as `SMOKE_AGENT_KEY`.
+
+To test the mail, set the environment variable `SMOKE_FORCE_FAIL` to `true`,
+run the deploy job again, then delete the variable.
+
 ## Protocol revisions
 
 The gateway is **dual-era** (`src/protocol.ts`), serving both shapes of MCP on
