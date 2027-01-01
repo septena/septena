@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
 import { createTestTaskStore, ensureSession, installWorkerTestHooks } from "./taskStoreHarness.ts";
 
 installWorkerTestHooks();
@@ -7,6 +8,9 @@ installWorkerTestHooks();
 const { api } = await import("../src/api/routes.ts");
 const { signAccessToken } = await import("../src/api/session.ts");
 const { issueMcpTokens, MCP_GRANT_SCOPE } = await import("../src/shadow/tokens.ts");
+const { NO_AREA, agentEventVisible, filterAgentEvents } = await import("../src/store/agentAccess.ts");
+const { SESSION_HEADER } = await import("../src/store/sessions.ts");
+const { scopeStore } = await import("../src/shadow/scopedStore.ts");
 const {
   MAX_AGENT_WEBHOOKS,
   signWebhookPayload,
@@ -594,5 +598,463 @@ describe("task-runner-wake.mjs SSE parser & backoff", () => {
     assert.equal(isWakeEvent("stopped"), false);
     assert.ok(backoffDelayMs(0, 1000, 60_000, () => 0.5) === 1000);
     assert.ok(backoffDelayMs(10, 1000, 60_000, () => 0.5) === 60_000);
+  });
+});
+
+describe("agent access: wake stream and webhook list filtering (#1820)", () => {
+  type Store = Awaited<ReturnType<typeof createTestTaskStore>>["store"];
+
+  function seedAreasAndTasks(store: Store) {
+    const r = store.push([
+      { clientOpId: opId(), op: "upsert", entity: "area", id: "area-work", fields: { title: "Work" } },
+      { clientOpId: opId(), op: "upsert", entity: "area", id: "area-home", fields: { title: "Home" } },
+      { clientOpId: opId(), op: "upsert", entity: "project", id: "proj-work", fields: { title: "Launch", status: "open", area: "area-work" } },
+      { clientOpId: opId(), op: "upsert", entity: "project", id: "proj-solo", fields: { title: "Standalone", status: "open" } },
+      { clientOpId: opId(), op: "upsert", entity: "task", id: "t-work", fields: { title: "Work task", status: "open", area: "area-work" } },
+      { clientOpId: opId(), op: "upsert", entity: "task", id: "t-proj-work", fields: { title: "Project work task", status: "open", project: "proj-work" } },
+      { clientOpId: opId(), op: "upsert", entity: "task", id: "t-home", fields: { title: "Home task", status: "open", area: "area-home" } },
+      { clientOpId: opId(), op: "upsert", entity: "task", id: "t-inbox", fields: { title: "Inbox task", status: "open" } },
+      { clientOpId: opId(), op: "upsert", entity: "task", id: "t-solo", fields: { title: "Solo project task", status: "open", project: "proj-solo" } },
+    ], "app:mac");
+    assert.ok(r.result.results.every((x) => x.status === "applied"), JSON.stringify(r.result.results));
+  }
+
+  function assign(store: Store, taskId: string) {
+    store.push([
+      { clientOpId: opId(), op: "upsert", entity: "convo", id: taskId, fields: { assignee: "claude" } },
+    ], "app:mac");
+  }
+
+  function userTurn(store: Store, taskId: string, seqNum: number, note = "go") {
+    store.push([{
+      clientOpId: opId(), op: "appendTurn", taskId,
+      turn: { seq: seqNum, role: "user", step: "confirm", note, ts: "2027-01-01T12:00:00Z" },
+    }], "app:mac");
+  }
+
+  it("shared visibility filter matches MCP agentEvents across allowed area, other area, no area, and task-less events", async () => {
+    const { store } = await createTestTaskStore();
+    seedAreasAndTasks(store);
+    assign(store, "t-work");
+    assign(store, "t-proj-work");
+    assign(store, "t-home");
+    assign(store, "t-inbox");
+    assign(store, "t-solo");
+    store.push([
+      { clientOpId: opId(), op: "upsert", entity: "setting", id: "agentsPaused", fields: { value: true } },
+    ], "app:mac");
+    store.push([
+      { clientOpId: opId(), op: "upsert", entity: "setting", id: "agentsPaused", fields: { value: false } },
+    ], "app:mac");
+
+    const all = store.agentEvents(0, 500);
+    const areasOf = store.taskAreas(["t-work", "t-proj-work", "t-home", "t-inbox", "t-solo"]);
+
+    // Direct helper checks: null areas sees all; task-less always visible; missing task fails closed.
+    assert.equal(agentEventVisible({ taskId: "t-home" }, null, areasOf), true);
+    assert.equal(agentEventVisible({ taskId: null }, ["area-work"], areasOf), true);
+    assert.equal(agentEventVisible({ taskId: "t-missing" }, ["area-work", NO_AREA], areasOf), false);
+
+    // MCP scopedStore uses the exact same rule as filterAgentEvents.
+    const rpc = new Proxy(store, {
+      get: (t, n: string) => (typeof (t as never)[n] === "function"
+        ? (...a: unknown[]) => Promise.resolve((t as never as Record<string, (...x: unknown[]) => unknown>)[n](...a))
+        : (t as never)[n]),
+    });
+    const scopedWork = scopeStore(rpc as never, "fam-work", ["area-work"]);
+    const mcpWork = await scopedWork.agentEvents(0, 500);
+    const directWork = filterAgentEvents(all.events, ["area-work"], areasOf);
+    assert.deepEqual(mcpWork.events, directWork);
+    assert.deepEqual(
+      mcpWork.events.map((e) => `${e.kind}:${e.taskId}`),
+      ["assigned:t-work", "assigned:t-proj-work", "paused:null", "unpaused:null"],
+    );
+    assert.equal(mcpWork.nextSince, all.nextSince, "nextSince advances past filtered events");
+
+    const scopedNoArea = scopeStore(rpc as never, "fam-inbox", [NO_AREA]);
+    const mcpNoArea = await scopedNoArea.agentEvents(0, 500);
+    assert.deepEqual(
+      mcpNoArea.events.map((e) => `${e.kind}:${e.taskId}`),
+      ["assigned:t-inbox", "assigned:t-solo", "paused:null", "unpaused:null"],
+    );
+  });
+
+  it("SSE stream filters replay and live events by area, passes paused/unpaused, advances cursor past filtered events, and applies access changes at once", async () => {
+    const h = await makeRouteHarness();
+    const userId = "u_wake_scope_sse_123456789";
+    const { store } = await h.ensureStore(userId);
+    const appAuth = await h.userAuth(userId);
+    seedAreasAndTasks(store);
+
+    const famWork = "fam_sse_work_1234";
+    const famNoArea = "fam_sse_none_1234";
+    const famAll = "fam_sse_all_12345";
+    const tokWork = await issueMcpTokens(h.env, { userId, clientId: "c-work", scope: MCP_GRANT_SCOPE }, famWork);
+    const tokNoArea = await issueMcpTokens(h.env, { userId, clientId: "c-none", scope: MCP_GRANT_SCOPE }, famNoArea);
+    const tokAll = await issueMcpTokens(h.env, { userId, clientId: "c-all", scope: MCP_GRANT_SCOPE }, famAll);
+
+    // Scope famWork -> ["area-work"], famNoArea -> [NO_AREA], famAll -> null (all lists)
+    assert.equal((await api.fetch(new Request(`https://api.septena.app/access/connections/${famWork}`, {
+      method: "PATCH",
+      headers: { Authorization: appAuth, "Content-Type": "application/json" },
+      body: JSON.stringify({ areas: ["area-work"] }),
+    }), h.env, EXEC_CTX)).status, 204);
+    assert.equal((await api.fetch(new Request(`https://api.septena.app/access/connections/${famNoArea}`, {
+      method: "PATCH",
+      headers: { Authorization: appAuth, "Content-Type": "application/json" },
+      body: JSON.stringify({ areas: [NO_AREA] }),
+    }), h.env, EXEC_CTX)).status, 204);
+
+    // Historical events before connect (replay): work, project-in-work, home, inbox, paused, unpaused
+    assign(store, "t-work");
+    assign(store, "t-proj-work");
+    assign(store, "t-home");
+    assign(store, "t-inbox");
+    store.push([{ clientOpId: opId(), op: "upsert", entity: "setting", id: "agentsPaused", fields: { value: true } }], "app:mac");
+    store.push([{ clientOpId: opId(), op: "upsert", entity: "setting", id: "agentsPaused", fields: { value: false } }], "app:mac");
+    // Trailing out-of-scope event after unpaused to verify cursor advances past filtered tail
+    assign(store, "t-solo");
+    const headAfterSeed = store.head();
+
+    // 1. Replay for famWork: sees t-work, t-proj-work, paused, unpaused; never t-home, t-inbox, t-solo
+    const cleanups: Array<() => Promise<void>> = [];
+    const openSse = async (url: string, headers: Record<string, string>) => {
+      const ac = new AbortController();
+      const res = await api.fetch(new Request(url, { headers, signal: ac.signal }), h.env, EXEC_CTX);
+      assert.equal(res.status, 200);
+      const reader = res.body!.getReader();
+      cleanups.push(async () => { ac.abort(); await reader.cancel(); });
+      return reader;
+    };
+
+    try {
+      const readerWork = await openSse("https://api.septena.app/agent/events/stream?since=0", {
+        Authorization: `Bearer ${tokWork.access_token}`,
+      });
+      const parserWork = createSseParser();
+      const replayWorkText = await readChunksUntil(readerWork, (s) => s.includes("event: unpaused"));
+      const replayWorkFrames = parserWork.feed(replayWorkText);
+      assert.equal(replayWorkFrames[0].event, "ready");
+      const replayWorkEvents = replayWorkFrames.slice(1).map((f) => {
+        const d = JSON.parse(f.data) as { kind: string; taskId: string | null; rev: number };
+        return `${d.kind}:${d.taskId}`;
+      });
+      assert.deepEqual(replayWorkEvents, ["assigned:t-work", "assigned:t-proj-work", "paused:null", "unpaused:null"]);
+      const lastSeenWorkRev = Number(replayWorkFrames[replayWorkFrames.length - 1].id);
+      assert.ok(lastSeenWorkRev < headAfterSeed, "t-solo sits after last visible event");
+
+      // 2. Reconnect with Last-Event-ID = lastSeenWorkRev: t-solo is filtered, ready carries id = headAfterSeed so cursor advances!
+      const readerReconnect = await openSse("https://api.septena.app/agent/events/stream", {
+        Authorization: `Bearer ${tokWork.access_token}`,
+        "Last-Event-ID": String(lastSeenWorkRev),
+      });
+      const reconnectText = await readChunksUntil(readerReconnect, (s) => s.includes("event: ready"));
+      const reconnectFrames = createSseParser().feed(reconnectText);
+      assert.equal(reconnectFrames.length, 1);
+      assert.equal(reconnectFrames[0].event, "ready");
+      assert.equal(reconnectFrames[0].id, String(headAfterSeed), "cursor advances past filtered tail event");
+      assert.equal(reconnectText.includes("t-solo"), false);
+
+      // 3. Replay for famNoArea: sees t-inbox, t-solo, paused, unpaused (never t-work / t-home)
+      const readerNoArea = await openSse("https://api.septena.app/agent/events/stream?since=0", {
+        Authorization: `Bearer ${tokNoArea.access_token}`,
+      });
+      const replayNoAreaText = await readChunksUntil(readerNoArea, (s) => s.includes("t-solo"));
+      const replayNoAreaFrames = createSseParser().feed(replayNoAreaText);
+      assert.deepEqual(
+        replayNoAreaFrames.slice(1).map((f) => {
+          const d = JSON.parse(f.data) as { kind: string; taskId: string | null };
+          return `${d.kind}:${d.taskId}`;
+        }),
+        ["assigned:t-inbox", "paused:null", "unpaused:null", "assigned:t-solo"],
+      );
+
+      // 4. Connection with areas: null sees all events
+      const readerAll = await openSse("https://api.septena.app/agent/events/stream?since=0", {
+        Authorization: `Bearer ${tokAll.access_token}`,
+      });
+      const replayAllText = await readChunksUntil(readerAll, (s) => s.includes("t-solo"));
+      const replayAllIds = createSseParser().feed(replayAllText).slice(1).map((f) => (JSON.parse(f.data) as { taskId: string | null }).taskId);
+      assert.deepEqual(replayAllIds, ["t-work", "t-proj-work", "t-home", "t-inbox", null, null, "t-solo"]);
+
+      // 5. Live filtering on open SSE stream (famWork): t-home & t-inbox dropped, t-work arrives
+      userTurn(store, "t-home", 1);
+      userTurn(store, "t-inbox", 1);
+      userTurn(store, "t-work", 1);
+      const live1Text = await readChunksUntil(readerWork, (s) => s.includes("t-work"));
+      const live1Frames = parserWork.feed(live1Text);
+      assert.deepEqual(
+        live1Frames.map((f) => (JSON.parse(f.data) as { taskId: string | null }).taskId),
+        ["t-work"],
+      );
+
+      // 6. Live access change via PATCH /v1/access/connections/:id takes effect immediately on the open stream!
+      assert.equal((await api.fetch(new Request(`https://api.septena.app/access/connections/${famWork}`, {
+        method: "PATCH",
+        headers: { Authorization: appAuth, "Content-Type": "application/json" },
+        body: JSON.stringify({ areas: ["area-home"] }),
+      }), h.env, EXEC_CTX)).status, 204);
+
+      userTurn(store, "t-work", 2);
+      userTurn(store, "t-home", 2);
+      const live2Text = await readChunksUntil(readerWork, (s) => s.includes("t-home"));
+      const live2Frames = parserWork.feed(live2Text);
+      assert.deepEqual(
+        live2Frames.map((f) => (JSON.parse(f.data) as { taskId: string | null }).taskId),
+        ["t-home"],
+      );
+    } finally {
+      for (const fn of cleanups) await fn();
+    }
+  });
+
+  it("WebSocket wake stream filters replay and live events and follows live access changes at once", async () => {
+    const mockWs = installMockWebSocketPair();
+    try {
+      const { store } = await createTestTaskStore();
+      seedAreasAndTasks(store);
+      const famScoped = "fam_ws_scoped_1234";
+      const famAll = "fam_ws_all_123456";
+      store.recordConnection(famScoped, "c-ws-1", "Runner", MCP_GRANT_SCOPE);
+      store.recordConnection(famAll, "c-ws-2", "Runner All", MCP_GRANT_SCOPE);
+      assert.equal(store.setConnectionAccess(famScoped, { areas: ["area-work"] }), true);
+
+      // Historical events for replay
+      assign(store, "t-work");
+      assign(store, "t-proj-work");
+      assign(store, "t-home");
+      assign(store, "t-inbox");
+      store.push([{ clientOpId: opId(), op: "upsert", entity: "setting", id: "agentsPaused", fields: { value: true } }], "app:mac");
+
+      const wsScopedRes = await store.fetch(new Request("https://api.septena.app/v1/agent/events/stream?since=0", {
+        headers: { Upgrade: "websocket", [SESSION_HEADER]: famScoped },
+      }));
+      assert.equal(wsScopedRes.status, 101);
+      const wsScoped = mockWs.created[0][1];
+
+      const wsAllRes = await store.fetch(new Request("https://api.septena.app/v1/agent/events/stream?since=0", {
+        headers: { Upgrade: "websocket", [SESSION_HEADER]: famAll },
+      }));
+      assert.equal(wsAllRes.status, 101);
+      const wsAll = mockWs.created[1][1];
+
+      // Replay check
+      const scopedReplay = wsScoped.sent.slice(1).map((s) => {
+        const { event } = JSON.parse(s) as { event: { kind: string; taskId: string | null } };
+        return `${event.kind}:${event.taskId}`;
+      });
+      assert.deepEqual(scopedReplay, ["assigned:t-work", "assigned:t-proj-work", "paused:null"]);
+      assert.equal(wsAll.sent.slice(1).length, 5, "unscoped WS sees all 5 events");
+
+      // Live events before access change
+      const before = wsScoped.sent.length;
+      userTurn(store, "t-home", 1);
+      userTurn(store, "t-inbox", 1);
+      userTurn(store, "t-work", 1);
+      const live1 = wsScoped.sent.slice(before).map((s) => (JSON.parse(s) as { event: { taskId: string | null } }).event.taskId);
+      assert.deepEqual(live1, ["t-work"]);
+
+      // Live access change to [NO_AREA] takes effect immediately on the open socket
+      assert.equal(store.setConnectionAccess(famScoped, { areas: [NO_AREA] }), true);
+      const before2 = wsScoped.sent.length;
+      userTurn(store, "t-work", 2);
+      userTurn(store, "t-home", 2);
+      userTurn(store, "t-inbox", 2);
+      userTurn(store, "t-solo", 1);
+      const live2 = wsScoped.sent.slice(before2).map((s) => (JSON.parse(s) as { event: { taskId: string | null } }).event.taskId);
+      assert.deepEqual(live2, ["t-inbox", "t-solo"]);
+    } finally {
+      mockWs.restore();
+    }
+  });
+
+  it("webhooks bind to connectionId, reject unknown/cross-account connections, filter at enqueue and before retry delivery, delete on connection removal, and keep unbound webhooks receiving all events", async () => {
+    const prevFetch = globalThis.fetch;
+    const calls: Array<{ url: string; event: string; taskId: string | null }> = [];
+    let nextResponse: (url: string) => Response = () => new Response(null, { status: 204 });
+
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      const body = JSON.parse(String(init?.body ?? "{}")) as { event: string; taskId: string | null };
+      calls.push({ url, event: body.event, taskId: body.taskId });
+      return nextResponse(url);
+    }) as typeof fetch;
+
+    try {
+      const h = await makeRouteHarness();
+      const userA = "u_wh_scope_user_a_1234567";
+      const userB = "u_wh_scope_user_b_1234567";
+      const authA = await h.userAuth(userA);
+      const { store: storeA, db: dbA, flushWaitUntil: flushA } = await h.ensureStore(userA);
+      await h.ensureStore(userB);
+      seedAreasAndTasks(storeA);
+
+      // Create connections in account A and account B
+      const famA = "fam_hook_user_a_1";
+      const famA2 = "fam_hook_user_a_2";
+      const famB = "fam_hook_user_b_1";
+      await issueMcpTokens(h.env, { userId: userA, clientId: "c-a1", scope: MCP_GRANT_SCOPE }, famA);
+      await issueMcpTokens(h.env, { userId: userA, clientId: "c-a2", scope: MCP_GRANT_SCOPE }, famA2);
+      await issueMcpTokens(h.env, { userId: userB, clientId: "c-b1", scope: MCP_GRANT_SCOPE }, famB);
+
+      // Scope famA -> ["area-work"], famA2 -> [NO_AREA]
+      assert.equal(storeA.setConnectionAccess(famA, { areas: ["area-work"] }), true);
+      assert.equal(storeA.setConnectionAccess(famA2, { areas: [NO_AREA] }), true);
+
+      // Refuse unknown connectionId and connectionId belonging to another account
+      const unknownRes = await api.fetch(new Request("https://api.septena.app/agent/webhooks", {
+        method: "POST",
+        headers: { Authorization: authA, "Content-Type": "application/json" },
+        body: JSON.stringify({ url: "https://hooks.example.com/unknown", connectionId: "fam_does_not_exist" }),
+      }), h.env, EXEC_CTX);
+      assert.equal(unknownRes.status, 404);
+
+      const crossAccountRes = await api.fetch(new Request("https://api.septena.app/agent/webhooks", {
+        method: "POST",
+        headers: { Authorization: authA, "Content-Type": "application/json" },
+        body: JSON.stringify({ url: "https://hooks.example.com/other-acct", connectionId: famB }),
+      }), h.env, EXEC_CTX);
+      assert.equal(crossAccountRes.status, 404);
+
+      // Create bound webhooks (famA, famA2) and one unbound webhook (no connectionId)
+      const createBound = await api.fetch(new Request("https://api.septena.app/agent/webhooks", {
+        method: "POST",
+        headers: { Authorization: authA, "Content-Type": "application/json" },
+        body: JSON.stringify({ url: "https://hooks.example.com/work", connectionId: famA }),
+      }), h.env, EXEC_CTX);
+      assert.equal(createBound.status, 201);
+      const boundHook = await createBound.json() as { id: string; connectionId: string | null };
+      assert.equal(boundHook.connectionId, famA);
+
+      const createNoArea = await api.fetch(new Request("https://api.septena.app/agent/webhooks", {
+        method: "POST",
+        headers: { Authorization: authA, "Content-Type": "application/json" },
+        body: JSON.stringify({ url: "https://hooks.example.com/inbox", connectionId: famA2 }),
+      }), h.env, EXEC_CTX);
+      assert.equal(createNoArea.status, 201);
+
+      const createUnbound = await api.fetch(new Request("https://api.septena.app/agent/webhooks", {
+        method: "POST",
+        headers: { Authorization: authA, "Content-Type": "application/json" },
+        body: JSON.stringify({ url: "https://hooks.example.com/all" }),
+      }), h.env, EXEC_CTX);
+      assert.equal(createUnbound.status, 201);
+      const unboundHook = await createUnbound.json() as { id: string; connectionId: string | null };
+      assert.equal(unboundHook.connectionId, null);
+
+      // List returns connectionId for every webhook
+      const listRes = await api.fetch(new Request("https://api.septena.app/agent/webhooks", {
+        headers: { Authorization: authA },
+      }), h.env, EXEC_CTX);
+      assert.equal(listRes.status, 200);
+      const listed = (await listRes.json() as { webhooks: Array<{ url: string; connectionId: string | null }> }).webhooks;
+      assert.equal(listed.find((w) => w.url.endsWith("/work"))?.connectionId, famA);
+      assert.equal(listed.find((w) => w.url.endsWith("/inbox"))?.connectionId, famA2);
+      assert.equal(listed.find((w) => w.url.endsWith("/all"))?.connectionId, null);
+
+      // 1. Allowed area, project-in-area, other area, no-area, and unpaused
+      assign(storeA, "t-work");
+      assign(storeA, "t-proj-work");
+      assign(storeA, "t-home");
+      assign(storeA, "t-inbox");
+      storeA.push([{ clientOpId: opId(), op: "upsert", entity: "setting", id: "agentsPaused", fields: { value: true } }], "app:mac");
+      storeA.push([{ clientOpId: opId(), op: "upsert", entity: "setting", id: "agentsPaused", fields: { value: false } }], "app:mac");
+      await flushA();
+
+      const byUrl = (suffix: string) => calls.filter((c) => c.url.endsWith(suffix)).map((c) => `${c.event}:${c.taskId}`);
+      assert.deepEqual(byUrl("/work"), ["assigned:t-work", "assigned:t-proj-work", "unpaused:null"]);
+      assert.deepEqual(byUrl("/inbox"), ["assigned:t-inbox", "unpaused:null"]);
+      assert.deepEqual(byUrl("/all"), ["assigned:t-work", "assigned:t-proj-work", "assigned:t-home", "assigned:t-inbox", "unpaused:null"]);
+
+      // 2. Access change re-checked before retry delivery: queue a retry for t-work, revoke area-work, then drain
+      calls.length = 0;
+      (storeA as unknown as { webhookRetryDelaysMs: number[] }).webhookRetryDelaysMs = [10_000];
+      nextResponse = (url) => (url.endsWith("/work") ? new Response("err", { status: 500 }) : new Response(null, { status: 204 }));
+      userTurn(storeA, "t-work", 1);
+      await flushA();
+      assert.deepEqual(byUrl("/work"), ["user_turn:t-work"]);
+      assert.equal(
+        (dbA.prepare("SELECT COUNT(*) AS n FROM agent_webhook_outbox WHERE webhookId = ?").get(boundHook.id) as { n: number }).n,
+        1,
+        "failed attempt stays queued in outbox for retry",
+      );
+
+      // Change famA access to ["area-home"] before retry fires
+      assert.equal(storeA.setConnectionAccess(famA, { areas: ["area-home"] }), true);
+      dbA.prepare("UPDATE agent_webhook_outbox SET nextAt = 0 WHERE webhookId = ?").run(boundHook.id);
+      calls.length = 0;
+      nextResponse = () => new Response(null, { status: 204 });
+      await storeA.drainAgentWebhookOutbox();
+      assert.equal(byUrl("/work").length, 0, "revoked area must not be delivered on retry");
+      assert.equal(
+        (dbA.prepare("SELECT COUNT(*) AS n FROM agent_webhook_outbox WHERE webhookId = ?").get(boundHook.id) as { n: number }).n,
+        0,
+        "dropped outbox row is deleted",
+      );
+
+      // Next event in newly allowed area-home IS delivered to /work
+      userTurn(storeA, "t-home", 1);
+      await flushA();
+      assert.deepEqual(byUrl("/work"), ["user_turn:t-home"]);
+
+      // 3. Removing a connection deletes its webhooks and queued outbox rows
+      calls.length = 0;
+      nextResponse = (url) => (url.endsWith("/work") ? new Response("err", { status: 500 }) : new Response(null, { status: 204 }));
+      userTurn(storeA, "t-home", 2);
+      await flushA();
+      assert.equal(
+        (dbA.prepare("SELECT COUNT(*) AS n FROM agent_webhook_outbox WHERE webhookId = ?").get(boundHook.id) as { n: number }).n,
+        1,
+      );
+
+      const disconnectRes = await api.fetch(new Request(`https://api.septena.app/access/connections/${famA}`, {
+        method: "DELETE",
+        headers: { Authorization: authA },
+      }), h.env, EXEC_CTX);
+      assert.equal(disconnectRes.status, 204);
+
+      assert.equal(storeA.listAgentWebhooks().some((w) => w.id === boundHook.id), false, "removed connection's webhook is deleted");
+      assert.equal(
+        (dbA.prepare("SELECT COUNT(*) AS n FROM agent_webhook_outbox WHERE webhookId = ?").get(boundHook.id) as { n: number }).n,
+        0,
+        "removed connection's outbox rows are deleted",
+      );
+      // Unbound webhook and other connection's webhook remain intact
+      assert.equal(storeA.listAgentWebhooks().some((w) => w.id === unboundHook.id), true);
+      assert.equal(storeA.listAgentWebhooks().some((w) => w.connectionId === famA2), true);
+
+      // Subsequent events deliver nothing to the removed connection's webhook, while unbound still gets them
+      calls.length = 0;
+      nextResponse = () => new Response(null, { status: 204 });
+      userTurn(storeA, "t-home", 3);
+      await flushA();
+      assert.equal(byUrl("/work").length, 0);
+      assert.deepEqual(byUrl("/all"), ["user_turn:t-home"]);
+    } finally {
+      globalThis.fetch = prevFetch;
+    }
+  });
+
+  it("migrates an existing agent_webhooks table without connectionId cleanly", async () => {
+    const db = new DatabaseSync(":memory:");
+    db.exec(`
+      CREATE TABLE agent_webhooks (
+        id TEXT PRIMARY KEY,
+        url TEXT NOT NULL,
+        secret TEXT NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1,
+        createdAt TEXT NOT NULL,
+        lastDeliveredAt TEXT,
+        lastStatus INTEGER,
+        failureCount INTEGER NOT NULL DEFAULT 0
+      );
+      INSERT INTO agent_webhooks (id, url, secret, enabled, createdAt)
+      VALUES ('wh_legacy_1', 'https://hooks.example.com/legacy', 'whsec_legacy_1234567890abcdef', 1, '2026-12-01T00:00:00Z');
+    `);
+    const { store } = await createTestTaskStore(db);
+    const list = store.listAgentWebhooks();
+    assert.equal(list.length, 1);
+    assert.equal(list[0].id, "wh_legacy_1");
+    assert.equal(list[0].connectionId, null);
   });
 });

@@ -57,8 +57,9 @@ export function isWakeEventKind(kind: AgentEvent["kind"]): boolean {
 
 // ---- SSE wire formatting ----
 
-export function formatSseReady(head: number, paused: boolean): string {
-  return `retry: ${SSE_RETRY_MS}\nevent: ready\ndata: ${JSON.stringify({ head, paused })}\n\n`;
+export function formatSseReady(head: number, paused: boolean, id?: number): string {
+  const idLine = id !== undefined ? `id: ${id}\n` : "";
+  return `${idLine}retry: ${SSE_RETRY_MS}\nevent: ready\ndata: ${JSON.stringify({ head, paused })}\n\n`;
 }
 
 export function formatSseEvent(event: AgentEvent): string {

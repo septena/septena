@@ -2134,7 +2134,7 @@
         "tags": [
           "agent"
         ],
-        "summary": "The account's agent wake webhooks.",
+        "summary": "The account's agent wake webhooks, each with its optional `connectionId`.",
         "security": [
           {
             "appSession": []
@@ -2183,7 +2183,7 @@
         "tags": [
           "agent"
         ],
-        "summary": "Add an agent wake webhook.",
+        "summary": "Add an agent wake webhook, optionally bound to one agent connection (`connectionId`) so deliveries follow its list access.",
         "security": [
           {
             "appSession": []
@@ -2213,6 +2213,17 @@
                   },
                   "enabled": {
                     "type": "boolean"
+                  },
+                  "connectionId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{8,64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [

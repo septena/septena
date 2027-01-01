@@ -2098,6 +2098,7 @@ export const zCreateWebhookBody = z.object({
   url: z.string().min(1).max(2048),
   secret: z.string().min(16).max(256).optional(),
   enabled: z.boolean().optional(),
+  connectionId: zFamilyId.nullable().optional(),
 }).strict();
 
 api.get("/agent/webhooks", async (c) => {
@@ -2117,11 +2118,15 @@ api.post("/agent/webhooks", async (c) => {
     validated.url,
     secret,
     body.enabled ?? true,
+    body.connectionId ?? null,
   );
   if (!res.ok) {
+    if (res.reason === "unknown_connection") {
+      return c.json({ error: "not_found" }, 404);
+    }
     return c.json({ error: "webhook_limit_reached", max: MAX_AGENT_WEBHOOKS }, 409);
   }
-  logEvent("agent_webhook_created", { webhookId: res.webhook.id });
+  logEvent("agent_webhook_created", { webhookId: res.webhook.id, connectionId: res.webhook.connectionId });
   return c.json(res.webhook, 201, { "Cache-Control": "no-store" });
 });
 

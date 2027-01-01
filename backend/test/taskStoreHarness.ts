@@ -202,6 +202,9 @@ export async function createTestTaskStore(existing?: DatabaseSync, envOverrides:
       if (!tag) return sockets.map((s) => s.ws);
       return sockets.filter((s) => s.tags.includes(tag)).map((s) => s.ws);
     },
+    getTags(ws: WebSocket) {
+      return sockets.find((s) => s.ws === ws)?.tags ?? [];
+    },
   };
 
   async function flushWaitUntil(): Promise<void> {

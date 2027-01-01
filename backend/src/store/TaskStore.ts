@@ -36,7 +36,7 @@ import { MCP_REFRESH_TTL_S } from "../shadow/tokens.js";
 import { logEvent, randomId } from "../util.js";
 import { RequestWindow, type RequestCount } from "../limits/requestBudget.js";
 import { REFUSALS, type RefusalCode } from "../errors.js";
-import { NO_AREA as NO_AREA_ID, areaInScope, cleanAreas, cleanStates, defaultAccess, legacyAccess, levelOf, levelStates, parseAccess, primitivesFor, stateFor, type AgentAccess, type Primitive } from "./agentAccess.js";
+import { NO_AREA as NO_AREA_ID, agentEventVisible, areaInScope, cleanAreas, cleanStates, defaultAccess, filterAgentEvents, legacyAccess, levelOf, levelStates, parseAccess, primitivesFor, stateFor, type AgentAccess, type Primitive } from "./agentAccess.js";
 import {
   sendAgentPushes,
   sendSyncPushes,
@@ -286,6 +286,7 @@ export interface AgentWebhookPublic {
   lastDeliveredAt: string | null;
   lastStatus: number | null;
   failureCount: number;
+  connectionId: string | null;
 }
 
 /// Returned once on creation so the caller can store the signing secret.
@@ -570,7 +571,8 @@ export interface PushOutcome {
   purgedAttachmentIds: string[];
 }
 
-const sessionTag = (sid: string) => `sid:${sid}`;
+const SESSION_TAG_PREFIX = "sid:";
+const sessionTag = (sid: string) => `${SESSION_TAG_PREFIX}${sid}`;
 
 export class TaskStore extends DurableObject<Env> {
   private sql: SqlStorage;
@@ -1204,7 +1206,8 @@ export class TaskStore extends DurableObject<Env> {
         createdAt TEXT NOT NULL,
         lastDeliveredAt TEXT,
         lastStatus INTEGER,
-        failureCount INTEGER NOT NULL DEFAULT 0
+        failureCount INTEGER NOT NULL DEFAULT 0,
+        connectionId TEXT
       );
       CREATE TABLE IF NOT EXISTS agent_webhook_outbox (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1263,6 +1266,11 @@ export class TaskStore extends DurableObject<Env> {
     const outboxCols = this.sql.exec<{ name: string }>("PRAGMA table_info(agent_webhook_outbox)").toArray().map((r) => r.name);
     if (!outboxCols.includes("runId")) this.sql.exec("ALTER TABLE agent_webhook_outbox ADD COLUMN runId TEXT");
     this.sql.exec("CREATE INDEX IF NOT EXISTS agent_webhook_outbox_run ON agent_webhook_outbox(runId)");
+    // Optional link from a webhook to one agent connection so deliveries follow
+    // that connection's list scope (#1820). Existing rows stay NULL (all lists).
+    const webhookCols = this.sql.exec<{ name: string }>("PRAGMA table_info(agent_webhooks)").toArray().map((r) => r.name);
+    if (!webhookCols.includes("connectionId")) this.sql.exec("ALTER TABLE agent_webhooks ADD COLUMN connectionId TEXT");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS agent_webhooks_connection ON agent_webhooks(connectionId)");
     // The name the user gave an agent (pairing or Settings rename). Null =
     // the client's registered name.
     const connectionCols = this.sql.exec<{ name: string }>("PRAGMA table_info(connections)").toArray().map((r) => r.name);
@@ -4552,14 +4560,17 @@ export class TaskStore extends DurableObject<Env> {
   /// Returns its refresh hashes (the widget sessions' included).
   endSession(sid: string): string[] {
     const widgets = this.sessions.widgetChildrenOf(sid);
+    let runsChanged = false;
     const hashes = this.ctx.storage.transactionSync(() => {
       const ended = this.sessions.end(sid);
       this.sql.exec("DELETE FROM devices WHERE sid = ?", sid);
       this.sql.exec("DELETE FROM connections WHERE familyId = ?", sid);
+      runsChanged = this.deleteWebhooksForConnection(sid);
       this.outcomes.forget(sid);
       this.sql.exec("DELETE FROM push_tokens WHERE deviceId = ?", sid);
       return ended;
     });
+    if (runsChanged) this.broadcast(this.meta("rev"));
     this.refreshOffersNow();
     for (const sub of [...this.sseSubscribers]) if (sub.sid === sid) sub.close();
     for (const ws of this.ctx.getWebSockets(sessionTag(sid))) {
@@ -4975,6 +4986,7 @@ export class TaskStore extends DurableObject<Env> {
       if (prior.access) this.sql.exec("UPDATE connections SET access = ?, pausedAt = ? WHERE familyId = ?", prior.access, prior.pausedAt, familyId);
       else if (prior.pausedAt !== null) this.sql.exec("UPDATE connections SET pausedAt = ? WHERE familyId = ?", prior.pausedAt, familyId);
     }
+    this.sql.exec(`UPDATE agent_webhooks SET connectionId = ? WHERE connectionId IN (${marks})`, familyId, ...fromFamilies);
     this.tally(() => {
       const own = this.outcomes.workDays(familyId);
       this.outcomes.move(familyId, fromFamilies);
@@ -5349,10 +5361,13 @@ export class TaskStore extends DurableObject<Env> {
   /// True when the row existed.
   forgetConnection(familyId: string): boolean {
     const had = this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM connections WHERE familyId = ?", familyId).one().n > 0;
+    let runsChanged = false;
     this.ctx.storage.transactionSync(() => {
       this.sql.exec("DELETE FROM connections WHERE familyId = ?", familyId);
+      runsChanged = this.deleteWebhooksForConnection(familyId);
       this.outcomes.forget(familyId);
     });
+    if (runsChanged) this.broadcast(this.meta("rev"));
     this.refreshOffersNow();
     return had;
   }
@@ -6298,8 +6313,9 @@ export class TaskStore extends DurableObject<Env> {
     return this.sql.exec<{
       id: string; url: string; enabled: number; createdAt: string;
       lastDeliveredAt: string | null; lastStatus: number | null; failureCount: number;
+      connectionId: string | null;
     }>(
-      "SELECT id, url, enabled, createdAt, lastDeliveredAt, lastStatus, failureCount FROM agent_webhooks ORDER BY createdAt DESC, id",
+      "SELECT id, url, enabled, createdAt, lastDeliveredAt, lastStatus, failureCount, connectionId FROM agent_webhooks ORDER BY createdAt DESC, id",
     ).toArray().map((r) => ({
       id: r.id,
       url: r.url,
@@ -6308,6 +6324,7 @@ export class TaskStore extends DurableObject<Env> {
       lastDeliveredAt: r.lastDeliveredAt,
       lastStatus: r.lastStatus,
       failureCount: r.failureCount,
+      connectionId: r.connectionId ?? null,
     }));
   }
 
@@ -6315,15 +6332,25 @@ export class TaskStore extends DurableObject<Env> {
     url: string,
     secret: string,
     enabled = true,
-  ): { ok: true; webhook: AgentWebhookCreated } | { ok: false; reason: "limit_reached" } {
+    connectionId: string | null = null,
+  ):
+    | { ok: true; webhook: AgentWebhookCreated }
+    | { ok: false; reason: "limit_reached" | "unknown_connection" } {
     return this.ctx.storage.transactionSync(() => {
+      if (connectionId !== null) {
+        const exists = this.sql.exec<{ n: number }>(
+          "SELECT COUNT(*) AS n FROM connections WHERE familyId = ?",
+          connectionId,
+        ).one().n > 0;
+        if (!exists) return { ok: false as const, reason: "unknown_connection" as const };
+      }
       const count = this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM agent_webhooks").one().n;
       if (count >= MAX_AGENT_WEBHOOKS) return { ok: false as const, reason: "limit_reached" as const };
       const id = `wh_${randomId(12)}`;
       const createdAt = new Date().toISOString();
       this.sql.exec(
-        "INSERT INTO agent_webhooks (id, url, secret, enabled, createdAt, lastDeliveredAt, lastStatus, failureCount) VALUES (?, ?, ?, ?, ?, NULL, NULL, 0)",
-        id, url, secret, enabled ? 1 : 0, createdAt,
+        "INSERT INTO agent_webhooks (id, url, secret, enabled, createdAt, lastDeliveredAt, lastStatus, failureCount, connectionId) VALUES (?, ?, ?, ?, ?, NULL, NULL, 0, ?)",
+        id, url, secret, enabled ? 1 : 0, createdAt, connectionId,
       );
       return {
         ok: true as const,
@@ -6336,6 +6363,7 @@ export class TaskStore extends DurableObject<Env> {
           lastDeliveredAt: null,
           lastStatus: null,
           failureCount: 0,
+          connectionId,
         },
       };
     });
@@ -6360,6 +6388,56 @@ export class TaskStore extends DurableObject<Env> {
     });
     if (runsChanged) this.broadcast(this.meta("rev"));
     return deleted;
+  }
+
+  /// Deletes every webhook belonging to `connectionId` and its queued outbox rows (#1820).
+  private deleteWebhooksForConnection(connectionId: string): boolean {
+    const hookIds = this.sql.exec<{ id: string }>(
+      "SELECT id FROM agent_webhooks WHERE connectionId = ?",
+      connectionId,
+    ).toArray().map((r) => r.id);
+    if (hookIds.length === 0) return false;
+    const marks = hookIds.map(() => "?").join(", ");
+    const affected = this.sql.exec<{ runId: string | null }>(
+      `SELECT DISTINCT runId FROM agent_webhook_outbox WHERE webhookId IN (${marks}) AND runId IS NOT NULL`,
+      ...hookIds,
+    ).toArray();
+    this.sql.exec(`DELETE FROM agent_webhook_outbox WHERE webhookId IN (${marks})`, ...hookIds);
+    this.sql.exec("DELETE FROM agent_webhooks WHERE connectionId = ?", connectionId);
+    let runsChanged = false;
+    const nowMs = Date.now();
+    for (const { runId } of affected) {
+      if (runId && this.runLog.recordDeliveryFailed(runId, null, "webhook_disabled", nowMs)) {
+        runsChanged = true;
+      }
+    }
+    return runsChanged;
+  }
+
+  /// Allowed areas for a wake-stream session id (`null` = all lists).
+  /// App sessions and connections with `areas: null` see all lists.
+  private streamAreasFor(sid: string | null): string[] | null {
+    if (!sid) return null;
+    return this.connectionAccess(sid)?.areas ?? null;
+  }
+
+  private sessionIdOfWebSocket(ws: WebSocket): string | null {
+    const tag = this.ctx.getTags(ws).find((t) => t.startsWith(SESSION_TAG_PREFIX));
+    return tag ? tag.slice(SESSION_TAG_PREFIX.length) : null;
+  }
+
+  /// True when a webhook may receive `ev` right now (#1820).
+  /// Unbound webhooks (`connectionId === null`) continue to receive all events;
+  /// a webhook bound to a missing connection fails closed.
+  private webhookEventAllowed(
+    connectionId: string | null,
+    ev: AgentEvent,
+    taskAreas: Readonly<Record<string, string | null>>,
+  ): boolean {
+    if (!connectionId) return true;
+    const access = this.connectionAccess(connectionId);
+    if (!access) return false;
+    return agentEventVisible(ev, access.areas, taskAreas);
   }
 
   private nextWebhookOutboxAt(): number | null {
@@ -6426,24 +6504,40 @@ export class TaskStore extends DurableObject<Env> {
   }
 
   private broadcastToAgentListeners(events: AgentEvent[]): void {
-    // 1. Live SSE subscribers
+    if (events.length === 0) return;
+    const agentSockets = this.ctx.getWebSockets("agent-events");
+    if (this.sseSubscribers.size === 0 && agentSockets.length === 0) return;
+
+    let taskAreasCache: Record<string, string | null> | null = null;
+    const getTaskAreas = (): Record<string, string | null> => {
+      if (taskAreasCache === null) {
+        const ids = [...new Set(events.flatMap((ev) => (ev.taskId ? [ev.taskId] : [])))];
+        taskAreasCache = ids.length > 0 ? this.taskAreas(ids) : {};
+      }
+      return taskAreasCache;
+    };
+
+    // 1. Live SSE subscribers (access read at send time, #1820)
     if (this.sseSubscribers.size > 0) {
       for (const sub of [...this.sseSubscribers]) {
+        const areas = this.streamAreasFor(sub.sid);
+        const areasOf = areas === null ? {} : getTaskAreas();
         for (const ev of events) {
           if (ev.rev <= sub.lastRev) continue;
           sub.lastRev = ev.rev;
+          if (!agentEventVisible(ev, areas, areasOf)) continue;
           if (!sub.send(formatSseEvent(ev))) break;
         }
       }
     }
 
-    // 2. Live agent-events WebSocket subscribers
-    const agentSockets = this.ctx.getWebSockets("agent-events");
+    // 2. Live agent-events WebSocket subscribers (access read at send time, #1820)
     if (agentSockets.length > 0) {
-      for (const ev of events) {
-        const frame = JSON.stringify({ type: "event", event: ev });
-        for (const ws of agentSockets) {
-          try { ws.send(frame); } catch { /* dead socket; reaped by runtime */ }
+      for (const ws of agentSockets) {
+        const areas = this.streamAreasFor(this.sessionIdOfWebSocket(ws));
+        const visible = areas === null ? events : filterAgentEvents(events, areas, getTaskAreas());
+        for (const ev of visible) {
+          try { ws.send(JSON.stringify({ type: "event", event: ev })); } catch { /* dead socket; reaped by runtime */ }
         }
       }
     }
@@ -6458,16 +6552,15 @@ export class TaskStore extends DurableObject<Env> {
     const wakeEvents = events.filter((ev) => isWakeEventKind(ev.kind));
     if (wakeEvents.length === 0) return;
 
-    const allHooks = this.sql.exec<{ id: string; url: string; secret: string; enabled: number }>(
-      "SELECT id, url, secret, enabled FROM agent_webhooks",
+    const allHooks = this.sql.exec<{ id: string; url: string; secret: string; enabled: number; connectionId: string | null }>(
+      "SELECT id, url, secret, enabled, connectionId FROM agent_webhooks",
     ).toArray();
     // An account with no webhook gets no `failed` run: polling agents have no
     // promised start time (#1914).
     if (allHooks.length === 0) return;
 
-    const targets: AgentWebhookTarget[] = allHooks
-      .filter((h) => h.enabled !== 0)
-      .map(({ id, url, secret }) => ({ id, url, secret }));
+    const taskIds = [...new Set(wakeEvents.flatMap((ev) => (ev.taskId ? [ev.taskId] : [])))];
+    const areasOf = taskIds.length > 0 ? this.taskAreas(taskIds) : {};
 
     const now = Date.now();
     // Coalesce multiple wake events for the same task in one push (e.g. Send
@@ -6479,24 +6572,32 @@ export class TaskStore extends DurableObject<Env> {
       }
     }
 
-    if (targets.length === 0) {
-      // Every registered webhook is off: record a failed run per eligible task.
-      let failedAny = false;
-      for (const [taskId, ev] of taskEventByTask) {
+    const runIdByTask = new Map<string, string>();
+    let failedAny = false;
+    for (const [taskId, ev] of taskEventByTask) {
+      const matching = allHooks.filter((h) => this.webhookEventAllowed(h.connectionId, ev, areasOf));
+      if (matching.length === 0) continue;
+      const enabledMatching = matching.filter((h) => h.enabled !== 0);
+      if (enabledMatching.length === 0) {
+        // Every webhook covering this task is off: record a failed run.
         this.runLog.failWake(taskId, ev.rev, ev.kind, "webhook_disabled", null, now);
         failedAny = true;
+      } else {
+        const run = this.runLog.startWake(taskId, ev.rev, ev.kind, enabledMatching.length, now);
+        runIdByTask.set(taskId, run.id);
       }
-      if (failedAny) this.broadcast(this.meta("rev"));
-      return;
     }
+    if (failedAny) this.broadcast(this.meta("rev"));
 
-    const runIdByTask = new Map<string, string>();
-    for (const [taskId, ev] of taskEventByTask) {
-      const run = this.runLog.startWake(taskId, ev.rev, ev.kind, targets.length, now);
-      runIdByTask.set(taskId, run.id);
+    let enqueuedAny = false;
+    for (const hook of allHooks) {
+      if (hook.enabled === 0) continue;
+      const allowedEvents = wakeEvents.filter((ev) => this.webhookEventAllowed(hook.connectionId, ev, areasOf));
+      if (allowedEvents.length === 0) continue;
+      this.enqueueAgentWebhookOutbox([{ id: hook.id, url: hook.url, secret: hook.secret }], allowedEvents, now, runIdByTask);
+      enqueuedAny = true;
     }
-
-    this.enqueueAgentWebhookOutbox(targets, wakeEvents, now, runIdByTask);
+    if (!enqueuedAny) return;
 
     const delivery = this.drainAgentWebhookOutbox().catch(() => {
       // Delivery errors are recorded per webhook; never break the main write.
@@ -6555,14 +6656,16 @@ export class TaskStore extends DurableObject<Env> {
 
     let shouldDrain = false;
     const newRun = this.ctx.storage.transactionSync((): AgentRun => {
-      const allHooks = this.sql.exec<{ id: string; url: string; secret: string; enabled: number }>(
-        "SELECT id, url, secret, enabled FROM agent_webhooks",
+      const allHooks = this.sql.exec<{ id: string; url: string; secret: string; enabled: number; connectionId: string | null }>(
+        "SELECT id, url, secret, enabled, connectionId FROM agent_webhooks",
       ).toArray();
-      const targets: AgentWebhookTarget[] = allHooks
+      const areasOf = this.taskAreas([taskId]);
+      const matchingHooks = allHooks.filter((h) => this.webhookEventAllowed(h.connectionId, ev, areasOf));
+      const targets: AgentWebhookTarget[] = matchingHooks
         .filter((h) => h.enabled !== 0)
         .map(({ id, url, secret }) => ({ id, url, secret }));
 
-      if (allHooks.length > 0 && targets.length === 0) {
+      if (matchingHooks.length > 0 && targets.length === 0) {
         const failed = this.runLog.failWake(taskId, ev.rev, ev.kind, "webhook_disabled", null, nowMs);
         this.runLog.linkRetry(runId, failed.id);
         return failed;
@@ -6677,9 +6780,9 @@ export class TaskStore extends DurableObject<Env> {
             }
             continue;
           }
-          // Re-check live webhook state in case an earlier row in this batch disabled it.
-          const live = this.sql.exec<{ enabled: number }>(
-            "SELECT enabled FROM agent_webhooks WHERE id = ?",
+          // Re-check live webhook state and connection access before delivery (#1820).
+          const live = this.sql.exec<{ enabled: number; connectionId: string | null }>(
+            "SELECT enabled, connectionId FROM agent_webhooks WHERE id = ?",
             row.webhookId,
           ).toArray()[0];
           if (!live || live.enabled === 0) {
@@ -6691,6 +6794,16 @@ export class TaskStore extends DurableObject<Env> {
           }
 
           const ev: AgentEvent = { rev: row.rev, kind: row.kind, taskId: row.taskId, at: row.eventAt };
+          if (live.connectionId) {
+            const areasOf = row.taskId ? this.taskAreas([row.taskId]) : {};
+            if (!this.webhookEventAllowed(live.connectionId, ev, areasOf)) {
+              this.sql.exec("DELETE FROM agent_webhook_outbox WHERE id = ?", row.id);
+              if (row.runId && this.runLog.recordDeliveryFailed(row.runId, null, "webhook_disabled", Date.now())) {
+                runsChanged = true;
+              }
+              continue;
+            }
+          }
           const res = await deliverWebhookEvent({ id: row.webhookId, url: row.url, secret: row.secret }, ev);
           try {
             if (res.ok) {
@@ -6794,18 +6907,27 @@ export class TaskStore extends DurableObject<Env> {
       hasCursor = true;
     }
 
-    const sid = request.headers.get(SESSION_HEADER);
+    const sid = request.headers.get(SESSION_HEADER) || null;
+    const areas = this.streamAreasFor(sid);
     const head = this.meta("rev");
     const paused = this.readSetting("agentsPaused") === true;
     const replay: AgentEvent[] = [];
+    let replayedThrough = hasCursor ? cursor : head;
     if (hasCursor && cursor < head) {
       let c = cursor;
       for (let page = 0; page < 5 && c < head; page++) {
         const batch = this.agentEvents(c, 500);
-        replay.push(...batch.events);
+        if (areas === null) {
+          replay.push(...batch.events);
+        } else if (batch.events.length > 0) {
+          const ids = [...new Set(batch.events.flatMap((e) => (e.taskId ? [e.taskId] : [])))];
+          const areasOf = ids.length > 0 ? this.taskAreas(ids) : {};
+          replay.push(...filterAgentEvents(batch.events, areas, areasOf));
+        }
         if (batch.nextSince <= c) break;
         c = batch.nextSince;
       }
+      replayedThrough = c;
     }
 
     if (request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
@@ -6821,7 +6943,8 @@ export class TaskStore extends DurableObject<Env> {
     const encoder = new TextEncoder();
     const subscribers = this.sseSubscribers;
     const heartbeatMs = this.sseHeartbeatMs;
-    const initialLastRev = replay.length > 0 ? replay[replay.length - 1].rev : (hasCursor ? cursor : head);
+    const initialLastRev = hasCursor ? Math.max(cursor, replayedThrough) : head;
+    const readyId = replay.length === 0 && replayedThrough <= head ? replayedThrough : undefined;
     let cleanupRef: (() => void) | null = null;
 
     const stream = new ReadableStream<Uint8Array>({
@@ -6860,7 +6983,7 @@ export class TaskStore extends DurableObject<Env> {
           },
         };
 
-        sub.send(formatSseReady(head, paused));
+        sub.send(formatSseReady(head, paused, readyId));
         for (const ev of replay) {
           if (!sub.send(formatSseEvent(ev))) return;
         }
@@ -7045,7 +7168,12 @@ export class TaskStore extends DurableObject<Env> {
       this.sql.exec("DELETE FROM devices WHERE sid NOT IN (SELECT sid FROM sessions WHERE sid IS NOT NULL)");
       this.sql.exec("DELETE FROM device_versions WHERE lastSeen < ?", now - 90 * DAY_MS);
       // A key never expires: its row stays until the user revokes it.
+      const expiredConnections = this.sql.exec<{ familyId: string }>(
+        "SELECT familyId FROM connections WHERE lastUsed < ? AND clientId != ?",
+        now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT,
+      ).toArray().map((r) => r.familyId);
       this.sql.exec("DELETE FROM connections WHERE lastUsed < ? AND clientId != ?", now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT);
+      for (const fam of expiredConnections) this.deleteWebhooksForConnection(fam);
       this.outcomes.purge(now);
       this.runLog.purge(now);
       // Day and month counters: two months covers the current month.

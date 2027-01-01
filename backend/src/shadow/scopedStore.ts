@@ -11,7 +11,7 @@
 //    method stays closed to a scoped agent until it gets a filter here.
 
 import { Refusal } from "../errors.js";
-import { NO_AREA } from "../store/agentAccess.js";
+import { NO_AREA, filterAgentEvents } from "../store/agentAccess.js";
 import type { Row } from "../store/TaskStore.js";
 import type { StoreRpc } from "./writes.js";
 
@@ -147,8 +147,9 @@ export function scopeStore(store: StoreRpc, family: string | null, areas: string
     proposalOutcomes: async (source: Parameters<StoreRpc["proposalOutcomes"]>[0]) => (areaOk(null) ? store.proposalOutcomes(source) : null),
     agentEvents: async (...a: unknown[]) => {
       const res = await (store.agentEvents as Any)(...(a as never[])) as { events: { taskId: string | null }[]; nextSince: number };
-      const ok = await okIds(res.events.flatMap((e) => (e.taskId ? [e.taskId] : [])));
-      return { ...res, events: res.events.filter((e) => !e.taskId || ok.has(e.taskId)) };
+      const ids = [...new Set(res.events.flatMap((e) => (e.taskId ? [e.taskId] : [])))];
+      const areasOf = ids.length > 0 ? await store.taskAreas(ids) : {};
+      return { ...res, events: filterAgentEvents(res.events, areas, areasOf) };
     },
     history: async (...a: unknown[]) => {
       const entries = await (store.history as Any)(...(a as never[])) as { entity: string; id: string }[];
