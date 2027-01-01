@@ -509,6 +509,9 @@ final class TasksWidgetSnapshotPublisher {
     publishGeneration &+= 1
     let gen = publishGeneration
     let context = LocalStore.shared.container.mainContext
+    #if os(iOS)
+    SharedTaskCaptureImporter.publishPlaceSnapshot(in: context)
+    #endif
     let container = LocalStore.shared.container
     let structure = StructureCache.snapshot(in: context)
     let shares = StructureCache.projectShares(in: context)
