@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,7 +32,9 @@ import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.RejectedSyncOperation
 import app.septena.core.SyncOperation
+import app.septena.core.booleanValue
 import app.septena.core.generated.RegistryLinks
+import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.stringValue
 import kotlinx.coroutines.Dispatchers
@@ -52,7 +55,7 @@ internal val SETTINGS_SURFACES = setOf(
     "about_header", "open_source", "open_community", "open_help", "open_changelog", CONTACT_SUPPORT, BETA_FEEDBACK, "beta_checklist", "privacy_explainer", "ai_explainer",
     "mcp_skills", "sync_diagnostics", "smart_lists_editor", "plus_offer", "calendar_detail",
     "reset_first_run", DELETE_ACCOUNT, CLEAR_REFLECTION_STATS,
-    "sign_in_approval", "sign_in_methods", "claude_connector", "agent_directories", "export_formats", "backup_import", "device_storage", "import_sources",
+    "sign_in_approval", "sign_in_methods", "claude_connector", "agent_directories", "export_formats", "backup_import", "device_storage", "import_sources", "system_search",
 )
 
 @Composable
@@ -109,7 +112,28 @@ internal fun SettingsCustomSurface(
         "backup_import" -> BackupImportSection(env.graph, languageTag)
         "device_storage" -> DeviceStorageSection(env.graph, languageTag)
         "import_sources" -> ImportSourcesSection(env.graph, languageTag)
+        "system_search" -> SystemSearchSection(label, detail, env)
     }
+}
+
+/** Surface `system_search`: toggles Android AppSearch launcher indexing (`spotlightEnabled`, #1555). */
+@Composable
+private fun SystemSearchSection(label: String?, detail: String?, env: SettingsSurfaceEnv) {
+    if (!env.graph.spotlight.isSupported) return
+    val title = label ?: return
+    val checked = env.values[RegistrySettingKeys.SPOTLIGHT_ENABLED].booleanValue() ?: true
+    val toggle: (Boolean) -> Unit = { enabled ->
+        env.onValueChange(RegistrySettingKeys.SPOTLIGHT_ENABLED, JsonValue.BooleanValue(enabled))
+        env.graph.spotlight.onEnabledChanged(enabled)
+    }
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = detail?.let { { Text(it) } },
+        trailingContent = {
+            Switch(checked = checked, onCheckedChange = toggle)
+        },
+        modifier = Modifier.fillMaxWidth().clickable { toggle(!checked) },
+    )
 }
 
 /** Surface `about_header`: app name, tagline (label) and "Version {version}" (detail). */

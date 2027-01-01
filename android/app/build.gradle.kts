@@ -183,6 +183,8 @@ dependencies {
     implementation(libs.play.services.code.scanner)
     implementation(libs.play.review.ktx)
     implementation(libs.revenuecat.purchases)
+    implementation(libs.appsearch)
+    implementation(libs.appsearch.platform.storage)
 
     testImplementation(libs.junit)
 }

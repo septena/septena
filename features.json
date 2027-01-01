@@ -1428,21 +1428,20 @@
       "id": "system-spotlight",
       "name": "Find tasks, projects and areas in system search",
       "area": "System",
-      "owner": "SeptenaCore/SeptenaSpotlight.swift",
+      "owner": "SeptenaCore/SeptenaSpotlight.swift, android/app/src/main/kotlin/app/septena/android/search/",
       "surfaces": {
         "ios": "ships",
         "ipad": "ships",
         "mac": "ships",
         "web": "no",
-        "android": "planned",
+        "android": "ships",
         "windows": "planned",
         "linux": "planned",
         "watch": "no"
       },
       "refs": [
         "septena#1553",
-        "septena#1554",
-        "septena#1555"
+        "septena#1554"
       ]
     },
     {

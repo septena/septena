@@ -100,6 +100,7 @@ private suspend fun AndroidAppGraph.forgetEndedAccount() {
     credentials.forgetLastAccount()
     // The task screens still collect the data version, so they drop the old rows before they leave.
     runCatching { finishPendingWipe() }
+    runCatching { spotlight.clearAllNow() }
     credentials.forgetSession()
     firstRun.startOver()
     sync.resume()

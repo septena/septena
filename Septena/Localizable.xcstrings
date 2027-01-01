@@ -17305,7 +17305,7 @@
       "extractionState" : "manual"
     },
     "Find your tasks, projects and areas in system search. Task conversations stay out." : {
-      "comment" : "Generated from registry settings.pages.shortcuts.sections.actions.items.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.pages.connections.sections.system_search.items.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Finished" : {
@@ -36633,6 +36633,10 @@
     },
     "Show tasks in Spotlight" : {
       "comment" : "Generated from registry settings.pages.shortcuts.sections.actions.items.1.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Show tasks in system search" : {
+      "comment" : "Generated from registry settings.pages.connections.sections.system_search.items.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Show the feedback button" : {

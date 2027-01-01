@@ -2,6 +2,8 @@ package app.septena.android.doing
 
 import android.content.Context
 import app.septena.android.reminders.TaskReminderScheduler
+import app.septena.android.search.SeptenaShortcuts
+import app.septena.android.search.ShortcutPlanner
 import app.septena.android.sync.SyncController
 import app.septena.android.widgets.SeptenaWidgetLoader
 import app.septena.android.widgets.SeptenaWidgetUpdater
@@ -187,6 +189,7 @@ class DoController(
         }
         _ui.update { it.copy(fullSessionId = sessionId, justStoppedSessionId = null, endedSince = null, afterDone = null) }
         refreshLocked()
+        SeptenaShortcuts.reportUsed(context, ShortcutPlanner.ID_CURRENT_DO)
         withContext(Dispatchers.Main) { onStarted() }
     }
 

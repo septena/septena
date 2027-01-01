@@ -3260,6 +3260,7 @@
   "Find your tasks, projects and areas in system search. Task conversations stay out.": {
     "text": "Find your tasks, projects and areas in system search. Task conversations stay out.",
     "paths": [
+      "settings.pages.connections.sections.system_search.items.0.detail",
       "settings.pages.shortcuts.sections.actions.items.1.detail"
     ]
   },
@@ -7268,6 +7269,12 @@
     "text": "Show tasks in Spotlight",
     "paths": [
       "settings.pages.shortcuts.sections.actions.items.1.label"
+    ]
+  },
+  "Show tasks in system search": {
+    "text": "Show tasks in system search",
+    "paths": [
+      "settings.pages.connections.sections.system_search.items.0.label"
     ]
   },
   "Show the feedback button": {

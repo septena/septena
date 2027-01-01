@@ -1907,7 +1907,7 @@
     },
     "system.spotlight": {
       "title": "Find tasks, projects and areas in system search",
-      "owner": "SeptenaCore/SeptenaSpotlight.swift",
+      "owner": "SeptenaCore/SeptenaSpotlight.swift, android/app/src/main/kotlin/app/septena/android/search/",
       "agent": "none",
       "docs": [
         "siri-and-shortcuts"
@@ -1918,14 +1918,11 @@
       "ipados": "ships",
       "macos": "ships",
       "web": "not_applicable",
-      "android": "planned",
+      "android": "ships",
       "windows": "planned",
       "linux": "planned",
       "watchos": "not_applicable",
       "gaps": {
-        "android": [
-          "septena#1555"
-        ],
         "windows": [
           "septena#1553"
         ],
@@ -1935,8 +1932,7 @@
       },
       "refs": [
         "septena#1553",
-        "septena#1554",
-        "septena#1555"
+        "septena#1554"
       ]
     },
     "system.secure-sign-in": {

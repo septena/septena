@@ -543,7 +543,8 @@
       "platforms": [
         "ios",
         "ipados",
-        "macos"
+        "macos",
+        "android"
       ],
       "featureId": "system.spotlight"
     },
@@ -3038,6 +3039,26 @@
               ],
               "platformsReason": "system Shortcuts API",
               "featureId": "system.shortcuts"
+            }
+          ]
+        },
+        {
+          "id": "system_search",
+          "platforms": [
+            "android"
+          ],
+          "items": [
+            {
+              "kind": "customSurface",
+              "surface": "system_search",
+              "label": "Show tasks in system search",
+              "detail": "Find your tasks, projects and areas in system search. Task conversations stay out.",
+              "icon": "settings.siri_shortcuts",
+              "platforms": [
+                "android"
+              ],
+              "platformsReason": "system search (AppSearch)",
+              "featureId": "system.spotlight"
             }
           ]
         }

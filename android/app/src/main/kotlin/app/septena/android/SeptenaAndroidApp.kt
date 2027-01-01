@@ -8,6 +8,8 @@ import app.septena.android.auth.LastAccountStore
 import app.septena.android.auth.SessionStore
 import app.septena.android.doing.DoController
 import app.septena.android.reminders.TaskReminderScheduler
+import app.septena.android.search.AndroidSpotlightIndexer
+import app.septena.android.search.SeptenaShortcuts
 import app.septena.android.sync.SyncController
 import app.septena.android.sync.SyncLiveCoordinator
 import app.septena.android.ui.AppearanceStore
@@ -151,6 +153,8 @@ class AndroidAppGraph(application: Application) {
     val attachments = TaskAttachmentStore(application, taskStore, registryEntityMutator, clock, taskBackend)
     val accountWipe = AccountWipe(application, taskStore, attachments, taskUndoHistory)
     val reminders = TaskReminderScheduler(application, taskStore)
+    /** Android 12+ AppSearch platform storage index for launcher search (docs/SPOTLIGHT_SPEC.md, #1555). */
+    val spotlight = AndroidSpotlightIndexer(application, taskStore, clock, deviceSettings, credentials, appScope)
     /** The open level offers of this account (ADR 0098), as the last pull sent them. */
     val levelOffers = app.septena.core.LevelOfferBoard()
     /** The newest 20 agent runs per task (`agentRuns=1`, #1914), as the last pull sent them. */
@@ -301,6 +305,24 @@ class AndroidAppGraph(application: Application) {
                 delay(1500)
                 runCatching { reminders.reconcile() }
                 runCatching { app.septena.android.widgets.SeptenaWidgetUpdater.refreshAll(application) }
+                spotlight.scheduleReconcile(immediate = true)
+            }
+        }
+    }
+
+    init {
+        // Device settings changes (e.g. toggling spotlightEnabled off/on) update AppSearch at once.
+        appScope.launch {
+            deviceSettings.changes.collect { spotlight.onSettingsChanged() }
+        }
+    }
+
+    init {
+        // Dynamic launcher shortcuts follow the current Do state (Today, New task, active Do; #1555).
+        appScope.launch {
+            doing.ui.collect { ui ->
+                val showDo = credentials.signedIn.value || credentials.lastUserId() == null
+                SeptenaShortcuts.update(application, ui.current, showDo = showDo)
             }
         }
     }
@@ -326,7 +348,13 @@ class AndroidAppGraph(application: Application) {
         appScope.launch {
             credentials.signedIn.collect { signedIn ->
                 ReviewSyncJob.configure(application, signedIn)
-                if (!signedIn) forgetAccountScopedState()
+                val showDo = signedIn || credentials.lastUserId() == null
+                SeptenaShortcuts.update(application, doing.ui.value.current, showDo = showDo)
+                if (!signedIn) {
+                    forgetAccountScopedState()
+                } else {
+                    spotlight.scheduleReconcile()
+                }
             }
         }
     }
@@ -338,6 +366,7 @@ class AndroidAppGraph(application: Application) {
         agentRuns.clear()
         taskStore.resetStatSeed()
         fadeSweepStore.forgetAccount()
+        spotlight.clearAllAsync()
     }
 
     /**
