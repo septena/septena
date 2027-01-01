@@ -35,10 +35,10 @@ final class ScreenshotTests: XCTestCase {
     // Upcoming list is empty in the demo, so Anytime is the stronger shot).
     openList(app, "Anytime"); dwell(); capture(app, "tasks-anytime")
 
-    // A project board — the seeded "Q3 launch" project (DemoSeed `proj-q3`) is
-    // reachable as a section header on the Today view.
+    // A project board — the default cast person's main project (`founder.json`:
+    // "First support hire") is reachable as a section header on Today.
     openList(app, "Today"); dwell()
-    tapRow(app, "Q3 launch"); dwell()
+    tapRow(app, "First support hire"); dwell()
     capture(app, "tasks-project")
   }
 

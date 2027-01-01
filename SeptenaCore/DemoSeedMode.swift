@@ -16,6 +16,27 @@ public enum DemoSeedMode {
     #endif
   }
 
+  /// Launch with `-SeptenaCastPerson <id>` (e.g. `founder`, `indie`, `manager`,
+  /// `principal`, `techlead`) to seed that cast persona's moment from
+  /// `registry/cast/` (ADR 0030). Also accepts `-SeptenaSeed <id>` when the
+  /// value names a persona other than `"demo"`. Nil falls back to the default
+  /// cast person (`DemoCastFixtures.defaultPersonID`). Compiled out of release.
+  public static func castPersonID(arguments: [String] = CommandLine.arguments) -> String? {
+    #if DEBUG
+    if let i = arguments.firstIndex(of: "-SeptenaCastPerson"), i + 1 < arguments.count {
+      let value = arguments[i + 1].trimmingCharacters(in: .whitespacesAndNewlines)
+      if !value.isEmpty, !value.hasPrefix("-") { return value }
+    }
+    if let i = arguments.firstIndex(of: "-SeptenaSeed"), i + 1 < arguments.count {
+      let value = arguments[i + 1].trimmingCharacters(in: .whitespacesAndNewlines)
+      if !value.isEmpty, !value.hasPrefix("-"), value != "demo" { return value }
+    }
+    return nil
+    #else
+    return nil
+    #endif
+  }
+
   /// Launch with `-SeptenaPlanReview plus` to open the plan sheet as a
   /// free account that can buy, with no session. The sheet sells Plus only
   /// (ADR 0093), so the value only names the screenshot. Only the App Store review screenshots use it

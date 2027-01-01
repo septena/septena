@@ -22,7 +22,7 @@ import { validateAgentAccess } from "./agent-access.mjs";
 import { generateAnalyticsDoc, validateAnalytics } from "./analytics.mjs";
 import { validateBeta } from "./beta.mjs";
 import { validateCapabilities } from "./capabilities.mjs";
-import { validateCast } from "./cast.mjs";
+import { swiftDemoCast, validateCast } from "./cast.mjs";
 import { validateClients } from "./clients.mjs";
 import { validateCodeMap } from "./code-map.mjs";
 import { validateConformance } from "./conformance.mjs";
@@ -120,8 +120,9 @@ validateLogbookRhythm(surfaces, stats, caps, tokens);
 validateConformance();
 validateCodeMap(readJSON("registry/code-map.json"), caps);
 validateSkills(MCP_TOOLS);
-// Marketing content only (ADR 0030): no bindings of its own, no localized strings. The shape tour
-// resolves its samples from it into the generated tour (ADR 0087).
+// Marketing content only (ADR 0030): no localized strings and no Release bindings.
+// The shape tour resolves its samples into the generated tour (ADR 0087), and
+// `DemoCastFixtures.swift` emits DEBUG-only JSON snapshots for `DemoSeed`.
 validateCast(
   CAST,
   { tokens, caps, inboxTitle: dests.destinations.find((item) => item.id === "inbox").title },
@@ -165,6 +166,7 @@ const bundle = {
 const tsOutput = generateTS(bundle);
 const outputs = [
   ["SeptenaCore/Generated/RegistryConstants.swift", generateSwift(bundle)],
+  ["SeptenaCore/Generated/DemoCastFixtures.swift", swiftDemoCast(CAST)],
   ["backend/src/generated/registries.ts", tsOutput],
   ["web/src/lib/generated/registries.ts", tsOutput],
   ["web/src/app/generated/ink.css", generateInkCSS(bundle)],
