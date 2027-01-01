@@ -1231,6 +1231,12 @@
       "signIn.copy.terms"
     ]
   },
+  "CSV": {
+    "text": "CSV",
+    "paths": [
+      "settings.copy.export_formats.exportCsvName.label"
+    ]
+  },
   "Calendar": {
     "text": "Calendar",
     "paths": [
@@ -1519,6 +1525,12 @@
       "settings.copy.reminders_inbox.intro.label"
     ]
   },
+  "Choose a different file": {
+    "text": "Choose a different file",
+    "paths": [
+      "settings.copy.import_sources.chooseDifferentFile.label"
+    ]
+  },
   "Choose file": {
     "text": "Choose file",
     "paths": [
@@ -1553,6 +1565,15 @@
     "text": "Choose which lists you see and their order.",
     "paths": [
       "settings.pages.general.sections.lists.items.0.detail"
+    ]
+  },
+  "Choose {source} file": {
+    "text": "Choose {source} file",
+    "placeholders": [
+      "source"
+    ],
+    "paths": [
+      "settings.copy.import_sources.chooseSourceFile.label"
     ]
   },
   "Chosen lists": {
@@ -2990,6 +3011,15 @@
       "settings.copy.export_formats.exportTodotxtTitle.label"
     ]
   },
+  "Export version {version} is newer than this version of Septena understands.": {
+    "text": "Export version {version} is newer than this version of Septena understands.",
+    "placeholders": [
+      "version"
+    ],
+    "paths": [
+      "settings.copy.backup_import.unsupportedVersion.label"
+    ]
+  },
   "Export works on every plan, and every plan shows all your history.": {
     "text": "Export works on every plan, and every plan shows all your history.",
     "paths": [
@@ -3054,6 +3084,7 @@
   "File": {
     "text": "File",
     "paths": [
+      "settings.copy.import_sources.fileHeader.label",
       "actions.menuBar.file.title",
       "surfaces.taskReferences.kinds.file.label"
     ]
@@ -3131,6 +3162,12 @@
     "text": "For working with other people and their agents.",
     "paths": [
       "plans.cards.pro.detail"
+    ]
+  },
+  "Format": {
+    "text": "Format",
+    "paths": [
+      "settings.copy.export_formats.formatLabel.label"
     ]
   },
   "Forward": {
@@ -3505,6 +3542,12 @@
       "settings.copy.ai_explainer.flowHeader.label"
     ]
   },
+  "How to export from Things": {
+    "text": "How to export from Things",
+    "paths": [
+      "settings.copy.import_sources.thingsExportLink.label"
+    ]
+  },
   "I see which parts of the app you used and when, never what you wrote.": {
     "text": "I see which parts of the app you used and when, never what you wrote.",
     "paths": [
@@ -3641,6 +3684,22 @@
       "settings.copy.import_sources.dispositionMapped.label"
     ]
   },
+  "Imported before Septena kept a record of imports. Septena remembers these items so a new import skips them. This import cannot be undone.": {
+    "text": "Imported before Septena kept a record of imports. Septena remembers these items so a new import skips them. This import cannot be undone.",
+    "paths": [
+      "settings.copy.import_sources.legacyBatchNote.label"
+    ]
+  },
+  "Imported {count} items ({skipped} non-task records skipped).": {
+    "text": "Imported {count} items ({skipped} non-task records skipped).",
+    "placeholders": [
+      "count",
+      "skipped"
+    ],
+    "paths": [
+      "settings.copy.backup_import.importedCountWithSkipped.label"
+    ]
+  },
   "Imported {count} items.": {
     "text": "Imported {count} items.",
     "placeholders": [
@@ -3712,6 +3771,12 @@
       "settings.copy.calendar_detail.include.label"
     ]
   },
+  "Include attachments": {
+    "text": "Include attachments",
+    "paths": [
+      "settings.copy.export_formats.includeAttachments.label"
+    ]
+  },
   "Include cancelled": {
     "text": "Include cancelled",
     "paths": [
@@ -3722,6 +3787,12 @@
     "text": "Include completed",
     "paths": [
       "settings.copy.import_sources.optionIncludeCompleted.label"
+    ]
+  },
+  "Include completed tasks": {
+    "text": "Include completed tasks",
+    "paths": [
+      "settings.copy.export_formats.includeCompleted.label"
     ]
   },
   "Include diagnostics": {
@@ -3818,6 +3889,18 @@
     "text": "JSCalendar",
     "paths": [
       "settings.copy.export_formats.exportJscalendarName.label"
+    ]
+  },
+  "JSON Backup": {
+    "text": "JSON Backup",
+    "paths": [
+      "settings.copy.export_formats.exportJsonName.label"
+    ]
+  },
+  "JSON Backup is lossless (every task, project, area, conversation, and local attachment). Over 25 MB of attachments, it saves as a .zip. Exports are unencrypted files stored where you choose. Free on every tier, offline with no account.": {
+    "text": "JSON Backup is lossless (every task, project, area, conversation, and local attachment). Over 25 MB of attachments, it saves as a .zip. Exports are unencrypted files stored where you choose. Free on every tier, offline with no account.",
+    "paths": [
+      "settings.copy.export_formats.exportFooter.label"
     ]
   },
   "Jabuticaba": {
@@ -4198,6 +4281,12 @@
       "agentAccess.primitives.complete.detail"
     ]
   },
+  "Markdown": {
+    "text": "Markdown",
+    "paths": [
+      "settings.copy.export_formats.exportMarkdownName.label"
+    ]
+  },
   "Match areas and projects by name": {
     "text": "Match areas and projects by name",
     "paths": [
@@ -4251,6 +4340,12 @@
     "text": "Microsoft sign-in is not set up in this build, so Septena cannot read Microsoft To Do yet.",
     "paths": [
       "settings.copy.import_sources.microsoftNotConfigured.label"
+    ]
+  },
+  "Missing the Septena export header (septena_export_version, section, tables).": {
+    "text": "Missing the Septena export header (septena_export_version, section, tables).",
+    "paths": [
+      "settings.copy.backup_import.missingEnvelope.label"
     ]
   },
   "Monday": {
@@ -5008,6 +5103,12 @@
       "settings.copy.ai_explainer.flowFooter.label"
     ]
   },
+  "On Mac: quit Things, copy Things Database.thingsdatabase from ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/, then choose it here.": {
+    "text": "On Mac: quit Things, copy Things Database.thingsdatabase from ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/, then choose it here.",
+    "paths": [
+      "settings.copy.import_sources.thingsFileHelpMac.label"
+    ]
+  },
   "On Today": {
     "text": "On Today",
     "paths": [
@@ -5033,6 +5134,12 @@
     "text": "On day",
     "paths": [
       "surfaces.taskDetail.monthlyRules.1.title"
+    ]
+  },
+  "On iPhone or iPad: Things → Settings → General → Diagnostics → Enter Code → 491348 → Send Things Database. Save the file, then pick it here.": {
+    "text": "On iPhone or iPad: Things → Settings → General → Diagnostics → Enter Code → 491348 → Send Things Database. Save the file, then pick it here.",
+    "paths": [
+      "settings.copy.import_sources.thingsFileHelpIOS.label"
     ]
   },
   "On list": {
@@ -5749,6 +5856,12 @@
       "surfaces.taskPage.blocks.taskPage.conversation.reviewFallback"
     ]
   },
+  "Ready to import": {
+    "text": "Ready to import",
+    "paths": [
+      "settings.copy.backup_import.readyToImport.label"
+    ]
+  },
   "Recent weeks": {
     "text": "Recent weeks",
     "paths": [
@@ -5831,6 +5944,12 @@
     "text": "Reminder set",
     "paths": [
       "surfaces.webMessages.reminderSet.label"
+    ]
+  },
+  "Reminder times": {
+    "text": "Reminder times",
+    "paths": [
+      "settings.copy.import_sources.fieldReminderTime.label"
     ]
   },
   "Reminders": {
@@ -6006,6 +6125,12 @@
     "text": "Repeating task",
     "paths": [
       "surfaces.webMessages.repeatingTask.label"
+    ]
+  },
+  "Repeating tasks": {
+    "text": "Repeating tasks",
+    "paths": [
+      "settings.copy.import_sources.fieldRepeating.label"
     ]
   },
   "Repeats": {
@@ -6222,10 +6347,25 @@
       "actions.actions.place.saveNotes.title"
     ]
   },
+  "Save {format}…": {
+    "text": "Save {format}…",
+    "placeholders": [
+      "format"
+    ],
+    "paths": [
+      "settings.copy.export_formats.saveFormat.label"
+    ]
+  },
   "Saved on this device": {
     "text": "Saved on this device",
     "paths": [
       "surfaces.desktopSync.savedOnDevice.label"
+    ]
+  },
+  "Saves a .zip with the attachments as separate files.": {
+    "text": "Saves a .zip with the attachments as separate files.",
+    "paths": [
+      "settings.copy.export_formats.zipAttachmentsNote.label"
     ]
   },
   "Scan Code": {
@@ -6328,6 +6468,12 @@
     "text": "Select All",
     "paths": [
       "actions.actions.task.selectAll.title"
+    ]
+  },
+  "Select main.sqlite or a Things Database.thingsdatabase bundle exported from Things.": {
+    "text": "Select main.sqlite or a Things Database.thingsdatabase bundle exported from Things.",
+    "paths": [
+      "settings.copy.import_sources.thingsFileHelp.label"
     ]
   },
   "Select multiple": {
@@ -6630,6 +6776,15 @@
     "text": "Share your work with your agents",
     "paths": [
       "surfaces.firstRun.tour.cards.tourAgent.title"
+    ]
+  },
+  "Share {format}…": {
+    "text": "Share {format}…",
+    "placeholders": [
+      "format"
+    ],
+    "paths": [
+      "settings.copy.export_formats.shareFormat.label"
     ]
   },
   "Shared by": {
@@ -6988,6 +7143,12 @@
     "text": "Some tasks need thinking before you can act. Tap Discuss and talk them through, right on the task.",
     "paths": [
       "settings.copy.ai_explainer.intro.label"
+    ]
+  },
+  "Someday (now Anytime)": {
+    "text": "Someday (now Anytime)",
+    "paths": [
+      "settings.copy.import_sources.fieldSomeday.label"
     ]
   },
   "Someone else has the next step.": {
@@ -7584,6 +7745,12 @@
       "settings.copy.access_devices.signOutMessage.label"
     ]
   },
+  "That file isn't valid JSON.": {
+    "text": "That file isn't valid JSON.",
+    "paths": [
+      "settings.copy.backup_import.invalidJson.label"
+    ]
+  },
   "That import could not be found on this device.": {
     "text": "That import could not be found on this device.",
     "paths": [
@@ -8105,6 +8272,12 @@
     "text": "Tracked",
     "paths": [
       "destinations.destinations.review.groups.tracked.title"
+    ]
+  },
+  "Trashed areas and projects": {
+    "text": "Trashed areas and projects",
+    "paths": [
+      "settings.copy.import_sources.fieldTrashedAreasProjects.label"
     ]
   },
   "Try again": {

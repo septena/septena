@@ -55,14 +55,11 @@ enum TaskJSONTransfer {
     var errorDescription: String? {
       switch self {
       case .notJSON:
-        return String(localized: "That file isn't valid JSON.",
-                      comment: "Task JSON import: parse failed")
+        return RegistrySettings.copy("backup_import", "invalidJson")
       case .missingEnvelope:
-        return String(localized: "Missing the Septena export header (septena_export_version, section, tables).",
-                      comment: "Task JSON import: missing envelope")
+        return RegistrySettings.copy("backup_import", "missingEnvelope")
       case .unsupportedVersion(let v):
-        return String(localized: "Export version \(v) is newer than this version of Septena understands.",
-                      comment: "Task JSON import: newer version")
+        return RegistrySettings.backupImportUnsupportedVersion(version: "\(v)")
       case .malformed(let reason):
         return reason
       }
@@ -851,9 +848,9 @@ enum TaskJSONTransfer {
 
     var label: String {
       switch self {
-      case .json: return String(localized: "JSON Backup", comment: "Export format")
-      case .markdown: return String(localized: "Markdown", comment: "Export format")
-      case .csv: return String(localized: "CSV", comment: "Export format")
+      case .json: return RegistrySettings.copy("export_formats", "exportJsonName")
+      case .markdown: return RegistrySettings.copy("export_formats", "exportMarkdownName")
+      case .csv: return RegistrySettings.copy("export_formats", "exportCsvName")
       case .jscalendar: return RegistrySettings.copy("export_formats", "exportJscalendarName")
       case .ics: return RegistrySettings.copy("export_formats", "exportIcsName")
       case .todotxt: return RegistrySettings.copy("export_formats", "exportTodotxtName")
@@ -1412,7 +1409,7 @@ struct SeptenaExportPane: View {
                                                attachmentBytes: attachments.bytes)
     let isExporting = exportTask != nil
     return Section {
-      Picker("Format", selection: $exportFormat) {
+      Picker(RegistrySettings.copy("export_formats", "formatLabel"), selection: $exportFormat) {
         ForEach(TaskJSONTransfer.ExportFormat.allCases) { fmt in
           Text(fmt.label).tag(fmt)
         }
@@ -1427,15 +1424,15 @@ struct SeptenaExportPane: View {
       }
 
       if exportFormat != .json {
-        Toggle("Include completed tasks", isOn: $includeCompleted)
+        Toggle(RegistrySettings.copy("export_formats", "includeCompleted"), isOn: $includeCompleted)
           .disabled(isExporting)
       }
 
       if attachments.count > 0, exportFormat.openFormat == nil {
-        Toggle("Include attachments", isOn: $includeAttachments)
+        Toggle(RegistrySettings.copy("export_formats", "includeAttachments"), isOn: $includeAttachments)
           .disabled(isExporting)
         if willZip {
-          Text("Saves a .zip with the attachments as separate files.")
+          Text(RegistrySettings.copy("export_formats", "zipAttachmentsNote"))
             .font(.septenaCaption)
             .foregroundStyle(.secondary)
         }
@@ -1444,13 +1441,14 @@ struct SeptenaExportPane: View {
       if isExporting {
         HStack(spacing: 12) {
           ProgressView(value: exportProgress)
-          Button("Cancel", role: .cancel) { exportTask?.cancel() }
+          Button(RegistryPrompts.cancelTitle, role: .cancel) { exportTask?.cancel() }
         }
       } else {
         Button {
           startExport()
         } label: {
-          Label("Save \(exportFormat.label)…", systemImage: "square.and.arrow.down")
+          Label(RegistrySettings.exportFormatsSaveFormat(format: exportFormat.label),
+                systemImage: RegistryIcons.sfSymbol(for: "export.save"))
         }
 
         ShareLink(item: TaskExportFile(format: exportFormat,
@@ -1458,8 +1456,9 @@ struct SeptenaExportPane: View {
                                        includeAttachments: includeAttachments),
                   preview: SharePreview(willZip ? "septena-tasks-\(TaskJSONTransfer.todayStamp).zip"
                                                 : exportFormat.suggestedFilename(),
-                                        image: Image(systemName: "doc.text"))) {
-          Label("Share \(exportFormat.label)…", systemImage: "square.and.arrow.up")
+                                        image: Image(systemName: RegistryIcons.sfSymbol(for: "export.document")))) {
+          Label(RegistrySettings.exportFormatsShareFormat(format: exportFormat.label),
+                systemImage: RegistryIcons.sfSymbol(for: "action.share"))
         }
       }
 
@@ -1471,7 +1470,7 @@ struct SeptenaExportPane: View {
     } header: {
       Text(RegistrySettings.pageById[RegistrySettings.PageID.dataExport]?.title ?? "")
     } footer: {
-      Text("JSON Backup is lossless (every task, project, area, conversation, and local attachment). Over 25 MB of attachments, it saves as a .zip. Exports are unencrypted files stored where you choose. Free on every tier, offline with no account.")
+      Text(RegistrySettings.copy("export_formats", "exportFooter"))
     }
   }
 
@@ -1558,7 +1557,7 @@ struct SeptenaImportPane: View {
       Button {
         showingFilePicker = true
       } label: {
-        Label(RegistrySettings.copy("backup_import", "chooseFile"), systemImage: "doc.badge.plus")
+        Label(RegistrySettings.copy("backup_import", "chooseFile"), systemImage: RegistryIcons.sfSymbol(for: "import.choose_file"))
       }
 
       if let doc = importDoc {
@@ -1580,7 +1579,7 @@ struct SeptenaImportPane: View {
   @ViewBuilder
   private func importPreview(_ doc: TaskJSONTransfer.Envelope) -> some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text("Ready to import")
+      Text(RegistrySettings.copy("backup_import", "readyToImport"))
         .font(.septenaLabel)
       Text(RegistrySettings.backupImportImportSummary(
         areas: "\(doc.areaCount)", projects: "\(doc.projectCount)", tasks: "\(doc.taskCount)"))
@@ -1592,7 +1591,7 @@ struct SeptenaImportPane: View {
           .foregroundStyle(.secondary)
       }
       if doc.skippedRowCount > 0 {
-        Text("\(doc.skippedRowCount) non-task rows will be skipped.")
+        Text(RegistrySettings.backupImportImportSkipped(count: doc.skippedRowCount))
           .font(.septenaCaption)
           .foregroundStyle(.secondary)
       }
@@ -1600,7 +1599,7 @@ struct SeptenaImportPane: View {
         Button(RegistrySettings.copy("backup_import", "importConfirm")) { applyImport(doc) }
           .buttonStyle(.borderedProminent)
           .disabled(doc.supportedRowCount == 0)
-        Button("Cancel", role: .cancel) { importDoc = nil }
+        Button(RegistryPrompts.cancelTitle, role: .cancel) { importDoc = nil }
       }
       .padding(.top, 2)
     }
@@ -1630,9 +1629,9 @@ struct SeptenaImportPane: View {
       importDoc = nil
       importIsError = false
       if result.skipped > 0 {
-        importMessage = "Imported \(result.applied) records (\(result.skipped) non-task rows skipped)."
+        importMessage = RegistrySettings.backupImportImportedCountWithSkipped(count: result.applied, skipped: "\(result.skipped)")
       } else {
-        importMessage = "Imported \(result.applied) records."
+        importMessage = RegistrySettings.backupImportImportedCount(count: result.applied)
       }
       TaskNotices.completeStep(.importTasks, context: modelContext)
     } catch {

@@ -423,6 +423,12 @@ enum RegistryIcons {
     "action.text_size": "textformat.size",
     "action.window": "macwindow",
     "action.sort": "arrow.up.arrow.down",
+    "export.save": "square.and.arrow.down",
+    "export.document": "doc.text",
+    "import.choose_file": "doc.badge.plus",
+    "import.planned": "clock",
+    "import.read_account": "arrow.down.circle",
+    "import.account_sign_in": "person.crop.circle.badge.checkmark",
   ]
 
   static func sfSymbol(for id: String) -> String {
@@ -1417,9 +1423,17 @@ enum RegistrySettings {
     "export_formats.exportIcsDetail": RegistryL10n.t("Open calendar file, one list per project"),
     "export_formats.exportTodotxtTitle": RegistryL10n.t("Export todo.txt"),
     "export_formats.exportTodotxtDetail": RegistryL10n.t("Plain text, one task per line"),
+    "export_formats.exportJsonName": RegistryL10n.t("JSON Backup"),
+    "export_formats.exportMarkdownName": RegistryL10n.t("Markdown"),
+    "export_formats.exportCsvName": RegistryL10n.t("CSV"),
     "export_formats.exportJscalendarName": RegistryL10n.t("JSCalendar"),
     "export_formats.exportIcsName": RegistryL10n.t("iCalendar (.ics)"),
     "export_formats.exportTodotxtName": RegistryL10n.t("todo.txt"),
+    "export_formats.formatLabel": RegistryL10n.t("Format"),
+    "export_formats.includeCompleted": RegistryL10n.t("Include completed tasks"),
+    "export_formats.includeAttachments": RegistryL10n.t("Include attachments"),
+    "export_formats.zipAttachmentsNote": RegistryL10n.t("Saves a .zip with the attachments as separate files."),
+    "export_formats.exportFooter": RegistryL10n.t("JSON Backup is lossless (every task, project, area, conversation, and local attachment). Over 25 MB of attachments, it saves as a .zip. Exports are unencrypted files stored where you choose. Free on every tier, offline with no account."),
     "export_formats.exportedJson": RegistryL10n.t("Exported JSON backup."),
     "export_formats.exportedMarkdown": RegistryL10n.t("Exported Markdown."),
     "export_formats.exportedCsv": RegistryL10n.t("Exported CSV."),
@@ -1440,6 +1454,9 @@ enum RegistrySettings {
     "backup_import.importNote": RegistryL10n.t("Existing items with matching IDs are kept; new items are added and synced."),
     "backup_import.importConfirm": RegistryL10n.t("Import"),
     "backup_import.importFailed": RegistryL10n.t("Import failed."),
+    "backup_import.readyToImport": RegistryL10n.t("Ready to import"),
+    "backup_import.invalidJson": RegistryL10n.t("That file isn't valid JSON."),
+    "backup_import.missingEnvelope": RegistryL10n.t("Missing the Septena export header (septena_export_version, section, tables)."),
     "device_storage.tasks": RegistryL10n.t("Tasks"),
     "device_storage.projects": RegistryL10n.t("Projects"),
     "device_storage.areas": RegistryL10n.t("Areas"),
@@ -1447,6 +1464,13 @@ enum RegistrySettings {
     "import_sources.accountHeader": RegistryL10n.t("API token"),
     "import_sources.startOver": RegistryL10n.t("Start over"),
     "import_sources.fillIn": RegistryL10n.t("Fill in"),
+    "import_sources.fileHeader": RegistryL10n.t("File"),
+    "import_sources.chooseDifferentFile": RegistryL10n.t("Choose a different file"),
+    "import_sources.legacyBatchNote": RegistryL10n.t("Imported before Septena kept a record of imports. Septena remembers these items so a new import skips them. This import cannot be undone."),
+    "import_sources.thingsFileHelp": RegistryL10n.t("Select main.sqlite or a Things Database.thingsdatabase bundle exported from Things."),
+    "import_sources.thingsExportLink": RegistryL10n.t("How to export from Things"),
+    "import_sources.thingsFileHelpIOS": RegistryL10n.t("On iPhone or iPad: Things → Settings → General → Diagnostics → Enter Code → 491348 → Send Things Database. Save the file, then pick it here."),
+    "import_sources.thingsFileHelpMac": RegistryL10n.t("On Mac: quit Things, copy Things Database.thingsdatabase from ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/, then choose it here."),
     "import_sources.todoistTokenHelp": RegistryL10n.t("In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is."),
     "import_sources.todoistTokenLink": RegistryL10n.t("Open Todoist integrations"),
     "import_sources.betaLabel": RegistryL10n.t("Beta"),
@@ -1497,6 +1521,10 @@ enum RegistrySettings {
     "import_sources.fieldCompletedAt": RegistryL10n.t("Completion dates"),
     "import_sources.fieldReminder": RegistryL10n.t("Reminders"),
     "import_sources.fieldRecurrence": RegistryL10n.t("Repeats"),
+    "import_sources.fieldSomeday": RegistryL10n.t("Someday (now Anytime)"),
+    "import_sources.fieldReminderTime": RegistryL10n.t("Reminder times"),
+    "import_sources.fieldRepeating": RegistryL10n.t("Repeating tasks"),
+    "import_sources.fieldTrashedAreasProjects": RegistryL10n.t("Trashed areas and projects"),
     "import_sources.fieldCompletedTasks": RegistryL10n.t("Completed tasks"),
     "import_sources.fieldDuration": RegistryL10n.t("Durations"),
     "import_sources.fieldAssignee": RegistryL10n.t("Assignees"),
@@ -1523,9 +1551,37 @@ enum RegistrySettings {
     "reminders_inbox.menuDelete": RegistryL10n.t("Delete from Reminders"),
   ]
   /// Copy entries with placeholders, as functions (a copy entry with `swiftFunction`: `export_formats.openExportSkippedOther` is `exportFormatsOpenExportSkippedOther(count:)`).
+  static func exportFormatsSaveFormat(format: String) -> String { RegistryL10n.format("Save %@…", english: "Save %@…", args: [format]) }
+  static func exportFormatsShareFormat(format: String) -> String { RegistryL10n.format("Share %@…", english: "Share %@…", args: [format]) }
   static func exportFormatsOpenExportSkippedOther(count: Int) -> String { RegistryL10n.format("%lld tasks could not be exported.", english: "%lld tasks could not be exported.", args: [count]) }
   static func backupImportImportSummary(areas: String, projects: String, tasks: String) -> String { RegistryL10n.format("Found %@ areas, %@ projects, and %@ tasks.", english: "Found %@ areas, %@ projects, and %@ tasks.", args: [areas, projects, tasks]) }
   static func backupImportImportAttachments(count: Int) -> String { RegistryL10n.format("Attachments: %lld", english: "Attachments: %lld", args: [count]) }
+  static func backupImportImportSkipped(count: Int) -> String { RegistryL10n.format("%lld non-task records will be skipped.", english: "%lld non-task records will be skipped.", args: [count]) }
+  static func backupImportImportedCount(count: Int) -> String { RegistryL10n.format("Imported %lld items.", english: "Imported %lld items.", args: [count]) }
+  static func backupImportImportedCountWithSkipped(count: Int, skipped: String) -> String { RegistryL10n.format("Imported %lld items (%@ non-task records skipped).", english: "Imported %lld items (%@ non-task records skipped).", args: [count, skipped]) }
+  static func backupImportUnsupportedVersion(version: String) -> String { RegistryL10n.format("Export version %@ is newer than this version of Septena understands.", english: "Export version %@ is newer than this version of Septena understands.", args: [version]) }
+  static func importSourcesTokenField(source: String) -> String { RegistryL10n.format("%@ API token", english: "%@ API token", args: [source]) }
+  static func importSourcesReadAccount(source: String) -> String { RegistryL10n.format("Read from %@", english: "Read from %@", args: [source]) }
+  static func importSourcesChooseSourceFile(source: String) -> String { RegistryL10n.format("Choose %@ file", english: "Choose %@ file", args: [source]) }
+  static func importSourcesImportFrom(source: String) -> String { RegistryL10n.format("Import from %@", english: "Import from %@", args: [source]) }
+  static func importSourcesReadingSource(source: String) -> String { RegistryL10n.format("Reading %@…", english: "Reading %@…", args: [source]) }
+  static func importSourcesImportButtonCount(count: Int) -> String { RegistryL10n.format("Import %lld tasks", english: "Import %lld tasks", args: [count]) }
+  static func importSourcesPlannedIssue(issue: String) -> String { RegistryL10n.format("Planned, #%@", english: "Planned, #%@", args: [issue]) }
+  static func importSourcesUndoDone(deleted: String) -> String { RegistryL10n.format("Undone. %@ removed.", english: "Undone. %@ removed.", args: [deleted]) }
+  static func importSourcesUndoDoneKept(deleted: String, kept: String) -> String { RegistryL10n.format("Undone. %@ removed, %@ kept because you changed them or they hold your own tasks.", english: "Undone. %@ removed, %@ kept because you changed them or they hold your own tasks.", args: [deleted, kept]) }
+  static func importSourcesUndoSummaryKept(kept: String) -> String { RegistryL10n.format("Undone. %@ kept because you changed them or they hold your own tasks.", english: "Undone. %@ kept because you changed them or they hold your own tasks.", args: [kept]) }
+  static func importSourcesFillSummary(parts: String) -> String { RegistryL10n.format("Filled %@", english: "Filled %@", args: [parts]) }
+  static func importSourcesFillChecklists(count: Int) -> String { RegistryL10n.format("Checklists: %lld", english: "Checklists: %lld", args: [count]) }
+  static func importSourcesFillTags(count: Int) -> String { RegistryL10n.format("Tags: %lld", english: "Tags: %lld", args: [count]) }
+  static func importSourcesFillStars(count: Int) -> String { RegistryL10n.format("Stars: %lld", english: "Stars: %lld", args: [count]) }
+  static func importSourcesCountNew(count: Int) -> String { RegistryL10n.format("%lld new", english: "%lld new", args: [count]) }
+  static func importSourcesCountMatched(count: Int) -> String { RegistryL10n.format("%lld matched to yours", english: "%lld matched to yours", args: [count]) }
+  static func importSourcesCountAlreadyImported(count: Int) -> String { RegistryL10n.format("%lld already imported", english: "%lld already imported", args: [count]) }
+  static func importSourcesCountFiltered(count: Int) -> String { RegistryL10n.format("%lld left out", english: "%lld left out", args: [count]) }
+  static func importSourcesDanglingMany(count: Int) -> String { RegistryL10n.format("%lld tasks point to a project or section that is not in the import. They land in their area or the Inbox.", english: "%lld tasks point to a project or section that is not in the import. They land in their area or the Inbox.", args: [count]) }
+  static func importSourcesBatchSummary(tasks: String, containers: String) -> String { RegistryL10n.format("%@ tasks, %@ areas and projects created", english: "%@ tasks, %@ areas and projects created", args: [tasks, containers]) }
+  static func importSourcesResultCreated(created: String, planned: String) -> String { RegistryL10n.format("%@ created of %@ planned", english: "%@ created of %@ planned", args: [created, planned]) }
+  static func importSourcesResultCreatedMerged(created: String, merged: String, planned: String) -> String { RegistryL10n.format("%@ created, %@ matched, of %@ planned", english: "%@ created, %@ matched, of %@ planned", args: [created, merged, planned]) }
 }
 
 /// Canonical smart-list IDs (`registry/destinations.json`).

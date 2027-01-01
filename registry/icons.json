@@ -166,7 +166,13 @@
     "notice.weekly_sweep": { "sfSymbol": "circle.dashed", "material": "blur_circular", "lucide": "circle-dashed" },
     "action.text_size": { "sfSymbol": "textformat.size", "material": "format_size", "lucide": "a-large-small" },
     "action.window": { "sfSymbol": "macwindow", "material": "web_asset", "lucide": "app-window" },
-    "action.sort": { "sfSymbol": "arrow.up.arrow.down", "material": "swap_vert", "lucide": "arrow-up-down" }
+    "action.sort": { "sfSymbol": "arrow.up.arrow.down", "material": "swap_vert", "lucide": "arrow-up-down" },
+    "export.save": { "sfSymbol": "square.and.arrow.down", "material": "download", "lucide": "download" },
+    "export.document": { "sfSymbol": "doc.text", "material": "description", "lucide": "file-text" },
+    "import.choose_file": { "sfSymbol": "doc.badge.plus", "material": "upload_file", "lucide": "file-plus" },
+    "import.planned": { "sfSymbol": "clock", "material": "schedule", "lucide": "clock" },
+    "import.read_account": { "sfSymbol": "arrow.down.circle", "material": "arrow_circle_down", "lucide": "arrow-down-circle" },
+    "import.account_sign_in": { "sfSymbol": "person.crop.circle.badge.checkmark", "material": "how_to_reg", "lucide": "user-check" }
   },
   "agentLogos": {
     "description": "The mark on a connected agent's row in Settings, Agents. The first logo with a `match` term inside the agent's client name (lowercased) wins; no match draws `fallback`, the letters AI in a rounded square. Each `path` is one even-odd fill on a 24 by 24 grid, drawn in the row's text color. Marks come from LobeHub's AI icon set (@lobehub/icons-static-svg 1.105.0, MIT, mono variants); each belongs to its owner and identifies the client only.",

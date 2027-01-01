@@ -6,6 +6,7 @@ import Foundation
 
 struct ThingsImportSource: ImportSource {
   static let id = "things"
+  static let exportHelpURL = URL(string: "https://culturedcode.com/things/support/articles/2982272/")!
 
   var id: String { Self.id }
 
