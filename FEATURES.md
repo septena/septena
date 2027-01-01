@@ -215,7 +215,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Display, badge and privacy preferences | ✓ | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | – | septena#1529 |
+| Display and privacy preferences | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 
 ## Support
 
