@@ -114,11 +114,6 @@
     },
     {
       "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Past imports",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
       "literal": "File",
       "reasonId": "predates-rule"
     },
@@ -154,26 +149,6 @@
     },
     {
       "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Match areas and projects by name",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Bring back items you deleted",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Options",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "A matched area or project takes the imported items into the one you already have. Items imported before stay skipped unless you deleted them and turn on Bring back.",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
       "literal": "Importing",
       "reasonId": "predates-rule"
     },
@@ -184,32 +159,12 @@
     },
     {
       "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "What comes in",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Fields",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Not imported",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
       "literal": "No imports on this device yet.",
       "reasonId": "predates-rule"
     },
     {
       "file": "Septena/Shell/Tasks/ImportFlowView.swift",
       "literal": "Undo Import",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "What this import created moves to Recently Deleted. Anything you changed since, and areas or projects that now hold your own tasks, stay.",
       "reasonId": "predates-rule"
     },
     {

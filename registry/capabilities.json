@@ -1255,7 +1255,7 @@
     },
     "import.todoist": {
       "title": "One-time Todoist import",
-      "owner": "SeptenaCore/Import/Adapters/TodoistImportSource.swift, registry/import-sources.json",
+      "owner": "SeptenaCore/Import/Adapters/TodoistImportSource.swift, web/src/lib/import/todoist.ts, registry/import-sources.json",
       "agent": "none",
       "docs": [
         "import-and-export"
@@ -1264,15 +1264,12 @@
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
-      "web": "planned",
+      "web": "ships",
       "android": "planned",
       "windows": "planned",
       "linux": "planned",
       "watchos": "not_applicable",
       "gaps": {
-        "web": [
-          "septena#1540"
-        ],
         "android": [
           "septena#1541"
         ],
@@ -1285,7 +1282,6 @@
       },
       "refs": [
         "septena#1536",
-        "septena#1540",
         "septena#1541"
       ]
     },

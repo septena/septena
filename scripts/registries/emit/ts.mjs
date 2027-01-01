@@ -123,6 +123,9 @@ export function generateTS(bundle) {
   lines.push("/** What each connected agent may do (registry/agent-access.json, ADR 0096). The backend enforces it; the apps render it. */");
   lines.push(`export const AGENT_ACCESS = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.agentAccess))} as const;`);
   lines.push("");
+  lines.push("/** Apps Septena imports from, or plans to (registry/import-sources.json, ADR 0021). English detail; localize with registryText(). */");
+  lines.push(`export const IMPORT_SOURCES = ${JSON.stringify(bundle.importSources.sources)} as const;`);
+  lines.push("");
   lines.push(`export const REGISTRY_INTEROP = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.interop))} as const;`);
   lines.push("");
   lines.push("// Localized registry copy (ADR 0020). Keys are the English text.");

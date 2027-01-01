@@ -927,12 +927,12 @@
       "id": "import-todoist",
       "name": "One-time Todoist import",
       "area": "Import",
-      "owner": "SeptenaCore/Import/Adapters/TodoistImportSource.swift, registry/import-sources.json",
+      "owner": "SeptenaCore/Import/Adapters/TodoistImportSource.swift, web/src/lib/import/todoist.ts, registry/import-sources.json",
       "surfaces": {
         "ios": "ships",
         "ipad": "ships",
         "mac": "ships",
-        "web": "planned",
+        "web": "ships",
         "android": "planned",
         "windows": "planned",
         "linux": "planned",
@@ -940,7 +940,6 @@
       },
       "refs": [
         "septena#1536",
-        "septena#1540",
         "septena#1541"
       ]
     },

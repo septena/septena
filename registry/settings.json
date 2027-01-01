@@ -1808,6 +1808,246 @@
       {
         "id": "microsoftNotConfigured",
         "label": "Microsoft sign-in is not set up in this build, so Septena cannot read Microsoft To Do yet."
+      },
+      {
+        "id": "readingSource",
+        "label": "Reading {source}…"
+      },
+      {
+        "id": "whatComesIn",
+        "label": "What comes in"
+      },
+      {
+        "id": "fieldsHeader",
+        "label": "Fields"
+      },
+      {
+        "id": "notImportedHeader",
+        "label": "Not imported"
+      },
+      {
+        "id": "optionsHeader",
+        "label": "Options"
+      },
+      {
+        "id": "mergeMatchingTitles",
+        "label": "Match areas and projects by name"
+      },
+      {
+        "id": "reimportDeleted",
+        "label": "Bring back items you deleted"
+      },
+      {
+        "id": "optionsFooter",
+        "label": "A matched area or project takes the imported items into the one you already have. Items imported before stay skipped unless you deleted them and turn on Bring back."
+      },
+      {
+        "id": "importButton",
+        "label": "Import"
+      },
+      {
+        "id": "importButtonCount",
+        "label": "Import {count} tasks"
+      },
+      {
+        "id": "importButtonOne",
+        "label": "Import 1 task"
+      },
+      {
+        "id": "importing",
+        "label": "Importing…"
+      },
+      {
+        "id": "importComplete",
+        "label": "Import complete"
+      },
+      {
+        "id": "importCompleteFooter",
+        "label": "The other app was not changed. You can undo this import below."
+      },
+      {
+        "id": "importStoppedEarly",
+        "label": "Import stopped early"
+      },
+      {
+        "id": "importStoppedFooter",
+        "label": "Run the import again to finish it. Items already imported are skipped."
+      },
+      {
+        "id": "pastImports",
+        "label": "Past imports"
+      },
+      {
+        "id": "undoImport",
+        "label": "Undo import"
+      },
+      {
+        "id": "undoingImport",
+        "label": "Undoing…"
+      },
+      {
+        "id": "undoConfirmTitle",
+        "label": "Undo this import?"
+      },
+      {
+        "id": "undoConfirmBody",
+        "label": "What this import created moves to Recently Deleted. Anything you changed since, and areas or projects that now hold your own tasks, stay."
+      },
+      {
+        "id": "undoDone",
+        "label": "Undone. {deleted} removed."
+      },
+      {
+        "id": "undoDoneKept",
+        "label": "Undone. {deleted} removed, {kept} kept because you changed them or they hold your own tasks."
+      },
+      {
+        "id": "undoSummary",
+        "label": "Undone."
+      },
+      {
+        "id": "undoSummaryKept",
+        "label": "Undone. {kept} kept because you changed them or they hold your own tasks."
+      },
+      {
+        "id": "entityArea",
+        "label": "Areas"
+      },
+      {
+        "id": "entityProject",
+        "label": "Projects"
+      },
+      {
+        "id": "entityHeading",
+        "label": "Sections"
+      },
+      {
+        "id": "entityTask",
+        "label": "Tasks"
+      },
+      {
+        "id": "countNew",
+        "label": "{count} new"
+      },
+      {
+        "id": "countMatched",
+        "label": "{count} matched to yours"
+      },
+      {
+        "id": "countAlreadyImported",
+        "label": "{count} already imported"
+      },
+      {
+        "id": "countFiltered",
+        "label": "{count} left out"
+      },
+      {
+        "id": "nothingToAdd",
+        "label": "Nothing to add"
+      },
+      {
+        "id": "danglingOne",
+        "label": "1 task points to a project or section that is not in the import. It lands in its area or the Inbox."
+      },
+      {
+        "id": "danglingMany",
+        "label": "{count} tasks point to a project or section that is not in the import. They land in their area or the Inbox."
+      },
+      {
+        "id": "dispositionMapped",
+        "label": "Imported"
+      },
+      {
+        "id": "dispositionTransformed",
+        "label": "Changed to fit"
+      },
+      {
+        "id": "dispositionPreserved",
+        "label": "Kept with the import"
+      },
+      {
+        "id": "dispositionUnsupported",
+        "label": "Not imported"
+      },
+      {
+        "id": "fieldChecklist",
+        "label": "Checklists"
+      },
+      {
+        "id": "fieldTags",
+        "label": "Tags"
+      },
+      {
+        "id": "fieldStarred",
+        "label": "Stars"
+      },
+      {
+        "id": "fieldLinks",
+        "label": "Links"
+      },
+      {
+        "id": "fieldCompletedAt",
+        "label": "Completion dates"
+      },
+      {
+        "id": "fieldReminder",
+        "label": "Reminders"
+      },
+      {
+        "id": "fieldRecurrence",
+        "label": "Repeats"
+      },
+      {
+        "id": "fieldCompletedTasks",
+        "label": "Completed tasks"
+      },
+      {
+        "id": "fieldDuration",
+        "label": "Durations"
+      },
+      {
+        "id": "fieldAssignee",
+        "label": "Assignees"
+      },
+      {
+        "id": "fieldInboxSections",
+        "label": "Inbox sections"
+      },
+      {
+        "id": "batchSummary",
+        "label": "{tasks} tasks, {containers} areas and projects created"
+      },
+      {
+        "id": "resultCreated",
+        "label": "{created} created of {planned} planned"
+      },
+      {
+        "id": "resultCreatedMerged",
+        "label": "{created} created, {merged} matched, of {planned} planned"
+      },
+      {
+        "id": "errorMissingToken",
+        "label": "Paste your API token first."
+      },
+      {
+        "id": "errorTokenRefused",
+        "label": "That token was not accepted. Copy it again and try again."
+      },
+      {
+        "id": "errorRateLimited",
+        "label": "Too many requests. Try again in a minute."
+      },
+      {
+        "id": "errorHttp",
+        "label": "Could not read the account (error {status}). Try again later."
+      },
+      {
+        "id": "errorEmptySource",
+        "label": "There is nothing to import."
+      },
+      {
+        "id": "errorGeneric",
+        "label": "Could not complete the import. Try again."
       }
     ],
     "reminders_sync": [
@@ -2760,7 +3000,8 @@
           "platforms": [
             "ios",
             "ipados",
-            "macos"
+            "macos",
+            "web"
           ],
           "items": [
             {
@@ -2771,7 +3012,8 @@
               "platforms": [
                 "ios",
                 "ipados",
-                "macos"
+                "macos",
+                "web"
               ],
               "featureId": "import.things"
             }

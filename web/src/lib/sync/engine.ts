@@ -415,6 +415,16 @@ export class WebSyncEngine {
     this.scheduleSync();
   }
 
+  /**
+   * Commits a batch of local mutations and outbox ops in one IndexedDB
+   * transaction (used by the import engine for atomic apply / fill / undo).
+   */
+  async commitImportBatch(mutations: LocalMutation[], ops: OutboxOp[]): Promise<void> {
+    if (mutations.length === 0 && ops.length === 0) return;
+    await ensureCoreReady();
+    await this.commit(mutations, ops);
+  }
+
   // ---- Task mutators ----
 
   async createTask(input: {

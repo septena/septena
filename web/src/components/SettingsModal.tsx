@@ -101,6 +101,7 @@ import { PlanBenefitRow, PlanHead, PlanMark, PlanPolicyLinks, PlanPriceLine, Pla
 import { previewAccess, previewEntitlement, type PlanPreviewPreset } from "@/lib/planPreview";
 import { openWebManage, startWebCheckout } from "@/lib/webCheckout";
 import { SignInMethodsSection } from "./SignInMethodsSection";
+import { ImportSourcesPanel } from "./ImportSourcesPanel";
 import { AccountAvatar, AvatarEditor, type AccountAvatarController } from "./Avatar";
 import { avatarCopy } from "@/lib/avatar";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
@@ -2797,6 +2798,9 @@ export function SettingsModal({
 
           </div>
         );
+
+      case "import_sources":
+        return <ImportSourcesPanel engine={engine} snapshot={snapshot} lang={lang} />;
 
       case "backup_import":
         return (
