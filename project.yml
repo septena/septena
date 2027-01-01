@@ -384,6 +384,10 @@ targets:
       - path: ShareExtension/ShareViewController.swift
       - path: ShareExtension/PrivacyInfo.xcprivacy
       - path: SeptenaCore/SharedTaskCapture.swift
+      - path: SeptenaCore/ShareCaptureParser.swift
+      - path: SeptenaCore/EntityTextLimit.swift
+      - path: SeptenaCore/OverdueRed.swift
+      - path: SeptenaCore/Generated/RegistryConstants.swift
       - path: Septena/Localizable.xcstrings
     dependencies:
       # The key grammar of a shared link (TASK_REFERENCES_SPEC.md §6.4).
@@ -410,6 +414,9 @@ targets:
             NSExtensionActivationRule:
               NSExtensionActivationSupportsText: true
               NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+              NSExtensionActivationSupportsImageWithMaxCount: 1
+              NSExtensionActivationSupportsFileWithMaxCount: 1
     postBuildScripts:
       # Version and build number from VERSION and the git commit count, on every build (scripts/stamp-built-plist.sh).
       - name: Stamp version and build number
@@ -776,6 +783,9 @@ targets:
       - path: SeptenaCore/RatingPrompt.swift
       - path: SeptenaCore/ZipArchive.swift
       - path: SeptenaCore/AgendaDrop.swift
+      - path: SeptenaCore/EntityTextLimit.swift
+      - path: SeptenaCore/SharedTaskCapture.swift
+      - path: SeptenaCore/ShareCaptureParser.swift
     dependencies:
       - package: SeptenaSharedCore
     configFiles:

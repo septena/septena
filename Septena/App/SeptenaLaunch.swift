@@ -34,7 +34,11 @@ enum SeptenaLaunch {
     await waitForFirstFrameIfNeeded()
     await services.start()
     LaunchTrace.spanSync("launch.deferredWork") {
-      SharedTaskCaptureImporter.importPending(using: services.taskMutator)
+      SharedTaskCaptureImporter.importPending(
+        using: services.taskMutator,
+        attachmentStore: services.taskAttachmentStore
+      )
+      SharedTaskCaptureImporter.publishPlaceSnapshot(in: localStore.container.mainContext)
       SeptenaLegacyClaudeCleanup.runOnce()
       // Weekly diagnostics retired 2026-11-22 and usage data 2026-11-25 (#436):
       // the app sends neither. Clears any old opt-in and its pending batch.
@@ -100,13 +104,19 @@ enum SeptenaLaunch {
     services.bindWriteBoundary()
     await waitForFirstFrameIfNeeded()
     await services.start()
-    SharedTaskCaptureImporter.importPending(using: services.taskMutator)
+    SharedTaskCaptureImporter.importPending(
+      using: services.taskMutator,
+      attachmentStore: services.taskAttachmentStore
+    )
     SeptenaDiagnosticsCoordinator.setEnabled(false)
     // Task backend: reconcile, push, pull, reopen the live socket.
     TaskSyncEngine.shared.activate()
     // The plan, fresh for Today's upsell notices (spec §3.2). The server
     // judges it; a change posts `.septenaTasksChanged`.
-    Task { @MainActor in await PlanStatus.shared.refresh() }
+    Task { @MainActor in
+      await PlanStatus.shared.refresh()
+      SharedTaskCaptureImporter.publishPlaceSnapshot(in: LocalStore.shared.container.mainContext)
+    }
     // Who is connected, fresh at launch and on every foreground: Discuss
     // hands a task to Claude only when an agent is connected.
     Task { @MainActor in await AgentAccess.shared.refresh() }
