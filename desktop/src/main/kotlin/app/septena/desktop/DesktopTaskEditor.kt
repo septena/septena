@@ -358,235 +358,53 @@ internal fun DesktopTaskEditor(
     val latestQuestionFlow by rememberUpdatedState(questionFlow)
     DisposableEffect(task.id) { onDispose { latestQuestionFlow.leave {} } }
 
-    val pageBody: @Composable () -> Unit = {
-        for (block in blocks) when (block.kind) {
-            TaskPageBlockKinds.HEADER -> DesktopTaskHeaderSection(
-                task = task,
-                title = title,
-                onTitleChange = { title = it },
-                titleFocused = titleFocused,
-                onTitleFocusChanged = { focused ->
-                    val was = titleFocused
-                    titleFocused = focused
-                    if (was && !focused) claimPendingTitle()?.let(onCommitText)
-                },
-                onCommitTitle = { claimPendingTitle()?.let(onCommitText) },
-                answerChrome = answerChrome,
-                canEditText = canEditText,
-                isEditableTask = isEditableTask,
-                today = today,
-                languageTag = languageTag,
-                busy = busy,
-                copy = copy,
-                extras = extras,
-                onOpenWaiting = { secondaryDialog = TaskSecondaryDialog.Waiting },
-                onOpenAssign = { secondaryDialog = TaskSecondaryDialog.Assign },
-                promptLeads = promptLeads,
-                leadingPrompt = {
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp)) {
-                            DesktopConversationContent(
-                                taskId = task.id,
-                                conversation = conversation,
-                                questionFlow = questionFlow,
-                                now = now,
-                                languageTag = languageTag,
-                                enabled = !busy,
-                                isEditableTask = isEditableTask,
-                                part = DesktopConversationPart.PROMPT,
-                                openSendBackInitially = openSendBackInitially,
-                                attachments = extras.attachments,
-                                agentRuns = extras.agentRuns,
-                                onRetryAgentRun = extras.onRetryAgentRun,
-                                onCopyText = extras.onCopyText,
-                                onOpenUrl = extras.onOpenUrl,
-                                onLoadReviewImage = extras.onLoadReviewImage,
-                                onOpenReviewImage = extras.onOpenReviewImage,
-                                onAcceptReview = onTaskAction?.let { act ->
-                                    {
-                                        act(RegistryActionIds.TASK_ACCEPT_REVIEW)
-                                        closeWithFlush()
-                                    }
-                                },
-                                onEdit = { edit, done -> onEdit(DesktopTaskEdit.Conversation(edit), done) },
-                            )
-                        }
-                    }
-                },
-            )
-            TaskPageBlockKinds.NOTES -> if (answerChrome) {
-                if (notes.isNotBlank()) {
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp)) {
-                            CodeRichText(
-                                text = notes,
-                                languageTag = languageTag,
-                                onCopy = { (extras.onCopyText ?: DesktopAwtActions::copyToClipboard)(it) },
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-                }
-            } else {
-                DesktopTaskPageBlockView(
-                    block = block,
-                    task = task,
-                    title = title,
-                    notes = notes,
-                    stepFocus = stepFocus,
-                    onNotesChange = { notes = it },
-                    languageTag = languageTag,
-                    enabled = !busy && task.deletedAt == null,
-                    notesEnabled = canEditText,
-                    notesModifier = Modifier.onFocusChanged { state ->
-                        val wasFocused = notesFocused
-                        notesFocused = state.isFocused
-                        if (wasFocused && !state.isFocused) claimPendingNotes()?.let(onCommitText)
-                    },
-                    extras = extras.copy(
-                        onOpenSettingsPage = extras.onOpenSettingsPage?.let { open ->
-                            { page: String ->
-                                closeWithFlush()
-                                open(page)
-                            }
-                        },
-                    ),
-                )
-            }
-            TaskPageBlockKinds.CHECKLIST, TaskPageBlockKinds.ATTACHMENTS, TaskPageBlockKinds.REFERENCES ->
-                DesktopTaskPageBlockView(
-                    block = block,
-                    task = task,
-                    title = title,
-                    notes = notes,
-                    stepFocus = stepFocus,
-                    onNotesChange = { notes = it },
-                    languageTag = languageTag,
-                    enabled = !busy && task.deletedAt == null,
-                    notesEnabled = canEditText,
-                    extras = extras,
-                )
-            TaskPageBlockKinds.ATTRIBUTES -> {
-                DesktopTaskAttributesSection(
-                    task = task,
-                    attributes = attributes,
-                    pickerState = pickerState,
-                    onPickerStateChange = { pickerState = it },
-                    today = today,
-                    now = now,
-                    languageTag = languageTag,
-                    busy = busy,
-                    isEditableTask = isEditableTask,
-                    copy = copy,
-                    extras = extras,
-                    onRequestFixedRepeatReschedule = { day ->
-                        rescheduleDay = day
-                        secondaryDialog = TaskSecondaryDialog.Reschedule
-                    },
-                    onEdit = onEdit,
-                )
-                if (conversationInAttributes) {
-                    val discussHeading = RegistryCatalog.taskAttributes(languageTag)
-                        .firstOrNull { it.id == RegistryTaskAttributeIds.DISCUSS }?.label
-                        ?: blocks.firstOrNull { it.kind == TaskPageBlockKinds.CONVERSATION }
-                            ?.let { RegistryCatalog.taskPageBlockHeading(it, languageTag) }
-                    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp)) {
-                            DesktopConversationContent(
-                                taskId = task.id,
-                                conversation = conversation,
-                                questionFlow = questionFlow,
-                                now = now,
-                                languageTag = languageTag,
-                                enabled = !busy,
-                                isEditableTask = isEditableTask,
-                                heading = discussHeading,
-                                part = DesktopConversationPart.ALL,
-                                openSendBackInitially = openSendBackInitially,
-                                attachments = extras.attachments,
-                                agentRuns = extras.agentRuns,
-                                onRetryAgentRun = extras.onRetryAgentRun,
-                                onCopyText = extras.onCopyText,
-                                onOpenUrl = extras.onOpenUrl,
-                                onLoadReviewImage = extras.onLoadReviewImage,
-                                onOpenReviewImage = extras.onOpenReviewImage,
-                                onAcceptReview = onTaskAction?.let { act ->
-                                    {
-                                        act(RegistryActionIds.TASK_ACCEPT_REVIEW)
-                                        closeWithFlush()
-                                    }
-                                },
-                                onEdit = { edit, done -> onEdit(DesktopTaskEdit.Conversation(edit), done) },
-                            )
-                        }
-                    }
-                }
-            }
-            TaskPageBlockKinds.CONVERSATION -> if (!conversationInAttributes) {
-                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        DesktopConversationContent(
-                            taskId = task.id,
-                            conversation = conversation,
-                            questionFlow = questionFlow,
-                            now = now,
-                            languageTag = languageTag,
-                            enabled = !busy,
-                            isEditableTask = isEditableTask,
-                            heading = RegistryCatalog.taskPageBlockHeading(block, languageTag),
-                            part = if (promptLeads) DesktopConversationPart.THREAD else DesktopConversationPart.ALL,
-                            openSendBackInitially = openSendBackInitially && !promptLeads,
-                            attachments = extras.attachments,
-                            agentRuns = extras.agentRuns,
-                            onRetryAgentRun = extras.onRetryAgentRun,
-                            onCopyText = extras.onCopyText,
-                            onOpenUrl = extras.onOpenUrl,
-                            onLoadReviewImage = extras.onLoadReviewImage,
-                            onOpenReviewImage = extras.onOpenReviewImage,
-                            onAcceptReview = onTaskAction?.let { act ->
-                                {
-                                    act(RegistryActionIds.TASK_ACCEPT_REVIEW)
-                                    closeWithFlush()
-                                }
-                            },
-                            onEdit = { edit, done -> onEdit(DesktopTaskEdit.Conversation(edit), done) },
-                        )
-                    }
-                }
-            }
-            TaskPageBlockKinds.PROVENANCE ->
-                DesktopProvenanceRow(task, block.label.orEmpty(), languageTag)
-            TaskPageBlockKinds.HISTORY -> OutlinedCard(modifier = Modifier.fillMaxWidth()) {
-                TaskFoldRow(
-                    label = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
-                    value = null,
-                    valueColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    expanded = pickerState.isOpen(DESKTOP_HISTORY_PICKER_ID),
-                    enabled = !busy,
-                    icon = { SeptenaGlyph(SeptenaIconKind.Logbook, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 15.dp) },
-                    onToggle = { pickerState = pickerState.toggle(DESKTOP_HISTORY_PICKER_ID) },
-                ) {
-                    DesktopTaskHistoryBlock(
-                        taskId = task.id,
-                        languageTag = languageTag,
-                        loadHistory = extras.loadHistory,
-                    )
-                }
-            }
-            else -> Unit
-        }
-        if (!answerChrome && (onTaskAction != null || extras.onCopyText != null) && isEditableTask) {
-            EditorQuickActions(
-                task = task,
-                checklistItems = extras.checklistItems,
-                copy = copy,
-                enabled = !busy,
-                onTaskAction = onTaskAction,
-                onCopyText = extras.onCopyText,
-            )
-        }
-        EditorError(error)
-    }
+    val blocksModel = DesktopTaskPageBlocksModel(
+        blocks = blocks,
+        attributes = attributes,
+        task = task,
+        conversation = conversation,
+        questionFlow = questionFlow,
+        title = title,
+        onTitleChange = { title = it },
+        onTitleFocusChanged = { focused ->
+            val was = titleFocused
+            titleFocused = focused
+            if (was && !focused) claimPendingTitle()?.let(onCommitText)
+        },
+        onCommitTitle = { claimPendingTitle()?.let(onCommitText) },
+        notes = notes,
+        onNotesChange = { notes = it },
+        onNotesFocusChanged = { focused ->
+            val was = notesFocused
+            notesFocused = focused
+            if (was && !focused) claimPendingNotes()?.let(onCommitText)
+        },
+        stepFocus = stepFocus,
+        pickerState = pickerState,
+        onPickerStateChange = { pickerState = it },
+        answerChrome = answerChrome,
+        promptLeads = promptLeads,
+        conversationInAttributes = conversationInAttributes,
+        canEditText = canEditText,
+        isEditableTask = isEditableTask,
+        openSendBackInitially = openSendBackInitially,
+        today = today,
+        now = now,
+        languageTag = languageTag,
+        busy = busy,
+        error = error,
+        copy = copy,
+        extras = extras,
+        onTaskAction = onTaskAction,
+        onCloseWithFlush = ::closeWithFlush,
+        onOpenWaiting = { secondaryDialog = TaskSecondaryDialog.Waiting },
+        onOpenAssign = { secondaryDialog = TaskSecondaryDialog.Assign },
+        onRequestFixedRepeatReschedule = { day ->
+            rescheduleDay = day
+            secondaryDialog = TaskSecondaryDialog.Reschedule
+        },
+        onEdit = onEdit,
+    )
 
     if (hostMode == DesktopTaskPageHostMode.Pane) {
         Surface(
@@ -612,7 +430,7 @@ internal fun DesktopTaskEditor(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    pageBody()
+                    DesktopTaskPageBlocksContent(blocksModel)
                 }
             }
         }
@@ -658,7 +476,7 @@ internal fun DesktopTaskEditor(
                     modifier = Modifier.heightIn(max = 520.dp).verticalScroll(scrollState),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    pageBody()
+                    DesktopTaskPageBlocksContent(blocksModel)
                 }
             },
             confirmButton = {
@@ -667,7 +485,222 @@ internal fun DesktopTaskEditor(
         )
     }
 
-    val closeSecondary = { secondaryDialog = TaskSecondaryDialog.None }
+    DesktopTaskSecondaryDialogs(
+        secondaryDialog = secondaryDialog,
+        task = task,
+        rescheduleDay = rescheduleDay,
+        today = today,
+        languageTag = languageTag,
+        busy = busy,
+        error = error,
+        extras = extras,
+        onClose = {
+            rescheduleDay = null
+            secondaryDialog = TaskSecondaryDialog.None
+        },
+        onReschedule = { day, mode ->
+            rescheduleDay = null
+            secondaryDialog = TaskSecondaryDialog.None
+            onEdit(DesktopTaskEdit.When(day, mode)) { pickerState = pickerState.close() }
+        },
+    )
+}
+
+private class DesktopTaskPageBlocksModel(
+    val blocks: List<TaskPageBlock>,
+    val attributes: List<TaskAttribute>,
+    val task: TaskRecord,
+    val conversation: DesktopConversation,
+    val questionFlow: HeldAnswerFlow,
+    val title: String,
+    val onTitleChange: (String) -> Unit,
+    val onTitleFocusChanged: (Boolean) -> Unit,
+    val onCommitTitle: () -> Unit,
+    val notes: String,
+    val onNotesChange: (String) -> Unit,
+    val onNotesFocusChanged: (Boolean) -> Unit,
+    val stepFocus: NotesStepFocus,
+    val pickerState: DesktopEmbeddedPickerState,
+    val onPickerStateChange: (DesktopEmbeddedPickerState) -> Unit,
+    val answerChrome: Boolean,
+    val promptLeads: Boolean,
+    val conversationInAttributes: Boolean,
+    val canEditText: Boolean,
+    val isEditableTask: Boolean,
+    val openSendBackInitially: Boolean,
+    val today: LocalDate,
+    val now: Instant,
+    val languageTag: String,
+    val busy: Boolean,
+    val error: String?,
+    val copy: TaskEditorCopy,
+    val extras: DesktopTaskExtras,
+    val onTaskAction: ((String) -> Unit)?,
+    val onCloseWithFlush: () -> Unit,
+    val onOpenWaiting: () -> Unit,
+    val onOpenAssign: () -> Unit,
+    val onRequestFixedRepeatReschedule: (LocalDate) -> Unit,
+    val onEdit: (DesktopTaskEdit, () -> Unit) -> Unit,
+)
+
+@Composable
+private fun DesktopTaskPageBlocksContent(model: DesktopTaskPageBlocksModel) {
+    val task = model.task
+    val extras = model.extras
+    val languageTag = model.languageTag
+    val busy = model.busy
+    val acceptReview = model.onTaskAction?.let { act ->
+        {
+            act(RegistryActionIds.TASK_ACCEPT_REVIEW)
+            model.onCloseWithFlush()
+        }
+    }
+    for (block in model.blocks) when (block.kind) {
+        TaskPageBlockKinds.HEADER -> DesktopTaskHeaderSection(model, acceptReview)
+        TaskPageBlockKinds.NOTES -> if (model.answerChrome) {
+            if (model.notes.isNotBlank()) {
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        CodeRichText(
+                            text = model.notes,
+                            languageTag = languageTag,
+                            onCopy = { (extras.onCopyText ?: DesktopAwtActions::copyToClipboard)(it) },
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+        } else {
+            DesktopTaskPageBlockView(
+                block = block,
+                task = task,
+                title = model.title,
+                notes = model.notes,
+                stepFocus = model.stepFocus,
+                onNotesChange = model.onNotesChange,
+                languageTag = languageTag,
+                enabled = !busy && task.deletedAt == null,
+                notesEnabled = model.canEditText,
+                notesModifier = Modifier.onFocusChanged { model.onNotesFocusChanged(it.isFocused) },
+                extras = extras.copy(
+                    onOpenSettingsPage = extras.onOpenSettingsPage?.let { open ->
+                        { page: String ->
+                            model.onCloseWithFlush()
+                            open(page)
+                        }
+                    },
+                ),
+            )
+        }
+        TaskPageBlockKinds.CHECKLIST, TaskPageBlockKinds.ATTACHMENTS, TaskPageBlockKinds.REFERENCES ->
+            DesktopTaskPageBlockView(
+                block = block,
+                task = task,
+                title = model.title,
+                notes = model.notes,
+                stepFocus = model.stepFocus,
+                onNotesChange = model.onNotesChange,
+                languageTag = languageTag,
+                enabled = !busy && task.deletedAt == null,
+                notesEnabled = model.canEditText,
+                extras = extras,
+            )
+        TaskPageBlockKinds.ATTRIBUTES -> {
+            DesktopTaskAttributesSection(model)
+            if (model.conversationInAttributes) {
+                val discussHeading = RegistryCatalog.taskAttributes(languageTag)
+                    .firstOrNull { it.id == RegistryTaskAttributeIds.DISCUSS }?.label
+                    ?: model.blocks.firstOrNull { it.kind == TaskPageBlockKinds.CONVERSATION }
+                        ?.let { RegistryCatalog.taskPageBlockHeading(it, languageTag) }
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        DesktopConversationContent(
+                            taskId = task.id,
+                            conversation = model.conversation,
+                            questionFlow = model.questionFlow,
+                            now = model.now,
+                            languageTag = languageTag,
+                            enabled = !busy,
+                            isEditableTask = model.isEditableTask,
+                            heading = discussHeading,
+                            part = DesktopConversationPart.ALL,
+                            openSendBackInitially = model.openSendBackInitially,
+                            extras = extras,
+                            onAcceptReview = acceptReview,
+                            onEdit = { edit, done -> model.onEdit(DesktopTaskEdit.Conversation(edit), done) },
+                        )
+                    }
+                }
+            }
+        }
+        TaskPageBlockKinds.CONVERSATION -> if (!model.conversationInAttributes) {
+            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    DesktopConversationContent(
+                        taskId = task.id,
+                        conversation = model.conversation,
+                        questionFlow = model.questionFlow,
+                        now = model.now,
+                        languageTag = languageTag,
+                        enabled = !busy,
+                        isEditableTask = model.isEditableTask,
+                        heading = RegistryCatalog.taskPageBlockHeading(block, languageTag),
+                        part = if (model.promptLeads) DesktopConversationPart.THREAD else DesktopConversationPart.ALL,
+                        openSendBackInitially = model.openSendBackInitially && !model.promptLeads,
+                        extras = extras,
+                        onAcceptReview = acceptReview,
+                        onEdit = { edit, done -> model.onEdit(DesktopTaskEdit.Conversation(edit), done) },
+                    )
+                }
+            }
+        }
+        TaskPageBlockKinds.PROVENANCE ->
+            DesktopProvenanceRow(task, block.label.orEmpty(), languageTag)
+        TaskPageBlockKinds.HISTORY -> OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            TaskFoldRow(
+                label = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
+                value = null,
+                valueColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                expanded = model.pickerState.isOpen(DESKTOP_HISTORY_PICKER_ID),
+                enabled = !busy,
+                icon = { SeptenaGlyph(SeptenaIconKind.Logbook, tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 15.dp) },
+                onToggle = { model.onPickerStateChange(model.pickerState.toggle(DESKTOP_HISTORY_PICKER_ID)) },
+            ) {
+                DesktopTaskHistoryBlock(
+                    taskId = task.id,
+                    languageTag = languageTag,
+                    loadHistory = extras.loadHistory,
+                )
+            }
+        }
+        else -> Unit
+    }
+    if (!model.answerChrome && (model.onTaskAction != null || extras.onCopyText != null) && model.isEditableTask) {
+        EditorQuickActions(
+            task = task,
+            checklistItems = extras.checklistItems,
+            copy = model.copy,
+            enabled = !busy,
+            onTaskAction = model.onTaskAction,
+            onCopyText = extras.onCopyText,
+        )
+    }
+    EditorError(model.error)
+}
+
+@Composable
+private fun DesktopTaskSecondaryDialogs(
+    secondaryDialog: TaskSecondaryDialog,
+    task: TaskRecord,
+    rescheduleDay: LocalDate?,
+    today: LocalDate,
+    languageTag: String,
+    busy: Boolean,
+    error: String?,
+    extras: DesktopTaskExtras,
+    onClose: () -> Unit,
+    onReschedule: (LocalDate?, RescheduleMode) -> Unit,
+) {
     when (secondaryDialog) {
         TaskSecondaryDialog.None -> Unit
         TaskSecondaryDialog.Waiting -> DesktopWaitingDialog(
@@ -677,15 +710,15 @@ internal fun DesktopTaskEditor(
             languageTag = languageTag,
             enabled = !busy,
             error = error,
-            onBack = closeSecondary,
+            onBack = onClose,
             onSave = { name, checkBackDay ->
                 extras.onSetWaiting?.invoke(name, checkBackDay)
-                closeSecondary()
+                onClose()
             },
             onGotItBack = extras.onGotItBack?.let { gotItBack ->
                 {
                     gotItBack()
-                    closeSecondary()
+                    onClose()
                 }
             },
         )
@@ -697,28 +730,20 @@ internal fun DesktopTaskEditor(
                     currentAssigneeId = task.fields[Task.ASSIGNED_TO].stringValue(),
                     languageTag = languageTag,
                     busy = busy,
-                    onDismiss = closeSecondary,
+                    onDismiss = onClose,
                     onPick = { memberId ->
                         extras.onAssignMember?.invoke(memberId)
-                        closeSecondary()
+                        onClose()
                     },
                 )
             } else {
-                closeSecondary()
+                onClose()
             }
         }
         TaskSecondaryDialog.Reschedule -> RescheduleFixedRepeatDialog(
             languageTag = languageTag,
-            onPickMode = { mode ->
-                val day = rescheduleDay
-                rescheduleDay = null
-                closeSecondary()
-                onEdit(DesktopTaskEdit.When(day, mode)) { pickerState = pickerState.close() }
-            },
-            onDismiss = {
-                rescheduleDay = null
-                closeSecondary()
-            },
+            onPickMode = { mode -> onReschedule(rescheduleDay, mode) },
+            onDismiss = onClose,
         )
     }
 }
@@ -761,50 +786,39 @@ private fun DesktopTaskEditorTopBar(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DesktopTaskHeaderSection(
-    task: TaskRecord,
-    title: String,
-    onTitleChange: (String) -> Unit,
-    titleFocused: Boolean,
-    onTitleFocusChanged: (Boolean) -> Unit,
-    onCommitTitle: () -> Unit,
-    answerChrome: Boolean,
-    canEditText: Boolean,
-    isEditableTask: Boolean,
-    today: LocalDate,
-    languageTag: String,
-    busy: Boolean,
-    copy: TaskEditorCopy,
-    extras: DesktopTaskExtras,
-    onOpenWaiting: () -> Unit,
-    onOpenAssign: () -> Unit,
-    promptLeads: Boolean,
-    leadingPrompt: @Composable () -> Unit,
+    model: DesktopTaskPageBlocksModel,
+    acceptReview: (() -> Unit)?,
 ) {
-    if (answerChrome) {
-        DesktopAnswerHeaderMeta(title = title, listBreadcrumb = extras.listLabel)
+    val task = model.task
+    val extras = model.extras
+    val languageTag = model.languageTag
+    val busy = model.busy
+    val copy = model.copy
+    if (model.answerChrome) {
+        DesktopAnswerHeaderMeta(title = model.title, listBreadcrumb = extras.listLabel)
     } else {
         OutlinedTextField(
-            value = title,
-            onValueChange = onTitleChange,
+            value = model.title,
+            onValueChange = model.onTitleChange,
             singleLine = true,
-            enabled = canEditText,
+            enabled = model.canEditText,
             label = { Text(copy.field(RegistryTaskDetail.Fields.TITLE)) },
             modifier = Modifier
                 .fillMaxWidth()
-                .onFocusChanged { onTitleFocusChanged(it.isFocused) }
+                .onFocusChanged { model.onTitleFocusChanged(it.isFocused) }
                 .onPreviewKeyEvent { event ->
                     if (event.type == KeyEventType.KeyDown &&
                         (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
                         !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed && !event.isShiftPressed
                     ) {
-                        onCommitTitle()
+                        model.onCommitTitle()
                         true
                     } else false
                 },
         )
         val waitingOn = DesktopWaiting.waitingOn(task)
-        val waitingSummary = DesktopWaiting.formatLabel(task, today, languageTag)
-        if (isEditableTask && (waitingSummary != null || extras.onSetWaiting != null || (extras.projectShare != null && extras.onAssignMember != null))) {
+        val waitingSummary = DesktopWaiting.formatLabel(task, model.today, languageTag)
+        if (model.isEditableTask && (waitingSummary != null || extras.onSetWaiting != null || (extras.projectShare != null && extras.onAssignMember != null))) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.Center,
@@ -818,7 +832,7 @@ private fun DesktopTaskHeaderSection(
                             DesktopProjectSharing.assigneeLabel(extras.projectShare, assignedTo, languageTag)
                         }"
                     }
-                    OutlinedButton(enabled = !busy, onClick = onOpenAssign) { Text(assignText) }
+                    OutlinedButton(enabled = !busy, onClick = model.onOpenAssign) { Text(assignText) }
                 }
                 if (waitingSummary != null) {
                     Text(
@@ -829,7 +843,7 @@ private fun DesktopTaskHeaderSection(
                     )
                 }
                 if (extras.onSetWaiting != null) {
-                    TextButton(enabled = !busy, onClick = onOpenWaiting) {
+                    TextButton(enabled = !busy, onClick = model.onOpenWaiting) {
                         Text(copy.action(RegistryActionIds.TASK_WAITING_ON))
                     }
                 }
@@ -841,8 +855,25 @@ private fun DesktopTaskHeaderSection(
             }
         }
     }
-    if (promptLeads) {
-        leadingPrompt()
+    if (model.promptLeads) {
+        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                DesktopConversationContent(
+                    taskId = task.id,
+                    conversation = model.conversation,
+                    questionFlow = model.questionFlow,
+                    now = model.now,
+                    languageTag = languageTag,
+                    enabled = !busy,
+                    isEditableTask = model.isEditableTask,
+                    part = DesktopConversationPart.PROMPT,
+                    openSendBackInitially = model.openSendBackInitially,
+                    extras = extras,
+                    onAcceptReview = acceptReview,
+                    onEdit = { edit, done -> model.onEdit(DesktopTaskEdit.Conversation(edit), done) },
+                )
+            }
+        }
     }
 }
 
@@ -851,21 +882,20 @@ private fun DesktopTaskHeaderSection(
  * Only one picker opens at a time; toggling the row folds it closed.
  */
 @Composable
-private fun DesktopTaskAttributesSection(
-    task: TaskRecord,
-    attributes: List<TaskAttribute>,
-    pickerState: DesktopEmbeddedPickerState,
-    onPickerStateChange: (DesktopEmbeddedPickerState) -> Unit,
-    today: LocalDate,
-    now: Instant,
-    languageTag: String,
-    busy: Boolean,
-    isEditableTask: Boolean,
-    copy: TaskEditorCopy,
-    extras: DesktopTaskExtras,
-    onRequestFixedRepeatReschedule: (LocalDate) -> Unit,
-    onEdit: (DesktopTaskEdit, () -> Unit) -> Unit,
-) {
+private fun DesktopTaskAttributesSection(model: DesktopTaskPageBlocksModel) {
+    val task = model.task
+    val attributes = model.attributes
+    val pickerState = model.pickerState
+    val onPickerStateChange = model.onPickerStateChange
+    val today = model.today
+    val now = model.now
+    val languageTag = model.languageTag
+    val busy = model.busy
+    val isEditableTask = model.isEditableTask
+    val copy = model.copy
+    val extras = model.extras
+    val onRequestFixedRepeatReschedule = model.onRequestFixedRepeatReschedule
+    val onEdit = model.onEdit
     val scheduled = dayFromField(task.fields[Task.SCHEDULED])
     val isToday = task.fields[Task.TODAY].booleanValue() == true
     val whenDay = if (isToday) today else scheduled

@@ -272,67 +272,26 @@ internal fun DesktopTaskInlineFoldout(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (TaskPageBlockKinds.HEADER in blockKinds) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    SeptenaTaskCheckbox(
-                        checked = isCompleted,
-                        enabled = canEdit,
-                        accessibilityLabel = completeLabel,
-                        isDark = isDark,
-                        onToggle = { flushAnd { onComplete(task.id) } },
-                    )
-                    Spacer(Modifier.width(TaskCardMetrics.IconTextGap))
-                    Box(Modifier.weight(1f)) {
-                        if (title.isEmpty()) {
-                            Text(fieldLabels.first, fontSize = 16.sp, color = mutedInk.copy(alpha = 0.55f))
-                        }
-                        BasicTextField(
-                            value = title,
-                            onValueChange = { title = it.take(RegistryEntityLimits.TITLE_MAX.toInt()) },
-                            enabled = canEdit,
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = if (isCompleted) mutedInk.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurface,
-                                textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None,
-                            ),
-                            cursorBrush = SolidColor(accent),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .semantics { contentDescription = fieldLabels.first }
-                                .onFocusChanged { s ->
-                                    val was = titleFocused
-                                    titleFocused = s.isFocused
-                                    if (was && !s.isFocused) claimPending()?.let(onCommitText)
-                                }
-                                .onPreviewKeyEvent { e ->
-                                    if (e.type == KeyEventType.KeyDown &&
-                                        (e.key == Key.Enter || e.key == Key.NumPadEnter) &&
-                                        !e.isCtrlPressed && !e.isAltPressed && !e.isMetaPressed && !e.isShiftPressed
-                                    ) {
-                                        flushAnd(onCollapse)
-                                        true
-                                    } else false
-                                },
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = { flushAnd(onOpenFullPage) },
-                            enabled = !busy,
-                            modifier = Modifier.size(32.dp).semantics { contentDescription = openLabel },
-                        ) {
-                            OpenTaskPageGlyph(tint = mutedInk, size = 16.dp)
-                        }
-                        IconButton(
-                            onClick = { flushAnd(onCollapse) },
-                            enabled = !busy,
-                            modifier = Modifier.size(32.dp).semantics { contentDescription = doneLabel },
-                        ) {
-                            ChevronUpGlyph(tint = mutedInk, size = 15.dp)
-                        }
-                    }
-                }
+                DesktopInlineHeaderRow(
+                    title = title,
+                    titlePlaceholder = fieldLabels.first,
+                    isCompleted = isCompleted,
+                    isDark = isDark,
+                    canEdit = canEdit,
+                    busy = busy,
+                    completeLabel = completeLabel,
+                    openLabel = openLabel,
+                    doneLabel = doneLabel,
+                    onTitleChange = { title = it.take(RegistryEntityLimits.TITLE_MAX.toInt()) },
+                    onTitleFocusChanged = { focused ->
+                        val was = titleFocused
+                        titleFocused = focused
+                        if (was && !focused) claimPending()?.let(onCommitText)
+                    },
+                    onToggleComplete = { flushAnd { onComplete(task.id) } },
+                    onOpenFullPage = { flushAnd(onOpenFullPage) },
+                    onCollapse = { flushAnd(onCollapse) },
+                )
             }
 
             Column(
@@ -342,37 +301,20 @@ internal fun DesktopTaskInlineFoldout(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (TaskPageBlockKinds.NOTES in blockKinds) {
-                    Box(Modifier.fillMaxWidth()) {
-                        if (notes.isEmpty()) {
-                            Text(fieldLabels.second, fontSize = 14.sp, color = mutedInk.copy(alpha = 0.55f))
-                        }
-                        BasicTextField(
-                            value = stepFocus.value(notes),
-                            onValueChange = {
-                                stepFocus.field = it
-                                if (it.text != notes) notes = it.text.take(RegistryEntityLimits.NOTES_MAX.toInt())
-                            },
-                            onTextLayout = { stepFocus.layout = it },
-                            enabled = canEdit,
-                            minLines = 1,
-                            maxLines = 5,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                            cursorBrush = SolidColor(accent),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .semantics { contentDescription = fieldLabels.second }
-                                .then(stepFocus.notesModifier(hasSteps = extras.checklistItems.isNotEmpty()))
-                                .onFocusChanged { s ->
-                                    val was = notesFocused
-                                    notesFocused = s.isFocused
-                                    if (was && !s.isFocused) claimPending()?.let(onCommitText)
-                                },
-                        )
-                    }
-                    FencedCodeBlocksStrip(
-                        text = notes,
+                    DesktopInlineNotesField(
+                        notes = notes,
+                        placeholder = fieldLabels.second,
+                        stepFocus = stepFocus,
+                        hasSteps = extras.checklistItems.isNotEmpty(),
+                        canEdit = canEdit,
                         languageTag = languageTag,
-                        onCopy = { (extras.onCopyText ?: DesktopAwtActions::copyToClipboard)(it) },
+                        onNotesChange = { notes = it.take(RegistryEntityLimits.NOTES_MAX.toInt()) },
+                        onFocusChanged = { focused ->
+                            val was = notesFocused
+                            notesFocused = focused
+                            if (was && !focused) claimPending()?.let(onCommitText)
+                        },
+                        onCopyCode = { (extras.onCopyText ?: DesktopAwtActions::copyToClipboard)(it) },
                     )
                 }
 
@@ -436,13 +378,7 @@ internal fun DesktopTaskInlineFoldout(
                                 languageTag = languageTag,
                                 enabled = !busy,
                                 isEditableTask = isEditableTask,
-                                attachments = extras.attachments,
-                                agentRuns = extras.agentRuns,
-                                onRetryAgentRun = extras.onRetryAgentRun,
-                                onCopyText = extras.onCopyText,
-                                onOpenUrl = extras.onOpenUrl,
-                                onLoadReviewImage = extras.onLoadReviewImage,
-                                onOpenReviewImage = extras.onOpenReviewImage,
+                                extras = extras,
                                 onAcceptReview = { onTaskAction(RegistryActionIds.TASK_ACCEPT_REVIEW) },
                                 onEdit = { edit, done -> onEdit(DesktopTaskEdit.Conversation(edit), done) },
                             )
@@ -452,6 +388,128 @@ internal fun DesktopTaskInlineFoldout(
             }
         }
     }
+}
+
+@Composable
+private fun DesktopInlineHeaderRow(
+    title: String,
+    titlePlaceholder: String,
+    isCompleted: Boolean,
+    isDark: Boolean,
+    canEdit: Boolean,
+    busy: Boolean,
+    completeLabel: String,
+    openLabel: String,
+    doneLabel: String,
+    onTitleChange: (String) -> Unit,
+    onTitleFocusChanged: (Boolean) -> Unit,
+    onToggleComplete: () -> Unit,
+    onOpenFullPage: () -> Unit,
+    onCollapse: () -> Unit,
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        SeptenaTaskCheckbox(
+            checked = isCompleted,
+            enabled = canEdit,
+            accessibilityLabel = completeLabel,
+            isDark = isDark,
+            onToggle = onToggleComplete,
+        )
+        Spacer(Modifier.width(TaskCardMetrics.IconTextGap))
+        Box(Modifier.weight(1f)) {
+            if (title.isEmpty()) {
+                Text(titlePlaceholder, fontSize = 16.sp, color = mutedInk.copy(alpha = 0.55f))
+            }
+            BasicTextField(
+                value = title,
+                onValueChange = onTitleChange,
+                enabled = canEdit,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (isCompleted) mutedInk.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurface,
+                    textDecoration = if (isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                ),
+                cursorBrush = SolidColor(accent),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = titlePlaceholder }
+                    .onFocusChanged { onTitleFocusChanged(it.isFocused) }
+                    .onPreviewKeyEvent { e ->
+                        if (e.type == KeyEventType.KeyDown &&
+                            (e.key == Key.Enter || e.key == Key.NumPadEnter) &&
+                            !e.isCtrlPressed && !e.isAltPressed && !e.isMetaPressed && !e.isShiftPressed
+                        ) {
+                            onCollapse()
+                            true
+                        } else false
+                    },
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                onClick = onOpenFullPage,
+                enabled = !busy,
+                modifier = Modifier.size(32.dp).semantics { contentDescription = openLabel },
+            ) {
+                OpenTaskPageGlyph(tint = mutedInk, size = 16.dp)
+            }
+            IconButton(
+                onClick = onCollapse,
+                enabled = !busy,
+                modifier = Modifier.size(32.dp).semantics { contentDescription = doneLabel },
+            ) {
+                ChevronUpGlyph(tint = mutedInk, size = 15.dp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DesktopInlineNotesField(
+    notes: String,
+    placeholder: String,
+    stepFocus: NotesStepFocus,
+    hasSteps: Boolean,
+    canEdit: Boolean,
+    languageTag: String,
+    onNotesChange: (String) -> Unit,
+    onFocusChanged: (Boolean) -> Unit,
+    onCopyCode: (String) -> Unit,
+) {
+    val accent = MaterialTheme.colorScheme.primary
+    val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant
+    Box(Modifier.fillMaxWidth()) {
+        if (notes.isEmpty()) {
+            Text(placeholder, fontSize = 14.sp, color = mutedInk.copy(alpha = 0.55f))
+        }
+        BasicTextField(
+            value = stepFocus.value(notes),
+            onValueChange = {
+                stepFocus.field = it
+                if (it.text != notes) onNotesChange(it.text)
+            },
+            onTextLayout = { stepFocus.layout = it },
+            enabled = canEdit,
+            minLines = 1,
+            maxLines = 5,
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+            cursorBrush = SolidColor(accent),
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = placeholder }
+                .then(stepFocus.notesModifier(hasSteps = hasSteps))
+                .onFocusChanged { onFocusChanged(it.isFocused) },
+        )
+    }
+    FencedCodeBlocksStrip(
+        text = notes,
+        languageTag = languageTag,
+        onCopy = onCopyCode,
+    )
 }
 
 @Composable

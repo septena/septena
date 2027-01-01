@@ -230,13 +230,7 @@ internal fun DesktopConversationContent(
     heading: String? = null,
     part: DesktopConversationPart = DesktopConversationPart.ALL,
     openSendBackInitially: Boolean = false,
-    attachments: List<DesktopAttachmentItem> = emptyList(),
-    agentRuns: List<app.septena.core.AgentRun> = emptyList(),
-    onRetryAgentRun: ((String) -> Unit)? = null,
-    onCopyText: ((String) -> Unit)? = null,
-    onOpenUrl: ((String) -> Unit)? = null,
-    onLoadReviewImage: (suspend (attachmentId: String, maxPixel: Int) -> androidx.compose.ui.graphics.ImageBitmap?)? = null,
-    onOpenReviewImage: ((attachmentId: String) -> Unit)? = null,
+    extras: DesktopTaskExtras = DesktopTaskExtras(),
     onAcceptReview: (() -> Unit)? = null,
     onEdit: (ConversationEdit, () -> Unit) -> Unit,
 ) {
@@ -251,7 +245,7 @@ internal fun DesktopConversationContent(
     fun action(id: String, field: String = "title") = RegistryCatalog.actionTitle(id, field, languageTag).orEmpty()
 
     val openQuestion = conversation.question()?.takeIf { isEditableTask }
-    val copyCode: (String) -> Unit = { (onCopyText ?: DesktopAwtActions::copyToClipboard)(it) }
+    val copyCode: (String) -> Unit = { (extras.onCopyText ?: DesktopAwtActions::copyToClipboard)(it) }
     var replyOpen by remember(taskId) { mutableStateOf(false) }
     var replyDraft by remember(taskId, openQuestion?.sequence) { mutableStateOf("") }
 
@@ -283,7 +277,7 @@ internal fun DesktopConversationContent(
                 }
             }
             conversation.record?.let { rec ->
-                DesktopConversationArtifact(rec, languageTag, copyCode, onOpenUrl)
+                DesktopConversationArtifact(rec, languageTag, copyCode, extras.onOpenUrl)
             }
         }
 
@@ -303,13 +297,13 @@ internal fun DesktopConversationContent(
             if (part != DesktopConversationPart.THREAD) {
                 DesktopReviewPromptCard(
                     conversation = conversation,
-                    attachments = attachments,
+                    attachments = extras.attachments,
                     languageTag = languageTag,
                     enabled = enabled,
                     openSendBackInitially = openSendBackInitially,
-                    onCopyText = onCopyText,
-                    onLoadReviewImage = onLoadReviewImage,
-                    onOpenReviewImage = onOpenReviewImage,
+                    onCopyText = extras.onCopyText,
+                    onLoadReviewImage = extras.onLoadReviewImage,
+                    onOpenReviewImage = extras.onOpenReviewImage,
                     onAcceptReview = onAcceptReview,
                     onSendBack = { note, done -> onEdit(ConversationEdit.SendBack(note), done) },
                 )
@@ -321,7 +315,7 @@ internal fun DesktopConversationContent(
                 languageTag = languageTag,
                 enabled = enabled && isEditableTask,
                 control = ::control,
-                onOpenUrl = onOpenUrl,
+                onOpenUrl = extras.onOpenUrl,
                 onToggleStopped = {
                     val stopped = conversation.state.stoppedAt != null
                     onEdit(ConversationEdit.Stop(!stopped)) {}
@@ -376,13 +370,13 @@ internal fun DesktopConversationContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            if (agentRuns.isNotEmpty()) {
+            if (extras.agentRuns.isNotEmpty()) {
                 HorizontalDivider()
                 DesktopAgentRunsList(
-                    runs = agentRuns,
+                    runs = extras.agentRuns,
                     languageTag = languageTag,
                     canRetry = enabled && isEditableTask && conversation.state.stoppedAt == null,
-                    onRetry = onRetryAgentRun,
+                    onRetry = extras.onRetryAgentRun,
                 )
             }
         }
@@ -550,8 +544,7 @@ internal fun DesktopConversationDialog(
                     languageTag = languageTag,
                     enabled = enabled,
                     isEditableTask = canWrite,
-                    agentRuns = agentRuns,
-                    onRetryAgentRun = onRetryAgentRun,
+                    extras = DesktopTaskExtras(agentRuns = agentRuns, onRetryAgentRun = onRetryAgentRun),
                     onEdit = onEdit,
                 )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

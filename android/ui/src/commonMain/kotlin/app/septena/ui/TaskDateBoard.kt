@@ -240,31 +240,19 @@ fun TaskDateBoard(
     var previousGroup = DateBoardGroups.PICK
     var foldedDrawn = folded.isEmpty()
 
-    @Composable
-    fun foldedRows() {
-        if (previousGroup != DateBoardGroups.REFINE) {
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                thickness = 0.5.dp,
-                color = dividerColor,
-            )
-            previousGroup = DateBoardGroups.REFINE
-        }
-        folded.forEach { row ->
-            BoardRow(
-                label = row.label,
-                enabled = enabled,
-                icon = { row.icon(mutedInk) },
-                onClick = row.onActivate,
-                value = row.value,
-                valueColor = row.valueColor,
-            )
-        }
-        foldedDrawn = true
-    }
-
     rows.forEach { row ->
-        if (!foldedDrawn && row.group == DateBoardGroups.REMOVE) foldedRows()
+        if (!foldedDrawn && row.group == DateBoardGroups.REMOVE) {
+            if (previousGroup != DateBoardGroups.REFINE) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                    thickness = 0.5.dp,
+                    color = dividerColor,
+                )
+                previousGroup = DateBoardGroups.REFINE
+            }
+            FoldedBoardRows(folded = folded, enabled = enabled, mutedInk = mutedInk)
+            foldedDrawn = true
+        }
         if (row.group != previousGroup) {
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
@@ -340,7 +328,16 @@ fun TaskDateBoard(
             else -> Unit
         }
     }
-    if (!foldedDrawn) foldedRows()
+    if (!foldedDrawn) {
+        if (previousGroup != DateBoardGroups.REFINE) {
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                thickness = 0.5.dp,
+                color = dividerColor,
+            )
+        }
+        FoldedBoardRows(folded = folded, enabled = enabled, mutedInk = mutedInk)
+    }
 
     if (timeEditorOpen && timePickerDialog != null && onTimeSlotChange != null) {
         timePickerDialog(
@@ -350,6 +347,24 @@ fun TaskDateBoard(
                 timeEditorOpen = false
                 onTimeSlotChange(picked, durationMinutes)
             },
+        )
+    }
+}
+
+@Composable
+private fun FoldedBoardRows(
+    folded: List<FoldedBoardRow>,
+    enabled: Boolean,
+    mutedInk: Color,
+) {
+    folded.forEach { row ->
+        BoardRow(
+            label = row.label,
+            enabled = enabled,
+            icon = { row.icon(mutedInk) },
+            onClick = row.onActivate,
+            value = row.value,
+            valueColor = row.valueColor,
         )
     }
 }
