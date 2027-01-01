@@ -159,7 +159,7 @@ struct SidebarRootView: View {
 
   private func projectMoveSheet(_ project: Project) -> some View {
     MovePickerSheet(areas: areas, projects: [], currentAreaId: project.area,
-                    noneTitle: String(localized: "No Area")) { areaId, _ in
+                    noneTitle: RegistryTaskChrome.sidebarNoArea) { areaId, _ in
       moveProject(project, to: areaId)
     }
     .presentationDetents([.medium, .large])
@@ -254,7 +254,7 @@ struct SidebarRootView: View {
       do {
         try await mutator.setArea(id: projectId, area: areaId)
         TaskUndo.record(
-          name: String(localized: "Move Project", comment: "Sidebar: undo action"),
+          name: RegistryTaskChrome.undoMoveProject,
           undo: { Task { try? await mutator.setArea(id: projectId, area: oldAreaId) } },
           redo: { Task { try? await mutator.setArea(id: projectId, area: areaId) } }
         )
@@ -294,8 +294,8 @@ struct SidebarRootView: View {
         for order in forwardOrders { try await mutator.reorder(orderedIDs: order) }
         TaskUndo.record(
           name: reparent
-            ? String(localized: "Move Project", comment: "Sidebar: undo action")
-            : String(localized: "Reorder Projects", comment: "Sidebar: undo action"),
+            ? RegistryTaskChrome.undoMoveProject
+            : RegistryTaskChrome.undoReorderProjects,
           undo: {
             Task {
               if reparent { try? await mutator.setArea(id: movedId, area: oldAreaId) }
@@ -521,7 +521,7 @@ struct SidebarRootView: View {
       .septenaNeutralListSelection()
       .pageChrome(
         id: "tasks",
-        title: "Tasks",
+        title: RegistrySurfaces.tasksHeading,
         localActions: { AnyView(tasksMenuExtraRows) },
         add: sidebarAddAction
       )
@@ -537,7 +537,7 @@ struct SidebarRootView: View {
       .septenaNeutralListSelection()
       .pageChrome(
         id: "tasks",
-        title: "Tasks",
+        title: RegistrySurfaces.tasksHeading,
         localActions: { AnyView(tasksMenuExtraRows) }
       )
       #endif
@@ -639,14 +639,14 @@ struct SidebarRootView: View {
           let after = prefs.snapshot()
           if after != before {
             TaskUndo.record(
-              name: String(localized: "Move \(spec.title)", comment: "Sidebar: undo action"),
+              name: RegistryTaskChrome.sidebarMoveListFormat(title: spec.title),
               undo: { SmartListPreferences.shared.restore(before) },
               redo: { SmartListPreferences.shared.restore(after) }
             )
           }
         } label: {
           Label(
-            currentSection == .top ? "Move Below Areas & Projects" : "Move Above Areas & Projects",
+            currentSection == .top ? RegistryTaskChrome.sidebarMoveBelowPlaces : RegistryTaskChrome.sidebarMoveAbovePlaces,
             systemImage: currentSection == .top ? "arrow.down.to.line" : "arrow.up.to.line"
           )
         }
@@ -662,13 +662,14 @@ struct SidebarRootView: View {
               selectRoute(.filter(.today))
             }
             TaskUndo.record(
-              name: String(localized: "Hide \(spec.title)", comment: "Sidebar: undo action"),
+              name: RegistryTaskChrome.sidebarHideListFormat(title: spec.title),
               undo: { SmartListPreferences.shared.restore(before) },
               redo: { SmartListPreferences.shared.restore(after) }
             )
           }
         } label: {
-          Label("Hide \(spec.title)", systemImage: "eye.slash")
+          Label(RegistryTaskChrome.sidebarHideListFormat(title: spec.title),
+                systemImage: RegistryIcons.sfSymbol(for: "action.hide"))
         }
       }
     }
@@ -680,7 +681,8 @@ struct SidebarRootView: View {
       nav.showSettings = true
       #endif
     } label: {
-      Label("Customize Lists…", systemImage: "slider.horizontal.3")
+      Label(RegistryTaskChrome.sidebarCustomizeLists,
+            systemImage: RegistryIcons.sfSymbol(for: "settings.general"))
     }
   }
 
@@ -733,12 +735,14 @@ struct SidebarRootView: View {
       showingNewArea = true
       newAreaName = ""
     } label: {
-      Label(RegistryActions.title(.sidebarNewArea), systemImage: "square.stack.3d.up")
+      Label(RegistryActions.title(.sidebarNewArea),
+            systemImage: RegistryIcons.sfSymbol(for: "place.area_stack"))
     }
     Button {
       newProjectRequest = NewProjectRequest(initialAreaId: activeAreaId)
     } label: {
-      Label(RegistryActions.title(.sidebarNewProject), systemImage: "number")
+      Label(RegistryActions.title(.sidebarNewProject),
+            systemImage: RegistryIcons.sfSymbol(for: "place.project"))
     }
     Button {
       SeptenaSharing.presentJoin()
@@ -754,7 +758,8 @@ struct SidebarRootView: View {
       nav.showSettings = true
       #endif
     } label: {
-      Label("Customize Lists…", systemImage: "slider.horizontal.3")
+      Label(RegistryTaskChrome.sidebarCustomizeLists,
+            systemImage: RegistryIcons.sfSymbol(for: "settings.general"))
     }
   }
 
@@ -1151,8 +1156,7 @@ struct SidebarRootView: View {
   @ViewBuilder
   private func areaRow(_ area: Area, areaIndex: Int, hasProjects: Bool, collapsed: Bool,
                        isLastInLastCard: Bool) -> some View {
-    let projectInAreaLabel = String(localized: "New Project in \(area.title)",
-                                    comment: "Magic Plus: drop inside an area")
+    let projectInAreaLabel = RegistryTaskChrome.sidebarNewProjectInArea(area: area.title)
     areaRowBase(area, hasProjects: hasProjects, collapsed: collapsed)
     .draggable(SidebarStructureDragItem.area(area.id))
     .modifier(SidebarStructureDrop(target: .area(area.id), onDrop: handleStructureDrop))
@@ -1208,8 +1212,7 @@ struct SidebarRootView: View {
                           isLastInLastCard: Bool) -> some View {
     let projectLabel: String = {
       if let parentTitle {
-        return String(localized: "New Project in \(parentTitle)",
-                      comment: "Magic Plus: drop inside an area")
+        return RegistryTaskChrome.sidebarNewProjectInArea(area: parentTitle)
       }
       return RegistryActions.title(.sidebarNewProject)
     }()
@@ -1450,7 +1453,7 @@ struct SidebarRootView: View {
     Task {
       try? await mutator.reorder(orderedIDs: after)
       TaskUndo.record(
-        name: String(localized: "Reorder Areas", comment: "Sidebar: undo action"),
+        name: RegistryTaskChrome.undoReorderAreas,
         undo: { Task { try? await mutator.reorder(orderedIDs: before) } },
         redo: { Task { try? await mutator.reorder(orderedIDs: after) } }
       )
@@ -1953,7 +1956,7 @@ struct SidebarFoldChevron: View {
   let action: () -> Void
 
   var body: some View {
-    Image(systemName: "chevron.right")
+    Image(systemName: RegistryIcons.sfSymbol(for: "ui.chevron_right"))
       .scaledFont(size: 12, weight: .semibold)
       .foregroundStyle(.tertiary)
       .rotationEffect(.degrees(isCollapsed ? 0 : 90))
@@ -2196,7 +2199,7 @@ struct NewProjectSheet: View {
           Text(RegistrySurfaces.standardProjectTitle).tag(nil as ProjectChecklistMode?)
           Text(RegistrySurfaces.checklistProjectTitle).tag(ProjectChecklistMode?.some(.plain))
         }
-        Section("Area") {
+        Section(RegistryTaskChrome.sidebarAreaLabel) {
           Button { selectedAreaId = nil } label: {
             areaOptionRow(title: nil, emoji: nil, selected: selectedAreaId == nil)
           }
@@ -2246,17 +2249,17 @@ struct NewProjectSheet: View {
           .fontWeight(selected ? .semibold : .regular)
           .foregroundStyle(Theme.inkPrimary)
       } else {
-        Image(systemName: "tray")
+        Image(systemName: RegistryIcons.sfSymbol(for: "place.no_area"))
           .scaledFont(size: 15)
           .foregroundStyle(Theme.iconMuted)
           .frame(width: 22)
-        Text("No Area")
+        Text(RegistryTaskChrome.sidebarNoArea)
           .fontWeight(selected ? .semibold : .regular)
           .foregroundStyle(Theme.inkPrimary)
       }
       Spacer()
       if selected {
-        Image(systemName: "checkmark")
+        Image(systemName: RegistryIcons.sfSymbol(for: "selection.checked"))
           .scaledFont(size: 13, weight: .semibold)
           .foregroundStyle(AppearancePreferences.shared.accentSwiftUIColor)
       }
@@ -2356,7 +2359,7 @@ private struct SidebarSheets: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .confirmationDialog("Create", isPresented: $showingCreateMenu, titleVisibility: .hidden) {
+      .confirmationDialog(RegistryTaskChrome.sidebarCreateMenuTitle, isPresented: $showingCreateMenu, titleVisibility: .hidden) {
         Button(RegistryActions.title(.appNewTask))   { onNewTodo() }
         Button(RegistryActions.title(.sidebarNewProject)) {
           newProjectRequest = NewProjectRequest(initialAreaId: activeAreaId)

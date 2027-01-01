@@ -700,7 +700,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       // it "Image", selected, so typing replaces it.
       if titleView.string.isEmpty {
         titleView.textStorage?.setAttributedString(NSAttributedString(
-          string: String(localized: "Image", comment: "Title of a new task made from a pasted image"),
+          string: RegistryTaskChrome.composerPastedImageTitle,
           attributes: Self.titleAttributes))
         titleView.needsDisplay = true
         window?.makeFirstResponder(titleView)
@@ -885,7 +885,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     // day. The deadline, a reminder and a repeat ride in the same pill.
     let slot = task.timeSlotLabel
     let whenDay = task.scheduled.map(KitDayFormat.display)
-      ?? (task.today ? String(localized: "Today", comment: "Relative date") : nil)
+      ?? (task.today ? RegistryActions.title(.taskToggleToday, .short) : nil)
     let whenValue = whenDay.map { day in slot.map { "\(day) · \($0)" } ?? day } ?? slot
     var segments: [KitPillButton.Segment] = []
     if let whenValue { segments.append(.init(symbol: nil, text: whenValue)) }
@@ -1967,9 +1967,9 @@ final class KitChecklistView: NSView {
     addButton.isBordered = false
     addButton.bezelStyle = .inline
     addButton.imagePosition = .imageLeading
-    addButton.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)?
+    addButton.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.add"), accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 10, weight: .medium))
-    addButton.title = String(localized: "Add step", comment: "Checklist add step button")
+    addButton.title = RegistryTaskPickers.checklistAddStep
     addButton.font = .systemFont(ofSize: SeptenaTypeScale.size(.footnote))
     addButton.contentTintColor = SeptenaKitTheme.inkSecondary
     addButton.target = self
@@ -2197,15 +2197,19 @@ private final class KitChecklistItemRow: NSView, NSTextFieldDelegate {
     checkButton.target = self
     checkButton.action = #selector(togglePressed)
     checkButton.setAccessibilityLabel(
-      String(localized: "\(item.title.isEmpty ? "Step" : item.title), checklist item \(index + 1) of \(total), \(item.checked ? "checked" : "unchecked")",
-             comment: "Checklist item VoiceOver label")
+      RegistryTaskPickers.checklistItemA11y(
+        title: item.title.isEmpty ? RegistryAppIntents.fieldStep : item.title,
+        index: String(index + 1),
+        total: String(total),
+        state: item.checked ? RegistryTaskPickers.checklistCheckedState : RegistryTaskPickers.checklistUncheckedState
+      )
     )
 
     field.isBordered = false
     field.drawsBackground = false
     field.focusRingType = .none
     field.font = .systemFont(ofSize: SeptenaKitTheme.notesFontSize)
-    field.placeholderString = String(localized: "Checklist item", comment: "Checklist item placeholder")
+    field.placeholderString = RegistryTaskPickers.checklistItemPlaceholder
     field.lineBreakMode = .byTruncatingTail
     field.delegate = self
     applyFieldStyle()
@@ -2214,27 +2218,27 @@ private final class KitChecklistItemRow: NSView, NSTextFieldDelegate {
     deleteButton.bezelStyle = .inline
     deleteButton.imagePosition = .imageOnly
     deleteButton.refusesFirstResponder = true
-    deleteButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: nil)?
+    deleteButton.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.remove"), accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 9, weight: .semibold))
     deleteButton.contentTintColor = SeptenaKitTheme.iconMuted
     deleteButton.target = self
     deleteButton.action = #selector(deletePressed)
-    deleteButton.setAccessibilityLabel(String(localized: "Delete step", comment: "Checklist delete button a11y"))
+    deleteButton.setAccessibilityLabel(RegistryTaskPickers.checklistDeleteStepA11y)
 
     let rowMenu = NSMenu()
     if index > 0 {
-      let up = NSMenuItem(title: String(localized: "Move Up", comment: "Checklist context menu"),
+      let up = NSMenuItem(title: RegistryTaskPickers.checklistMoveUp,
                           action: #selector(moveUpPressed), keyEquivalent: "")
       up.target = self
       rowMenu.addItem(up)
     }
     if index + 1 < total {
-      let down = NSMenuItem(title: String(localized: "Move Down", comment: "Checklist context menu"),
+      let down = NSMenuItem(title: RegistryTaskPickers.checklistMoveDown,
                             action: #selector(moveDownPressed), keyEquivalent: "")
       down.target = self
       rowMenu.addItem(down)
     }
-    let del = NSMenuItem(title: String(localized: "Delete Step", comment: "Checklist context menu"),
+    let del = NSMenuItem(title: RegistryTaskPickers.checklistDeleteStepMenu,
                          action: #selector(deletePressed), keyEquivalent: "")
     del.target = self
     rowMenu.addItem(del)
@@ -2468,7 +2472,7 @@ enum KitAttachmentPasteHelper {
     }
     let alert = NSAlert()
     alert.alertStyle = .warning
-    alert.messageText = String(localized: "Couldn't attach file", comment: "Attachment error title")
+    alert.messageText = RegistryTaskChrome.composerAttachFailedTitle
     alert.informativeText = error.localizedDescription
     if let window {
       alert.beginSheetModal(for: window)
@@ -2613,7 +2617,7 @@ final class KitAttachmentsView: NSView {
     panel.allowsMultipleSelection = true
     panel.canChooseDirectories = false
     panel.canChooseFiles = true
-    panel.prompt = String(localized: "Attach", comment: "NSOpenPanel attach prompt")
+    panel.prompt = RegistryTaskChrome.composerAttachPrompt
     let handle: (NSApplication.ModalResponse) -> Void = { [weak self] response in
       guard let self, response == .OK else { return }
       let added = KitAttachmentPasteHelper.attachFiles(panel.urls, to: taskID, presentErrorIn: self.window)
@@ -2866,7 +2870,7 @@ private final class KitAttachmentChipView: NSView {
     deleteButton.isBordered = false
     deleteButton.bezelStyle = .inline
     deleteButton.imagePosition = .imageOnly
-    deleteButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Delete attachment")?
+    deleteButton.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.remove"), accessibilityDescription: "Delete attachment")?
       .withSymbolConfiguration(.init(pointSize: 9, weight: .semibold))
     deleteButton.contentTintColor = SeptenaKitTheme.inkSecondary
     deleteButton.target = self
@@ -2895,14 +2899,14 @@ private final class KitAttachmentChipView: NSView {
     ])
 
     let menu = NSMenu()
-    menu.addItem(withTitle: String(localized: "Quick Look", comment: "Attachment menu"),
+    menu.addItem(withTitle: RegistryTaskChrome.composerQuickLook,
                  action: #selector(quickLookPressed), keyEquivalent: "").target = self
-    menu.addItem(withTitle: String(localized: "Save Copy…", comment: "Attachment menu"),
+    menu.addItem(withTitle: RegistryTaskChrome.composerSaveCopy,
                  action: #selector(saveCopyPressed), keyEquivalent: "").target = self
-    menu.addItem(withTitle: String(localized: "Reveal in Finder", comment: "Attachment menu"),
+    menu.addItem(withTitle: RegistryTaskChrome.composerRevealInFinder,
                  action: #selector(revealPressed), keyEquivalent: "").target = self
     menu.addItem(.separator())
-    menu.addItem(withTitle: String(localized: "Delete", comment: "Attachment menu"),
+    menu.addItem(withTitle: RegistryActions.title(.taskDelete),
                  action: #selector(deletePressed), keyEquivalent: "").target = self
     self.menu = menu
     setAccessibilityRole(.button)

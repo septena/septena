@@ -439,6 +439,18 @@ enum RegistryIcons {
     "ui.chevron_right": "chevron.right",
     "ui.chevron_down": "chevron.down",
     "action.add_circle": "plus.circle",
+    "ui.dot": "circle.fill",
+    "place.area_stack": "square.stack.3d.up",
+    "place.no_area": "tray",
+    "action.hide": "eye.slash",
+    "action.move_circle": "arrow.right.circle",
+    "action.open_step": "arrow.up.forward",
+    "import.row": "arrow.down",
+    "convo.acceptance": "target",
+    "convo.agent_activity": "ellipsis.bubble",
+    "convo.verified": "checkmark.seal.fill",
+    "convo.reply": "arrowshape.turn.up.left",
+    "privacy.locked": "lock.fill",
   ]
 
   static func sfSymbol(for id: String) -> String {
@@ -1567,6 +1579,8 @@ enum RegistrySettings {
     "reminders_inbox.menuDelete": RegistryL10n.t("Delete from Reminders"),
   ]
   /// Copy entries with placeholders, as functions (a copy entry with `swiftFunction`: `export_formats.openExportSkippedOther` is `exportFormatsOpenExportSkippedOther(count:)`).
+  static func aiExplainerLocalBody(app: String) -> String { RegistryL10n.format("Beyond conversations, %@ learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it.", english: "Beyond conversations, %@ learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it.", args: [app]) }
+  static func aiExplainerPrivateBody(app: String) -> String { RegistryL10n.format("%@’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.", english: "%@’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.", args: [app]) }
   static func exportFormatsSaveFormat(format: String) -> String { RegistryL10n.format("Save %@…", english: "Save %@…", args: [format]) }
   static func exportFormatsShareFormat(format: String) -> String { RegistryL10n.format("Share %@…", english: "Share %@…", args: [format]) }
   static func exportFormatsOpenExportSkippedOther(count: Int) -> String { RegistryL10n.format("%lld tasks could not be exported.", english: "%lld tasks could not be exported.", args: [count]) }
@@ -2907,6 +2921,9 @@ enum RegistrySurfaces {
   static let conversationWaiting: String = RegistryL10n.t("Waiting for your agent")
   static let conversationWorking: String = RegistryL10n.t("Your agent is working…")
   static let conversationStopped: String = RegistryL10n.t("Agent work stopped")
+  static let conversationResolved: String = RegistryL10n.t("Resolved")
+  static let conversationWontDo: String = RegistryL10n.t("Won't do")
+  static func conversationDoneWhen(acceptance: String) -> String { RegistryL10n.format("Done when: %@", english: "Done when: %@", args: [acceptance]) }
   /// The weekly fade sweep's title (`surfaces.json` `fadeSweep`).
   static let fadeSweepTitle: String = RegistryL10n.t("Faded Tasks")
   /// The sweep's closing line after Let the rest go (#711, a permission line).
@@ -2990,8 +3007,11 @@ enum RegistrySurfaces {
   static let listSortSymbol: String = "arrow.up.arrow.down"
   /// "Sorted by {sort}": the list header line when the sort is not Manual.
   static func listSortSortedBy(sort: String) -> String { RegistryL10n.format("Sorted by %@", english: "Sorted by %@", args: [sort]) }
+  static let projectsHeading: String = RegistryL10n.t("Projects")
+  static let tasksHeading: String = RegistryL10n.t("Tasks")
   static let sectionsHeading: String = RegistryL10n.t("Sections")
   static let noSectionLabel: String = RegistryL10n.t("No Section")
+  static func taskSelectionCount(count: Int) -> String { RegistryL10n.format("%lld selected", english: "%lld selected", args: [count]) }
   /// The block of `kind`. Each kind appears exactly once (the generator checks it).
   static func taskPageBlock(_ kind: RegistryTaskPageBlockKind) -> RegistryTaskPageBlock {
     guard let b = taskPageBlocks.first(where: { $0.kind == kind }) else { preconditionFailure("no task page block \(kind)") }
@@ -3575,6 +3595,8 @@ enum RegistryTaskPickers {
   static let checklistAddStepA11y: String = RegistryL10n.t("Add checklist step")
   static let checklistDeleteStepA11y: String = RegistryL10n.t("Delete step")
   static let checklistDeleteStepMenu: String = RegistryL10n.t("Delete Step")
+  static let checklistMoveUp: String = RegistryL10n.t("Move Up")
+  static let checklistMoveDown: String = RegistryL10n.t("Move Down")
   static let checklistUntitledStep: String = RegistryL10n.t("Untitled step")
   static let checklistCheckedState: String = RegistryL10n.t("checked")
   static let checklistUncheckedState: String = RegistryL10n.t("unchecked")
@@ -3705,6 +3727,102 @@ enum RegistryAppIntents {
   static func dialogDoing(title: String) -> String { RegistryL10n.format("Doing “%@”.", english: "Doing “%@”.", args: [title]) }
   static let dialogNoDoOpen: String = RegistryL10n.t("No Do is open.")
   static let dialogStopped: String = RegistryL10n.t("Stopped.")
+}
+
+/// Task list, sidebar, inspector, composer, conversation, undo and a11y chrome copy (`registry/surfaces.json` `taskChrome`, #1606).
+enum RegistryTaskChrome {
+  static let composerPastedImageTitle: String = RegistryL10n.t("Image")
+  static let composerAttachFailedTitle: String = RegistryL10n.t("Couldn't attach file")
+  static let composerAttachPrompt: String = RegistryL10n.t("Attach")
+  static let composerQuickLook: String = RegistryL10n.t("Quick Look")
+  static let composerSaveCopy: String = RegistryL10n.t("Save Copy…")
+  static let composerRevealInFinder: String = RegistryL10n.t("Reveal in Finder")
+  static let conversationOnDeviceAI: String = RegistryL10n.t("On-device AI")
+  static func conversationAssignedToFormat(who: String) -> String { RegistryL10n.format("Assigned to %@", english: "Assigned to %@", args: [who]) }
+  static let inspectorNoSelection: String = RegistryL10n.t("No Selection")
+  static let inspectorAddChecklist: String = RegistryL10n.t("Add Checklist…")
+  static let inspectorAttachFile: String = RegistryL10n.t("Attach File…")
+  static let inspectorAttachAnotherFile: String = RegistryL10n.t("Attach Another File…")
+  static let inspectorCloseInspector: String = RegistryL10n.t("Close Inspector")
+  static let inspectorNoneValue: String = RegistryL10n.t("None")
+  static let inspectorAddTags: String = RegistryL10n.t("Add Tags…")
+  static func inspectorInPlaceFormat(name: String) -> String { RegistryL10n.format("In %@", english: "In %@", args: [name]) }
+  static let inspectorNoList: String = RegistryL10n.t("No list")
+  static let sidebarCustomizeLists: String = RegistryL10n.t("Customize Lists…")
+  static func sidebarHideListFormat(title: String) -> String { RegistryL10n.format("Hide %@", english: "Hide %@", args: [title]) }
+  static func sidebarMoveListFormat(title: String) -> String { RegistryL10n.format("Move %@", english: "Move %@", args: [title]) }
+  static let sidebarMoveBelowPlaces: String = RegistryL10n.t("Move Below Areas & Projects")
+  static let sidebarMoveAbovePlaces: String = RegistryL10n.t("Move Above Areas & Projects")
+  static func sidebarNewProjectInArea(area: String) -> String { RegistryL10n.format("New Project in %@", english: "New Project in %@", args: [area]) }
+  static let sidebarNewList: String = RegistryL10n.t("New List")
+  static let sidebarNewListTooltip: String = RegistryL10n.t("Click for New Project or Area, or drag into the sidebar")
+  static let sidebarAreaLabel: String = RegistryL10n.t("Area")
+  static let sidebarNoArea: String = RegistryL10n.t("No Area")
+  static let sidebarCreateMenuTitle: String = RegistryL10n.t("Create")
+  static let listListsHeading: String = RegistryL10n.t("Lists")
+  static let listAgendaHeading: String = RegistryL10n.t("Agenda")
+  static let listAllDay: String = RegistryL10n.t("All day")
+  static let listCancelled: String = RegistryL10n.t("Cancelled")
+  static let listNewTaskQuickAdd: String = RegistryL10n.t("New task")
+  static let listImporting: String = RegistryL10n.t("Importing…")
+  static func listImportReminderA11y(title: String) -> String { RegistryL10n.format("Import “%@” from Reminders", english: "Import “%@” from Reminders", args: [title]) }
+  static func listMoveToSuggestedFormat(destination: String) -> String { RegistryL10n.format("Move to %@", english: "Move to %@", args: [destination]) }
+  static func listSuggestedDestinationFormat(destination: String) -> String { RegistryL10n.format("Suggested: %@", english: "Suggested: %@", args: [destination]) }
+  static func listShowLogged(count: Int) -> String { RegistryL10n.plural("Show %lld logged items", count: count, one: "Show 1 logged item", other: "Show %lld logged items", args: [count]) }
+  static func listHideLogged(count: Int) -> String { RegistryL10n.plural("Hide %lld logged items", count: count, one: "Hide 1 logged item", other: "Hide %lld logged items", args: [count]) }
+  static func listShowFaded(count: Int) -> String { RegistryL10n.plural("Show %lld faded items", count: count, one: "Show 1 faded item", other: "Show %lld faded items", args: [count]) }
+  static func listHideFaded(count: Int) -> String { RegistryL10n.plural("Hide %lld faded items", count: count, one: "Hide 1 faded item", other: "Hide %lld faded items", args: [count]) }
+  static func listShowTracked(count: Int) -> String { RegistryL10n.plural("Show %lld tracked items", count: count, one: "Show 1 tracked item", other: "Show %lld tracked items", args: [count]) }
+  static func listHideTracked(count: Int) -> String { RegistryL10n.plural("Hide %lld tracked items", count: count, one: "Hide 1 tracked item", other: "Hide %lld tracked items", args: [count]) }
+  static func listShowMoreFormat(count: Int) -> String { RegistryL10n.format("Show %lld More", english: "Show %lld More", args: [count]) }
+  static func listRestoreTaskA11y(title: String) -> String { RegistryL10n.format("Restore %@", english: "Restore %@", args: [title]) }
+  static func listKeepTaskA11y(title: String) -> String { RegistryL10n.format("Keep %@", english: "Keep %@", args: [title]) }
+  static let listSetDate: String = RegistryL10n.t("Set Date")
+  static let listMagicPlusA11y: String = RegistryL10n.t("New")
+  static let listDropIntoTitle: String = RegistryL10n.t("Drop into…")
+  static let bulkScheduleA11y: String = RegistryL10n.t("Schedule selected tasks")
+  static let bulkMoveA11y: String = RegistryL10n.t("Move selected tasks")
+  static let bulkCompleteA11y: String = RegistryL10n.t("Complete selected tasks")
+  static let bulkDeleteA11y: String = RegistryL10n.t("Delete selected tasks")
+  static let bulkMoreA11y: String = RegistryL10n.t("More batch actions")
+  static let undoChangeWhen: String = RegistryL10n.t("Change When")
+  static let undoChangeDeadline: String = RegistryL10n.t("Change Deadline")
+  static let undoChangeTime: String = RegistryL10n.t("Change Time")
+  static let undoChangeReminder: String = RegistryL10n.t("Change Reminder")
+  static let undoChangeRepeat: String = RegistryL10n.t("Change Repeat")
+  static let undoClearDates: String = RegistryL10n.t("Clear Dates")
+  static let undoSetDeadline: String = RegistryL10n.t("Set Deadline")
+  static let undoScheduleTask: String = RegistryL10n.t("Schedule Task")
+  static let undoReorderLists: String = RegistryL10n.t("Reorder Lists")
+  static let undoReorderAreas: String = RegistryL10n.t("Reorder Areas")
+  static let undoReorderProjects: String = RegistryL10n.t("Reorder Projects")
+  static let undoMoveProject: String = RegistryL10n.t("Move Project")
+  static let undoImportReminder: String = RegistryL10n.t("Import Reminder")
+  static let undoImportReminders: String = RegistryL10n.t("Import Reminders")
+  static let undoPasteTasks: String = RegistryL10n.t("Paste Tasks")
+  static let undoDuplicateTask: String = RegistryL10n.t("Duplicate Task")
+  static let undoRestoreTask: String = RegistryL10n.t("Restore Task")
+  static let undoReopenTask: String = RegistryL10n.t("Reopen Task")
+  static let undoCompleteTask: String = RegistryL10n.t("Complete Task")
+  static let a11yAgentCue: String = RegistryL10n.t("Added by Claude, not yet seen")
+  static let a11yArrivedToday: String = RegistryL10n.t("Arrived in Today")
+  static let a11yHasNotes: String = RegistryL10n.t("Has notes")
+  static let a11yRepeats: String = RegistryL10n.t("Repeats")
+  static let a11ySection: String = RegistryL10n.t("Section")
+  static let a11yTask: String = RegistryL10n.t("Task")
+  static let a11yCompleted: String = RegistryL10n.t("Completed")
+  static let a11yIncomplete: String = RegistryL10n.t("Incomplete")
+  static let a11yProposalUnconfirmed: String = RegistryL10n.t("Proposal, not yet confirmed")
+  static let a11yOnToday: String = RegistryL10n.t("On Today")
+  static let a11yCarriedOnToday: String = RegistryL10n.t("Carried on Today")
+  static let a11yUnreadConversation: String = RegistryL10n.t("Unread conversation")
+  static let a11yUntitledSection: String = RegistryL10n.t("Untitled section")
+  static let a11yUntitledTask: String = RegistryL10n.t("Untitled task")
+  static func a11yExpandFormat(title: String) -> String { RegistryL10n.format("Expand %@", english: "Expand %@", args: [title]) }
+  static func a11yCollapseFormat(title: String) -> String { RegistryL10n.format("Collapse %@", english: "Collapse %@", args: [title]) }
+  static func a11yScheduledTimeFormat(time: String) -> String { RegistryL10n.format("Scheduled time %@", english: "Scheduled time %@", args: [time]) }
+  static func a11yReminderFormat(time: String) -> String { RegistryL10n.format("Reminder %@", english: "Reminder %@", args: [time]) }
+  static func a11yConversationStatusFormat(status: String) -> String { RegistryL10n.format("Conversation: %@", english: "Conversation: %@", args: [status]) }
 }
 
 /// Canonical first-run step IDs (`registry/surfaces.json` `firstRun.steps`).

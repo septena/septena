@@ -894,7 +894,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
         before: scheduleBefore, context: context, mutator: mutator)
     case .scheduleTomorrow, .anytime:
       TaskUndo.recordScheduleChange(
-        name: String(localized: "Change When", comment: "SeptenaKit: undo action"),
+        name: RegistryTaskChrome.undoChangeWhen,
         before: scheduleBefore, context: context, mutator: mutator)
     case .area, .project:
       TaskUndo.recordMove(before: filingBefore, context: context, mutator: mutator)
@@ -1015,7 +1015,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     let after = prefs.snapshot()
     guard after != before else { return true }
     recordStructure(
-      name: String(localized: "Reorder Lists", comment: "SeptenaKit: undo action"),
+      name: RegistryTaskChrome.undoReorderLists,
       undo: { SmartListPreferences.shared.restore(before) },
       redo: { SmartListPreferences.shared.restore(after) })
     return true
@@ -1085,7 +1085,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       ids.insert(area.id, at: to)
       guard ids != before else { return true }
       reorderAreas(ids)
-      recordStructure(name: String(localized: "Reorder Areas", comment: "SeptenaKit: undo action"),
+      recordStructure(name: RegistryTaskChrome.undoReorderAreas,
                       undo: { [weak self] in self?.reorderAreas(before) },
                       redo: { [weak self] in self?.reorderAreas(ids) })
       return true
@@ -1150,8 +1150,8 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     apply(targetArea, forward)
     recordStructure(
       name: reparent
-        ? String(localized: "Move Project", comment: "SeptenaKit: undo action")
-        : String(localized: "Reorder Projects", comment: "SeptenaKit: undo action"),
+        ? RegistryTaskChrome.undoMoveProject
+        : RegistryTaskChrome.undoReorderProjects,
       undo: { apply(oldArea, backward) },
       redo: { apply(targetArea, forward) })
   }
@@ -1169,7 +1169,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     return .init { [weak self] in
       guard let self else { return }
       self.reorderAreas(ids)
-      self.recordStructure(name: String(localized: "Reorder Areas", comment: "SeptenaKit: undo action"),
+      self.recordStructure(name: RegistryTaskChrome.undoReorderAreas,
                            undo: { [weak self] in self?.reorderAreas(before) },
                            redo: { [weak self] in self?.reorderAreas(ids) })
     }
@@ -1611,15 +1611,13 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       // Smart-list placement + show/hide (SmartListPreferences) rides on top of
       // the registry menu: Move Above/Below, Hide <list>, then Customize.
       menu.insertItem(.separator(), at: 0)
-      menu.insertItem(smartListMenuItem(String(localized: "Customize Lists…",
-                                               comment: "SeptenaKit: sidebar context menu"),
+      menu.insertItem(smartListMenuItem(RegistryTaskChrome.sidebarCustomizeLists,
                                         #selector(openSmartListsSettings)), at: 0)
       if case .filter(let filter, let title, _)? = node?.content,
          let destID = filter.destinationID,
          let dest = SmartListPreferences.sidebarById[destID] {
         if dest.canHide {
-          let hideItem = smartListMenuItem(String(localized: "Hide \(title)",
-                                                  comment: "SeptenaKit: sidebar context menu"),
+          let hideItem = smartListMenuItem(RegistryTaskChrome.sidebarHideListFormat(title: title),
                                            #selector(hideSmartList(_:)))
           hideItem.representedObject = destID
           menu.insertItem(hideItem, at: 0)
@@ -1627,8 +1625,8 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
         if dest.canMoveSection {
           let currentSection = SmartListPreferences.shared.section(for: destID)
           let moveTitle = currentSection == .top
-            ? String(localized: "Move Below Areas & Projects", comment: "SeptenaKit: sidebar context menu")
-            : String(localized: "Move Above Areas & Projects", comment: "SeptenaKit: sidebar context menu")
+            ? RegistryTaskChrome.sidebarMoveBelowPlaces
+            : RegistryTaskChrome.sidebarMoveAbovePlaces
           let moveItem = smartListMenuItem(moveTitle, #selector(toggleSmartListSection(_:)))
           moveItem.representedObject = destID
           menu.insertItem(moveItem, at: 0)
@@ -1654,7 +1652,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     guard after != before else { return }
     let title = SmartListPreferences.sidebarById[destID]?.title ?? "Smart List"
     recordStructure(
-      name: String(localized: "Move \(title)", comment: "SeptenaKit: undo action"),
+      name: RegistryTaskChrome.sidebarMoveListFormat(title: title),
       undo: { SmartListPreferences.shared.restore(before) },
       redo: { SmartListPreferences.shared.restore(after) })
   }
@@ -1672,7 +1670,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     }
     let title = RegistryDestinations.byId[destID]?.title ?? "Smart List"
     recordStructure(
-      name: String(localized: "Hide \(title)", comment: "SeptenaKit: undo action"),
+      name: RegistryTaskChrome.sidebarHideListFormat(title: title),
       undo: { SmartListPreferences.shared.restore(before) },
       redo: { SmartListPreferences.shared.restore(after) })
   }
@@ -1878,7 +1876,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
         setDropTarget(nil, dropChildIndex: organizeStartIndex + (localIdx ?? 0))
       }
       let label: String = if let areaTitle {
-        String(localized: "New Project in \(areaTitle)", comment: "Magic Plus: drop inside an area")
+        RegistryTaskChrome.sidebarNewProjectInArea(area: areaTitle)
       } else {
         RegistryActions.title(.sidebarNewProject)
       }
@@ -1922,13 +1920,13 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
     let menu = NSMenu()
     if let areaId = selectedAreaID, let areaTitle = selectedAreaTitle {
       let inArea = NSMenuItem(
-        title: String(localized: "New Project in \(areaTitle)", comment: "Sidebar footer menu"),
+        title: RegistryTaskChrome.sidebarNewProjectInArea(area: areaTitle),
         action: #selector(newProjectInCurrentAreaFromFooter(_:)),
         keyEquivalent: ""
       )
       inArea.target = self
       inArea.representedObject = areaId
-      inArea.image = NSImage(systemSymbolName: "number", accessibilityDescription: nil)
+      inArea.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "place.project"), accessibilityDescription: nil)
       menu.addItem(inArea)
     }
     let looseProject = NSMenuItem(
@@ -1937,7 +1935,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       keyEquivalent: ""
     )
     looseProject.target = self
-    looseProject.image = NSImage(systemSymbolName: "number", accessibilityDescription: nil)
+    looseProject.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "place.project"), accessibilityDescription: nil)
     menu.addItem(looseProject)
     let checklist = NSMenuItem(title: RegistrySurfaces.checklistProjectTitle,
                                action: #selector(newChecklistFromFooter), keyEquivalent: "")
@@ -1951,7 +1949,7 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       keyEquivalent: ""
     )
     areaItem.target = self
-    areaItem.image = NSImage(systemSymbolName: "square.stack.3d.up", accessibilityDescription: nil)
+    areaItem.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "place.area_stack"), accessibilityDescription: nil)
     menu.addItem(areaItem)
 
     menu.addItem(.separator())
@@ -2246,7 +2244,7 @@ private final class KitSidebarMagicPlusBar: NSView, NSDraggingSource {
   private let divider = NSBox()
   private let orb = NSView()
   private let plusIcon = NSImageView()
-  private let label = NSTextField(labelWithString: String(localized: "New List", comment: "Sidebar footer button"))
+  private let label = NSTextField(labelWithString: RegistryTaskChrome.sidebarNewList)
   private var mouseDownPoint: NSPoint?
   private var didStartDrag = false
 
@@ -2261,14 +2259,13 @@ private final class KitSidebarMagicPlusBar: NSView, NSDraggingSource {
 
     plusIcon.translatesAutoresizingMaskIntoConstraints = false
     let cfg = NSImage.SymbolConfiguration(pointSize: 11, weight: .bold)
-    plusIcon.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)?
+    plusIcon.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.add"), accessibilityDescription: nil)?
       .withSymbolConfiguration(cfg)
 
     label.translatesAutoresizingMaskIntoConstraints = false
     label.font = SeptenaKitTheme.sidebarTitle
     label.textColor = SeptenaKitTheme.inkSecondary
-    toolTip = String(localized: "Click for New Project or Area, or drag into the sidebar",
-                     comment: "Sidebar Magic Plus tooltip")
+    toolTip = RegistryTaskChrome.sidebarNewListTooltip
 
     orb.addSubview(plusIcon)
     addSubview(divider)
@@ -2353,7 +2350,7 @@ private final class KitSidebarMagicPlusBar: NSView, NSDraggingSource {
       path.fill()
       let ink: NSColor = AppearancePreferences.shared.magicPlusNSColor.isLightLuminance ? .black : .white
       let cfg = NSImage.SymbolConfiguration(pointSize: 12, weight: .bold)
-      if let plus = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)?
+      if let plus = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.add"), accessibilityDescription: nil)?
         .withSymbolConfiguration(cfg) {
         let tinted = plus.copy() as? NSImage ?? plus
         tinted.isTemplate = true

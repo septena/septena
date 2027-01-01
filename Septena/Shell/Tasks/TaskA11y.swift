@@ -10,43 +10,24 @@ enum TaskA11y {
 
   // MARK: Cue labels (exact catalog keys)
 
-  static var agentCue: String {
-    String(localized: "Added by Claude, not yet seen",
-           comment: "Agent provenance cue on a fresh unacknowledged task")
-  }
+  static var agentCue: String { RegistryTaskChrome.a11yAgentCue }
 
-  static var arrivedToday: String {
-    String(localized: "Arrived in Today",
-           comment: "Cue for a task that rolled into Today on its own")
-  }
+  static var arrivedToday: String { RegistryTaskChrome.a11yArrivedToday }
 
-  static var hasNotes: String {
-    String(localized: "Has notes",
-           comment: "Task row trailing notes glyph")
-  }
+  static var hasNotes: String { RegistryTaskChrome.a11yHasNotes }
 
-  static var recurring: String {
-    String(localized: "Repeats",
-           comment: "Task row trailing recurrence glyph")
-  }
+  static var recurring: String { RegistryTaskChrome.a11yRepeats }
 
   // MARK: Checkbox
 
   /// Primary label for the row checkbox. Keeps the control short; state and
   /// cue fragments ride on `checkboxValue` / `checkboxHelp`.
   static func checkboxLabel(isHeading: Bool = false) -> String {
-    if isHeading {
-      return String(localized: "Section",
-                    comment: "A11y: project heading row (not a task)")
-    }
-    return String(localized: "Task",
-                  comment: "A11y: task checkbox label")
+    isHeading ? RegistryTaskChrome.a11ySection : RegistryTaskChrome.a11yTask
   }
 
   static func checkboxValue(isDone: Bool) -> String {
-    isDone
-      ? String(localized: "Completed", comment: "A11y: checkbox value when done") // septena-lint:allow registry-owned-literal — VoiceOver checkbox state paired with "Incomplete", not QuickFind/history copy
-      : String(localized: "Incomplete", comment: "A11y: checkbox value when open")
+    isDone ? RegistryTaskChrome.a11yCompleted : RegistryTaskChrome.a11yIncomplete
   }
 
   /// Extra VoiceOver help for open-box cues (proposal / Today / agent / unread).
@@ -58,19 +39,15 @@ enum TaskA11y {
     guard !isDone else { return nil }
     var parts: [String] = []
     if isDashed {
-      parts.append(String(localized: "Proposal, not yet confirmed",
-                          comment: "A11y: dashed checkbox = MCP triage proposal"))
+      parts.append(RegistryTaskChrome.a11yProposalUnconfirmed)
     }
     if isToday {
-      parts.append(String(localized: "On Today",
-                          comment: "A11y: task is pinned/due on Today"))
+      parts.append(RegistryTaskChrome.a11yOnToday)
     } else if let tenureFill, tenureFill > 0 {
-      parts.append(String(localized: "Carried on Today",
-                          comment: "A11y: tenure dial — days deferred on Today"))
+      parts.append(RegistryTaskChrome.a11yCarriedOnToday)
     }
     if cornerDot {
-      parts.append(String(localized: "Unread conversation",
-                          comment: "A11y: corner dot = unread agent reply"))
+      parts.append(RegistryTaskChrome.a11yUnreadConversation)
     }
     guard !parts.isEmpty else { return nil }
     return parts.joined(separator: ", ")
@@ -84,11 +61,7 @@ enum TaskA11y {
   static func rowLabel(title: String, hasNotes: Bool, isHeading: Bool, addedBy: String? = nil) -> String {
     let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
     let base = trimmed.isEmpty
-      ? (isHeading
-         ? String(localized: "Untitled section",
-                  comment: "A11y: heading with empty title")
-         : String(localized: "Untitled task",
-                  comment: "A11y: task with empty title"))
+      ? (isHeading ? RegistryTaskChrome.a11yUntitledSection : RegistryTaskChrome.a11yUntitledTask)
       : trimmed
     if isHeading { return base }
     var parts = [base]
@@ -100,13 +73,11 @@ enum TaskA11y {
   // MARK: Sidebar / headers
 
   static func expand(_ title: String) -> String {
-    String(localized: "Expand \(title)",
-           comment: "A11y: sidebar disclosure chevron, collapsed")
+    RegistryTaskChrome.a11yExpandFormat(title: title)
   }
 
   static func collapse(_ title: String) -> String {
-    String(localized: "Collapse \(title)",
-           comment: "A11y: sidebar disclosure chevron, expanded")
+    RegistryTaskChrome.a11yCollapseFormat(title: title)
   }
 
   static func navigationTitle(_ title: String) -> String {

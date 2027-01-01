@@ -79,7 +79,8 @@ struct ConversationCard: View {
             // The agent-done bar (distinct from task completion = human-done).
             if let acceptance = convo.acceptance, !acceptance.isEmpty {
               Divider()
-              Label("Done when: \(acceptance)", systemImage: "target")
+              Label(RegistrySurfaces.conversationDoneWhen(acceptance: acceptance),
+                    systemImage: RegistryIcons.sfSymbol(for: "convo.acceptance"))
                 .font(.caption2).foregroundStyle(.secondary)
             }
           }
@@ -284,7 +285,7 @@ struct ConversationCard: View {
   @ViewBuilder private var agentRow: some View {
     HStack(spacing: 8) {
       if convo.stoppedAt != nil {
-        Label(RegistrySurfaces.conversationStopped, systemImage: "stop.circle")
+        Label(RegistrySurfaces.conversationStopped, systemImage: RegistryIcons.sfSymbol(for: "agent.stopped"))
           .font(.caption).foregroundStyle(.secondary)
         Spacer(minLength: 0)
         Button(RegistryActions.title(.taskConversationStop, .active)) { setStopped(false) }
@@ -292,7 +293,7 @@ struct ConversationCard: View {
       } else {
         Label(convo.isClaimed(at: DayClock.appNow)
                 ? RegistrySurfaces.conversationWorking : RegistrySurfaces.conversationWaiting,
-              systemImage: "ellipsis.bubble")
+              systemImage: RegistryIcons.sfSymbol(for: "convo.agent_activity"))
           .font(.caption).foregroundStyle(.secondary)
         Spacer(minLength: 0)
         Button(RegistryActions.title(.taskConversationStop), role: .destructive) { setStopped(true) }
@@ -324,7 +325,7 @@ struct ConversationCard: View {
       )
     } else {
       HStack(alignment: .top, spacing: 6) {
-        Image(systemName: "checkmark.seal.fill")
+        Image(systemName: RegistryIcons.sfSymbol(for: "convo.verified"))
           .font(.septenaCaption)
           .foregroundStyle(Color.green)
           .accessibilityHidden(true)
@@ -351,7 +352,8 @@ struct ConversationCard: View {
                       onCancel: { a11yAnimate { showReply = false } })
     } else {
       Button { a11yAnimate { showReply = true } } label: {
-        Label(RegistryPrompts.text[.conversationReply]?.title ?? "", systemImage: "arrowshape.turn.up.left")
+        Label(RegistryPrompts.text[.conversationReply]?.title ?? "",
+              systemImage: RegistryIcons.sfSymbol(for: "convo.reply"))
       }
       .buttonStyle(.bordered)
       .controlSize(.taskAction)
@@ -362,10 +364,10 @@ struct ConversationCard: View {
     let wontDo = convo.endState == .wontDo
     let autoVerified = convo.endState == .agentVerifiedDone
     HStack(alignment: .top, spacing: 6) {
-      Image(systemName: wontDo ? "xmark.circle" : "checkmark.seal.fill")
+      Image(systemName: RegistryIcons.sfSymbol(for: wontDo ? "action.cancel" : "convo.verified"))
         .font(.caption).foregroundStyle(wontDo ? .gray : .green)
       VStack(alignment: .leading, spacing: 2) {
-        Text(wontDo ? "Won't do" : autoVerified ? RegistryReviewRow.historyAutoVerified : "Resolved").font(.subheadline)
+        Text(wontDo ? RegistrySurfaces.conversationWontDo : autoVerified ? RegistryReviewRow.historyAutoVerified : RegistrySurfaces.conversationResolved).font(.subheadline)
         if let receipt = convo.verificationReceipt, autoVerified {
           VStack(alignment: .leading, spacing: 2) {
             Text("\(RegistryReviewRow.historyReceiptProducer): \(receipt.producer)")
@@ -386,7 +388,7 @@ struct ConversationCard: View {
 
   @ViewBuilder private func artifactBlock(_ a: ConvoArtifact) -> some View {
     VStack(alignment: .leading, spacing: 6) {
-      Label(a.title, systemImage: "doc.text")
+      Label(a.title, systemImage: RegistryIcons.sfSymbol(for: "export.document"))
         .font(.septenaLabel)
       if !a.body.isEmpty {
         CodeAwareText(text: a.body, font: .septenaCaption, foreground: .primary)
@@ -423,7 +425,7 @@ struct ConversationCard: View {
           Image(systemName: issue.sfSymbol)
           Text(RegistryTaskReferences.open(name: issue.title))
             .lineLimit(1)
-          Image(systemName: "arrow.up.right")
+          Image(systemName: RegistryIcons.sfSymbol(for: "settings.external_link"))
         }
         .font(.septenaLabel)
       }
@@ -586,16 +588,16 @@ struct AIExplainerView: View {
           }
 
           VStack(alignment: .leading, spacing: 6) {
-            Label(RegistrySettings.copy("ai_explainer", "localHeader"), systemImage: "iphone")
+            Label(RegistrySettings.copy("ai_explainer", "localHeader"), systemImage: RegistryIcons.sfSymbol(for: "plans.free"))
               .font(.subheadline).fontWeight(.semibold)
-            Text("Beyond conversations, \(AppDisplayName.current) learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it.")
+            Text(RegistrySettings.aiExplainerLocalBody(app: AppDisplayName.current))
               .font(.callout).foregroundStyle(.secondary)
           }
 
           VStack(alignment: .leading, spacing: 6) {
-            Label(RegistrySettings.copy("ai_explainer", "privateHeader"), systemImage: "lock.fill")
+            Label(RegistrySettings.copy("ai_explainer", "privateHeader"), systemImage: RegistryIcons.sfSymbol(for: "privacy.locked"))
               .font(.subheadline).fontWeight(.semibold)
-            Text("\(AppDisplayName.current)’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.")
+            Text(RegistrySettings.aiExplainerPrivateBody(app: AppDisplayName.current))
               .font(.callout).foregroundStyle(.secondary)
           }
           .padding(12)
@@ -609,7 +611,7 @@ struct AIExplainerView: View {
       }
       .navigationTitle(RegistrySettings.copy("ai_explainer", "title"))
       .septenaInlineTitle()
-      .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.keyboardShortcut(.cancelAction) } }
+      .toolbar { ToolbarItem(placement: .confirmationAction) { Button(RegistryActions.title(.doDone)) { dismiss() }.keyboardShortcut(.cancelAction) } }
     }
   }
 
@@ -651,7 +653,7 @@ struct AIExplainerView: View {
 
   @ViewBuilder private func legend(_ color: Color, _ text: String) -> some View {
     HStack(spacing: 8) {
-      Image(systemName: "circle.fill").font(.caption2).foregroundStyle(color)
+      Image(systemName: RegistryIcons.sfSymbol(for: "convo.needs_you")).font(.caption2).foregroundStyle(color)
       Text(text).font(.callout)
     }
   }
@@ -683,6 +685,6 @@ struct ConvoBadgeView: View {
       }
     }()
     return Image(systemName: spec.name).font(.caption2).foregroundStyle(spec.color)
-      .accessibilityLabel("Conversation: \(b)")
+      .accessibilityLabel(RegistryTaskChrome.a11yConversationStatusFormat(status: String(describing: b)))
   }
 }

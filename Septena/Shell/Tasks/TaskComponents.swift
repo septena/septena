@@ -199,7 +199,7 @@ private struct TaskReorderDropDelegate: DropDelegate {
 struct AgentCueMarker: View {
   var tint: Color
   var body: some View {
-    Image(systemName: "circle.fill")
+    Image(systemName: RegistryIcons.sfSymbol(for: "ui.dot"))
       .font(.caption2)
       .foregroundStyle(tint)
       .accessibilityLabel(Text(TaskA11y.agentCue))
@@ -215,7 +215,7 @@ struct AgentCueMarker: View {
 struct ArrivedTodayMarker: View {
   var tint: Color
   var body: some View {
-    Image(systemName: "circle")
+    Image(systemName: RegistryIcons.sfSymbol(for: "selection.mark"))
       .font(.caption2)
       .foregroundStyle(tint)
       .accessibilityLabel(Text(TaskA11y.arrivedToday))
@@ -1006,7 +1006,7 @@ struct TaskRow: View {
     case .taskRowTime:
       guard isLive, let slot = task.timeSlotLabel else { return nil }
       return AnyView(metaItem(item, text: slot, color: muted)
-        .accessibilityLabel(String(localized: "Scheduled time \(slot)", comment: "Task row time slot a11y")))
+        .accessibilityLabel(RegistryTaskChrome.a11yScheduledTimeFormat(time: slot)))
     case .taskRowChecklist:
       guard let summary = checklistSummary, summary.total > 0 else { return nil }
       return AnyView(metaItem(item, text: "\(summary.done)/\(summary.total)", color: muted)
@@ -1032,7 +1032,7 @@ struct TaskRow: View {
       guard isLive, let badge = task.reminder?.badgeText() else { return nil }
       let color = badge.isPastDue ? (Theme.taskRowColor(item.alertColor) ?? Theme.overdueRed) : muted
       return AnyView(metaItem(item, text: badge.text, color: color)
-        .accessibilityLabel(String(localized: "Reminder \(badge.text)", comment: "Task row reminder a11y")))
+        .accessibilityLabel(RegistryTaskChrome.a11yReminderFormat(time: badge.text)))
     case .taskRowRepeat:
       guard task.recurrence != nil else { return nil }
       return AnyView(Image(systemName: item.sfSymbol ?? "arrow.clockwise")
@@ -1171,7 +1171,7 @@ struct TaskRow: View {
     case .taskRowCancelled:
       let label = task.dropReason != nil
         ? RegistrySurfaces.weeklyReflectionLetGoLabel
-        : String(localized: "Cancelled", comment: "Logbook label for cancelled task")
+        : RegistryTaskChrome.listCancelled
       let dateText = task.completedAt.flatMap { SeptenaDate.parse(String($0.prefix(10))) }.map(Self.shortDate)
       return AnyView(metaItem(item, text: dateText.map { "\(label) · \($0)" } ?? label, color: muted))
     case .taskRowDeadline:
@@ -1179,7 +1179,7 @@ struct TaskRow: View {
       let red = Theme.taskRowColor(item.alertColor) ?? Theme.overdueRed
       switch task.deadlineState(today: clock.today) {
       case .dueToday:
-        return AnyView(metaItem(item, text: String(localized: "Today", comment: "Deadline label: due today"),
+        return AnyView(metaItem(item, text: RegistryActions.title(.taskToggleToday, .short),
                                 color: red))
       case .overdue:
         return AnyView(metaItem(item, text: RegistrySurfaces.taskDateBoardOverdueLabel, color: red))
@@ -1196,7 +1196,7 @@ struct TaskRow: View {
 
   static func shortDate(_ d: Date) -> String {
     let cal = Calendar.current
-    if cal.isDateInToday(d) { return "Today" }
+    if cal.isDateInToday(d) { return RegistryActions.title(.taskToggleToday, .short) }
     if cal.isDateInTomorrow(d) { return RegistrySurfaces.tomorrowLabel }
     return SeptenaDate.monthDay(d)
   }
@@ -1365,7 +1365,7 @@ struct WeekStrip: View {
           // stroke rather than by fill strength alone.
           VStack(spacing: 2) {
             Text(isToday
-                 ? String(localized: "Today", comment: "Relative date")
+                 ? RegistryActions.title(.taskToggleToday, .short)
                  : Self.weekdayFmt.string(from: d))
               .scaledFont(size: 11, weight: .medium)
               .lineLimit(1)
@@ -1639,7 +1639,7 @@ struct TaskDateBoard: View {
         // The one case the day compare can't see: after browsing to another
         // month, picking the SAME day number changes nothing. This commits
         // whatever is shown.
-        Button("Set Date") { commitCalendarDate() }
+        Button(RegistryTaskChrome.listSetDate) { commitCalendarDate() }
           .buttonStyle(.borderless)
           .tint(theme.accent)
       }
@@ -1775,7 +1775,7 @@ struct ActionSheet: View {
               .foregroundStyle(action.role == .destructive ? Theme.overdueRed : Theme.inkPrimary)
             Spacer()
             if action.selected {
-              Image(systemName: "checkmark")
+              Image(systemName: RegistryIcons.sfSymbol(for: "selection.checked"))
                 .scaledFont(size: 14, weight: .semibold)
                 .foregroundStyle(theme.accent)
             }
@@ -1788,7 +1788,7 @@ struct ActionSheet: View {
         Hairline()
       }
 
-      Button("Cancel") { dismiss() }
+      Button(RegistryPrompts.cancelTitle) { dismiss() }
         .font(.septenaButton)
         .foregroundStyle(theme.accent)
         .frame(maxWidth: .infinity)

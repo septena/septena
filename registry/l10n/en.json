@@ -391,6 +391,12 @@
       "surfaces.appIntents.intents.addChecklistStepTitle"
     ]
   },
+  "Add Checklist…": {
+    "text": "Add Checklist…",
+    "paths": [
+      "surfaces.taskChrome.inspector.addChecklist"
+    ]
+  },
   "Add Reference": {
     "text": "Add Reference",
     "paths": [
@@ -419,6 +425,12 @@
     "text": "Add Septena from the Claude directory.",
     "paths": [
       "settings.copy.claude_connector.claudeDirectoryDetail.label"
+    ]
+  },
+  "Add Tags…": {
+    "text": "Add Tags…",
+    "paths": [
+      "surfaces.taskChrome.inspector.addTags"
     ]
   },
   "Add Task": {
@@ -604,6 +616,12 @@
       "surfaces.taskPage.blocks.taskPage.provenance.label"
     ]
   },
+  "Added by Claude, not yet seen": {
+    "text": "Added by Claude, not yet seen",
+    "paths": [
+      "surfaces.taskChrome.a11y.agentCue"
+    ]
+  },
   "Added “{title}” to {destination} and assigned it to Claude.": {
     "text": "Added “{title}” to {destination} and assigned it to Claude.",
     "placeholders": [
@@ -670,7 +688,8 @@
   "Agenda": {
     "text": "Agenda",
     "paths": [
-      "surfaces.webMessages.agenda.label"
+      "surfaces.webMessages.agenda.label",
+      "surfaces.taskChrome.list.agendaHeading"
     ]
   },
   "Agent": {
@@ -795,7 +814,8 @@
   "All day": {
     "text": "All day",
     "paths": [
-      "surfaces.webMessages.allDay.label"
+      "surfaces.webMessages.allDay.label",
+      "surfaces.taskChrome.list.allDay"
     ]
   },
   "All done": {
@@ -1068,7 +1088,8 @@
     "paths": [
       "surfaces.prompts.items.deleteArea.untitledName",
       "surfaces.appIntents.entities.area",
-      "surfaces.appIntents.fields.area"
+      "surfaces.appIntents.fields.area",
+      "surfaces.taskChrome.sidebar.areaLabel"
     ]
   },
   "Area emoji (leave blank to clear)": {
@@ -1107,6 +1128,12 @@
     "text": "Areas, projects, sections and notes",
     "paths": [
       "plans.fullApp.points.structure.title"
+    ]
+  },
+  "Arrived in Today": {
+    "text": "Arrived in Today",
+    "paths": [
+      "surfaces.taskChrome.a11y.arrivedToday"
     ]
   },
   "Ask me": {
@@ -1152,6 +1179,15 @@
       "surfaces.appIntents.fields.assignedToClaude"
     ]
   },
+  "Assigned to {who}": {
+    "text": "Assigned to {who}",
+    "placeholders": [
+      "who"
+    ],
+    "paths": [
+      "surfaces.taskChrome.conversation.assignedToFormat"
+    ]
+  },
   "Assigned “{title}” to Claude.": {
     "text": "Assigned “{title}” to Claude.",
     "placeholders": [
@@ -1177,6 +1213,24 @@
     "text": "Assistant",
     "paths": [
       "agentAccess.levels.assistant.title"
+    ]
+  },
+  "Attach": {
+    "text": "Attach",
+    "paths": [
+      "surfaces.taskChrome.composer.attachPrompt"
+    ]
+  },
+  "Attach Another File…": {
+    "text": "Attach Another File…",
+    "paths": [
+      "surfaces.taskChrome.inspector.attachAnotherFile"
+    ]
+  },
+  "Attach File…": {
+    "text": "Attach File…",
+    "paths": [
+      "surfaces.taskChrome.inspector.attachFile"
     ]
   },
   "Attach a file once and it opens on every device.": {
@@ -1502,7 +1556,8 @@
   "Cancelled": {
     "text": "Cancelled",
     "paths": [
-      "surfaces.webMessages.cancelled.label"
+      "surfaces.webMessages.cancelled.label",
+      "surfaces.taskChrome.list.cancelled"
     ]
   },
   "Capture": {
@@ -1529,10 +1584,46 @@
       "tokens.fruitAccents.carambola.name"
     ]
   },
+  "Carried on Today": {
+    "text": "Carried on Today",
+    "paths": [
+      "surfaces.taskChrome.a11y.carriedOnToday"
+    ]
+  },
+  "Change Deadline": {
+    "text": "Change Deadline",
+    "paths": [
+      "surfaces.taskChrome.undo.changeDeadline"
+    ]
+  },
   "Change Emoji…": {
     "text": "Change Emoji…",
     "paths": [
       "actions.actions.area.changeEmoji.title"
+    ]
+  },
+  "Change Reminder": {
+    "text": "Change Reminder",
+    "paths": [
+      "surfaces.taskChrome.undo.changeReminder"
+    ]
+  },
+  "Change Repeat": {
+    "text": "Change Repeat",
+    "paths": [
+      "surfaces.taskChrome.undo.changeRepeat"
+    ]
+  },
+  "Change Time": {
+    "text": "Change Time",
+    "paths": [
+      "surfaces.taskChrome.undo.changeTime"
+    ]
+  },
+  "Change When": {
+    "text": "Change When",
+    "paths": [
+      "surfaces.taskChrome.undo.changeWhen"
     ]
   },
   "Change a task's title, notes, tags, steps, links and files.": {
@@ -1803,6 +1894,12 @@
       "surfaces.taskDateBoard.rows.dateBoard.clear.label"
     ]
   },
+  "Clear Dates": {
+    "text": "Clear Dates",
+    "paths": [
+      "surfaces.taskChrome.undo.clearDates"
+    ]
+  },
   "Clear Logged…": {
     "text": "Clear Logged…",
     "paths": [
@@ -1882,10 +1979,22 @@
       "destinations.genericEmptyState.pointerDetail"
     ]
   },
+  "Click for New Project or Area, or drag into the sidebar": {
+    "text": "Click for New Project or Area, or drag into the sidebar",
+    "paths": [
+      "surfaces.taskChrome.sidebar.newListTooltip"
+    ]
+  },
   "Close": {
     "text": "Close",
     "paths": [
       "surfaces.firstRun.chrome.close.label"
+    ]
+  },
+  "Close Inspector": {
+    "text": "Close Inspector",
+    "paths": [
+      "surfaces.taskChrome.inspector.closeInspector"
     ]
   },
   "Code": {
@@ -1898,6 +2007,15 @@
     "text": "Codex",
     "paths": [
       "surfaces.firstRun.steps.connectAgent.choices.codex.title"
+    ]
+  },
+  "Collapse {title}": {
+    "text": "Collapse {title}",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.taskChrome.a11y.collapseFormat"
     ]
   },
   "Color": {
@@ -1966,7 +2084,8 @@
   "Complete Task": {
     "text": "Complete Task",
     "paths": [
-      "surfaces.appIntents.intents.completeTaskTitle"
+      "surfaces.appIntents.intents.completeTaskTitle",
+      "surfaces.taskChrome.undo.completeTask"
     ]
   },
   "Complete a task in {app}": {
@@ -1978,11 +2097,18 @@
       "surfaces.appIntents.shortcutPhrases.completeTask.0"
     ]
   },
+  "Complete selected tasks": {
+    "text": "Complete selected tasks",
+    "paths": [
+      "surfaces.taskChrome.bulk.completeA11y"
+    ]
+  },
   "Completed": {
     "text": "Completed",
     "paths": [
       "surfaces.quickFind.completed.label",
-      "surfaces.appIntents.fields.completed"
+      "surfaces.appIntents.fields.completed",
+      "surfaces.taskChrome.a11y.completed"
     ]
   },
   "Completed tasks": {
@@ -2143,6 +2269,15 @@
     "text": "Conversation",
     "paths": [
       "surfaces.taskPage.blocks.taskPage.conversation.label"
+    ]
+  },
+  "Conversation: {status}": {
+    "text": "Conversation: {status}",
+    "placeholders": [
+      "status"
+    ],
+    "paths": [
+      "surfaces.taskChrome.a11y.conversationStatusFormat"
     ]
   },
   "Copied": {
@@ -2371,6 +2506,12 @@
       "settings.copy.calendar_detail.updateSourceFailed.label"
     ]
   },
+  "Couldn't attach file": {
+    "text": "Couldn't attach file",
+    "paths": [
+      "surfaces.taskChrome.composer.attachFailedTitle"
+    ]
+  },
   "Couldn't load the version history.": {
     "text": "Couldn't load the version history.",
     "paths": [
@@ -2406,7 +2547,8 @@
     "paths": [
       "surfaces.prompts.text.newArea.confirmTitle",
       "surfaces.prompts.text.newProject.confirmTitle",
-      "surfaces.prompts.text.newAgentKey.confirmTitle"
+      "surfaces.prompts.text.newAgentKey.confirmTitle",
+      "surfaces.taskChrome.sidebar.createMenuTitle"
     ]
   },
   "Create Next Copy": {
@@ -2494,6 +2636,12 @@
     "text": "Custom set",
     "paths": [
       "agentAccess.custom.title"
+    ]
+  },
+  "Customize Lists…": {
+    "text": "Customize Lists…",
+    "paths": [
+      "surfaces.taskChrome.sidebar.customizeLists"
     ]
   },
   "Daily": {
@@ -2667,6 +2815,12 @@
     "text": "Delete from Reminders",
     "paths": [
       "settings.copy.reminders_inbox.menuDelete.label"
+    ]
+  },
+  "Delete selected tasks": {
+    "text": "Delete selected tasks",
+    "paths": [
+      "surfaces.taskChrome.bulk.deleteA11y"
     ]
   },
   "Delete step": {
@@ -2962,6 +3116,15 @@
       "surfaces.logbookRhythm.recentWeeks.chartLabel"
     ]
   },
+  "Done when: {acceptance}": {
+    "text": "Done when: {acceptance}",
+    "placeholders": [
+      "acceptance"
+    ],
+    "paths": [
+      "surfaces.taskDetail.controls.conversationDoneWhen"
+    ]
+  },
   "Done. Here’s the next one on Today.": {
     "text": "Done. Here’s the next one on Today.",
     "paths": [
@@ -2992,10 +3155,22 @@
       "surfaces.avatar.copy.cropHint.label"
     ]
   },
+  "Drop into…": {
+    "text": "Drop into…",
+    "paths": [
+      "surfaces.taskChrome.list.dropIntoTitle"
+    ]
+  },
   "Duplicate": {
     "text": "Duplicate",
     "paths": [
       "actions.actions.task.duplicate.title"
+    ]
+  },
+  "Duplicate Task": {
+    "text": "Duplicate Task",
+    "paths": [
+      "surfaces.taskChrome.undo.duplicateTask"
     ]
   },
   "Duplicate Tasks": {
@@ -3256,6 +3431,15 @@
     "text": "Existing items with matching IDs are kept; new items are added and synced.",
     "paths": [
       "settings.copy.backup_import.importNote.label"
+    ]
+  },
+  "Expand {title}": {
+    "text": "Expand {title}",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.taskChrome.a11y.expandFormat"
     ]
   },
   "Expired": {
@@ -3795,7 +3979,8 @@
   "Has notes": {
     "text": "Has notes",
     "paths": [
-      "surfaces.webMessages.hasNotes.label"
+      "surfaces.webMessages.hasNotes.label",
+      "surfaces.taskChrome.a11y.hasNotes"
     ]
   },
   "Haskap": {
@@ -3895,6 +4080,18 @@
       "surfaces.taskDateBoard.reminder.hideTimeZoneOptions"
     ]
   },
+  "Hide {count} faded items": {
+    "forms": {
+      "one": "Hide 1 faded item",
+      "other": "Hide {count} faded items"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.taskChrome.list.hideFaded"
+    ]
+  },
   "Hide {count} logged items": {
     "forms": {
       "one": "Hide 1 logged item",
@@ -3904,7 +4101,29 @@
       "count"
     ],
     "paths": [
-      "surfaces.webMessages.hideLogged.label"
+      "surfaces.webMessages.hideLogged.label",
+      "surfaces.taskChrome.list.hideLogged"
+    ]
+  },
+  "Hide {count} tracked items": {
+    "forms": {
+      "one": "Hide 1 tracked item",
+      "other": "Hide {count} tracked items"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.taskChrome.list.hideTracked"
+    ]
+  },
+  "Hide {title}": {
+    "text": "Hide {title}",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.taskChrome.sidebar.hideListFormat"
     ]
   },
   "History": {
@@ -3986,6 +4205,12 @@
       "settings.copy.reminders_inbox.menuIgnore.label"
     ]
   },
+  "Image": {
+    "text": "Image",
+    "paths": [
+      "surfaces.taskChrome.composer.pastedImageTitle"
+    ]
+  },
   "Import": {
     "text": "Import",
     "paths": [
@@ -4006,6 +4231,18 @@
     "text": "Import JSON backup…",
     "paths": [
       "settings.copy.backup_import.importJsonTitle.label"
+    ]
+  },
+  "Import Reminder": {
+    "text": "Import Reminder",
+    "paths": [
+      "surfaces.taskChrome.undo.importReminder"
+    ]
+  },
+  "Import Reminders": {
+    "text": "Import Reminders",
+    "paths": [
+      "surfaces.taskChrome.undo.importReminders"
     ]
   },
   "Import Septena backup": {
@@ -4080,6 +4317,15 @@
       "settings.copy.import_sources.importButtonCount.label"
     ]
   },
+  "Import “{title}” from Reminders": {
+    "text": "Import “{title}” from Reminders",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.taskChrome.list.importReminderA11y"
+    ]
+  },
   "Imported": {
     "text": "Imported",
     "paths": [
@@ -4115,7 +4361,8 @@
     "text": "Importing…",
     "paths": [
       "settings.copy.import_sources.importing.label",
-      "surfaces.webMessages.importing.label"
+      "surfaces.webMessages.importing.label",
+      "surfaces.taskChrome.list.importing"
     ]
   },
   "Improved": {
@@ -4134,6 +4381,15 @@
     "text": "In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is.",
     "paths": [
       "settings.copy.import_sources.todoistTokenHelp.label"
+    ]
+  },
+  "In {name}": {
+    "text": "In {name}",
+    "placeholders": [
+      "name"
+    ],
+    "paths": [
+      "surfaces.taskChrome.inspector.inPlaceFormat"
     ]
   },
   "Inactive tasks start to fade": {
@@ -4225,6 +4481,12 @@
     "text": "Included",
     "paths": [
       "plans.labels.included"
+    ]
+  },
+  "Incomplete": {
+    "text": "Incomplete",
+    "paths": [
+      "surfaces.taskChrome.a11y.incomplete"
     ]
   },
   "Increase Text Size": {
@@ -4369,6 +4631,15 @@
     "text": "Keep one open",
     "paths": [
       "surfaces.missedRepeat.options.keepOneOpen.title"
+    ]
+  },
+  "Keep {title}": {
+    "text": "Keep {title}",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.taskChrome.list.keepTaskA11y"
     ]
   },
   "Kept tasks are back in their lists.": {
@@ -4566,6 +4837,7 @@
     "paths": [
       "settings.pages.general.sections.lists.items.0.label",
       "settings.pages.smart_lists.title",
+      "surfaces.taskChrome.list.listsHeading",
       "agentAccess.lists.title"
     ]
   },
@@ -4834,6 +5106,12 @@
       "actions.contextMenus.task.editorMore.more.title"
     ]
   },
+  "More batch actions": {
+    "text": "More batch actions",
+    "paths": [
+      "surfaces.taskChrome.bulk.moreA11y"
+    ]
+  },
   "More on septena.app/anatomy": {
     "text": "More on septena.app/anatomy",
     "paths": [
@@ -4857,11 +5135,30 @@
       "agentAccess.primitives.organize.title"
     ]
   },
+  "Move Above Areas & Projects": {
+    "text": "Move Above Areas & Projects",
+    "paths": [
+      "surfaces.taskChrome.sidebar.moveAbovePlaces"
+    ]
+  },
+  "Move Below Areas & Projects": {
+    "text": "Move Below Areas & Projects",
+    "paths": [
+      "surfaces.taskChrome.sidebar.moveBelowPlaces"
+    ]
+  },
   "Move Down": {
     "text": "Move Down",
     "paths": [
       "actions.actions.area.moveDown.title",
-      "actions.actions.project.moveDown.title"
+      "actions.actions.project.moveDown.title",
+      "surfaces.taskDateBoard.checklist.moveDown"
+    ]
+  },
+  "Move Project": {
+    "text": "Move Project",
+    "paths": [
+      "surfaces.taskChrome.undo.moveProject"
     ]
   },
   "Move Task to Project": {
@@ -4886,7 +5183,8 @@
     "text": "Move Up",
     "paths": [
       "actions.actions.area.moveUp.title",
-      "actions.actions.project.moveUp.title"
+      "actions.actions.project.moveUp.title",
+      "surfaces.taskDateBoard.checklist.moveUp"
     ]
   },
   "Move a task to Today in {app}": {
@@ -4955,6 +5253,12 @@
       "surfaces.prompts.items.rescheduleFixedRepeat.message"
     ]
   },
+  "Move selected tasks": {
+    "text": "Move selected tasks",
+    "paths": [
+      "surfaces.taskChrome.bulk.moveA11y"
+    ]
+  },
   "Move selection": {
     "text": "Move selection",
     "paths": [
@@ -4992,6 +5296,15 @@
       "surfaces.checklistProjects.moveToGroup"
     ]
   },
+  "Move to {destination}": {
+    "text": "Move to {destination}",
+    "placeholders": [
+      "destination"
+    ],
+    "paths": [
+      "surfaces.taskChrome.list.moveToSuggestedFormat"
+    ]
+  },
   "Move up": {
     "text": "Move up",
     "paths": [
@@ -5005,6 +5318,15 @@
     ],
     "paths": [
       "surfaces.taskDateBoard.move.bulkTitle"
+    ]
+  },
+  "Move {title}": {
+    "text": "Move {title}",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.taskChrome.sidebar.moveListFormat"
     ]
   },
   "Moved": {
@@ -5128,6 +5450,12 @@
       "surfaces.todayCallsBand.title"
     ]
   },
+  "New": {
+    "text": "New",
+    "paths": [
+      "surfaces.taskChrome.list.magicPlusA11y"
+    ]
+  },
   "New Agent Key": {
     "text": "New Agent Key",
     "paths": [
@@ -5139,6 +5467,12 @@
     "paths": [
       "actions.actions.sidebar.newArea.title",
       "surfaces.prompts.text.newArea.title"
+    ]
+  },
+  "New List": {
+    "text": "New List",
+    "paths": [
+      "surfaces.taskChrome.sidebar.newList"
     ]
   },
   "New Project": {
@@ -5160,7 +5494,8 @@
       "area"
     ],
     "paths": [
-      "surfaces.webMessages.newProjectIn.label"
+      "surfaces.webMessages.newProjectIn.label",
+      "surfaces.taskChrome.sidebar.newProjectInArea"
     ]
   },
   "New Section": {
@@ -5198,6 +5533,12 @@
     "text": "New tag…",
     "paths": [
       "surfaces.taskTagsPicker.newTagPlaceholder"
+    ]
+  },
+  "New task": {
+    "text": "New task",
+    "paths": [
+      "surfaces.taskChrome.list.newTaskQuickAdd"
     ]
   },
   "New task in {name}…": {
@@ -5263,6 +5604,12 @@
       "surfaces.taskDateBoard.repeat.nextSentenceFormat"
     ]
   },
+  "No Area": {
+    "text": "No Area",
+    "paths": [
+      "surfaces.taskChrome.sidebar.noArea"
+    ]
+  },
   "No Deadline": {
     "text": "No Deadline",
     "paths": [
@@ -5291,6 +5638,12 @@
     "text": "No Section",
     "paths": [
       "surfaces.prompts.placesScreen.labels.noSection.label"
+    ]
+  },
+  "No Selection": {
+    "text": "No Selection",
+    "paths": [
+      "surfaces.taskChrome.inspector.noSelection"
     ]
   },
   "No activity yet.": {
@@ -5360,6 +5713,12 @@
       "plans.outcomes.agents.rows.connected.cells.free",
       "plans.outcomes.agents.rows.connected.cells.plus",
       "plans.outcomes.agents.rows.connected.cells.pro"
+    ]
+  },
+  "No list": {
+    "text": "No list",
+    "paths": [
+      "surfaces.taskChrome.inspector.noList"
     ]
   },
   "No matches": {
@@ -5474,6 +5833,12 @@
     "text": "Nobody touched these in a while. Keep them or let them go.",
     "paths": [
       "destinations.destinations.review.groups.faded.detail"
+    ]
+  },
+  "None": {
+    "text": "None",
+    "paths": [
+      "surfaces.taskChrome.inspector.noneValue"
     ]
   },
   "Not Now": {
@@ -5671,7 +6036,8 @@
   "On Today": {
     "text": "On Today",
     "paths": [
-      "surfaces.webMessages.onToday.label"
+      "surfaces.webMessages.onToday.label",
+      "surfaces.taskChrome.a11y.onToday"
     ]
   },
   "On Today because it is due {date}": {
@@ -5748,6 +6114,12 @@
     "text": "On-device",
     "paths": [
       "settings.copy.ai_explainer.runsOnDevice.label"
+    ]
+  },
+  "On-device AI": {
+    "text": "On-device AI",
+    "paths": [
+      "surfaces.taskChrome.conversation.onDeviceAI"
     ]
   },
   "On-device only": {
@@ -6073,6 +6445,12 @@
     "text": "Paste",
     "paths": [
       "surfaces.taskAttributes.paste.label"
+    ]
+  },
+  "Paste Tasks": {
+    "text": "Paste Tasks",
+    "paths": [
+      "surfaces.taskChrome.undo.pasteTasks"
     ]
   },
   "Paste a link": {
@@ -6402,6 +6780,12 @@
       "surfaces.prompts.placesScreen.labels.areaProjectsHeading.label"
     ]
   },
+  "Proposal, not yet confirmed": {
+    "text": "Proposal, not yet confirmed",
+    "paths": [
+      "surfaces.taskChrome.a11y.proposalUnconfirmed"
+    ]
+  },
   "Proposes tasks and works the ones you give it. Asks before it changes anything else.": {
     "text": "Proposes tasks and works the ones you give it. Asks before it changes anything else.",
     "paths": [
@@ -6476,6 +6860,12 @@
     "text": "Quick Find…",
     "paths": [
       "actions.actions.app.quickFind.title"
+    ]
+  },
+  "Quick Look": {
+    "text": "Quick Look",
+    "paths": [
+      "surfaces.taskChrome.composer.quickLook"
     ]
   },
   "Read": {
@@ -6640,6 +7030,15 @@
       "settings.copy.import_sources.fieldReminderTime.label"
     ]
   },
+  "Reminder {time}": {
+    "text": "Reminder {time}",
+    "placeholders": [
+      "time"
+    ],
+    "paths": [
+      "surfaces.taskChrome.a11y.reminderFormat"
+    ]
+  },
   "Reminders": {
     "text": "Reminders",
     "paths": [
@@ -6791,7 +7190,8 @@
   "Reopen Task": {
     "text": "Reopen Task",
     "paths": [
-      "surfaces.appIntents.intents.widgetReopenTitle"
+      "surfaces.appIntents.intents.widgetReopenTitle",
+      "surfaces.taskChrome.undo.reopenTask"
     ]
   },
   "Reopen window ended": {
@@ -6813,6 +7213,24 @@
     ],
     "paths": [
       "surfaces.webMessages.reopened.label"
+    ]
+  },
+  "Reorder Areas": {
+    "text": "Reorder Areas",
+    "paths": [
+      "surfaces.taskChrome.undo.reorderAreas"
+    ]
+  },
+  "Reorder Lists": {
+    "text": "Reorder Lists",
+    "paths": [
+      "surfaces.taskChrome.undo.reorderLists"
+    ]
+  },
+  "Reorder Projects": {
+    "text": "Reorder Projects",
+    "paths": [
+      "surfaces.taskChrome.undo.reorderProjects"
     ]
   },
   "Repeat": {
@@ -6860,7 +7278,8 @@
   "Repeats": {
     "text": "Repeats",
     "paths": [
-      "settings.copy.import_sources.fieldRecurrence.label"
+      "settings.copy.import_sources.fieldRecurrence.label",
+      "surfaces.taskChrome.a11y.repeats"
     ]
   },
   "Repeats: {summary}.": {
@@ -6933,6 +7352,12 @@
       "settings.copy.smart_lists_editor.reset.label"
     ]
   },
+  "Resolved": {
+    "text": "Resolved",
+    "paths": [
+      "surfaces.taskDetail.controls.conversationResolved"
+    ]
+  },
   "Restore": {
     "text": "Restore",
     "paths": [
@@ -6945,10 +7370,25 @@
       "plans.actions.restore"
     ]
   },
+  "Restore Task": {
+    "text": "Restore Task",
+    "paths": [
+      "surfaces.taskChrome.undo.restoreTask"
+    ]
+  },
   "Restore backup": {
     "text": "Restore backup",
     "paths": [
       "settings.pages.data_import.sections.backup.header"
+    ]
+  },
+  "Restore {title}": {
+    "text": "Restore {title}",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.taskChrome.list.restoreTaskA11y"
     ]
   },
   "Resume": {
@@ -6974,6 +7414,12 @@
     "text": "Retry",
     "paths": [
       "surfaces.reviewRow.history.retry.title"
+    ]
+  },
+  "Reveal in Finder": {
+    "text": "Reveal in Finder",
+    "paths": [
+      "surfaces.taskChrome.composer.revealInFinder"
     ]
   },
   "Review": {
@@ -7074,6 +7520,12 @@
       "surfaces.doing.stopNote.confirmTitle"
     ]
   },
+  "Save Copy…": {
+    "text": "Save Copy…",
+    "paths": [
+      "surfaces.taskChrome.composer.saveCopy"
+    ]
+  },
   "Save Notes": {
     "text": "Save Notes",
     "paths": [
@@ -7129,7 +7581,8 @@
   "Schedule Task": {
     "text": "Schedule Task",
     "paths": [
-      "surfaces.appIntents.intents.scheduleTaskTitle"
+      "surfaces.appIntents.intents.scheduleTaskTitle",
+      "surfaces.taskChrome.undo.scheduleTask"
     ]
   },
   "Schedule a task in {app}": {
@@ -7141,10 +7594,25 @@
       "surfaces.appIntents.shortcutPhrases.scheduleTask.0"
     ]
   },
+  "Schedule selected tasks": {
+    "text": "Schedule selected tasks",
+    "paths": [
+      "surfaces.taskChrome.bulk.scheduleA11y"
+    ]
+  },
   "Scheduled Date": {
     "text": "Scheduled Date",
     "paths": [
       "surfaces.appIntents.fields.scheduledDate"
+    ]
+  },
+  "Scheduled time {time}": {
+    "text": "Scheduled time {time}",
+    "placeholders": [
+      "time"
+    ],
+    "paths": [
+      "surfaces.taskChrome.a11y.scheduledTimeFormat"
     ]
   },
   "Scheduled “{title}” for tomorrow": {
@@ -7188,6 +7656,12 @@
     "text": "Search tasks, projects, areas…",
     "paths": [
       "surfaces.quickFind.placeholder"
+    ]
+  },
+  "Section": {
+    "text": "Section",
+    "paths": [
+      "surfaces.taskChrome.a11y.section"
     ]
   },
   "Section name": {
@@ -7496,6 +7970,18 @@
       "actions.contextMenus.task.editorMore.set.title"
     ]
   },
+  "Set Date": {
+    "text": "Set Date",
+    "paths": [
+      "surfaces.taskChrome.list.setDate"
+    ]
+  },
+  "Set Deadline": {
+    "text": "Set Deadline",
+    "paths": [
+      "surfaces.taskChrome.undo.setDeadline"
+    ]
+  },
   "Set Reminder": {
     "text": "Set Reminder",
     "paths": [
@@ -7778,6 +8264,27 @@
       "settings.pages.beta.sections.feedback.items.1.label"
     ]
   },
+  "Show {count} More": {
+    "text": "Show {count} More",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.taskChrome.list.showMoreFormat"
+    ]
+  },
+  "Show {count} faded items": {
+    "forms": {
+      "one": "Show 1 faded item",
+      "other": "Show {count} faded items"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.taskChrome.list.showFaded"
+    ]
+  },
   "Show {count} logged items": {
     "forms": {
       "one": "Show 1 logged item",
@@ -7787,7 +8294,20 @@
       "count"
     ],
     "paths": [
-      "surfaces.webMessages.showLogged.label"
+      "surfaces.webMessages.showLogged.label",
+      "surfaces.taskChrome.list.showLogged"
+    ]
+  },
+  "Show {count} tracked items": {
+    "forms": {
+      "one": "Show 1 tracked item",
+      "other": "Show {count} tracked items"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.taskChrome.list.showTracked"
     ]
   },
   "Shown when non-empty": {
@@ -8283,6 +8803,15 @@
       "settings.pages.general.sections.lists.items.2.label"
     ]
   },
+  "Suggested: {destination}": {
+    "text": "Suggested: {destination}",
+    "placeholders": [
+      "destination"
+    ],
+    "paths": [
+      "surfaces.taskChrome.list.suggestedDestinationFormat"
+    ]
+  },
   "Suggester": {
     "text": "Suggester",
     "paths": [
@@ -8472,7 +9001,8 @@
       "actions.menuBar.task.title",
       "surfaces.taskReferences.kinds.task.label",
       "surfaces.appIntents.entities.task",
-      "surfaces.appIntents.fields.task"
+      "surfaces.appIntents.fields.task",
+      "surfaces.taskChrome.a11y.task"
     ]
   },
   "Task Conversation": {
@@ -9422,6 +9952,12 @@
       "widgets.copy.unlockToSee"
     ]
   },
+  "Unread conversation": {
+    "text": "Unread conversation",
+    "paths": [
+      "surfaces.taskChrome.a11y.unreadConversation"
+    ]
+  },
   "Unstar": {
     "text": "Unstar",
     "paths": [
@@ -9434,10 +9970,22 @@
       "surfaces.taskDetail.controls.historyUnstarred"
     ]
   },
+  "Untitled section": {
+    "text": "Untitled section",
+    "paths": [
+      "surfaces.taskChrome.a11y.untitledSection"
+    ]
+  },
   "Untitled step": {
     "text": "Untitled step",
     "paths": [
       "surfaces.taskDateBoard.checklist.untitledStep"
+    ]
+  },
+  "Untitled task": {
+    "text": "Untitled task",
+    "paths": [
+      "surfaces.taskChrome.a11y.untitledTask"
     ]
   },
   "Unused invites": {
@@ -9925,6 +10473,12 @@
     "text": "Without an account",
     "paths": [
       "plans.noAccount.title"
+    ]
+  },
+  "Won't do": {
+    "text": "Won't do",
+    "paths": [
+      "surfaces.taskDetail.controls.conversationWontDo"
     ]
   },
   "Work": {

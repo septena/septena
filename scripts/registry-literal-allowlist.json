@@ -32,18 +32,6 @@
       "issue": "#894"
     },
     {
-      "file": "Septena/App/SeptenaKitComposer.swift",
-      "literal": "Today",
-      "reason": "Relative date or quick pick; the registry has no datePickers block yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/App/SeptenaKitTaskList.swift",
-      "literal": "Today",
-      "reason": "Relative date or quick pick; the registry has no datePickers block yet.",
-      "issue": "#218"
-    },
-    {
       "file": "Septena/Shell/Tasks/AddTaskPage.swift",
       "literal": "Today",
       "reason": "Relative date or quick pick; the registry has no datePickers block yet.",
@@ -51,12 +39,6 @@
     },
     {
       "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
-      "literal": "Today",
-      "reason": "Relative date or quick pick; the registry has no datePickers block yet.",
-      "issue": "#218"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskComponents.swift",
       "literal": "Today",
       "reason": "Relative date or quick pick; the registry has no datePickers block yet.",
       "issue": "#218"
@@ -74,18 +56,6 @@
       "issue": "#260"
     },
     {
-      "file": "Septena/App/SeptenaKitComposer.swift",
-      "literal": "Move Down",
-      "reason": "Checklist or tag picker copy; actions.json has no checklist or tag-picker actions yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/App/SeptenaKitComposer.swift",
-      "literal": "Move Up",
-      "reason": "Checklist or tag picker copy; actions.json has no checklist or tag-picker actions yet.",
-      "issue": "#260"
-    },
-    {
       "file": "Septena/App/SeptenaKitFirstRun.swift",
       "literal": "Septena",
       "reason": "App name in a window title.",
@@ -94,12 +64,6 @@
     {
       "file": "Septena/App/SeptenaKitQuickFind.swift",
       "literal": "List",
-      "reason": "Placeholder, section title or label with no registry field yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/App/SeptenaKitTaskList.swift",
-      "literal": "Lists",
       "reason": "Placeholder, section title or label with no registry field yet.",
       "issue": "#260"
     },
@@ -146,45 +110,9 @@
       "issue": "#260"
     },
     {
-      "file": "Septena/Shell/Sidebar/SidebarView.swift",
-      "literal": "Area",
-      "reason": "Placeholder, section title or label with no registry field yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Sidebar/SidebarView.swift",
-      "literal": "Create",
-      "reason": "Placeholder, section title or label with no registry field yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskA11y.swift",
-      "literal": "Task",
-      "reason": "Placeholder, section title or label with no registry field yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskA11y.swift",
-      "literal": "Repeats",
-      "reason": "VoiceOver cue label for task recurrence glyph; not import-sources field copy.",
-      "issue": "#260"
-    },
-    {
       "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
       "literal": "Not now",
       "reason": "Placeholder, section title or label with no registry field yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskListChrome.swift",
-      "literal": "Task",
-      "reason": "Placeholder, section title or label with no registry field yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskListView.swift",
-      "literal": "Inbox",
-      "reason": "iOS bulk toolbar title with no registry action title yet.",
       "issue": "#260"
     },
     {
@@ -266,20 +194,8 @@
       "issue": "#260"
     },
     {
-      "file": "Septena/Shell/Sidebar/SidebarView.swift",
-      "literal": "Tasks",
-      "reason": "Heading word that the places screen and import flow now hold in surfaces.json (#238); the Swift shells do not read it yet.",
-      "issue": "#260"
-    },
-    {
       "file": "Septena/Shell/Tasks/TaskListToolbars.swift",
       "literal": "Tasks",
-      "reason": "Heading word that the places screen and import flow now hold in surfaces.json (#238); the Swift shells do not read it yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/App/SeptenaKitTaskList.swift",
-      "literal": "Projects",
       "reason": "Heading word that the places screen and import flow now hold in surfaces.json (#238); the Swift shells do not read it yet.",
       "issue": "#260"
     },
@@ -356,24 +272,6 @@
       "issue": "#946"
     },
     {
-      "file": "Septena/Shell/Tasks/TaskA11y.swift",
-      "literal": "Has notes",
-      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
-      "issue": "#946"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskA11y.swift",
-      "literal": "On Today",
-      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
-      "issue": "#946"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskComponents.swift",
-      "literal": "Cancelled",
-      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
-      "issue": "#946"
-    },
-    {
       "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
       "literal": "Choose Keep for anything you still need. The rest move to your Logbook as let go, never deleted.",
       "reason": "Same text as surfaces.json fadeSweep, which #1224 now collects for translation. The Apple sheet still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
@@ -416,45 +314,9 @@
       "issue": "#946"
     },
     {
-      "file": "Septena/App/SeptenaKitInspector.swift",
-      "literal": "No repeat",
-      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
-      "issue": "#946"
-    },
-    {
-      "file": "Septena/App/SeptenaKitTaskList.swift",
-      "literal": "Cancelled",
-      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
-      "issue": "#946"
-    },
-    {
-      "file": "Septena/App/SeptenaKitTaskList.swift",
-      "literal": "Importing…",
-      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
-      "issue": "#946"
-    },
-    {
       "file": "Septena/Shell/Tasks/CalendarEventRow.swift",
       "literal": "Event",
       "reason": "Same text as the web key that #1538 added to registry/surfaces.json webMessages. The Apple shell still reads its own literal; it moves to the registry with the other hand-written catalog strings.",
-      "issue": "#946"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskListView.swift",
-      "literal": "Agenda",
-      "reason": "Same text as the web key that #1538 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
-      "issue": "#946"
-    },
-    {
-      "file": "Septena/App/SeptenaKitTaskList.swift",
-      "literal": "Agenda",
-      "reason": "Same text as the web key that #1538 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
-      "issue": "#946"
-    },
-    {
-      "file": "Septena/App/SeptenaKitTaskList.swift",
-      "literal": "All day",
-      "reason": "Same text as the web key that #1538 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
       "issue": "#946"
     },
     {
@@ -476,64 +338,94 @@
       "issue": "#1608"
     },
     {
-      "file": "Septena/App/SeptenaKitComposer.swift",
-      "literal": "Add step",
-      "reason": "Mac inline checklist button; now owned by taskDateBoard.checklist (#1604). Moves to the registry with SeptenaKitComposer.",
-      "issue": "#1606"
-    },
-    {
-      "file": "Septena/App/SeptenaKitComposer.swift",
-      "literal": "Checklist item",
-      "reason": "Mac inline checklist placeholder; now owned by taskDetail.fields (#1604). Moves to the registry with SeptenaKitComposer.",
-      "issue": "#1606"
-    },
-    {
-      "file": "Septena/App/SeptenaKitComposer.swift",
-      "literal": "Delete step",
-      "reason": "Mac inline checklist accessibility label; now owned by taskDateBoard.checklist (#1604). Moves to the registry with SeptenaKitComposer.",
-      "issue": "#1606"
-    },
-    {
-      "file": "Septena/App/SeptenaKitComposer.swift",
-      "literal": "Delete Step",
-      "reason": "Mac inline checklist context menu item; now owned by taskDateBoard.checklist (#1604). Moves to the registry with SeptenaKitComposer.",
-      "issue": "#1606"
-    },
-    {
       "file": "android/app/src/main/kotlin/app/septena/android/ui/TaskDateBoard.kt",
       "literal": "Time",
       "reason": "Fallback literal in RegistryCatalog.localizedString(\"Time\", languageTag) ?: \"Time\"; now owned by taskDateBoard.time (#1604).",
       "issue": "#367"
     },
     {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "literal": "No Area",
+      "reason": "Area picker empty option; now owned by taskChrome.sidebar (#1606). Moves to the registry with AreasProjectsView.",
+      "issue": "#1608"
+    },
+    {
+      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
+      "literal": "Move Project",
+      "reason": "Undo action name; now owned by taskChrome.undo (#1606). Moves to the registry with AreasProjectsView.",
+      "issue": "#1608"
+    },
+    {
+      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
+      "literal": "None",
+      "reason": "Reminders list picker empty option; now owned by taskChrome.inspector (#1606). Moves to the registry with ConnectedAppsDetails.",
+      "issue": "#1608"
+    },
+    {
       "file": "Septena/Shell/Tasks/DoFlow.swift",
       "literal": "Schedule Task",
-      "reason": "Undo action name; now owned by appIntents.intents.scheduleTaskTitle (#1607). Moves to the registry with DoFlow.",
+      "reason": "Undo action name; now owned by taskChrome.undo (#1606). Moves to the registry with DoFlow.",
       "issue": "#1608"
     },
     {
-      "file": "Septena/Shell/Tasks/TaskListView.swift",
-      "literal": "Schedule Task",
-      "reason": "Undo action name; now owned by appIntents.intents.scheduleTaskTitle (#1607). Moves to the registry with TaskListView.",
+      "file": "Septena/Shell/Tasks/DoFlow.swift",
+      "literal": "Change Time",
+      "reason": "Undo action name; now owned by taskChrome.undo (#1606). Moves to the registry with DoFlow.",
       "issue": "#1608"
     },
     {
-      "file": "Septena/App/SeptenaKitComposer.swift",
-      "literal": "Step",
-      "reason": "Mac checklist VoiceOver fallback; now owned by appIntents.fields.step (#1607). Moves to the registry with SeptenaKitComposer.",
-      "issue": "#1606"
-    },
-    {
-      "file": "Septena/App/SeptenaKitTaskList.swift",
-      "literal": "Complete Task",
-      "reason": "Undo action name; now owned by appIntents.intents.completeTaskTitle (#1607). Moves to the registry with SeptenaKitTaskList.",
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "literal": "Import Reminder",
+      "reason": "Undo action name; now owned by taskChrome.undo (#1606). Moves to the registry with RemindersInboxSection.",
       "issue": "#1608"
     },
     {
-      "file": "Septena/App/SeptenaKitTaskList.swift",
-      "literal": "Reopen Task",
-      "reason": "Undo action name; now owned by appIntents.intents.widgetReopenTitle (#1607). Moves to the registry with SeptenaKitTaskList.",
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "literal": "Import Reminders",
+      "reason": "Undo action name; now owned by taskChrome.undo (#1606). Moves to the registry with RemindersInboxSection.",
       "issue": "#1608"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComposer.swift",
+      "literal": "Image",
+      "reason": "Default title for pasted image task; now owned by taskChrome.composer (#1606). Moves to the registry with TaskComposer.",
+      "issue": "#1608"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskInlineRows.swift",
+      "literal": "New task",
+      "reason": "Quick-add placeholder; now owned by taskChrome.list (#1606). Moves to the registry with TaskInlineRows.",
+      "issue": "#1608"
+    },
+    {
+      "file": "Septena/App/SeptenaAdvancedPane.swift",
+      "literal": "None",
+      "reason": "Advanced settings empty value; now owned by taskChrome.inspector (#1606). Moves to the registry with SeptenaAdvancedPane.",
+      "issue": "#1608"
+    },
+    {
+      "file": "Septena/App/SeptenaKitDoScreen.swift",
+      "literal": "Attach File…",
+      "reason": "Do screen attachment button; now owned by taskChrome.inspector (#1606). Moves to the registry with SeptenaKitDoScreen.",
+      "issue": "#1608"
+    },
+    {
+      "file": "Septena/App/SeptenaKitDoScreen.swift",
+      "literal": "Attach Another File…",
+      "reason": "Do screen attachment button; now owned by taskChrome.inspector (#1606). Moves to the registry with SeptenaKitDoScreen.",
+      "issue": "#1608"
+    },
+    {
+      "file": "Septena/App/SeptenaKitRowViews.swift",
+      "literal": "No Area",
+      "reason": "Move picker empty area option; now owned by taskChrome.sidebar (#1606). Moves to the registry with SeptenaKitRowViews.",
+      "issue": "#1608"
+    },
+    {
+      "file": "android/app/src/main/kotlin/app/septena/android/ui/ListsHomeScreen.kt",
+      "literal": "No Area",
+      "reason": "Android lists home area label; now owned by taskChrome.sidebar (#1606). Moves to the registry with Android parity.",
+      "issue": "#367"
     }
   ]
 }

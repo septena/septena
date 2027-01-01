@@ -104,7 +104,11 @@ function collectFile(fileId, json) {
       const lettersCopy = p.startsWith("surfaces.firstRun.steps.") && p.endsWith(".letters") && typeof v === "string";
       // The Discuss connect-first lines and the agent's status on a task:
       // Android and web read them by name, Apple reads the generated constants.
-      const connectFirstCopy = p === "surfaces.taskDetail.controls" && ["conversationConnectFirst", "conversationCheckFailed", "conversationWaiting", "conversationWorking", "conversationStopped"].includes(k) && typeof v === "string";
+      const connectFirstCopy = p === "surfaces.taskDetail.controls" && [
+        "conversationConnectFirst", "conversationCheckFailed",
+        "conversationWaiting", "conversationWorking", "conversationStopped",
+        "conversationResolved", "conversationWontDo", "conversationDoneWhen",
+      ].includes(k) && typeof v === "string";
       // Task picker copy (`taskDateBoard` sub-objects, `taskTagsPicker`, and
       // the picker labels in `taskDetail`; #1604): Apple reads the generated
       // constants and every platform shares their translations.
@@ -117,6 +121,7 @@ function collectFile(fileId, json) {
         || p === "surfaces.taskDateBoard.checklist")
         && typeof v === "string";
       const tagsPickerCopy = p === "surfaces.taskTagsPicker" && k !== "id" && typeof v === "string";
+      const taskChromeCopy = p.startsWith("surfaces.taskChrome.") && (typeof v === "string" || isPlural(v));
       const taskDetailPickerCopy = (p === "surfaces.taskDetail.fields" && k === "checklistItem")
         || (p === "surfaces.taskDetail.controls" && [
           "customOptions", "hideCustomOptions", "weekdays", "monthlyRule",
@@ -136,7 +141,7 @@ function collectFile(fileId, json) {
         || p === "surfaces.appIntents.shortcutPhrases"
         || p === "surfaces.appIntents.dialogs")
         && (typeof v === "string" || (Array.isArray(v) && v.every((x) => typeof x === "string")));
-      if ((fields.has(k) || connectFirstCopy || dateBoardSubCopy || tagsPickerCopy || taskDetailPickerCopy || appIntentsCopy || checklistCopy || reflectionCopy || rhythmCopy || fadeSweepCopy || lettersCopy)&& !SKIP_PATHS.some((re) => re.test(here))) {
+      if ((fields.has(k) || connectFirstCopy || dateBoardSubCopy || tagsPickerCopy || taskChromeCopy || taskDetailPickerCopy || appIntentsCopy || checklistCopy || reflectionCopy || rhythmCopy || fadeSweepCopy || lettersCopy)&& !SKIP_PATHS.some((re) => re.test(here))) {
         const key = node.l10nKeys?.[k];
         if (typeof v === "string") {
           out.push({ key: key ?? v, english: v, path: here });

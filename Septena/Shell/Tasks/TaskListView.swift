@@ -1329,7 +1329,7 @@ struct TaskListView: View {
     .toolbar {
       if isTouchSelecting {
         ToolbarItem(placement: .topBarTrailing) {
-          Button("Done") { clearSelection() }
+          Button(RegistryActions.title(.taskSelect, .active)) { clearSelection() }
             .fontWeight(.semibold)
         }
       }
@@ -2041,7 +2041,7 @@ struct TaskListView: View {
   #if os(iOS)
   private var touchMultiSelectBar: some View {
     HStack(spacing: 4) {
-      Text("\(selectionScope.count) selected")
+      Text(RegistrySurfaces.taskSelectionCount(count: selectionScope.count))
         .font(.septenaMeta.weight(.semibold))
         .monospacedDigit()
         .foregroundStyle(Theme.inkSecondary)
@@ -2051,15 +2051,15 @@ struct TaskListView: View {
       Spacer(minLength: 4)
 
       Button { openWhenForSelected() } label: {
-        Label(RegistrySurfaces.taskAttribute(.when).label, systemImage: "calendar")
+        Label(RegistrySurfaces.taskAttribute(.when).label, systemImage: RegistryIcons.sfSymbol(for: "action.when"))
           .labelStyle(.iconOnly)
           .frame(width: 40, height: 38)
           .contentShape(Rectangle())
       }
-      .accessibilityLabel("Schedule selected tasks")
+      .accessibilityLabel(RegistryTaskChrome.bulkScheduleA11y)
 
       Button { openMoveForSelected() } label: {
-        Label(RegistryActions.title(.taskMove, .short), systemImage: "arrow.right.circle")
+        Label(RegistryActions.title(.taskMove, .short), systemImage: RegistryIcons.sfSymbol(for: "action.move_circle"))
           .labelStyle(.iconOnly)
           .frame(width: 40, height: 38)
           .contentShape(Rectangle())
@@ -2076,23 +2076,23 @@ struct TaskListView: View {
           showingMoveSheet = true
         }
       ))
-      .accessibilityLabel("Move selected tasks")
+      .accessibilityLabel(RegistryTaskChrome.bulkMoveA11y)
 
       Button { toggleSelected() } label: {
-        Label(selectedToggleTitle, systemImage: "checkmark.circle")
+        Label(selectedToggleTitle, systemImage: RegistryIcons.sfSymbol(for: "action.complete"))
           .labelStyle(.iconOnly)
           .frame(width: 40, height: 38)
           .contentShape(Rectangle())
       }
-      .accessibilityLabel("Complete selected tasks")
+      .accessibilityLabel(RegistryTaskChrome.bulkCompleteA11y)
 
       Button(role: .destructive) { deleteSelected() } label: {
-        Label("Delete", systemImage: "trash")
+        Label(RegistryActions.title(.taskDelete), systemImage: RegistryIcons.sfSymbol(for: "action.delete"))
           .labelStyle(.iconOnly)
           .frame(width: 40, height: 38)
           .contentShape(Rectangle())
       }
-      .accessibilityLabel("Delete selected tasks")
+      .accessibilityLabel(RegistryTaskChrome.bulkDeleteA11y)
 
       Menu {
         Button {
@@ -2105,7 +2105,7 @@ struct TaskListView: View {
           copyTasks(orderedActionIDs())
           clearSelection()
         } label: {
-          Label("Copy", systemImage: "doc.on.doc")
+          Label(RegistryActions.title(.taskCopy), systemImage: RegistryIcons.sfSymbol(for: "action.copy"))
         }
         Button {
           selectAllOrClearVisibleTasks()
@@ -2117,15 +2117,15 @@ struct TaskListView: View {
         Button(role: .destructive) {
           cancelSelected()
         } label: {
-          Label(RegistryActions.title(.taskCancel, .plural), systemImage: "xmark.circle")
+          Label(RegistryActions.title(.taskCancel, .plural), systemImage: RegistryIcons.sfSymbol(for: "action.cancel"))
         }
       } label: {
-        Label(RegistryActions.moreTitle, systemImage: "ellipsis.circle")
+        Label(RegistryActions.moreTitle, systemImage: RegistryIcons.sfSymbol(for: "action.more_circle"))
           .labelStyle(.iconOnly)
           .frame(width: 40, height: 38)
           .contentShape(Rectangle())
       }
-      .accessibilityLabel("More batch actions")
+      .accessibilityLabel(RegistryTaskChrome.bulkMoreA11y)
     }
     .font(.system(size: 18, weight: .regular))
     .padding(.horizontal, 14)
@@ -2144,15 +2144,15 @@ struct TaskListView: View {
 
   private var desktopBatchActionBar: some View {
     HStack(spacing: 16) {
-      Text("\(selectionScope.count) selected")
+      Text(RegistrySurfaces.taskSelectionCount(count: selectionScope.count))
         .font(.septenaMeta)
         .foregroundStyle(Theme.inkSecondary)
       Spacer(minLength: 0)
       Button(RegistrySurfaces.taskAttribute(.when).label) { openWhenForSelected() }
-      Button("Copy") { copyTasks(orderedActionIDs()) }
+      Button(RegistryActions.title(.taskCopy)) { copyTasks(orderedActionIDs()) }
       Button(RegistryActions.title(.taskMove, .short)) { openMoveForSelected() }
       Button(selectedToggleTitle) { toggleSelected() }
-      Button("Delete", role: .destructive) { deleteSelected() }
+      Button(RegistryActions.title(.taskDelete), role: .destructive) { deleteSelected() }
     }
     .padding(.horizontal, Theme.hPadding)
     .padding(.vertical, 10)
@@ -2344,7 +2344,7 @@ struct TaskListView: View {
                      appendQuickAdd: showsQuickAddInInboxBand,
                      quickAddShowsEditor: quickAddInInboxShowsEditor,
                      moveDropTarget: .inbox,
-                     magicContext: "Inbox")
+                     magicContext: TaskFilter.triage.title)
         }
       }
     }
@@ -2486,7 +2486,7 @@ struct TaskListView: View {
               .contentTransition(animateSymbolEffects ? .numericText(countsDown: true) : .identity)
           }
           Spacer()
-          Image(systemName: "chevron.down")
+          Image(systemName: RegistryIcons.sfSymbol(for: "ui.chevron_down"))
             .scaledFont(size: 12, weight: .semibold)
             .foregroundStyle(Theme.iconMuted)
             .rotationEffect(.degrees(isCollapsed ? -90 : 0))
@@ -2747,7 +2747,7 @@ struct TaskListView: View {
               a11yAnimate(.snappy(duration: 0.18)) { starredOnlyFilter.toggle() }
             } label: {
               HStack(spacing: 4) {
-                Image(systemName: "star.fill")
+                Image(systemName: RegistryIcons.sfSymbol(for: "list.starred"))
                   .scaledFont(size: 11)
                 Text(TaskFilter.starred.title)
               }
@@ -2781,7 +2781,7 @@ struct TaskListView: View {
                 selectedAssigneeFilter = nil
               }
             } label: {
-              Text("Clear")
+              Text(RegistryTaskPickers.clearTimeTitle)
                 .font(.septenaCaption)
                 .foregroundStyle(Theme.inkSecondary)
                 .padding(.horizontal, 8)
@@ -2862,7 +2862,7 @@ struct TaskListView: View {
   @ViewBuilder
   private var taskListFooter: some View {
     if activeFilter == .logbook, items.count == logbookLimit {
-      Button("Show \(Self.logbookPageSize) More") {
+      Button(RegistryTaskChrome.listShowMoreFormat(count: Self.logbookPageSize)) {
         logbookLimit += Self.logbookPageSize
         Task { await load() }
       }
@@ -2955,7 +2955,7 @@ struct TaskListView: View {
             Button(role: .destructive) {
               requestEmptyTrash()
             } label: {
-              Label(RegistryActions.title(.taskEmptyTrash), systemImage: "trash")
+              Label(RegistryActions.title(.taskEmptyTrash), systemImage: RegistryIcons.sfSymbol(for: "action.delete"))
                 .font(.septenaCaption.weight(.medium))
                 .foregroundStyle(OverdueRed.color)
                 .padding(.horizontal, 10)
@@ -3104,18 +3104,18 @@ struct TaskListView: View {
     Button {
       openNoticeStep(step)
     } label: {
-      Label(String(localized: "Open", comment: "Get started step menu"),
-            systemImage: "arrow.up.forward")
+      Label(RegistryActions.title(.noticeOpenStep),
+            systemImage: RegistryIcons.sfSymbol(for: "action.open_step"))
     }
     Button {
       toggleNoticeStep(step)
     } label: {
       if step.done {
         Label(RegistryActions.title(.noticeToggleStep, .active),
-              systemImage: "circle")
+              systemImage: RegistryIcons.sfSymbol(for: "selection.mark"))
       } else {
         Label(RegistryActions.title(.noticeToggleStep),
-              systemImage: "checkmark.circle")
+              systemImage: RegistryIcons.sfSymbol(for: "action.complete"))
       }
     }
     // A beta row has no Hide Get Started: the card's own button hides it.
@@ -3125,7 +3125,7 @@ struct TaskListView: View {
         dismissNotice(.getStarted)
       } label: {
         Label(RegistryActions.title(.noticeHideGetStarted),
-              systemImage: "eye.slash")
+              systemImage: RegistryIcons.sfSymbol(for: "action.hide"))
       }
     }
   }
@@ -4122,32 +4122,16 @@ struct TaskListView: View {
 
   private func fadedToggleLabel(count: Int, isExpanded: Bool) -> String {
     if isExpanded {
-      return count == 1
-        ? String(localized: "Hide 1 faded item",
-                 comment: "Project/area footer — collapse faded tasks (singular)")
-        : String(localized: "Hide \(count) faded items",
-                 comment: "Project/area footer — collapse faded tasks (plural)")
+      return RegistryTaskChrome.listHideFaded(count: count)
     }
-    return count == 1
-      ? String(localized: "Show 1 faded item",
-               comment: "Project/area footer — expand faded tasks (singular)")
-      : String(localized: "Show \(count) faded items",
-               comment: "Project/area footer — expand faded tasks (plural)")
+    return RegistryTaskChrome.listShowFaded(count: count)
   }
 
   private func trackedToggleLabel(count: Int, isExpanded: Bool) -> String {
     if isExpanded {
-      return count == 1
-        ? String(localized: "Hide 1 tracked item",
-                 comment: "Review footer — collapse tracked tasks (singular)")
-        : String(localized: "Hide \(count) tracked items",
-                 comment: "Review footer — collapse tracked tasks (plural)")
+      return RegistryTaskChrome.listHideTracked(count: count)
     }
-    return count == 1
-      ? String(localized: "Show 1 tracked item",
-               comment: "Review footer — expand tracked tasks (singular)")
-      : String(localized: "Show \(count) tracked items",
-               comment: "Review footer — expand tracked tasks (plural)")
+    return RegistryTaskChrome.listShowTracked(count: count)
   }
 
   /// The link that folds Review's Tracked rows: the Faded toggle's twin.
@@ -4209,11 +4193,9 @@ struct TaskListView: View {
   private var scopeLoggedToggleLabel: String {
     let count = loggedScopeItems.count
     if isScopeLoggedExpanded {
-      return String(localized: "Hide \(count) logged items",
-                    comment: "Project/area footer — collapse completed tasks (plural)")
+      return RegistryTaskChrome.listHideLogged(count: count)
     }
-    return String(localized: "Show \(count) logged items",
-                  comment: "Project/area footer — expand completed tasks (plural)")
+    return RegistryTaskChrome.listShowLogged(count: count)
   }
 
   private var scopeLoggedToggleRow: some View {
@@ -4852,7 +4834,7 @@ struct TaskListView: View {
 
   private func applyRecurrence(id: String, rule: Recurrence?) {
     Haptics.commit()
-    recordingSchedule(String(localized: "Change Repeat", comment: "Undo action name"),
+    recordingSchedule(RegistryTaskChrome.undoChangeRepeat,
                       [id]) {
       mutator.setRecurrence(id: id, recurrence: rule)
     }
@@ -4861,7 +4843,7 @@ struct TaskListView: View {
 
   private func applyReminder(id: String, reminder: TaskReminder?) {
     Haptics.commit()
-    recordingSchedule(String(localized: "Change Reminder", comment: "Undo action name"),
+    recordingSchedule(RegistryTaskChrome.undoChangeReminder,
                       [id]) {
       mutator.setReminder(id: id, reminder: reminder)
     }
@@ -5302,7 +5284,7 @@ struct TaskListView: View {
       .buttonStyle(.plain)
       .inlineHover(capsule: true)
       .fixedSize()
-      .accessibilityLabel(String(localized: "Restore \(task.title)", comment: "Recently Deleted restore button accessibility"))
+      .accessibilityLabel(RegistryTaskChrome.listRestoreTaskA11y(title: task.title))
     )
   }
 
@@ -5380,7 +5362,7 @@ struct TaskListView: View {
         .buttonStyle(.plain)
         .inlineHover(capsule: true)
         .fixedSize()
-        .accessibilityLabel(String(localized: "Keep \(task.title)", comment: "Faded pile keep button accessibility"))
+        .accessibilityLabel(RegistryTaskChrome.listKeepTaskA11y(title: task.title))
         Button {
           dropFadedTasks([task.id])
         } label: {
@@ -6539,7 +6521,7 @@ struct TaskListView: View {
                                       dayStart: SeptenaDate.startOfDay(for: clock.today)
                                         ?? Calendar.current.startOfDay(for: Date()))
       groupHeader(icon: "calendar",
-                  title: String(localized: "Agenda", comment: "SeptenaKit: Today calendar group"))
+                  title: RegistryTaskChrome.listAgendaHeading)
         .modifier(TaskMoveDrop(perform: { ids in
           handleAgendaDrop(ids: ids, entries: entries, gap: 0, day: clock.today)
         }, showsMark: true, rejectsNonAgenda: true))
@@ -6810,7 +6792,7 @@ struct TaskListView: View {
   /// Start time and duration from the When sheet. The AppKit date popover
   /// applies the same action (`SeptenaKitTaskList.presentDatePopover`).
   private func applyTimeSlot(_ ids: [String], startTime: String?, durationMinutes: Int?) {
-    recordingSchedule(String(localized: "Change Time", comment: "Undo action name"), ids) {
+    recordingSchedule(RegistryTaskChrome.undoChangeTime, ids) {
       for id in ids {
         mutator.apply(.setTimeSlot(startTime: startTime, durationMinutes: durationMinutes,
                                    timeZone: nil), to: id)
@@ -6831,7 +6813,7 @@ struct TaskListView: View {
     noteInboxGesture(ids: [id])
     switch kind {
     case .deadline:
-      recordingSchedule(String(localized: "Set Deadline", comment: "Undo action name"),
+      recordingSchedule(RegistryTaskChrome.undoSetDeadline,
                         [id]) {
         mutator.apply(.setDeadline(date), to: id)
       }
@@ -6871,7 +6853,7 @@ struct TaskListView: View {
     let undoBefore = scheduleSnapshots([id])
     defer {
       TaskUndo.recordScheduleChange(
-        name: String(localized: "Schedule Task", comment: "Undo action name"),
+        name: RegistryTaskChrome.undoScheduleTask,
         before: undoBefore, context: modelContext, mutator: mutator)
     }
     // The field rules live in `TaskDateActions` (spec §4: A1, A2, A5). A day

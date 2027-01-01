@@ -1433,8 +1433,7 @@ final class SeptenaKitTaskListController: NSViewController {
       // single one, it doesn't drop the idea of a divider.
       let listsHeader: [Row] = classified.isEmpty ? [] : [
         .header(id: Self.flatListsHeaderId,
-                title: String(localized: "Lists",
-                              comment: "SeptenaKit: flat Today divider above tasks filed in an area or project"),
+                title: RegistryTaskChrome.listListsHeading,
                 icon: .symbol("list.bullet"), count: classified.count)
       ]
       newRows = titleRows + noticeRows(pool) + agendaPart.rows + triageBand(rawTriage)
@@ -1491,8 +1490,7 @@ final class SeptenaKitTaskListController: NSViewController {
           let openCounts = !areaProjects.isEmpty
             ? LocalCache.projectOpenCounts(in: context) : [:]
           projectRows = [.header(id: "area-projects-\(areaID)",
-                                 title: String(localized: "Projects",
-                                               comment: "SeptenaKit: area page section"),
+                                 title: RegistrySurfaces.projectsHeading,
                                  icon: .symbol("folder"),
                                  count: areaProjects.count)]
             + areaProjects.map {
@@ -1856,7 +1854,7 @@ final class SeptenaKitTaskListController: NSViewController {
       }
     }
     return ([.header(id: "agenda",
-                     title: String(localized: "Agenda", comment: "SeptenaKit: Today calendar group"),
+                     title: RegistryTaskChrome.listAgendaHeading,
                      icon: .symbol("calendar"),
                      count: rows.count)] + rows,
             Set(timed.map(\.task.id)))
@@ -2489,7 +2487,7 @@ final class SeptenaKitTaskListController: NSViewController {
     // Apple Reminders: re-creating it there would be a write to another
     // app's data on the user's behalf.
     TaskUndo.recordCreate(
-      name: String(localized: "Import Reminder", comment: "SeptenaKit: undo action"),
+      name: RegistryTaskChrome.undoImportReminder,
       ids: [created.id], mutator: mutator,
       rebuild: { [mutator] in
         [mutator.create(title: pair.view.title,
@@ -2523,7 +2521,7 @@ final class SeptenaKitTaskListController: NSViewController {
     TaskNotices.completeStep(.importTasks)
     guard !createdIDs.isEmpty else { reload(); return }
     TaskUndo.recordCreate(
-      name: String(localized: "Import Reminders", comment: "SeptenaKit: undo action"),
+      name: RegistryTaskChrome.undoImportReminders,
       ids: createdIDs, mutator: mutator,
       rebuild: { [mutator, imported] in
         imported.map {
@@ -3559,7 +3557,7 @@ final class SeptenaKitTaskListController: NSViewController {
     // Re-create rather than un-purge on redo: a purge is a real delete, so
     // there is no row left to restore.
     let mutator = self.mutator
-    recordCreateUndo(name: String(localized: "Paste Tasks", comment: "SeptenaKit: undo action"),
+    recordCreateUndo(name: RegistryTaskChrome.undoPasteTasks,
                      ids: created,
                      rebuild: {
                        titles.reversed().map { title in
@@ -3597,8 +3595,7 @@ final class SeptenaKitTaskListController: NSViewController {
     let mutator = self.mutator
     let ids = originals.map { mutator.duplicate($0).id }
     reload()
-    recordCreateUndo(name: String(localized: "Duplicate Task",
-                                  comment: "SeptenaKit: undo action"),
+    recordCreateUndo(name: RegistryTaskChrome.undoDuplicateTask,
                      ids: ids,
                      rebuild: { originals.map { mutator.duplicate($0).id } })
   }
@@ -3705,8 +3702,7 @@ final class SeptenaKitTaskListController: NSViewController {
     let single = selection.count == 1
     let title = single
       ? RegistryActions.title(.taskMove, .short)
-      : String(localized: "Move \(selection.count) Tasks",
-               comment: "SeptenaKit: Move picker title (plural)")
+      : RegistryTaskPickers.moveBulkTitle(count: selection.count)
     let current = single ? currentMoveDestination(for: selection[0]) : nil
     pendingMoveIDs = selection.map(\.id)
     movePicker.show(current: current, title: title,
@@ -3745,8 +3741,7 @@ final class SeptenaKitTaskListController: NSViewController {
         self.refreshComposerRow(taskId: task.id)
       }
       self.reload()
-      self.recordScheduleUndo(name: String(localized: "Change Reminder",
-                                           comment: "SeptenaKit: undo action"),
+      self.recordScheduleUndo(name: RegistryTaskChrome.undoChangeReminder,
                               before: before)
       self.onStoreChanged?()
     }
@@ -3892,8 +3887,7 @@ final class SeptenaKitTaskListController: NSViewController {
         self.refreshComposerRow(taskId: task.id)
       }
       self.reload()
-      self.recordScheduleUndo(name: String(localized: "Change Repeat",
-                                           comment: "SeptenaKit: undo action"),
+      self.recordScheduleUndo(name: RegistryTaskChrome.undoChangeRepeat,
                               before: before)
       self.onStoreChanged?()
     }
@@ -4087,7 +4081,7 @@ final class SeptenaKitTaskListController: NSViewController {
   private func restoreTasks(_ ids: [String]) {
     guard !ids.isEmpty else { return }
     let mutator = self.mutator
-    recordUndo(name: String(localized: "Restore Task", comment: "SeptenaKit: undo action"),
+    recordUndo(name: RegistryTaskChrome.undoRestoreTask,
               undo: { for id in ids { mutator.delete(id: id) } },
               redo: { for id in ids { mutator.restore(id: id) } })
     // Restore is `moved` to the task's list (docs/TASK_LEAVE_MOTION_SPEC.md
@@ -4236,8 +4230,8 @@ final class SeptenaKitTaskListController: NSViewController {
     let reopenedIds = reopening.map(\.id).filter { mutator.uncomplete(id: $0) }
     if !completedIds.isEmpty || !reopenedIds.isEmpty {
       recordUndo(name: completedIds.isEmpty
-                    ? String(localized: "Reopen Task", comment: "SeptenaKit: undo action")
-                    : String(localized: "Complete Task", comment: "SeptenaKit: undo action"),
+                    ? RegistryTaskChrome.undoReopenTask
+                    : RegistryTaskChrome.undoCompleteTask,
                 undo: {
                   for id in completedIds { mutator.uncomplete(id: id) }
                   for id in reopenedIds { mutator.complete(id: id) }
@@ -4404,7 +4398,7 @@ final class SeptenaKitTaskListController: NSViewController {
         }
         self.reload()
         self.recordScheduleUndo(
-          name: String(localized: "Change Time", comment: "SeptenaKit: undo action"),
+          name: RegistryTaskChrome.undoChangeTime,
           before: before)
         self.onStoreChanged?()
       } : nil,
@@ -4462,8 +4456,8 @@ final class SeptenaKitTaskListController: NSViewController {
       self.showDeferredToast(deferredTo)
       self.recordScheduleUndo(
         name: kind == .when
-          ? String(localized: "Change When", comment: "SeptenaKit: undo action")
-          : String(localized: "Change Deadline", comment: "SeptenaKit: undo action"),
+          ? RegistryTaskChrome.undoChangeWhen
+          : RegistryTaskChrome.undoChangeDeadline,
         before: before)
       if saved { onSaved?() }
       // The inspector shows the new date when it opened this picker.
@@ -4564,8 +4558,7 @@ final class SeptenaKitTaskListController: NSViewController {
       mutator.apply(.clearWhen, to: task.id)
     }
     reload()
-    recordScheduleUndo(name: String(localized: "Clear Dates",
-                                    comment: "SeptenaKit: undo action"),
+    recordScheduleUndo(name: RegistryTaskChrome.undoClearDates,
                        before: before)
   }
 
@@ -5910,9 +5903,8 @@ final class SeptenaKitTaskListController: NSViewController {
           let suggestion = filingSuggestions[task.id] else { return [] }
     return [RegistryMenuEntry.slot(
       id: "fileSuggested",
-      title: String(localized: "Move to \(suggestion.title)",
-                    comment: "SeptenaKit: row menu, move an Inbox task to its suggested list"),
-      sfSymbol: suggestion.kind == .project ? "number" : "folder") { [weak self] in
+      title: RegistryTaskChrome.listMoveToSuggestedFormat(destination: suggestion.title),
+      sfSymbol: suggestion.kind == .project ? RegistryIcons.sfSymbol(for: "place.project") : RegistryIcons.sfSymbol(for: "place.area")) { [weak self] in
         self?.applyFilingSuggestion(taskID: task.id, suggestion: suggestion)
       }]
   }
@@ -6045,9 +6037,8 @@ final class SeptenaKitTaskListController: NSViewController {
     else { return nil }
     return RegistryMenuEntry.slot(
       id: "suggested",
-      title: String(localized: "Suggested: \(suggestion.title)",
-                    comment: "SeptenaKit: Move submenu, the filing suggestion"),
-      sfSymbol: suggestion.kind == .project ? "number" : "folder") { [weak self] in
+      title: RegistryTaskChrome.listSuggestedDestinationFormat(destination: suggestion.title),
+      sfSymbol: suggestion.kind == .project ? RegistryIcons.sfSymbol(for: "place.project") : RegistryIcons.sfSymbol(for: "place.area")) { [weak self] in
         self?.applyFilingSuggestion(taskID: task.id, suggestion: suggestion)
       }
   }
@@ -7153,7 +7144,7 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     }
     if rescheduled {
       TaskUndo.recordScheduleChange(
-        name: String(localized: "Change When", comment: "SeptenaKit: undo action"),
+        name: RegistryTaskChrome.undoChangeWhen,
         before: scheduleBefore, context: context, mutator: mutator)
     }
     TaskUndo.recordReorder(positionsBefore, context: context, mutator: mutator)
@@ -8964,7 +8955,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     if task.status == .cancelled {
       let label = task.dropReason != nil
         ? RegistrySurfaces.weeklyReflectionLetGoLabel
-        : String(localized: "Cancelled", comment: "Logbook label for cancelled task")
+        : RegistryTaskChrome.listCancelled
       if let completedAt = task.completedAt {
         let day = String(completedAt.prefix(10))
         showDateItem(.taskRowCancelled, text: day.isEmpty ? label : "\(label) · \(KitDayFormat.taskDate(day))")
@@ -8984,7 +8975,7 @@ final class SeptenaKitTaskCell: NSTableCellView, NSTextFieldDelegate {
         showDateItem(.taskRowDeadline,
                      text: state == .overdue
                        ? RegistrySurfaces.taskDateBoardOverdueLabel
-                       : String(localized: "Today", comment: "Deadline label: due today"),
+                       : RegistryActions.title(.taskToggleToday, .short),
                      alert: true)
       } else {
         showDateItem(.taskRowDeadline, text: KitDayFormat.taskDate(deadline))
@@ -9162,7 +9153,7 @@ final class KitProjectTargetCell: NSTableCellView {
     chevron.translatesAutoresizingMaskIntoConstraints = false
     chevron.setContentHuggingPriority(.required, for: .horizontal)
     chevron.setContentCompressionResistancePriority(.required, for: .horizontal)
-    chevron.image = NSImage(systemSymbolName: "chevron.right", accessibilityDescription: nil)?
+    chevron.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "ui.chevron_right"), accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 10, weight: .semibold))
     chevron.contentTintColor = SeptenaKitTheme.iconMuted
     badge.translatesAutoresizingMaskIntoConstraints = false
@@ -9289,7 +9280,7 @@ final class KitEventCell: NSTableCellView {
     self.identifier = identifier
 
     dot.translatesAutoresizingMaskIntoConstraints = false
-    dot.image = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)?
+    dot.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "ui.dot"), accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 6, weight: .regular))
     dot.contentTintColor = SeptenaKitTheme.iconMuted
 
@@ -9495,7 +9486,7 @@ final class KitScreenTitleCell: NSTableCellView {
     button.isBordered = false
     button.bezelStyle = .inline
     button.font = Self.font
-    button.image = NSImage(systemSymbolName: "chevron.down",
+    button.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "ui.chevron_down"),
                            accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 13, weight: .semibold))
     button.imagePosition = .imageTrailing
@@ -9530,7 +9521,7 @@ final class KitScreenTitleCell: NSTableCellView {
     moreButton.isBordered = false
     moreButton.bezelStyle = .inline
     moreButton.title = ""
-    moreButton.image = NSImage(systemSymbolName: "ellipsis", accessibilityDescription: nil)?
+    moreButton.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.more"), accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 15, weight: .medium))
     moreButton.imagePosition = .imageOnly
     moreButton.contentTintColor = SeptenaKitTheme.inkSecondary
@@ -9909,38 +9900,16 @@ final class KitLoggedFooterCell: NSTableCellView {
     switch kind {
     case .logged:
       text = expanded
-        ? String(localized: "Hide \(count) logged items",
-                 comment: "Project/area footer — collapse completed tasks (plural)")
-        : String(localized: "Show \(count) logged items",
-                 comment: "Project/area footer — expand completed tasks (plural)")
+        ? RegistryTaskChrome.listHideLogged(count: count)
+        : RegistryTaskChrome.listShowLogged(count: count)
     case .faded:
-      if expanded {
-        text = count == 1
-          ? String(localized: "Hide 1 faded item",
-                   comment: "Project/area footer — collapse faded tasks (singular)")
-          : String(localized: "Hide \(count) faded items",
-                   comment: "Project/area footer — collapse faded tasks (plural)")
-      } else {
-        text = count == 1
-          ? String(localized: "Show 1 faded item",
-                   comment: "Project/area footer — expand faded tasks (singular)")
-          : String(localized: "Show \(count) faded items",
-                   comment: "Project/area footer — expand faded tasks (plural)")
-      }
+      text = expanded
+        ? RegistryTaskChrome.listHideFaded(count: count)
+        : RegistryTaskChrome.listShowFaded(count: count)
     case .tracked:
-      if expanded {
-        text = count == 1
-          ? String(localized: "Hide 1 tracked item",
-                   comment: "Review footer — collapse tracked tasks (singular)")
-          : String(localized: "Hide \(count) tracked items",
-                   comment: "Review footer — collapse tracked tasks (plural)")
-      } else {
-        text = count == 1
-          ? String(localized: "Show 1 tracked item",
-                   comment: "Review footer — expand tracked tasks (singular)")
-          : String(localized: "Show \(count) tracked items",
-                   comment: "Review footer — expand tracked tasks (plural)")
-      }
+      text = expanded
+        ? RegistryTaskChrome.listHideTracked(count: count)
+        : RegistryTaskChrome.listShowTracked(count: count)
     }
     label.stringValue = text
     let hasDetail = !(detail ?? "").isEmpty
@@ -10001,8 +9970,7 @@ final class KitNewTaskCell: NSTableCellView {
     super.init(frame: .zero)
     self.identifier = identifier
 
-    let title = String(localized: "New task",
-                       comment: "Quick-add line at the foot of Today's Inbox")
+    let title = RegistryTaskChrome.listNewTaskQuickAdd
 
     checkbox.translatesAutoresizingMaskIntoConstraints = false
     // Same empty-box language as SwiftUI's trigger row: never done, never
@@ -10022,7 +9990,7 @@ final class KitNewTaskCell: NSTableCellView {
     label.kitA11yIgnore()
 
     plus.translatesAutoresizingMaskIntoConstraints = false
-    plus.image = NSImage(systemSymbolName: "plus", accessibilityDescription: nil)?
+    plus.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.add"), accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 13, weight: .medium))
     plus.contentTintColor = SeptenaKitTheme.inkSecondary
     plus.isHidden = true
@@ -10072,8 +10040,7 @@ final class KitNewTaskCell: NSTableCellView {
     let title: String
     switch kind {
     case .task:
-      title = String(localized: "New task",
-                     comment: "Quick-add line at the foot of Today's Inbox")
+      title = RegistryTaskChrome.listNewTaskQuickAdd
     case .project:
       title = RegistryActions.title(.areaNewProject)
     }
@@ -10168,7 +10135,7 @@ final class KitImportAllRemindersCell: NSTableCellView {
     self.identifier = identifier
 
     glyph.translatesAutoresizingMaskIntoConstraints = false
-    glyph.image = NSImage(systemSymbolName: "arrow.down.circle",
+    glyph.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "import.read_account"),
                           accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: SeptenaTypeScale.size(.footnote),
                                      weight: .semibold))
@@ -10237,7 +10204,7 @@ final class KitImportAllRemindersCell: NSTableCellView {
 
   func configure(count: Int, importing: Bool) {
     let title = importing
-      ? String(localized: "Importing…", comment: "SeptenaKit: reminders import in flight")
+      ? RegistryTaskChrome.listImporting
       : RegistrySettings.copy("reminders_inbox",
                               RemindersBridge.shared.removeAfterImport ? "importAllRemoving" : "importAll")
           .replacingOccurrences(of: "{count}", with: "\(count)")
@@ -10292,7 +10259,7 @@ final class KitReminderCell: NSTableCellView {
     self.identifier = identifier
 
     arrow.translatesAutoresizingMaskIntoConstraints = false
-    arrow.image = NSImage(systemSymbolName: "arrow.down", accessibilityDescription: nil)?
+    arrow.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "import.row"), accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: SeptenaTypeScale.size(.footnote),
                                      weight: .semibold))
     arrow.contentTintColor = SeptenaKitTheme.iconMuted
@@ -10371,8 +10338,7 @@ final class KitReminderCell: NSTableCellView {
     }
     hit.isEnabled = !importing
     alphaValue = importing ? 0.5 : 1
-    kitA11yButton(label: String(localized: "Import “\(item.title)” from Reminders",
-                                comment: "SeptenaKit: reminder row accessibility label"))
+    kitA11yButton(label: RegistryTaskChrome.listImportReminderA11y(title: item.title))
     window?.invalidateCursorRects(for: self)
   }
 
@@ -10789,7 +10755,7 @@ enum KitDayFormat {
       return display(isoDay)
     }
     let calendar = Calendar.current
-    if calendar.isDate(date, inSameDayAs: today) { return "Today" }
+    if calendar.isDate(date, inSameDayAs: today) { return RegistryActions.title(.taskToggleToday, .short) }
     if let tomorrow = calendar.date(byAdding: .day, value: 1, to: today),
        calendar.isDate(date, inSameDayAs: tomorrow) { return RegistrySurfaces.tomorrowLabel }
     return render.string(from: date)
@@ -10828,7 +10794,7 @@ enum KitDayFormat {
     guard let start = event.startDate else { return "" }
     if event.isAllDay {
       return filter == .today
-        ? String(localized: "All day", comment: "SeptenaKit: calendar event time")
+        ? RegistryTaskChrome.listAllDay
         : dayOnly.string(from: start)
     }
     return filter == .today ? clock.string(from: start) : dayAndClock.string(from: start)
@@ -11317,7 +11283,7 @@ private final class KitTagFilterBarCell: NSTableCellView {
       let clear = NSButton()
       clear.isBordered = false
       clear.bezelStyle = .inline
-      clear.title = String(localized: "Clear", comment: "SeptenaKit: clear tag filter")
+      clear.title = RegistryTaskPickers.clearTimeTitle
       clear.font = .systemFont(ofSize: SeptenaTypeScale.size(.caption1))
       clear.contentTintColor = SeptenaKitTheme.inkSecondary
       clear.target = self
@@ -11359,7 +11325,7 @@ private final class KitLogbookBarCell: NSTableCellView {
     emptyTrashButton.bezelStyle = .inline
     emptyTrashButton.font = .systemFont(ofSize: SeptenaTypeScale.size(.caption1), weight: .medium)
     emptyTrashButton.contentTintColor = OverdueRed.nsColor
-    emptyTrashButton.image = NSImage(systemSymbolName: "trash", accessibilityDescription: nil)?
+    emptyTrashButton.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.delete"), accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 11, weight: .medium))
     emptyTrashButton.imagePosition = .imageLeading
     emptyTrashButton.refusesFirstResponder = true
