@@ -550,6 +550,7 @@ private fun LiveDesktop(
                     identity = host.identity,
                     attachmentRoot = account.databasePath.parent.resolve("attachments"),
                     attachmentBackend = taskBackendClient,
+                    importLedgerRoot = account.databasePath.parent.resolve("imports"),
                 )
             }
             DesktopTasks(
@@ -2988,6 +2989,8 @@ private fun DesktopAccountAndSettingsDialogs(
             onDeleteAccount = live?.deleteAccount,
             taskStore = workspace.taskStore,
             attachmentStore = workspace.attachmentStore,
+            workspace = workspace,
+            platformId = live?.platformId ?: RegistryPlatformIds.WINDOWS,
             onImportCompleted = {
                 actions.work.run({ Unit }, writes = true) { actions.onStatusChange(savedStatus) }
             },

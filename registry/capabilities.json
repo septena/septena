@@ -1253,20 +1253,9 @@
       "macos": "ships",
       "web": "ships",
       "android": "ships",
-      "windows": "planned",
-      "linux": "planned",
-      "watchos": "not_applicable",
-      "gaps": {
-        "windows": [
-          "septena#1536"
-        ],
-        "linux": [
-          "septena#1536"
-        ]
-      },
-      "refs": [
-        "septena#1536"
-      ]
+      "windows": "ships",
+      "linux": "ships",
+      "watchos": "not_applicable"
     },
     "import.microsoft-todo": {
       "title": "One-time Microsoft To Do import",

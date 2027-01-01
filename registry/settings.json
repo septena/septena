@@ -3082,7 +3082,9 @@
             "ipados",
             "macos",
             "web",
-            "android"
+            "android",
+            "windows",
+            "linux"
           ],
           "items": [
             {
@@ -3095,7 +3097,9 @@
                 "ipados",
                 "macos",
                 "web",
-                "android"
+                "android",
+                "windows",
+                "linux"
               ],
               "featureId": "import.todoist"
             }

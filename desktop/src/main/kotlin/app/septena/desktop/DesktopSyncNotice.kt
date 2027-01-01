@@ -65,13 +65,22 @@ internal fun liveSyncLine(state: SyncState, languageTag: String): String = when 
 
 private fun syncStatusText(id: String, languageTag: String) = settingsCopy("syncStatus", id, languageTag)
 
-/** One line of settings.json `copy.<owner>` by id, localized (Android `settingsCopy`). */
-internal fun settingsCopy(owner: String, id: String, languageTag: String): String {
+/** One line of settings.json `copy.<owner>` by id, localized with optional placeholder replacements (Android `settingsCopy`). */
+internal fun settingsCopy(
+    owner: String,
+    id: String,
+    languageTag: String,
+    vararg args: Pair<String, String>,
+): String {
     val copy = RegistryCatalog.document("settings").fields["copy"] as? JsonValue.ObjectValue
     val entries = (copy?.fields?.get(owner) as? JsonValue.ArrayValue)?.values.orEmpty()
     val entry = entries.firstOrNull { (it as? JsonValue.ObjectValue)?.fields?.get("id").stringValue() == id } as? JsonValue.ObjectValue
     val english = entry?.fields?.get("label").stringValue() ?: return id
-    return RegistryCatalog.localizedString(english, languageTag) ?: english
+    var text = RegistryCatalog.localizedString(english, languageTag) ?: english
+    for ((key, value) in args) {
+        text = text.replace("{$key}", value)
+    }
+    return text
 }
 
 /** A plan notice's title and detail (plans.json `upsells`), localized (Android `planUpsell`). */

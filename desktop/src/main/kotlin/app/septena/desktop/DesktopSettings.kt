@@ -48,6 +48,7 @@ import app.septena.core.RegistryCatalog
 import app.septena.core.TaskStore
 import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryLinks
+import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
 import app.septena.desktop.workspace.BackupFormat
@@ -211,6 +212,8 @@ internal fun DesktopSettingsDialog(
     onDismiss: () -> Unit,
     taskStore: TaskStore? = null,
     attachmentStore: DesktopTaskAttachmentStore? = null,
+    workspace: DesktopTaskWorkspace? = null,
+    platformId: String = RegistryPlatformIds.WINDOWS,
     exportData: (suspend (DesktopTransferFormat, Instant) -> String?)? = null,
     onApplyImport: (suspend (DesktopTransferPreview) -> Int)? = null,
     onImportCompleted: (() -> Unit)? = null,
@@ -559,17 +562,31 @@ internal fun DesktopSettingsDialog(
                     }
                 }
 
-                if (resolvedExport != null || resolvedImport != null) {
+                if (resolvedExport != null || resolvedImport != null || workspace != null) {
                     HorizontalDivider()
                     SettingsSection(desktopSettingsPageTitle("privacy", "Privacy & Data", languageTag)) {
-                        DesktopDataTransferSection(
-                            languageTag = languageTag,
-                            exportData = resolvedExport,
-                            applyImport = resolvedImport,
-                            onSaveExportFile = onSaveExportFile,
-                            onPickImportJson = onPickImportJson,
-                            onImportCompleted = onImportCompleted,
-                        )
+                        if (workspace != null) {
+                            DesktopImportSourcesSection(
+                                workspace = workspace,
+                                platformId = platformId,
+                                languageTag = languageTag,
+                                onOpenUrl = onOpenUrl,
+                                onDataChanged = onImportCompleted,
+                            )
+                        }
+                        if (workspace != null && (resolvedExport != null || resolvedImport != null)) {
+                            HorizontalDivider()
+                        }
+                        if (resolvedExport != null || resolvedImport != null) {
+                            DesktopDataTransferSection(
+                                languageTag = languageTag,
+                                exportData = resolvedExport,
+                                applyImport = resolvedImport,
+                                onSaveExportFile = onSaveExportFile,
+                                onPickImportJson = onPickImportJson,
+                                onImportCompleted = onImportCompleted,
+                            )
+                        }
                     }
                 }
 

@@ -53,6 +53,13 @@ import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
 import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistrySettingKeys
+import app.septena.core.importing.ImportApplier
+import app.septena.core.importing.ImportExisting
+import app.septena.core.importing.ImportFillRecord
+import app.septena.core.importing.ImportLedger
+import app.septena.core.importing.ImportLedgerBatch
+import app.septena.core.importing.ImportPlan
+import app.septena.core.importing.ImportUndoResult
 import app.septena.core.stringValue
 import app.septena.store.SqlDelightTaskStore
 import app.septena.ui.AgendaDropRow
@@ -85,6 +92,7 @@ internal open class DesktopTaskWorkspace(
     identity: ClientIdentity,
     attachmentRoot: Path? = null,
     attachmentBackend: SeptenaTaskBackendClient? = null,
+    importLedgerRoot: Path? = null,
 ) {
     private val ids = UuidTaskIdGenerator()
     private val doSessionMutator = DoSessionMutator(store, clock, ids)
@@ -99,11 +107,68 @@ internal open class DesktopTaskWorkspace(
     private val resolvedAttachmentRoot: Path by lazy {
         attachmentRoot ?: Files.createTempDirectory("septena-desktop-attachments-")
     }
+    private val resolvedImportLedgerRoot: Path by lazy {
+        importLedgerRoot ?: Files.createTempDirectory("septena-desktop-imports-")
+    }
     val attachmentStore: DesktopTaskAttachmentStore by lazy {
         DesktopTaskAttachmentStore(resolvedAttachmentRoot, store, entityMutator, clock, attachmentBackend)
     }
+    val importLedger: ImportLedger by lazy {
+        ImportLedger(resolvedImportLedgerRoot.toFile())
+    }
     val taskStore: TaskStore get() = store
     val undoState = undoHistory.state
+
+    /** Snapshot [app.septena.core.importing.ImportPlanner.plan] needs for Move in (#1536). */
+    suspend fun importExisting(): ImportExisting =
+        ImportApplier.existing(store, importLedger)
+
+    /** Applies a Move in [plan] through the shared mutators, ledger, and single-step undo history (#1536). */
+    suspend fun applyImportPlan(
+        plan: ImportPlan,
+        onProgress: ((Double) -> Unit)? = null,
+    ): ImportLedgerBatch = ImportApplier.apply(
+        plan = plan,
+        store = store,
+        ledger = importLedger,
+        taskMutator = mutator,
+        entityMutator = entityMutator,
+        taskRefMutator = refMutator,
+        clock = clock,
+        undoHistory = undoHistory,
+        onProgress = onProgress,
+    )
+
+    /** Undoes a Move in batch from the ledger: removes untouched created rows, keeps edited rows and non-empty containers. */
+    suspend fun undoImportBatch(batchId: String): ImportUndoResult =
+        ImportApplier.undo(
+            batchId = batchId,
+            store = store,
+            ledger = importLedger,
+            taskMutator = mutator,
+            entityMutator = entityMutator,
+        )
+
+    /** Preview of preserved fields that can be filled in for [batch]. */
+    suspend fun fillImportPreview(batch: ImportLedgerBatch): ImportFillRecord =
+        ImportApplier.fillPreview(batch, store, clock)
+
+    /** Writes preserved checklist/tag/star fields from [batch] onto still-live imported tasks. */
+    suspend fun fillImportBatch(batchId: String): ImportFillRecord =
+        ImportApplier.fillMapped(
+            batchId = batchId,
+            store = store,
+            ledger = importLedger,
+            taskMutator = mutator,
+            entityMutator = entityMutator,
+            clock = clock,
+        )
+
+    /** Every Move in batch recorded on this device for this workspace, newest first. */
+    fun pastImportBatches(): List<ImportLedgerBatch> = importLedger.all()
+
+    /** Loads one Move in batch from the ledger. */
+    fun loadImportBatch(batchId: String): ImportLedgerBatch = importLedger.load(batchId)
 
     /** The synced first-run stamp (`onboardedAt`): set once the account finished a first run on any device (#1533). */
     suspend fun onboardedAt(): String? =
@@ -851,7 +916,15 @@ internal class SpikeWorkspace private constructor(
     clock: DayClock,
     identity: ClientIdentity,
     attachmentRoot: Path,
-) : DesktopTaskWorkspace(sqlStore, { sqlStore.activeTasks() }, clock, identity, attachmentRoot), AutoCloseable {
+    importLedgerRoot: Path,
+) : DesktopTaskWorkspace(
+    sqlStore,
+    { sqlStore.activeTasks() },
+    clock,
+    identity,
+    attachmentRoot,
+    importLedgerRoot = importLedgerRoot,
+), AutoCloseable {
     constructor(
         path: Path,
         transport: FixtureTransport,
@@ -863,6 +936,7 @@ internal class SpikeWorkspace private constructor(
         clock,
         identity,
         path.toAbsolutePath().parent.resolve("attachments-${path.fileName}"),
+        path.toAbsolutePath().parent.resolve("imports-${path.fileName}"),
     )
 
     private constructor(
@@ -871,7 +945,16 @@ internal class SpikeWorkspace private constructor(
         clock: DayClock,
         identity: ClientIdentity,
         attachmentRoot: Path,
-    ) : this(driver, SqlDelightTaskStore(SeptenaDatabase(driver)), transport, clock, identity, attachmentRoot)
+        importLedgerRoot: Path,
+    ) : this(
+        driver,
+        SqlDelightTaskStore(SeptenaDatabase(driver)),
+        transport,
+        clock,
+        identity,
+        attachmentRoot,
+        importLedgerRoot,
+    )
 
     private val syncEngine = TaskSyncEngine(sqlStore, transport, clock)
 
