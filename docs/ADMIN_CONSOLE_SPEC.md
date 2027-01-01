@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-14
+verified: 2027-01-01
 owns:
   - backend/src/admin
   - registry/tokens.json
@@ -13,7 +13,7 @@ owns:
 - Status: building (ADR 0043, ADR 0058). Phase 1 shipped 2026-11-26.
 - Page: `https://api.septena.app/admin` (Cloudflare Access, `ADMIN_EMAILS`).
 - Code: `backend/src/admin/` (`page.ts`, `metrics.ts`, `plausible.ts`,
-  `releases.ts`, `signups.ts`, `accounts.ts`).
+  `releases.ts`, `signups.ts`, `accounts.ts`, `agentIndex.ts`).
 
 ## 1. Goal
 
@@ -31,6 +31,7 @@ millions of accounts. It never shows what a user wrote (ADR 0043).
 | Website | Visitors (7 d with change, 30 d), bounce, visit length, visitors and signups per day, CTA goals with conversion, sources, pages, countries, download clicks by platform, entry pages, entries by page family (septena.app/page-families.json), web app clicks by page. Lists site events with no Plausible goal. "Sign-ups by source" counts, per sign-up ref, accounts, first agent, second device, trial ended, active on day 7 and upgraded (first production purchase, `isCustomerRow`; sandbox and admin grants excluded). | Plausible Stats API v2 (`PLAUSIBLE_API_KEY`; the site is in the Envisioning Plausible account, ADR 0058). Without a key: a shared dashboard, embedded (`PLAUSIBLE_SHARED_LINK`). |
 | Retention by week | Per start week: size, activated, active this week, more devices than Free syncs, paying. | Account index |
 | Clients and agents | Devices and versions seen in 30 d, agents per client, sign-in providers, accounts per country, Mac downloads per release. | Account index, GitHub releases |
+| Agent index | Trailing 30-day opt-in, content-free counts of agent work: total assigned (`agent_client = "any"`), plus per-client claims, hand-offs to Review, accepted, sent back, acceptance rate, and 5-bucket answer-time distribution (`<5m`, `5m–1h`, `1h–24h`, `1d–7d`, `7d+`). Clients below `minClientCount` (100) roll into `Other` on read. | D1 `septena-agent-index` (`AGENT_INDEX`, gated by `AGENT_INDEX_COLLECT = "true"`, ADR 0091 §6) |
 | Appearance | Accent color, texture, and (for accounts with a texture) texture intensity and motion, as the share of active signed-in accounts (30 d). Kept in the daily snapshot as `appearance.<setting>.<value>`. Accounts without sign-in keep their settings on the device and are not counted (#859). | Account index (synced settings in `accountSummary`) + `metric_days` |
 | Plans and usage | Paid (year/month), granted, Pro, trial, lapsed, tasks, files. | Account index |
 | Plan links, Accounts, Signups | As in ADR 0043 and 0045. Signups add counts by page and people vs rows. | AccountStore, D1 `septena-signups` |
@@ -47,7 +48,7 @@ every account row.
 |---|---|---|
 | Overview | `/admin` | The morning read: growth cards (number, change against 7 days before, 30-day line), the ratio row, closing the loop, the website and product funnels. |
 | Website | `/admin/website` | Traffic cards, visitors and signups per day, calls to action with conversion, where visitors come from. |
-| Product | `/admin/product` | Retention by start week, devices and versions, agents, sign-in methods, Mac downloads, appearance mix, usage counts. |
+| Product | `/admin/product` | Retention by start week, devices and versions, agents, agent index, sign-in methods, Mac downloads, appearance mix, usage counts. |
 | Plans | `/admin/plans` | Plan counts, then plan links: make, close, take back. |
 | Beta | `/admin/beta` | Beta codes, the testers' activation and checklist, repeat use, the day-7 answers, one tester's lookup, the day-14 quotes (ADR 0064). |
 | Accounts | `/admin/accounts` | Search and the account table: give or take back a plan. Each account shows its country. |
@@ -109,6 +110,21 @@ it. The pages work at phone width.
   series) do not.
 - **Change**: today's value against the snapshot 7 days before; for daily
   counts, the last 7 days against the 7 before.
+- **Agent index** (ADR 0091 §6, `docs/AGENT_INDEX_SPEC.md`): daily,
+  content-free counts in D1 `agent_index_days (day, metric, agent_client, count)`
+  for signed-in accounts that opted in via Settings ▸ Privacy & Data
+  (`agentIndexOptIn`), excluding admin/reviewer/smoke accounts, when
+  `AGENT_INDEX_COLLECT = "true"`. Shown for the trailing 30 UTC days on
+  `/admin/product`. `agent_assigned` uses sentinel `agent_client = "any"` and
+  is shown only in the summary total (never as a per-client row or rolled into
+  `other`). Per-client rows track `agent_claimed`, `agent_handed_off`,
+  `agent_accepted`, `agent_sent_back`, acceptance rate
+  (`accepted / (accepted + sent_back)`), and the five answer-time buckets
+  (`agent_answer_under_5m`, `agent_answer_5m_to_1h`, `agent_answer_1h_to_24h`,
+  `agent_answer_1d_to_7d`, `agent_answer_over_7d`). Any client whose 30-day
+  event total (`claimed + handed_off + accepted + sent_back`) is below
+  `minClientCount` (`100` in `registry/stats.json`) is rolled into `other` on
+  read. Code: `backend/src/admin/agentIndex.ts`.
 
 ## 5. Phases
 

@@ -15,6 +15,7 @@ import { signupView, signupsByEmail, signupsCsv } from "./signups.js";
 import { SERIES_DAYS, dayKey, recordMetrics } from "./metrics.js";
 import { forgetTraffic, trafficView } from "./plausible.js";
 import { macReleases } from "./releases.js";
+import { agentIndexView } from "./agentIndex.js";
 import { BETA_CODE_MAX_USES, BETA_CODE_RE, BETA_STORY_STATUSES, normalizeBetaCode } from "../store/betaInvites.js";
 import { refreshBetaUsage, setBetaLaunch } from "../api/beta.js";
 import { ISSUE_PATTERN } from "../support/fixNotice.js";
@@ -51,10 +52,10 @@ async function requireAdmin(c: Ctx, next: Next) {
 admin.use("*", requireAdmin);
 
 /// Each page loads only what it shows.
-const NEEDS: Record<AdminPage, { accounts?: true; links?: true; beta?: true; signups?: true; history?: true; traffic?: true; releases?: true; mails?: true; funnel?: true }> = {
+const NEEDS: Record<AdminPage, { accounts?: true; links?: true; beta?: true; signups?: true; history?: true; traffic?: true; releases?: true; mails?: true; funnel?: true; agentIndex?: true }> = {
   overview: { accounts: true, signups: true, history: true, traffic: true },
   website: { signups: true, traffic: true, funnel: true },
-  product: { accounts: true, releases: true },
+  product: { accounts: true, releases: true, agentIndex: true },
   plans: { accounts: true, links: true, mails: true },
   beta: { beta: true },
   accounts: { accounts: true },
@@ -76,7 +77,7 @@ async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUr
   const query = (opts.query ?? "").trim().slice(0, 200);
   const isEmail = query.includes("@");
   const now = Date.now();
-  const [list, plus, signups, found, identity, history, traffic, releases] = await Promise.all([
+  const [list, plus, signups, found, identity, history, traffic, releases, agentIndex] = await Promise.all([
     need.accounts ? accounts.listAccounts() : [],
     need.links ? accounts.listPlusLinks() : { links: [], uses: [] },
     need.signups ? signupView(c.env) : null,
@@ -85,6 +86,7 @@ async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUr
     need.history ? accounts.listMetricDays(dayKey(now - (SERIES_DAYS + 7) * 86_400_000)) : [],
     need.traffic ? trafficView(c.env) : { state: "off" as const },
     need.releases ? macReleases(c.env) : [],
+    need.agentIndex ? agentIndexView(c.env, now) : undefined,
   ]);
   const lifecycleMails = need.mails ? await accounts.lifecycleCounts(dayKey(now - 13 * 86_400_000)) : undefined;
   const funnel = need.funnel ? await accounts.funnelCounts(dayKey(now - 13 * 86_400_000)) : undefined;
@@ -94,7 +96,7 @@ async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUr
   const split = splitAccounts(c.env, list);
   const view: AdminView = {
     admin: c.get("email"), accounts: split.counted, allAccounts: split.all, excluded: split.excluded, links: plus.links, uses: plus.uses, signups, query, history, traffic, releases,
-    emailSignups: found, emailUserId: identity?.userId ?? null, newUrl: opts.newUrl, error: opts.error, now, beta, lifecycleMails, funnel,
+    emailSignups: found, emailUserId: identity?.userId ?? null, newUrl: opts.newUrl, error: opts.error, now, beta, lifecycleMails, funnel, agentIndex,
     showExcluded: c.req.query("mine") === "show",
     feedback: page === "feedback" ? await feedbackView(c.env, zQueueStatus.safeParse(c.req.query("status")).data ?? null) : undefined,
   };
