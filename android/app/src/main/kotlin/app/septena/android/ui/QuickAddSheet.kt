@@ -53,10 +53,14 @@ import androidx.compose.ui.unit.dp
 import app.septena.core.JsonValue
 import app.septena.core.ProjectShare
 import app.septena.core.RegistryCatalog
+import app.septena.core.StructureOrder
 import app.septena.core.TaskSnapshot
+import app.septena.core.TaskStore
 import app.septena.core.TaskViewRules
 import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryDestinationIds
+import app.septena.core.generated.RegistryEntityEnums
+import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
 import app.septena.core.generated.RegistryMovePicker
 import app.septena.core.generated.RegistryTaskAttributeIds
@@ -269,11 +273,11 @@ private val QuickAddDraftSaver: Saver<QuickAddDraft, Any> = listSaver<QuickAddDr
 )
 
 @Composable
-private fun FormValueRow(label: String, value: String, onClick: () -> Unit) {
+internal fun FormValueRow(label: String, value: String, onClick: () -> Unit, enabled: Boolean = true) {
     ListItem(
         headlineContent = { Text(label) },
         trailingContent = { Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant) },
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick),
     )
 }
 
@@ -457,7 +461,7 @@ private fun ListChoice(title: String, glyph: PlaceGlyph?, selected: Boolean, onC
     }
 }
 
-private fun listTitle(
+internal fun listTitle(
     areaId: String?,
     projectId: String?,
     areas: List<TaskHomeNavigationItem>,
@@ -466,6 +470,65 @@ private fun listTitle(
     projectId != null -> projects.firstOrNull { (it.location as? TaskHomeLocation.Project)?.id == projectId }?.title
     areaId != null -> areas.firstOrNull { (it.location as? TaskHomeLocation.Area)?.id == areaId }?.title
     else -> null
+}
+
+/**
+ * Loads ordered areas and active projects for the Place picker (`TaskListPickerDialog`),
+ * matching `TaskHomeViewModel`'s canonical `StructureOrder.orderByPosition` ordering.
+ */
+internal suspend fun loadPlaceNavigationItems(
+    taskStore: TaskStore,
+): Pair<List<TaskHomeNavigationItem>, List<TaskHomeNavigationItem>> {
+    fun JsonValue?.number(): Double? = when (this) {
+        is JsonValue.IntegerValue -> value.toDouble()
+        is JsonValue.DecimalValue -> value
+        else -> null
+    }
+    val areas = StructureOrder.orderByPosition(
+        items = taskStore.records(RegistryEntityNames.AREA)
+            .filter { it.deletedAt == null }
+            .mapNotNull { record ->
+                record.fields[RegistryEntityFields.Area.TITLE].stringValue()?.let { title ->
+                    Triple(
+                        record.fields[RegistryEntityFields.Area.POSITION].number(),
+                        title,
+                        TaskHomeNavigationItem(
+                            location = TaskHomeLocation.Area(record.id, title),
+                            title = title,
+                            emoji = record.fields[RegistryEntityFields.Area.EMOJI].stringValue()?.takeIf(String::isNotBlank),
+                        ),
+                    )
+                }
+            },
+        position = { it.first },
+        label = { it.second },
+    ).map { it.third }
+    val projects = StructureOrder.orderByPosition(
+        items = taskStore.records(RegistryEntityNames.PROJECT)
+            .filter { it.deletedAt == null }
+            .filter {
+                val status = it.fields[RegistryEntityFields.Project.STATUS].stringValue()
+                status == null || status == RegistryEntityEnums.ProjectStatus.ACTIVE
+            }
+            .mapNotNull { record ->
+                record.fields[RegistryEntityFields.Project.TITLE].stringValue()?.let { title ->
+                    Triple(
+                        record.fields[RegistryEntityFields.Project.POSITION].number(),
+                        title,
+                        TaskHomeNavigationItem(
+                            location = TaskHomeLocation.Project(record.id, title),
+                            title = title,
+                            parentAreaId = record.fields[RegistryEntityFields.Project.AREA].stringValue()?.takeIf(String::isNotBlank),
+                            share = ProjectShare.of(record),
+                            isChecklist = record.fields[RegistryEntityFields.Project.CHECKLIST_MODE].stringValue() != null,
+                        ),
+                    )
+                }
+            },
+        position = { it.first },
+        label = { it.second },
+    ).map { it.third }
+    return areas to projects
 }
 
 /** Registry copy for the Quick Add sheet and the list picker. */
