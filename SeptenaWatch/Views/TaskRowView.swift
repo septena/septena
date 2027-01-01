@@ -76,11 +76,13 @@ struct TaskRowView: View {
               .lineLimit(2)
               .strikethrough(checked)
               .foregroundStyle(checked ? .secondary : .primary)
+              .frame(maxWidth: .infinity, alignment: .leading)
             // row-mark: taskRow.starred
             if task.isStarred {
               Image(systemName: RegistryIcons.sfSymbol(for: "action.star", on: true))
                 .font(.caption2)
                 .foregroundStyle(WatchTaskStyle.todayAccent)
+                .fixedSize()
                 .accessibilityLabel(RegistryDestinations.byId[.starred]?.title ?? "")
             }
           }
