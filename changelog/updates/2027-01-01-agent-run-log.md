@@ -2,6 +2,7 @@
 id: 2027-01-01-agent-run-log
 date: 2027-01-01
 kind: new
+feature: agents.runs
 platforms: [ios, ipad, mac, web, android, windows, linux, watch]
 ---
 
