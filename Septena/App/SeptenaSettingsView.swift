@@ -68,7 +68,7 @@ struct SeptenaSettingsView: View {
       List(selection: $selectedTab) {
         macSidebarContent
       }
-      .navigationTitle("Settings")
+      .navigationTitle(RegistryTaskChrome.commonSettings)
       // The sidebar toggle is not bridged into the AppKit window's toolbar,
       // so it does not keep the title bar height. KitHostingWindow does.
       .toolbar(removing: .sidebarToggle)
@@ -99,7 +99,7 @@ struct SeptenaSettingsView: View {
       .formStyle(.grouped)
       .scrollContentBackground(.hidden)
       .background(SettingsTopGradient())
-      .navigationTitle("Settings")
+      .navigationTitle(RegistryTaskChrome.commonSettings)
       .navigationBarTitleDisplayMode(.inline)
       .navigationDestination(for: String.self) { page($0) }
       .task(id: TaskSyncEngine.shared.signedIn) {
@@ -108,7 +108,7 @@ struct SeptenaSettingsView: View {
       }
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
-          Button("Done") { dismiss() }
+          Button(RegistryTaskChrome.commonDone) { dismiss() }
             .keyboardShortcut(.cancelAction)
         }
       }
@@ -484,10 +484,10 @@ struct SeptenaSettingsView: View {
       Slider(value: sliderBinding, in: -2...2, step: 1) {
         Text(label)
       } minimumValueLabel: {
-        Image(systemName: "textformat.size.smaller")
+        Image(systemName: RegistryIcons.sfSymbol(for: "action.text_size_smaller"))
           .foregroundStyle(.secondary)
       } maximumValueLabel: {
-        Image(systemName: "textformat.size.larger")
+        Image(systemName: RegistryIcons.sfSymbol(for: "action.text_size_larger"))
           .foregroundStyle(.secondary)
       }
       .accessibilityValue(TextSizeStep.resolve(textSizeStep).label)
@@ -731,7 +731,7 @@ private struct SeptenaAccountPane: View {
                   .foregroundStyle(.secondary)
               }
             } else {
-              Text("On this device")
+              Text(RegistrySettings.section("device_storage", page: RegistrySettings.PageID.privacy)?.header ?? "")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
@@ -859,7 +859,7 @@ private struct SeptenaClearReflectionStatsSection: View {
         failed = false
         confirming = true
       } label: {
-        Label(RegistrySurfaces.weeklyReflectionClearTitle, systemImage: "arrow.counterclockwise")
+        Label(RegistrySurfaces.weeklyReflectionClearTitle, systemImage: RegistryIcons.sfSymbol(for: "action.reset"))
       }
       .disabled(clearing)
       if failed {
@@ -1006,7 +1006,7 @@ private struct SeptenaAboutPane: View {
               Text(detail)
                 .foregroundStyle(.secondary)
             }
-            Image(systemName: "arrow.up.right")
+            Image(systemName: RegistryIcons.sfSymbol(for: "settings.external_link"))
               .imageScale(.small)
               .foregroundStyle(.tertiary)
           }

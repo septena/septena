@@ -329,7 +329,7 @@ struct SeptenaFirstRunView: View {
       .buttonStyle(.borderless)
       .disabled(lettersState == .sending)
       Button(action: finish) {
-        Label("Close", systemImage: "xmark")
+        Label(RegistryFirstRun.closeTitle, systemImage: RegistryIcons.sfSymbol(for: "action.remove"))
           .labelStyle(.iconOnly)
       }
       .buttonStyle(.borderless)
@@ -346,7 +346,7 @@ struct SeptenaFirstRunView: View {
         Button {
           a11yAnimate(.easeInOut(duration: 0.2)) { currentID = history.removeLast() }
         } label: {
-          Label(RegistryFirstRun.backTitle, systemImage: "chevron.left")
+          Label(RegistryFirstRun.backTitle, systemImage: RegistryIcons.sfSymbol(for: "ui.chevron_left"))
         }
         .buttonStyle(.borderless)
         .disabled(checkingAccount)
@@ -357,7 +357,7 @@ struct SeptenaFirstRunView: View {
       // Again) it closes, and closing counts as finished.
       if sync.signedIn, let step, !["finish", "beta"].contains(step.kind), step.id != .connectAgent {
         Button(action: finish) {
-          Label("Close", systemImage: "xmark")
+          Label(RegistryFirstRun.closeTitle, systemImage: RegistryIcons.sfSymbol(for: "action.remove"))
             .labelStyle(.iconOnly)
         }
         .buttonStyle(.borderless)
@@ -403,7 +403,7 @@ struct SeptenaFirstRunView: View {
         }
       }
       ForEach(hints(for: step), id: \.text) { hint in
-        Label(hint.text, systemImage: "keyboard")
+        Label(hint.text, systemImage: RegistryIcons.sfSymbol(for: "settings.shortcuts"))
           .font(.callout)
           .foregroundStyle(.secondary)
       }
@@ -643,7 +643,7 @@ struct SeptenaFirstRunView: View {
       VStack(alignment: .leading, spacing: 12) {
         if lettersState == .sent {
           HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "checkmark.circle.fill")
+            Image(systemName: RegistryIcons.sfSymbol(for: "onboarding.done"))
               .foregroundStyle(brand)
               .accessibilityHidden(true)
             Text(letters.sent)
@@ -1144,7 +1144,7 @@ struct SeptenaFirstRunView: View {
       content()
         .toolbar {
           ToolbarItem(placement: .confirmationAction) {
-            Button("Done") {
+            Button(RegistryTaskChrome.commonDone) {
               showingImport = false
               showingThings = false
               showingReminders = false

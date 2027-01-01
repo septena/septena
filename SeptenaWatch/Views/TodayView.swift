@@ -173,15 +173,15 @@ struct SyncFooter: View {
   var body: some View {
     VStack(spacing: 2) {
       if store.offline {
-        Label("Offline", systemImage: "wifi.slash")
+        Label(RegistrySettings.copy("syncStatus", "offline"), systemImage: RegistryIcons.sfSymbol(for: "status.offline"))
       } else if store.isRefreshing {
-        Text("Syncing…")
+        Text(RegistryDestinations.GenericEmpty.syncingTitle)
       }
       if !store.queue.isEmpty {
-        Text(String(localized: "\(store.queue.count) changes waiting"))
+        Text(RegistryTaskChrome.watchChangesWaitingFormat(count: store.queue.count))
       }
       if let at = store.lastSyncedAt, !store.isRefreshing {
-        Text("Updated \(at.formatted(date: .omitted, time: .shortened))")
+        Text(RegistryTaskChrome.watchUpdatedAtFormat(time: at.formatted(date: .omitted, time: .shortened)))
       }
     }
     .font(.footnote)
@@ -194,12 +194,12 @@ struct AllClearView: View {
   var body: some View {
     ScrollView {
       VStack(spacing: 8) {
-        Image(systemName: "checkmark.circle")
+        Image(systemName: RegistryIcons.sfSymbol(for: "action.complete"))
           .font(.system(size: 36, weight: .light))
           .foregroundStyle(.green)
-        Text("All clear")
+        Text(RegistryTaskChrome.watchAllClear)
           .font(.headline)
-        Text("Nothing left for today.")
+        Text(RegistryTaskChrome.watchNothingLeftToday)
           .font(.footnote)
           .foregroundStyle(.secondary)
         NoticeRow().multilineTextAlignment(.center)
@@ -223,13 +223,13 @@ struct NotConnectedView: View {
   var body: some View {
     ScrollView {
       VStack(spacing: 10) {
-        Image(systemName: "iphone.and.arrow.forward")
+        Image(systemName: RegistryIcons.sfSymbol(for: "device.iphone_connect"))
           .font(.system(size: 30, weight: .light))
           .foregroundStyle(.secondary)
-        Text("Open Septena on your iPhone to connect your watch.")
+        Text(RegistryTaskChrome.watchOpenPhoneToConnect)
           .font(.footnote)
           .multilineTextAlignment(.center)
-        Button("Try Again") {
+        Button(RegistrySettings.copy("access_devices", "tryAgain")) {
           WatchPhoneLink.shared.requestSession(force: true)
           WatchStore.shared.refresh(.today)
         }
@@ -238,7 +238,7 @@ struct NotConnectedView: View {
         }
         Text(Self.build).font(.footnote).foregroundStyle(.tertiary)
         #if DEBUG
-        Button("Use Sample Data") { WatchStore.shared.sampleMode = true }
+        Button(RegistryTaskChrome.watchUseSampleData) { WatchStore.shared.sampleMode = true }
           .font(.footnote)
         #endif
       }

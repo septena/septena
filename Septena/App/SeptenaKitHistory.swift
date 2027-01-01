@@ -91,7 +91,7 @@ final class KitHistoryView: NSStackView {
       return
     }
     loaded = id
-    status.stringValue = String(localized: "Loading…", comment: "SeptenaKit: history loading")
+    status.stringValue = RegistryTaskChrome.commonLoading
     status.isHidden = false
     loadTask = Task { [weak self] in
       let result: Result<BackendChangesResponse, Error>
@@ -105,7 +105,7 @@ final class KitHistoryView: NSStackView {
           PlanStatus.shared.noteLimitReached(limit)
         }
         self.render([])
-        self.status.stringValue = String(localized: "Couldn’t load history.", comment: "SeptenaKit: history error")
+        self.status.stringValue = RegistryTaskChrome.historyLoadFailed
         self.status.isHidden = false
       }
     }
@@ -118,7 +118,7 @@ final class KitHistoryView: NSStackView {
     rows.isHidden = !expanded
     guard let items else { return }
     if items.isEmpty {
-      status.stringValue = String(localized: "No changes yet.", comment: "SeptenaKit: history empty")
+      status.stringValue = RegistryTaskChrome.historyEmpty
       return
     }
     status.isHidden = true

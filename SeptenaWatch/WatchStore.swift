@@ -397,22 +397,22 @@ final class WatchStore {
 
   func complete(_ task: WatchTask) {
     WKInterfaceDevice.current().play(.success)
-    removeWithUndo(task, .complete(task.id), message: String(localized: "Completed"))
+    removeWithUndo(task, .complete(task.id), message: RegistryTaskChrome.a11yCompleted)
   }
 
   func tomorrow(_ task: WatchTask) {
     WKInterfaceDevice.current().play(.click)
-    removeWithUndo(task, .tomorrow(task.id), message: String(localized: "Moved to Tomorrow"))
+    removeWithUndo(task, .tomorrow(task.id), message: RegistryTaskChrome.watchMovedToTomorrow)
   }
 
   func removeFromToday(_ task: WatchTask) {
     WKInterfaceDevice.current().play(.click)
-    removeWithUndo(task, .removeFromToday(task.id), message: String(localized: "Removed from Today"))
+    removeWithUndo(task, .removeFromToday(task.id), message: RegistryTaskChrome.watchRemovedFromToday)
   }
 
   func cancel(_ task: WatchTask) {
     WKInterfaceDevice.current().play(.click)
-    removeWithUndo(task, .cancel(task.id), message: String(localized: "Task cancelled"))
+    removeWithUndo(task, .cancel(task.id), message: RegistryTaskChrome.watchTaskCancelled)
   }
 
   func moveToToday(_ task: WatchTask) {
@@ -603,11 +603,11 @@ final class WatchStore {
     case .network:
       offline = true
     case .server(let code):
-      lastError = String(localized: "Server error \(code)")
+      lastError = RegistryTaskChrome.watchServerErrorFormat(count: code)
     case .rejected(let why):
       lastError = why
     case .badResponse:
-      lastError = String(localized: "Unexpected reply from the server")
+      lastError = RegistryTaskChrome.watchBadResponse
     case .notFound:
       break
     }

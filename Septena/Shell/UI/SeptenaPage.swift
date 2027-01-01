@@ -82,9 +82,9 @@ struct PageAddButton: View {
   let perform: () -> Void
   var body: some View {
     Button(action: perform) {
-      Image(systemName: "plus")
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.add"))
     }
-    .accessibilityLabel("Add")
+    .accessibilityLabel(RegistryTagsPicker.addTitle)
     // Chrome glyph is always ink — the accent lives on the tab bar, not the
     // nav-bar actions (toolbar buttons inherit the TabView tint, so pin here).
     .tint(.primary)
@@ -422,7 +422,7 @@ private struct PageChromeModifier: ViewModifier {
         Divider()
       }
       Button { nav.showSettings = true } label: {
-        Label("Settings", systemImage: "gearshape")
+        Label(RegistryTaskChrome.commonSettings, systemImage: RegistryIcons.sfSymbol(for: "action.settings"))
       }
     }
   }

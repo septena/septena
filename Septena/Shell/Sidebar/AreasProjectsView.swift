@@ -194,7 +194,7 @@ struct ContainerNotesField: View {
       InlineCodeContextMenuItems(codes: CodeBlocks.uniqueInlineCodes(in: text))
       if let onShowHistory {
         Button(action: onShowHistory) {
-          Label(ContainerNotesCopy.historyMenuTitle, systemImage: "clock.arrow.circlepath")
+          Label(ContainerNotesCopy.historyMenuTitle, systemImage: RegistryIcons.sfSymbol(for: "action.history"))
         }
       }
     }
@@ -348,11 +348,11 @@ struct AreaDetailView: View {
                 .inlineHover(capsule: true)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Emoji")
+            .accessibilityLabel(RegistryAvatar.emoji)
             .popover(isPresented: $showingEmojiEditor) {
               EmojiPickerContent(emoji: $draftEmoji) { commitEmoji($0) }
             }
-            ClickToEditTitle(placeholder: "Area", text: $draftName,
+            ClickToEditTitle(placeholder: RegistryAppIntents.entityArea, text: $draftName,
                              onCommit: { commitName($0) }) {
               if nav.showsTitleNavMenu(usesPushNavigation: usesPushNavigation) {
                 TaskNavMenu { NavMenuChevron() }
@@ -502,7 +502,7 @@ struct AreaDetailView: View {
       Button {
         showingNewProject = true
       } label: {
-        Label(RegistryActions.title(.areaNewProject), systemImage: "plus")
+        Label(RegistryActions.title(.areaNewProject), systemImage: RegistryIcons.sfSymbol(for: "action.add"))
       }
       Divider()
       // Sort By for this area's tasks (docs/LIST_SORT_SPEC.md §6).
@@ -608,7 +608,7 @@ struct AreaDetailView: View {
   /// rhythm used by the mixed task lists (title parked on the card's content
   /// column, generous top whitespace as the group break).
   private var projectsSectionHeader: some View {
-    Text("Projects")
+    Text(RegistrySurfaces.projectsHeading)
       .sectionGroupHeaderTitleStyle()
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.leading, TaskCardMetrics.headerLeading)
@@ -622,7 +622,7 @@ struct AreaDetailView: View {
   /// the checkbox column and the title in secondary ink.
   private var newProjectRow: some View {
     HStack(alignment: .center, spacing: Theme.iconTextGap) {
-      Image(systemName: "plus")
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.add"))
         .scaledFont(size: 13, weight: .medium)
         .foregroundStyle(Theme.inkSecondary)
         .frame(width: Theme.checkboxTap, alignment: .center)
@@ -655,7 +655,7 @@ struct AreaDetailView: View {
       Text(project.title)
         .font(.septenaTaskTitle.weight(.semibold))
         .foregroundStyle(Theme.inkPrimary)
-      Image(systemName: "chevron.right")
+      Image(systemName: RegistryIcons.sfSymbol(for: "ui.chevron_right"))
         .scaledFont(size: 10, weight: .semibold)
         .foregroundStyle(Theme.iconMuted)
       Spacer()
@@ -875,7 +875,7 @@ struct ProjectDetailView: View {
                              tint: Theme.inkSecondary, diameter: 14)
             .frame(width: Theme.checkboxTap, alignment: .center)
             .offset(x: -Theme.checkboxLeadingNudge)
-            ClickToEditTitle(placeholder: "Project", text: $draftName,
+            ClickToEditTitle(placeholder: RegistryAppIntents.entityProject, text: $draftName,
                              onCommit: { commitNameTo($0) }) {
               if nav.showsTitleNavMenu(usesPushNavigation: usesPushNavigation) {
                 TaskNavMenu { NavMenuChevron() }
@@ -933,7 +933,7 @@ struct ProjectDetailView: View {
     .toolbar { projectDetailToolbar }
     .sheet(isPresented: $showingMoveToArea) {
       MovePickerSheet(areas: areas, projects: [], currentAreaId: project.area,
-                      noneTitle: String(localized: "No Area")) { newAreaId, _ in
+                      noneTitle: RegistryTaskChrome.sidebarNoArea) { newAreaId, _ in
         moveToArea(newAreaId)
       }
       .presentationDetents([.medium, .large])
@@ -1024,7 +1024,7 @@ struct ProjectDetailView: View {
       Button {
         nav.shouldCreateHeading = true
       } label: {
-        Label(RegistryActions.title(.sectionNew), systemImage: "rectangle.split.1x2")
+        Label(RegistryActions.title(.sectionNew), systemImage: RegistryIcons.sfSymbol(for: "action.new_section"))
       }
       if project.checklistMode == nil {
         Button(RegistryActions.title(.projectUseAsChecklist)) {
@@ -1048,12 +1048,12 @@ struct ProjectDetailView: View {
       Button {
         setStatus(.done)
       } label: {
-        Label(RegistryActions.title(.projectMarkDone), systemImage: "checkmark.circle")
+        Label(RegistryActions.title(.projectMarkDone), systemImage: RegistryIcons.sfSymbol(for: "action.complete"))
       }
       Button {
         setStatus(.cancelled)
       } label: {
-        Label(RegistryActions.title(.projectCancel), systemImage: "xmark.circle")
+        Label(RegistryActions.title(.projectCancel), systemImage: RegistryIcons.sfSymbol(for: "action.cancel"))
       }
       // A shared project ends from its Share screen.
       if project.share == nil {
@@ -1061,7 +1061,7 @@ struct ProjectDetailView: View {
         Button(role: .destructive) {
           showingDeleteConfirm = true
         } label: {
-          Label(RegistryActions.title(.projectDelete), systemImage: "trash")
+          Label(RegistryActions.title(.projectDelete), systemImage: RegistryIcons.sfSymbol(for: "action.delete"))
         }
       }
     }
@@ -1098,7 +1098,7 @@ struct ProjectDetailView: View {
       do {
         try await mutator.setArea(id: projectId, area: newAreaId)
         TaskUndo.record(
-          name: String(localized: "Move Project", comment: "AreaPickerSheet: undo action"),
+          name: RegistryTaskChrome.undoMoveProject,
           undo: { Task { try? await mutator.setArea(id: projectId, area: oldAreaId) } },
           redo: { Task { try? await mutator.setArea(id: projectId, area: newAreaId) } }
         )

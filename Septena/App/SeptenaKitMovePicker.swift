@@ -39,8 +39,7 @@ final class SeptenaKitMovePicker {
     let surface = KitFilterSurface(
       size: NSSize(width: 420, height: 340),
       a11yTitle: RegistryActions.title(.taskMove, .short),
-      fieldA11yTitle: String(localized: "Filter destinations",
-                             comment: "SeptenaKit: move picker search field a11y"))
+      fieldA11yTitle: RegistryTaskChrome.quickFindFilterDestinationsA11y)
     surface.rowCount = { [weak self] in self?.rows.count ?? 0 }
     surface.rowView = { [weak self] row in self?.cell(for: row) }
     surface.onQueryChanged = { [weak self] in self?.reloadRows() }
@@ -219,7 +218,7 @@ final class SeptenaKitMovePicker {
       title.font = SeptenaKitTheme.taskTitle
       title.lineBreakMode = .byTruncatingTail
       checkmark.translatesAutoresizingMaskIntoConstraints = false
-      checkmark.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)?
+      checkmark.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "selection.checked"), accessibilityDescription: nil)?
         .withSymbolConfiguration(.init(pointSize: 12, weight: .semibold))
       checkmark.contentTintColor = SeptenaKitTheme.inkSecondary
       addSubview(icon)
@@ -250,7 +249,7 @@ final class SeptenaKitMovePicker {
       leadingConstraint.constant = indent ? KitSurface.listInset + 24 : KitSurface.listInset
       switch destination {
       case .none:
-        icon.image = NSImage(systemSymbolName: "tray.fill", accessibilityDescription: nil)?
+        icon.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "place.inbox_filled"), accessibilityDescription: nil)?
           .withSymbolConfiguration(.init(pointSize: 11, weight: .regular))
         icon.contentTintColor = SeptenaKitTheme.iconMuted
         icon.isHidden = false

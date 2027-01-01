@@ -82,9 +82,9 @@ struct TaskAttachmentsPanel: View {
           Button(role: .destructive) {
             store.remove(attachment)
             reload()
-          } label: { Image(systemName: "xmark.circle.fill") }
+          } label: { Image(systemName: RegistryIcons.sfSymbol(for: "action.clear_filled")) }
           .buttonStyle(.plain)
-          .accessibilityLabel("Remove \(attachment.filename)")
+          .accessibilityLabel(RegistryTaskChrome.composerRemoveAttachmentFormat(name: attachment.filename))
         }
         .padding(.vertical, 3)
       }
@@ -108,7 +108,7 @@ struct TaskAttachmentsPanel: View {
         .padding(.top, 2)
       } else {
         Button { importing = true } label: {
-          Label(rows.isEmpty ? "Choose File…" : "Add Another File…", systemImage: "plus")
+          Label(rows.isEmpty ? RegistryTaskChrome.composerChooseFile : RegistryTaskChrome.composerAddAnotherFile, systemImage: RegistryIcons.sfSymbol(for: "action.add"))
         }
         .buttonStyle(.borderless)
       }
@@ -318,7 +318,7 @@ struct AttachmentThumbnail: View {
             .resizable()
             .scaledToFill()
         } else {
-          Image(systemName: "photo").foregroundStyle(.secondary)
+          Image(systemName: RegistryIcons.sfSymbol(for: "attachment.photo")).foregroundStyle(.secondary)
         }
       }
       .frame(width: side, height: side)

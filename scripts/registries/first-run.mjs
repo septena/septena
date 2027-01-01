@@ -443,6 +443,8 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push(`  static let lettersUrl: String = ${swiftStr(fr.lettersUrl)}`);
   const frBack = fr.chrome.find((c) => c.id === "back");
   lines.push(`  static let backTitle: String = ${L(frBack.label, frBack, "label")}`);
+  const frClose = fr.chrome.find((c) => c.id === "close");
+  lines.push(`  static let closeTitle: String = ${L(frClose.label, frClose, "label")}`);
   lines.push(`  static let setupPrompt: String = ${L(fr.prompts.setup, fr.prompts, "setup")}`);
   lines.push(`  static let firstPrompt: String = ${L(fr.prompts.first, fr.prompts, "first")}`);
   {

@@ -159,7 +159,7 @@ private struct ShareProjectView: View {
       #endif
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
-          Button("Done", action: onClose)
+          Button(RegistryTaskChrome.commonDone, action: onClose)
             .keyboardShortcut(.cancelAction)
         }
       }

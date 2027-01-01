@@ -259,7 +259,7 @@ final class WatchBridge: NSObject {
     guard force || canTalk else { return "watch app not installed" }
     guard !minting else { return "already sending" }
     guard let userID else {
-      lastError = String(localized: "Sign in to Septena on this iPhone first.")
+      lastError = RegistryTaskChrome.watchSettingsSignInOnPhoneFirst
       return "iPhone not signed in"
     }
     if !force, UserDefaults.standard.string(forKey: Self.deliveredKey) == userID { return "already sent" }

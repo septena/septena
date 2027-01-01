@@ -85,7 +85,7 @@ struct SeptenaApproveSignInFlow: View {
         Text(RegistrySettings.copy("sign_in_approval", "enterFooter"))
       }
       Section {
-        Button("Continue") { Task { await check() } }
+        Button(RegistrySettings.copy("sign_in_approval", "continue")) { Task { await check() } }
           .disabled(Self.normalized(code) == nil)
         // A scan fills the code and goes straight to the same confirmation.
         SeptenaScanCodeButton { scanned in
@@ -146,7 +146,7 @@ struct SeptenaApproveSignInFlow: View {
     case .done(let request):
       Section {
         VStack(spacing: 10) {
-          Image(systemName: "checkmark.circle.fill")
+          Image(systemName: RegistryIcons.sfSymbol(for: "onboarding.done"))
             .font(.largeTitle)
             .foregroundStyle(.tint)
           Text(Self.doneText(for: request))
@@ -315,8 +315,8 @@ private struct RequestSummary: View {
 
   private var title: String {
     switch request.kind {
-    case .device: return String(localized: "Sign in on \(request.client)?")
-    case .connector: return String(localized: "Connect \(request.client) to your tasks?")
+    case .device: return RegistrySettings.signInApprovalConfirmDevice(client: request.client)
+    case .connector: return RegistrySettings.signInApprovalConfirmConnector(client: request.client)
     }
   }
 

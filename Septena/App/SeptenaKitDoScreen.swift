@@ -283,7 +283,7 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate,
           self?.refreshDetailsHeight()
           NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
         }
-        attachFileButton.title = String(localized: "Attach File…", comment: "SeptenaKit: inspector attach file")
+        attachFileButton.title = RegistryTaskChrome.inspectorAttachFile
         attachFileButton.bezelStyle = .rounded
         attachFileButton.target = self
         attachFileButton.action = #selector(attachFile)
@@ -390,8 +390,8 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate,
     refreshChecklist()
     attachmentsView.reload()
     attachFileButton.title = attachmentsView.attachmentCount == 0
-      ? String(localized: "Attach File…", comment: "SeptenaKit: inspector attach file")
-      : String(localized: "Attach Another File…", comment: "SeptenaKit: inspector attach another file")
+      ? RegistryTaskChrome.inspectorAttachFile
+      : RegistryTaskChrome.inspectorAttachAnotherFile
     if let doing, view.window?.firstResponder !== notesView,
        let fresh = LocalCache.task(id: doing.taskID, in: context),
        SeptenaKitInspectorController.savedNotes(fresh.notes ?? "") != loadedNotes {
@@ -710,7 +710,7 @@ private final class KitDoDetailsToggle: NSView {
   override init(frame frameRect: NSRect) {
     super.init(frame: frameRect)
     translatesAutoresizingMaskIntoConstraints = false
-    chevron.image = NSImage(systemSymbolName: "chevron.right", accessibilityDescription: nil)?
+    chevron.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "ui.chevron_right"), accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 10, weight: .semibold))
     chevron.contentTintColor = SeptenaKitTheme.inkSecondary
     chevron.wantsLayer = true

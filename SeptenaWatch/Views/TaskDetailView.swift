@@ -62,11 +62,11 @@ struct TaskDetailView: View {
       }
       .padding(.horizontal, 2)
     }
-    .navigationTitle(task.container ?? String(localized: "Task"))
+    .navigationTitle(task.container ?? RegistryTaskChrome.a11yTask)
     .navigationBarTitleDisplayMode(.inline)
-    .confirmationDialog("Cancel this task?", isPresented: $confirmCancel, titleVisibility: .visible) {
+    .confirmationDialog(RegistryTaskChrome.watchCancelTaskConfirm, isPresented: $confirmCancel, titleVisibility: .visible) {
       Button(WatchRegistry.title(.taskCancel), role: .destructive) { act { store.cancel(task) } }
-      Button("Keep", role: .cancel) {}
+      Button(WatchRegistry.title(.taskKeepFaded), role: .cancel) {}
     }
   }
 
@@ -78,7 +78,7 @@ struct TaskDetailView: View {
       case .overdue:
         fact("flag.fill", "Due \(TaskMetaLine.short(task.deadline ?? ""))", OverdueRed.color)
       case .dueToday:
-        fact("flag.fill", String(localized: "Due today"), OverdueRed.color)
+        fact(RegistryIcons.sfSymbol(for: "action.deadline_filled"), RegistryTaskChrome.watchDueToday, OverdueRed.color)
       case .none:
         if let d = task.deadline { fact("flag", "Due \(TaskMetaLine.short(d))", .secondary) }
       }
@@ -86,7 +86,7 @@ struct TaskDetailView: View {
         fact("calendar", TaskMetaLine.short(s), .secondary)
       }
       if let t = task.startTime { fact("clock", t, .secondary) }
-      if task.isRepeating { fact("repeat", String(localized: "Repeats"), .secondary) }
+      if task.isRepeating { fact(RegistryIcons.sfSymbol(for: "action.repeat"), RegistryTaskChrome.a11yRepeats, .secondary) }
       if let total = task.checklistCount, total > 0 {
         fact("checklist", "\(task.checklistDoneCount ?? 0) of \(total) steps", .secondary)
       }

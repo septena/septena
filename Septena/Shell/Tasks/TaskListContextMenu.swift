@@ -176,7 +176,7 @@ struct TaskListModalPresenter: ViewModifier {
 enum TaskRepeatLabel {
   static func title(_ recurrence: Recurrence?) -> String {
     guard let recurrence else { return RegistryActions.title(.taskRepeat) }
-    return String(localized: "Repeat: \(recurrence.shortLabel)")
+    return RegistryTaskChrome.listRepeatValueFormat(summary: recurrence.shortLabel)
   }
 }
 
@@ -421,7 +421,7 @@ struct TaskListRowContextMenu: View {
     guard let chip = filingChip, let task = single else { return [] }
     return [RegistryMenuEntry.slot(
       id: "fileSuggested",
-      title: String(localized: "Move to \(chip.title)"),
+      title: RegistryTaskChrome.listMoveToSuggestedFormat(destination: chip.title),
       listIcon: suggestionIcon(for: chip)) {
         onApplySuggestion(task, chip)
       }]
@@ -436,7 +436,7 @@ struct TaskListRowContextMenu: View {
     if filingChip == nil, let suggestion = rankedSuggestions?.first, let task = single {
       nodes.append(RegistryMenuEntry.slot(
         id: "suggested",
-        title: String(localized: "Suggested: \(suggestion.title)"),
+        title: RegistryTaskChrome.listSuggestedDestinationFormat(destination: suggestion.title),
         listIcon: suggestionIcon(for: suggestion)) {
           onApplySuggestion(task, suggestion)
         })

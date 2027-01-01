@@ -776,8 +776,7 @@ extension NSView {
   /// Static header (group title / screen title).
   func kitA11yHeader(label: String) {
     kitA11yElement(role: .staticText, label: label)
-    setAccessibilityRoleDescription(String(localized: "Heading",
-                                           comment: "A11y: role description for section headers"))
+    setAccessibilityRoleDescription(RegistryTaskChrome.a11yHeadingRole)
   }
 }
 #endif

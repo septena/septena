@@ -261,8 +261,8 @@ struct AdaptiveEditScaffold<FormContent: View>: View {
     // accidental gesture can never drop the work.
     .interactiveDismissDisabled(onDiscard != nil && isDirty)
     .confirmationDialog(discardTitle, isPresented: $showDiscardConfirm, titleVisibility: .visible) {
-      Button("Discard", role: .destructive, action: discard)
-      Button("Keep Editing", role: .cancel) {}
+      Button(RegistryTaskChrome.commonDiscard, role: .destructive, action: discard)
+      Button(RegistryTaskChrome.commonKeepEditing, role: .cancel) {}
     }
   }
 }

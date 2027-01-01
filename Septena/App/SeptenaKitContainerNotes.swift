@@ -214,7 +214,7 @@ final class KitContainerNotesCell: NSTableCellView {
     hit.refusesFirstResponder = true
     hit.target = self
     hit.action = #selector(pressText)
-    hit.toolTip = String(localized: "Edit notes", comment: "SeptenaKit: tooltip on project or area notes")
+    hit.toolTip = RegistryTaskChrome.notesEditTooltip
     hit.kitA11yIgnore()
 
     addSubview(label)
@@ -274,8 +274,7 @@ final class KitContainerNotesCell: NSTableCellView {
     toggleTopToLabel.isActive = !hasCode
     toggleTopToCodeStrip.isActive = hasCode
     let a11y = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? placeholder : text
-    kitA11yButton(label: String(localized: "Notes: \(a11y)",
-                                comment: "SeptenaKit: accessibility label of project or area notes"))
+    kitA11yButton(label: RegistryTaskChrome.notesA11yFormat(text: a11y))
     window?.invalidateCursorRects(for: self)
   }
 
@@ -481,7 +480,7 @@ final class KitNotesProposalCell: NSTableCellView {
     card.layer?.borderWidth = 1
 
     let sparkle = NSImageView()
-    if let img = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil) {
+    if let img = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "notice.get_started"), accessibilityDescription: nil) {
       sparkle.image = img
       sparkle.contentTintColor = .controlAccentColor
     }
@@ -647,8 +646,8 @@ final class KitContainerNotesPopover: NSObject, NSTextViewDelegate {
 
   private func show(isArea: Bool, relativeTo anchor: NSView) {
     let heading = NSTextField(labelWithString: isArea
-      ? String(localized: "Area notes", comment: "SeptenaKit: notes popover heading")
-      : String(localized: "Project notes", comment: "SeptenaKit: notes popover heading"))
+      ? RegistryTaskChrome.notesAreaHeading
+      : RegistryTaskChrome.notesProjectHeading)
     heading.font = SeptenaKitTheme.chip
     heading.textColor = SeptenaKitTheme.inkSecondary
 

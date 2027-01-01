@@ -61,7 +61,7 @@ struct TaskFadeSweepSheet: View {
       #endif
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "Not now", comment: "Sweep sheet dismiss without dropping")) {
+          Button(RegistrySurfaces.fadeSweepDismissTitle) {
             onClose()
           }
             .keyboardShortcut(.cancelAction)
@@ -76,8 +76,7 @@ struct TaskFadeSweepSheet: View {
   private var taskList: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        Text(String(localized: "Choose Keep for anything you still need. The rest move to your Logbook as let go, never deleted.",
-                    comment: "Sweep sheet intro"))
+        Text(RegistrySurfaces.fadeSweepIntro)
           .font(.septenaMeta)
           .foregroundStyle(Theme.inkSecondary)
           .padding(.horizontal, 16)
@@ -117,20 +116,19 @@ struct TaskFadeSweepSheet: View {
   private var allKeptView: some View {
     VStack(spacing: 10) {
       Spacer()
-      Image(systemName: "checkmark.circle")
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.complete"))
         .scaledFont(size: 32)
         .foregroundStyle(Theme.inkSecondary)
       Text(letGoCount > 0
            ? RegistrySurfaces.fadeSweepLetGoTitle
            : keptCount > 0
-           ? String(localized: "You kept everything.", comment: "Sweep sheet empty after keeping all")
-           : String(localized: "No faded tasks to check.", comment: "Sweep sheet empty"))
+           ? RegistrySurfaces.fadeSweepKeptAllTitle
+           : RegistrySurfaces.fadeSweepEmptyTitle)
         .font(.septenaLabel)
         .foregroundStyle(Theme.inkPrimary)
         .multilineTextAlignment(.center)
       if keptCount > 0 && letGoCount == 0 {
-        Text(String(localized: "Kept tasks are back in their lists.",
-                    comment: "Sweep sheet empty detail"))
+        Text(RegistrySurfaces.fadeSweepKeptAllDetail)
           .font(.septenaMeta)
           .foregroundStyle(Theme.inkSecondary)
       }
@@ -144,20 +142,20 @@ struct TaskFadeSweepSheet: View {
     HStack {
       if !remaining.isEmpty {
         Text(remaining.count == 1
-             ? String(localized: "1 task remaining", comment: "Sweep footer count")
-             : String(localized: "\(remaining.count) tasks remaining", comment: "Sweep footer count"))
+             ? RegistrySurfaces.fadeSweepRemainingOne
+             : RegistrySurfaces.fadeSweepRemainingOther(count: remaining.count))
           .font(.septenaMeta)
           .foregroundStyle(Theme.inkSecondary)
       }
       Spacer()
       if remaining.isEmpty {
-        Button(String(localized: "Done", comment: "Sweep sheet done button")) {
+        Button(RegistrySurfaces.fadeSweepDoneTitle) {
           TaskFade.markSweepCompleted(at: DayClock.appNow)
           onClose()
         }
         .buttonStyle(.borderedProminent)
       } else {
-        Button(String(localized: "Let the rest go", comment: "Sweep sheet primary drop button")) {
+        Button(RegistrySurfaces.fadeSweepLetRestGoTitle) {
           letTheRestGo()
         }
         .buttonStyle(.borderedProminent)

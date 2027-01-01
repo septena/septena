@@ -24,7 +24,7 @@ struct TasksSkillPane: View {
         Text(.init(SectionSkill.preamble))
       }
 
-      Section("Tools") {
+      Section(RegistrySettings.copy("mcp_skills", "toolsHeading")) {
         ForEach(skill.tools, id: \.name) { tool in
           VStack(alignment: .leading, spacing: 2) {
             Text(tool.name).font(.callout.weight(.medium)).monospaced()
@@ -37,7 +37,7 @@ struct TasksSkillPane: View {
         }
       }
 
-      Section("Conventions") {
+      Section(RegistrySettings.copy("mcp_skills", "conventionsHeading")) {
         Text(.init(skill.body))
           .font(.callout)
       }
@@ -60,7 +60,7 @@ struct TasksSkillPane: View {
       }
     }
     .formStyle(.grouped)
-    .navigationTitle("MCP Skills")
+    .navigationTitle(RegistrySettings.label(surface: "mcp_skills"))
     .task { await loadBrief() }
   }
 

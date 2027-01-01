@@ -285,6 +285,7 @@ export function swiftActions(lines, bundle, ctx) {
   lines.push("  ]");
   lines.push("");
   for (const grp of actions.shortcutsSheet) {
+    lines.push(`  static let shortcuts${camelId("_" + grp.id)}Title: String = ${L(grp.title, grp, "title")}`);
     lines.push(`  static let shortcuts${camelId("_" + grp.id)}: [RegistryShortcutEntry] = [`);
     for (const actionId of grp.actionIds) {
       const a = actions.actions[actionId];

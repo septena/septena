@@ -199,7 +199,7 @@ struct SeptenaAddAgentSheet: View {
       #endif
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
-          Button("Done") { dismiss() }
+          Button(RegistryTaskChrome.commonDone) { dismiss() }
             .keyboardShortcut(.cancelAction)
         }
       }
@@ -499,7 +499,7 @@ struct SeptenaAgentsSections: View {
   /// user renamed the agent, then when it was last used.
   static func detailLine(_ agent: BackendAccess.Connection) -> String {
     let used = Date(timeIntervalSince1970: agent.lastUsed / 1000).formatted(.relative(presentation: .named))
-    let usedLine = String(localized: "Last used \(used)")
+    let usedLine = RegistrySettings.accessAgentsLastUsed(time: used)
     return agent.displayName == agent.clientName ? usedLine : "\(agent.clientName) · \(usedLine)"
   }
 }

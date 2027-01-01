@@ -174,6 +174,36 @@
       "file": "SeptenaCore/TasksWidgetIntents.swift",
       "literal": "Task ID",
       "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TasksSkill.swift",
+      "literal": "X",
+      "reason": "MCP tool call example inside agent skill documentation, not UI copy."
+    },
+    {
+      "file": "Septena/Shell/Tasks/TasksSkill.swift",
+      "literal": "Write newsletter",
+      "reason": "MCP tool call example inside agent skill documentation, not UI copy."
+    },
+    {
+      "file": "SeptenaWatch/WatchStore.swift",
+      "literal": "Dentist",
+      "reason": "Sample task data for watch sample/preview mode, not app copy."
+    },
+    {
+      "file": "SeptenaWatch/WatchStore.swift",
+      "literal": "Send invoice",
+      "reason": "Sample task data for watch sample/preview mode, not app copy."
+    },
+    {
+      "file": "SeptenaWatch/WatchStore.swift",
+      "literal": "Read the bitter lesson again",
+      "reason": "Sample task data for watch sample/preview mode, not app copy."
+    },
+    {
+      "file": "SeptenaWidgets/SeptenaDoWidget.swift",
+      "literal": "Session ID",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
     }
   ]
 }

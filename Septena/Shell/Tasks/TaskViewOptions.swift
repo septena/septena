@@ -19,7 +19,7 @@ struct TaskViewOptions: View {
   @AppStorage(SettingsKey.todayGroupByList) private var todayGroupByList: Bool = true
 
   var body: some View {
-    Toggle("Group Today by List", isOn: Self.announcing($todayGroupByList))
+    Toggle(RegistrySettings.label(key: "todayGroupByList"), isOn: Self.announcing($todayGroupByList))
   }
 
   /// Wraps a view-option binding so a write also posts

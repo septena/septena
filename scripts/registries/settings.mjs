@@ -444,6 +444,34 @@ export function swiftSettings(lines, bundle, ctx) {
   lines.push("  ]");
   lines.push("  /// Copy entries with placeholders, as functions (a copy entry with `swiftFunction`: `export_formats.openExportSkippedOther` is `exportFormatsOpenExportSkippedOther(count:)`).");
   for (const fn of copyTemplates) lines.push(fn);
+  // Item parts (`parts` on a customSurface item, e.g. `accent_color`: mode, texture, motion).
+  const partLabels = [];
+  const partDetails = [];
+  for (const page of settings.pages) {
+    for (const sec of page.sections) {
+      for (const item of sec.items) {
+        if (!item.surface || !Array.isArray(item.parts)) continue;
+        for (const p of item.parts) {
+          if (p.label) partLabels.push(`    ${swiftStr(`${item.surface}.${p.id}`)}: ${L(p.label, p, "label")},`);
+          if (p.detail) partDetails.push(`    ${swiftStr(`${item.surface}.${p.id}`)}: ${L(p.detail, p, "detail")},`);
+        }
+      }
+    }
+  }
+  if (partLabels.length) {
+    lines.push("  /// Label of a customSurface part (`parts` in settings.json); the part id when none.");
+    lines.push("  static func partLabel(_ surface: String, _ id: String) -> String { partLabelTable[surface + \".\" + id] ?? id }");
+    lines.push("  private static let partLabelTable: [String: String] = [");
+    lines.push(...partLabels);
+    lines.push("  ]");
+  }
+  if (partDetails.length) {
+    lines.push("  /// Detail of a customSurface part (`parts` in settings.json); empty when none.");
+    lines.push("  static func partDetail(_ surface: String, _ id: String) -> String { partDetailTable[surface + \".\" + id] ?? \"\" }");
+    lines.push("  private static let partDetailTable: [String: String] = [");
+    lines.push(...partDetails);
+    lines.push("  ]");
+  }
   lines.push("}");
   lines.push("");
 }

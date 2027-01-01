@@ -476,10 +476,19 @@ export function swiftSurfaces(lines, bundle, ctx) {
     lines.push(`  static let ${k}: String = ${L(detailControls[k], detailControls, k)}`);
   }
   lines.push(tmplFn("conversationDoneWhen", tmplKey(detailControls.conversationDoneWhen, detailControls, "conversationDoneWhen")));
-  lines.push("  /// The weekly fade sweep's title (`surfaces.json` `fadeSweep`).");
+  lines.push("  /// The weekly fade sweep's copy (`surfaces.json` `fadeSweep`).");
   lines.push(`  static let fadeSweepTitle: String = ${L(surfaces.fadeSweep.title, surfaces.fadeSweep, "title")}`);
+  lines.push(`  static let fadeSweepDismissTitle: String = ${L(surfaces.fadeSweep.dismissTitle, surfaces.fadeSweep, "dismissTitle")}`);
+  lines.push(`  static let fadeSweepIntro: String = ${L(surfaces.fadeSweep.intro, surfaces.fadeSweep, "intro")}`);
+  lines.push(`  static let fadeSweepKeptAllTitle: String = ${L(surfaces.fadeSweep.keptAllTitle, surfaces.fadeSweep, "keptAllTitle")}`);
   lines.push("  /// The sweep's closing line after Let the rest go (#711, a permission line).");
   lines.push(`  static let fadeSweepLetGoTitle: String = ${L(surfaces.fadeSweep.letGoTitle, surfaces.fadeSweep, "letGoTitle")}`);
+  lines.push(`  static let fadeSweepEmptyTitle: String = ${L(surfaces.fadeSweep.emptyTitle, surfaces.fadeSweep, "emptyTitle")}`);
+  lines.push(`  static let fadeSweepKeptAllDetail: String = ${L(surfaces.fadeSweep.keptAllDetail, surfaces.fadeSweep, "keptAllDetail")}`);
+  lines.push(`  static let fadeSweepRemainingOne: String = ${L(surfaces.fadeSweep.remainingOne, surfaces.fadeSweep, "remainingOne")}`);
+  lines.push(tmplFn("fadeSweepRemainingOther", tmplKey(surfaces.fadeSweep.remainingOther, surfaces.fadeSweep, "remainingOther")));
+  lines.push(`  static let fadeSweepLetRestGoTitle: String = ${L(surfaces.fadeSweep.letRestGoTitle, surfaces.fadeSweep, "letRestGoTitle")}`);
+  lines.push(`  static let fadeSweepDoneTitle: String = ${L(surfaces.fadeSweep.doneTitle, surfaces.fadeSweep, "doneTitle")}`);
   const wr = surfaces.weeklyReflection;
   lines.push("  /// Weekly Reflection copy (`surfaces.json` `weeklyReflection`, #56): the two equal labels.");
   lines.push(`  static let weeklyReflectionDoneLabel: String = ${L(wr.doneLabel, wr, "doneLabel")}`);

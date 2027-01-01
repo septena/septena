@@ -34,12 +34,12 @@ struct SeptenaAIPreferencesSections: View {
               Text(m.title).foregroundStyle(.primary)
               Text(m.blurb).font(.footnote).foregroundStyle(.secondary)
               if unsupported {
-                Text("Not supported on this device.")
+                Text(RegistrySettings.copy("aiMode", "notSupported"))
                   .font(.footnote).foregroundStyle(.orange)
               }
             }
             Spacer(minLength: 0)
-            if mode == m { Image(systemName: "checkmark").foregroundStyle(.tint) }
+            if mode == m { Image(systemName: RegistryIcons.sfSymbol(for: "selection.checked")).foregroundStyle(.tint) }
           }
           .contentShape(Rectangle())
         }
@@ -68,7 +68,7 @@ struct SeptenaAIPreferencesSections: View {
   private var appleIntelligenceSection: some View {
     Section {
       HStack(spacing: 12) {
-        Image(systemName: "apple.intelligence")
+        Image(systemName: RegistryIcons.sfSymbol(for: "ai.apple_intelligence"))
           .font(.title3)
           .foregroundStyle(.secondary)
           .frame(width: 28)
@@ -80,7 +80,7 @@ struct SeptenaAIPreferencesSections: View {
         Circle().fill(statusColor).frame(width: 10, height: 10)
       }
       if aiStatus == .notEnabled {
-        Button("Open Settings", action: openSystemSettings)
+        Button(RegistrySettings.copy("aiMode", "openSettings"), action: openSystemSettings)
       }
     } footer: {
       Text(statusFooter)

@@ -20,7 +20,7 @@ struct GroupHeaderLabel: View {
       HStack(spacing: 4) {
         Text(title).sectionGroupHeaderTitleStyle()
         if hasChevron {
-          Image(systemName: "chevron.right")
+          Image(systemName: RegistryIcons.sfSymbol(for: "ui.chevron_right"))
             .scaledFont(size: Theme.groupHeaderFontSize - 6, weight: .semibold)
             .foregroundStyle(Theme.iconMuted)
         }
@@ -116,7 +116,7 @@ struct TaskListNewTaskButton: View {
       SeptenaLog.info("[Create] + button tapped")
       if let action { action() } else { nav.requestNewTask() }
     } label: {
-      Image(systemName: "plus")
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.add"))
     }
     .glassProminentButtonStyleCompat()
     .tint(AdaptiveColor.fillForWhiteInk(theme.color(for: "tasks")))
@@ -164,13 +164,13 @@ struct TaskListNewMenuButton: View {
       Button {
         if let onNewTask { onNewTask() } else { nav.requestNewTask() }
       } label: {
-        Label(RegistryActions.title(.appNewTask), systemImage: "checkmark.circle")
+        Label(RegistryActions.title(.appNewTask), systemImage: RegistryIcons.sfSymbol(for: "action.complete"))
       }
       Button(action: onNewSection) {
-        Label(RegistryActions.title(.sectionNew), systemImage: "rectangle.split.1x2")
+        Label(RegistryActions.title(.sectionNew), systemImage: RegistryIcons.sfSymbol(for: "action.new_section"))
       }
     } label: {
-      Image(systemName: "plus")
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.add"))
     }
     .glassProminentButtonStyleCompat()
     .tint(AdaptiveColor.fillForWhiteInk(theme.color(for: "tasks")))
@@ -250,7 +250,7 @@ struct TaskListStandaloneChrome: ViewModifier {
     } else {
       content.pageChrome(
         id: "tasks",
-        title: "Tasks",
+        title: RegistrySurfaces.tasksHeading,
         localActions: { sortFilter.map { AnyView(ListSortMenu(filter: $0)) } },
         accessory: { starFilter.map { AnyView(StarFilterToolbarButton(isOn: $0)) } },
         add: recentlyDeleted ? nil : .action { newTask() }
@@ -263,7 +263,7 @@ struct TaskListStandaloneChrome: ViewModifier {
       // macOS: the sidebar toolbar has no gear, so the detail provides it.
       content.pageChrome(
         id: "tasks",
-        title: "Tasks",
+        title: RegistrySurfaces.tasksHeading,
         add: recentlyDeleted ? nil : .action { newTask() }
       )
     }

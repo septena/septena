@@ -13,7 +13,7 @@ private struct UndoToast: ViewModifier {
           HStack(spacing: 6) {
             Text(u.message).lineLimit(1)
             Spacer(minLength: 4)
-            Text("Undo").fontWeight(.semibold).foregroundStyle(Color.accentColor)
+            Text(WatchRegistry.title(.appUndo)).fontWeight(.semibold).foregroundStyle(Color.accentColor)
           }
           .font(.footnote)
           .padding(.horizontal, 12)

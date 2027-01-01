@@ -41,10 +41,7 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate, UNUserNotificatio
 
   private static func registerAgentQuestionCategory(on center: UNUserNotificationCenter) {
     let actions: [UNNotificationAction] = agentOptionActionIDs.enumerated().map { idx, id in
-      let title = String(
-        format: String(localized: "Option %lld", comment: "Watch notification option slot for agent question"),
-        Int64(idx + 1)
-      )
+      let title = RegistryTaskChrome.notificationsOptionSlotFormat(count: idx + 1)
       return UNNotificationAction(identifier: id, title: title, options: [])
     }
     let category = UNNotificationCategory(

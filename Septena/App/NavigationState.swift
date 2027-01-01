@@ -32,9 +32,9 @@ extension Route {
   var title: String {
     switch self {
     case .filter(let f):  return f.title
-    case .next:           return String(localized: "Next")
-    case .project:        return String(localized: "Project")
-    case .area:           return String(localized: "Area")
+    case .next:           return RegistryTaskChrome.commonNext
+    case .project:        return RegistryAppIntents.entityProject
+    case .area:           return RegistryAppIntents.entityArea
     }
   }
 

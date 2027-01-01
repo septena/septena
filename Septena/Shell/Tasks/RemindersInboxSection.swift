@@ -107,20 +107,20 @@ struct RemindersInboxSection: View {
     Button {
       Task { await importOne(pair) }
     } label: {
-      Label(RegistrySettings.copy("reminders_inbox", "menuImport"), systemImage: "arrow.down")
+      Label(RegistrySettings.copy("reminders_inbox", "menuImport"), systemImage: RegistryIcons.sfSymbol(for: "import.row"))
     }
     .disabled(busy)
     Button {
       ignore(pair.view.id)
     } label: {
-      Label(RegistrySettings.copy("reminders_inbox", "menuIgnore"), systemImage: "eye.slash")
+      Label(RegistrySettings.copy("reminders_inbox", "menuIgnore"), systemImage: RegistryIcons.sfSymbol(for: "action.hide"))
     }
     .disabled(busy)
     Divider()
     Button(role: .destructive) {
       deleteCandidate = pair.reminder
     } label: {
-      Label(RegistrySettings.copy("reminders_inbox", "menuDelete"), systemImage: "trash")
+      Label(RegistrySettings.copy("reminders_inbox", "menuDelete"), systemImage: RegistryIcons.sfSymbol(for: "action.delete"))
     }
     .disabled(busy)
   }
@@ -147,9 +147,9 @@ struct RemindersInboxSection: View {
   @ViewBuilder
   private var pickListCTA: some View {
     Button { nav.showSettings = true } label: {
-      ctaRow(icon: "checklist",
-             title: "Pick a Reminders list",
-             subtitle: "Move reminders from a list into your Inbox.")
+      ctaRow(icon: RegistryIcons.sfSymbol(for: "action.checklist"),
+             title: RegistrySettings.copy("reminders_inbox", "pickListTitle"),
+             subtitle: RegistrySettings.copy("reminders_inbox", "pickListSubtitle"))
     }
     .buttonStyle(.plain)
     .taskCardChrome(.solo)
@@ -159,8 +159,8 @@ struct RemindersInboxSection: View {
   private var grantAccessCTA: some View {
     Button { nav.showSettings = true } label: {
       ctaRow(icon: "lock.open",
-             title: "Connect Apple Reminders",
-             subtitle: "Allow access to move reminders into your Inbox.")
+             title: RegistrySettings.copy("reminders_inbox", "connectTitle"),
+             subtitle: RegistrySettings.copy("reminders_inbox", "connectSubtitle"))
     }
     .buttonStyle(.plain)
     .taskCardChrome(.solo)
@@ -169,8 +169,8 @@ struct RemindersInboxSection: View {
   @ViewBuilder
   private var deniedNote: some View {
     ctaRow(icon: "exclamationmark.triangle",
-           title: "Reminders access blocked",
-           subtitle: "Enable \(AppDisplayName.current) in System Settings → Privacy → Reminders.")
+           title: RegistrySettings.copy("reminders_inbox", "blockedTitle"),
+           subtitle: RegistrySettings.remindersInboxBlockedSubtitle(app: AppDisplayName.current))
       .taskCardChrome(.solo)
   }
 
@@ -207,12 +207,12 @@ struct RemindersInboxSection: View {
     let headerTopPadding: CGFloat = 18
     #endif
     HStack(spacing: Theme.iconTextGap) {
-      Image(systemName: "checklist")
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.checklist"))
         .scaledFont(size: 16)
         .foregroundStyle(Theme.iconMuted)
         .frame(width: Theme.checkboxTap, alignment: .center)
         .offset(x: -Theme.checkboxLeadingNudge)
-      Text("From Reminders")
+      Text(RegistrySettings.copy("reminders_inbox", "fromReminders"))
         .sectionGroupHeaderTitleStyle()
       Spacer()
       // Bulk import only earns a button when there is more than one item waiting.
@@ -225,10 +225,10 @@ struct RemindersInboxSection: View {
             if bulkImporting {
               ProgressView().scaleEffect(0.6)
             } else {
-              Image(systemName: "arrow.down")
+              Image(systemName: RegistryIcons.sfSymbol(for: "import.row"))
                 .scaledFont(size: 11, weight: .semibold)
             }
-            Text(bulkImporting ? "Importing…" : "Import All")
+            Text(bulkImporting ? RegistryTaskChrome.listImporting : RegistrySettings.copy("reminders_inbox", "importAllButton"))
               .scaledFont(size: 13, weight: .semibold)
           }
           .foregroundStyle(Color.accentColor)
@@ -271,8 +271,7 @@ struct RemindersInboxSection: View {
     }
     .buttonStyle(.plain)
     .disabled(isImporting || bulkImporting)
-    .accessibilityLabel(String(localized: "Import “\(pair.view.title)” from Reminders",
-                               comment: "Reminder row import accessibility label"))
+    .accessibilityLabel(RegistryTaskChrome.listImportReminderA11y(title: pair.view.title))
   }
 
   /// Sits in the checkbox slot (`Theme.checkboxTap`, nudged to the shared
@@ -289,7 +288,7 @@ struct RemindersInboxSection: View {
           .scaleEffect(0.7)
           #endif
       } else {
-        Image(systemName: "arrow.down")
+        Image(systemName: RegistryIcons.sfSymbol(for: "import.row"))
           #if os(macOS)
           .scaledFont(size: 12, weight: .semibold)
           #else
@@ -309,12 +308,12 @@ struct RemindersInboxSection: View {
       let cal = Calendar.current
       let dueDay = cal.startOfDay(for: due)
       if dueDay <= todayAnchor {
-        Text(cal.isDateInToday(due) ? "Today" : TaskRow.shortDate(due))
+        Text(cal.isDateInToday(due) ? (RegistryDestinations.byId[.today]?.title ?? "") : TaskRow.shortDate(due))
           .font(.septenaMeta.weight(.semibold))
           .foregroundStyle(Theme.overdueRed)
       } else {
         HStack(spacing: 4) {
-          Image(systemName: "flag.fill").scaledFont(size: 12)
+          Image(systemName: RegistryIcons.sfSymbol(for: "action.deadline_filled")).scaledFont(size: 12)
           Text(TaskRow.shortDate(due)).font(.septenaMeta)
         }
         .foregroundStyle(Theme.inkSecondary)
@@ -355,7 +354,7 @@ struct RemindersInboxSection: View {
     // Another device's task: Undo here must not take it back.
     guard let created = result.created else { onImported(); return }
     TaskUndo.recordCreate(
-      name: String(localized: "Import Reminder", comment: "Undo action"),
+      name: RegistryTaskChrome.undoImportReminder,
       ids: [created.id], mutator: mutator,
       rebuild: { [mutator] in
         [mutator.create(title: pair.view.title,
@@ -406,7 +405,7 @@ struct RemindersInboxSection: View {
       TaskNotices.completeStep(.importTasks)
       if !createdIDs.isEmpty {
         TaskUndo.recordCreate(
-          name: String(localized: "Import Reminders", comment: "Undo action"),
+          name: RegistryTaskChrome.undoImportReminders,
           ids: createdIDs, mutator: mutator,
           rebuild: { [mutator, imported] in
             imported.map {

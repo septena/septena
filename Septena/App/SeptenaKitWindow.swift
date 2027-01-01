@@ -123,8 +123,7 @@ final class SeptenaKitWindowController: NSWindowController, NSWindowDelegate {
     list.onNewProjectInArea = { [weak sidebar] areaId in sidebar?.newProject(inArea: areaId) }
 
     let window = KitShellWindow(contentViewController: split)
-    window.title = String(localized: "Septena",
-                          comment: "SeptenaKit: window title")
+    window.title = RegistryAppIntents.entitySeptena
     // Full-size content view, so the list scrolls UNDER the title bar and the
     // sidebar runs the whole window height — plus a toolbar, which is what
     // gives that bar its MATERIAL. The toolbar frosts the band and adds the

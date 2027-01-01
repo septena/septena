@@ -113,9 +113,9 @@ private struct ProjectRouteDestination: View {
       if let project {
         ProjectDetailView(project: project)
       } else {
-        ContentUnavailableView("Project Unavailable",
-                               systemImage: "number",
-                               description: Text("This project was deleted or is no longer available."))
+        ContentUnavailableView(RegistryTaskChrome.unavailableProjectTitle,
+                               systemImage: RegistryIcons.sfSymbol(for: "place.project"),
+                               description: Text(RegistryTaskChrome.unavailableProjectDetail))
       }
     }
     .onReceive(NotificationCenter.default.publisher(for: .septenaStructureChanged)) { _ in
@@ -141,9 +141,9 @@ private struct AreaRouteDestination: View {
       if let area {
         AreaDetailView(area: area)
       } else {
-        ContentUnavailableView("Area Unavailable",
-                               systemImage: "folder",
-                               description: Text("This area was deleted or is no longer available."))
+        ContentUnavailableView(RegistryTaskChrome.unavailableAreaTitle,
+                               systemImage: RegistryIcons.sfSymbol(for: "place.area"),
+                               description: Text(RegistryTaskChrome.unavailableAreaDetail))
       }
     }
     .onReceive(NotificationCenter.default.publisher(for: .septenaStructureChanged)) { _ in

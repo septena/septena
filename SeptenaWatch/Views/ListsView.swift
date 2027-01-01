@@ -30,7 +30,7 @@ struct ListsView: View {
       }
 
       if !standaloneProjects.isEmpty {
-        Section("Projects") {
+        Section(RegistrySurfaces.projectsHeading) {
           ForEach(standaloneProjects) { project in
             NavigationLink(value: WatchRoute.project(project)) {
               ListCountRow(title: project.title, symbol: WatchRegistry.projectSymbol, count: project.count)
@@ -68,7 +68,7 @@ struct ListsView: View {
       }
       .listRowBackground(Color.clear)
     }
-    .navigationTitle("Lists")
+    .navigationTitle(RegistryTaskChrome.listListsHeading)
     .task { await store.refreshStructure() }
   }
 
@@ -377,11 +377,11 @@ struct LoadingList: View {
       ScrollView {
         VStack(spacing: 8) {
           if store.offline {
-            Label("Offline", systemImage: "wifi.slash")
+            Label(RegistrySettings.copy("syncStatus", "offline"), systemImage: RegistryIcons.sfSymbol(for: "status.offline"))
           } else {
-            Text(store.lastError ?? String(localized: "Unexpected reply from the server"))
+            Text(store.lastError ?? RegistryTaskChrome.watchBadResponse)
           }
-          Button("Try Again") { Task { await retry() } }
+          Button(RegistrySettings.copy("access_devices", "tryAgain")) { Task { await retry() } }
         }
         .font(.footnote)
         .foregroundStyle(.secondary)
@@ -427,13 +427,13 @@ struct StatusView: View {
   var body: some View {
     List {
       Section {
-        LabeledContent("iPhone link", value: store.connection == .connected
-          ? String(localized: "Connected") : String(localized: "Not connected"))
+        LabeledContent(RegistryTaskChrome.watchIphoneLink, value: store.connection == .connected
+          ? RegistryTaskChrome.watchConnected : RegistryTaskChrome.watchNotConnected)
         if let at = store.lastSyncedAt {
-          LabeledContent("Updated", value: at.formatted(date: .omitted, time: .shortened))
+          LabeledContent(RegistryTaskChrome.watchUpdatedLabel, value: at.formatted(date: .omitted, time: .shortened))
         }
-        LabeledContent("Waiting", value: "\(store.queue.count)")
-        if store.offline { Label("Offline", systemImage: "wifi.slash").foregroundStyle(.orange) }
+        LabeledContent(RegistryTaskChrome.watchWaitingLabel, value: "\(store.queue.count)")
+        if store.offline { Label(RegistrySettings.copy("syncStatus", "offline"), systemImage: RegistryIcons.sfSymbol(for: "status.offline")).foregroundStyle(.orange) }
         if let error = store.lastError {
           Text(error).font(.footnote).foregroundStyle(OverdueRed.color)
         }
@@ -442,27 +442,27 @@ struct StatusView: View {
         Button {
           Task { await store.refreshNow(.today) }
         } label: {
-          Label(store.isRefreshing ? "Syncing…" : "Sync Now", systemImage: "arrow.clockwise")
+          Label(store.isRefreshing ? RegistryDestinations.GenericEmpty.syncingTitle : RegistryTaskChrome.watchSyncNow, systemImage: RegistryIcons.sfSymbol(for: "action.repeat"))
         }
         .disabled(store.isRefreshing)
         if store.connection == .notConnected {
           Button {
             WatchPhoneLink.shared.requestSession(force: true)
           } label: {
-            Label("Connect to iPhone", systemImage: "iphone")
+            Label(RegistryTaskChrome.watchConnectToPhone, systemImage: RegistryIcons.sfSymbol(for: "plans.free"))
           }
         }
       }
       #if DEBUG
-      Section("Debug") {
-        Toggle("Sample data", isOn: $store.sampleMode)
+      Section(RegistryTaskChrome.watchDebugSection) {
+        Toggle(RegistryTaskChrome.watchSampleData, isOn: $store.sampleMode)
       }
       #endif
       Section {
         Text(Self.version).font(.footnote).foregroundStyle(.secondary)
       }
     }
-    .navigationTitle("Sync")
+    .navigationTitle(RegistrySettings.section("sync", page: RegistrySettings.PageID.account)?.header ?? "")
   }
 
   private static var version: String {

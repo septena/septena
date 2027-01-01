@@ -44,9 +44,9 @@ struct QuickFindToolbarButton: View {
 
   var body: some View {
     Button { nav.showQuickFind = true } label: {
-      Image(systemName: "magnifyingglass")
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.search"))
     }
-    .accessibilityLabel("Search")
+    .accessibilityLabel(RegistryTaskPickers.moveSearchPlaceholder)
     .tint(.primary)
   }
 }
@@ -59,9 +59,9 @@ struct SettingsToolbarButton: View {
 
   var body: some View {
     Button { nav.showSettings = true } label: {
-      Image(systemName: "gearshape")
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.settings"))
     }
-    .accessibilityLabel("Settings")
+    .accessibilityLabel(RegistryTaskChrome.commonSettings)
     .tint(.primary)
   }
 }

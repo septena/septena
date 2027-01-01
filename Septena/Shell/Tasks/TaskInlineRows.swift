@@ -13,7 +13,7 @@ struct QuickAddTriggerRow: View {
                    isToday: false, onToggle: {})
         .allowsHitTesting(false)
         .alignmentGuide(.rowTitleCenter) { d in d[VerticalAlignment.center] }
-      Text("New task")
+      Text(RegistryTaskChrome.listNewTaskQuickAdd)
         .font(.septenaTaskTitle)
         .foregroundStyle(Theme.inkSecondary)
         .frame(maxWidth: .infinity, minHeight: Theme.checkboxTap, alignment: .leading)
@@ -23,7 +23,7 @@ struct QuickAddTriggerRow: View {
     .padding(.vertical, rowVInset)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
-    .accessibilityLabel("New task")
+    .accessibilityLabel(RegistryTaskChrome.listNewTaskQuickAdd)
     .accessibilityAddTraits(.isButton)
   }
 }

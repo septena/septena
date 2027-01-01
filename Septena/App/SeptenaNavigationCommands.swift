@@ -595,7 +595,7 @@ struct SeptenaCommandMenus: Commands {
 private struct SeptenaMacAppCommands: Commands {
   var body: some Commands {
     CommandGroup(after: .appInfo) {
-      Button("Check for Updates…") {
+      Button(RegistrySettings.label(surface: "check_updates")) {
         Task { @MainActor in SeptenaUpdater.shared.checkForUpdates() }
       }
       #if DEBUG
