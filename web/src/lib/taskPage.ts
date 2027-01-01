@@ -6,7 +6,7 @@
 // same lists (`RegistrySurfaces.taskPageBlocks`, `RegistryCatalog.taskPageBlocks`).
 
 import { ACTIONS_CATALOG, CAPABILITIES, SURFACES_CATALOG, registryText } from "./generated/registries.ts";
-import type { TaskRefRow } from "./types.ts";
+import type { TaskRefRow, TaskRow } from "./types.ts";
 
 export type TaskPageDepth = "inline" | "page" | "review";
 
@@ -278,4 +278,171 @@ export function orderTaskRefs<T extends Pick<TaskRefRow, "id" | "position" | "cr
     if (ca !== cb) return ca < cb ? -1 : 1;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
+}
+
+/** A field label from `taskDetail.fields` (e.g. `interval`), localized. */
+export function taskDetailField(key: string, lang = "en"): string {
+  const fields = (SURFACES_CATALOG.taskDetail as { fields: Record<string, string> }).fields;
+  const value = fields[key];
+  return typeof value === "string" ? registryText(value, lang) : "";
+}
+
+/**
+ * Toggle an embedded attribute picker on the task page (docs/TASK_PAGE_SPEC.md §3):
+ * at most one picker is open at a time; activating the open row folds it closed.
+ */
+export function togglePagePicker(
+  current: TaskAttributeId | null,
+  target: TaskAttributeId,
+): TaskAttributeId | null {
+  return current === target ? null : target;
+}
+
+/**
+ * Escape layering for embedded pickers on the task page: closes an expanded
+ * sub-calendar first, then closes the open attribute picker, and only lets
+ * Escape close the page when no embedded picker is open.
+ */
+export function escapePagePicker(state: {
+  openPicker: TaskAttributeId | null;
+  calendarOpen: boolean;
+}): { openPicker: TaskAttributeId | null; calendarOpen: boolean; handled: boolean } {
+  if (state.calendarOpen) {
+    return { openPicker: state.openPicker, calendarOpen: false, handled: true };
+  }
+  if (state.openPicker !== null) {
+    return { openPicker: null, calendarOpen: false, handled: true };
+  }
+  return { openPicker: null, calendarOpen: false, handled: false };
+}
+
+/**
+ * On the page depth (docs/TASK_PAGE_SPEC.md §3), the conversation renders
+ * inside the Discuss card under the attribute rows rather than as a separate
+ * top-level block. Mirrors Android's `conversationInAttributes` and Apple's
+ * `TaskComposer`.
+ */
+export function conversationInAttributesCard(
+  depth: TaskPageDepth,
+  blocks: readonly Pick<TaskPageBlock, "kind">[],
+): boolean {
+  if (depth !== "page") return false;
+  return blocks.some((b) => b.kind === "attributes") && blocks.some((b) => b.kind === "conversation");
+}
+
+export interface ReminderPreset {
+  id: string;
+  label: string;
+  date: Date;
+}
+
+/**
+ * Quick presets for the embedded Reminder picker, matching Apple's
+ * `ReminderPickerSheet` and Android's `TaskReminderPicker`:
+ * in 1 hour, tonight 18:00 (while > 15 min away), and tomorrow 09:00.
+ */
+export function reminderPresets(now: Date, lang = "en"): ReminderPreset[] {
+  const base = new Date(now.getTime());
+  base.setSeconds(0, 0);
+  const inOneHour = new Date(base.getTime() + 60 * 60_000);
+  const presets: ReminderPreset[] = [
+    {
+      id: "reminderInOneHour",
+      label: taskDetailControl("reminderInOneHour", lang),
+      date: inOneHour,
+    },
+  ];
+  const tonight = new Date(base.getFullYear(), base.getMonth(), base.getDate(), 18, 0, 0, 0);
+  if (tonight.getTime() > base.getTime() + 15 * 60_000) {
+    presets.push({
+      id: "reminderTonight",
+      label: taskDetailControl("reminderTonight", lang),
+      date: tonight,
+    });
+  }
+  const tomorrow = new Date(base.getFullYear(), base.getMonth(), base.getDate() + 1, 9, 0, 0, 0);
+  presets.push({
+    id: "reminderTomorrow",
+    label: taskDetailControl("reminderTomorrow", lang),
+    date: tomorrow,
+  });
+  return presets;
+}
+
+/** Split an ISO timestamp (or fallback Date) into local `YYYY-MM-DD` and `HH:MM`. */
+export function localDateTimeParts(
+  iso: string | null | undefined,
+  fallback: Date,
+): { day: string; time: string } {
+  const parsed = iso ? new Date(iso) : null;
+  const dt = parsed && !Number.isNaN(parsed.getTime()) ? parsed : fallback;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    day: `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`,
+    time: `${pad(dt.getHours())}:${pad(dt.getMinutes())}`,
+  };
+}
+
+/** Combine local `YYYY-MM-DD` and `HH:MM` into an ISO-8601 timestamp, or null if invalid. */
+export function combineLocalDateTime(day: string, time: string): string | null {
+  const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day.trim());
+  const tm = /^(\d{2}):(\d{2})$/.exec(time.trim());
+  if (!dm || !tm) return null;
+  const y = Number(dm[1]);
+  const m = Number(dm[2]);
+  const d = Number(dm[3]);
+  const hh = Number(tm[1]);
+  const mm = Number(tm[2]);
+  if (m < 1 || m > 12 || d < 1 || d > 31 || hh > 23 || mm > 59) return null;
+  const dt = new Date(y, m - 1, d, hh, mm, 0, 0);
+  if (Number.isNaN(dt.getTime())) return null;
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+  return dt.toISOString();
+}
+
+/** Formatted Reminder row value on the task page (snooze wins), or "No reminder". */
+export function formatReminderValue(
+  reminderAt: string | null | undefined,
+  snoozedUntil: string | null | undefined,
+  todayYMD: string,
+  lang = "en",
+): string {
+  const raw = snoozedUntil || reminderAt;
+  if (!raw) return taskDetailControl("reminderNone", lang);
+  const dt = new Date(raw);
+  if (Number.isNaN(dt.getTime())) return taskDetailControl("reminderNone", lang);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const localDay = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  const timeText = dt.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", hour12: false });
+  if (localDay === todayYMD) return timeText;
+  const dateText = dt.toLocaleDateString(lang, { weekday: "short", month: "short", day: "numeric" });
+  return `${dateText}, ${timeText}`;
+}
+
+/** Clamp a repeat interval to the canonical 1..99 integer range. */
+export function clampRepeatInterval(value: number): number {
+  if (!Number.isFinite(value)) return 1;
+  return Math.max(1, Math.min(99, Math.trunc(value)));
+}
+
+const REPEAT_UNIT_TITLES: Record<string, string> = {
+  day: "Daily",
+  week: "Weekly",
+  month: "Monthly",
+  year: "Yearly",
+};
+
+/** Formatted Repeat row value on the task page. */
+export function repeatSummaryLabel(
+  task: Pick<TaskRow, "recurrenceUnit" | "recurrenceInterval" | "recurrencePaused">,
+  lang = "en",
+): string {
+  if (!task.recurrenceUnit) return registryText("No repeat", lang);
+  const interval = clampRepeatInterval(task.recurrenceInterval ?? 1);
+  const unitEntry = SURFACES_CATALOG.taskDetail.repeatUnits.find((u) => u.value === task.recurrenceUnit);
+  const base =
+    interval > 1 && unitEntry
+      ? `${interval} × ${registryText(unitEntry.title, lang)}`
+      : registryText(REPEAT_UNIT_TITLES[task.recurrenceUnit] ?? task.recurrenceUnit, lang);
+  return task.recurrencePaused ? `${base} · ${registryText("Paused", lang)}` : base;
 }

@@ -111,24 +111,19 @@ interface DateBoardPopoverProps extends DateBoardProps {
   onClose: () => void;
 }
 
-/**
- * The When and Deadline picker: a seven-day strip that starts today, then one
- * list of same-style rows from the registry. The twin of `KitDateBoard` (Mac),
- * `TaskDateBoard` (iPhone, iPad) and `TaskDateBoard.kt` (Android).
- *
- * The keyboard walks one axis, as on the Mac: Right and Down step later, Left
- * and Up step earlier, through the days and then down the rows. Enter picks,
- * Escape closes. With the month open, the arrows move its date.
- */
-export function DateBoardPopover(props: DateBoardPopoverProps) {
-  const { attribute, value, today, lang, anchor, onPick, onClear, onRepeat, onTimeSlotChange, onClose } = props;
+export interface DateBoardInlineProps extends DateBoardProps {
+  onClose: () => void;
+}
+
+function useDateBoardState(
+  props: DateBoardProps & { onClose: () => void; closeOnRepeat: boolean },
+) {
+  const { attribute, value, today, lang, onPick, onClear, onRepeat, onTimeSlotChange, onClose, closeOnRepeat } = props;
   const startsTomorrow = Boolean(props.startsTomorrow);
   const days = useMemo(() => stripDays(today, startsTomorrow), [today, startsTomorrow]);
   const beyondStrip = value !== null && !days.includes(value);
   const [timeOpen, setTimeOpen] = useState(Boolean(props.startTime));
   const [calendarDay, setCalendarDay] = useState<string | null>(null);
-  // Escape closes the month calendar first, then the board.
-  useEscapeToClose(true, () => (calendarDay ? setCalendarDay(null) : onClose()));
 
   const folded = props.folded;
   const rows = useMemo((): BoardRow[] => {
@@ -164,6 +159,241 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
   // only holds the task's value never reads as the keyboard highlight.
   const [focus, setFocus] = useState<number | null>(() => (DATE_BOARD_FOCUSES_ON_OPEN ? startFocus : null));
 
+  const pick = (day: string) => {
+    onPick(day);
+    onClose();
+  };
+
+  const activate = (row: (typeof rows)[number]) => {
+    switch (row.kind) {
+      case "calendar":
+        setCalendarDay((open) => (open ? null : (value ?? today)));
+        break;
+      case "clear":
+        onClear();
+        onClose();
+        break;
+      case "repeatRule":
+        if (closeOnRepeat) onClose();
+        onRepeat?.();
+        break;
+      case "time":
+        setTimeOpen(true);
+        onTimeSlotChange?.(DEFAULT_START_TIME, props.durationMinutes ?? null);
+        break;
+      case "folded":
+        row.folded?.onActivate();
+        break;
+    }
+  };
+
+  const handleKey = (e: { key: string; target: EventTarget | null; preventDefault: () => void; stopPropagation: () => void }) => {
+    // The time field, the duration pills and the month buttons keep their keys.
+    if (e.target instanceof Element && e.target.closest("[data-date-board-control]")) return;
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (step !== undefined) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (calendarDay) {
+        const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
+        setCalendarDay(addDays(calendarDay, vertical ? step * 7 : step));
+      } else {
+        setFocus((i) => (i === null ? startFocus : Math.max(0, Math.min(cellCount - 1, i + step))));
+      }
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      if (calendarDay) pick(calendarDay);
+      else if (focus === null) return;
+      else if (focus < days.length) pick(days[focus]);
+      else if (focusRows[focus - days.length]) activate(focusRows[focus - days.length]);
+    }
+  };
+
+  return {
+    days,
+    beyondStrip,
+    rows,
+    focusRows,
+    focus,
+    setFocus,
+    timeOpen,
+    setTimeOpen,
+    calendarDay,
+    setCalendarDay,
+    pick,
+    activate,
+    handleKey,
+  };
+}
+
+function DateBoardBody({
+  props,
+  state,
+}: {
+  props: DateBoardProps;
+  state: ReturnType<typeof useDateBoardState>;
+}) {
+  const { value, today, lang, onTimeSlotChange } = props;
+  const { days, beyondStrip, rows, focusRows, focus, setFocus, timeOpen, setTimeOpen, calendarDay, setCalendarDay, pick, activate } = state;
+
+  return (
+    <>
+      {props.deadlineReason && (
+        <p className="px-1 pb-2 text-[11px] text-[var(--text-secondary)]">{props.deadlineReason}</p>
+      )}
+      <div className="grid grid-cols-7 gap-1">
+        {days.map((day, i) => {
+          const isCurrent = day === value;
+          return (
+            <button
+              key={day}
+              type="button"
+              tabIndex={-1}
+              aria-label={formatDayLong(day, lang)}
+              aria-pressed={isCurrent}
+              onMouseEnter={() => setFocus(i)}
+              onClick={() => pick(day)}
+              className={`flex min-w-0 flex-col items-center gap-0.5 rounded-[10px] py-2 ${cellGround(
+                focus === i && !calendarDay,
+                isCurrent || isWeekend(day),
+              )}`}
+            >
+              <span
+                className={`max-w-full truncate text-[11px] ${
+                  isCurrent ? "text-[var(--accent)]" : "text-[var(--text-secondary)]"
+                }`}
+              >
+                {day === today ? todayLabel(lang) : formatWeekday(day, lang)}
+              </span>
+              <span
+                className={`text-base tabular-nums ${
+                  isCurrent ? "font-semibold text-[var(--accent)]" : "text-[var(--text-primary)]"
+                }`}
+              >
+                {dayNumber(day)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {rows.map((row, i) => {
+        // The strip opens the first group; a divider goes where the group changes.
+        const divider = row.group !== (i === 0 ? "pick" : rows[i - 1].group);
+        const rule = divider && <div className="my-1.5 border-t border-[var(--border-subtle)]" />;
+        if (row.kind === "time" && timeOpen) {
+          return (
+            <div key={row.id}>
+              {rule}
+              <TimeControls
+                lang={lang}
+                lucide={row.lucide}
+                startTime={props.startTime ?? DEFAULT_START_TIME}
+                durationMinutes={props.durationMinutes ?? null}
+                onChange={(start, duration) => onTimeSlotChange?.(start, duration)}
+                onClear={() => {
+                  setTimeOpen(false);
+                  onTimeSlotChange?.(null, null);
+                }}
+              />
+            </div>
+          );
+        }
+        const index = days.length + focusRows.indexOf(row);
+        const named = row.kind === "calendar" && beyondStrip && value !== null;
+        let label = row.label;
+        if (named) label = calendarValueLabel(value, lang);
+        else if (row.kind === "repeatRule") label = props.repeatTitle ?? row.label;
+        return (
+          <div key={row.id}>
+            {rule}
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-pressed={named || undefined}
+              aria-expanded={row.kind === "calendar" ? Boolean(calendarDay) : undefined}
+              onMouseEnter={() => setFocus(index)}
+              onClick={() => activate(row)}
+              className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left ${cellGround(
+                focus === index && !calendarDay,
+                named,
+              )}`}
+            >
+              {row.folded ? (
+                <span className="flex w-[22px] shrink-0 justify-center text-[var(--text-secondary)]">
+                  <RegistryIcon token={row.folded.icon} className="h-4 w-4" />
+                </span>
+              ) : (
+                <RowIcon lucide={row.lucide} />
+              )}
+              <span className="min-w-0 flex-1 truncate text-[var(--text-primary)]">{label}</span>
+              {row.folded?.value && (
+                <span
+                  className={`font-mono-tabular shrink-0 text-xs ${
+                    row.folded.red ? "text-[var(--overdue-red)]" : "text-[var(--text-secondary)]"
+                  }`}
+                >
+                  {row.folded.value}
+                </span>
+              )}
+            </button>
+            {row.kind === "calendar" && calendarDay && (
+              <MonthCalendar
+                day={calendarDay}
+                value={value}
+                today={today}
+                lang={lang}
+                onMove={setCalendarDay}
+                onPick={pick}
+              />
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+/**
+ * The embedded DateBoard for the task page (docs/TASK_PAGE_SPEC.md §3):
+ * draws the exact date board content inline under its attribute row instead of
+ * in a floating popover. Escape closes an open month calendar first; the page
+ * editor's Escape layer closes the embedded picker next.
+ */
+export function DateBoardInline(props: DateBoardInlineProps) {
+  const { attribute, lang } = props;
+  const state = useDateBoardState({ ...props, closeOnRepeat: false });
+  useEscapeToClose(Boolean(state.calendarDay), () => state.setCalendarDay(null));
+
+  return (
+    <div
+      role="region"
+      aria-label={attributeLabel(attribute, lang)}
+      tabIndex={-1}
+      onKeyDown={(e) => state.handleKey(e)}
+      className="w-full p-2.5 text-sm outline-none"
+    >
+      <DateBoardBody props={props} state={state} />
+    </div>
+  );
+}
+
+/**
+ * The When and Deadline picker: a seven-day strip that starts today, then one
+ * list of same-style rows from the registry. The twin of `KitDateBoard` (Mac),
+ * `TaskDateBoard` (iPhone, iPad) and `TaskDateBoard.kt` (Android).
+ *
+ * The keyboard walks one axis, as on the Mac: Right and Down step later, Left
+ * and Up step earlier, through the days and then down the rows. Enter picks,
+ * Escape closes. With the month open, the arrows move its date.
+ */
+export function DateBoardPopover(props: DateBoardPopoverProps) {
+  const { attribute, lang, anchor, onClose } = props;
+  const state = useDateBoardState({ ...props, closeOnRepeat: true });
+  // Escape closes the month calendar first, then the board.
+  useEscapeToClose(true, () => (state.calendarDay ? state.setCalendarDay(null) : onClose()));
+
   const boardRef = useRef<HTMLDivElement | null>(null);
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
 
@@ -185,7 +415,7 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [anchor, calendarDay, timeOpen]);
+  }, [anchor, state.calendarDay, state.timeOpen]);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -193,56 +423,11 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
     return () => previous?.focus?.({ preventScroll: true });
   }, []);
 
-  const pick = (day: string) => {
-    onPick(day);
-    onClose();
-  };
-
-  const activate = (row: (typeof rows)[number]) => {
-    switch (row.kind) {
-      case "calendar":
-        setCalendarDay((open) => (open ? null : (value ?? today)));
-        break;
-      case "clear":
-        onClear();
-        onClose();
-        break;
-      case "repeatRule":
-        onClose();
-        onRepeat?.();
-        break;
-      case "time":
-        setTimeOpen(true);
-        onTimeSlotChange?.(DEFAULT_START_TIME, props.durationMinutes ?? null);
-        break;
-      case "folded":
-        row.folded?.onActivate();
-        break;
-    }
-  };
-
   const onKey = (e: KeyboardEvent) => {
     // The app and the surface under the board bind the same keys, so no key
     // leaves the board.
     e.stopPropagation();
-    // The time field, the duration pills and the month buttons keep their keys.
-    if (e.target instanceof Element && e.target.closest("[data-date-board-control]")) return;
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (step !== undefined) {
-      e.preventDefault();
-      if (calendarDay) {
-        const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
-        setCalendarDay(addDays(calendarDay, vertical ? step * 7 : step));
-      } else {
-        setFocus((i) => (i === null ? startFocus : Math.max(0, Math.min(cellCount - 1, i + step))));
-      }
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (calendarDay) pick(calendarDay);
-      else if (focus === null) return;
-      else if (focus < days.length) pick(days[focus]);
-      else if (focusRows[focus - days.length]) activate(focusRows[focus - days.length]);
-    }
+    state.handleKey(e);
   };
 
   // Capture on the window runs before every other key handler on the page.
@@ -283,118 +468,7 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
         }}
         className="absolute max-h-[calc(100vh-32px)] max-w-[calc(100vw-32px)] overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5 text-sm shadow-xl outline-none"
       >
-        {props.deadlineReason && (
-          <p className="px-1 pb-2 text-[11px] text-[var(--text-secondary)]">{props.deadlineReason}</p>
-        )}
-        <div className="grid grid-cols-7 gap-1">
-          {days.map((day, i) => {
-            const isCurrent = day === value;
-            return (
-              <button
-                key={day}
-                type="button"
-                tabIndex={-1}
-                aria-label={formatDayLong(day, lang)}
-                aria-pressed={isCurrent}
-                onMouseEnter={() => setFocus(i)}
-                onClick={() => pick(day)}
-                className={`flex min-w-0 flex-col items-center gap-0.5 rounded-[10px] py-2 ${cellGround(
-                  focus === i && !calendarDay,
-                  isCurrent || isWeekend(day),
-                )}`}
-              >
-                <span
-                  className={`max-w-full truncate text-[11px] ${
-                    isCurrent ? "text-[var(--accent)]" : "text-[var(--text-secondary)]"
-                  }`}
-                >
-                  {day === today ? todayLabel(lang) : formatWeekday(day, lang)}
-                </span>
-                <span
-                  className={`text-base tabular-nums ${
-                    isCurrent ? "font-semibold text-[var(--accent)]" : "text-[var(--text-primary)]"
-                  }`}
-                >
-                  {dayNumber(day)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {rows.map((row, i) => {
-          // The strip opens the first group; a divider goes where the group changes.
-          const divider = row.group !== (i === 0 ? "pick" : rows[i - 1].group);
-          const rule = divider && <div className="my-1.5 border-t border-[var(--border-subtle)]" />;
-          if (row.kind === "time" && timeOpen) {
-            return (
-              <div key={row.id}>
-                {rule}
-                <TimeControls
-                  lang={lang}
-                  lucide={row.lucide}
-                  startTime={props.startTime ?? DEFAULT_START_TIME}
-                  durationMinutes={props.durationMinutes ?? null}
-                  onChange={(start, duration) => onTimeSlotChange?.(start, duration)}
-                  onClear={() => {
-                    setTimeOpen(false);
-                    onTimeSlotChange?.(null, null);
-                  }}
-                />
-              </div>
-            );
-          }
-          const index = days.length + focusRows.indexOf(row);
-          const named = row.kind === "calendar" && beyondStrip && value !== null;
-          let label = row.label;
-          if (named) label = calendarValueLabel(value, lang);
-          else if (row.kind === "repeatRule") label = props.repeatTitle ?? row.label;
-          return (
-            <div key={row.id}>
-              {rule}
-              <button
-                type="button"
-                tabIndex={-1}
-                aria-pressed={named || undefined}
-                aria-expanded={row.kind === "calendar" ? Boolean(calendarDay) : undefined}
-                onMouseEnter={() => setFocus(index)}
-                onClick={() => activate(row)}
-                className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left ${cellGround(
-                  focus === index && !calendarDay,
-                  named,
-                )}`}
-              >
-                {row.folded ? (
-                  <span className="flex w-[22px] shrink-0 justify-center text-[var(--text-secondary)]">
-                    <RegistryIcon token={row.folded.icon} className="h-4 w-4" />
-                  </span>
-                ) : (
-                  <RowIcon lucide={row.lucide} />
-                )}
-                <span className="min-w-0 flex-1 truncate text-[var(--text-primary)]">{label}</span>
-                {row.folded?.value && (
-                  <span
-                    className={`font-mono-tabular shrink-0 text-xs ${
-                      row.folded.red ? "text-[var(--overdue-red)]" : "text-[var(--text-secondary)]"
-                    }`}
-                  >
-                    {row.folded.value}
-                  </span>
-                )}
-              </button>
-              {row.kind === "calendar" && calendarDay && (
-                <MonthCalendar
-                  day={calendarDay}
-                  value={value}
-                  today={today}
-                  lang={lang}
-                  onMove={setCalendarDay}
-                  onPick={pick}
-                />
-              )}
-            </div>
-          );
-        })}
+        <DateBoardBody props={props} state={state} />
       </div>
     </div>,
     document.body,
@@ -402,7 +476,7 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
 }
 
 /** One highlight language: the selection wash for focus and hover, a neutral ground for the rest. */
-function cellGround(focused: boolean, neutral: boolean): string {
+export function cellGround(focused: boolean, neutral: boolean): string {
   if (focused) return "bg-[var(--bg-selected)]";
   return neutral ? "bg-[var(--bg-hover)]" : "";
 }
@@ -416,7 +490,7 @@ function RowIcon({ lucide }: { lucide: string }) {
   );
 }
 
-function MonthCalendar({
+export function MonthCalendar({
   day,
   value,
   today,

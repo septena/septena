@@ -9,11 +9,20 @@ import { SURFACES_CATALOG } from "../src/lib/generated/registries.ts";
 import {
   WEB_TASK_ATTRIBUTE_IDS,
   WEB_TASK_PAGE_KINDS,
+  clampRepeatInterval,
+  combineLocalDateTime,
+  conversationInAttributesCard,
+  escapePagePicker,
+  formatReminderValue,
+  localDateTimeParts,
   orderTaskRefs,
   referencePlaceholder,
+  reminderPresets,
+  repeatSummaryLabel,
   taskPageAttributes,
   taskPageBlocks,
   taskPageDepth,
+  togglePagePicker,
   type TaskPageDepth,
 } from "../src/lib/taskPage.ts";
 import { trackedLink } from "../src/lib/tracked.ts";
@@ -151,4 +160,86 @@ test("claudeConnected counts connections, not the 30-day agent count", async () 
   const { claudeConnected } = await import("../src/lib/taskPage.ts");
   assert.equal(claudeConnected({ connections: [] }), false);
   assert.equal(claudeConnected({ connections: [{ id: "a" }] }), true);
+});
+
+// Embedded page pickers & Discuss card placement (#1556, docs/TASK_PAGE_SPEC.md §3).
+test("togglePagePicker keeps at most one embedded picker open at a time", () => {
+  assert.equal(togglePagePicker(null, "when"), "when");
+  assert.equal(togglePagePicker("when", "deadline"), "deadline");
+  assert.equal(togglePagePicker("deadline", "reminder"), "reminder");
+  assert.equal(togglePagePicker("reminder", "repeat"), "repeat");
+  assert.equal(togglePagePicker("repeat", "repeat"), null);
+});
+
+test("escapePagePicker closes sub-calendar first, then the open picker, before the page", () => {
+  const step1 = escapePagePicker({ openPicker: "when", calendarOpen: true });
+  assert.deepEqual(step1, { openPicker: "when", calendarOpen: false, handled: true });
+
+  const step2 = escapePagePicker(step1);
+  assert.deepEqual(step2, { openPicker: null, calendarOpen: false, handled: true });
+
+  const step3 = escapePagePicker(step2);
+  assert.deepEqual(step3, { openPicker: null, calendarOpen: false, handled: false });
+});
+
+test("conversationInAttributesCard places conversation inside Discuss card on page depth only", () => {
+  const pageBlocks = taskPageBlocks("page");
+  const inlineBlocks = taskPageBlocks("inline", "en", undefined, undefined, true);
+  const reviewBlocks = taskPageBlocks("review");
+
+  assert.equal(conversationInAttributesCard("page", pageBlocks), true);
+  assert.equal(conversationInAttributesCard("inline", inlineBlocks), false);
+  assert.equal(conversationInAttributesCard("review", reviewBlocks), false);
+  // Subset without attributes (e.g. Do screen details) keeps conversation standalone.
+  assert.equal(conversationInAttributesCard("page", [{ kind: "notes" }, { kind: "conversation" }]), false);
+  assert.equal(conversationInAttributesCard("page", [{ kind: "attributes" }]), false);
+});
+
+test("reminderPresets builds 1h, tonight (when >15m away), and tomorrow 09:00", () => {
+  const morning = new Date(2027, 0, 10, 10, 30, 45);
+  const morningPresets = reminderPresets(morning);
+  assert.deepEqual(morningPresets.map((p) => p.id), ["reminderInOneHour", "reminderTonight", "reminderTomorrow"]);
+  assert.equal(morningPresets[0].date.getHours(), 11);
+  assert.equal(morningPresets[0].date.getMinutes(), 30);
+  assert.equal(morningPresets[1].date.getHours(), 18);
+  assert.equal(morningPresets[1].date.getMinutes(), 0);
+  assert.equal(morningPresets[2].date.getDate(), 11);
+  assert.equal(morningPresets[2].date.getHours(), 9);
+
+  // At 17:50, tonight 18:00 is <= 15 minutes away, so it omits Tonight.
+  const evening = new Date(2027, 0, 10, 17, 50, 0);
+  assert.deepEqual(reminderPresets(evening).map((p) => p.id), ["reminderInOneHour", "reminderTomorrow"]);
+});
+
+test("localDateTimeParts and combineLocalDateTime round-trip local date and time", () => {
+  const iso = combineLocalDateTime("2027-01-15", "14:25");
+  assert.ok(iso);
+  const parts = localDateTimeParts(iso, new Date(2027, 0, 1, 9, 0));
+  assert.deepEqual(parts, { day: "2027-01-15", time: "14:25" });
+
+  assert.equal(combineLocalDateTime("2027-02-30", "10:00"), null);
+  assert.equal(combineLocalDateTime("2027-01-15", "25:00"), null);
+  assert.equal(formatReminderValue(null, null, "2027-01-15"), "No reminder");
+});
+
+test("repeatSummaryLabel and clampRepeatInterval format recurrence cleanly", () => {
+  assert.equal(clampRepeatInterval(0), 1);
+  assert.equal(clampRepeatInterval(150), 99);
+  assert.equal(clampRepeatInterval(3.9), 3);
+  assert.equal(repeatSummaryLabel({ recurrenceUnit: null, recurrenceInterval: null, recurrencePaused: false }), "No repeat");
+  assert.equal(repeatSummaryLabel({ recurrenceUnit: "week", recurrenceInterval: 1, recurrencePaused: false }), "Weekly");
+  assert.equal(repeatSummaryLabel({ recurrenceUnit: "week", recurrenceInterval: 2, recurrencePaused: false }), "2 × Week");
+  assert.equal(repeatSummaryLabel({ recurrenceUnit: "day", recurrenceInterval: 1, recurrencePaused: true }), "Daily · Paused");
+});
+
+test("web task page embeds When, Deadline, Reminder and Repeat pickers without native select or datetime-local", () => {
+  const pagePickersSource = readFileSync(new URL("../src/components/PagePickers.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(pagePickersSource, /<select\b/);
+  assert.doesNotMatch(pagePickersSource, /datetime-local/);
+  assert.match(editorSource, /DateBoardInline/);
+  assert.match(editorSource, /EmbeddedReminderPicker/);
+  assert.match(editorSource, /EmbeddedRepeatPicker/);
+  assert.match(editorSource, /useEscapeToClose\(isPageMode && openPagePicker !== null/);
+  assert.match(editorSource, /conversationInAttributesCard\(depth, blocks\)/);
+  assert.match(editorSource, /data-discuss-card="attributes"/);
 });
