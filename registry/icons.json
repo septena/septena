@@ -172,7 +172,16 @@
     "import.choose_file": { "sfSymbol": "doc.badge.plus", "material": "upload_file", "lucide": "file-plus" },
     "import.planned": { "sfSymbol": "clock", "material": "schedule", "lucide": "clock" },
     "import.read_account": { "sfSymbol": "arrow.down.circle", "material": "arrow_circle_down", "lucide": "arrow-down-circle" },
-    "import.account_sign_in": { "sfSymbol": "person.crop.circle.badge.checkmark", "material": "how_to_reg", "lucide": "user-check" }
+    "import.account_sign_in": { "sfSymbol": "person.crop.circle.badge.checkmark", "material": "how_to_reg", "lucide": "user-check" },
+    "action.merge": { "sfSymbol": "arrow.triangle.merge", "material": "merge", "lucide": "merge" },
+    "action.more_circle": { "sfSymbol": "ellipsis.circle", "material": "more_horiz", "lucide": "circle-ellipsis" },
+    "action.remove": { "sfSymbol": "xmark", "material": "close", "lucide": "x" },
+    "action.reminder_off": { "sfSymbol": "bell.slash", "material": "notifications_off", "lucide": "bell-off" },
+    "repeat.weekdays": { "sfSymbol": "briefcase", "material": "work_outline", "lucide": "briefcase" },
+    "selection.checked": { "sfSymbol": "checkmark", "material": "check", "lucide": "check" },
+    "selection.partial": { "sfSymbol": "minus", "material": "remove", "lucide": "minus" },
+    "ui.chevron_right": { "sfSymbol": "chevron.right", "material": "chevron_right", "lucide": "chevron-right" },
+    "ui.chevron_down": { "sfSymbol": "chevron.down", "material": "expand_more", "lucide": "chevron-down" }
   },
   "agentLogos": {
     "description": "The mark on a connected agent's row in Settings, Agents. The first logo with a `match` term inside the agent's client name (lowercased) wins; no match draws `fallback`, the letters AI in a rounded square. Each `path` is one even-odd fill on a 24 by 24 grid, drawn in the row's text color. Marks come from LobeHub's AI icon set (@lobehub/icons-static-svg 1.105.0, MIT, mono variants); each belongs to its owner and identifies the client only.",

@@ -348,39 +348,10 @@ private final class KitRepeatBoard: NSView {
   private static let unitSpacing: CGFloat = 6
 
   private static let unitOptions: [(unit: Recurrence.Unit, title: String)] = [
-    (.day, String(localized: "day", comment: "Repeat unit")),
-    (.week, String(localized: "week", comment: "Repeat unit")),
-    (.month, String(localized: "month", comment: "Repeat unit")),
-    (.year, String(localized: "year", comment: "Repeat unit")),
-  ]
-
-  /// ISO Monday-first order for weekday pills (matching `Recurrence.shortLabel`).
-  private static let weekdayOptions: [(weekday: Int, short: String, full: String)] = [
-    (2, "M", String(localized: "Monday", comment: "Weekday name")),
-    (3, "T", String(localized: "Tuesday", comment: "Weekday name")),
-    (4, "W", String(localized: "Wednesday", comment: "Weekday name")),
-    (5, "T", String(localized: "Thursday", comment: "Weekday name")),
-    (6, "F", String(localized: "Friday", comment: "Weekday name")),
-    (7, "S", String(localized: "Saturday", comment: "Weekday name")),
-    (1, "S", String(localized: "Sunday", comment: "Weekday name")),
-  ]
-
-  private static let ordinalOptions: [(value: Int, title: String)] = [
-    (1, String(localized: "1st", comment: "Ordinal position")),
-    (2, String(localized: "2nd", comment: "Ordinal position")),
-    (3, String(localized: "3rd", comment: "Ordinal position")),
-    (4, String(localized: "4th", comment: "Ordinal position")),
-    (-1, String(localized: "Last", comment: "Ordinal position")),
-  ]
-
-  private static let fullWeekdayOptions: [(value: Int, title: String)] = [
-    (1, String(localized: "Sunday", comment: "Weekday name")),
-    (2, String(localized: "Monday", comment: "Weekday name")),
-    (3, String(localized: "Tuesday", comment: "Weekday name")),
-    (4, String(localized: "Wednesday", comment: "Weekday name")),
-    (5, String(localized: "Thursday", comment: "Weekday name")),
-    (6, String(localized: "Friday", comment: "Weekday name")),
-    (7, String(localized: "Saturday", comment: "Weekday name")),
+    (.day, RegistryTaskPickers.repeatUnitName("day", count: 1)),
+    (.week, RegistryTaskPickers.repeatUnitName("week", count: 1)),
+    (.month, RegistryTaskPickers.repeatUnitName("month", count: 1)),
+    (.year, RegistryTaskPickers.repeatUnitName("year", count: 1)),
   ]
 
   private static let nextPreviewFormatter: DateFormatter = {
@@ -510,9 +481,9 @@ private final class KitRepeatBoard: NSView {
         self?.chooseWeekdaysPreset()
       }
       preset.fillRow(
-        symbol: "briefcase",
+        symbol: RegistryIcons.sfSymbol(for: "repeat.weekdays"),
         tint: SeptenaKitTheme.inkSecondary,
-        title: String(localized: "Weekdays (Mon to Fri)", comment: "Repeat quick preset")
+        title: RegistryTaskPickers.repeatWeekdaysPreset
       )
       weekdaysPresetCell = preset
       views.append(preset)
@@ -535,7 +506,8 @@ private final class KitRepeatBoard: NSView {
           self?.didEdit = true
           self?.updateValues()
         }
-        cell.fillRow(symbol: "arrow.clockwise", tint: SeptenaKitTheme.inkSecondary, title: choice.title)
+        cell.fillRow(symbol: RegistryIcons.sfSymbol(for: "action.repeat"),
+                     tint: SeptenaKitTheme.inkSecondary, title: choice.title)
         missedCells.append(cell)
         views.append(cell)
       }
@@ -546,9 +518,9 @@ private final class KitRepeatBoard: NSView {
         self?.toggleCustomOptions()
       }
       toggle.fillRow(
-        symbol: customExpanded ? "chevron.down" : "chevron.right",
+        symbol: RegistryIcons.sfSymbol(for: customExpanded ? "ui.chevron_down" : "ui.chevron_right"),
         tint: SeptenaKitTheme.inkSecondary,
-        title: String(localized: "Custom options…", comment: "Repeat progressive disclosure toggle")
+        title: RegistryTaskPickers.repeatCustomOptions
       )
       customToggleCell = toggle
       views.append(toggle)
@@ -572,8 +544,8 @@ private final class KitRepeatBoard: NSView {
       let stop = KitDateCell(radius: 8, height: Self.rowHeight) { [weak self] in
         self?.stopRepeating()
       }
-      stop.fillRow(symbol: "xmark.circle", tint: SeptenaKitTheme.iconMuted,
-                   title: String(localized: "Don’t Repeat", comment: "Repeat editor stop"))
+      stop.fillRow(symbol: RegistryIcons.sfSymbol(for: "date.clear"), tint: SeptenaKitTheme.iconMuted,
+                   title: RegistryTaskPickers.repeatDontRepeat)
       stopCell = stop
       views.append(stop)
     }
@@ -622,14 +594,14 @@ private final class KitRepeatBoard: NSView {
     pillStrip.orientation = .horizontal
     pillStrip.spacing = 4
     pillStrip.distribution = .fillEqually
-    for option in Self.weekdayOptions {
+    for option in RegistryTaskPickers.repeatWeekdays {
       let cell = KitDateCell(radius: 8, height: Self.pillHeight) { [weak self] in
-        self?.toggleWeekday(option.weekday)
+        self?.toggleWeekday(option.value)
       }
-      cell.fillTitle(option.short)
-      cell.setAccessibilityTitle(option.full)
+      cell.fillTitle(option.shortTitle)
+      cell.setAccessibilityTitle(option.title)
       pillStrip.addArrangedSubview(cell)
-      weekdayCells.append((option.weekday, cell))
+      weekdayCells.append((option.value, cell))
     }
     weekdaySection.addArrangedSubview(pillStrip)
     pillStrip.widthAnchor.constraint(equalTo: weekdaySection.widthAnchor).isActive = true
@@ -645,9 +617,9 @@ private final class KitRepeatBoard: NSView {
     modeStrip.spacing = Self.unitSpacing
     modeStrip.distribution = .fillEqually
     let modes: [(MonthlyMode, String)] = [
-      (.anchor, String(localized: "Same day", comment: "Monthly repeat mode")),
-      (.dayOfMonth, String(localized: "On day", comment: "Monthly repeat mode")),
-      (.ordinal, String(localized: "Ordinal", comment: "Monthly repeat mode")),
+      (.anchor, RegistryTaskPickers.repeatMonthlyRuleTitle("anchor")),
+      (.dayOfMonth, RegistryTaskPickers.repeatMonthlyRuleTitle("dayOfMonth")),
+      (.ordinal, RegistryTaskPickers.repeatMonthlyRuleTitle("ordinal")),
     ]
     for (mode, title) in modes {
       let cell = KitDateCell(radius: 8, height: Self.pillHeight) { [weak self] in
@@ -661,7 +633,7 @@ private final class KitRepeatBoard: NSView {
     modeStrip.widthAnchor.constraint(equalTo: monthlySection.widthAnchor).isActive = true
 
     // Day-of-month selector (1..31 or Last day)
-    let dayLabel = NSTextField(labelWithString: String(localized: "Day", comment: "Monthly day label"))
+    let dayLabel = NSTextField(labelWithString: RegistryTaskPickers.repeatDayLabel)
     dayLabel.font = .systemFont(ofSize: SeptenaTypeScale.size(.footnote))
     dayLabel.textColor = SeptenaKitTheme.inkSecondary
     dayLabel.setContentHuggingPriority(.required, for: .horizontal)
@@ -672,7 +644,7 @@ private final class KitRepeatBoard: NSView {
       monthDayPopUp.addItem(withTitle: "\(d)")
       monthDayPopUp.lastItem?.tag = d
     }
-    monthDayPopUp.addItem(withTitle: String(localized: "Last day", comment: "Monthly last day option"))
+    monthDayPopUp.addItem(withTitle: RegistryTaskPickers.repeatLastDay)
     monthDayPopUp.lastItem?.tag = -1
     monthDayPopUp.target = self
     monthDayPopUp.action = #selector(monthDayChanged)
@@ -689,14 +661,14 @@ private final class KitRepeatBoard: NSView {
     monthDayRow.widthAnchor.constraint(equalTo: monthlySection.widthAnchor).isActive = true
 
     // Ordinal weekday selector (1st..4th / Last + Sunday..Saturday)
-    let ordLabel = NSTextField(labelWithString: String(localized: "On the", comment: "Ordinal repeat prefix"))
+    let ordLabel = NSTextField(labelWithString: RegistryTaskPickers.repeatOnThe)
     ordLabel.font = .systemFont(ofSize: SeptenaTypeScale.size(.footnote))
     ordLabel.textColor = SeptenaKitTheme.inkSecondary
     ordLabel.setContentHuggingPriority(.required, for: .horizontal)
 
     ordinalPopUp.controlSize = .small
     ordinalPopUp.font = .systemFont(ofSize: SeptenaTypeScale.size(.footnote))
-    for item in Self.ordinalOptions {
+    for item in RegistryTaskPickers.repeatOrdinals {
       ordinalPopUp.addItem(withTitle: item.title)
       ordinalPopUp.lastItem?.tag = item.value
     }
@@ -705,7 +677,7 @@ private final class KitRepeatBoard: NSView {
 
     ordinalWeekdayPopUp.controlSize = .small
     ordinalWeekdayPopUp.font = .systemFont(ofSize: SeptenaTypeScale.size(.footnote))
-    for item in Self.fullWeekdayOptions {
+    for item in RegistryTaskPickers.repeatCalendarWeekdays {
       ordinalWeekdayPopUp.addItem(withTitle: item.title)
       ordinalWeekdayPopUp.lastItem?.tag = item.value
     }
@@ -732,8 +704,7 @@ private final class KitRepeatBoard: NSView {
 
   /// "Every [2] ⬍" — the number is the one typed value on the board.
   private func buildIntervalRow() -> NSView {
-    let every = NSTextField(labelWithString: String(localized: "Every",
-                                                    comment: "Repeat interval prefix"))
+    let every = NSTextField(labelWithString: RegistryTaskPickers.repeatEvery)
     every.font = .systemFont(ofSize: SeptenaTypeScale.size(.body))
     every.textColor = SeptenaKitTheme.inkPrimary
     every.setContentHuggingPriority(.required, for: .horizontal)
@@ -754,8 +725,7 @@ private final class KitRepeatBoard: NSView {
     // stamped across the whole selection.
     intervalField.placeholderString = "—"
     intervalField.widthAnchor.constraint(equalToConstant: 46).isActive = true
-    intervalField.setAccessibilityTitle(String(localized: "Repeat every",
-                                               comment: "SeptenaKit: repeat interval a11y"))
+    intervalField.setAccessibilityTitle(RegistryTaskPickers.repeatEveryA11y)
 
     intervalStepper.minValue = 1
     intervalStepper.maxValue = 99
@@ -802,9 +772,9 @@ private final class KitRepeatBoard: NSView {
     let completion = KitDateCell(radius: 8, height: Self.rowHeight) { [weak self] in
       self?.choose(afterCompletion: true)
     }
-    completion.fillRow(symbol: "checkmark.circle", tint: SeptenaKitTheme.inkSecondary,
-                       title: String(localized: "After it’s checked off",
-                                     comment: "Repeat anchor mode"))
+    completion.fillRow(symbol: RegistryIcons.sfSymbol(for: "action.complete"),
+                       tint: SeptenaKitTheme.inkSecondary,
+                       title: RegistryTaskPickers.repeatAfterCompletionRow)
 
     let offerable = canPickFixedSchedule
     let scheduled = KitDateCell(radius: 8, height: Self.rowHeight) { [weak self] in
@@ -812,12 +782,11 @@ private final class KitRepeatBoard: NSView {
       self?.choose(afterCompletion: false)
     }
     scheduled.fillRow(
-      symbol: "calendar",
+      symbol: RegistryIcons.sfSymbol(for: "action.when"),
       tint: offerable ? SeptenaKitTheme.inkSecondary : SeptenaKitTheme.iconMuted,
       title: offerable
-        ? String(localized: "On the scheduled date", comment: "Repeat anchor mode")
-        : String(localized: "On the scheduled date (set a When date first)",
-                 comment: "Repeat anchor mode, unavailable"),
+        ? RegistryTaskPickers.repeatOnScheduledDateRow
+        : RegistryTaskPickers.repeatOnScheduledDateUnavailable,
       titleColor: offerable ? SeptenaKitTheme.inkPrimary : SeptenaKitTheme.iconMuted)
 
     anchorCells = [completion, scheduled]
@@ -871,7 +840,9 @@ private final class KitRepeatBoard: NSView {
       : RegistryActions.title(.taskPauseResumeRepeat)
   }
 
-  private var pauseSymbol: String { paused == true ? "play.circle" : "pause.circle" }
+  private var pauseSymbol: String {
+    RegistryIcons.sfSymbol(for: paused == true ? "action.repeat_resume" : "action.repeat_pause")
+  }
 
   private func updateValues() {
     if let value = interval ?? selection.interval {
@@ -904,10 +875,10 @@ private final class KitRepeatBoard: NSView {
     let showCustom = supportsCustomOptions
     customToggleCell?.isHidden = !showCustom
     customToggleCell?.updateRow(
-      symbol: customExpanded ? "chevron.down" : "chevron.right",
+      symbol: RegistryIcons.sfSymbol(for: customExpanded ? "ui.chevron_down" : "ui.chevron_right"),
       title: customExpanded
-        ? String(localized: "Hide custom options", comment: "Repeat progressive disclosure collapse")
-        : String(localized: "Custom options…", comment: "Repeat progressive disclosure expand")
+        ? RegistryTaskPickers.repeatHideCustomOptions
+        : RegistryTaskPickers.repeatCustomOptions
     )
     customContainer.isHidden = !showCustom || !customExpanded
     weekdaySection.isHidden = unit != .week
@@ -937,9 +908,7 @@ private final class KitRepeatBoard: NSView {
   private func updateDescription() {
     let rows = selection.count
     guard let unit, let afterCompletion, let count = interval ?? selection.interval else {
-      cadenceDescription.stringValue = String(
-        localized: "\(rows) tasks with different repeat settings. Only the settings you change will be updated.",
-        comment: "Repeat editor summary, mixed selection")
+      cadenceDescription.stringValue = RegistryTaskPickers.repeatMixedSelectionSummary(count: rows)
       return
     }
     let candidate = Recurrence(
@@ -950,47 +919,31 @@ private final class KitRepeatBoard: NSView {
       monthDay: resolvedMonthDay,
       ordinalWeekday: resolvedOrdinalWeekday
     )
-    let unitName: String
+    let unitKey: String
     switch unit {
-    case .day:
-      unitName = count == 1
-        ? String(localized: "day", comment: "Repeat cadence unit")
-        : String(localized: "days", comment: "Repeat cadence unit, plural")
-    case .week:
-      unitName = count == 1
-        ? String(localized: "week", comment: "Repeat cadence unit")
-        : String(localized: "weeks", comment: "Repeat cadence unit, plural")
-    case .month:
-      unitName = count == 1
-        ? String(localized: "month", comment: "Repeat cadence unit")
-        : String(localized: "months", comment: "Repeat cadence unit, plural")
-    case .year:
-      unitName = count == 1
-        ? String(localized: "year", comment: "Repeat cadence unit")
-        : String(localized: "years", comment: "Repeat cadence unit, plural")
+    case .day: unitKey = "day"
+    case .week: unitKey = "week"
+    case .month: unitKey = "month"
+    case .year: unitKey = "year"
     }
+    let unitName = RegistryTaskPickers.repeatUnitName(unitKey, count: count)
     let sentence: String
     if !afterCompletion && (candidate.weekdays != nil || candidate.monthDay != nil || candidate.ordinalWeekday != nil) {
-      sentence = String(localized: "Repeats: \(candidate.shortLabel).",
-                        comment: "Repeat editor summary, custom fixed schedule")
+      sentence = RegistryTaskPickers.repeatSummaryCustom(summary: candidate.shortLabel)
     } else {
       sentence = afterCompletion
-        ? String(localized: "A new copy appears \(count) \(unitName) after this one is checked off.",
-                 comment: "Repeat editor summary, after completion")
-        : String(localized: "A new copy appears \(count) \(unitName) after the scheduled date.",
-                 comment: "Repeat editor summary, fixed schedule")
+        ? RegistryTaskPickers.repeatSummaryAfterCompletion(count: count, unit: unitName)
+        : RegistryTaskPickers.repeatSummaryFixedSchedule(count: count, unit: unitName)
     }
     var parts = [sentence]
     if let nextWire = candidate.nextDate(completedOn: DayClock.appToday,
                                          scheduled: selection.sampleScheduled),
        let nextDate = KitDayFormat.date(fromWire: nextWire) {
       let formatted = Self.nextPreviewFormatter.string(from: nextDate)
-      parts.append(String(localized: "Next: \(formatted).",
-                          comment: "Repeat editor live next occurrence preview"))
+      parts.append(RegistryTaskPickers.repeatNextSentence(date: formatted))
     }
     if rows > 1 {
-      parts.append(String(localized: "Applies to \(rows) tasks.",
-                          comment: "Repeat editor multi-selection footnote"))
+      parts.append(RegistryTaskPickers.repeatAppliesToCount(count: rows))
     }
     cadenceDescription.stringValue = parts.joined(separator: " ")
   }
@@ -1209,10 +1162,9 @@ private final class KitReminderBoard: NSView {
       TaskReminderScheduler.openNotificationSettings()
     }
     denied.fillRow(
-      symbol: "bell.slash",
+      symbol: RegistryIcons.sfSymbol(for: "action.reminder_off"),
       tint: SeptenaKitTheme.overdueRed,
-      title: String(localized: "Notifications are off. Open Settings",
-                    comment: "Reminder denied permission notice"),
+      title: RegistryTaskPickers.reminderNotificationsOff,
       titleColor: SeptenaKitTheme.overdueRed
     )
     denied.isHidden = true
@@ -1225,7 +1177,8 @@ private final class KitReminderBoard: NSView {
         guard let self else { return }
         self.commit(TaskReminder.make(date: preset.date, mode: self.mode))
       }
-      cell.fillRow(symbol: "bell", tint: SeptenaKitTheme.inkSecondary, title: preset.title)
+      cell.fillRow(symbol: RegistryIcons.sfSymbol(for: "action.reminder"),
+                   tint: SeptenaKitTheme.inkSecondary, title: preset.title)
       presetCells.append(cell)
       views.append(cell)
     }
@@ -1233,8 +1186,7 @@ private final class KitReminderBoard: NSView {
     views.append(KitSurface.separator())
 
     // Custom date & time picker row
-    let customLabel = NSTextField(labelWithString: String(localized: "Custom",
-                                                          comment: "Custom reminder time label"))
+    let customLabel = NSTextField(labelWithString: RegistryTaskPickers.reminderCustomLabel)
     customLabel.font = .systemFont(ofSize: SeptenaTypeScale.size(.footnote))
     customLabel.textColor = SeptenaKitTheme.inkSecondary
     customLabel.setContentHuggingPriority(.required, for: .horizontal)
@@ -1261,9 +1213,9 @@ private final class KitReminderBoard: NSView {
       self.commit(TaskReminder.make(date: self.datePicker.dateValue, mode: self.mode))
     }
     setButton.fillRow(
-      symbol: "checkmark.circle",
+      symbol: RegistryIcons.sfSymbol(for: "action.complete"),
       tint: SeptenaKitTheme.inkPrimary,
-      title: String(localized: "Set Custom Reminder", comment: "Commit custom reminder date/time")
+      title: RegistryTaskPickers.reminderSet
     )
     setCell = setButton
     views.append(setButton)
@@ -1273,9 +1225,9 @@ private final class KitReminderBoard: NSView {
       self?.toggleOptions()
     }
     toggle.fillRow(
-      symbol: optionsExpanded ? "chevron.down" : "chevron.right",
+      symbol: RegistryIcons.sfSymbol(for: optionsExpanded ? "ui.chevron_down" : "ui.chevron_right"),
       tint: SeptenaKitTheme.inkSecondary,
-      title: String(localized: "Time zone options…", comment: "Reminder options disclosure")
+      title: RegistryTaskPickers.reminderTimeZoneOptions
     )
     optionsToggleCell = toggle
     views.append(toggle)
@@ -1284,7 +1236,7 @@ private final class KitReminderBoard: NSView {
       self?.toggleMode()
     }
     modeCell.fillRow(
-      symbol: "globe",
+      symbol: RegistryIcons.sfSymbol(for: "settings.language"),
       tint: SeptenaKitTheme.inkSecondary,
       title: modeTitle
     )
@@ -1298,9 +1250,9 @@ private final class KitReminderBoard: NSView {
         self?.commit(nil)
       }
       clear.fillRow(
-        symbol: "xmark.circle",
+        symbol: RegistryIcons.sfSymbol(for: "date.clear"),
         tint: SeptenaKitTheme.iconMuted,
-        title: String(localized: "Clear Reminder", comment: "Remove task reminder")
+        title: RegistryTaskPickers.reminderClear
       )
       clearCell = clear
       views.append(clear)
@@ -1331,8 +1283,8 @@ private final class KitReminderBoard: NSView {
 
   private var modeTitle: String {
     mode == .fixed
-      ? String(localized: "Fixed time zone (fires at exact instant)", comment: "Reminder fixed timezone mode")
-      : String(localized: "Floating local time (follows device time zone)", comment: "Reminder floating timezone mode")
+      ? RegistryTaskPickers.reminderFixedTimeZoneDetail
+      : RegistryTaskPickers.reminderFloatingTimeZoneDetail
   }
 
   private func checkNotificationAuth() {
@@ -1357,13 +1309,13 @@ private final class KitReminderBoard: NSView {
 
   private func updateUI() {
     optionsToggleCell?.updateRow(
-      symbol: optionsExpanded ? "chevron.down" : "chevron.right",
+      symbol: RegistryIcons.sfSymbol(for: optionsExpanded ? "ui.chevron_down" : "ui.chevron_right"),
       title: optionsExpanded
-        ? String(localized: "Hide time zone options", comment: "Reminder options collapse")
-        : String(localized: "Time zone options…", comment: "Reminder options expand")
+        ? RegistryTaskPickers.reminderHideTimeZoneOptions
+        : RegistryTaskPickers.reminderTimeZoneOptions
     )
     modeToggleCell?.isHidden = !optionsExpanded
-    modeToggleCell?.updateRow(symbol: "globe", title: modeTitle)
+    modeToggleCell?.updateRow(symbol: RegistryIcons.sfSymbol(for: "settings.language"), title: modeTitle)
     modeToggleCell?.isCurrentValue = (mode == .fixed)
     rebuildWalkableCells()
     applyFocus()
@@ -1607,7 +1559,8 @@ private final class KitDateBoard: NSView {
     typedLabel.lineBreakMode = .byTruncatingTail
     updateTypedLabel()
     let typedIcon = NSImageView()
-    typedIcon.image = NSImage(systemSymbolName: "keyboard", accessibilityDescription: nil)
+    typedIcon.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "settings.shortcuts"),
+                              accessibilityDescription: nil)
     typedIcon.symbolConfiguration = NSImage.SymbolConfiguration(
       pointSize: SeptenaTypeScale.size(.body), weight: .regular)
     typedIcon.contentTintColor = SeptenaKitTheme.inkSecondary
@@ -1732,7 +1685,7 @@ private final class KitDateBoard: NSView {
       topRow.alignment = .centerY
       topRow.spacing = 8
 
-      let lbl = NSTextField(labelWithString: String(localized: "Time", comment: "SeptenaKit: start time label"))
+      let lbl = NSTextField(labelWithString: RegistryTaskPickers.timeLabel)
       lbl.font = .systemFont(ofSize: SeptenaTypeScale.size(.footnote), weight: .medium)
       lbl.textColor = .labelColor
 
@@ -1745,7 +1698,7 @@ private final class KitDateBoard: NSView {
       let clearTimeBtn = NSButton()
       clearTimeBtn.isBordered = false
       clearTimeBtn.bezelStyle = .inline
-      clearTimeBtn.title = String(localized: "Clear", comment: "SeptenaKit: clear start time")
+      clearTimeBtn.title = RegistryTaskPickers.clearTimeTitle
       clearTimeBtn.font = .systemFont(ofSize: SeptenaTypeScale.size(.caption1))
       clearTimeBtn.contentTintColor = SeptenaKitTheme.inkSecondary
       clearTimeBtn.target = self
@@ -1860,7 +1813,8 @@ private final class KitDateBoard: NSView {
       guard let self else { return }
       self.pick(Calendar.current.startOfDay(for: self.calendarDate))
     }
-    set.fillRow(symbol: "checkmark.circle", tint: SeptenaKitTheme.inkPrimary, title: "")
+    set.fillRow(symbol: RegistryIcons.sfSymbol(for: "action.complete"),
+                tint: SeptenaKitTheme.inkPrimary, title: "")
     setCell = set
 
     let separator = NSBox()
@@ -1895,10 +1849,8 @@ private final class KitDateBoard: NSView {
   }
 
   private func refreshSetCell() {
-    let title = String(format: String(localized: "Set %@",
-                                      comment: "SeptenaKit: date popover commit row"),
-                       Self.setFormatter.string(from: calendarDate))
-    setCell?.updateRow(symbol: "checkmark.circle", title: title)
+    let title = RegistryTaskPickers.calendarSetDate(date: Self.setFormatter.string(from: calendarDate))
+    setCell?.updateRow(symbol: RegistryIcons.sfSymbol(for: "action.complete"), title: title)
   }
 
   private static let setFormatter: DateFormatter = {
@@ -2098,13 +2050,12 @@ private final class KitDateBoard: NSView {
   private func updateTypedLabel() {
     if typed.isEmpty {
       typedLabel.textColor = SeptenaKitTheme.inkSecondary
-      typedLabel.stringValue = String(localized: "Type a date: tomorrow, fri, +3, dec 4",
-                                      comment: "SeptenaKit: date popover typed-entry hint")
+      typedLabel.stringValue = RegistryTaskPickers.typedDateHint
       return
     }
     typedLabel.textColor = SeptenaKitTheme.inkPrimary
     let meaning = typedDate.map { Self.setFormatter.string(from: $0) }
-      ?? String(localized: "Not a date", comment: "SeptenaKit: date popover typed-entry no match")
+      ?? RegistryTaskPickers.typedDateNoMatch
     typedLabel.stringValue = "\(typed)  →  \(meaning)"
   }
 }
@@ -2232,7 +2183,7 @@ private final class KitDateCell: NSView {
     self.isToday = isToday
 
     let weekdayText = isToday
-      ? String(localized: "Today", comment: "Relative date")
+      ? RegistryActions.title(.taskToggleToday, .short)
       : Self.weekday.string(from: date)
     let weekday = NSTextField(labelWithString: weekdayText)
     weekday.font = .systemFont(ofSize: 11, weight: .medium)
@@ -2387,8 +2338,7 @@ private final class KitTagBoard: NSView, NSTextFieldDelegate {
     super.init(frame: NSRect(x: 0, y: 0, width: 256, height: 268))
     translatesAutoresizingMaskIntoConstraints = false
 
-    searchField.placeholderString = String(localized: "Filter or create tag…",
-                                           comment: "SeptenaKit: tag popover search/create field")
+    searchField.placeholderString = RegistryTagsPicker.filterPlaceholder
     searchField.font = .systemFont(ofSize: SeptenaTypeScale.size(.callout))
     searchField.isBordered = true
     searchField.bezelStyle = .roundedBezel
@@ -2420,7 +2370,7 @@ private final class KitTagBoard: NSView, NSTextFieldDelegate {
 
     manageButton.isBordered = false
     manageButton.bezelStyle = .inline
-    manageButton.title = String(localized: "Manage Tags…", comment: "SeptenaKit: manage tags button")
+    manageButton.title = RegistryTagsPicker.manageTagsAction
     manageButton.font = .systemFont(ofSize: SeptenaTypeScale.size(.footnote))
     manageButton.contentTintColor = SeptenaKitTheme.inkSecondary
     manageButton.target = self
@@ -2510,7 +2460,7 @@ private final class KitTagBoard: NSView, NSTextFieldDelegate {
       createBtn.bezelStyle = .inline
       createBtn.alignment = .left
       createBtn.font = .systemFont(ofSize: SeptenaTypeScale.size(.callout), weight: .medium)
-      createBtn.title = String(localized: "Create \"\(query)\"", comment: "SeptenaKit: create tag option")
+      createBtn.title = RegistryTagsPicker.create(name: query)
       createBtn.contentTintColor = NSColor.labelColor
       createBtn.target = self
       createBtn.action = #selector(createFromSearch)
@@ -2521,8 +2471,7 @@ private final class KitTagBoard: NSView, NSTextFieldDelegate {
     }
 
     if matches.isEmpty && query.isEmpty {
-      emptyLabel.stringValue = String(localized: "Type a name and press Return to create a tag.",
-                                      comment: "SeptenaKit: empty tag popover hint")
+      emptyLabel.stringValue = RegistryTagsPicker.emptyDetailCompact
       emptyLabel.isHidden = false
     } else {
       emptyLabel.isHidden = true
@@ -2589,7 +2538,7 @@ private final class KitTagBoard: NSView, NSTextFieldDelegate {
         .modelContainer(LocalStore.shared.container)
     )
     let sheetWindow = KitHostingWindow(hosting: hosting, chrome: .plain)
-    sheetWindow.title = String(localized: "Manage Tags", comment: "Manage tags sheet title")
+    sheetWindow.title = RegistryTagsPicker.manageTagsTitle
     sheetWindow.styleMask = [.titled, .closable]
     window.beginSheet(sheetWindow) { _ in notify() }
   }
@@ -2642,11 +2591,13 @@ private final class KitTagPopoverRow: NSView {
     let mark = NSImageView()
     mark.translatesAutoresizingMaskIntoConstraints = false
     if state == 2 {
-      mark.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)?
+      mark.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "selection.checked"),
+                           accessibilityDescription: nil)?
         .withSymbolConfiguration(.init(pointSize: 11, weight: .semibold))
       mark.contentTintColor = .labelColor
     } else if state == 1 {
-      mark.image = NSImage(systemSymbolName: "minus", accessibilityDescription: nil)?
+      mark.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "selection.partial"),
+                           accessibilityDescription: nil)?
         .withSymbolConfiguration(.init(pointSize: 11, weight: .semibold))
       mark.contentTintColor = SeptenaKitTheme.inkSecondary
     }
@@ -2782,7 +2733,7 @@ private final class KitWaitingBoard: NSView {
     let save = KitDateCell(radius: 8, height: Self.rowHeight) { [weak self] in
       self?.commit()
     }
-    save.fillRow(symbol: "checkmark.circle", tint: SeptenaKitTheme.inkPrimary,
+    save.fillRow(symbol: RegistryIcons.sfSymbol(for: "action.complete"), tint: SeptenaKitTheme.inkPrimary,
                  title: RegistryWaiting.confirmTitle)
     save.isFocused = true
 

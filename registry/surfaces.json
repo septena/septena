@@ -2104,14 +2104,97 @@
         ],
         "featureId": "task.when-deadline"
       }
-    ]
+    ],
+    "time": {
+      "label": "Time",
+      "startTimeLabel": "Start time",
+      "clearTitle": "Clear"
+    },
+    "typed": {
+      "hint": "Type a date: tomorrow, fri, +3, dec 4",
+      "noMatch": "Not a date"
+    },
+    "calendar": {
+      "setFormat": "Set {date}"
+    },
+    "reminder": {
+      "title": "Reminder",
+      "customLabel": "Custom",
+      "timeZoneOptions": "Time zone options…",
+      "hideTimeZoneOptions": "Hide time zone options",
+      "fixedTimeZoneDetail": "Fixed time zone (fires at exact instant)",
+      "floatingTimeZoneDetail": "Floating local time (follows device time zone)"
+    },
+    "repeat": {
+      "daily": "Daily",
+      "weekdaysChip": "Weekdays",
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "every": "Every",
+      "repeatEveryA11y": "Repeat every",
+      "unitLabel": "Unit",
+      "weekdayLabel": "Weekday",
+      "afterCompletionOption": "after completion",
+      "onScheduledDateOption": "on scheduled date",
+      "afterCompletionSentence": "after it’s checked off.",
+      "afterScheduledSentence": "after the scheduled date.",
+      "afterCompletionRow": "After it’s checked off",
+      "onScheduledDateRow": "On the scheduled date",
+      "onScheduledDateUnavailable": "On the scheduled date (set a When date first)",
+      "dontRepeat": "Don’t Repeat",
+      "unitDayOne": "day",
+      "unitDayOther": "days",
+      "unitWeekOne": "week",
+      "unitWeekOther": "weeks",
+      "unitMonthOne": "month",
+      "unitMonthOther": "months",
+      "unitYearOne": "year",
+      "unitYearOther": "years",
+      "nextInlineFormat": "{summary} · Next: {date}",
+      "nextSentenceFormat": "Next: {date}.",
+      "repeatsFormat": "Repeats: {summary}.",
+      "summaryAfterCompletion": "A new copy appears {count} {unit} after this one is checked off.",
+      "summaryFixedSchedule": "A new copy appears {count} {unit} after the scheduled date.",
+      "mixedSelectionSummary": "{count} tasks with different repeat settings. Only the settings you change will be updated.",
+      "appliesToCount": "Applies to {count} tasks."
+    },
+    "move": {
+      "searchPlaceholder": "Search",
+      "bulkTitle": "Move {count} Tasks"
+    },
+    "checklist": {
+      "addStep": "Add step",
+      "addStepA11y": "Add checklist step",
+      "deleteStepA11y": "Delete step",
+      "deleteStepMenu": "Delete Step",
+      "untitledStep": "Untitled step",
+      "checkedState": "checked",
+      "uncheckedState": "unchecked",
+      "itemA11y": "{title}, checklist item {index} of {total}, {state}"
+    }
   },
   "taskTagsPicker": {
     "id": "taskTagsPicker",
     "filterPlaceholder": "Filter or create tag…",
     "addTitle": "Add",
     "emptyTitle": "No tags yet",
-    "emptyDetail": "Type a name above and press Return to create your first tag."
+    "emptyDetail": "Type a name above and press Return to create your first tag.",
+    "emptyDetailCompact": "Type a name and press Return to create a tag.",
+    "createFormat": "Create “{name}”",
+    "manageTitle": "Manage…",
+    "manageTagsTitle": "Manage Tags",
+    "manageTagsAction": "Manage Tags…",
+    "newTagPlaceholder": "New tag…",
+    "manageEmptyDetail": "No tags yet. Tags stay hidden across Septena until you create one.",
+    "manageFooter": "Renaming a tag updates every task immediately. Deleting a tag removes the tag without touching your tasks.",
+    "renameMenu": "Rename…",
+    "colorMenu": "Color",
+    "mergeIntoMenu": "Merge into…",
+    "deleteTag": "Delete Tag",
+    "actionsForTag": "Actions for {name}",
+    "renameTagTitle": "Rename Tag",
+    "tagNamePlaceholder": "Tag name"
   },
   "taskRowMenu": {
     "id": "taskRowMenu",

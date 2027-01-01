@@ -312,7 +312,8 @@ struct TaskAttributeBar: View {
               TaskChecklistPanel(taskID: task.id, addRequest: checklistAddRequest,
                                  focus: $focus, moveFocus: moveFocus)
             }
-            AttributeRow(icon: "plus", label: RegistryActions.title(.taskAddChecklistItem),
+            AttributeRow(icon: RegistryIcons.sfSymbol(for: "action.add"),
+                         label: RegistryActions.title(.taskAddChecklistItem),
                          value: nil, isSet: false, opensPicker: false, isLoading: false,
                          accent: accent) { select(.checklist) }
           }
@@ -604,7 +605,7 @@ struct TaskAttributeBar: View {
     Menu {
       RegistryMenuContent(nodes: moreMenuNodes(edit: edit))
     } label: {
-      Image(systemName: "ellipsis")
+      Image(systemName: RegistryIcons.sfSymbol(for: "action.more"))
         .font(.system(size: 15, weight: .semibold))
         .foregroundStyle(Theme.inkSecondary)
         .frame(width: 34, height: 34)
@@ -765,7 +766,7 @@ struct TaskAttributeBar: View {
         return slot.map { "\(base) · \($0)" } ?? base
       }
       if draft.onToday {
-        let today = String(localized: "Today", comment: "Relative date")
+        let today = RegistryActions.title(.taskToggleToday, .short)
         return slot.map { "\(today) · \($0)" } ?? today
       }
       return slot
@@ -1029,7 +1030,7 @@ struct TaskAttributeBar: View {
   /// "Today" / "Tomorrow" / "May 14" for a pill value.
   static func dateLabel(_ d: Date) -> String {
     let cal = Calendar.current
-    if cal.isDateInToday(d) { return String(localized: "Today", comment: "Relative date") }
+    if cal.isDateInToday(d) { return RegistryActions.title(.taskToggleToday, .short) }
     if cal.isDateInTomorrow(d) { return RegistrySurfaces.tomorrowLabel }
     return SeptenaDate.monthDay(d)
   }
@@ -1078,7 +1079,7 @@ private struct AttributeRow: View {
           }
         }
         if opensPicker {
-          Image(systemName: "chevron.right")
+          Image(systemName: RegistryIcons.sfSymbol(for: "ui.chevron_right"))
             .font(.septenaBadge)
             .foregroundStyle(Theme.inkSecondary)
             .rotationEffect(.degrees(isExpanded ? 90 : 0))
@@ -1316,10 +1317,10 @@ struct TaskChecklistPanel: View {
           addStep()
         } label: {
           HStack(spacing: 6) {
-            Image(systemName: "plus")
+            Image(systemName: RegistryIcons.sfSymbol(for: "action.add"))
               .font(.system(size: 11, weight: .medium))
               .frame(width: 24)
-            Text("Add step")
+            Text(RegistryTaskPickers.checklistAddStep)
               .font(.septenaLabel)
             Spacer(minLength: 0)
           }
@@ -1328,7 +1329,7 @@ struct TaskChecklistPanel: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("Add checklist step"))
+        .accessibilityLabel(Text(RegistryTaskPickers.checklistAddStepA11y))
       }
     }
     .onAppear {
@@ -1373,23 +1374,26 @@ struct TaskChecklistPanel: View {
       }
     )
 
-    let spokenTitle = item.title.isEmpty ? "Untitled step" : item.title
-    let spokenState = item.checked ? "checked" : "unchecked"
+    let spokenTitle = item.title.isEmpty ? RegistryTaskPickers.checklistUntitledStep : item.title
+    let spokenState = item.checked ? RegistryTaskPickers.checklistCheckedState : RegistryTaskPickers.checklistUncheckedState
+    let itemA11y = RegistryTaskPickers.checklistItemA11y(
+      title: spokenTitle, index: String(index + 1), total: String(total), state: spokenState
+    )
 
     return HStack(spacing: 6) {
       Button {
         toggle(item)
       } label: {
-        Image(systemName: item.checked ? "checkmark.circle.fill" : "circle")
+        Image(systemName: RegistryIcons.sfSymbol(for: "selection.mark", on: item.checked))
           .font(.system(size: 15, weight: .regular))
           .foregroundStyle(item.checked ? Theme.inkSecondary : Theme.iconMuted)
           .frame(width: 24, height: 24)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel(Text("\(spokenTitle), checklist item \(index + 1) of \(total), \(spokenState)"))
+      .accessibilityLabel(Text(itemA11y))
 
-      TextField("Checklist item", text: binding)
+      TextField(RegistryTaskPickers.checklistItemPlaceholder, text: binding)
         .textFieldStyle(.plain)
         .font(.septenaTaskTitle)
         .foregroundStyle(item.checked ? Theme.inkSecondary : Theme.inkPrimary)
@@ -1409,39 +1413,39 @@ struct TaskChecklistPanel: View {
           delete(item, focusPrevious: true)
           return .handled
         }
-        .accessibilityLabel(Text("\(spokenTitle), checklist item \(index + 1) of \(total), \(spokenState)"))
+        .accessibilityLabel(Text(itemA11y))
 
       Button {
         delete(item, focusPrevious: false)
       } label: {
-        Image(systemName: "xmark")
+        Image(systemName: RegistryIcons.sfSymbol(for: "action.remove"))
           .font(.system(size: 10, weight: .semibold))
           .foregroundStyle(Theme.iconMuted)
           .frame(width: 24, height: 24)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel(Text("Delete step"))
+      .accessibilityLabel(Text(RegistryTaskPickers.checklistDeleteStepA11y))
     }
     .contextMenu {
       if index > 0 {
         Button {
           moveOrder(itemID: item.id, delta: -1)
         } label: {
-          Label("Move Up", systemImage: "arrow.up")
+          Label(RegistryActions.title(.areaMoveUp), systemImage: RegistryIcons.sfSymbol(for: "action.move_up"))
         }
       }
       if index + 1 < total {
         Button {
           moveOrder(itemID: item.id, delta: 1)
         } label: {
-          Label("Move Down", systemImage: "arrow.down")
+          Label(RegistryActions.title(.areaMoveDown), systemImage: RegistryIcons.sfSymbol(for: "action.move_down"))
         }
       }
       Button(role: .destructive) {
         delete(item, focusPrevious: false)
       } label: {
-        Label("Delete Step", systemImage: "trash")
+        Label(RegistryTaskPickers.checklistDeleteStepMenu, systemImage: RegistryIcons.sfSymbol(for: "action.delete"))
       }
     }
   }

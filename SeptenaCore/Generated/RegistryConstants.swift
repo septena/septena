@@ -429,6 +429,15 @@ enum RegistryIcons {
     "import.planned": "clock",
     "import.read_account": "arrow.down.circle",
     "import.account_sign_in": "person.crop.circle.badge.checkmark",
+    "action.merge": "arrow.triangle.merge",
+    "action.more_circle": "ellipsis.circle",
+    "action.remove": "xmark",
+    "action.reminder_off": "bell.slash",
+    "repeat.weekdays": "briefcase",
+    "selection.checked": "checkmark",
+    "selection.partial": "minus",
+    "ui.chevron_right": "chevron.right",
+    "ui.chevron_down": "chevron.down",
   ]
 
   static func sfSymbol(for id: String) -> String {
@@ -3435,6 +3444,150 @@ enum RegistrySupport {
   static let betaButtonLabel: String = RegistryL10n.t("Beta feedback")
   static let betaButtonHide: String = RegistryL10n.t("Hide Feedback Button")
   static let betaButtonHidden: String = RegistryL10n.t("To show the button again, open Settings, then Beta.")
+}
+
+/// One weekday pill in the Repeat picker (`surfaces.json` `taskDetail.weekdays`).
+struct RegistryRepeatWeekday: Sendable, Hashable {
+  let value: Int
+  let title: String
+  let shortTitle: String
+}
+
+/// One integer-tagged choice in the Repeat picker (`surfaces.json` `taskDetail`).
+struct RegistryLabeledIntOption: Sendable, Hashable {
+  let value: Int
+  let title: String
+}
+
+/// Date, reminder, repeat, move and checklist picker copy (`surfaces.json` `taskDateBoard` & `taskDetail`, #1604).
+enum RegistryTaskPickers {
+  static let timeLabel: String = RegistryL10n.t("Time")
+  static let startTimeLabel: String = RegistryL10n.t("Start time")
+  static let clearTimeTitle: String = RegistryL10n.t("Clear")
+  static let typedDateHint: String = RegistryL10n.t("Type a date: tomorrow, fri, +3, dec 4")
+  static let typedDateNoMatch: String = RegistryL10n.t("Not a date")
+  static func calendarSetDate(date: String) -> String { RegistryL10n.format("Set %@", english: "Set %@", args: [date]) }
+  static let reminderTitle: String = RegistryL10n.t("Reminder")
+  static let reminderNotificationsOff: String = RegistryL10n.t("Notifications are off. Open Settings")
+  static let reminderRemindAt: String = RegistryL10n.t("Remind at")
+  static let reminderTimeZoneOptions: String = RegistryL10n.t("Time zone options…")
+  static let reminderHideTimeZoneOptions: String = RegistryL10n.t("Hide time zone options")
+  static let reminderFixedTimeZone: String = RegistryL10n.t("Fixed time zone")
+  static let reminderFixedTimeZoneDetail: String = RegistryL10n.t("Fixed time zone (fires at exact instant)")
+  static let reminderFloatingTimeZoneDetail: String = RegistryL10n.t("Floating local time (follows device time zone)")
+  static let reminderClear: String = RegistryL10n.t("Clear Reminder")
+  static let reminderCustomLabel: String = RegistryL10n.t("Custom")
+  static let reminderSet: String = RegistryL10n.t("Set Reminder")
+  static let repeatDaily: String = RegistryL10n.t("Daily")
+  static let repeatWeekdaysChip: String = RegistryL10n.t("Weekdays")
+  static let repeatWeekdaysPreset: String = RegistryL10n.t("Weekdays (Monday to Friday)")
+  static let repeatWeekly: String = RegistryL10n.t("Weekly")
+  static let repeatMonthly: String = RegistryL10n.t("Monthly")
+  static let repeatYearly: String = RegistryL10n.t("Yearly")
+  static let repeatEvery: String = RegistryL10n.t("Every")
+  static let repeatEveryA11y: String = RegistryL10n.t("Repeat every")
+  static let repeatUnitLabel: String = RegistryL10n.t("Unit")
+  static let repeatWeekdayLabel: String = RegistryL10n.t("Weekday")
+  static let repeatAfterCompletionOption: String = RegistryL10n.t("after completion")
+  static let repeatOnScheduledDateOption: String = RegistryL10n.t("on scheduled date")
+  static let repeatAfterCompletionSentence: String = RegistryL10n.t("after it’s checked off.")
+  static let repeatAfterScheduledSentence: String = RegistryL10n.t("after the scheduled date.")
+  static let repeatAfterCompletionRow: String = RegistryL10n.t("After it’s checked off")
+  static let repeatOnScheduledDateRow: String = RegistryL10n.t("On the scheduled date")
+  static let repeatOnScheduledDateUnavailable: String = RegistryL10n.t("On the scheduled date (set a When date first)")
+  static let repeatCustomOptions: String = RegistryL10n.t("Custom options")
+  static let repeatHideCustomOptions: String = RegistryL10n.t("Hide custom options")
+  static let repeatMonthlyRuleLabel: String = RegistryL10n.t("Repeat pattern")
+  static let repeatDayLabel: String = RegistryL10n.t("Day")
+  static let repeatDayOfMonthLabel: String = RegistryL10n.t("Day of month")
+  static let repeatLastDay: String = RegistryL10n.t("Last day")
+  static let repeatOnThe: String = RegistryL10n.t("On the")
+  static let repeatOrdinalLabel: String = RegistryL10n.t("Ordinal")
+  static let repeatNoScheduleForFixed: String = RegistryL10n.t("Choose a date to repeat on a fixed schedule.")
+  static let repeatDontRepeat: String = RegistryL10n.t("Don’t Repeat")
+  static func repeatUnitName(_ unit: String, count: Int) -> String {
+    switch unit {
+    case "day": return count == 1 ? RegistryL10n.t("day") : RegistryL10n.t("days")
+    case "week": return count == 1 ? RegistryL10n.t("week") : RegistryL10n.t("weeks")
+    case "month": return count == 1 ? RegistryL10n.t("month") : RegistryL10n.t("months")
+    case "year": return count == 1 ? RegistryL10n.t("year") : RegistryL10n.t("years")
+    default: return unit
+    }
+  }
+  static func repeatNextInline(summary: String, date: String) -> String { RegistryL10n.format("%@ · Next: %@", english: "%@ · Next: %@", args: [summary, date]) }
+  static func repeatNextSentence(date: String) -> String { RegistryL10n.format("Next: %@.", english: "Next: %@.", args: [date]) }
+  static func repeatSummaryCustom(summary: String) -> String { RegistryL10n.format("Repeats: %@.", english: "Repeats: %@.", args: [summary]) }
+  static func repeatSummaryAfterCompletion(count: Int, unit: String) -> String { RegistryL10n.format("A new copy appears %lld %@ after this one is checked off.", english: "A new copy appears %lld %@ after this one is checked off.", args: [count, unit]) }
+  static func repeatSummaryFixedSchedule(count: Int, unit: String) -> String { RegistryL10n.format("A new copy appears %lld %@ after the scheduled date.", english: "A new copy appears %lld %@ after the scheduled date.", args: [count, unit]) }
+  static func repeatMixedSelectionSummary(count: Int) -> String { RegistryL10n.format("%lld tasks with different repeat settings. Only the settings you change will be updated.", english: "%lld tasks with different repeat settings. Only the settings you change will be updated.", args: [count]) }
+  static func repeatAppliesToCount(count: Int) -> String { RegistryL10n.format("Applies to %lld tasks.", english: "Applies to %lld tasks.", args: [count]) }
+  static let repeatWeekdays: [RegistryRepeatWeekday] = [
+    RegistryRepeatWeekday(value: 2, title: RegistryL10n.t("Monday"), shortTitle: "M"),
+    RegistryRepeatWeekday(value: 3, title: RegistryL10n.t("Tuesday"), shortTitle: "T"),
+    RegistryRepeatWeekday(value: 4, title: RegistryL10n.t("Wednesday"), shortTitle: "W"),
+    RegistryRepeatWeekday(value: 5, title: RegistryL10n.t("Thursday"), shortTitle: "T"),
+    RegistryRepeatWeekday(value: 6, title: RegistryL10n.t("Friday"), shortTitle: "F"),
+    RegistryRepeatWeekday(value: 7, title: RegistryL10n.t("Saturday"), shortTitle: "S"),
+    RegistryRepeatWeekday(value: 1, title: RegistryL10n.t("Sunday"), shortTitle: "S"),
+  ]
+  static let repeatCalendarWeekdays: [RegistryLabeledIntOption] = [
+    RegistryLabeledIntOption(value: 1, title: RegistryL10n.t("Sunday")),
+    RegistryLabeledIntOption(value: 2, title: RegistryL10n.t("Monday")),
+    RegistryLabeledIntOption(value: 3, title: RegistryL10n.t("Tuesday")),
+    RegistryLabeledIntOption(value: 4, title: RegistryL10n.t("Wednesday")),
+    RegistryLabeledIntOption(value: 5, title: RegistryL10n.t("Thursday")),
+    RegistryLabeledIntOption(value: 6, title: RegistryL10n.t("Friday")),
+    RegistryLabeledIntOption(value: 7, title: RegistryL10n.t("Saturday")),
+  ]
+  static let repeatOrdinals: [RegistryLabeledIntOption] = [
+    RegistryLabeledIntOption(value: 1, title: RegistryL10n.t("1st")),
+    RegistryLabeledIntOption(value: 2, title: RegistryL10n.t("2nd")),
+    RegistryLabeledIntOption(value: 3, title: RegistryL10n.t("3rd")),
+    RegistryLabeledIntOption(value: 4, title: RegistryL10n.t("4th")),
+    RegistryLabeledIntOption(value: -1, title: RegistryL10n.t("Last")),
+  ]
+  static func repeatMonthlyRuleTitle(_ value: String) -> String {
+    switch value {
+    case "anchor": return RegistryL10n.t("Same day")
+    case "dayOfMonth": return RegistryL10n.t("On day")
+    case "ordinal": return RegistryL10n.t("Ordinal")
+    default: return value
+    }
+  }
+  static let moveSearchPlaceholder: String = RegistryL10n.t("Search")
+  static func moveBulkTitle(count: Int) -> String { RegistryL10n.format("Move %lld Tasks", english: "Move %lld Tasks", args: [count]) }
+  static let checklistItemPlaceholder: String = RegistryL10n.t("Checklist item")
+  static let checklistAddStep: String = RegistryL10n.t("Add step")
+  static let checklistAddStepA11y: String = RegistryL10n.t("Add checklist step")
+  static let checklistDeleteStepA11y: String = RegistryL10n.t("Delete step")
+  static let checklistDeleteStepMenu: String = RegistryL10n.t("Delete Step")
+  static let checklistUntitledStep: String = RegistryL10n.t("Untitled step")
+  static let checklistCheckedState: String = RegistryL10n.t("checked")
+  static let checklistUncheckedState: String = RegistryL10n.t("unchecked")
+  static func checklistItemA11y(title: String, index: String, total: String, state: String) -> String { RegistryL10n.format("%@, checklist item %@ of %@, %@", english: "%@, checklist item %@ of %@, %@", args: [title, index, total, state]) }
+}
+
+/// Tag picker and Manage Tags copy (`registry/surfaces.json` `taskTagsPicker`, #1604).
+enum RegistryTagsPicker {
+  static let filterPlaceholder: String = RegistryL10n.t("Filter or create tag…")
+  static let addTitle: String = RegistryL10n.t("Add")
+  static let emptyTitle: String = RegistryL10n.t("No tags yet")
+  static let emptyDetail: String = RegistryL10n.t("Type a name above and press Return to create your first tag.")
+  static let emptyDetailCompact: String = RegistryL10n.t("Type a name and press Return to create a tag.")
+  static let manageTitle: String = RegistryL10n.t("Manage…")
+  static let manageTagsTitle: String = RegistryL10n.t("Manage Tags")
+  static let manageTagsAction: String = RegistryL10n.t("Manage Tags…")
+  static let newTagPlaceholder: String = RegistryL10n.t("New tag…")
+  static let manageEmptyDetail: String = RegistryL10n.t("No tags yet. Tags stay hidden across Septena until you create one.")
+  static let manageFooter: String = RegistryL10n.t("Renaming a tag updates every task immediately. Deleting a tag removes the tag without touching your tasks.")
+  static let renameMenu: String = RegistryL10n.t("Rename…")
+  static let colorMenu: String = RegistryL10n.t("Color")
+  static let mergeIntoMenu: String = RegistryL10n.t("Merge into…")
+  static let deleteTag: String = RegistryL10n.t("Delete Tag")
+  static let renameTagTitle: String = RegistryL10n.t("Rename Tag")
+  static let tagNamePlaceholder: String = RegistryL10n.t("Tag name")
+  static func create(name: String) -> String { RegistryL10n.format("Create “%@”", english: "Create “%@”", args: [name]) }
+  static func actionsForTag(name: String) -> String { RegistryL10n.format("Actions for %@", english: "Actions for %@", args: [name]) }
 }
 
 /// Canonical first-run step IDs (`registry/surfaces.json` `firstRun.steps`).
