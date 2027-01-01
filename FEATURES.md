@@ -118,7 +118,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
-| Calendar events in Today and Upcoming | ✓ | ✓ | ✓ | ○ | ✓ | ○ | ○ | – | septena#253, septena#1537, septena#1538 |
+| Calendar events in Today and Upcoming | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1537 |
 | Private read-only calendar feed (.ics) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 
 ## Import

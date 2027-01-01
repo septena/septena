@@ -684,6 +684,36 @@
       "literal": "Importing…",
       "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
       "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/CalendarEventRow.swift",
+      "literal": "Event",
+      "reason": "Same text as the web key that #1538 added to registry/surfaces.json webMessages. The Apple shell still reads its own literal; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Agenda",
+      "reason": "Same text as the web key that #1538 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Agenda",
+      "reason": "Same text as the web key that #1538 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "All day",
+      "reason": "Same text as the web key that #1538 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "android/app/src/main/kotlin/app/septena/android/calendar/AndroidCalendarReader.kt",
+      "literal": "Event",
+      "reason": "Same text as the web key that #1538 added to registry/surfaces.json webMessages. The Android reader still uses its fallback literal; it moves to the registry with the calendar parity cleanup.",
+      "issue": "#1537"
     }
   ]
 }

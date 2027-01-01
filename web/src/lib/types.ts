@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { ENTITY_ENUMS } from "./generated/registries.ts";
+import type { CalendarEvent, ENTITY_ENUMS } from "./generated/registries.ts";
 
 // Boundary schemas and types for the Septena web client (WEB_CLIENT_SPEC.md).
 
@@ -294,6 +294,45 @@ export const zIcalFeedSettings = z.object({
   createdAt: z.string().nullable(),
 });
 export type IcalFeedSettings = z.infer<typeof zIcalFeedSettings>;
+
+// Subscribed calendar sources and events (GET/POST/PATCH/DELETE /v1/calendar/sources,
+// GET /v1/calendar/events — docs/TASK_TIMES_AND_ICAL_SPEC.md §5.2, #253, #1538).
+export const zCalendarSource = z.object({
+  id: z.string(),
+  title: z.string(),
+  color: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type CalendarSource = z.infer<typeof zCalendarSource>;
+
+export const zCalendarSourcesResponse = z.object({
+  sources: z.array(zCalendarSource),
+});
+
+export const zCalendarEvent: z.ZodType<CalendarEvent> = z.object({
+  id: z.string(),
+  title: z.string(),
+  start: z.string(),
+  end: z.string(),
+  allDay: z.boolean(),
+  calendarTitle: z.string(),
+  color: z.string().nullable(),
+});
+
+export const zCalendarSourceError = z.object({
+  sourceId: z.string(),
+  calendarTitle: z.string(),
+  code: z.string(),
+  message: z.string(),
+});
+export type CalendarSourceError = z.infer<typeof zCalendarSourceError>;
+
+export const zCalendarEventsResponse = z.object({
+  events: z.array(zCalendarEvent),
+  errors: z.array(zCalendarSourceError),
+});
+export type CalendarEventsResponse = z.infer<typeof zCalendarEventsResponse>;
 
 export type MissedRepeatBehavior = "keepOneOpen" | "startFresh" | "keepEach";
 

@@ -1181,16 +1181,12 @@
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
-      "web": "planned",
+      "web": "ships",
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
       "watchos": "not_applicable",
       "gaps": {
-        "web": [
-          "septena#1538",
-          "septena#253"
-        ],
         "windows": [
           "septena#1537"
         ],
@@ -1199,9 +1195,7 @@
         ]
       },
       "refs": [
-        "septena#253",
-        "septena#1537",
-        "septena#1538"
+        "septena#1537"
       ]
     },
     "import.reminders": {

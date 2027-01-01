@@ -5088,6 +5088,10 @@
         }
       }
     },
+    "Adding…" : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.addingSource.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Adds your device, Septena version and sync status. It never includes your tasks." : {
       "comment" : "Generated from registry surfaces.support.copy.diagnosticsDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -5299,25 +5303,7 @@
     "Agenda" : {
       "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agenda"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agenda"
-          }
-        },
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Agenda"
-          }
-        },
-        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agenda"
@@ -5329,7 +5315,25 @@
             "value" : "Agenda"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenda"
+          }
+        },
         "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenda"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agenda"
+          }
+        },
+        "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agenda"
@@ -5904,28 +5908,10 @@
     "All day" : {
       "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dia todo"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De hele dag"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ganztägig"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toute la journée"
           }
         },
         "es" : {
@@ -5934,10 +5920,28 @@
             "value" : "Todo el día"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toute la journée"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tutto il giorno"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De hele dag"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dia todo"
           }
         }
       }
@@ -8525,6 +8529,10 @@
         }
       }
     },
+    "Calendar addresses" : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.sourcesHeader.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Calendar event" : {
       "comment" : "Generated from registry surfaces.taskReferences.kinds.event.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -8608,6 +8616,10 @@
           }
         }
       }
+    },
+    "Calendar name" : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.sourceTitlePlaceholder.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Can't reach Septena. Check your connection and try again." : {
       "comment" : "Generated from registry signIn.errors.network. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -12067,6 +12079,10 @@
       "comment" : "Generated from registry signIn.manage.addFailed. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Could not add that calendar address." : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.addSourceFailed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Could not copy task" : {
       "comment" : "Generated from registry surfaces.webMessages.copyFailed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -12109,6 +12125,10 @@
         }
       }
     },
+    "Could not load %@." : {
+      "comment" : "Generated from registry surfaces.webMessages.calendarSourceLoadError.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Could not load calendar feed settings" : {
       "comment" : "Generated from registry surfaces.webMessages.loadCalendarFeedFailed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -12150,6 +12170,10 @@
           }
         }
       }
+    },
+    "Could not load calendars." : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.loadSourcesFailed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Could not load devices and agents" : {
       "comment" : "Generated from registry surfaces.webMessages.loadDevicesFailed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -12293,6 +12317,10 @@
       "comment" : "Generated from registry signIn.manage.removeFailed. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Could not remove that calendar." : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.removeSourceFailed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Could not update calendar feed" : {
       "comment" : "Generated from registry surfaces.webMessages.updateCalendarFeedFailed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -12334,6 +12362,10 @@
           }
         }
       }
+    },
+    "Could not update that calendar." : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.updateSourceFailed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Couldn’t add the reference." : {
       "comment" : "Generated from registry surfaces.taskReferences.add.failed.message. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -15954,6 +15986,10 @@
           }
         }
       }
+    },
+    "Event" : {
+      "comment" : "Generated from registry surfaces.webMessages.calendarEventFallback.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Every" : {
       "extractionState" : "stale",
@@ -25231,6 +25267,10 @@
         }
       }
     },
+    "No calendars added yet." : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.sourcesEmpty.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "No calendars found." : {
       "localizations" : {
         "pt-BR" : {
@@ -28902,6 +28942,10 @@
           }
         }
       }
+    },
+    "Paste a private calendar address" : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.sourceUrlPlaceholder.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Paste into a model's context to teach it the task tools without connecting MCP." : {
       "localizations" : {
@@ -35045,8 +35089,16 @@
         }
       }
     },
+    "Septena’s server reads this calendar to show your events here. Events are never saved on the server, and you can remove a calendar at any time." : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.sourcesPrivacy.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Set" : {
       "comment" : "Generated from registry actions.contextMenus.task.row.set.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Set time" : {
+      "comment" : "Generated from registry surfaces.webMessages.setTimeUndo.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Set up my Septena areas, projects, and tasks by following https://api.septena.app/onboard.md" : {
@@ -36294,6 +36346,10 @@
           }
         }
       }
+    },
+    "Sign in to add a calendar address." : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.sourcesSignIn.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Sign in to connect an agent" : {
       "comment" : "Generated from registry settings.copy.claude_connector.signInHeader.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -39366,6 +39422,10 @@
           }
         }
       }
+    },
+    "That calendar is already added." : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.duplicateSource.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "That code is wrong or has expired." : {
       "comment" : "Generated from registry settings.copy.sign_in_approval.invalidCode.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -44278,6 +44338,10 @@
     },
     "You and your agents see all your finished work, changes and conversations on every plan." : {
       "comment" : "Generated from registry plans.outcomes.nothing_lost.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "You can add up to %@ calendars." : {
+      "comment" : "Generated from registry settings.copy.calendar_detail.sourceLimitReached.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "You can cancel at any time in Settings." : {

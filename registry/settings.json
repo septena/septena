@@ -1501,6 +1501,74 @@
       {
         "id": "feedFooter",
         "label": "Read-only subscription feed for your scheduled tasks and deadlines. Anyone with the private URL can read titles and notes in the feed; rotate or disable it anytime."
+      },
+      {
+        "id": "sourcesHeader",
+        "label": "Calendar addresses"
+      },
+      {
+        "id": "sourcesPrivacy",
+        "label": "Septena’s server reads this calendar to show your events here. Events are never saved on the server, and you can remove a calendar at any time."
+      },
+      {
+        "id": "sourceUrlPlaceholder",
+        "label": "Paste a private calendar address"
+      },
+      {
+        "id": "sourceTitlePlaceholder",
+        "label": "Calendar name"
+      },
+      {
+        "id": "addSource",
+        "label": "Add"
+      },
+      {
+        "id": "addingSource",
+        "label": "Adding…"
+      },
+      {
+        "id": "sourcesEmpty",
+        "label": "No calendars added yet."
+      },
+      {
+        "id": "sourcesSignIn",
+        "label": "Sign in to add a calendar address."
+      },
+      {
+        "id": "removeSource",
+        "label": "Remove"
+      },
+      {
+        "id": "renameSource",
+        "label": "Rename"
+      },
+      {
+        "id": "saveSource",
+        "label": "Save"
+      },
+      {
+        "id": "loadSourcesFailed",
+        "label": "Could not load calendars."
+      },
+      {
+        "id": "addSourceFailed",
+        "label": "Could not add that calendar address."
+      },
+      {
+        "id": "updateSourceFailed",
+        "label": "Could not update that calendar."
+      },
+      {
+        "id": "removeSourceFailed",
+        "label": "Could not remove that calendar."
+      },
+      {
+        "id": "duplicateSource",
+        "label": "That calendar is already added."
+      },
+      {
+        "id": "sourceLimitReached",
+        "label": "You can add up to {max} calendars."
       }
     ],
     "export_formats": [

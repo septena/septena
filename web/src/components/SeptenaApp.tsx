@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Bell,
+  Calendar,
   Check,
   ChevronDown,
   ChevronRight,
@@ -175,6 +176,7 @@ import { playArrival } from "@/lib/arrival";
 import type {
   ActiveDestination,
   AreaRow,
+  CalendarSourceError,
   Entitlement,
   ProjectRow,
   SessionResponse,
@@ -182,6 +184,25 @@ import type {
   TaskRow,
   LevelOffer,
 } from "@/lib/types";
+import {
+  AGENDA_DEFAULT_DURATION_MINUTES,
+  CALENDAR_REFRESH_MIN_MS,
+  agendaDropNeighbors,
+  agendaDropStarts,
+  agendaMinuteForDay,
+  agendaMinuteForToday,
+  calendarWindowBounds,
+  eventsForToday,
+  formatMinuteHHMM,
+  groupUpcomingEventsByDay,
+  isAgendaDroppableTask,
+  localStartOfDayMs,
+  mergeAgendaEntries,
+  shouldRefreshCalendar,
+  type AgendaEntry,
+  type CalendarEvent,
+} from "@/lib/calendar";
+import { AgendaCard, type AgendaDropState } from "./AgendaSection";
 import { nextIsoDay } from "@/lib/upcomingGroups";
 import { AccountSwitchDialog, type AccountSwitchChoice } from "./AccountSwitchDialog";
 import { ContextMenu, type ContextMenuEntry, type ContextMenuState } from "./ContextMenu";
@@ -738,6 +759,17 @@ export function SeptenaApp() {
   const [draggedHeadingId, setDraggedHeadingId] = useState<string | null>(null);
   const [dropTargetHeadingId, setDropTargetHeadingId] = useState<string | null>(null);
   const [dropTargetSidebar, setDropTargetSidebar] = useState<string | null>(null);
+  const [agendaDropTarget, setAgendaDropTarget] = useState<AgendaDropState | null>(null);
+
+  // Subscribed calendar events (docs/TASK_TIMES_AND_ICAL_SPEC.md §5.2, #1538)
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+  const [calendarErrors, setCalendarErrors] = useState<CalendarSourceError[]>([]);
+  const [calendarNowMs, setCalendarNowMs] = useState<number>(() => Date.now());
+  const calendarFetchRef = useRef<{ fetchedAt: number | null; day: string | null; inFlight: boolean }>({
+    fetchedAt: null,
+    day: null,
+    inFlight: false,
+  });
 
   // Reminders
   const [dueReminderTask, setDueReminderTask] = useState<TaskRow | null>(null);
@@ -920,6 +952,7 @@ export function SeptenaApp() {
     const checkRollover = () => {
       const current = localTodayYMD();
       setTodayYMD((prev) => (prev === current ? prev : current));
+      setCalendarNowMs(Date.now());
       void engine.reconcileRepeatWindows().catch((error) => console.error("Repeat reconciliation failed", error));
       // Local mode never syncs, so the daily fade pass runs here (ADR 0077).
       void engine.runLocalDailyPasses().catch((error) => console.error("Fade pass failed", error));
@@ -935,6 +968,85 @@ export function SeptenaApp() {
 
   useEffect(() => engine.subscribe(setSyncState), [engine]);
   useEffect(() => undoStack.subscribe(setUndoSnap), [undoStack]);
+
+  // Reset drag targets cleanly if a drag ends outside any drop target.
+  useEffect(() => {
+    const clearDrag = () => {
+      setDraggedTaskId(null);
+      setDropTargetTaskId(null);
+      setAgendaDropTarget(null);
+    };
+    window.addEventListener("dragend", clearDrag);
+    return () => window.removeEventListener("dragend", clearDrag);
+  }, []);
+
+  const calendarHiddenKey = useMemo(() => {
+    const raw = syncState.snapshot.settings.calendarHiddenTitles;
+    return Array.isArray(raw) ? (raw as string[]).join("\0") : "";
+  }, [syncState.snapshot.settings.calendarHiddenTitles]);
+
+  const calendarHiddenTitleSet = useMemo(() => {
+    const raw = syncState.snapshot.settings.calendarHiddenTitles;
+    return new Set<string>(Array.isArray(raw) ? (raw as string[]) : []);
+  }, [syncState.snapshot.settings.calendarHiddenTitles]);
+
+  const refreshCalendarEvents = useCallback(
+    async (force = false) => {
+      if (bootPhase !== "signed_in" || !prefs.tasksShowCalendarEvents) {
+        setCalendarEvents([]);
+        setCalendarErrors([]);
+        calendarFetchRef.current.fetchedAt = null;
+        calendarFetchRef.current.day = null;
+        return;
+      }
+      const state = calendarFetchRef.current;
+      if (state.inFlight) return;
+      const now = Date.now();
+      if (!force && !shouldRefreshCalendar(state.fetchedAt, state.day, todayYMD, now)) {
+        return;
+      }
+      state.inFlight = true;
+      try {
+        const { from, to } = calendarWindowBounds(todayYMD);
+        const res = await api.getCalendarEvents(from, to);
+        setCalendarEvents(res.events);
+        setCalendarErrors(res.errors);
+        state.fetchedAt = Date.now();
+        state.day = todayYMD;
+      } catch {
+        // Fail gracefully: keep last known events until next refresh.
+      } finally {
+        state.inFlight = false;
+      }
+    },
+    [api, bootPhase, prefs.tasksShowCalendarEvents, todayYMD],
+  );
+
+  // Refresh calendar events on sign-in, day change, visibility pref change, and synced hidden list changes.
+  useEffect(() => {
+    void refreshCalendarEvents(true);
+  }, [refreshCalendarEvents, calendarHiddenKey]);
+
+  // Refresh calendar events on focus/visibility and periodically, at most once every 5 minutes.
+  useEffect(() => {
+    if (bootPhase !== "signed_in" || !prefs.tasksShowCalendarEvents) return;
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "hidden") return;
+      setCalendarNowMs(Date.now());
+      void refreshCalendarEvents(false);
+    };
+    const timer = setInterval(() => {
+      setCalendarNowMs(Date.now());
+      void refreshCalendarEvents(false);
+    }, CALENDAR_REFRESH_MIN_MS);
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+    };
+  }, [bootPhase, prefs.tasksShowCalendarEvents, refreshCalendarEvents]);
 
   // Starts sync for a session. When the session is for another account and
   // this device holds that account's data, it asks first instead (#575):
@@ -2168,20 +2280,53 @@ export function SeptenaApp() {
     return out;
   }, [convoByTask, destination, evaluatedTasks, settleSnap.entries, shareForTask, turnsByTask]);
 
-  // On Today: foldable Inbox band at top (matching iOS/Mac, docs/TRIAGE_BAND_SPEC.md).
-  const { todayInboxTasks, todayCommittedTasks } = useMemo(() => {
+  // On Today: foldable Inbox band at top (matching iOS/Mac, docs/TRIAGE_BAND_SPEC.md),
+  // and timed tasks for today move into the Agenda card (docs/AGENDA_SCHEDULING_SPEC.md §4).
+  const { todayInboxTasks, todayAgendaTimedTasks, todayCommittedTasks } = useMemo(() => {
     if (!(destination.kind === "smart" && destination.id === "today")) {
-      return { todayInboxTasks: [] as EvaluatedTask[], todayCommittedTasks: visibleTasks };
+      return {
+        todayInboxTasks: [] as EvaluatedTask[],
+        todayAgendaTimedTasks: [] as { task: EvaluatedTask; minute: number }[],
+        todayCommittedTasks: visibleTasks,
+      };
     }
     const inboxBand: EvaluatedTask[] = [];
+    const agendaTimed: { task: EvaluatedTask; minute: number }[] = [];
     const committed: EvaluatedTask[] = [];
     for (const item of visibleTasks) {
-      if (item.membership.inInbox) inboxBand.push(item);
-      else committed.push(item);
+      if (item.membership.inInbox) {
+        inboxBand.push(item);
+      } else {
+        const minute = agendaMinuteForToday(item.task, todayYMD);
+        if (minute !== null) {
+          agendaTimed.push({ task: item, minute });
+        } else {
+          committed.push(item);
+        }
+      }
     }
     inboxBand.sort((a, b) => Number(b.membership.inTriageBand) - Number(a.membership.inTriageBand));
-    return { todayInboxTasks: inboxBand, todayCommittedTasks: committed };
-  }, [destination, visibleTasks]);
+    return {
+      todayInboxTasks: inboxBand,
+      todayAgendaTimedTasks: agendaTimed,
+      todayCommittedTasks: committed,
+    };
+  }, [destination, todayYMD, visibleTasks]);
+
+  const todayCalendarEvents = useMemo(() => {
+    if (!(destination.kind === "smart" && destination.id === "today") || !prefs.tasksShowCalendarEvents) {
+      return [];
+    }
+    return eventsForToday(calendarEvents, todayYMD, calendarNowMs, {
+      hiddenTitles: calendarHiddenTitleSet,
+    });
+  }, [calendarEvents, calendarHiddenTitleSet, calendarNowMs, destination, prefs.tasksShowCalendarEvents, todayYMD]);
+
+  const todayAgendaEntries = useMemo<AgendaEntry<EvaluatedTask>[]>(() => {
+    if (!(destination.kind === "smart" && destination.id === "today")) return [];
+    if (todayCalendarEvents.length === 0 && todayAgendaTimedTasks.length === 0) return [];
+    return mergeAgendaEntries(todayCalendarEvents, todayAgendaTimedTasks, localStartOfDayMs(todayYMD));
+  }, [destination, todayAgendaTimedTasks, todayCalendarEvents, todayYMD]);
 
   // Inbox zero motion (docs/INBOX_ZERO_MOTION_SPEC.md §2, §5, §6). The tracker
   // sees every change of the Inbox ids on Today. It fires only for a recorded
@@ -2257,7 +2402,9 @@ export function SeptenaApp() {
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
-  const todaySettleRowCount = isTodayView ? todayInboxTasks.length + todayCommittedTasks.length : 0;
+  const todaySettleRowCount = isTodayView
+    ? todayAgendaTimedTasks.length + todayInboxTasks.length + todayCommittedTasks.length
+    : 0;
   // A layout effect, so the rows wait below their place before the first paint.
   useLayoutEffect(() => {
     const gate = settleInGateRef.current;
@@ -2314,18 +2461,48 @@ export function SeptenaApp() {
     return result.groups.length > 0 ? result : null;
   }, [activeAreas, activeProjects, destination, visibleTasks]);
 
-  // Upcoming grouped by day via WASM upcomingDay.
-  const upcomingGroups = useMemo(() => {
+  // Upcoming grouped by day via WASM upcomingDay merged with calendar event days
+  // (next 30 days, with timed tasks + events merged into each day's Agenda card).
+  const upcomingDayBuckets = useMemo(() => {
     if (!(destination.kind === "smart" && destination.id === "upcoming")) return [];
-    const byDay = new Map<string, EvaluatedTask[]>();
+    const tasksByDay = new Map<string, EvaluatedTask[]>();
     for (const item of visibleTasks) {
       const day = item.membership.upcomingDay ?? "Later";
-      const list = byDay.get(day) ?? [];
+      const list = tasksByDay.get(day) ?? [];
       list.push(item);
-      byDay.set(day, list);
+      tasksByDay.set(day, list);
     }
-    return Array.from(byDay.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [destination, visibleTasks]);
+    const eventsByDay = prefs.tasksShowCalendarEvents
+      ? groupUpcomingEventsByDay(calendarEvents, todayYMD, { hiddenTitles: calendarHiddenTitleSet })
+      : new Map<string, CalendarEvent[]>();
+
+    const allDays = Array.from(new Set([...tasksByDay.keys(), ...eventsByDay.keys()])).sort((a, b) =>
+      a.localeCompare(b),
+    );
+    return allDays.map((day) => {
+      const dayTasks = tasksByDay.get(day) ?? [];
+      const dayEvents = eventsByDay.get(day) ?? [];
+      if (day === "Later") {
+        return {
+          day,
+          agenda: [] as AgendaEntry<EvaluatedTask>[],
+          tasks: dayTasks,
+        };
+      }
+      const timed: { task: EvaluatedTask; minute: number }[] = [];
+      const rest: EvaluatedTask[] = [];
+      for (const item of dayTasks) {
+        const minute = agendaMinuteForDay(item.task, day);
+        if (minute !== null) timed.push({ task: item, minute });
+        else rest.push(item);
+      }
+      const agenda =
+        dayEvents.length > 0 || timed.length > 0
+          ? mergeAgendaEntries(dayEvents, timed, localStartOfDayMs(day))
+          : [];
+      return { day, agenda, tasks: rest };
+    });
+  }, [calendarEvents, calendarHiddenTitleSet, destination, prefs.tasksShowCalendarEvents, todayYMD, visibleTasks]);
 
   // Every faded task (the Faded group's sheet), and those of this week's sweep (the prompt on Today).
   const fadedTasks = useMemo(
@@ -3018,6 +3195,112 @@ export function SeptenaApp() {
       });
     },
     [prefs.language, engine, syncState.snapshot.tasks, undoStack],
+  );
+
+  // Resolve the currently dragged task(s) for Agenda time drops (docs/AGENDA_SCHEDULING_SPEC.md §5).
+  const draggedAgendaTasks = useMemo(() => {
+    if (!draggedTaskId) return [] as EvaluatedTask[];
+    const byId = new Map(evaluatedTasks.map((i) => [i.task.id, i]));
+    const ids =
+      selectedIds.has(draggedTaskId) && selectedIds.size > 1
+        ? selectableTasks.filter((i) => selectedIds.has(i.task.id)).map((i) => i.task.id)
+        : [draggedTaskId];
+    return ids.map((id) => byId.get(id)).filter((i): i is EvaluatedTask => Boolean(i));
+  }, [draggedTaskId, evaluatedTasks, selectableTasks, selectedIds]);
+
+  const canAcceptAgendaDrop = useMemo(() => {
+    if (draggedAgendaTasks.length === 0) return false;
+    return draggedAgendaTasks.every((item) =>
+      isAgendaDroppableTask(item.task, item.membership.inInbox && item.membership.inTriageBand),
+    );
+  }, [draggedAgendaTasks]);
+
+  const handleDropOnAgenda = useCallback(
+    async (day: string, entries: readonly AgendaEntry<EvaluatedTask>[], gap: number) => {
+      const targets = draggedAgendaTasks;
+      setDraggedTaskId(null);
+      setDropTargetTaskId(null);
+      setAgendaDropTarget(null);
+      if (targets.length === 0) return;
+      if (!targets.every((item) => isAgendaDroppableTask(item.task, item.membership.inInbox && item.membership.inTriageBand))) {
+        return;
+      }
+      const draggedIdSet = new Set(targets.map((i) => i.task.id));
+      const isToday = day === todayYMD;
+      const hasRemainingTimed = entries.some((entry) =>
+        entry.kind === "event" ? !entry.event.allDay : !draggedIdSet.has(entry.task.task.id),
+      );
+      if (!hasRemainingTimed) {
+        const allAlreadyTimedOnDay = targets.every((item) =>
+          isToday
+            ? agendaMinuteForToday(item.task, day) !== null
+            : agendaMinuteForDay(item.task, day) !== null,
+        );
+        if (allAlreadyTimedOnDay) return;
+      }
+
+      const dayStartMs = localStartOfDayMs(day);
+      const unwrapped: AgendaEntry<TaskRow>[] = entries.map((e) =>
+        e.kind === "event" ? e : { kind: "task", task: e.task.task },
+      );
+      const { above, below } = agendaDropNeighbors(unwrapped, gap, draggedIdSet, dayStartMs);
+      const starts = agendaDropStarts(
+        above,
+        below,
+        targets.map((i) => i.task.durationMinutes),
+      );
+
+      const updates: {
+        task: TaskRow;
+        day: string;
+        isToday: boolean;
+        startTime: string;
+        durationMinutes: number;
+      }[] = [];
+      const beforeSnapshots: {
+        id: string;
+        scheduled: string | null;
+        today: boolean;
+        todaySetOn: string | null;
+        startTime: string | null;
+        durationMinutes: number | null;
+        timeZone: string | null;
+      }[] = [];
+
+      targets.forEach((item, idx) => {
+        const task = item.task;
+        const hhmm = formatMinuteHHMM(starts[idx]!);
+        const duration =
+          task.durationMinutes != null && task.durationMinutes > 0
+            ? task.durationMinutes
+            : AGENDA_DEFAULT_DURATION_MINUTES;
+        const needsTodayMove = isToday && ((task.scheduled != null && task.scheduled !== day) || !task.today);
+        const needsDayMove = !isToday && task.scheduled !== day;
+        const needsWrite =
+          needsTodayMove || needsDayMove || task.startTime !== hhmm || task.durationMinutes !== duration;
+        if (!needsWrite) return;
+        updates.push({ task, day, isToday, startTime: hhmm, durationMinutes: duration });
+        beforeSnapshots.push({
+          id: task.id,
+          scheduled: task.scheduled ?? null,
+          today: Boolean(task.today),
+          todaySetOn: task.todaySetOn ?? null,
+          startTime: task.startTime ?? null,
+          durationMinutes: task.durationMinutes ?? null,
+          timeZone: task.timeZone ?? null,
+        });
+      });
+
+      if (updates.length === 0) return;
+      noteInboxGesture(updates.map((u) => u.task.id));
+      await engine.applyAgendaDrop(updates);
+      undoStack.record({
+        label: registryText("Set time", prefs.language),
+        undo: () => engine.restoreAgendaSchedules(beforeSnapshots),
+        redo: () => engine.applyAgendaDrop(updates),
+      });
+    },
+    [draggedAgendaTasks, engine, noteInboxGesture, prefs.language, todayYMD, undoStack],
   );
 
   // A task row can take a drop when the list reorders, or, on a project page, when the drop
@@ -4638,7 +4921,11 @@ export function SeptenaApp() {
     });
   };
 
-  const buildTaskRowProps = (item: EvaluatedTask, hideContainerLabel = false): TaskRowItemProps => {
+  const buildTaskRowProps = (
+    item: EvaluatedTask,
+    hideContainerLabel = false,
+    inAgenda = false,
+  ): TaskRowItemProps => {
     const { task, membership, opacity, convoProjection, convoState } = item;
     const filingPill = filingPillOf(item);
     let containerLabel: string | null = null;
@@ -4708,8 +4995,11 @@ export function SeptenaApp() {
       replayStamp: settleSnap.entries.get(task.id)?.replay === true,
       leave: rowLeaveOf(task.id),
       dotPop: remoteMoments.dots.has(task.id),
-      draggable: canManualOrder && !isDeletedView && !leaveSnap.entries.has(task.id),
-      isDropTarget: dropTargetTaskId === task.id && draggedTaskId !== task.id,
+      draggable:
+        (canManualOrder || (destination.kind === "smart" && destination.id === "upcoming")) &&
+        !isDeletedView &&
+        !leaveSnap.entries.has(task.id),
+      isDropTarget: !inAgenda && dropTargetTaskId === task.id && draggedTaskId !== task.id,
       checklistItems: checklistsByTask.get(task.id) ?? [],
       allTags: activeTags,
       taskRefs: refsByTask.get(task.id) ?? [],
@@ -5029,18 +5319,24 @@ export function SeptenaApp() {
         e.dataTransfer.effectAllowed = "move";
         e.dataTransfer.setData("text/plain", task.id);
       },
-      onDragOver: (e) => {
-        if (!draggedTaskId || !canDropOnTaskRow(task)) return;
-        e.preventDefault();
-        setDropTargetTaskId(task.id);
-      },
-      onDragLeave: () => {
-        setDropTargetTaskId((prev) => (prev === task.id ? null : prev));
-      },
-      onDrop: (e) => {
-        e.preventDefault();
-        void handleDropOnTask(task.id);
-      },
+      onDragOver: inAgenda
+        ? undefined
+        : (e) => {
+            if (!draggedTaskId || !canDropOnTaskRow(task)) return;
+            e.preventDefault();
+            setDropTargetTaskId(task.id);
+          },
+      onDragLeave: inAgenda
+        ? undefined
+        : () => {
+            setDropTargetTaskId((prev) => (prev === task.id ? null : prev));
+          },
+      onDrop: inAgenda
+        ? undefined
+        : (e) => {
+            e.preventDefault();
+            void handleDropOnTask(task.id);
+          },
       onOpenTaskPage: () => openTask(task, "page"),
       // A starter task's button (#938): Settings opens on its page; the task page closes under it.
       onOpenSettingsPage: (pageId: string) => {
@@ -5173,8 +5469,8 @@ export function SeptenaApp() {
     };
   };
 
-  const renderTaskRow = (item: EvaluatedTask, hideContainerLabel = false) => (
-    <TaskRowItem key={item.task.id} {...buildTaskRowProps(item, hideContainerLabel)} />
+  const renderTaskRow = (item: EvaluatedTask, hideContainerLabel = false, inAgenda = false) => (
+    <TaskRowItem key={item.task.id} {...buildTaskRowProps(item, hideContainerLabel, inAgenda)} />
   );
 
   // The one Review row (docs/REVIEW_SPEC.md §2, #854): every group but Faded.
@@ -5926,6 +6222,7 @@ export function SeptenaApp() {
         setSettingsOpen(false);
         setLocalSignIn(card);
       }}
+      onCalendarChanged={() => void refreshCalendarEvents(true)}
     />
     </>
   );
@@ -7826,6 +8123,9 @@ export function SeptenaApp() {
               : listedTasks.length === 0 && projectHeadings.length === 0
               && completedTodayTasks.length === 0 && savedCheckedItems.length === 0
               && todayCallEntries.length === 0
+              && todayAgendaEntries.length === 0
+              && !(destination.kind === "smart" && destination.id === "today" && prefs.tasksShowCalendarEvents && calendarErrors.length > 0)
+              && !(destination.kind === "smart" && destination.id === "upcoming" && (upcomingDayBuckets.length > 0 || (prefs.tasksShowCalendarEvents && calendarErrors.length > 0)))
               && !(destination.kind === "smart" && destination.id === "review" && levelOffers.length > 0)
               && inboxZeroPhase === "idle" ? (
               <div className="py-16 text-center">
@@ -7872,6 +8172,44 @@ export function SeptenaApp() {
                     </section>
                   );
                 })()}
+
+                {(todayAgendaEntries.length > 0 || (prefs.tasksShowCalendarEvents && calendarErrors.length > 0)) && (
+                  <section
+                    aria-label={registryText("Agenda", lang)}
+                    onDragOver={(e) => {
+                      if (!canAcceptAgendaDrop) return;
+                      e.preventDefault();
+                      if (agendaDropTarget?.day !== todayYMD || agendaDropTarget.gap !== 0) {
+                        setAgendaDropTarget({ day: todayYMD, gap: 0 });
+                      }
+                    }}
+                    onDrop={(e) => {
+                      if (!canAcceptAgendaDrop) return;
+                      e.preventDefault();
+                      void handleDropOnAgenda(todayYMD, todayAgendaEntries, 0);
+                    }}
+                  >
+                    {renderSectionHeader({
+                      leading: <Calendar className="h-4 w-4 text-[var(--text-secondary)]" />,
+                      title: registryText("Agenda", lang),
+                      count: todayAgendaEntries.length > 0 ? todayAgendaEntries.length : undefined,
+                    })}
+                    <AgendaCard
+                      day={todayYMD}
+                      entries={todayAgendaEntries}
+                      nowMs={calendarNowMs}
+                      lang={lang}
+                      cardClass={taskCardClass}
+                      canAcceptDrop={canAcceptAgendaDrop}
+                      activeDrop={agendaDropTarget}
+                      onDragGapChange={setAgendaDropTarget}
+                      onDropGap={(day, gap) => void handleDropOnAgenda(day, todayAgendaEntries, gap)}
+                      getTaskId={(item) => item.task.id}
+                      renderTask={(item) => renderTaskRow(item, false, true)}
+                      errors={prefs.tasksShowCalendarEvents ? calendarErrors : undefined}
+                    />
+                  </section>
+                )}
 
                 {(todayInboxTasks.length > 0 || inboxZeroPhase !== "idle") && (
                   <section aria-label={registryText("Inbox", lang)}>
@@ -7972,14 +8310,46 @@ export function SeptenaApp() {
               </div>
             ) : destination.kind === "smart" && destination.id === "upcoming" ? (
               <div className="space-y-6">
-                {upcomingGroups.map(([day, items]) => (
+                {upcomingDayBuckets.map(({ day, agenda, tasks: dayRest }) => (
                   <section key={day}>
                     {renderSectionHeader({
                       title: formatDayHeading(day, todayYMD, lang),
                     })}
-                    <div className={taskCardClass}>{items.map((i) => renderTaskRow(i))}</div>
+                    <div className="space-y-2.5">
+                      {agenda.length > 0 && (
+                        <AgendaCard
+                          day={day}
+                          entries={agenda}
+                          nowMs={calendarNowMs}
+                          lang={lang}
+                          cardClass={taskCardClass}
+                          canAcceptDrop={canAcceptAgendaDrop}
+                          activeDrop={agendaDropTarget}
+                          onDragGapChange={setAgendaDropTarget}
+                          onDropGap={(dropDay, gap) => void handleDropOnAgenda(dropDay, agenda, gap)}
+                          getTaskId={(item) => item.task.id}
+                          renderTask={(item) => renderTaskRow(item, false, true)}
+                        />
+                      )}
+                      {dayRest.length > 0 && (
+                        <div className={taskCardClass}>{dayRest.map((i) => renderTaskRow(i))}</div>
+                      )}
+                    </div>
                   </section>
                 ))}
+                {prefs.tasksShowCalendarEvents && calendarErrors.length > 0 && (
+                  <div className="space-y-0.5 px-3">
+                    {calendarErrors.map((err) => (
+                      <p
+                        key={err.sourceId}
+                        className="text-[11px] text-[var(--text-secondary)]"
+                        title={err.message}
+                      >
+                        {registryText("Could not load {calendar}.", lang, { calendar: err.calendarTitle })}
+                      </p>
+                    ))}
+                  </div>
+                )}
               </div>
             ) : destination.kind === "smart" && destination.id === "review" ? (
               <div className="space-y-6">
