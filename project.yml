@@ -780,6 +780,8 @@ targets:
       - path: SeptenaCore/OpenExportLayout.swift
       - path: SeptenaCore/Import/Adapters/MicrosoftToDoTime.swift
       - path: SeptenaCore/DemoSeedMode.swift
+      - path: SeptenaCore/Generated/DemoCastFixtures.swift
+      - path: SeptenaCore/DemoCastSeed.swift
       - path: SeptenaCore/RatingPrompt.swift
       - path: SeptenaCore/ZipArchive.swift
       - path: SeptenaCore/AgendaDrop.swift

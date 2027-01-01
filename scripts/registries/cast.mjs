@@ -193,3 +193,37 @@ export function validateCast(people, { tokens, caps, inboxTitle }, assert) {
     }
   }
 }
+
+const DEFAULT_DEMO_CAST_ID = "founder";
+
+/**
+ * Emits `SeptenaCore/Generated/DemoCastFixtures.swift` (ADR 0030): DEBUG-only
+ * snapshots of `registry/cast/*.json` for `DemoSeed` and `SeptenaCoreTests`.
+ * Compiled out of Release builds (`#if DEBUG`), so no marketing JSON ships.
+ */
+export function swiftDemoCast(cast) {
+  const swiftLiteral = (s) => JSON.stringify(s).replace(/\\u([0-9a-fA-F]{4})/g, "\\u{$1}");
+  const ids = cast.map(({ person }) => person.id);
+  const defaultId = ids.includes(DEFAULT_DEMO_CAST_ID) ? DEFAULT_DEMO_CAST_ID : ids[0];
+  const lines = [
+    "// GENERATED FILE — DO NOT EDIT BY HAND.",
+    "// Sources: registry/cast/*.json (ADR 0030)",
+    "// Regenerate: node scripts/gen-registries.mjs",
+    "",
+    "#if DEBUG",
+    "import Foundation",
+    "",
+    "/// DEBUG-only cast JSON snapshots generated from `registry/cast/*.json` (ADR 0030).",
+    "/// Compiled out of Release builds. Consumed by `DemoCastSeed` and `DemoSeed`.",
+    "enum DemoCastFixtures {",
+    `  static let defaultPersonID: String = ${swiftLiteral(defaultId)}`,
+    `  static let personIDs: [String] = [${ids.map(swiftLiteral).join(", ")}]`,
+    "  static let jsonByPersonID: [String: String] = [",
+    ...cast.map(({ person }) => `    ${swiftLiteral(person.id)}: ${swiftLiteral(JSON.stringify(person))},`),
+    "  ]",
+    "}",
+    "#endif",
+    "",
+  ];
+  return lines.join("\n");
+}

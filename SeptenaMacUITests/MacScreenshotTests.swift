@@ -25,8 +25,8 @@ final class MacScreenshotTests: XCTestCase {
     click(app, ["Upcoming"]); dwell()
     snap(app, "tasks-upcoming")
 
-    // A project board — seeded "Q3 launch" (DemoSeed `proj-q3`).
-    clickPrefix(app, "Q3 launch"); dwell()
+    // A project board — default cast person's main project (`founder.json`).
+    clickPrefix(app, "First support hire"); dwell()
     snap(app, "tasks-project")
 
     app.terminate()
