@@ -92,6 +92,21 @@ export const zLevelOffer = z.object({
 });
 export type LevelOffer = z.infer<typeof zLevelOffer>;
 
+// One agent run record (docs/TASK_FACTORY_SPEC.md §9, #1914). `agentRuns=1`
+// puts the newest 20 runs per task on every pull page.
+export const zAgentRun = z.object({
+  id: z.string(),
+  taskId: z.string(),
+  causeRev: z.number().int().nullable(),
+  agentName: z.string().nullable(),
+  state: z.enum(["starting", "started", "finished", "failed"]),
+  reason: z.string().nullable(),
+  httpStatus: z.number().int().nullable(),
+  startedAt: z.string(),
+  endedAt: z.string().nullable(),
+});
+export type AgentRun = z.infer<typeof zAgentRun>;
+
 export const zPullResponse = z.object({
   alerts: z.array(z.object({ id: z.string(), title: z.string(), kind: z.string() })).optional(),
   resetRequired: z.literal(true).optional(),
@@ -107,6 +122,7 @@ export const zPullResponse = z.object({
   statDays: z.array(zStatRow).optional(),
   // A shape this build cannot read must not stop the sync.
   levelOffers: z.array(zLevelOffer).optional().catch(undefined),
+  agentRuns: z.array(zAgentRun).optional().catch(undefined),
 });
 export type PullResponse = z.infer<typeof zPullResponse>;
 
@@ -798,6 +814,8 @@ export interface StoreSnapshot {
   statDays: StatRow[];
   /** Level offers for Review, replaced whole by each pull. */
   levelOffers: LevelOffer[];
+  /** Newest 20 agent runs per task, replaced whole by each pull (`agentRuns=1`, #1914). */
+  agentRuns: AgentRun[];
   outbox: OutboxOp[];
   cursor: number;
   userId: string | null;

@@ -2806,7 +2806,7 @@ final class SeptenaKitTaskListController: NSViewController {
   /// `TaskListView.reviewGroupRows`.
   private func reviewGroupRows(_ pool: [SeptenaTask]) -> [Row] {
     let byGroup = ReviewGroup.grouped(pool, answered: AgentAnswerHold.shared.heldTaskIDs)
-    let needsYouGroups: [ReviewGroup] = [.questions, .finished]
+    let needsYouGroups: [ReviewGroup] = [.questions, .finished, .failed]
     let faded = byGroup[.faded] ?? []
     let agentTurnGroups: [ReviewGroup] = [.working, .queued, .stopped]
     let othersTurnGroups: [ReviewGroup] = [.waiting, .tracked]
@@ -7886,6 +7886,7 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
         }
         cell.onGotItBack = { [weak self] id in self?.gotItBackSelection(ids: [id]) }
         cell.onResume = { [weak self] id in self?.resumeStoppedAgent(id: id) }
+        cell.onRetry = { [weak self] id in self?.retryFailedRun(id: id) }
         cell.onOpen = { [weak self] id in
           guard let self, self.select(taskId: id) else { return }
           self.onOpenInspector?()
@@ -7981,6 +7982,14 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     Task { [weak self] in
       let outcome = await LevelOffers.shared.answer(offer, allow: allow)
       if let note = LevelOffers.note(for: outcome, allow: allow) { self?.showToast(note, undo: nil) }
+    }
+  }
+
+  private func retryFailedRun(id: String) {
+    guard let run = AgentRuns.shared.latestFailedRun(for: id) else { return }
+    Task { [weak self] in
+      let outcome = await AgentRuns.shared.retry(taskID: id, runID: run.id)
+      if let note = AgentRuns.note(for: outcome) { self?.showToast(note, undo: nil) }
     }
   }
 

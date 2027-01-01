@@ -250,9 +250,16 @@ struct SmartView: View {
             if view == .review {
               Button { open = task } label: {
                 VStack(alignment: .leading) {
-                  Text(task.question ?? task.reviewNote ?? task.title).lineLimit(4)
-                  if task.question != nil || task.reviewNote != nil {
-                    Text(task.title).font(.caption).foregroundStyle(.secondary)
+                  if let failedRun = task.failedRun {
+                    Text(task.title).lineLimit(3)
+                    if let reason = failedRun.reasonText {
+                      Text(reason).font(.caption).foregroundStyle(OverdueRed.color).lineLimit(3)
+                    }
+                  } else {
+                    Text(task.question ?? task.reviewNote ?? task.title).lineLimit(4)
+                    if task.question != nil || task.reviewNote != nil {
+                      Text(task.title).font(.caption).foregroundStyle(.secondary)
+                    }
                   }
                 }
               }
@@ -472,6 +479,7 @@ private struct WatchDecision: View {
   @State private var answers: [Int: WatchTask.Answer] = [:]
   @State private var busy = false
   @State private var failed = false
+  @State private var errorMessage: String?
 
   private var response: [WatchTask.Answer] {
     task.prompts.indices.map { answers[$0] ?? .init() }
@@ -480,13 +488,19 @@ private struct WatchDecision: View {
   var body: some View {
     List {
       Text(task.title).font(.caption).foregroundStyle(.secondary)
-      if failed { Text(RegistryPrompts.fixed[.changeNotSaved]?.title ?? "").foregroundStyle(OverdueRed.color) }
+      if let errorMessage { Text(errorMessage).foregroundStyle(OverdueRed.color) }
+      else if failed { Text(RegistryPrompts.fixed[.changeNotSaved]?.title ?? "").foregroundStyle(OverdueRed.color) }
       if task.turnSeq != nil {
         ForEach(task.prompts.indices, id: \.self) { i in
           question(task.prompts[i], index: i)
         }
         Button(RegistrySurfaces.agentPromptSubmitTitle) { submit() }
           .disabled(response.isEmpty || !response.allSatisfy(\.ready))
+      } else if let failedRun = task.failedRun {
+        if let reason = failedRun.reasonText {
+          Text(reason)
+        }
+        Button(RegistryAgentAccess.Runs.tryAgain) { retryRun(failedRun.id) }
       } else {
         if let note = task.reviewNote { Text(note) }
         if let notes = task.notes { Text(notes).font(.footnote) }
@@ -529,6 +543,25 @@ private struct WatchDecision: View {
         get: { answers[index]?.otherText ?? "" },
         set: { answers[index] = .init(otherText: $0) }
       ))
+    }
+  }
+
+  private func retryRun(_ runID: String) {
+    guard !busy else { return }
+    busy = true
+    failed = false
+    errorMessage = nil
+    Task {
+      do {
+        if let refusal = try await WatchAPI.shared.retryAgentRun(taskID: task.id, runID: runID) {
+          errorMessage = refusal
+        } else {
+          dismiss()
+        }
+      } catch { failed = true }
+      await WatchStore.shared.refreshNow(.review)
+      await WatchStore.shared.refreshStructure()
+      busy = false
     }
   }
 

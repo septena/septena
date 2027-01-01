@@ -997,7 +997,8 @@ private fun DesktopTasksContent(
                 val (result, refreshed) = withContext(Dispatchers.IO) {
                     val result = action()
                     if (writes) live?.account?.noteLocalChange()
-                    val payload = if (refresh) workspace.lists(languageTag) to workspace.resolveDo() else null
+                    val failedRuns = live?.account?.agentRuns?.failedRunsByTask().orEmpty()
+                    val payload = if (refresh) workspace.lists(languageTag, failedRuns) to workspace.resolveDo() else null
                     result to payload
                 }
                 if (refreshed != null) {
@@ -1044,6 +1045,7 @@ private fun DesktopTasksContent(
     }
 
     val levelOffers by (live?.account?.levelOffers?.offers ?: remember { MutableStateFlow(emptyList()) }).collectAsState()
+    val agentRuns by (live?.account?.agentRuns?.runs ?: remember { MutableStateFlow(emptyList()) }).collectAsState()
 
     /** Allow or Not now on a level offer (ADR 0098). The server decides; the row leaves when it answered. */
     fun answerLevelOffer(offer: LevelOffer, allow: Boolean) {
@@ -1052,6 +1054,28 @@ private fun DesktopTasksContent(
             session.account.levelOffers.answered(offer.id)
             session.account.sync.requestSync()
             if (allow && !saved) status = AgentAccessCopy.load(languageTag).offer.ended
+        }
+    }
+
+    /** Retries a failed agent start (`POST /v1/tasks/:id/runs/:runId/retry`, #1914). */
+    fun retryAgentRun(taskId: String, runId: String? = null) {
+        val session = live ?: return
+        val targetRunId = runId ?: session.account.agentRuns.latestFailedRun(taskId)?.id ?: return
+        val runsCopy = AgentAccessCopy.load(languageTag).runs
+        work({ session.accessClient.retryAgentRun(taskId, targetRunId) }, refresh = false) { result ->
+            when (result) {
+                is app.septena.transport.SeptenaAccessClient.AgentRunRetryResult.Ok -> {
+                    session.account.agentRuns.upsert(result.run)
+                    status = runsCopy.retrying
+                    session.account.sync.requestSync()
+                }
+                app.septena.transport.SeptenaAccessClient.AgentRunRetryResult.Paused ->
+                    status = runsCopy.paused
+                app.septena.transport.SeptenaAccessClient.AgentRunRetryResult.Stopped ->
+                    status = runsCopy.stopped
+                app.septena.transport.SeptenaAccessClient.AgentRunRetryResult.Stale ->
+                    session.account.sync.requestSync()
+            }
         }
     }
 
@@ -1168,6 +1192,8 @@ private fun DesktopTasksContent(
             onChecklistAddFocused = onAddFocused,
             openPanel = openPanel,
             onPanelOpened = onPanelOpened,
+            agentRuns = agentRuns.filter { it.taskId == task.id },
+            onRetryAgentRun = { runId -> retryAgentRun(task.id, runId) },
             checklistItems = state.checklistItems,
             onAddChecklistItem = { itemTitle ->
                 work({
@@ -1269,7 +1295,8 @@ private fun DesktopTasksContent(
                     val res = workspace.addReference(task.id, input)
                     if (res is app.septena.core.TaskRefAddResult.Added) {
                         live?.account?.noteLocalChange()
-                        res to (workspace.lists(languageTag) to loadEditorState(task.id))
+                        val failedRuns = live?.account?.agentRuns?.failedRunsByTask().orEmpty()
+                        res to (workspace.lists(languageTag, failedRuns) to loadEditorState(task.id))
                     } else {
                         res to null
                     }
@@ -1353,6 +1380,9 @@ private fun DesktopTasksContent(
     fun handleTaskAction(id: String, action: String, refreshOpenEditor: Boolean = false) {
         if (busy) return
         when (action) {
+            app.septena.core.AgentRun.RETRY_ACTION_ID -> {
+                retryAgentRun(id)
+            }
             RegistryActionIds.TASK_DO -> {
                 work({ workspace.beginDo(id) }) { started ->
                     if (started != null) {
@@ -1501,14 +1531,15 @@ private fun DesktopTasksContent(
         }
     }
     // A sync pulled rows or a write landed: read the lists again. Never blocks the controls.
-    LaunchedEffect(liveData?.value) {
+    LaunchedEffect(liveData?.value, agentRuns) {
         if (live == null || !loaded) return@LaunchedEffect
         try {
             val fileSyncInPlan = planModel?.let { model ->
                 if (model.plan == null) null else model.isPlusOrHigher || (model.attachmentsGb ?: 0.0) > 0.0
             }
+            val failedRuns = live.account.agentRuns.failedRunsByTask()
             val (rows, currentDo, uploadedAttachments) = withContext(Dispatchers.IO) {
-                val rows = workspace.lists(languageTag)
+                val rows = workspace.lists(languageTag, failedRuns)
                 val currentDo = workspace.resolveDo()
                 val uploaded = workspace.syncAttachments(fileSyncInPlan)
                 Triple(rows, currentDo, uploaded)

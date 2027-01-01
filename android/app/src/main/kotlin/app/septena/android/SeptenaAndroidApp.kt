@@ -152,7 +152,9 @@ class AndroidAppGraph(application: Application) {
     val reminders = TaskReminderScheduler(application, taskStore)
     /** The open level offers of this account (ADR 0098), as the last pull sent them. */
     val levelOffers = app.septena.core.LevelOfferBoard()
-    val sync = SyncController(TaskSyncEngine(taskStore, transport, clock, levelOffers) { reminders.notifyReview(it) }, appScope, afterSync = ::afterSync)
+    /** The newest 20 agent runs per task (`agentRuns=1`, #1914), as the last pull sent them. */
+    val agentRuns = app.septena.core.AgentRunBoard()
+    val sync = SyncController(TaskSyncEngine(taskStore, transport, clock, levelOffers, agentRuns) { reminders.notifyReview(it) }, appScope, afterSync = ::afterSync)
     private val liveSocket = SyncLiveSocket(credentials, clientVersion)
     val liveSync = SyncLiveCoordinator(
         sync = sync,
@@ -332,6 +334,7 @@ class AndroidAppGraph(application: Application) {
     fun forgetAccountScopedState() {
         lastFadePassDay = null
         levelOffers.clear()
+        agentRuns.clear()
         taskStore.resetStatSeed()
         fadeSweepStore.forgetAccount()
     }

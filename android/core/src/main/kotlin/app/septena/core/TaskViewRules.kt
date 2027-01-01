@@ -264,8 +264,19 @@ object TaskViewRules {
      * [conversationGroup] is the core's group for its conversation; [agentStage] is the core's
      * agent stage, which shows as its own group while the agent works.
      */
-    fun reviewGroup(task: TaskSnapshot, conversationGroup: String?, agentStage: String? = null): String? = when {
+    fun reviewGroup(
+        task: TaskSnapshot,
+        conversationGroup: String?,
+        agentStage: String? = null,
+        hasFailedStart: Boolean = false,
+    ): String? = when {
         task.status != RegistryEntityEnums.TaskStatus.OPEN || task.isHeading || task.deletedAt != null -> null
+        conversationGroup == ReviewGroupIds.QUESTIONS || conversationGroup == ReviewGroupIds.FINISHED -> conversationGroup
+        hasFailedStart &&
+            agentStage != ReviewGroupIds.STOPPED &&
+            agentStage != ReviewGroupIds.WORKING &&
+            agentStage != "done" &&
+            conversationGroup != ReviewGroupIds.TRACKED -> ReviewGroupIds.FAILED
         conversationGroup != null -> conversationGroup
         task.isWaiting -> ReviewGroupIds.WAITING
         agentStage in ReviewGroupIds.AGENT_WORK -> agentStage
@@ -336,6 +347,7 @@ object TaskViewRules {
 object ReviewGroupIds {
     const val QUESTIONS: String = "questions"
     const val FINISHED: String = "finished"
+    const val FAILED: String = "failed"
     const val WAITING: String = "waiting"
     const val WORKING: String = "working"
     const val QUEUED: String = "queued"
@@ -348,10 +360,10 @@ object ReviewGroupIds {
     val AGENT_WORK: Set<String> = setOf(WORKING, QUEUED, STOPPED)
 
     /** Every group, in the order the Review list draws them. */
-    val ORDER: List<String> = listOf(QUESTIONS, FINISHED, WAITING, WORKING, QUEUED, STOPPED, TRACKED, FADED)
+    val ORDER: List<String> = listOf(QUESTIONS, FINISHED, FAILED, WAITING, WORKING, QUEUED, STOPPED, TRACKED, FADED)
 
     /** The groups that wait on the user. Only they count in the Review badge; Waiting and Tracked do not. */
-    val BADGE: Set<String> = setOf(QUESTIONS, FINISHED)
+    val BADGE: Set<String> = setOf(QUESTIONS, FINISHED, FAILED)
 }
 
 /** The task as the shared core reads it. */

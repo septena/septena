@@ -110,7 +110,8 @@ final class KitConversationView: NSView {
     } else {
       flow = nil
     }
-    guard convo.hasStarted || notice != nil else {
+    let runs = AgentRuns.shared.runs(for: taskID)
+    guard convo.hasStarted || !runs.isEmpty || notice != nil else {
       isHidden = true
       return false
     }
@@ -196,9 +197,92 @@ final class KitConversationView: NSView {
       stack.addArrangedSubview(button)
     }
     if let handoff = convo.handoff { stack.addArrangedSubview(handoffView(handoff)) }
+    if let id = taskID {
+      let runs = AgentRuns.shared.runs(for: id)
+      if !runs.isEmpty {
+        stack.addArrangedSubview(runsBlock(taskID: id, runs: runs))
+      }
+    }
 
     for view in stack.arrangedSubviews {
       view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+    }
+  }
+
+  /// Compact list of agent runs under the thread (docs/TASK_FACTORY_SPEC.md §9, #1914).
+  private func runsBlock(taskID: String, runs: [AgentRun]) -> NSView {
+    var views: [NSView] = []
+    let divider = NSBox()
+    divider.boxType = .separator
+    views.append(divider)
+
+    let heading = NSTextField(labelWithString: RegistryAgentAccess.Runs.title)
+    heading.font = NSFont.systemFont(ofSize: SeptenaTypeScale.size(.caption1), weight: .medium)
+    heading.textColor = SeptenaKitTheme.inkSecondary
+    views.append(heading)
+
+    let now = DayClock.appNow
+    for (idx, run) in runs.enumerated() {
+      let dot = NSView()
+      dot.wantsLayer = true
+      dot.layer?.cornerRadius = 3
+      let dotColor: NSColor
+      switch run.state {
+      case "failed": dotColor = OverdueRed.nsColor
+      case "finished": dotColor = .systemGreen
+      case "started": dotColor = AppearancePreferences.shared.accentNSColor
+      default: dotColor = SeptenaKitTheme.inkSecondary
+      }
+      dot.layer?.backgroundColor = dotColor.cgColor
+      dot.translatesAutoresizingMaskIntoConstraints = false
+      NSLayoutConstraint.activate([
+        dot.widthAnchor.constraint(equalToConstant: 6),
+        dot.heightAnchor.constraint(equalToConstant: 6),
+      ])
+
+      var parts = [run.stateTitle]
+      if let agent = run.agentName, !agent.isEmpty { parts.append(agent) }
+      if let at = run.sortDate { parts.append(ReviewRowContent.ago(at, now: now)) }
+      let line = NSTextField(wrappingLabelWithString: parts.joined(separator: " · "))
+      line.font = NSFont.systemFont(ofSize: SeptenaTypeScale.size(.caption1), weight: .regular)
+      line.textColor = run.state == "failed" ? OverdueRed.nsColor : SeptenaKitTheme.inkPrimary
+      line.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+      let topRow = NSStackView(views: [dot, line])
+      topRow.orientation = .horizontal
+      topRow.alignment = .centerY
+      topRow.spacing = 6
+
+      var entryViews: [NSView] = [topRow]
+      if let reason = run.reasonText {
+        let reasonLabel = NSTextField(wrappingLabelWithString: reason)
+        reasonLabel.font = NSFont.systemFont(ofSize: SeptenaTypeScale.size(.caption2), weight: .regular)
+        reasonLabel.textColor = SeptenaKitTheme.inkSecondary
+        reasonLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        entryViews.append(reasonLabel)
+      }
+      if idx == 0, run.state == "failed", isTaskOpen, convo.stoppedAt == nil {
+        let retryBtn = NSButton(title: RegistryAgentAccess.Runs.tryAgain, target: self, action: #selector(retryFailedRunClicked(_:)))
+        retryBtn.bezelStyle = .rounded
+        retryBtn.controlSize = .small
+        retryBtn.identifier = NSUserInterfaceItemIdentifier(run.id)
+        retryBtn.isEnabled = AgentRuns.shared.retryingRunID != run.id
+        entryViews.append(retryBtn)
+      }
+      views.append(column(entryViews, spacing: 2))
+    }
+    return column(views, spacing: 6)
+  }
+
+  @objc private func retryFailedRunClicked(_ sender: NSButton) {
+    guard let id = taskID, let runID = sender.identifier?.rawValue else { return }
+    sender.isEnabled = false
+    Task { @MainActor [weak self] in
+      let outcome = await AgentRuns.shared.retry(taskID: id, runID: runID)
+      if let note = AgentRuns.note(for: outcome) {
+        self?.onShowToast?(note, nil)
+      }
+      self?.rebuild()
     }
   }
 

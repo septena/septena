@@ -118,6 +118,8 @@ data class SyncPullPage(
     val statDays: List<StatRow>? = null,
     /** `levelOffers=1` (ADR 0098): every open level offer. Null: the server sent none, no change. */
     val levelOffers: List<LevelOffer>? = null,
+    /** `agentRuns=1` (#1914): newest 20 agent runs per live task. Null: the server sent none, no change. */
+    val agentRuns: List<AgentRun>? = null,
     val alerts: List<ReviewAlert> = emptyList(),
 )
 

@@ -397,6 +397,7 @@ fun TaskHomeScreen(
             actionId == RegistryActionIds.TASK_KEEP_FADED -> homeViewModel.keepFaded(id)
             actionId == RegistryActionIds.TASK_WAITING_ON -> waitingTaskId = id
             actionId == RegistryActionIds.TASK_GOT_IT_BACK -> homeViewModel.gotItBack(id)
+            actionId == app.septena.core.AgentRun.RETRY_ACTION_ID -> homeViewModel.retryFailedRun(id)
             actionId == RegistryActionIds.TASK_BRING_BACK -> homeViewModel.bringBack(id)
             actionId == RegistryActionIds.TASK_TOGGLE_COMPLETE -> homeViewModel.complete(id)
             actionId == RegistryActionIds.TASK_LET_GO_FADED -> homeViewModel.letGoFaded(id)

@@ -619,6 +619,12 @@
       "plans.outcomes.agents.title"
     ]
   },
+  "Agents are paused. Resume agents to try again.": {
+    "text": "Agents are paused. Resume agents to try again.",
+    "paths": [
+      "agentAccess.runs.paused"
+    ]
+  },
   "Agents on this account reached today's change limit. They can make changes again after midnight UTC.": {
     "text": "Agents on this account reached today's change limit. They can make changes again after midnight UTC.",
     "paths": [
@@ -770,6 +776,12 @@
     "text": "An agent below",
     "paths": [
       "surfaces.prompts.items.agentReplaces.options.agent.title"
+    ]
+  },
+  "An agent could not start on these. Try again or take the task back.": {
+    "text": "An agent could not start on these. Try again or take the task back.",
+    "paths": [
+      "destinations.destinations.review.groups.failed.detail"
     ]
   },
   "An agent helped with {doneAgent} of the {done} you finished.": {
@@ -2978,6 +2990,18 @@
       "surfaces.fadeSweep.title"
     ]
   },
+  "Failed": {
+    "text": "Failed",
+    "paths": [
+      "agentAccess.runs.states.failed"
+    ]
+  },
+  "Failed starts": {
+    "text": "Failed starts",
+    "paths": [
+      "destinations.destinations.review.groups.failed.title"
+    ]
+  },
   "Field Matrix": {
     "text": "Field Matrix",
     "paths": [
@@ -3019,6 +3043,12 @@
     "text": "Find your tasks, projects and areas in system search. Task conversations stay out.",
     "paths": [
       "settings.pages.shortcuts.sections.actions.items.1.detail"
+    ]
+  },
+  "Finished": {
+    "text": "Finished",
+    "paths": [
+      "agentAccess.runs.states.finished"
     ]
   },
   "Finished work": {
@@ -4579,6 +4609,12 @@
       "agentAccess.activity.empty"
     ]
   },
+  "No agent claimed the task within 30 minutes.": {
+    "text": "No agent claimed the task within 30 minutes.",
+    "paths": [
+      "agentAccess.runs.reasons.claim_timeout"
+    ]
+  },
   "No agent work": {
     "text": "No agent work",
     "paths": [
@@ -6024,6 +6060,12 @@
       "settings.copy.import_sources.importStoppedFooter.label"
     ]
   },
+  "Runs": {
+    "text": "Runs",
+    "paths": [
+      "agentAccess.runs.title"
+    ]
+  },
   "Same day": {
     "text": "Same day",
     "paths": [
@@ -6919,10 +6961,28 @@
       "plans.introOffer.action"
     ]
   },
+  "Started": {
+    "text": "Started",
+    "paths": [
+      "agentAccess.runs.states.started"
+    ]
+  },
   "Starter prompt": {
     "text": "Starter prompt",
     "paths": [
       "settings.copy.claude_connector.firstPrompt.label"
+    ]
+  },
+  "Starting": {
+    "text": "Starting",
+    "paths": [
+      "agentAccess.runs.states.starting"
+    ]
+  },
+  "Starting again": {
+    "text": "Starting again",
+    "paths": [
+      "agentAccess.runs.retrying"
     ]
   },
   "Step {n} of {total}": {
@@ -7693,6 +7753,12 @@
       "surfaces.watch.taskGone.label"
     ]
   },
+  "This task is stopped. Resume it to try again.": {
+    "text": "This task is stopped. Resume it to try again.",
+    "paths": [
+      "agentAccess.runs.stopped"
+    ]
+  },
   "This week": {
     "text": "This week",
     "paths": [
@@ -7859,7 +7925,8 @@
   "Try again": {
     "text": "Try again",
     "paths": [
-      "settings.copy.open_changelog.retry.label"
+      "settings.copy.open_changelog.retry.label",
+      "agentAccess.runs.tryAgain"
     ]
   },
   "Try another code": {
@@ -8201,6 +8268,27 @@
     "text": "Web page",
     "paths": [
       "surfaces.taskReferences.kinds.url.label"
+    ]
+  },
+  "Webhook answered HTTP {status}.": {
+    "text": "Webhook answered HTTP {status}.",
+    "placeholders": [
+      "status"
+    ],
+    "paths": [
+      "agentAccess.runs.reasons.webhook_failed_status"
+    ]
+  },
+  "Webhook did not answer.": {
+    "text": "Webhook did not answer.",
+    "paths": [
+      "agentAccess.runs.reasons.webhook_failed"
+    ]
+  },
+  "Webhook is turned off.": {
+    "text": "Webhook is turned off.",
+    "paths": [
+      "agentAccess.runs.reasons.webhook_disabled"
     ]
   },
   "Wednesday": {
@@ -8865,6 +8953,15 @@
     "text": "auth.email",
     "paths": [
       "surfaces.firstRun.steps.letters.icon"
+    ]
+  },
+  "failed {ago}": {
+    "text": "failed {ago}",
+    "placeholders": [
+      "ago"
+    ],
+    "paths": [
+      "surfaces.reviewRow.age.failed.format"
     ]
   },
   "handed over {ago}": {

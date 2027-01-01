@@ -280,6 +280,22 @@ actor WatchAPI {
     try Self.check(status, data)
   }
 
+  /// Retries a failed agent start from the watch (`POST /v1/tasks/:id/runs/:runId/retry`, #1914).
+  /// Returns a localized refusal reason if refused (`paused`/`stopped`), else nil on success.
+  func retryAgentRun(taskID: String, runID: String) async throws -> String? {
+    let tid = taskID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? taskID
+    let rid = runID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? runID
+    let (data, status) = try await authed(path: "/v1/tasks/\(tid)/runs/\(rid)/retry", method: "POST", body: nil)
+    if status == 409 {
+      struct Body: Decodable { let reason: String? }
+      let reason = (try? JSONDecoder().decode(Body.self, from: data))?.reason
+      if reason == "paused" { return RegistryAgentAccess.Runs.paused }
+      if reason == "stopped" { return RegistryAgentAccess.Runs.stopped }
+    }
+    try Self.check(status, data)
+    return nil
+  }
+
   private static func check(_ status: Int, _ data: Data) throws {
     switch status {
     case 200, 201: return

@@ -197,6 +197,8 @@ internal fun DesktopConversationDialog(
     canWrite: Boolean,
     error: String?,
     onBack: () -> Unit,
+    agentRuns: List<app.septena.core.AgentRun> = emptyList(),
+    onRetryAgentRun: ((String) -> Unit)? = null,
     onEdit: (ConversationEdit, () -> Unit) -> Unit,
 ) {
     fun localized(text: String) = RegistryCatalog.localizedString(text, languageTag) ?: text
@@ -251,6 +253,14 @@ internal fun DesktopConversationDialog(
                         onEdit(ConversationEdit.Reply(reply)) { reply = "" }
                     }) { Text(copy(prompt, "confirmTitle")) }
                 }
+                if (agentRuns.isNotEmpty()) {
+                    DesktopAgentRunsList(
+                        runs = agentRuns,
+                        languageTag = languageTag,
+                        canRetry = canEdit && conversation.state.stoppedAt == null,
+                        onRetry = onRetryAgentRun,
+                    )
+                }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
@@ -264,4 +274,46 @@ internal fun DesktopConversationDialog(
         } else null,
         confirmButton = { TextButton(enabled = enabled, onClick = { flow.leave(onBack) }) { Text(localized("Back")) } },
     )
+}
+
+/** Compact list of agent runs under the thread (docs/TASK_FACTORY_SPEC.md §9, #1914). */
+@Composable
+internal fun DesktopAgentRunsList(
+    runs: List<app.septena.core.AgentRun>,
+    languageTag: String,
+    canRetry: Boolean,
+    onRetry: ((String) -> Unit)?,
+) {
+    val runsCopy = remember(languageTag) { app.septena.core.AgentAccessCopy.load(languageTag).runs }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = runsCopy.title,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        runs.forEachIndexed { idx, run ->
+            val header = listOfNotNull(
+                runsCopy.stateTitle(run.state),
+                run.agentName?.takeIf(String::isNotBlank),
+                (run.endedAt ?: run.startedAt).take(16).replace('T', ' '),
+            ).joinToString(" · ")
+            Text(
+                text = header,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (run.state == "failed") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            )
+            runsCopy.reasonText(run)?.let { reason ->
+                Text(
+                    text = reason,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (idx == 0 && run.state == "failed" && canRetry && onRetry != null) {
+                TextButton(onClick = { onRetry(run.id) }) {
+                    Text(runsCopy.tryAgain)
+                }
+            }
+        }
+    }
 }

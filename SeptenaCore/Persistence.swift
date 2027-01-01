@@ -1582,9 +1582,10 @@ enum LocalCache {
           nonEmpty.insert(.review)
         } else {
           let waiting = e.isWaiting(projectShares: shares)
-          if e.conversationJSON != nil || waiting {
+          let failedStart = AgentRuns.hasFailedStart(taskID: e.id)
+          if e.conversationJSON != nil || waiting || failedStart {
             let convo = e.conversationJSON == nil ? TaskConvo() : e.conversation
-            if convo.reviewGroup(at: now, waiting: waiting) != nil {
+            if convo.reviewGroup(at: now, waiting: waiting, hasFailedStart: failedStart) != nil {
               nonEmpty.insert(.review)
             }
           }

@@ -8,6 +8,7 @@ import type {
   OutboxOp,
   ProjectRow,
   StatRow,
+  AgentRun,
   LevelOffer,
   StoreSnapshot,
   SyncedEntity,
@@ -268,6 +269,7 @@ export class LocalStore {
       settings,
       statDays,
       levelOffers: (meta.get("levelOffers") as LevelOffer[] | undefined) ?? [],
+      agentRuns: (meta.get("agentRuns") as AgentRun[] | undefined) ?? [],
       outbox,
       cursor: typeof meta.get("cursor") === "number" ? (meta.get("cursor") as number) : 0,
       userId: typeof meta.get("userId") === "string" ? (meta.get("userId") as string) : null,
@@ -364,6 +366,7 @@ export class LocalStore {
     syncedAt: number,
     statDays?: StatRow[],
     levelOffers?: LevelOffer[],
+    agentRuns?: AgentRun[],
   ): Promise<void> {
     const db = await this.db();
     const tx = db.transaction([...ALL_DATA_STORES, STORES.meta], "readwrite");
@@ -379,6 +382,7 @@ export class LocalStore {
 
     if (statDays) this.putStatDays(tx, statDays);
     if (levelOffers) tx.objectStore(STORES.meta).put({ key: "levelOffers", value: levelOffers });
+    if (agentRuns) tx.objectStore(STORES.meta).put({ key: "agentRuns", value: agentRuns });
 
     const meta = tx.objectStore(STORES.meta);
     meta.put({ key: "cursor", value: nextSince });
@@ -436,6 +440,19 @@ export class LocalStore {
     const meta = tx.objectStore(STORES.meta);
     const row = await reqPromise<{ key: string; value: LevelOffer[] } | undefined>(meta.get("levelOffers"));
     if (row) meta.put({ key: "levelOffers", value: row.value.filter((o) => o.id !== id) });
+    await txDone(tx);
+  }
+
+  async upsertAgentRun(run: AgentRun): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction([STORES.meta], "readwrite");
+    const meta = tx.objectStore(STORES.meta);
+    const row = await reqPromise<{ key: string; value: AgentRun[] } | undefined>(meta.get("agentRuns"));
+    const existing = row?.value ?? [];
+    const others = existing.filter((r) => r.taskId !== run.taskId);
+    const sameTask = existing.filter((r) => r.taskId === run.taskId && r.id !== run.id);
+    const nextTask = [run, ...sameTask].slice(0, 20);
+    meta.put({ key: "agentRuns", value: [...others, ...nextTask] });
     await txDone(tx);
   }
 

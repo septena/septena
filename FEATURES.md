@@ -155,6 +155,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Connected agents: list, name, disconnect | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Agent access: a level, its lists and its activity, per agent | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 | Level offers: Septena suggests one level up or down from an agent's record | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
+| Agent run log: each run on the task page, with failed starts and Try again in Review | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |  |
 
 ## Onboarding
 

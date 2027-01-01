@@ -9,9 +9,9 @@ const task = (fields: Partial<TaskRow> = {}): TaskRow => ({ id: "t", title: "Tas
 test("Faded and Agent are groups of Review, not sidebar lists", () => {
   assert.deepEqual(
     destinationGroups("review").map((g) => g.id),
-    ["questions", "finished", "waiting", "working", "queued", "stopped", "tracked", "faded"],
+    ["questions", "finished", "failed", "waiting", "working", "queued", "stopped", "tracked", "faded"],
   );
-  assert.deepEqual([...BADGE_GROUP_IDS], ["questions", "finished"]);
+  assert.deepEqual([...BADGE_GROUP_IDS], ["questions", "finished", "failed"]);
   const ids = SIDEBAR_DESTINATIONS.map((d) => d.id as string);
   assert.ok(ids.includes("review"));
   for (const nested of ["faded", "agent", "inbox", "recentlyDeleted"]) assert.ok(!ids.includes(nested), nested);
@@ -51,6 +51,10 @@ test("Review shows agent work in progress by its stage", () => {
   }
   assert.equal(reviewGroupOf(task(), { reviewGroup: "questions", agentStage: "yourTurn" }), "questions");
   assert.equal(reviewGroupOf(task({ fadedAt: "2026-11-20T10:00:00Z" }), { reviewGroup: null, agentStage: "queued" }), "queued");
+  // Failed start sits under Needs you and replaces Queued (never shows in both).
+  assert.equal(reviewGroupOf(task(), { reviewGroup: null, agentStage: "queued" }, null, true), "failed");
+  assert.equal(reviewGroupOf(task(), { reviewGroup: "questions", agentStage: "yourTurn" }, null, true), "questions");
+  assert.equal(reviewGroupOf(task(), { reviewGroup: null, agentStage: "stopped" }, null, true), "stopped");
 });
 
 test("the fade input marks an unaccepted proposal", () => {

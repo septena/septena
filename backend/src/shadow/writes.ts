@@ -68,7 +68,7 @@ type StoreMethod =
   | "readTaskRefs" | "findByRef" | "findItemsOf" | "isDismissed" | "newRefId"
   | "readChecklistItems" | "readChecklistItem" | "readChecklistCounts"
   | "readTags" | "readTagByName"
-  | "readOrderTop" | "readSetting" | "push" | "captureTask" | "claim" | "release" | "agentEvents" | "history" | "head"
+  | "readOrderTop" | "readSetting" | "push" | "captureTask" | "claim" | "release" | "retryAgentRun" | "agentEvents" | "history" | "head"
   | "readDoing" | "readDoSession" | "readDoSessions" | "readCompanionMeta" | "setCompanionDayBlocks"
   | "addUsage" | "connectionName" | "connectionAccess" | "pauseRefusal" | "taskAreas"
   | "readNote" | "noteRevisions" | "readContainer" | "readContainerTasks" | "readHeadings"

@@ -231,6 +231,43 @@ struct BackendPullResponse: Decodable, Sendable {
   /// Every open level offer (`levelOffers=1`, ADR 0098). Nil when the server
   /// sent none: no change.
   let levelOffers: LevelOfferList?
+  /// Newest 20 agent runs per live task (`agentRuns=1`, #1914). Nil when the
+  /// server sent none: no change.
+  let agentRuns: AgentRunList?
+}
+
+/// One agent run record (`agentRuns=1`, docs/TASK_FACTORY_SPEC.md §9, #1914).
+struct AgentRun: Decodable, Equatable, Identifiable, Sendable {
+  let id: String
+  let taskId: String
+  let causeRev: Int?
+  let agentName: String?
+  /// `starting`, `started`, `finished`, or `failed`.
+  let state: String
+  let reason: String?
+  let httpStatus: Int?
+  let startedAt: String
+  let endedAt: String?
+}
+
+/// The runs of a pull page. A run this build cannot read is skipped so it
+/// never fails the pull.
+struct AgentRunList: Decodable, Sendable {
+  let runs: [AgentRun]
+
+  private struct Entry: Decodable {
+    let run: AgentRun?
+    init(from decoder: any Decoder) throws { run = try? AgentRun(from: decoder) }
+  }
+
+  init(from decoder: any Decoder) throws {
+    runs = ((try? [Entry](from: decoder)) ?? []).compactMap(\.run)
+  }
+}
+
+struct BackendRetryAgentRunResponse: Decodable, Sendable {
+  let ok: Bool
+  let run: AgentRun
 }
 
 /// An offer to move one agent a level up or down (ADR 0098). The server

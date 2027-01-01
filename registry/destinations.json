@@ -73,6 +73,7 @@
       "groups": [
         { "id": "questions", "title": "Questions", "detail": "Tap an answer to keep work moving." },
         { "id": "finished", "title": "Finished work", "detail": "An agent says this is done. Accept it or send it back." },
+        { "id": "failed", "title": "Failed starts", "detail": "An agent could not start on these. Try again or take the task back." },
         { "id": "waiting", "title": "Waiting", "detail": "Someone else has the next step." },
         { "id": "working", "title": "Working", "detail": "An agent is on these right now." },
         { "id": "queued", "title": "Queued", "detail": "Next in line for an agent." },

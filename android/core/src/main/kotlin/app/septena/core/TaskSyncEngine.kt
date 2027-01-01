@@ -26,6 +26,7 @@ class TaskSyncEngine(
     private val transport: SyncTransport,
     private val clock: DayClock,
     private val levelOffers: LevelOfferBoard = LevelOfferBoard(),
+    private val agentRuns: AgentRunBoard = AgentRunBoard(),
     private val onAlert: (ReviewAlert) -> Unit = {},
 ) {
     suspend fun sync(): SyncSummary {
@@ -158,6 +159,7 @@ class TaskSyncEngine(
         suspend fun apply(page: SyncPullPage) {
             store.applyPullPage(page, clock.now())
             page.levelOffers?.let(levelOffers::replace)
+            page.agentRuns?.let(agentRuns::replace)
             if (notify && resets == 0u) page.alerts.forEach { runCatching { onAlert(it) } }
         }
         while (true) {

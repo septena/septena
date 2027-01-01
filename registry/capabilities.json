@@ -2128,6 +2128,21 @@
       "linux": "ships",
       "watchos": "not_applicable"
     },
+    "agents.runs": {
+      "title": "Agent run log: each run on the task page, with failed starts and Try again in Review",
+      "owner": "registry/agent-access.json, backend/src/store/agentRunLog.ts",
+      "agent": "none",
+      "docs": ["agent-controls"],
+      "mini": "none",
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "ships",
+      "android": "ships",
+      "windows": "ships",
+      "linux": "ships",
+      "watchos": "ships"
+    },
     "settings.display": {
       "title": "Display, badge and privacy preferences",
       "owner": "registry/settings.json",

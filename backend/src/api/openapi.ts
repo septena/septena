@@ -132,6 +132,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "POST", path: "/tasks/:id/answer", tag: "tasks", auth: "app", summary: "Answer the open question of an agent, as the person.", params: zTaskId, body: zAnswerBody, idempotent: true, ok: { 200: "The answer turn." } },
   { method: "POST", path: "/tasks/:id/accept", tag: "tasks", auth: "app", summary: "Accept a hand-off in Review. The task is done.", params: zTaskId, body: zAcceptBody, idempotent: true, ok: { 200: "Accepted, or already done." } },
   { method: "POST", path: "/tasks/:id/send_back", tag: "tasks", auth: "app", summary: "Send a hand-off in Review back to the agent with a note.", params: zTaskId, body: zSendBackBody, idempotent: true, ok: { 200: "Sent back." } },
+  { method: "POST", path: "/tasks/:id/runs/:runId/retry", tag: "tasks", auth: "app", summary: "Retry a failed agent start on a task. App session only; idempotent; refuses while agents are paused or the task is stopped.", params: { id: zId, runId: zId }, idempotent: true, ok: { 200: "Retried, or already started." } },
   { method: "POST", path: "/tasks/:id/:verb", tag: "tasks", auth: "app", summary: "Complete, reopen, schedule, defer or cancel a task. `reopen` undoes a completion and answers 409 for a task that is not done. Only `defer` takes a body (`until`, `session`).", params: { id: zId, verb: zVerb }, body: zDeferBody.optional(), idempotent: true, ok: { 200: "The write result." } },
   { method: "GET", path: "/tasks/live", tag: "tasks", auth: "app", summary: "A WebSocket that carries the account's revision number.", stream: "websocket", ok: { 101: "Switching to WebSocket." } },
 
@@ -176,7 +177,7 @@ export const ROUTES: RouteDoc[] = [
 
   // ---- sync ----
   { method: "POST", path: "/sync/push", tag: "sync", auth: "app", summary: "Push a batch of operations. Each op carries a client op id, so a retry applies nothing twice.", body: zPushBody, ok: { 200: "A result per op." } },
-  { method: "GET", path: "/sync/pull", tag: "sync", auth: "app", summary: "Pull the changes after a revision. With `levelOffers=1`, every page also carries the agent level offers the person sees (ADR 0098).", query: zSyncPullQuery, ok: { 200: "A page of changes." } },
+  { method: "GET", path: "/sync/pull", tag: "sync", auth: "app", summary: "Pull the changes after a revision. With `levelOffers=1`, every page also carries the agent level offers the person sees (ADR 0098). With `agentRuns=1`, every page carries the newest 20 agent runs per task.", query: zSyncPullQuery, ok: { 200: "A page of changes." } },
   { method: "POST", path: "/sync/ws-ticket", tag: "sync", auth: "app", summary: "A one-use ticket for a browser WebSocket.", ok: { 200: "The ticket." } },
   { method: "GET", path: "/sync/ws", tag: "sync", auth: "app", summary: "The live sync WebSocket. A browser sends `?ticket=` from /sync/ws-ticket.", stream: "websocket", ok: { 101: "Switching to WebSocket." } },
   { method: "GET", path: "/changes/decisions", tag: "sync", auth: "app", summary: "Review answers and handoff outcomes, newest first.", query: zDecisionPage, ok: { 200: "Decisions with task id, title, rev, actor, at, kind, request and outcome." } },

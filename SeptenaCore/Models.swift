@@ -212,7 +212,8 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
   /// stage, then Faded (docs/REVIEW_SPEC.md §1, §6).
   var reviewGroup: ReviewGroup? {
     guard status == .open, deletedAt == nil, !isHeading else { return nil }
-    return conversation.reviewGroup(waiting: isWaiting) ?? (isFaded ? .faded : nil)
+    let failed = AgentRuns.hasFailedStart(taskID: id)
+    return conversation.reviewGroup(waiting: isWaiting, hasFailedStart: failed) ?? (isFaded ? .faded : nil)
   }
 
   /// The one question a Questions row answers in place: a single, single-select

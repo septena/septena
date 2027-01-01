@@ -25,7 +25,7 @@ function snapshot(partial: Partial<StoreSnapshot>): StoreSnapshot {
     attachments: [],
     doSessions: [],
     settings: {},
-    statDays: [], levelOffers: [],
+    statDays: [], levelOffers: [], agentRuns: [],
     outbox: [],
     cursor: 0,
     userId: null,

@@ -30,6 +30,8 @@ struct ReviewTaskRow: View {
   var onGotItBack: (() -> Void)? = nil
   /// Stopped only (RV2).
   var onResume: (() -> Void)? = nil
+  /// Failed starts only (#1914): Try again.
+  var onRetry: (() -> Void)? = nil
   /// Issue / PR reference link (Tracked, Finished work, Questions).
   var link: TaskRefRow? = nil
 
@@ -239,6 +241,12 @@ struct ReviewTaskRow: View {
         .controlSize(.regular)
         .frame(minHeight: Self.actionMinHeight)
         .contentShape(Rectangle())
+      } else if let onRetry {
+        Button(RegistryAgentAccess.Runs.tryAgain, action: onRetry)
+          .glassProminentButtonStyleCompat()
+          .controlSize(.regular)
+          .frame(minHeight: Self.actionMinHeight)
+          .contentShape(Rectangle())
       } else if let onGotItBack {
         Button(RegistryActions.title(.taskGotItBack), action: onGotItBack)
           .glassButtonStyleCompat()

@@ -85,6 +85,9 @@ extension ReviewGroup {
     if let rows = byGroup[.finished] {
       byGroup[.finished] = sortByDate(rows, ascending: false) { $0.conversation.endStateAt }
     }
+    if let rows = byGroup[.failed] {
+      byGroup[.failed] = sortByDate(rows, ascending: false) { AgentRuns.latestFailedRunSnapshot(for: $0.id)?.sortDate }
+    }
     if let waiting = byGroup[.waiting] {
       byGroup[.waiting] = waiting.enumerated().sorted { a, b in
         // A wait with no start day sorts last; ties keep the list's order.
@@ -107,11 +110,11 @@ extension ReviewGroup {
     return byGroup
   }
 
-  /// The ordered Zone 1 ("Needs you") triage queue: Questions, then Finished
-  /// work, each in FIFO order (docs/REVIEW_SPEC.md §2.2).
+  /// The ordered Zone 1 ("Needs you") triage queue: Questions, Finished work,
+  /// then Failed starts (docs/REVIEW_SPEC.md §2.2, #1914).
   static func needsYouQueue(_ tasks: [SeptenaTask]) -> [SeptenaTask] {
     let byGroup = grouped(tasks)
-    return (byGroup[.questions] ?? []) + (byGroup[.finished] ?? [])
+    return (byGroup[.questions] ?? []) + (byGroup[.finished] ?? []) + (byGroup[.failed] ?? [])
   }
 }
 
@@ -149,6 +152,10 @@ struct ReviewRowContent: Equatable {
     case .finished:
       context = clean(convo.endStateNote) ?? RegistrySurfaces.agentPromptReviewFallback
       stamp = convo.endStateAt
+    case .failed:
+      let run = AgentRuns.latestFailedRunSnapshot(for: task.id)
+      context = run?.reasonText
+      stamp = run?.sortDate
     case .waiting:
       let name = TaskWaiting.normalizedName(task.waitingOn) ?? task.sharedWaitingTarget?.name
       context = name.map { RegistryWaiting.label(name: $0) }

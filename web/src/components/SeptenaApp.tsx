@@ -175,6 +175,7 @@ import { TodaySettleInGate, playTodaySettleIn } from "@/lib/todaySettleIn";
 import { playArrival } from "@/lib/arrival";
 import type {
   ActiveDestination,
+  AgentRun,
   AreaRow,
   CalendarSourceError,
   Entitlement,
@@ -203,6 +204,7 @@ import {
   type CalendarEvent,
 } from "@/lib/calendar";
 import { AgendaCard, type AgendaDropState } from "./AgendaSection";
+import { agentRunRetryNote, latestFailedRun } from "@/lib/agentRuns";
 import { nextIsoDay } from "@/lib/upcomingGroups";
 import { AccountSwitchDialog, type AccountSwitchChoice } from "./AccountSwitchDialog";
 import { ContextMenu, type ContextMenuEntry, type ContextMenuState } from "./ContextMenu";
@@ -787,6 +789,40 @@ export function SeptenaApp() {
     if (infoToastTimerRef.current) clearTimeout(infoToastTimerRef.current);
     infoToastTimerRef.current = setTimeout(() => setInfoToast(null), TOAST_DURATION_MS);
   }, []);
+
+  // Agent run log (docs/TASK_FACTORY_SPEC.md §9, #1914): newest 20 runs per task.
+  const agentRunsByTask = useMemo(() => {
+    const map = new Map<string, AgentRun[]>();
+    for (const run of syncState.snapshot.agentRuns) {
+      const list = map.get(run.taskId);
+      if (list) list.push(run);
+      else map.set(run.taskId, [run]);
+    }
+    return map;
+  }, [syncState.snapshot.agentRuns]);
+
+  const failedRunByTask = useMemo(() => {
+    const map = new Map<string, AgentRun>();
+    for (const [taskId, runs] of agentRunsByTask) {
+      const failed = latestFailedRun(runs);
+      if (failed) map.set(taskId, failed);
+    }
+    return map;
+  }, [agentRunsByTask]);
+
+  const retryAgentRun = useCallback(
+    async (taskId: string, runId: string) => {
+      try {
+        const outcome = await engine.retryAgentRun(taskId, runId);
+        const note = agentRunRetryNote(outcome, prefs.language);
+        if (note) showToast(note);
+      } catch {
+        const note = agentRunRetryNote("failed", prefs.language);
+        if (note) showToast(note);
+      }
+    },
+    [engine, prefs.language, showToast],
+  );
 
   // Level offers (ADR 0098): Review shows them under Your turn, out of the badge.
   const levelOffers = useShownLevelOffers(syncState.snapshot.levelOffers, prefs.language);
@@ -1800,7 +1836,7 @@ export function SeptenaApp() {
       if (membership.matchesView.today) counts.today++;
       // Review holds agent work in progress and Waiting too (ADR 0046, ADR 0053); only what waits on the
       // user is in its badge. The other groups (Faded aside) keep Review in the sidebar through `agent`.
-      const reviewGroup = reviewGroupOf(task, convoState, shareForTask(task));
+      const reviewGroup = reviewGroupOf(task, convoState, shareForTask(task), failedRunByTask.has(task.id));
       if (reviewGroup && BADGE_GROUP_IDS.has(reviewGroup)) counts.review++;
       else if (reviewGroup && reviewGroup !== "faded") counts.agent++;
       if (membership.matchesView.upcoming) counts.upcoming++;
@@ -1810,7 +1846,7 @@ export function SeptenaApp() {
       if (task.fadedAt) counts.faded++;
     }
     return { counts, deletedCount, doneToday };
-  }, [evaluatedTasks, shareForTask, todayYMD]);
+  }, [evaluatedTasks, failedRunByTask, shareForTask, todayYMD]);
 
   // Sidebar smart lists from registry/destinations.json + synced user customization.
   const sidebarDestinations = useMemo(() => {
@@ -1892,7 +1928,7 @@ export function SeptenaApp() {
           case "review":
             return (
               (isSettling && settleEntry?.reviewGroup != null) ||
-              reviewGroupOf(task, convoState, shareForTask(task)) !== null
+              reviewGroupOf(task, convoState, shareForTask(task), failedRunByTask.has(task.id)) !== null
             );
           case "agent": return false; // a group of Review: navigateTo opens Review
           case "upcoming": return membership.matchesView.upcoming;
@@ -1912,7 +1948,7 @@ export function SeptenaApp() {
       if (destination.kind === "area") return !task.project && task.area === destination.id;
       return task.project === destination.id;
     });
-  }, [destination, listEvaluatedTasks, logbookTab, settleSnap, shareForTask]);
+  }, [destination, failedRunByTask, listEvaluatedTasks, logbookTab, settleSnap, shareForTask]);
 
   // Progressive disclosure (matching iOS TaskListView.swift): only surface tags
   // that actually appear on tasks in the current list; empty → zero chrome.
@@ -2102,7 +2138,7 @@ export function SeptenaApp() {
         items: (() => {
           const items = listedTasks.filter((i) => {
             const held = settleSnap.entries.get(i.task.id)?.reviewGroup;
-            const resolved = held ?? reviewGroupOf(i.task, i.convoState, shareForTask(i.task));
+            const resolved = held ?? reviewGroupOf(i.task, i.convoState, shareForTask(i.task), failedRunByTask.has(i.task.id));
             return resolved === group.id;
           });
           if (group.id === "waiting") {
@@ -2114,6 +2150,13 @@ export function SeptenaApp() {
           if (group.id === "finished" || group.id === "tracked") {
             return [...items].sort((a, b) => stampOf(convoByTask.get(b.task.id)?.endStateAt) - stampOf(convoByTask.get(a.task.id)?.endStateAt));
           }
+          if (group.id === "failed") {
+            return [...items].sort((a, b) => {
+              const ra = failedRunByTask.get(a.task.id);
+              const rb = failedRunByTask.get(b.task.id);
+              return stampOf(rb?.endedAt ?? rb?.startedAt) - stampOf(ra?.endedAt ?? ra?.startedAt);
+            });
+          }
           if (group.id === "faded") {
             return [...items].sort((a, b) => (stampOf(a.task.fadedAt) || Number.MAX_SAFE_INTEGER) - (stampOf(b.task.fadedAt) || Number.MAX_SAFE_INTEGER));
           }
@@ -2121,7 +2164,7 @@ export function SeptenaApp() {
         })(),
       }))
       .filter((g) => g.items.length > 0);
-  }, [convoByTask, destination, listedTasks, settleSnap, shareForTask, turnsByTask]);
+  }, [convoByTask, destination, failedRunByTask, listedTasks, settleSnap, shareForTask, turnsByTask]);
 
   // The rows on screen, in order: what the keyboard and the selection work on.
   const visibleTasks = useMemo(() => {
@@ -2555,9 +2598,9 @@ export function SeptenaApp() {
     (task: TaskRow) => {
       if (!(destination.kind === "smart" && destination.id === "review")) return undefined;
       const item = evaluatedTasks.find((e) => e.task.id === task.id);
-      return reviewGroupOf(task, item?.convoState ?? null, shareForTask(task));
+      return reviewGroupOf(task, item?.convoState ?? null, shareForTask(task), failedRunByTask.has(task.id));
     },
-    [destination, evaluatedTasks, shareForTask],
+    [destination, evaluatedTasks, failedRunByTask, shareForTask],
   );
 
   // Complete and reopen: the one path for the checkbox, menus, shortcuts and
@@ -5430,6 +5473,8 @@ export function SeptenaApp() {
             }
           : null,
       onSendReply: (note) => void engine.appendUserTurn(task.id, { step: "work", note }),
+      agentRuns: agentRunsByTask.get(task.id) ?? [],
+      onRetryAgentRun: (runId) => void retryAgentRun(task.id, runId),
       onAcceptReview: () => void acceptReview(task),
       onSendBackReview: (note) => void sendBackReview(task, note),
       sendBackOpenInitially: sendBackTaskId === task.id,
@@ -5491,8 +5536,9 @@ export function SeptenaApp() {
     const base = buildTaskRowProps(item);
     const { task } = item;
     const share = shareForTask(task);
-    const context = reviewContext(group.id, task, base.convo, base.turns, lang, share);
-    const age = reviewAge(group.id, task, base.convo, base.turns, todayYMD, Date.parse(nowIso), lang, share);
+    const failedRun = failedRunByTask.get(task.id) ?? null;
+    const context = reviewContext(group.id, task, base.convo, base.turns, lang, share, failedRun);
+    const age = reviewAge(group.id, task, base.convo, base.turns, todayYMD, Date.parse(nowIso), lang, share, failedRun);
     const openRow = () => {
       setExpandedTaskId(null);
       setSelectedIds(new Set([task.id]));
@@ -5647,17 +5693,23 @@ export function SeptenaApp() {
                 prominent: true,
                 onClick: openRow,
               }
-            : group.id === "waiting"
+            : group.id === "failed" && failedRun
               ? {
-                  label: registryText(ACTIONS_CATALOG.actions["task.gotItBack"].title, lang),
-                  onClick: () => void gotItBack([task]),
+                  label: registryText(AGENT_ACCESS.runs.tryAgain, lang),
+                  prominent: true,
+                  onClick: () => void retryAgentRun(task.id, failedRun.id),
                 }
-              : group.id === "stopped"
+              : group.id === "waiting"
                 ? {
-                    label: registryText(ACTIONS_CATALOG.actions["task.conversation.stop"].activeTitle ?? "Resume", lang),
-                    onClick: () => void engine.resumeAgentOnTask(task.id),
+                    label: registryText(ACTIONS_CATALOG.actions["task.gotItBack"].title, lang),
+                    onClick: () => void gotItBack([task]),
                   }
-                : undefined
+                : group.id === "stopped"
+                  ? {
+                      label: registryText(ACTIONS_CATALOG.actions["task.conversation.stop"].activeTitle ?? "Resume", lang),
+                      onClick: () => void engine.resumeAgentOnTask(task.id),
+                    }
+                  : undefined
         }
       />
     );
@@ -8354,7 +8406,9 @@ export function SeptenaApp() {
             ) : destination.kind === "smart" && destination.id === "review" ? (
               <div className="space-y-6">
                 {(() => {
-                  const needsYou = reviewGroups.filter((g) => g.id === "questions" || g.id === "finished");
+                  const needsYou = reviewGroups.filter(
+                    (g) => g.id === "questions" || g.id === "finished" || g.id === "failed",
+                  );
                   const fadedGroup = reviewGroups.filter((g) => g.id === "faded");
                   const agentTurn = reviewGroups.filter(
                     (g) => g.id === "working" || g.id === "queued" || g.id === "stopped",

@@ -34,6 +34,33 @@ data class AgentAccessPauseCopy(
     val allPaused: String,
 )
 
+/** Agent run log and failed starts (`agent-access.json` `runs`, #1914). */
+data class AgentAccessRunsCopy(
+    val title: String,
+    val tryAgain: String,
+    val retrying: String,
+    val paused: String,
+    val stopped: String,
+    val stateTitles: Map<String, String>,
+    val webhookFailed: String,
+    val webhookFailedStatus: String,
+    val webhookDisabled: String,
+    val claimTimeout: String,
+) {
+    fun stateTitle(state: String): String = stateTitles[state] ?: state
+
+    fun reasonText(run: AgentRun): String? = when (run.reason) {
+        "webhook_failed" -> if (run.httpStatus != null && run.httpStatus > 0) {
+            webhookFailedStatus.replace("{status}", run.httpStatus.toString())
+        } else {
+            webhookFailed
+        }
+        "webhook_disabled" -> webhookDisabled
+        "claim_timeout" -> claimTimeout
+        else -> null
+    }
+}
+
 /**
  * The copy and sets of `registry/agent-access.json` (ADR 0096), localized. The backend
  * enforces every rule; the app only renders this.
@@ -67,6 +94,7 @@ data class AgentAccessCopy(
     val accessFooter: String,
     val offer: AgentAccessOfferCopy,
     val pause: AgentAccessPauseCopy,
+    val runs: AgentAccessRunsCopy,
 ) {
     fun stateTitle(id: String): String = stateTitles[id] ?: id
 
@@ -146,6 +174,10 @@ data class AgentAccessCopy(
             val activity = doc.fields["activity"].obj()
             val offer = doc.fields["offer"].obj()
             val pause = doc.fields["pause"].obj()
+            val runs = doc.fields["runs"].obj()
+            val runStates = runs?.fields?.get("states").obj()?.fields.orEmpty()
+                .mapNotNull { (k, v) -> v.stringValue()?.let { k to l(it) } }.toMap()
+            val runReasons = runs?.fields?.get("reasons").obj()
             return AgentAccessCopy(
                 stateTitles = states,
                 primitives = primitives,
@@ -193,6 +225,18 @@ data class AgentAccessCopy(
                     paused = l(pause?.str("paused")),
                     detail = l(pause?.str("detail")),
                     allPaused = l(pause?.str("allPaused")),
+                ),
+                runs = AgentAccessRunsCopy(
+                    title = l(runs?.str("title")),
+                    tryAgain = l(runs?.str("tryAgain")),
+                    retrying = l(runs?.str("retrying")),
+                    paused = l(runs?.str("paused")),
+                    stopped = l(runs?.str("stopped")),
+                    stateTitles = runStates,
+                    webhookFailed = l(runReasons?.str("webhook_failed")),
+                    webhookFailedStatus = l(runReasons?.str("webhook_failed_status")),
+                    webhookDisabled = l(runReasons?.str("webhook_disabled")),
+                    claimTimeout = l(runReasons?.str("claim_timeout")),
                 ),
             )
         }

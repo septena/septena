@@ -127,9 +127,10 @@ extension TaskConvo {
 /// `registry/destinations.json`, which owns titles and subtitles. Review holds
 /// everything about your agent and what waits on you (ADR 0046).
 enum ReviewGroup: String, CaseIterable, Sendable {
+  /// `failed`: a wake event failed to start an agent (#1914).
   /// `waiting`: the open task waits on a person (`waitingOn`, docs/REVIEW_SPEC.md §6).
   /// `tracked`: the work goes on elsewhere (`endState = decomposed`, ADR 0066).
-  case questions, finished, waiting, working, queued, stopped, tracked, faded
+  case questions, finished, failed, waiting, working, queued, stopped, tracked, faded
 
   /// Device-local: whether the Faded group is open. It starts closed.
   static let fadedExpandedKey = "septena.tasks.reviewFadedExpanded"
@@ -153,20 +154,28 @@ enum ReviewGroup: String, CaseIterable, Sendable {
 
   /// True for the groups that wait on the user. Only they count in the
   /// Review badge; Waiting, agent work in progress, Tracked and Faded do not.
-  var countsInBadge: Bool { self == .questions || self == .finished }
+  var countsInBadge: Bool { self == .questions || self == .finished || self == .failed }
 }
 
 extension TaskConvo {
   /// The Review group this conversation puts an open task in: Questions first,
-  /// then Finished work, then Tracked, then Waiting on a person, then agent
-  /// work in progress by its stage (docs/REVIEW_SPEC.md §1). A claim lease is
-  /// backend wall-clock time, so this reads the real clock (as `deriveConvo`
-  /// does).
-  func reviewGroup(at now: Date = Date(), waiting: Bool = false) -> ReviewGroup? {
-    guard let state = coreState(at: now) else { return waiting ? .waiting : nil }
-    // Questions precede Finished work (REVIEW_SPEC.md §1, RV0).
+  /// then Finished work, then Failed starts, then Tracked, then Waiting on a
+  /// person, then agent work in progress by its stage (docs/REVIEW_SPEC.md §1).
+  /// A claim lease is backend wall-clock time, so this reads the real clock
+  /// (as `deriveConvo` does).
+  func reviewGroup(at now: Date = Date(), waiting: Bool = false, hasFailedStart: Bool = false) -> ReviewGroup? {
+    guard let state = coreState(at: now) else {
+      if hasFailedStart && stoppedAt == nil { return .failed }
+      return waiting ? .waiting : nil
+    }
+    // Questions precede Finished work, then Failed starts (REVIEW_SPEC.md §1, RV0, #1914).
     if state.hasOpenProviderQuestion && stoppedAt == nil { return .questions }
-    if let id = state.reviewGroup, let group = ReviewGroup(rawValue: id) { return group }
+    if let id = state.reviewGroup, let group = ReviewGroup(rawValue: id) {
+      if group == .finished { return .finished }
+      if hasFailedStart && stoppedAt == nil && !state.isTerminal && !state.isClaimed { return .failed }
+      return group
+    }
+    if hasFailedStart && stoppedAt == nil && !state.isTerminal && !state.isClaimed { return .failed }
     if waiting { return .waiting }
     return state.agentStage.flatMap(AgentStage.init(rawValue:))?.reviewGroup
   }

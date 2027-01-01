@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarDuration
@@ -189,6 +190,10 @@ internal fun TaskConversationSection(
 
     val current = data ?: return
     val conversation = current.conversation
+    val allRuns by graph.agentRuns.runs.collectAsStateWithLifecycle()
+    val taskRuns = remember(allRuns, taskId) { allRuns.filter { it.taskId == taskId } }
+    var retryingRunId by remember(taskId) { mutableStateOf<String?>(null) }
+    var retryMessage by remember(taskId) { mutableStateOf<String?>(null) }
     LaunchedEffect(taskId, conversation.thread.lastOrNull()?.sequence) {
         app.septena.ui.AgentReads.mark(taskId, conversation)
         val sequence = app.septena.ui.AgentReads.pending(conversation) ?: return@LaunchedEffect
@@ -197,7 +202,7 @@ internal fun TaskConversationSection(
                 .onSuccess { graph.sync.noteLocalChange(); graph.sync.requestSync() }
         }
     }
-    if (!conversation.hasStarted && !conversation.isHandedToClaude) {
+    if (!conversation.hasStarted && !conversation.isHandedToClaude && taskRuns.isEmpty()) {
         if (part != ConversationPart.PROMPT) DiscussStart(graph, taskId, isTaskOpen, canWrite, languageTag)
         return
     }
@@ -508,6 +513,80 @@ internal fun TaskConversationSection(
         }
 
         if (part != ConversationPart.PROMPT) ConversationAcceptance(current.record, languageTag)
+
+        if (part != ConversationPart.PROMPT && taskRuns.isNotEmpty()) {
+            val runsCopy = remember(languageTag) { app.septena.core.AgentAccessCopy.load(languageTag).runs }
+            HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
+            Text(
+                text = runsCopy.title,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            taskRuns.forEachIndexed { idx, run ->
+                val stateLabel = runsCopy.stateTitle(run.state)
+                val ago = relativeAgo(run.endedAt ?: run.startedAt)
+                val headerLine = listOfNotNull(stateLabel, run.agentName?.takeIf(String::isNotBlank), ago).joinToString(" · ")
+                val reason = runsCopy.reasonText(run)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = headerLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (run.state == "failed") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    )
+                    if (!reason.isNullOrBlank()) {
+                        Text(
+                            text = reason,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (idx == 0 && run.state == "failed" && isTaskOpen && conversation.stoppedAt == null && canWrite) {
+                        OutlinedButton(
+                            onClick = {
+                                if (retryingRunId != null) return@OutlinedButton
+                                retryingRunId = run.id
+                                retryMessage = null
+                                scope.launch {
+                                    try {
+                                        when (val result = graph.access.retryAgentRun(taskId, run.id)) {
+                                            is app.septena.transport.SeptenaAccessClient.AgentRunRetryResult.Ok -> {
+                                                graph.agentRuns.upsert(result.run)
+                                                retryMessage = runsCopy.retrying
+                                                graph.sync.requestSync()
+                                            }
+                                            app.septena.transport.SeptenaAccessClient.AgentRunRetryResult.Paused ->
+                                                retryMessage = runsCopy.paused
+                                            app.septena.transport.SeptenaAccessClient.AgentRunRetryResult.Stopped ->
+                                                retryMessage = runsCopy.stopped
+                                            app.septena.transport.SeptenaAccessClient.AgentRunRetryResult.Stale ->
+                                                graph.sync.requestSync()
+                                        }
+                                    } catch (_: Exception) {
+                                        retryMessage = app.septena.core.WriteRefusals.prompt(
+                                            app.septena.core.RefusedWriteNotice(RegistryPromptIds.CHANGE_NOT_SAVED),
+                                            languageTag,
+                                        ).title
+                                    } finally {
+                                        retryingRunId = null
+                                    }
+                                }
+                            },
+                            enabled = retryingRunId == null,
+                            modifier = Modifier.padding(top = 2.dp),
+                        ) {
+                            Text(runsCopy.tryAgain)
+                        }
+                    }
+                }
+            }
+            retryMessage?.let { msg ->
+                Text(
+                    text = msg,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

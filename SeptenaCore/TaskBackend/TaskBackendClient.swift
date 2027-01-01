@@ -376,7 +376,8 @@ actor TaskBackendClient {
     // Without them the server omits those rows so older builds decode cleanly.
     // `statDays=1`: the account's `stat_days` table (docs/USER_STATS_SPEC.md §5.1).
     // `levelOffers=1`: the open level offers (ADR 0098).
-    let (data, status) = try await authed(path: "/v1/sync/pull?since=\(since)&limit=\(limit)&settings=1&checklists=1&tags=1&refs=1&doSessions=1&repeatWindows=1&statDays=1&levelOffers=1",
+    // `agentRuns=1`: the newest 20 agent runs per task (#1914).
+    let (data, status) = try await authed(path: "/v1/sync/pull?since=\(since)&limit=\(limit)&settings=1&checklists=1&tags=1&refs=1&doSessions=1&repeatWindows=1&statDays=1&levelOffers=1&agentRuns=1",
                                           method: "GET", body: nil)
     guard status == 200 else { throw Self.httpError(status, data) }
     return try decode(BackendPullResponse.self, from: data, what: "pull")
@@ -658,6 +659,31 @@ actor TaskBackendClient {
     if status == 409 || status == 404 { return false }
     guard status == 200 else { throw Self.httpError(status, data) }
     return true
+  }
+
+  /// Retries a failed agent start (`POST /v1/tasks/:id/runs/:runId/retry`, #1914).
+  enum AgentRunRetryResult: Sendable {
+    case ok(AgentRun)
+    case paused
+    case stopped
+    case stale
+  }
+
+  func retryAgentRun(taskID: String, runID: String) async throws -> AgentRunRetryResult {
+    let tid = taskID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? taskID
+    let rid = runID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? runID
+    let (data, status) = try await authed(path: "/v1/tasks/\(tid)/runs/\(rid)/retry", method: "POST", body: nil)
+    if status == 409 || status == 422 {
+      struct RefusalBody: Decodable { let reason: String? }
+      let reason = (try? JSONDecoder().decode(RefusalBody.self, from: data))?.reason
+      if reason == "paused" { return .paused }
+      if reason == "stopped" { return .stopped }
+      return .stale
+    }
+    if status == 404 { return .stale }
+    guard status == 200 else { throw Self.httpError(status, data) }
+    let decoded = try decode(BackendRetryAgentRunResponse.self, from: data, what: "retryAgentRun")
+    return .ok(decoded.run)
   }
 
   private func patchConnection(_ connectionID: String, body: Data) async throws {

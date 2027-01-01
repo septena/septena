@@ -39,13 +39,14 @@ final class KitReviewTaskCell: NSTableCellView {
   private var optionLabels: [String] = []
   private var singleActionKind: SingleAction?
 
-  private enum SingleAction { case gotItBack, resume, openAnswer }
+  private enum SingleAction { case gotItBack, resume, openAnswer, retry }
 
   var onAccept: ((String) -> Void)?
   var onSendBack: ((String) -> Void)?
   var onQuickAnswer: ((String, ConvoTurn, String) -> Void)?
   var onGotItBack: ((String) -> Void)?
   var onResume: ((String) -> Void)?
+  var onRetry: ((String) -> Void)?
   var onOpen: ((String) -> Void)?
 
   private static let innerPad: CGFloat = 14
@@ -316,6 +317,12 @@ final class KitReviewTaskCell: NSTableCellView {
       singleActionButton.bezelColor = accent
       singleActionButton.isHidden = false
       actionRow.isHidden = false
+    } else if group == .failed {
+      singleActionKind = .retry
+      singleActionButton.title = RegistryAgentAccess.Runs.tryAgain
+      singleActionButton.bezelColor = accent
+      singleActionButton.isHidden = false
+      actionRow.isHidden = false
     } else if group == .waiting {
       singleActionKind = .gotItBack
       singleActionButton.title = RegistryActions.title(.taskGotItBack)
@@ -397,6 +404,7 @@ final class KitReviewTaskCell: NSTableCellView {
     case .gotItBack: onGotItBack?(taskId)
     case .resume: onResume?(taskId)
     case .openAnswer: onOpen?(taskId)
+    case .retry: onRetry?(taskId)
     case .none: break
     }
   }
@@ -623,7 +631,7 @@ final class KitReviewTaskCell: NSTableCellView {
     if group == .finished, let picked = ReviewImagePicker.pick(for: task.id) {
       h += stackSpacing + KitReviewImagePreviewView.height(for: picked.attachment)
     }
-    if group == .finished || group == .waiting || group == .stopped {
+    if group == .finished || group == .failed || group == .waiting || group == .stopped {
       h += stackSpacing + buttonRowHeight
     } else if let inlineQ {
       let optW = max(120, w - 24)

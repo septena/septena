@@ -71,6 +71,8 @@ class UrlConnectionSyncTransport(
             "statDays=1",
             // Offers to move an agent one level (ADR 0098).
             "levelOffers=1",
+            // Newest 20 agent runs per task (#1914).
+            "agentRuns=1",
         ).joinToString("&")
         return SyncWireCodec.decodePullPage(request(path, "GET", body = null))
     }

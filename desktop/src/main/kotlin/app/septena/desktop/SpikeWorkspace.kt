@@ -121,7 +121,10 @@ internal open class DesktopTaskWorkspace(
         DesktopStarterProject.seed(mutator, entityMutator, conversationMutator, clock, languageTag, includeAgentTask)
     }
 
-    suspend fun lists(languageTag: String): DesktopTaskLists {
+    suspend fun lists(
+        languageTag: String,
+        failedRunsByTask: Map<String, app.septena.core.AgentRun> = emptyMap(),
+    ): DesktopTaskLists {
         val active = activeTasks()
         val allTasks = store.records(RegistryEntityNames.TASK)
         val records = (active + allTasks).distinctBy(SyncRecord::id)
@@ -164,6 +167,7 @@ internal open class DesktopTaskWorkspace(
             projectRecords = projectRecords,
             lastFadeSweepAt = lastFadeSweepAt,
             dismissedFadeSweepWeek = dismissedFadeSweepWeek,
+            failedRunsByTask = failedRunsByTask,
         ).copy(
             agentsPaused = settings.value(RegistrySettingKeys.AGENTS_PAUSED).booleanValue() == true,
             personalBrief = settings.value(RegistrySettingKeys.PERSONAL_BRIEF).stringValue().orEmpty(),
