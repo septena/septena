@@ -182,30 +182,6 @@
       "issue": "#260"
     },
     {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "File",
-      "reason": "Placeholder, section title or label with no registry field yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Planned",
-      "reason": "Placeholder, section title or label with no registry field yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Reminders",
-      "reason": "Placeholder, section title or label with no registry field yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Tags",
-      "reason": "Placeholder, section title or label with no registry field yet.",
-      "issue": "#260"
-    },
-    {
       "file": "Septena/Shell/Tasks/TaskA11y.swift",
       "literal": "Task",
       "reason": "Placeholder, section title or label with no registry field yet.",
@@ -339,24 +315,6 @@
     },
     {
       "file": "Septena/Shell/Sidebar/SidebarView.swift",
-      "literal": "Tasks",
-      "reason": "Heading word that the places screen and import flow now hold in surfaces.json (#238); the Swift shells do not read it yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Projects",
-      "reason": "Heading word that the places screen and import flow now hold in surfaces.json (#238); the Swift shells do not read it yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Sections",
-      "reason": "Heading word that the places screen and import flow now hold in surfaces.json (#238); the Swift shells do not read it yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
       "literal": "Tasks",
       "reason": "Heading word that the places screen and import flow now hold in surfaces.json (#238); the Swift shells do not read it yet.",
       "issue": "#260"

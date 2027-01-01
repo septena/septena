@@ -1649,6 +1649,18 @@
         "label": "Plain text, one task per line"
       },
       {
+        "id": "exportJsonName",
+        "label": "JSON Backup"
+      },
+      {
+        "id": "exportMarkdownName",
+        "label": "Markdown"
+      },
+      {
+        "id": "exportCsvName",
+        "label": "CSV"
+      },
+      {
         "id": "exportJscalendarName",
         "label": "JSCalendar"
       },
@@ -1659,6 +1671,36 @@
       {
         "id": "exportTodotxtName",
         "label": "todo.txt"
+      },
+      {
+        "id": "formatLabel",
+        "label": "Format"
+      },
+      {
+        "id": "includeCompleted",
+        "label": "Include completed tasks"
+      },
+      {
+        "id": "includeAttachments",
+        "label": "Include attachments"
+      },
+      {
+        "id": "zipAttachmentsNote",
+        "label": "Saves a .zip with the attachments as separate files."
+      },
+      {
+        "id": "saveFormat",
+        "swiftFunction": true,
+        "label": "Save {format}…"
+      },
+      {
+        "id": "shareFormat",
+        "swiftFunction": true,
+        "label": "Share {format}…"
+      },
+      {
+        "id": "exportFooter",
+        "label": "JSON Backup is lossless (every task, project, area, conversation, and local attachment). Over 25 MB of attachments, it saves as a .zip. Exports are unencrypted files stored where you choose. Free on every tier, offline with no account."
       },
       {
         "id": "exportedJson",
@@ -1747,6 +1789,7 @@
       },
       {
         "id": "importSkipped",
+        "swiftFunction": true,
         "label": "{count} non-task records will be skipped."
       },
       {
@@ -1759,7 +1802,13 @@
       },
       {
         "id": "importedCount",
+        "swiftFunction": true,
         "label": "Imported {count} items."
+      },
+      {
+        "id": "importedCountWithSkipped",
+        "swiftFunction": true,
+        "label": "Imported {count} items ({skipped} non-task records skipped)."
       },
       {
         "id": "importAttachmentsSkipped",
@@ -1768,6 +1817,23 @@
       {
         "id": "importFailed",
         "label": "Import failed."
+      },
+      {
+        "id": "readyToImport",
+        "label": "Ready to import"
+      },
+      {
+        "id": "invalidJson",
+        "label": "That file isn't valid JSON."
+      },
+      {
+        "id": "missingEnvelope",
+        "label": "Missing the Septena export header (septena_export_version, section, tables)."
+      },
+      {
+        "id": "unsupportedVersion",
+        "swiftFunction": true,
+        "label": "Export version {version} is newer than this version of Septena understands."
       }
     ],
     "device_storage": [
@@ -1795,10 +1861,12 @@
       },
       {
         "id": "tokenField",
+        "swiftFunction": true,
         "label": "{source} API token"
       },
       {
         "id": "readAccount",
+        "swiftFunction": true,
         "label": "Read from {source}"
       },
       {
@@ -1808,6 +1876,39 @@
       {
         "id": "fillIn",
         "label": "Fill in"
+      },
+      {
+        "id": "fileHeader",
+        "label": "File"
+      },
+      {
+        "id": "chooseSourceFile",
+        "swiftFunction": true,
+        "label": "Choose {source} file"
+      },
+      {
+        "id": "chooseDifferentFile",
+        "label": "Choose a different file"
+      },
+      {
+        "id": "legacyBatchNote",
+        "label": "Imported before Septena kept a record of imports. Septena remembers these items so a new import skips them. This import cannot be undone."
+      },
+      {
+        "id": "thingsFileHelp",
+        "label": "Select main.sqlite or a Things Database.thingsdatabase bundle exported from Things."
+      },
+      {
+        "id": "thingsExportLink",
+        "label": "How to export from Things"
+      },
+      {
+        "id": "thingsFileHelpIOS",
+        "label": "On iPhone or iPad: Things → Settings → General → Diagnostics → Enter Code → 491348 → Send Things Database. Save the file, then pick it here."
+      },
+      {
+        "id": "thingsFileHelpMac",
+        "label": "On Mac: quit Things, copy Things Database.thingsdatabase from ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/, then choose it here."
       },
       {
         "id": "todoistTokenHelp",
@@ -1839,10 +1940,12 @@
       },
       {
         "id": "importFrom",
+        "swiftFunction": true,
         "label": "Import from {source}"
       },
       {
         "id": "readingSource",
+        "swiftFunction": true,
         "label": "Reading {source}…"
       },
       {
@@ -1891,6 +1994,7 @@
       },
       {
         "id": "importButtonCount",
+        "swiftFunction": true,
         "label": "Import {count} tasks"
       },
       {
@@ -1931,6 +2035,7 @@
       },
       {
         "id": "plannedIssue",
+        "swiftFunction": true,
         "label": "Planned, #{issue}"
       },
       {
@@ -1951,10 +2056,12 @@
       },
       {
         "id": "undoDone",
+        "swiftFunction": true,
         "label": "Undone. {deleted} removed."
       },
       {
         "id": "undoDoneKept",
+        "swiftFunction": true,
         "label": "Undone. {deleted} removed, {kept} kept because you changed them or they hold your own tasks."
       },
       {
@@ -1963,6 +2070,7 @@
       },
       {
         "id": "undoSummaryKept",
+        "swiftFunction": true,
         "label": "Undone. {kept} kept because you changed them or they hold your own tasks."
       },
       {
@@ -1971,18 +2079,22 @@
       },
       {
         "id": "fillSummary",
+        "swiftFunction": true,
         "label": "Filled {parts}"
       },
       {
         "id": "fillChecklists",
+        "swiftFunction": true,
         "label": "Checklists: {count}"
       },
       {
         "id": "fillTags",
+        "swiftFunction": true,
         "label": "Tags: {count}"
       },
       {
         "id": "fillStars",
+        "swiftFunction": true,
         "label": "Stars: {count}"
       },
       {
@@ -2003,18 +2115,22 @@
       },
       {
         "id": "countNew",
+        "swiftFunction": true,
         "label": "{count} new"
       },
       {
         "id": "countMatched",
+        "swiftFunction": true,
         "label": "{count} matched to yours"
       },
       {
         "id": "countAlreadyImported",
+        "swiftFunction": true,
         "label": "{count} already imported"
       },
       {
         "id": "countFiltered",
+        "swiftFunction": true,
         "label": "{count} left out"
       },
       {
@@ -2027,6 +2143,7 @@
       },
       {
         "id": "danglingMany",
+        "swiftFunction": true,
         "label": "{count} tasks point to a project or section that is not in the import. They land in their area or the Inbox."
       },
       {
@@ -2074,6 +2191,22 @@
         "label": "Repeats"
       },
       {
+        "id": "fieldSomeday",
+        "label": "Someday (now Anytime)"
+      },
+      {
+        "id": "fieldReminderTime",
+        "label": "Reminder times"
+      },
+      {
+        "id": "fieldRepeating",
+        "label": "Repeating tasks"
+      },
+      {
+        "id": "fieldTrashedAreasProjects",
+        "label": "Trashed areas and projects"
+      },
+      {
         "id": "fieldCompletedTasks",
         "label": "Completed tasks"
       },
@@ -2091,14 +2224,17 @@
       },
       {
         "id": "batchSummary",
+        "swiftFunction": true,
         "label": "{tasks} tasks, {containers} areas and projects created"
       },
       {
         "id": "resultCreated",
+        "swiftFunction": true,
         "label": "{created} created of {planned} planned"
       },
       {
         "id": "resultCreatedMerged",
+        "swiftFunction": true,
         "label": "{created} created, {merged} matched, of {planned} planned"
       },
       {

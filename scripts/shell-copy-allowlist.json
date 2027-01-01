@@ -113,41 +113,6 @@
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "File",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Select main.sqlite or a Things Database.thingsdatabase bundle exported from Things.",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "On iPhone or iPad: Things → Settings → General → Diagnostics → Enter Code → 491348 → Send Things Database. Save the file, then pick it here.",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "On Mac: quit Things, copy Things Database.thingsdatabase from ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/, then choose it here.",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Choose a different file",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Undo Import",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Imported before Septena kept a record of imports. Septena remembers these items so a new import skips them. This import cannot be undone.",
-      "reasonId": "predates-rule"
-    },
-    {
       "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
       "literal": "From Reminders",
       "reasonId": "predates-rule"
@@ -405,31 +370,6 @@
     {
       "file": "Septena/Shell/UI/SeptenaPage.swift",
       "literal": "Settings",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/App/SeptenaDataTransfer.swift",
-      "literal": "Include completed tasks",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/App/SeptenaDataTransfer.swift",
-      "literal": "Include attachments",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/App/SeptenaDataTransfer.swift",
-      "literal": "Saves a .zip with the attachments as separate files.",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/App/SeptenaDataTransfer.swift",
-      "literal": "JSON Backup is lossless (every task, project, area, conversation, and local attachment). Over 25 MB of attachments, it saves as a .zip. Exports are unencrypted files stored where you choose. Free on every tier, offline with no account.",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/App/SeptenaDataTransfer.swift",
-      "literal": "Ready to import",
       "reasonId": "predates-rule"
     },
     {

@@ -41,7 +41,7 @@ struct ImportSourcesSection: View {
                 }
               }
             } icon: {
-              Image(systemName: RegistryIcons.sfSymbols["settings.import"] ?? "square.and.arrow.down")
+              Image(systemName: RegistryIcons.sfSymbol(for: "settings.import"))
             }
           }
         } else {
@@ -49,7 +49,7 @@ struct ImportSourcesSection: View {
             Text(ImportCopy.plannedLabel(source))
               .foregroundStyle(.secondary)
           } label: {
-            Label(source.displayName, systemImage: "clock")
+            Label(source.displayName, systemImage: RegistryIcons.sfSymbol(for: "import.planned"))
               .foregroundStyle(.secondary)
           }
         }
@@ -57,7 +57,7 @@ struct ImportSourcesSection: View {
       NavigationLink {
         ImportBatchListView()
       } label: {
-        Label(RegistrySettings.copy("import_sources", "pastImports"), systemImage: "clock.arrow.circlepath")
+        Label(RegistrySettings.copy("import_sources", "pastImports"), systemImage: RegistryIcons.sfSymbol(for: "action.history"))
       }
     } header: {
       Text(Self.section?.header ?? "")
@@ -120,7 +120,7 @@ struct ImportFlowView: View {
       }
     }
     .formStyle(.grouped)
-    .navigationTitle(String(localized: "Import from \(displayName)"))
+    .navigationTitle(RegistrySettings.importSourcesImportFrom(source: displayName))
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif
@@ -148,10 +148,10 @@ struct ImportFlowView: View {
       Button {
         showFileImporter = true
       } label: {
-        Label(String(localized: "Choose \(displayName) file"), systemImage: "doc.badge.plus")
+        Label(RegistrySettings.importSourcesChooseSourceFile(source: displayName), systemImage: RegistryIcons.sfSymbol(for: "import.choose_file"))
       }
       if isReading {
-        ProgressView(String(localized: "Reading \(pickedName ?? "")"))
+        ProgressView(RegistrySettings.importSourcesReadingSource(source: pickedName ?? displayName))
       } else if let pickedName {
         Text(pickedName).font(.callout).foregroundStyle(.secondary)
       }
@@ -159,22 +159,17 @@ struct ImportFlowView: View {
         Text(readError).foregroundStyle(OverdueRed.color).font(.callout)
       }
     } header: {
-      Text("File")
+      Text(RegistrySettings.copy("import_sources", "fileHeader"))
     } footer: {
       fileHelp
     }
-  }
-
-  /// Registry copy of the `import_sources` surface, `{source}` filled in.
-  private func copyFor(_ id: String) -> String {
-    RegistrySettings.copy("import_sources", id).replacingOccurrences(of: "{source}", with: displayName)
   }
 
   /// An `account` source: the user pastes a read token from the source's
   /// settings. Todoist is the one account source today (#100).
   private var tokenSection: some View {
     Section {
-      SecureField(copyFor("tokenField"), text: $token)
+      SecureField(RegistrySettings.importSourcesTokenField(source: displayName), text: $token)
         .textContentType(.password)
         #if os(iOS)
         .textInputAutocapitalization(.never)
@@ -184,17 +179,17 @@ struct ImportFlowView: View {
       Button {
         Task { await readAccount() }
       } label: {
-        Label(copyFor("readAccount"), systemImage: "arrow.down.circle")
+        Label(RegistrySettings.importSourcesReadAccount(source: displayName), systemImage: RegistryIcons.sfSymbol(for: "import.read_account"))
       }
       .disabled(token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       if isReading {
-        ProgressView(String(localized: "Reading \(displayName)"))
+        ProgressView(RegistrySettings.importSourcesReadingSource(source: displayName))
       }
       if let readError {
         Text(readError).foregroundStyle(OverdueRed.color).font(.callout)
       }
     } header: {
-      Text(copyFor("accountHeader"))
+      Text(RegistrySettings.copy("import_sources", "accountHeader"))
     } footer: {
       accountHelp
     }
@@ -207,14 +202,14 @@ struct ImportFlowView: View {
         Button {
           Task { await readMicrosoft() }
         } label: {
-          Label(RegistrySettings.copy("import_sources", "microsoftSignIn"), systemImage: "person.crop.circle.badge.checkmark")
+          Label(RegistrySettings.copy("import_sources", "microsoftSignIn"), systemImage: RegistryIcons.sfSymbol(for: "import.account_sign_in"))
         }
       } else {
         Text(RegistrySettings.copy("import_sources", "microsoftNotConfigured"))
           .foregroundStyle(.secondary)
       }
       if isReading {
-        ProgressView(String(localized: "Reading \(displayName)"))
+        ProgressView(RegistrySettings.importSourcesReadingSource(source: displayName))
       }
       if let readError {
         Text(readError).foregroundStyle(OverdueRed.color).font(.callout)
@@ -240,14 +235,13 @@ struct ImportFlowView: View {
   private var fileHelp: some View {
     if sourceID == ThingsImportSource.id {
       VStack(alignment: .leading, spacing: 8) {
-        Text("Select main.sqlite or a Things Database.thingsdatabase bundle exported from Things.")
-        Link("How to export from Things",
-             destination: URL(string: "https://culturedcode.com/things/support/articles/2982272/")!)
+        Text(RegistrySettings.copy("import_sources", "thingsFileHelp"))
+        Link(RegistrySettings.copy("import_sources", "thingsExportLink"), destination: ThingsImportSource.exportHelpURL)
         #if os(iOS)
-        Text("On iPhone or iPad: Things → Settings → General → Diagnostics → Enter Code → 491348 → Send Things Database. Save the file, then pick it here.")
+        Text(RegistrySettings.copy("import_sources", "thingsFileHelpIOS"))
           .padding(.top, 4)
         #else
-        Text("On Mac: quit Things, copy Things Database.thingsdatabase from ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/, then choose it here.")
+        Text(RegistrySettings.copy("import_sources", "thingsFileHelpMac"))
           .padding(.top, 4)
         #endif
       }
@@ -290,7 +284,7 @@ struct ImportFlowView: View {
         Button {
           Task { await apply(plan) }
         } label: {
-          Text(count == 1 ? RegistrySettings.copy("import_sources", "importButtonOne") : String(localized: "Import \(count) tasks"))
+          Text(count == 1 ? RegistrySettings.copy("import_sources", "importButtonOne") : RegistrySettings.importSourcesImportButtonCount(count: count))
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
@@ -299,7 +293,7 @@ struct ImportFlowView: View {
         if descriptor?.inputKind == .account {
           Button(RegistrySettings.copy("import_sources", "startOver")) { reset() }
         } else {
-          Button("Choose a different file") {
+          Button(RegistrySettings.copy("import_sources", "chooseDifferentFile")) {
             reset()
             showFileImporter = true
           }
@@ -459,7 +453,7 @@ struct ImportReportSections: View {
       if report.danglingReferences > 0 {
         Text(report.danglingReferences == 1
              ? RegistrySettings.copy("import_sources", "danglingOne")
-             : String(localized: "\(report.danglingReferences) tasks point to a project or section that is not in the file. They land in their area or the Inbox."))
+             : RegistrySettings.importSourcesDanglingMany(count: report.danglingReferences))
           .font(.callout)
           .foregroundStyle(.secondary)
       }
@@ -530,7 +524,7 @@ struct ImportResultSection: View {
            : RegistrySettings.copy("import_sources", "importComplete"))
     } footer: {
       Text(batch.state == .partial
-           ? String(localized: "Run the import again with the same file to finish it. Items already imported are skipped.")
+           ? RegistrySettings.copy("import_sources", "importStoppedFooter")
            : RegistrySettings.copy("import_sources", "importCompleteFooter"))
     }
   }
@@ -577,7 +571,7 @@ struct ImportBatchListView: View {
       isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
       presenting: confirming
     ) { batch in
-      Button("Undo Import", role: .destructive) {
+      Button(RegistrySettings.copy("import_sources", "undoImport"), role: .destructive) {
         Task { await undo(batch) }
       }
     } message: { _ in
@@ -591,7 +585,7 @@ struct ImportBatchListView: View {
     VStack(alignment: .leading, spacing: 4) {
       Text(name).font(.headline)
       if batch.isLegacy {
-        Text("Imported before Septena kept a record of imports. Septena remembers these items so a new import skips them. This import cannot be undone.")
+        Text(RegistrySettings.copy("import_sources", "legacyBatchNote"))
           .font(.callout).foregroundStyle(.secondary)
       } else {
         Text(batch.startedAt, format: .dateTime.day().month().year().hour().minute())
@@ -617,7 +611,7 @@ struct ImportBatchListView: View {
       if undoingID == batch.id {
         ProgressView()
       } else {
-        Button("Undo Import", role: .destructive) { confirming = batch }
+        Button(RegistrySettings.copy("import_sources", "undoImport"), role: .destructive) { confirming = batch }
           .disabled(undoingID != nil)
       }
     }
@@ -666,38 +660,38 @@ struct ImportBatchListView: View {
 /// Labels for engine values. The engine keeps raw field keys; the UI names them.
 enum ImportCopy {
   static func plannedLabel(_ source: ImportSourceDescriptor) -> String {
-    if let issue = source.issue { return String(localized: "Planned, #\(issue)") }
-    return String(localized: "Planned")
+    if let issue = source.issue { return RegistrySettings.importSourcesPlannedIssue(issue: "\(issue)") }
+    return RegistrySettings.copy("import_sources", "planned")
   }
 
   static func entityName(_ entity: ImportEntity) -> String {
     switch entity {
-    case .area: RegistrySettings.copy("device_storage", "areas")
-    case .project: String(localized: "Projects")
-    case .heading: String(localized: "Sections")
-    case .task: String(localized: "Tasks")
+    case .area: RegistrySettings.copy("import_sources", "entityArea")
+    case .project: RegistrySettings.copy("import_sources", "entityProject")
+    case .heading: RegistrySettings.copy("import_sources", "entityHeading")
+    case .task: RegistrySettings.copy("import_sources", "entityTask")
     }
   }
 
   static func countsLine(_ c: ImportEntityCounts) -> String {
     var parts: [String] = []
-    if c.create > 0 { parts.append(String(localized: "\(c.create) new")) }
-    if c.merge > 0 { parts.append(String(localized: "\(c.merge) matched to yours")) }
-    if c.alreadyImported > 0 { parts.append(String(localized: "\(c.alreadyImported) already imported")) }
-    if c.filtered > 0 { parts.append(String(localized: "\(c.filtered) left out")) }
+    if c.create > 0 { parts.append(RegistrySettings.importSourcesCountNew(count: c.create)) }
+    if c.merge > 0 { parts.append(RegistrySettings.importSourcesCountMatched(count: c.merge)) }
+    if c.alreadyImported > 0 { parts.append(RegistrySettings.importSourcesCountAlreadyImported(count: c.alreadyImported)) }
+    if c.filtered > 0 { parts.append(RegistrySettings.importSourcesCountFiltered(count: c.filtered)) }
     return parts.isEmpty ? RegistrySettings.copy("import_sources", "nothingToAdd") : parts.joined(separator: ", ")
   }
 
   static func resultLine(created: Int, merged: Int, planned: Int) -> String {
     merged > 0
-      ? String(localized: "\(created) created, \(merged) matched, of \(planned) planned")
-      : String(localized: "\(created) created of \(planned) planned")
+      ? RegistrySettings.importSourcesResultCreatedMerged(created: "\(created)", merged: "\(merged)", planned: "\(planned)")
+      : RegistrySettings.importSourcesResultCreated(created: "\(created)", planned: "\(planned)")
   }
 
   static func batchCounts(_ batch: ImportLedgerBatch) -> String {
     let tasks = batch.items.filter { $0.entity == .task && $0.action == .create }.count
     let containers = batch.items.filter { ($0.entity == .area || $0.entity == .project) && $0.action == .create }.count
-    return String(localized: "\(tasks) tasks, \(containers) areas and projects created")
+    return RegistrySettings.importSourcesBatchSummary(tasks: "\(tasks)", containers: "\(containers)")
   }
 
   static func stateLine(_ batch: ImportLedgerBatch, undoResult: ImportUndoResult?) -> String? {
@@ -710,22 +704,22 @@ enum ImportCopy {
       if let r = undoResult {
         let kept = r.keptEdited + r.keptNonEmpty
         return kept > 0
-          ? String(localized: "Undone. \(r.deleted) removed, \(kept) kept because you changed them or they hold your own tasks.")
-          : String(localized: "Undone. \(r.deleted) removed.")
+          ? RegistrySettings.importSourcesUndoDoneKept(deleted: "\(r.deleted)", kept: "\(kept)")
+          : RegistrySettings.importSourcesUndoDone(deleted: "\(r.deleted)")
       }
       let kept = batch.keptOnUndo?.count ?? 0
       return kept > 0
-        ? String(localized: "Undone. \(kept) kept because you changed them or they hold your own tasks.")
+        ? RegistrySettings.importSourcesUndoSummaryKept(kept: "\(kept)")
         : RegistrySettings.copy("import_sources", "undoSummary")
     }
   }
 
   static func fillLine(_ fill: ImportFillRecord) -> String {
     var parts: [String] = []
-    if fill.checklists > 0 { parts.append(String(localized: "\(fill.checklists) checklists")) }
-    if fill.tags > 0 { parts.append(String(localized: "\(fill.tags) tags")) }
-    if fill.stars > 0 { parts.append(String(localized: "\(fill.stars) stars")) }
-    return String(localized: "Filled \(parts.joined(separator: ", "))")
+    if fill.checklists > 0 { parts.append(RegistrySettings.importSourcesFillChecklists(count: fill.checklists)) }
+    if fill.tags > 0 { parts.append(RegistrySettings.importSourcesFillTags(count: fill.tags)) }
+    if fill.stars > 0 { parts.append(RegistrySettings.importSourcesFillStars(count: fill.stars)) }
+    return RegistrySettings.importSourcesFillSummary(parts: parts.joined(separator: ", "))
   }
 
   static func dispositionName(_ d: ImportFieldDisposition) -> String {
@@ -740,16 +734,16 @@ enum ImportCopy {
   static func fieldName(_ field: String) -> String {
     switch field {
     case "checklist": RegistrySettings.copy("import_sources", "fieldChecklist")
-    case "tags": String(localized: "Tags")
+    case "tags": RegistrySettings.copy("import_sources", "fieldTags")
     case "starred": RegistrySettings.copy("import_sources", "fieldStarred")
     case "sourceURL", "refs": RegistrySettings.copy("import_sources", "fieldLinks")
     case "completedAt": RegistrySettings.copy("import_sources", "fieldCompletedAt")
-    case "reminder": String(localized: "Reminders")
+    case "reminder": RegistrySettings.copy("import_sources", "fieldReminder")
     case "recurrence": RegistrySettings.copy("import_sources", "fieldRecurrence")
-    case "someday": String(localized: "Someday (now Anytime)")
-    case "reminderTime": String(localized: "Reminder times")
-    case "repeating": String(localized: "Repeating tasks")
-    case "trashedAreasProjects": String(localized: "Trashed areas and projects")
+    case "someday": RegistrySettings.copy("import_sources", "fieldSomeday")
+    case "reminderTime": RegistrySettings.copy("import_sources", "fieldReminderTime")
+    case "repeating": RegistrySettings.copy("import_sources", "fieldRepeating")
+    case "trashedAreasProjects": RegistrySettings.copy("import_sources", "fieldTrashedAreasProjects")
     case "completedTasks": RegistrySettings.copy("import_sources", "fieldCompletedTasks")
     case "duration": RegistrySettings.copy("import_sources", "fieldDuration")
     case "assignee": RegistrySettings.copy("import_sources", "fieldAssignee")

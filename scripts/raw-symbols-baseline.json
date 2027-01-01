@@ -17,26 +17,6 @@
       "count": 1
     },
     {
-      "file": "Septena/App/SeptenaDataTransfer.swift",
-      "symbol": "doc.badge.plus",
-      "count": 1
-    },
-    {
-      "file": "Septena/App/SeptenaDataTransfer.swift",
-      "symbol": "doc.text",
-      "count": 1
-    },
-    {
-      "file": "Septena/App/SeptenaDataTransfer.swift",
-      "symbol": "square.and.arrow.down",
-      "count": 1
-    },
-    {
-      "file": "Septena/App/SeptenaDataTransfer.swift",
-      "symbol": "square.and.arrow.up",
-      "count": 1
-    },
-    {
       "file": "Septena/App/SeptenaFirstRun.swift",
       "symbol": "checkmark.circle.fill",
       "count": 1
@@ -467,31 +447,6 @@
       "count": 1
     },
     {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "symbol": "arrow.down.circle",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "symbol": "clock",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "symbol": "clock.arrow.circlepath",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "symbol": "doc.badge.plus",
-      "count": 1
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "symbol": "person.crop.circle.badge.checkmark",
-      "count": 1
-    },
-    {
       "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
       "symbol": "arrow.down",
       "count": 3
@@ -873,11 +828,6 @@
     },
     {
       "file": "SeptenaWatch/Views/TodayView.swift",
-      "symbol": "list.bullet",
-      "count": 1
-    },
-    {
-      "file": "SeptenaWatch/Views/TodayView.swift",
       "symbol": "wifi.slash",
       "count": 1
     },
@@ -924,11 +874,6 @@
     {
       "file": "SeptenaWidgets/WidgetStyle.swift",
       "symbol": "checkmark",
-      "count": 1
-    },
-    {
-      "file": "ShareExtension/ShareViewController.swift",
-      "symbol": "circle",
       "count": 1
     }
   ]

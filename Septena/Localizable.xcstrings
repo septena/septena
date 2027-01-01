@@ -9575,6 +9575,14 @@
         }
       }
     },
+    "Choose %@ file" : {
+      "comment" : "Generated from registry settings.copy.import_sources.chooseSourceFile.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Choose a different file" : {
+      "comment" : "Generated from registry settings.copy.import_sources.chooseDifferentFile.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Choose a Photo" : {
       "comment" : "Generated from registry surfaces.avatar.copy.choosePhoto.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -12851,6 +12859,10 @@
           }
         }
       }
+    },
+    "CSV" : {
+      "comment" : "Generated from registry settings.copy.export_formats.exportCsvName.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Current device" : {
       "comment" : "Generated from registry settings.copy.access_devices.currentDevice.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -16858,6 +16870,10 @@
       "comment" : "Generated from registry settings.copy.export_formats.exportTodotxtTitle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Export version %@ is newer than this version of Septena understands." : {
+      "comment" : "Generated from registry settings.copy.backup_import.unsupportedVersion.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Export works on every plan, and every plan shows all your history." : {
       "comment" : "Generated from registry plans.promises.no_hostage.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -17131,7 +17147,7 @@
       "extractionState" : "manual"
     },
     "File" : {
-      "comment" : "Generated from registry actions.menuBar.file.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.copy.import_sources.fileHeader.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -17334,25 +17350,7 @@
     },
     "Format" : {
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Formato"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opmaak"
-          }
-        },
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Format"
-          }
-        },
-        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Format"
@@ -17364,7 +17362,25 @@
             "value" : "Formato"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
+          }
+        },
         "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opmaak"
+          }
+        },
+        "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Formato"
@@ -19343,6 +19359,10 @@
         }
       }
     },
+    "How to export from Things" : {
+      "comment" : "Generated from registry settings.copy.import_sources.thingsExportLink.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "I see which parts of the app you used and when, never what you wrote." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.3.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -19879,6 +19899,10 @@
       "comment" : "Generated from registry settings.copy.import_sources.dispositionMapped.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Imported %lld items (%@ non-task records skipped)." : {
+      "comment" : "Generated from registry settings.copy.backup_import.importedCountWithSkipped.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Imported %lld items." : {
       "comment" : "Generated from registry settings.copy.backup_import.importedCount.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -19920,6 +19944,10 @@
           }
         }
       }
+    },
+    "Imported before Septena kept a record of imports. Septena remembers these items so a new import skips them. This import cannot be undone." : {
+      "comment" : "Generated from registry settings.copy.import_sources.legacyBatchNote.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Importing…" : {
       "localizations" : {
@@ -20221,12 +20249,20 @@
         }
       }
     },
+    "Include attachments" : {
+      "comment" : "Generated from registry settings.copy.export_formats.includeAttachments.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Include cancelled" : {
       "comment" : "Generated from registry settings.copy.import_sources.optionIncludeCancelled.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Include completed" : {
       "comment" : "Generated from registry settings.copy.import_sources.optionIncludeCompleted.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Include completed tasks" : {
+      "comment" : "Generated from registry settings.copy.export_formats.includeCompleted.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Include diagnostics" : {
@@ -21038,6 +21074,14 @@
     },
     "JSCalendar" : {
       "comment" : "Generated from registry settings.copy.export_formats.exportJscalendarName.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "JSON Backup" : {
+      "comment" : "Generated from registry settings.copy.export_formats.exportJsonName.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "JSON Backup is lossless (every task, project, area, conversation, and local attachment). Over 25 MB of attachments, it saves as a .zip. Exports are unencrypted files stored where you choose. Free on every tier, offline with no account." : {
+      "comment" : "Generated from registry settings.copy.export_formats.exportFooter.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Just the Septena symbol. Tap to open Today." : {
@@ -22729,6 +22773,10 @@
       "comment" : "Generated from registry agentAccess.primitives.complete.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Markdown" : {
+      "comment" : "Generated from registry settings.copy.export_formats.exportMarkdownName.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Match areas and projects by name" : {
       "comment" : "Generated from registry settings.copy.import_sources.mergeMatchingTitles.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -23006,6 +23054,10 @@
     },
     "Microsoft sign-in is not set up in this build, so Septena cannot read Microsoft To Do yet." : {
       "comment" : "Generated from registry settings.copy.import_sources.microsoftNotConfigured.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Missing the Septena export header (septena_export_version, section, tables)." : {
+      "comment" : "Generated from registry settings.copy.backup_import.missingEnvelope.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "MIT License" : {
@@ -27615,28 +27667,10 @@
     },
     "On iPhone or iPad: Things → Settings → General → Diagnostics → Enter Code → 491348 → Send Things Database. Save the file, then pick it here." : {
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No iPhone ou iPad: Things → Ajustes → Geral → Diagnóstico → Digitar código → 491348 → Enviar banco de dados do Things. Salve o arquivo e escolha-o aqui."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Op iPhone of iPad: open Things → Settings → General → Diagnostics → Enter Code → 491348 → Send Things Database. Sla het bestand op en selecteer het hier."
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf iPhone oder iPad: Things → Einstellungen → Allgemein → Diagnose → Code eingeben → 491348 → Things-Datenbank senden. Speichere die Datei und wähle sie dann hier aus."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sur iPhone ou iPad : Things → Réglages → Général → Diagnostics → Saisir le code → 491348 → Envoyer la base de données Things. Enregistrez le fichier, puis sélectionnez-le ici."
           }
         },
         "es" : {
@@ -27645,10 +27679,28 @@
             "value" : "En iPhone o iPad: Things → Ajustes → General → Diagnóstico → Introducir código → 491348 → Enviar base de datos de Things. Guarda el archivo y selecciónalo aquí."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur iPhone ou iPad : Things → Réglages → Général → Diagnostics → Saisir le code → 491348 → Envoyer la base de données Things. Enregistrez le fichier, puis sélectionnez-le ici."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Su iPhone o iPad: Things → Impostazioni → Generali → Diagnostica → Inserisci codice → 491348 → Invia database Things. Salva il file, poi selezionalo qui."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op iPhone of iPad: open Things → Settings → General → Diagnostics → Enter Code → 491348 → Send Things Database. Sla het bestand op en selecteer het hier."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No iPhone ou iPad: Things → Ajustes → Geral → Diagnóstico → Digitar código → 491348 → Enviar banco de dados do Things. Salve o arquivo e escolha-o aqui."
           }
         }
       }
@@ -27659,28 +27711,10 @@
     },
     "On Mac: quit Things, copy Things Database.thingsdatabase from ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/, then choose it here." : {
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Mac: encerre o Things, copie Things Database.thingsdatabase de ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/ e selecione o arquivo aqui."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Op Mac: sluit Things af, kopieer Things Database.thingsdatabase uit ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/ en selecteer het hier."
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Auf dem Mac: Beende Things, kopiere Things Database.thingsdatabase aus ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/ und wähle die Datei hier aus."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sur Mac : quittez Things, copiez Things Database.thingsdatabase depuis ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/, puis sélectionnez le fichier ici."
           }
         },
         "es" : {
@@ -27689,10 +27723,28 @@
             "value" : "En Mac: cierra Things, copia Things Database.thingsdatabase desde ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/ y selecciónala aquí."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur Mac : quittez Things, copiez Things Database.thingsdatabase depuis ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/, puis sélectionnez le fichier ici."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Su Mac: chiudi Things, copia Things Database.thingsdatabase da ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/, poi selezionalo qui."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Op Mac: sluit Things af, kopieer Things Database.thingsdatabase uit ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/ en selecteer het hier."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Mac: encerre o Things, copie Things Database.thingsdatabase de ~/Library/Group Containers/JLMPQHK86H.com.culturedcode.ThingsMac/ e selecione o arquivo aqui."
           }
         }
       }
@@ -31024,6 +31076,10 @@
         }
       }
     },
+    "Ready to import" : {
+      "comment" : "Generated from registry settings.copy.backup_import.readyToImport.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Recent weeks" : {
       "comment" : "Generated from registry surfaces.logbookRhythm.recentWeeks.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -31458,6 +31514,10 @@
           }
         }
       }
+    },
+    "Reminder times" : {
+      "comment" : "Generated from registry settings.copy.import_sources.fieldReminderTime.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Reminder…" : {
       "comment" : "Generated from registry actions.actions.task.reminder.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -32436,6 +32496,10 @@
           }
         }
       }
+    },
+    "Repeating tasks" : {
+      "comment" : "Generated from registry settings.copy.import_sources.fieldRepeating.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Repeats" : {
       "comment" : "Generated from registry settings.copy.import_sources.fieldRecurrence.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -33565,6 +33629,10 @@
         }
       }
     },
+    "Save %@…" : {
+      "comment" : "Generated from registry settings.copy.export_formats.saveFormat.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Save Notes" : {
       "comment" : "Generated from registry actions.actions.place.saveNotes.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -33648,6 +33716,10 @@
           }
         }
       }
+    },
+    "Saves a .zip with the attachments as separate files." : {
+      "comment" : "Generated from registry settings.copy.export_formats.zipAttachmentsNote.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Scan a sign-in code" : {
       "comment" : "Generated from registry surfaces.prompts.items.scanSignInCode.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -34251,28 +34323,10 @@
     },
     "Select main.sqlite or a Things Database.thingsdatabase bundle exported from Things." : {
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selecione main.sqlite ou um pacote Things Database.thingsdatabase exportado do Things."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selecteer main.sqlite of een Things Database.thingsdatabase-bundel die uit Things is geëxporteerd."
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle main.sqlite oder ein aus Things exportiertes Things Database.thingsdatabase-Paket aus."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sélectionnez main.sqlite ou un paquet Things Database.thingsdatabase exporté depuis Things."
           }
         },
         "es" : {
@@ -34281,10 +34335,28 @@
             "value" : "Selecciona main.sqlite o un paquete Things Database.thingsdatabase exportado desde Things."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez main.sqlite ou un paquet Things Database.thingsdatabase exporté depuis Things."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seleziona main.sqlite oppure un bundle Things Database.thingsdatabase esportato da Things."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecteer main.sqlite of een Things Database.thingsdatabase-bundel die uit Things is geëxporteerd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecione main.sqlite ou um pacote Things Database.thingsdatabase exportado do Things."
           }
         }
       }
@@ -35557,6 +35629,10 @@
           }
         }
       }
+    },
+    "Share %@…" : {
+      "comment" : "Generated from registry settings.copy.export_formats.shareFormat.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Share Project" : {
       "comment" : "Generated from registry surfaces.sharing.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -37353,6 +37429,10 @@
           }
         }
       }
+    },
+    "Someday (now Anytime)" : {
+      "comment" : "Generated from registry settings.copy.import_sources.fieldSomeday.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Someone else has the next step." : {
       "comment" : "Generated from registry destinations.destinations.review.groups.waiting.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -39849,6 +39929,10 @@
         }
       }
     },
+    "That file isn't valid JSON." : {
+      "comment" : "Generated from registry settings.copy.backup_import.invalidJson.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "That import could not be found on this device." : {
       "comment" : "Generated from registry settings.copy.import_sources.errorBatchNotFound.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -41871,6 +41955,10 @@
     },
     "tracked %@" : {
       "comment" : "Generated from registry surfaces.reviewRow.age.tracked.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Trashed areas and projects" : {
+      "comment" : "Generated from registry settings.copy.import_sources.fieldTrashedAreasProjects.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Try again" : {
