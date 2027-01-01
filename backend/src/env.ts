@@ -68,6 +68,9 @@ export interface Env {
   /// `splitAccounts`). The accounts table still lists them, marked. A
   /// secret, not a var: the repo is public. Never an email address.
   ADMIN_EXCLUDED_ACCOUNTS?: string;
+  /// Optional. Account id of the deploy smoke check (#1926). The admin page
+  /// leaves it out of every count, like the accounts above.
+  SMOKE_ACCOUNT_ID?: string;
   /// "true" issues the signed tokens of ADR 0040 (src/api/session.ts). Anything
   /// else still issues the KV tokens, and accepts both.
   SIGNED_SESSIONS?: string;

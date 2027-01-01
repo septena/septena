@@ -259,8 +259,8 @@ To set up the smoke account, once:
    `requestId` and `pollSecret`. The reply holds the key.
 3. Sign in to the app with that address. In the settings of the agent
    "CI smoke", allow Delete. It is off by default and the script needs it.
-4. Add the account id to `ADMIN_EXCLUDED_ACCOUNTS` (comma-separated, keep the
-   ids that are there), so /admin does not count it. The id is the second
+4. Save the account id as the Worker secret `SMOKE_ACCOUNT_ID`
+   (`wrangler secret put`), so /admin does not count it. The id is the second
    dot-separated part of the key, base64url decoded.
 5. Save the key as `SMOKE_AGENT_KEY`.
 
