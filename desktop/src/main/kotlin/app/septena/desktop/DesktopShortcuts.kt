@@ -21,6 +21,8 @@ internal enum class DesktopShortcutAction {
     TextSizeReset,
     KeyboardShortcuts,
     StartDo,
+    /** task.toggleInfo (Ctrl+Alt+I): shows or hides the task page pane/dialog (#1523). */
+    ToggleInfo,
     /** task.addChecklistItem (Ctrl+Shift+C): the selected task's editor with the new-step field focused (#1481). */
     AddChecklistItem,
     /** task.tags (Ctrl+Shift+T): the selected task's editor with the Tags picker open (#1508). */
@@ -81,6 +83,7 @@ internal fun desktopShortcutFor(
 ): DesktopShortcut? {
     if (type == KeyEventType.KeyDown && isCtrlPressed && isAltPressed && !isMetaPressed && !isShiftPressed) {
         when (key) {
+            Key.I -> return DesktopShortcut.Action(DesktopShortcutAction.ToggleInfo)
             Key.R -> return DesktopShortcut.Action(DesktopShortcutAction.OpenReminder)
             Key.F -> return DesktopShortcut.Action(DesktopShortcutAction.BetaFeedback)
             else -> Unit

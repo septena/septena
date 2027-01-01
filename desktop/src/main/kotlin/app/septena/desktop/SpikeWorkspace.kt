@@ -666,6 +666,32 @@ internal open class DesktopTaskWorkspace(
         }
     }
 
+    /** Writes a title blur edit through the shared mutator with one undo step (#1523). */
+    suspend fun saveTitle(id: String, title: String): TaskRecord? {
+        val current = task(id)?.takeIf { it.deletedAt == null }?.asTaskRecord() ?: return null
+        val cleanTitle = title.trim()
+        require(cleanTitle.isNotEmpty())
+        if (cleanTitle == current.title) return current
+        return editTask(id) {
+            mutator.updateFields(id, mapOf(RegistryEntityFields.Task.TITLE to JsonValue.StringValue(cleanTitle)))
+        }
+    }
+
+    /** Writes a notes blur edit through the shared mutator with one undo step (#1523). */
+    suspend fun saveNotes(id: String, notes: String, baseNotes: String? = null): TaskRecord? {
+        val current = task(id)?.takeIf { it.deletedAt == null }?.asTaskRecord() ?: return null
+        val currentNotes = current.fields[RegistryEntityFields.Task.NOTES].stringValue()
+        val normalized = notes.ifEmpty { null }
+        if (normalized == currentNotes) return current
+        return editTask(id) {
+            mutator.updateFields(
+                id,
+                mapOf(RegistryEntityFields.Task.NOTES to JsonValue.stringOrNull(normalized)),
+                notesBase = NotesBase(baseNotes ?: currentNotes),
+            )
+        }
+    }
+
     suspend fun setWhen(id: String, day: LocalDate?, mode: RescheduleMode): TaskRecord {
         val current = checkNotNull(task(id))
         val series = current.fields[RegistryEntityFields.Task.RECURRENCE_SERIES_ID].stringValue() ?: id
