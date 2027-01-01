@@ -82,6 +82,7 @@ private suspend fun AndroidAppGraph.accountSwitchSummary() = AccountSwitchSummar
  */
 private suspend fun AndroidAppGraph.replaceLocalAccountData() {
     accountWipe.replace()
+    runCatching { spotlight.clearAllNow() }
     sync.noteLocalChange()
     forgetAccountScopedState()
 }

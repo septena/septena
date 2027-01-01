@@ -16,6 +16,7 @@ import android.widget.RemoteViews
 import app.septena.android.MainActivity
 import app.septena.android.R
 import app.septena.android.SeptenaAndroidApp
+import app.septena.android.search.SeptenaDeepLinks
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryWidgets
@@ -73,6 +74,7 @@ object SeptenaWidgetIntents {
     fun parseLaunchAction(intent: Intent?): WidgetLaunchAction? {
         if (intent == null) return null
         intent.dataString?.let(SeptenaShareClient::inviteToken)?.let { return WidgetLaunchAction.JoinShare(it) }
+        intent.dataString?.let(SeptenaDeepLinks::parse)?.let { return it }
         val taskId = intent.getStringExtra(EXTRA_TASK_ID)
         val destId = intent.getStringExtra(EXTRA_DESTINATION_ID)
         if (!taskId.isNullOrBlank()) {

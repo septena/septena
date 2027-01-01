@@ -26,6 +26,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import app.septena.android.search.SeptenaShortcuts
 import app.septena.android.ui.ChangeNotSavedDialog
 import app.septena.android.ui.DoFloat
 import app.septena.android.ui.FirstRunScreen
@@ -166,7 +167,15 @@ class MainActivity : ComponentActivity() {
         val action = SeptenaWidgetIntents.parseLaunchAction(intent)
             // A recreated activity still holds the link it opened with.
             ?.takeUnless { it is WidgetLaunchAction.JoinShare && recreated }
-        if (!intent.getBooleanExtra(SeptenaWidgetIntents.EXTRA_OPEN_DO, false)) {
+        val openDo = intent.getBooleanExtra(SeptenaWidgetIntents.EXTRA_OPEN_DO, false)
+        if (!recreated) {
+            SeptenaShortcuts.shortcutIdForLaunch(
+                explicitId = intent.getStringExtra(SeptenaShortcuts.EXTRA_SHORTCUT_ID),
+                action = action,
+                openDo = openDo,
+            )?.let { SeptenaShortcuts.reportUsed(this, it) }
+        }
+        if (!openDo) {
             action?.let { pendingWidgetAction.value = it }
             return
         }

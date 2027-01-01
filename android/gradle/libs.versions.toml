@@ -17,6 +17,8 @@ play-review = "2.0.2"
 # Google Play Billing through RevenueCat (ADR 0060, #176). The one billing
 # dependency: RevenueCat feeds the server's entitlement rows on every store.
 revenuecat = "11.7.0"
+# Jetpack AppSearch platform storage (Android 12+ launcher search, #1555).
+appsearch = "1.1.0"
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
@@ -43,3 +45,5 @@ revenuecat-purchases = { module = "com.revenuecat.purchases:purchases", version.
 play-services-code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "play-services-code-scanner" }
 play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "play-review" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
+appsearch = { module = "androidx.appsearch:appsearch", version.ref = "appsearch" }
+appsearch-platform-storage = { module = "androidx.appsearch:appsearch-platform-storage", version.ref = "appsearch" }

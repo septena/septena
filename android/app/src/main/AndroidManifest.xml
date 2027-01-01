@@ -55,6 +55,17 @@
                 <data android:scheme="septask" android:host="auth" android:pathPrefix="/callback" />
                 <data android:scheme="septena" android:host="auth" android:pathPrefix="/callback" />
             </intent-filter>
+            <!-- Deep links from launcher search (AppSearch) and app shortcuts (#1555). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="septena" android:host="task" />
+                <data android:scheme="septena" android:host="project" />
+                <data android:scheme="septena" android:host="area" />
+                <data android:scheme="septena" android:host="today" />
+                <data android:scheme="septena" android:host="new" />
+            </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
