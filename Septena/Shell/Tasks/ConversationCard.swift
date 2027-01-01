@@ -357,12 +357,22 @@ struct ConversationCard: View {
 
   @ViewBuilder private var terminalRow: some View {
     let wontDo = convo.endState == .wontDo
+    let autoVerified = convo.endState == .agentVerifiedDone
     HStack(alignment: .top, spacing: 6) {
       Image(systemName: wontDo ? "xmark.circle" : "checkmark.seal.fill")
         .font(.caption).foregroundStyle(wontDo ? .gray : .green)
       VStack(alignment: .leading, spacing: 2) {
-        Text(wontDo ? "Won't do" : "Resolved").font(.subheadline)
-        if let note = convo.endStateNote {
+        Text(wontDo ? "Won't do" : autoVerified ? RegistryReviewRow.historyAutoVerified : "Resolved").font(.subheadline)
+        if let receipt = convo.verificationReceipt, autoVerified {
+          VStack(alignment: .leading, spacing: 2) {
+            Text("\(RegistryReviewRow.historyReceiptProducer): \(receipt.producer)")
+            Text("\(RegistryReviewRow.historyReceiptVerifier): \(receipt.verifier)")
+            Text("\(RegistryReviewRow.historyReceiptCheck): \(receipt.check)")
+            Text("\(RegistryReviewRow.historyReceiptEvidence): \(receipt.evidence)")
+            Text("\(RegistryReviewRow.historyReceiptRollback): \(receipt.rollback)")
+          }
+          .font(.caption).foregroundStyle(.secondary)
+        } else if let note = convo.endStateNote {
           Text(note).font(.caption).foregroundStyle(.secondary)
         }
       }

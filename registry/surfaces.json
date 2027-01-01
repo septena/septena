@@ -2751,7 +2751,16 @@
       "retry": { "title": "Retry" },
       "done": { "title": "Done" },
       "accepted": { "title": "Accepted" },
-      "returned": { "title": "Sent back" }
+      "returned": { "title": "Sent back" },
+      "autoVerified": { "title": "Auto-verified" },
+      "reopen": { "title": "Reopen" },
+      "reopened": { "title": "Reopened" },
+      "reopenExpired": { "title": "Reopen window ended" },
+      "receiptProducer": { "title": "Producer" },
+      "receiptVerifier": { "title": "Verifier" },
+      "receiptCheck": { "title": "Check" },
+      "receiptEvidence": { "title": "Evidence" },
+      "receiptRollback": { "title": "Rollback" }
     },
     "contextMaxLines": 2,
     "clearState": {

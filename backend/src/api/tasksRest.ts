@@ -665,6 +665,23 @@ export const zSendBackBody = z.object({
   reviewAt: z.string().max(40).optional(),
 }).strict();
 
+export const zVerifyReceiptBody = z.object({
+  producer: z.string().max(120),
+  verifier: z.string().max(120),
+  check: z.string().max(500),
+  evidence: z.string().max(10_000),
+  rollback: z.string().max(2_000),
+}).strict();
+
+tasksRest.post("/:id/verify", async (c) => {
+  const id = zId.safeParse(c.req.param("id"));
+  if (!id.success) return c.json({ error: "invalid_request" }, 400);
+  const body = await json(c, zVerifyReceiptBody);
+  if (body instanceof Response) return body;
+  const ctx = await writeContext(c);
+  return run(c, ctx, "tasks_verify_receipt", { taskId: id.data, ...body });
+});
+
 tasksRest.post("/:id/send_back", async (c) => {
   const id = zId.safeParse(c.req.param("id"));
   if (!id.success) return c.json({ error: "invalid_request" }, 400);

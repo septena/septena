@@ -197,6 +197,8 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
   /// FK to the owning heading's id when this task is filed under one; else nil.
   /// Rides alongside the entity, not the wire.
   var heading: String? = nil
+  /// Verification policy override (`auto` | `human`), nil inherits from project.
+  var verificationMode: TaskVerificationMode? = nil
 
   /// True when this DTO is a project section divider, not a task — the mirror
   /// of `TaskEntity.isHeading`. Headings are excluded from every feed/count.
@@ -564,6 +566,7 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
     projectShare: ProjectShare? = nil,
     kind: String = "",
     heading: String? = nil,
+    verificationMode: TaskVerificationMode? = nil,
     conversation: TaskConvo = TaskConvo()
   ) {
     self.id = id
@@ -610,6 +613,7 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
     self.projectShare = projectShare
     self.kind = kind
     self.heading = heading
+    self.verificationMode = verificationMode
     self.conversation = conversation
   }
 
@@ -797,6 +801,14 @@ enum ProjectStatus: String, Codable, Hashable, Sendable {
   case cancelled
 }
 
+/// Verification policy for agent work (`registry/entities.json` `verificationMode`, #1842).
+enum TaskVerificationMode: String, Codable, Hashable, Sendable {
+  case human
+  case auto
+
+  static var supportedWireValues: [String] { RegistryEntityEnums.verificationMode }
+}
+
 enum ProjectChecklistMode: String, Codable, Hashable, Sendable {
   case plain
   case groceries
@@ -807,6 +819,8 @@ struct Project: Identifiable, Codable, Hashable, Sendable {
   var title: String
   var status: ProjectStatus
   var checklistMode: ProjectChecklistMode?
+  /// Default verification policy for tasks in this project (`auto` | `human`), nil = `human`.
+  var verificationMode: TaskVerificationMode?
   var area: String?
   var created: String?
   var completedAt: String?
@@ -839,6 +853,7 @@ struct Project: Identifiable, Codable, Hashable, Sendable {
 
   init(id: String, title: String, status: ProjectStatus = .active,
        checklistMode: ProjectChecklistMode? = nil,
+       verificationMode: TaskVerificationMode? = nil,
        area: String? = nil, created: String? = nil, completedAt: String? = nil,
        notes: String? = nil, context: String? = nil, noteRev: Int = 0,
        notesProposal: NotesProposal? = nil, githubRepo: String? = nil,
@@ -846,6 +861,7 @@ struct Project: Identifiable, Codable, Hashable, Sendable {
        updatedAt: String? = nil, deletedAt: String? = nil) {
     self.id = id; self.title = title; self.status = status
     self.checklistMode = checklistMode
+    self.verificationMode = verificationMode
     self.area = area; self.created = created; self.completedAt = completedAt
     self.notes = notes; self.context = context; self.noteRev = noteRev
     self.notesProposal = notesProposal; self.githubRepo = githubRepo
@@ -860,6 +876,7 @@ struct Project: Identifiable, Codable, Hashable, Sendable {
     title = try c.decodeIfPresent(String.self, forKey: .title) ?? id
     status = (try? c.decode(ProjectStatus.self, forKey: .status)) ?? .active
     checklistMode = try? c.decode(ProjectChecklistMode.self, forKey: .checklistMode)
+    verificationMode = nil
     area = try c.decodeIfPresent(String.self, forKey: .area)
     created = try c.decodeIfPresent(String.self, forKey: .created)
     completedAt = try c.decodeIfPresent(String.self, forKey: .completedAt)

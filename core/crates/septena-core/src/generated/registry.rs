@@ -25,6 +25,7 @@ pub mod rules {
     pub const DO_STALE_HOURS: i64 = 4;
     pub const DO_LAPSE_HOURS: i64 = 24;
     pub const NAVIGATION_HISTORY_LIMIT: i64 = 50;
+    pub const AUTO_VERIFY_REOPEN_DAYS: i64 = 7;
 }
 
 /// Wire limits (`registry/entities.json` `limits`).
@@ -155,6 +156,7 @@ pub mod enums {
         pub const AGENT_DONE: &str = "agent_done";
         pub const HUMAN_DONE: &str = "human_done";
         pub const AGENT_ASSISTED_DONE: &str = "agent_assisted_done";
+        pub const AGENT_VERIFIED_DONE: &str = "agent_verified_done";
         pub const NEEDS_VERIFY: &str = "needs_verify";
         pub const DECOMPOSED: &str = "decomposed";
         pub const REMINDER_SET: &str = "reminder_set";
@@ -165,6 +167,7 @@ pub mod enums {
             "agent_done",
             "human_done",
             "agent_assisted_done",
+            "agent_verified_done",
             "needs_verify",
             "decomposed",
             "reminder_set",
@@ -172,6 +175,11 @@ pub mod enums {
             "wont_do",
             "open",
         ];
+    }
+    pub mod verification_mode {
+        pub const HUMAN: &str = "human";
+        pub const AUTO: &str = "auto";
+        pub const ALL: &[&str] = &["human", "auto"];
     }
     pub mod convo_handoff_action_type {
         pub const OPEN_URL: &str = "open_url";

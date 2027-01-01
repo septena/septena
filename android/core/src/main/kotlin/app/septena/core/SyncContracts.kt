@@ -2,7 +2,9 @@ package app.septena.core
 
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
+import app.septena.core.generated.RegistryRules
 import java.io.IOException
+import java.time.Duration
 import java.time.Instant
 
 /**
@@ -240,4 +242,45 @@ class UuidTaskIdGenerator : TaskIdGenerator {
     override fun nextClientOpId(): String = "s1-" + java.util.UUID.randomUUID().toString().replace("-", "")
 }
 
-data class ReviewDecision(val rev: Long, val id: String, val title: String, val at: String, val request: String, val kind: String, val outcome: String)
+/** Structured verification receipt for `verify:auto` (Tier 0/1) tasks (#1842). */
+data class VerificationReceipt(
+    val producer: String,
+    val verifier: String,
+    val check: String,
+    val evidence: String,
+    val rollback: String,
+    val verifiedAt: String,
+) {
+    fun isWithinReopenWindow(now: Instant = Instant.now()): Boolean {
+        val verified = runCatching { Instant.parse(verifiedAt) }.getOrNull() ?: return true
+        val window = Duration.ofDays(RegistryRules.AUTO_VERIFY_REOPEN_DAYS.toLong())
+        return Duration.between(verified, now).compareTo(window) <= 0
+    }
+
+    companion object {
+        fun fromJson(value: JsonValue?): VerificationReceipt? {
+            val obj = value as? JsonValue.ObjectValue ?: return null
+            val producer = obj.fields["producer"].stringValue() ?: return null
+            val verifier = obj.fields["verifier"].stringValue() ?: return null
+            val check = obj.fields["check"].stringValue() ?: return null
+            val evidence = obj.fields["evidence"].stringValue() ?: return null
+            val rollback = obj.fields["rollback"].stringValue() ?: return null
+            val verifiedAt = obj.fields["verifiedAt"].stringValue() ?: return null
+            return VerificationReceipt(producer, verifier, check, evidence, rollback, verifiedAt)
+        }
+    }
+}
+
+data class ReviewDecision(
+    val rev: Long,
+    val id: String,
+    val title: String,
+    val at: String,
+    val request: String,
+    val kind: String,
+    val outcome: String,
+    val receipt: VerificationReceipt? = null,
+    val reopenable: Boolean = false,
+    val reopenUntil: String? = null,
+    val reopened: Boolean = false,
+)

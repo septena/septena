@@ -31,6 +31,8 @@ export function scopeStore(store: StoreRpc, family: string | null, areas: string
     captureTask: (ops: unknown, actor: string, capture: unknown) => (store.captureTask as unknown as (...a: unknown[]) => Promise<unknown>)(ops, actor, capture, family, askKind),
     claim: (taskId: string, holder: string, ttlMs: number, actor: string, reason: string | null) =>
       (store.claim as unknown as (...a: unknown[]) => Promise<unknown>)(taskId, holder, ttlMs, actor, reason, family),
+    verifyReceipt: (input: unknown, completedAt: string, actor: string) =>
+      (store.verifyReceipt as unknown as (...a: unknown[]) => Promise<unknown>)(input, completedAt, actor, family),
     pauseRefusal: (familyId?: string | null) =>
       (store.pauseRefusal as unknown as (f?: string | null) => Promise<"paused" | "agent_paused" | null>)(
         familyId === undefined ? family : familyId,

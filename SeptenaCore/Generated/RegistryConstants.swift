@@ -85,7 +85,8 @@ enum RegistryEntityEnums {
   static let recurrenceUnit: [String] = ["day", "week", "month", "year"]
   static let reminderMode: [String] = ["floating", "fixed"]
   static let convoAssignee: [String] = ["me", "local", "claude"]
-  static let convoEndState: [String] = ["agent_done", "human_done", "agent_assisted_done", "needs_verify", "decomposed", "reminder_set", "promoted_to_today", "wont_do", "open"]
+  static let convoEndState: [String] = ["agent_done", "human_done", "agent_assisted_done", "agent_verified_done", "needs_verify", "decomposed", "reminder_set", "promoted_to_today", "wont_do", "open"]
+  static let verificationMode: [String] = ["human", "auto"]
   static let convoHandoffActionType: [String] = ["open_url", "compose", "call", "none"]
   static let convoTurnRole: [String] = ["user", "provider"]
   static let convoTurnStep: [String] = ["confirm", "ground", "scope", "decide", "work"]
@@ -138,6 +139,7 @@ enum RegistryRules {
   static let doStaleHours: Int = 4
   static let doLapseHours: Int = 24
   static let navigationHistoryLimit: Int = 50
+  static let autoVerifyReopenDays: Int = 7
 }
 
 /// User stats metric IDs and their surface roles (`registry/stats.json`). The core counts; shells show.
@@ -3175,6 +3177,15 @@ enum RegistryReviewRow {
   static let historyDone: String = RegistryL10n.t("Done")
   static let historyAccepted: String = RegistryL10n.t("Accepted")
   static let historyReturned: String = RegistryL10n.t("Sent back")
+  static let historyAutoVerified: String = RegistryL10n.t("Auto-verified")
+  static let historyReopen: String = RegistryL10n.t("Reopen")
+  static let historyReopened: String = RegistryL10n.t("Reopened")
+  static let historyReopenExpired: String = RegistryL10n.t("Reopen window ended")
+  static let historyReceiptProducer: String = RegistryL10n.t("Producer")
+  static let historyReceiptVerifier: String = RegistryL10n.t("Verifier")
+  static let historyReceiptCheck: String = RegistryL10n.t("Check")
+  static let historyReceiptEvidence: String = RegistryL10n.t("Evidence")
+  static let historyReceiptRollback: String = RegistryL10n.t("Rollback")
   static let clearStateTitle: String = RegistryL10n.t("Nothing waiting on you")
   static let turnYoursTitle: String = RegistryL10n.t("Your turn")
   static let turnAgentTitle: String = RegistryL10n.t("Agent’s turn")

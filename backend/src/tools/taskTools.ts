@@ -19,6 +19,7 @@ import {
   threadAppendJsonSchema,
   threadGetJsonSchema,
   updateTaskJsonSchema,
+  verifyReceiptJsonSchema,
 } from "./writeTasks.js";
 
 // Definitions (name, title, description, input schema, annotations) of the task
@@ -226,6 +227,13 @@ export const TASK_TOOLS: Tool[] = [
     description: "Hand the task to the user's Review (needs_verify, with a note that says what to check), or record that the work goes on elsewhere (decomposed). Only the user takes a task out of Review: they accept it or send it back. You may hand over again with a new note. Every other end state follows from what the user does (refused as human_ends).",
     inputSchema: setEndStateJsonSchema,
     annotations: { title: "Set task conversation end state", readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "tasks_verify_receipt",
+    title: "Close auto-verified task with receipt",
+    description: "Close a verify:auto (Tier 0/1) task with an independent verification receipt ({taskId, producer, verifier, check, evidence, rollback}). Enforces the Generator != Verifier invariant at the backend boundary: refused as self_verification when verifier matches producer, evidence_required when evidence is empty, and verification_requires_human when the task's effective verificationMode (task overrides project, default human) is not auto. On success, closes the task as agent_verified_done without placing it in human Review, appends the receipt to the task conversation thread, and records it in decision history where the user can reopen it within 7 days.",
+    inputSchema: verifyReceiptJsonSchema,
+    annotations: { title: "Close auto-verified task with receipt", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },
   {
     name: "tasks_set_assignee",

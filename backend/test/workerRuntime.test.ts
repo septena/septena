@@ -100,6 +100,26 @@ async function callEveryTool(agent: Agent, areaId: string): Promise<Set<string>>
   await call("tasks_set_endstate", { id: worked, endState: "needs_verify", note: "Check it." });
   await call("tasks_thread_get", { id: worked });
 
+  // verify:auto task set by human app session, then closed by independent verifier receipt
+  const autoTask = await task("Auto-verified task");
+  const markAuto = await server.fetch(`${API}/v1/sync/push`, {
+    method: "POST",
+    headers: agent.app,
+    body: JSON.stringify({
+      ops: [{ clientOpId: `auto-mode-${autoTask}`, op: "upsert", entity: "task", id: autoTask, fields: { verificationMode: "auto" } }],
+    }),
+  });
+  assert.equal(markAuto.status, 200);
+  const verified = await call("tasks_verify_receipt", {
+    taskId: autoTask,
+    producer: "author-agent",
+    verifier: "verifier-agent",
+    check: "pnpm test",
+    evidence: "all tests passed",
+    rollback: "git revert HEAD",
+  });
+  assert.equal(verified.endState, "agent_verified_done");
+
   await call("tasks_complete", { id: await task("To complete") });
   await call("tasks_delete", { id: await task("To delete") });
 

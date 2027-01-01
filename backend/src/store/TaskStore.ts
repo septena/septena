@@ -293,8 +293,36 @@ export interface AgentWebhookCreated extends AgentWebhookPublic {
   secret: string;
 }
 
+/// Structured verification receipt for `verify:auto` (Tier 0/1) tasks (#1842).
+export interface VerificationReceiptInput {
+  taskId: string;
+  producer: string;
+  verifier: string;
+  check: string;
+  evidence: string;
+  rollback: string;
+}
+
+export interface VerificationReceipt {
+  producer: string;
+  verifier: string;
+  check: string;
+  evidence: string;
+  rollback: string;
+  verifiedAt: string;
+}
+
+export type VerifyReceiptRefusal =
+  | "not_found" | "closed" | "stopped" | "paused" | "agent_paused"
+  | "in_review" | "not_allowed" | "verification_requires_human"
+  | "self_verification" | "evidence_required" | "invalid_arguments";
+
+export type VerifyReceiptResult =
+  | { ok: true; taskId: string; endState: "agent_verified_done"; completedAt: string; receipt: VerificationReceipt; seq: number }
+  | { ok: false; reason: VerifyReceiptRefusal; rule?: string };
+
 /// The conversation end states that close it as done.
-const DONE_END_STATES = new Set(["agent_done", "human_done", "agent_assisted_done"]);
+const DONE_END_STATES = new Set(["agent_done", "human_done", "agent_assisted_done", "agent_verified_done"]);
 
 /// A logged task insert: the diff of a new row carries its status from null.
 const isInsert = (diff: ChangeDiff) => "title" in diff && Array.isArray(diff.status) && diff.status[0] === null;
@@ -320,6 +348,8 @@ const AGENT_WRITE_CODES = [
   "stopped", "stale", "brief_is_users", "paused", "agent_paused", "retired:context", "human_only_do", "human_accepts",
   "human_ends", "in_review", "note_required", "closed", "human_only:assignee",
   "human_only:stoppedAt", "human_only:agentsPaused", "human_only:restore",
+  "human_only:verificationMode", "self_verification", "evidence_required",
+  "verification_requires_human", "reopen_window_expired",
   "not_allowed", "ask_first", "out_of_scope",
 ] as const satisfies readonly RefusalCode[];
 export const AGENT_WRITE_RULES: Record<string, string> = Object.fromEntries(
@@ -1331,15 +1361,32 @@ export class TaskStore extends DurableObject<Env> {
     return out;
   }
 
-  /// Derive the timeline from committed answers and actual handoff transitions.
-  /// Join current rows so deleted tasks and conversations disappear immediately.
+  /// Derive the timeline from committed answers, handoff transitions, and
+  /// auto-verified receipts (#1842). Join current rows so deleted tasks and
+  /// conversations disappear immediately.
   decisionHistory(before: number | null, limit: number) {
-    return this.sql.exec<{ rev: number; id: string; title: string; at: string; actor: string; kind: string; request: string; outcome: string; questions: string | null; answers: string | null }>(`
+    const nowMs = Date.now();
+    const reopenWindowMs = DOMAIN_RULES.autoVerifyReopenDays * DAY_MS;
+    return this.sql.exec<{
+      rev: number; id: string; title: string; at: string; actor: string; kind: string;
+      request: string; outcome: string; questions: string | null; answers: string | null;
+      receiptJson: string | null; taskStatus: string | null; currentEndState: string | null;
+    }>(`
       SELECT h.rev, t.id, t.title, h.at, h.actor, q.questions, u.answers,
         CASE WHEN h.entity = 'turn' THEN 'answer'
+          WHEN json_extract(h.diff, '$.endState[1]') = 'agent_verified_done' THEN 'auto_verified'
           WHEN json_extract(h.diff, '$.endState[1]') = 'open' THEN 'returned' ELSE 'accepted' END AS kind,
-        substr(COALESCE(q.question, json_extract(h.diff, '$.endStateNote[0]'), t.title), 1, 1000) AS request,
-        substr(COALESCE(NULLIF(u.otherText, ''), NULLIF(u.chosen, ''), u.note, ''), 1, 1000) AS outcome
+        substr(COALESCE(
+          q.question,
+          json_extract(h.diff, '$.verificationReceipt[1].check'),
+          json_extract(h.diff, '$.endStateNote[0]'),
+          json_extract(h.diff, '$.endStateNote[1]'),
+          t.title
+        ), 1, 1000) AS request,
+        substr(COALESCE(NULLIF(u.otherText, ''), NULLIF(u.chosen, ''), u.note, ''), 1, 1000) AS outcome,
+        COALESCE(json_extract(h.diff, '$.verificationReceipt[1]'), c.verificationReceipt) AS receiptJson,
+        t.status AS taskStatus,
+        c.endState AS currentEndState
       FROM changes h
       LEFT JOIN turns u ON h.entity = 'turn' AND u.taskId = substr(h.id, 1, instr(h.id, ':') - 1)
         AND u.seq = CAST(substr(h.id, instr(h.id, ':') + 1) AS INTEGER)
@@ -1350,8 +1397,34 @@ export class TaskStore extends DurableObject<Env> {
         (u.role = 'user' AND q.options IS NOT NULL AND q.options != '[]'
           AND (u.chosen IS NOT NULL OR u.otherText IS NOT NULL OR u.answers IS NOT NULL))
         OR (h.entity = 'convo' AND json_extract(h.diff, '$.endState[0]') = 'needs_verify'
-          AND json_extract(h.diff, '$.endState[1]') IN ('open', 'agent_assisted_done', 'human_done')))
-      ORDER BY h.rev DESC LIMIT ?`, before ?? Number.MAX_SAFE_INTEGER, limit).toArray().map(({ questions, answers, ...row }) => {
+          AND json_extract(h.diff, '$.endState[1]') IN ('open', 'agent_assisted_done', 'human_done'))
+        OR (h.entity = 'convo' AND json_extract(h.diff, '$.endState[1]') = 'agent_verified_done'))
+      ORDER BY h.rev DESC LIMIT ?`, before ?? Number.MAX_SAFE_INTEGER, limit).toArray().map(({ questions, answers, receiptJson, taskStatus, currentEndState, ...row }) => {
+        if (row.kind === "auto_verified") {
+          let receipt: VerificationReceipt | undefined;
+          if (receiptJson) {
+            try {
+              const parsed = JSON.parse(receiptJson) as VerificationReceipt;
+              if (parsed && typeof parsed.producer === "string" && typeof parsed.verifier === "string") {
+                receipt = parsed;
+              }
+            } catch {
+              // Ignore malformed historical JSON.
+            }
+          }
+          const verifiedMs = Date.parse(receipt?.verifiedAt ?? row.at);
+          const reopenUntil = Number.isFinite(verifiedMs) ? new Date(verifiedMs + reopenWindowMs).toISOString() : undefined;
+          const stillAutoVerified = taskStatus === "done" && currentEndState === "agent_verified_done";
+          const withinWindow = Number.isFinite(verifiedMs) && nowMs - verifiedMs <= reopenWindowMs;
+          return {
+            ...row,
+            outcome: receipt ? `Verified by ${receipt.verifier}` : row.outcome,
+            ...(receipt ? { receipt } : {}),
+            reopenable: stillAutoVerified && withinWindow,
+            ...(reopenUntil ? { reopenUntil } : {}),
+            reopened: !stillAutoVerified,
+          };
+        }
         if (!answers) return row;
         const replies = zTurnAnswers.safeParse(JSON.parse(answers));
         const asked = questions ? zTurnQuestions.safeParse(JSON.parse(questions)) : null;
@@ -1879,6 +1952,9 @@ export class TaskStore extends DurableObject<Env> {
     if (op.entity === "task" && !isAgentActor(actor) && op.fields.status === "done") {
       this.endReview(op.id, actor, now);
     }
+    if (op.entity === "task" && !isAgentActor(actor) && op.fields.status === "open" && row?.status === "done") {
+      this.reopenAutoVerifiedConvo(op.id, actor, now);
+    }
     if (sharing) this.shareOut(op.entity, op.id, names, before);
     return { clientOpId: op.clientOpId, status: "applied", rev };
   }
@@ -2362,6 +2438,9 @@ export class TaskStore extends DurableObject<Env> {
     const paused = this.pauseRefusal(this.agentFamily);
     if (paused) return paused;
     if (op.op === "upsert" && op.entity === "project" && "context" in op.fields) return "retired:context";
+    if (op.op === "upsert" && (op.entity === "task" || op.entity === "project") && "verificationMode" in op.fields && op.fields.verificationMode !== "human") {
+      return "human_only:verificationMode";
+    }
     if (op.op === "upsert" && op.entity === "task") {
       const appOnly = APP_ONLY_TASK_FIELDS.find((f) => f in op.fields);
       if (appOnly) return `app_only:${appOnly}`;
@@ -2493,6 +2572,186 @@ export class TaskStore extends DurableObject<Env> {
     this.writeConvoServerFields(taskId, { endState: "agent_assisted_done", endStateAt: now }, "upsert", actor, now);
     // Accepting from Review: the done counts as done with an agent.
     this.countTask(taskId, statBefore, actor);
+  }
+
+  /// When the user reopens an auto-verified task via plain status=open, clear
+  /// `agent_verified_done` back to `open` so the conversation matches.
+  private reopenAutoVerifiedConvo(taskId: string, actor: string, now: string): void {
+    const row = this.sql.exec<{ endState: string | null }>(
+      "SELECT endState FROM convos WHERE id = ? AND deletedAt IS NULL", taskId,
+    ).toArray()[0];
+    if (row?.endState !== "agent_verified_done") return;
+    this.writeConvoServerFields(taskId, { endState: "open", endStateNote: null, endStateAt: now }, "upsert", actor, now);
+  }
+
+  /// Effective verification policy for a task (#1842): task overrides project,
+  /// default is "human".
+  effectiveVerificationMode(taskId: string): "human" | "auto" {
+    const task = this.sql.exec<{ verificationMode: string | null; project: string | null }>(
+      "SELECT verificationMode, project FROM tasks WHERE id = ? AND deletedAt IS NULL", taskId,
+    ).toArray()[0];
+    if (!task) return "human";
+    if (task.verificationMode === "auto" || task.verificationMode === "human") return task.verificationMode;
+    if (task.project) {
+      const proj = this.sql.exec<{ verificationMode: string | null }>(
+        "SELECT verificationMode FROM projects WHERE id = ? AND deletedAt IS NULL", task.project,
+      ).toArray()[0];
+      if (proj?.verificationMode === "auto" || proj?.verificationMode === "human") return proj.verificationMode;
+    }
+    return "human";
+  }
+
+  /// Closes a `verify:auto` (Tier 0/1) task with an independent verification
+  /// receipt (#1842). Enforces Generator != Verifier, non-empty evidence, and
+  /// effective verificationMode === "auto" strictly at the store boundary.
+  verifyReceipt(
+    input: VerificationReceiptInput,
+    completedAt: string,
+    actor: string,
+    agent: string | null = null,
+  ): VerifyReceiptResult {
+    const result = this.ctx.storage.transactionSync((): VerifyReceiptResult => {
+      const paused = this.pauseRefusal(isAgentActor(actor) ? agent : null);
+      if (paused) return { ok: false, reason: paused, rule: AGENT_WRITE_RULES[paused] };
+      if (isAgentActor(actor)) {
+        const access = this.accessFor(agent);
+        const scoped = this.taskArea(input.taskId);
+        if (scoped.exists && !areaInScope(access, scoped.area)) {
+          return { ok: false, reason: "not_found", rule: REFUSALS.not_found.hint };
+        }
+        const { state } = stateFor(access, ["work"]);
+        if (state !== "allow") {
+          if (agent) this.noteAgentRefusal(agent, "task", input.taskId, "not_allowed", "work");
+          return { ok: false, reason: "not_allowed", rule: AGENT_WRITE_RULES.not_allowed };
+        }
+      }
+
+      const rawTask = this.sql.exec("SELECT * FROM tasks WHERE id = ? AND deletedAt IS NULL", input.taskId)
+        .toArray()[0] as Record<string, unknown> | undefined;
+      if (!rawTask || rawTask.kind === "heading") {
+        return { ok: false, reason: "not_found", rule: REFUSALS.not_found.hint };
+      }
+      if (this.convoStopped(input.taskId)) {
+        return { ok: false, reason: "stopped", rule: AGENT_WRITE_RULES.stopped };
+      }
+      if (rawTask.status !== "open") {
+        return { ok: false, reason: "closed", rule: AGENT_WRITE_RULES.closed };
+      }
+      if (this.isWaiting(input.taskId)) {
+        return { ok: false, reason: "in_review", rule: AGENT_WRITE_RULES.in_review };
+      }
+
+      if (this.effectiveVerificationMode(input.taskId) !== "auto") {
+        return { ok: false, reason: "verification_requires_human", rule: AGENT_WRITE_RULES.verification_requires_human };
+      }
+
+      const producer = input.producer.trim();
+      const verifier = input.verifier.trim();
+      const check = input.check.trim();
+      const evidence = input.evidence.trim();
+      const rollback = input.rollback.trim();
+      if (!evidence) {
+        return { ok: false, reason: "evidence_required", rule: AGENT_WRITE_RULES.evidence_required };
+      }
+      if (!producer || !verifier || !check || !rollback) {
+        return { ok: false, reason: "invalid_arguments", rule: "producer, verifier, check, evidence, and rollback are required." };
+      }
+      if (producer.toLowerCase() === verifier.toLowerCase()) {
+        return { ok: false, reason: "self_verification", rule: AGENT_WRITE_RULES.self_verification };
+      }
+
+      const now = new Date().toISOString();
+      const receipt: VerificationReceipt = {
+        producer,
+        verifier,
+        check,
+        evidence,
+        rollback,
+        verifiedAt: now,
+      };
+      const endStateNote = `Verified by ${verifier}: ${check}`.slice(0, ENTITY_LIMITS.notesMax);
+
+      // 1. Close the task row (no Review placement).
+      const beforeTask = decodeRow(ENTITIES.task, rawTask);
+      const statBefore = this.stats.task(input.taskId);
+      const taskRev = this.nextRev();
+      const taskUpdate: Record<string, unknown> = { status: "done", completedAt, fadedAt: null };
+      this.sql.exec(
+        "UPDATE tasks SET status = 'done', completedAt = ?, fadedAt = NULL, rev = ?, updatedAt = ? WHERE id = ?",
+        completedAt, taskRev, now, input.taskId,
+      );
+      this.countTask(input.taskId, statBefore, actor);
+      this.log(taskRev, "task", input.taskId, "upsert", ["status", "completedAt", "fadedAt"], null, actor, now, this.diffFor(beforeTask, taskUpdate, true));
+      this.resolveDo(actor, now, null);
+      if (this.shares.any()) this.shareOut("task", input.taskId, ["status", "completedAt"], beforeTask);
+
+      // 2. Write convo endState = agent_verified_done + receipt + clear claim.
+      const rawConvo = this.sql.exec("SELECT * FROM convos WHERE id = ?", input.taskId)
+        .toArray()[0] as Record<string, unknown> | undefined;
+      const beforeConvo = rawConvo && !rawConvo.deletedAt ? decodeRow(ENTITIES.convo, rawConvo) : null;
+      const convoRev = this.nextRev();
+      const convoFields: Record<string, unknown> = {
+        endState: "agent_verified_done",
+        endStateNote,
+        endStateAt: now,
+        verificationReceipt: receipt,
+        claimedBy: null,
+        claimUntil: null,
+      };
+      if (rawConvo && !rawConvo.deletedAt) {
+        this.sql.exec(
+          `UPDATE convos SET endState = ?, endStateNote = ?, endStateAt = ?, verificationReceipt = ?,
+           claimedBy = NULL, claimUntil = NULL, claimedFamily = NULL, agentWorkAt = NULL, rev = ?, updatedAt = ? WHERE id = ?`,
+          "agent_verified_done", endStateNote, now, JSON.stringify(receipt), convoRev, now, input.taskId,
+        );
+      } else {
+        this.sql.exec(
+          `INSERT INTO convos (id, endState, endStateNote, endStateAt, verificationReceipt, claimedBy, claimUntil, claimedFamily, agentWorkAt, rev, updatedAt)
+           VALUES (?, ?, ?, ?, ?, NULL, NULL, NULL, NULL, ?, ?)
+           ON CONFLICT(id) DO UPDATE SET endState = excluded.endState, endStateNote = excluded.endStateNote,
+           endStateAt = excluded.endStateAt, verificationReceipt = excluded.verificationReceipt,
+           claimedBy = NULL, claimUntil = NULL, claimedFamily = NULL, agentWorkAt = NULL, deletedAt = NULL,
+           rev = excluded.rev, updatedAt = excluded.updatedAt`,
+          input.taskId, "agent_verified_done", endStateNote, now, JSON.stringify(receipt), convoRev, now,
+        );
+      }
+      this.log(
+        convoRev, "convo", input.taskId, "upsert",
+        ["endState", "endStateNote", "endStateAt", "verificationReceipt", "claimedBy", "claimUntil"],
+        null, actor, now, this.diffFor(beforeConvo, convoFields, true),
+      );
+      this.runLog.recordFinished(input.taskId, verifier, Date.now());
+      this.addWrittenIssueRefs(input.taskId, [check, evidence, rollback], actor, now);
+
+      // 3. Append a structured receipt turn to the conversation thread.
+      const lastSeq = this.sql.exec<{ m: number | null }>("SELECT MAX(seq) AS m FROM turns WHERE taskId = ?", input.taskId).one().m ?? 0;
+      const seq = lastSeq + 1;
+      const turnRev = this.nextRev();
+      const note = [
+        `Auto-verified receipt (${verifier})`,
+        `Producer: ${producer}`,
+        `Verifier: ${verifier}`,
+        `Check: ${check}`,
+        `Evidence: ${evidence}`,
+        `Rollback: ${rollback}`,
+      ].join("\n").slice(0, ENTITY_LIMITS.turnNoteMax);
+      const sourceClient = verifier.slice(0, 64);
+      this.sql.exec(
+        `INSERT INTO turns (taskId, seq, role, step, provider, sourceClient, note, ts, rev, updatedAt)
+         VALUES (?, ?, 'provider', 'work', 'claude', ?, ?, ?, ?, ?)`,
+        input.taskId, seq, sourceClient, note, now, turnRev, now,
+      );
+      this.log(turnRev, "turn", `${input.taskId}:${seq}`, "append", ["role", "step", "provider", "sourceClient", "note", "ts"], null, actor, now, {
+        role: [null, "provider"], step: [null, "work"], sourceClient: [null, sourceClient], note: [null, clipForLog(note)],
+      });
+
+      return { ok: true, taskId: input.taskId, endState: "agent_verified_done", completedAt, receipt, seq };
+    });
+    if (result.ok) {
+      if (this.shares.any()) this.kickShares();
+      this.broadcast(this.meta("rev"));
+    }
+    return result;
   }
 
   private liveTask(id: string): boolean {

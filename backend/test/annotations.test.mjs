@@ -89,7 +89,7 @@ const byName = new Map(allTools.map((t) => [t.name, t]));
 
 test("every api.septena.app tool has unique name, title, and explicit MCP ToolAnnotations", () => {
   assert.equal(byName.size, allTools.length, "duplicate tool names detected");
-  assert.equal(taskTools.length, 26, `expected 26 task tools, got ${taskTools.length}`);
+  assert.equal(taskTools.length, 27, `expected 27 task tools, got ${taskTools.length}`);
   assert.equal(agentTools.length, 5, "expected 5 agent tools");
   assert.equal(notesTools.length, 11, "expected 11 project, area, personal brief and notes tools (docs/PROJECT_NOTES_SPEC.md §5, docs/PERSONAL_BRIEF_SPEC.md §2)");
 
@@ -151,6 +151,7 @@ test("api.septena.app connector tools match issue #85 read-only and destructive 
     "tasks_area_create",
     "tasks_project_create",
     "tasks_heading_create",
+    "tasks_verify_receipt",
   ]);
 
   assert.equal(apiConnectorNames.size, allTools.length, "tool definitions and handlers must match 1:1");

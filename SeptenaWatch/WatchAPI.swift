@@ -180,6 +180,12 @@ actor WatchAPI {
     return try JSONDecoder().decode([ReviewDecisionRecord].self, from: data)
   }
 
+  func reopenTask(id: String) async throws {
+    let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+    let (data, status) = try await authed(path: "/v1/tasks/\(encoded)/reopen", method: "POST", body: Data("{}".utf8))
+    try Self.check(status, data)
+  }
+
   func list(_ view: WatchTaskList.View) async throws -> WatchTaskList {
     let query = view == .review ? "review&decisions=1" : view.rawValue
     let (data, status) = try await authed(path: "/v1/tasks?view=\(query)", method: "GET", body: nil)

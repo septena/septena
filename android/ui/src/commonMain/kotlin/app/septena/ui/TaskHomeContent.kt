@@ -507,6 +507,7 @@ fun TaskHomeContent(
     headerContent: (@Composable () -> Unit)? = null,
     decisionLanguage: String = "en",
     decisionHistory: (suspend (Long?) -> List<app.septena.core.ReviewDecision>)? = null,
+    onReopenAutoVerified: (suspend (String) -> Unit)? = null,
     selection: TaskSelection = TaskSelection(),
     onComplete: (String) -> Unit,
     onOpenTask: (String) -> Unit,
@@ -681,7 +682,7 @@ fun TaskHomeContent(
 
             if (decisionHistory != null) {
                 item(key = "decision-history", contentType = "decision-history") {
-                    DecisionHistory(decisionHistory, onOpenTask, decisionLanguage)
+                    DecisionHistory(decisionHistory, onOpenTask, decisionLanguage, onReopenAutoVerified)
                 }
             }
 
@@ -1377,13 +1378,21 @@ fun TaskRowActionsMenu(
 }
 
 @Composable
-private fun DecisionHistory(load: suspend (Long?) -> List<app.septena.core.ReviewDecision>, open: (String) -> Unit, language: String) {
+private fun DecisionHistory(
+    load: suspend (Long?) -> List<app.septena.core.ReviewDecision>,
+    open: (String) -> Unit,
+    language: String,
+    onReopenAutoVerified: (suspend (String) -> Unit)? = null,
+) {
     fun copy(key: String) = app.septena.core.RegistryCatalog.decisionHistoryText(key, language)
     var expanded by remember { mutableStateOf(false) }
     var rows by remember { mutableStateOf(emptyList<app.septena.core.ReviewDecision>()) }
     var loading by remember { mutableStateOf(false) }
     var more by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
+    var reopeningIds by remember { mutableStateOf(emptySet<String>()) }
+    var reopenedIds by remember { mutableStateOf(emptySet<String>()) }
+    var reopenError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     fun fetch() {
         if (loading) return
@@ -1403,25 +1412,118 @@ private fun DecisionHistory(load: suspend (Long?) -> List<app.septena.core.Revie
             }
         }
     }
+    fun reopen(taskId: String) {
+        val action = onReopenAutoVerified ?: return
+        if (taskId in reopeningIds) return
+        reopeningIds = reopeningIds + taskId
+        reopenError = null
+        scope.launch {
+            try {
+                action(taskId)
+                reopenedIds = reopenedIds + taskId
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (err: Exception) {
+                reopenError = err.message ?: copy("retry")
+            } finally {
+                reopeningIds = reopeningIds - taskId
+            }
+        }
+    }
     Column(Modifier.fillMaxWidth()) {
         androidx.compose.material3.TextButton(onClick = {
             expanded = !expanded
             if (expanded && rows.isEmpty()) fetch()
         }) { Text(copy("title")) }
         if (expanded) {
-            rows.forEach { row ->
-                androidx.compose.material3.TextButton(onClick = { open(row.id) }) {
-                    Column(Modifier.fillMaxWidth()) {
-                        Text(row.at.take(10) + " · " + row.title, style = MaterialTheme.typography.labelMedium)
-                        if (row.title != row.request) Text(row.request)
-                        Text(if (row.kind == "accepted" || row.kind == "returned") copy(row.kind) else row.outcome, style = MaterialTheme.typography.titleSmall)
-                    }
+            reopenError?.let { msg ->
+                Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
+            val autoRows = rows.filter { it.kind == "auto_verified" }
+            val humanRows = rows.filter { it.kind != "auto_verified" }
+            if (autoRows.isNotEmpty()) {
+                Text(copy("autoVerified"), style = MaterialTheme.typography.labelLarge)
+                autoRows.forEach { row ->
+                    DecisionHistoryRow(
+                        row = row,
+                        copy = ::copy,
+                        open = open,
+                        reopening = row.id in reopeningIds,
+                        reopened = row.reopened || row.id in reopenedIds,
+                        onReopen = if (onReopenAutoVerified != null) { { reopen(row.id) } } else null,
+                    )
+                }
+            }
+            if (humanRows.isNotEmpty()) {
+                if (autoRows.isNotEmpty()) {
+                    Text(copy("title"), style = MaterialTheme.typography.labelLarge)
+                }
+                humanRows.forEach { row ->
+                    DecisionHistoryRow(
+                        row = row,
+                        copy = ::copy,
+                        open = open,
+                        reopening = false,
+                        reopened = false,
+                        onReopen = null,
+                    )
                 }
             }
             if (loading) Text("…")
             else if (more || failed) androidx.compose.material3.TextButton(onClick = { fetch() }) {
                 Text(if (failed) copy("retry") else copy("more"))
             } else if (rows.isEmpty()) Text(copy("empty"))
+        }
+    }
+}
+
+@Composable
+private fun DecisionHistoryRow(
+    row: app.septena.core.ReviewDecision,
+    copy: (String) -> String,
+    open: (String) -> Unit,
+    reopening: Boolean,
+    reopened: Boolean,
+    onReopen: (() -> Unit)?,
+) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        androidx.compose.material3.TextButton(onClick = { open(row.id) }) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(row.at.take(10) + " · " + row.title, style = MaterialTheme.typography.labelMedium)
+                if (row.title != row.request) Text(row.request)
+                val label = when (row.kind) {
+                    "accepted" -> copy("accepted")
+                    "returned" -> copy("returned")
+                    "auto_verified" -> copy("autoVerified")
+                    else -> row.outcome
+                }
+                Text(label, style = MaterialTheme.typography.titleSmall)
+            }
+        }
+        if (row.kind == "auto_verified") {
+            row.receipt?.let { receipt ->
+                Column(Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 4.dp)) {
+                    Text("${copy("receiptProducer")}: ${receipt.producer}", style = MaterialTheme.typography.bodySmall)
+                    Text("${copy("receiptVerifier")}: ${receipt.verifier}", style = MaterialTheme.typography.bodySmall)
+                    Text("${copy("receiptCheck")}: ${receipt.check}", style = MaterialTheme.typography.bodySmall)
+                    Text("${copy("receiptEvidence")}: ${receipt.evidence}", style = MaterialTheme.typography.bodySmall)
+                    Text("${copy("receiptRollback")}: ${receipt.rollback}", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            val withinWindow = row.reopenable && (row.receipt?.isWithinReopenWindow() ?: true)
+            if (reopened) {
+                Text(copy("reopened"), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 12.dp))
+            } else if (withinWindow && onReopen != null) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onReopen,
+                    enabled = !reopening,
+                    modifier = Modifier.padding(start = 12.dp),
+                ) {
+                    Text(copy("reopen"))
+                }
+            } else {
+                Text(copy("reopenExpired"), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 12.dp))
+            }
         }
     }
 }

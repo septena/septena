@@ -89,6 +89,7 @@
       "agent_done",
       "human_done",
       "agent_assisted_done",
+      "agent_verified_done",
       "needs_verify",
       "decomposed",
       "reminder_set",
@@ -96,6 +97,7 @@
       "wont_do",
       "open"
     ],
+    "verificationMode": ["human", "auto"],
     "convoHandoffActionType": ["open_url", "compose", "call", "none"],
     "convoTurnRole": ["user", "provider"],
     "convoTurnStep": ["confirm", "ground", "scope", "decide", "work"],
@@ -165,7 +167,8 @@
         "effort": { "kind": "text", "max": 16, "nullable": true },
         "assignedTo": { "kind": "text", "max": 64, "nullable": true },
         "assignedBy": { "kind": "text", "max": 64, "serverOwned": true },
-        "assignedAt": { "kind": "text", "format": "day", "serverOwned": true }
+        "assignedAt": { "kind": "text", "format": "day", "serverOwned": true },
+        "verificationMode": { "kind": "text", "enum": "verificationMode", "nullable": true }
       }
     },
     "area": {
@@ -200,7 +203,8 @@
         "githubRepo": { "kind": "text", "max": 200, "nullable": true },
         "attachment": { "kind": "json", "maxJsonLength": 4000, "nullable": true },
         "position": { "kind": "int", "nullable": true },
-        "share": { "kind": "json", "serverOwned": true }
+        "share": { "kind": "json", "serverOwned": true },
+        "verificationMode": { "kind": "text", "enum": "verificationMode", "nullable": true }
       }
     },
     "attachment": {
@@ -295,7 +299,8 @@
         "claimedBy": { "kind": "text", "serverOwned": true },
         "claimUntil": { "kind": "text", "serverOwned": true },
         "endStateAt": { "kind": "text", "serverOwned": true },
-        "runsSinceUser": { "kind": "int", "serverOwned": true }
+        "runsSinceUser": { "kind": "int", "serverOwned": true },
+        "verificationReceipt": { "kind": "json", "serverOwned": true }
       }
     },
     "setting": {

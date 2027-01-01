@@ -86,6 +86,7 @@ export interface TaskOut {
   refCount?: number;
   issue?: IssueLink;
   endState?: string;
+  verificationMode?: "human" | "auto";
 }
 
 /// A GitHub issue or pull request.
@@ -270,6 +271,15 @@ export interface ConvoTurn {
   ts: string;                         // ISO-8601 (matches the app's coders)
 }
 
+export interface VerificationReceipt {
+  producer: string;
+  verifier: string;
+  check: string;
+  evidence: string;
+  rollback: string;
+  verifiedAt: string;
+}
+
 export interface TaskConvo {
   confirmedIntent?: string;
   acceptance?: string;
@@ -280,6 +290,7 @@ export interface TaskConvo {
   endState?: string;
   endStateNote?: string;
   assignee?: "me" | "local" | "claude";
+  verificationReceipt?: VerificationReceipt;
 }
 
 export function isTerminalConvo(c: TaskConvo): boolean {
@@ -315,6 +326,7 @@ export function convoSummary(c: TaskConvo) {
     turns: c.thread.length,
     hasArtifact: !!c.artifact,
     hasHandoff: !!c.handoff,
+    ...(c.verificationReceipt ? { verificationReceipt: c.verificationReceipt } : {}),
     pendingReasoning: awaitsReasoning(c),
   };
 }

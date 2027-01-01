@@ -89,6 +89,7 @@ Required on create: `title`, `status`. Can be deleted.
 | `assignedTo` | text, ≤ 64 | may be null |
 | `assignedBy` | text, ≤ 64 | server-owned |
 | `assignedAt` | day | server-owned |
+| `verificationMode` | one of `verificationMode` | may be null |
 
 ### `area`
 
@@ -126,6 +127,7 @@ Required on create: `title`, `status`. Can be deleted.
 | `attachment` | JSON | may be null |
 | `position` | integer | may be null |
 | `share` | JSON | server-owned |
+| `verificationMode` | one of `verificationMode` | may be null |
 
 ### `attachment`
 
@@ -222,6 +224,7 @@ Required on create: nothing. Not deleted on its own.
 | `claimUntil` | text | server-owned |
 | `endStateAt` | text | server-owned |
 | `runsSinceUser` | integer | server-owned |
+| `verificationReceipt` | JSON | server-owned |
 
 ### `setting`
 
@@ -268,7 +271,8 @@ One step of a task's conversation, in its `thread`. Turns are appended, never ch
 | `recurrenceUnit` | `day`, `week`, `month`, `year` |
 | `reminderMode` | `floating`, `fixed` |
 | `convoAssignee` | `me`, `local`, `claude` |
-| `convoEndState` | `agent_done`, `human_done`, `agent_assisted_done`, `needs_verify`, `decomposed`, `reminder_set`, `promoted_to_today`, `wont_do`, `open` |
+| `convoEndState` | `agent_done`, `human_done`, `agent_assisted_done`, `agent_verified_done`, `needs_verify`, `decomposed`, `reminder_set`, `promoted_to_today`, `wont_do`, `open` |
+| `verificationMode` | `human`, `auto` |
 | `convoHandoffActionType` | `open_url`, `compose`, `call`, `none` |
 | `convoTurnRole` | `user`, `provider` |
 | `convoTurnStep` | `confirm`, `ground`, `scope`, `decide`, `work` |
@@ -429,6 +433,11 @@ The table comes from `backend/src/errors.ts`, the one table of codes. A code wit
 | `human_only:stoppedAt` | no | Only the user stops or resumes agent work on a task. |
 | `human_only:agentsPaused` | no | Only the user pauses or unpauses agents. |
 | `human_only:restore` | no | Only the user brings a task back from Recently Deleted. |
+| `human_only:verificationMode` | no | Only the user can set or change a task's or project's verificationMode to auto. Ask the user in the task's conversation if this work should be verify:auto. |
+| `self_verification` | no | The verifier must be independent of the producer (Generator != Verifier). Hand verification to an independent verifier, or call tasks_set_endstate with endState "needs_verify" for human review. |
+| `evidence_required` | no | A verification receipt requires non-empty evidence showing the check passed (test output, exit code, log excerpt, or artifact link). |
+| `verification_requires_human` | no | This task's effective verification mode is "human", not "auto". Call tasks_set_endstate with endState "needs_verify" and a note for the user to review. |
+| `reopen_window_expired` | no | The 7-day reopen window for this auto-verified task has ended. |
 | `human_only_do` | no | Only the user starts, changes or ends a Do. |
 | `not_allowed` | no | The user turned this kind of change off for you. Do not retry. Tell the user, or propose the change in the task's conversation. tasks_orientation shows what you may do. |
 | `ask_first` | no | The user wants to be asked before you make this kind of change. Propose it in the task's conversation (a provider turn with options); the user makes the change. |

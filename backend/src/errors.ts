@@ -76,6 +76,26 @@ export const REFUSALS = {
   "human_only:stoppedAt": { retryable: false, hint: "Only the user stops or resumes agent work on a task." },
   "human_only:agentsPaused": { retryable: false, hint: "Only the user pauses or unpauses agents." },
   "human_only:restore": { retryable: false, hint: "Only the user brings a task back from Recently Deleted." },
+  "human_only:verificationMode": {
+    retryable: false,
+    hint: "Only the user can set or change a task's or project's verificationMode to auto. Ask the user in the task's conversation if this work should be verify:auto.",
+  },
+  self_verification: {
+    retryable: false,
+    hint: "The verifier must be independent of the producer (Generator != Verifier). Hand verification to an independent verifier, or call tasks_set_endstate with endState \"needs_verify\" for human review.",
+  },
+  evidence_required: {
+    retryable: false,
+    hint: "A verification receipt requires non-empty evidence showing the check passed (test output, exit code, log excerpt, or artifact link).",
+  },
+  verification_requires_human: {
+    retryable: false,
+    hint: "This task's effective verification mode is \"human\", not \"auto\". Call tasks_set_endstate with endState \"needs_verify\" and a note for the user to review.",
+  },
+  reopen_window_expired: {
+    retryable: false,
+    hint: "The 7-day reopen window for this auto-verified task has ended.",
+  },
   human_only_do: { retryable: false, hint: "Only the user starts, changes or ends a Do." },
   // ---- agent access (ADR 0096), enforced in the TaskStore ----
   not_allowed: {

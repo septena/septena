@@ -125,12 +125,20 @@
         "agent_done",
         "human_done",
         "agent_assisted_done",
+        "agent_verified_done",
         "needs_verify",
         "decomposed",
         "reminder_set",
         "promoted_to_today",
         "wont_do",
         "open"
+      ]
+    },
+    "verificationMode": {
+      "type": "string",
+      "enum": [
+        "human",
+        "auto"
       ]
     },
     "convoHandoffActionType": {
@@ -797,6 +805,16 @@
         "assignedAt": {
           "$ref": "#/$defs/day",
           "readOnly": true
+        },
+        "verificationMode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/verificationMode"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -1030,6 +1048,16 @@
         },
         "share": {
           "readOnly": true
+        },
+        "verificationMode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/verificationMode"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -1524,6 +1552,9 @@
         },
         "runsSinceUser": {
           "type": "integer",
+          "readOnly": true
+        },
+        "verificationReceipt": {
           "readOnly": true
         }
       }

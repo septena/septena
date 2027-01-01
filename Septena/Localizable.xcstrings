@@ -7929,6 +7929,10 @@
       "comment" : "Generated from registry surfaces.firstRun.steps.letters.icon. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Auto-verified" : {
+      "comment" : "Generated from registry surfaces.reviewRow.history.autoVerified.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Automatic" : {
       "comment" : "Generated from registry settings.keys.aiMode.options.1.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -16373,6 +16377,10 @@
           }
         }
       }
+    },
+    "Evidence" : {
+      "comment" : "Generated from registry surfaces.reviewRow.history.receiptEvidence.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Existing items with matching IDs are kept; new items are added and synced." : {
       "comment" : "Generated from registry settings.copy.backup_import.importNote.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -30165,6 +30173,10 @@
       "comment" : "Generated from registry surfaces.checklistProjects.groups.produce. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Producer" : {
+      "comment" : "Generated from registry surfaces.reviewRow.history.receiptProducer.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Project" : {
       "localizations" : {
         "de" : {
@@ -32086,6 +32098,10 @@
         }
       }
     },
+    "Reopen" : {
+      "comment" : "Generated from registry surfaces.reviewRow.history.reopen.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Reopen Task" : {
       "comment" : "SeptenaKit localization pass 2026-08-09",
       "localizations" : {
@@ -32126,6 +32142,14 @@
           }
         }
       }
+    },
+    "Reopen window ended" : {
+      "comment" : "Generated from registry surfaces.reviewRow.history.reopenExpired.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Reopened" : {
+      "comment" : "Generated from registry surfaces.reviewRow.history.reopened.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Reopened “%@”" : {
       "comment" : "Generated from registry surfaces.webMessages.reopened.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -33274,6 +33298,10 @@
           }
         }
       }
+    },
+    "Rollback" : {
+      "comment" : "Generated from registry surfaces.reviewRow.history.receiptRollback.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Roomy" : {
       "comment" : "Generated from registry widgets.options.density.values.roomy.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -42794,6 +42822,10 @@
           }
         }
       }
+    },
+    "Verifier" : {
+      "comment" : "Generated from registry surfaces.reviewRow.history.receiptVerifier.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Version %@" : {
       "localizations" : {

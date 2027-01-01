@@ -432,6 +432,13 @@ actor TaskBackendClient {
     return try JSONDecoder().decode([ReviewDecisionRecord].self, from: data)
   }
 
+  /// Reopens a completed (including `agent_verified_done` within 7 days) task (`POST /v1/tasks/:id/reopen`).
+  func reopenTask(id: String) async throws {
+    let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? id
+    let (data, status) = try await authed(path: "/v1/tasks/\(encoded)/reopen", method: "POST", body: Data("{}".utf8))
+    guard (200..<300).contains(status) else { throw Self.httpError(status, data) }
+  }
+
   // MARK: - History
 
   /// One task's change log, newest first (`GET /v1/changes?entity=task&id=`).

@@ -1076,6 +1076,12 @@
       "settings.copy.backup_import.importAttachments.label"
     ]
   },
+  "Auto-verified": {
+    "text": "Auto-verified",
+    "paths": [
+      "surfaces.reviewRow.history.autoVerified.title"
+    ]
+  },
   "Automatic": {
     "text": "Automatic",
     "paths": [
@@ -1393,7 +1399,8 @@
   "Check": {
     "text": "Check",
     "paths": [
-      "surfaces.checklistProjects.check"
+      "surfaces.checklistProjects.check",
+      "surfaces.reviewRow.history.receiptCheck.title"
     ]
   },
   "Check back": {
@@ -2881,6 +2888,12 @@
     "text": "Everything in Plus is included.",
     "paths": [
       "plans.cards.pro.footnote"
+    ]
+  },
+  "Evidence": {
+    "text": "Evidence",
+    "paths": [
+      "surfaces.reviewRow.history.receiptEvidence.title"
     ]
   },
   "Existing items with matching IDs are kept; new items are added and synced.": {
@@ -5580,6 +5593,12 @@
       "surfaces.checklistProjects.groups.produce"
     ]
   },
+  "Producer": {
+    "text": "Producer",
+    "paths": [
+      "surfaces.reviewRow.history.receiptProducer.title"
+    ]
+  },
   "Project": {
     "text": "Project",
     "paths": [
@@ -5938,6 +5957,24 @@
       "surfaces.prompts.text.renameSection.title"
     ]
   },
+  "Reopen": {
+    "text": "Reopen",
+    "paths": [
+      "surfaces.reviewRow.history.reopen.title"
+    ]
+  },
+  "Reopen window ended": {
+    "text": "Reopen window ended",
+    "paths": [
+      "surfaces.reviewRow.history.reopenExpired.title"
+    ]
+  },
+  "Reopened": {
+    "text": "Reopened",
+    "paths": [
+      "surfaces.reviewRow.history.reopened.title"
+    ]
+  },
   "Reopened “{title}”": {
     "text": "Reopened “{title}”",
     "placeholders": [
@@ -6110,6 +6147,12 @@
     "text": "Ridge Lines",
     "paths": [
       "tokens.textures.ridges.name"
+    ]
+  },
+  "Rollback": {
+    "text": "Rollback",
+    "paths": [
+      "surfaces.reviewRow.history.receiptRollback.title"
     ]
   },
   "Roomy": {
@@ -8288,6 +8331,12 @@
     "text": "Use the same method as before.",
     "paths": [
       "surfaces.firstRun.steps.account.body"
+    ]
+  },
+  "Verifier": {
+    "text": "Verifier",
+    "paths": [
+      "surfaces.reviewRow.history.receiptVerifier.title"
     ]
   },
   "Version history": {

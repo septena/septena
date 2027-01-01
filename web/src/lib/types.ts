@@ -419,6 +419,8 @@ export interface TaskRow {
   assignedToOther?: boolean;
   /** Derived input for core view membership: the conversation's end state (ADR 0066); never stored or pushed. */
   endState?: string | null;
+  /** Verification policy override (`auto` | `human`); null inherits from project. */
+  verificationMode?: VerificationMode | null;
   effort?: string | null;
   deletedAt?: string | null;
   updatedAt?: string | null;
@@ -541,12 +543,23 @@ export const zShareJoinResult = z.object({
 export type ShareJoinResult = z.infer<typeof zShareJoinResult>;
 
 export type ProjectChecklistMode = "plain" | "groceries";
+export type VerificationMode = (typeof ENTITY_ENUMS.verificationMode)[number];
+
+export interface VerificationReceipt {
+  producer: string;
+  verifier: string;
+  check: string;
+  evidence: string;
+  rollback: string;
+  verifiedAt: string;
+}
 
 export interface ProjectRow {
   id: string;
   title: string;
   status: "active" | "done" | "cancelled" | string;
   checklistMode?: ProjectChecklistMode | null;
+  verificationMode?: VerificationMode | null;
   area?: string | null;
   created?: string | null;
   completedAt?: string | null;
@@ -676,6 +689,7 @@ export interface ConvoRow {
   claimUntil?: string | null;
   endStateAt?: string | null;
   runsSinceUser?: number | null;
+  verificationReceipt?: VerificationReceipt | null;
   deletedAt?: string | null;
   updatedAt?: string | null;
   rev?: number;

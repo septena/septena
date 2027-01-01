@@ -193,6 +193,11 @@ export const createTaskJsonSchema = {
       ...proposalSourceJsonSchema,
       description: "Optional, for a proposal: where you found it. Septena counts how the user answers, and tasks_find_by_ref returns the counts as `outcomes`. Send the same value on both calls. Ignored for a user_request.",
     },
+    verification_mode: {
+      type: ["string", "null"],
+      enum: ["human", "auto", null],
+      description: "Verification policy: 'human' (Tier 2 default, requires human Review) or 'auto' (Tier 0/1, machine-verifiable via independent receipt). Only the user can set 'auto'; agents cannot escalate a task to 'auto'.",
+    },
   },
 } as const;
 
@@ -257,6 +262,11 @@ export const updateTaskJsonSchema = {
       items: { type: "string", minLength: 1 },
       description: "Remove these references, by key, URL or message:// link.",
     },
+    verification_mode: {
+      type: ["string", "null"],
+      enum: ["human", "auto", null],
+      description: "Verification policy: 'human', 'auto', or null to inherit from the task's project. Only the user can set 'auto' or clear an explicit 'human' override.",
+    },
   },
 } as const;
 
@@ -317,6 +327,8 @@ export interface CreateTaskInput {
    * secure-by-default) lands it as an unratified proposal in the triage inbox.
    */
   origin?: "user_request" | "agent_suggestion";
+  verification_mode?: "human" | "auto" | null;
+  verificationMode?: "human" | "auto" | null;
 }
 
 export interface UpdateTaskInput {
@@ -351,6 +363,8 @@ export interface UpdateTaskInput {
   tags?: string[] | null;
   refs?: RefInput[];
   refs_remove?: string[];
+  verification_mode?: "human" | "auto" | null;
+  verificationMode?: "human" | "auto" | null;
 }
 
 /** Wire form of a repeat rule. `afterCompletion` is accepted as an alias for
@@ -540,6 +554,7 @@ export interface TaskUpdatePlan {
     recurrence?: RecurrenceRuleInput | null;
     reminderAt?: string | null;
     reminderMode?: ReminderMode | null;
+    verificationMode?: "human" | "auto" | null;
   };
   updated: string[];
 }
@@ -616,6 +631,11 @@ export function planUpdate(input: UpdateTaskInput, storedScheduled?: string | nu
     f.reminderAt = parsedRem.reminderAt;
     f.reminderMode = parsedRem.reminderMode;
     updated.push("reminder_at");
+  }
+  const rawVerificationMode = input.verification_mode !== undefined ? input.verification_mode : input.verificationMode;
+  if (rawVerificationMode !== undefined) {
+    f.verificationMode = rawVerificationMode;
+    updated.push("verificationMode");
   }
   // Recurrence last, so it validates against the schedule this call may have
   // just set. Present-with-null clears; absent leaves the rule alone.
@@ -754,6 +774,19 @@ export const setEndStateJsonSchema = {
       description: "needs_verify hands the task to the user's Review. decomposed: the work goes on as an issue or smaller tasks. open undoes decomposed.",
     },
     note: { type: "string", description: "Required for needs_verify: what the user must check." },
+  },
+} as const;
+
+export const verifyReceiptJsonSchema = {
+  type: "object",
+  required: ["taskId", "producer", "verifier", "check", "evidence", "rollback"],
+  properties: {
+    taskId: { type: "string", description: "The id of the verify:auto task to close with an independent verification receipt." },
+    producer: { type: "string", minLength: 1, maxLength: 120, description: "Identity of the agent or worker that produced the work (must differ from verifier)." },
+    verifier: { type: "string", minLength: 1, maxLength: 120, description: "Identity of the independent verifier that checked the work (must differ from producer)." },
+    check: { type: "string", minLength: 1, maxLength: 500, description: "The machine-verifiable check that was run (e.g. test command, schema validator, lint suite)." },
+    evidence: { type: "string", minLength: 1, maxLength: 10000, description: "Non-empty verification evidence showing the check passed (output summary, exit code, log excerpt, or artifact link)." },
+    rollback: { type: "string", minLength: 1, maxLength: 2000, description: "How to revert or undo this change if reopened or rolled back." },
   },
 } as const;
 
