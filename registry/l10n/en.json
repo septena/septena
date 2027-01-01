@@ -385,6 +385,12 @@
       "actions.actions.task.addChecklistItem.title"
     ]
   },
+  "Add Checklist Step": {
+    "text": "Add Checklist Step",
+    "paths": [
+      "surfaces.appIntents.intents.addChecklistStepTitle"
+    ]
+  },
   "Add Reference": {
     "text": "Add Reference",
     "paths": [
@@ -415,6 +421,12 @@
       "settings.copy.claude_connector.claudeDirectoryDetail.label"
     ]
   },
+  "Add Task": {
+    "text": "Add Task",
+    "paths": [
+      "surfaces.appIntents.intents.addTaskTitle"
+    ]
+  },
   "Add a device": {
     "text": "Add a device",
     "paths": [
@@ -425,6 +437,15 @@
     "text": "Add a task in one tap.",
     "paths": [
       "widgets.kinds.quickAdd.description"
+    ]
+  },
+  "Add a task in {app}": {
+    "text": "Add a task in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.addTask.0"
     ]
   },
   "Add a thought to the Inbox": {
@@ -508,6 +529,15 @@
       "surfaces.taskDateBoard.checklist.addStep"
     ]
   },
+  "Add task to {app}": {
+    "text": "Add task to {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.addTask.1"
+    ]
+  },
   "Add tasks": {
     "text": "Add tasks",
     "paths": [
@@ -559,16 +589,51 @@
       "settings.copy.open_changelog.new.label"
     ]
   },
+  "Added a step to “{title}”.": {
+    "text": "Added a step to “{title}”.",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.appIntents.dialogs.addedChecklistStep"
+    ]
+  },
   "Added by": {
     "text": "Added by",
     "paths": [
       "surfaces.taskPage.blocks.taskPage.provenance.label"
     ]
   },
+  "Added “{title}” to {destination} and assigned it to Claude.": {
+    "text": "Added “{title}” to {destination} and assigned it to Claude.",
+    "placeholders": [
+      "title",
+      "destination"
+    ],
+    "paths": [
+      "surfaces.appIntents.dialogs.addedToAndAssigned"
+    ]
+  },
+  "Added “{title}” to {destination}.": {
+    "text": "Added “{title}” to {destination}.",
+    "placeholders": [
+      "title",
+      "destination"
+    ],
+    "paths": [
+      "surfaces.appIntents.dialogs.addedTo"
+    ]
+  },
   "Adding…": {
     "text": "Adding…",
     "paths": [
       "settings.copy.calendar_detail.addingSource.label"
+    ]
+  },
+  "Adds a step to a task's checklist.": {
+    "text": "Adds a step to a task's checklist.",
+    "paths": [
+      "surfaces.appIntents.intents.addChecklistStepDescription"
     ]
   },
   "Adds your device, Septena version and sync status. It never includes your tasks.": {
@@ -1001,7 +1066,9 @@
   "Area": {
     "text": "Area",
     "paths": [
-      "surfaces.prompts.items.deleteArea.untitledName"
+      "surfaces.prompts.items.deleteArea.untitledName",
+      "surfaces.appIntents.entities.area",
+      "surfaces.appIntents.fields.area"
     ]
   },
   "Area emoji (leave blank to clear)": {
@@ -1048,6 +1115,12 @@
       "agentAccess.states.ask.title"
     ]
   },
+  "Assign Task to Claude": {
+    "text": "Assign Task to Claude",
+    "paths": [
+      "surfaces.appIntents.intents.assignTaskToClaudeTitle"
+    ]
+  },
   "Assign To": {
     "text": "Assign To",
     "paths": [
@@ -1055,22 +1128,49 @@
       "actions.contextMenus.task.editorMore.assign.title"
     ]
   },
+  "Assign a task to Claude in {app}": {
+    "text": "Assign a task to Claude in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.assignToClaude.0"
+    ]
+  },
   "Assign to Claude": {
     "text": "Assign to Claude",
     "paths": [
-      "surfaces.webMessages.assignToClaude.label"
+      "surfaces.webMessages.assignToClaude.label",
+      "surfaces.appIntents.fields.assignToClaude",
+      "surfaces.appIntents.shortcuts.assignToClaude"
     ]
   },
   "Assigned to Claude": {
     "text": "Assigned to Claude",
     "paths": [
-      "surfaces.webMessages.assignedToClaude.label"
+      "surfaces.webMessages.assignedToClaude.label",
+      "surfaces.appIntents.fields.assignedToClaude"
+    ]
+  },
+  "Assigned “{title}” to Claude.": {
+    "text": "Assigned “{title}” to Claude.",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.appIntents.dialogs.assignedToClaude"
     ]
   },
   "Assignees": {
     "text": "Assignees",
     "paths": [
       "settings.copy.import_sources.fieldAssignee.label"
+    ]
+  },
+  "Assigns a task to Claude so your connected agent can pick it up.": {
+    "text": "Assigns a task to Claude so your connected agent can pick it up.",
+    "paths": [
+      "surfaces.appIntents.intents.assignTaskToClaudeDescription"
     ]
   },
   "Assistant": {
@@ -1642,6 +1742,12 @@
       "settings.copy.access_agents.notificationsFooter.label"
     ]
   },
+  "Choose which list to show in the widget. Defaults to Today.": {
+    "text": "Choose which list to show in the widget. Defaults to Today.",
+    "paths": [
+      "surfaces.appIntents.intents.widgetConfigDescription"
+    ]
+  },
   "Choose which lists you see and their order.": {
     "text": "Choose which lists you see and their order.",
     "paths": [
@@ -1673,7 +1779,8 @@
     "text": "Claude",
     "paths": [
       "settings.copy.claude_connector.claudeDirectory.label",
-      "surfaces.firstRun.steps.connectAgent.choices.claude.title"
+      "surfaces.firstRun.steps.connectAgent.choices.claude.title",
+      "surfaces.appIntents.entities.claude"
     ]
   },
   "Claude Code": {
@@ -1852,13 +1959,30 @@
     "text": "Complete",
     "paths": [
       "actions.actions.task.toggleComplete.shortTitle",
+      "surfaces.taskDetail.controls.reminderComplete",
       "agentAccess.primitives.complete.title"
+    ]
+  },
+  "Complete Task": {
+    "text": "Complete Task",
+    "paths": [
+      "surfaces.appIntents.intents.completeTaskTitle"
+    ]
+  },
+  "Complete a task in {app}": {
+    "text": "Complete a task in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.completeTask.0"
     ]
   },
   "Completed": {
     "text": "Completed",
     "paths": [
-      "surfaces.quickFind.completed.label"
+      "surfaces.quickFind.completed.label",
+      "surfaces.appIntents.fields.completed"
     ]
   },
   "Completed tasks": {
@@ -1886,6 +2010,15 @@
     ],
     "paths": [
       "surfaces.webMessages.completed.label"
+    ]
+  },
+  "Completed “{title}”.": {
+    "text": "Completed “{title}”.",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.appIntents.dialogs.completed"
     ]
   },
   "Completion dates": {
@@ -2288,6 +2421,15 @@
       "plans.noAccount.action"
     ]
   },
+  "Create a task in {app}": {
+    "text": "Create a task in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.addTask.2"
+    ]
+  },
   "Create account": {
     "text": "Create account",
     "paths": [
@@ -2322,6 +2464,12 @@
     ],
     "paths": [
       "surfaces.taskReferences.createdFrom.format"
+    ]
+  },
+  "Creates a new task in Septena, optionally filed in an area or project, scheduled for Today or a specific date, or assigned directly to Claude.": {
+    "text": "Creates a new task in Septena, optionally filed in an area or project, scheduled for Today or a specific date, or assigned directly to Claude.",
+    "paths": [
+      "surfaces.appIntents.intents.addTaskDescription"
     ]
   },
   "Current device": {
@@ -2379,6 +2527,12 @@
       "settings.keys.appearanceMode.options.2.title"
     ]
   },
+  "Date": {
+    "text": "Date",
+    "paths": [
+      "surfaces.appIntents.fields.date"
+    ]
+  },
   "Day": {
     "text": "Day",
     "paths": [
@@ -2420,6 +2574,15 @@
     "text": "Decrease Text Size",
     "paths": [
       "actions.actions.app.textSizeDecrease.title"
+    ]
+  },
+  "Defer a task in {app}": {
+    "text": "Defer a task in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.scheduleTask.1"
     ]
   },
   "Delete": {
@@ -2718,6 +2881,21 @@
       "actions.actions.do.here.title"
     ]
   },
+  "Do Task": {
+    "text": "Do Task",
+    "paths": [
+      "surfaces.appIntents.intents.doTaskTitle"
+    ]
+  },
+  "Do a task in {app}": {
+    "text": "Do a task in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.doTask.1"
+    ]
+  },
   "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.": {
     "text": "Does everything you can, including delete. Stop, pause and accepting finished work stay yours.",
     "paths": [
@@ -2743,6 +2921,15 @@
     ],
     "paths": [
       "surfaces.doing.notice.format"
+    ]
+  },
+  "Doing “{title}”.": {
+    "text": "Doing “{title}”.",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.appIntents.dialogs.doing"
     ]
   },
   "Don't approve": {
@@ -2927,7 +3114,8 @@
   "Emoji": {
     "text": "Emoji",
     "paths": [
-      "surfaces.avatar.copy.emoji.label"
+      "surfaces.avatar.copy.emoji.label",
+      "surfaces.appIntents.fields.emoji"
     ]
   },
   "Empty Trash": {
@@ -3236,6 +3424,12 @@
       "surfaces.taskReferences.kinds.file.label"
     ]
   },
+  "Files a task in a project.": {
+    "text": "Files a task in a project.",
+    "paths": [
+      "surfaces.appIntents.intents.moveTaskToProjectDescription"
+    ]
+  },
   "Fill in": {
     "text": "Fill in",
     "paths": [
@@ -3274,6 +3468,15 @@
     "paths": [
       "settings.pages.connections.sections.system_search.items.0.detail",
       "settings.pages.shortcuts.sections.actions.items.1.detail"
+    ]
+  },
+  "Finish a task in {app}": {
+    "text": "Finish a task in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.completeTask.2"
     ]
   },
   "Finished": {
@@ -3328,6 +3531,12 @@
     "text": "Follow-up to",
     "paths": [
       "surfaces.taskReferences.roles.follow_up.label"
+    ]
+  },
+  "For which day?": {
+    "text": "For which day?",
+    "paths": [
+      "surfaces.appIntents.intents.scheduleTaskDatePrompt"
     ]
   },
   "For working with other people and their agents.": {
@@ -3566,6 +3775,15 @@
     "text": "Group Today by list",
     "paths": [
       "settings.pages.general.sections.lists.items.1.label"
+    ]
+  },
+  "Hand a task to Claude in {app}": {
+    "text": "Hand a task to Claude in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.assignToClaude.1"
     ]
   },
   "Hand off": {
@@ -3904,6 +4122,12 @@
     "text": "Improved",
     "paths": [
       "settings.copy.open_changelog.improved.label"
+    ]
+  },
+  "In 1 hour": {
+    "text": "In 1 hour",
+    "paths": [
+      "surfaces.taskDetail.controls.reminderInOneHour"
     ]
   },
   "In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is.": {
@@ -4465,6 +4689,15 @@
       "actions.actions.project.markDone.title"
     ]
   },
+  "Mark a task done in {app}": {
+    "text": "Mark a task done in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.completeTask.1"
+    ]
+  },
   "Mark as Complete": {
     "text": "Mark as Complete",
     "paths": [
@@ -4493,6 +4726,18 @@
     "text": "Markdown",
     "paths": [
       "settings.copy.export_formats.exportMarkdownName.label"
+    ]
+  },
+  "Marks a task as completed in Septena.": {
+    "text": "Marks a task as completed in Septena.",
+    "paths": [
+      "surfaces.appIntents.intents.completeTaskDescription"
+    ]
+  },
+  "Marks a task done from a Septena widget.": {
+    "text": "Marks a task done from a Septena widget.",
+    "paths": [
+      "surfaces.appIntents.intents.widgetCompleteDescription"
     ]
   },
   "Match areas and projects by name": {
@@ -4619,6 +4864,18 @@
       "actions.actions.project.moveDown.title"
     ]
   },
+  "Move Task to Project": {
+    "text": "Move Task to Project",
+    "paths": [
+      "surfaces.appIntents.intents.moveTaskToProjectTitle"
+    ]
+  },
+  "Move Task to Today": {
+    "text": "Move Task to Today",
+    "paths": [
+      "surfaces.appIntents.intents.moveTaskToTodayTitle"
+    ]
+  },
   "Move Tasks": {
     "text": "Move Tasks",
     "paths": [
@@ -4630,6 +4887,15 @@
     "paths": [
       "actions.actions.area.moveUp.title",
       "actions.actions.project.moveUp.title"
+    ]
+  },
+  "Move a task to Today in {app}": {
+    "text": "Move a task to Today in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.moveToToday.0"
     ]
   },
   "Move a task to another area, project or heading, or change its order.": {
@@ -4710,7 +4976,8 @@
   "Move to Today": {
     "text": "Move to Today",
     "paths": [
-      "actions.actions.task.toggleToday.addTitle"
+      "actions.actions.task.toggleToday.addTitle",
+      "surfaces.appIntents.shortcuts.moveToToday"
     ]
   },
   "Move to a new device": {
@@ -4812,6 +5079,16 @@
     ],
     "paths": [
       "surfaces.webMessages.movedTitleTo.label"
+    ]
+  },
+  "Moved “{title}” to {project}.": {
+    "text": "Moved “{title}” to {project}.",
+    "placeholders": [
+      "title",
+      "project"
+    ],
+    "paths": [
+      "surfaces.appIntents.dialogs.movedToProject"
     ]
   },
   "Move…": {
@@ -4996,6 +5273,12 @@
     "text": "No Deleted Tasks",
     "paths": [
       "destinations.destinations.recentlyDeleted.emptyState.title"
+    ]
+  },
+  "No Do is open.": {
+    "text": "No Do is open.",
+    "paths": [
+      "surfaces.appIntents.dialogs.noDoOpen"
     ]
   },
   "No Faded Tasks": {
@@ -5244,10 +5527,23 @@
       "settings.copy.sync_account_status.notSyncing.label"
     ]
   },
+  "Note": {
+    "text": "Note",
+    "paths": [
+      "surfaces.appIntents.fields.note"
+    ]
+  },
+  "Note for Claude": {
+    "text": "Note for Claude",
+    "paths": [
+      "surfaces.appIntents.fields.noteForClaude"
+    ]
+  },
   "Notes": {
     "text": "Notes",
     "paths": [
-      "surfaces.taskAttributes.notes.label"
+      "surfaces.taskAttributes.notes.label",
+      "surfaces.appIntents.fields.notes"
     ]
   },
   "Nothing here yet": {
@@ -5517,10 +5813,22 @@
       "surfaces.firstRun.starterProject.tasks.4.action.label"
     ]
   },
+  "Open Area": {
+    "text": "Open Area",
+    "paths": [
+      "surfaces.appIntents.intents.openAreaTitle"
+    ]
+  },
   "Open Help": {
     "text": "Open Help",
     "paths": [
       "surfaces.support.copy.helpLink.label"
+    ]
+  },
+  "Open Project": {
+    "text": "Open Project",
+    "paths": [
+      "surfaces.appIntents.intents.openProjectTitle"
     ]
   },
   "Open Review": {
@@ -5553,6 +5861,18 @@
       "settings.pages.shortcuts.sections.actions.items.0.label"
     ]
   },
+  "Open Task": {
+    "text": "Open Task",
+    "paths": [
+      "surfaces.appIntents.intents.openTaskTitle"
+    ]
+  },
+  "Open Task Conversation": {
+    "text": "Open Task Conversation",
+    "paths": [
+      "surfaces.appIntents.intents.openTaskConversationTitle"
+    ]
+  },
   "Open Task Page": {
     "text": "Open Task Page",
     "paths": [
@@ -5567,10 +5887,28 @@
       "surfaces.firstRun.steps.done.primary.title"
     ]
   },
+  "Open Today in {app}": {
+    "text": "Open Today in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.showToday.1"
+    ]
+  },
   "Open Todoist integrations": {
     "text": "Open Todoist integrations",
     "paths": [
       "settings.copy.import_sources.todoistTokenLink.label"
+    ]
+  },
+  "Open a task conversation in {app}": {
+    "text": "Open a task conversation in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.taskConversation.0"
     ]
   },
   "Open a task or choose Keep to bring it back, or review the list and let the rest go.": {
@@ -5609,6 +5947,15 @@
       "settings.pages.about.sections.open_source.items.0.label"
     ]
   },
+  "Open task chat in {app}": {
+    "text": "Open task chat in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.taskConversation.1"
+    ]
+  },
   "Open task format with one group per project": {
     "text": "Open task format with one group per project",
     "paths": [
@@ -5634,6 +5981,24 @@
     ],
     "paths": [
       "surfaces.taskReferences.open.format"
+    ]
+  },
+  "Opens Septena to your Today task list.": {
+    "text": "Opens Septena to your Today task list.",
+    "paths": [
+      "surfaces.appIntents.intents.showTodayDescription"
+    ]
+  },
+  "Opens a task again from a Septena widget.": {
+    "text": "Opens a task again from a Septena widget.",
+    "paths": [
+      "surfaces.appIntents.intents.widgetReopenDescription"
+    ]
+  },
+  "Opens a task and its conversation in Septena.": {
+    "text": "Opens a task and its conversation in Septena.",
+    "paths": [
+      "surfaces.appIntents.intents.openTaskConversationDescription"
     ]
   },
   "Options": {
@@ -5858,6 +6223,18 @@
       "settings.copy.import_sources.plannedIssue.label"
     ]
   },
+  "Plans a task for a day.": {
+    "text": "Plans a task for a day.",
+    "paths": [
+      "surfaces.appIntents.intents.scheduleTaskDescription"
+    ]
+  },
+  "Please provide a task title.": {
+    "text": "Please provide a task title.",
+    "paths": [
+      "surfaces.appIntents.errors.emptyTitle"
+    ]
+  },
   "Plus": {
     "text": "Plus",
     "paths": [
@@ -5993,7 +6370,9 @@
     "paths": [
       "settings.copy.reminders_sync.project.label",
       "surfaces.prompts.items.deleteProject.untitledName",
-      "surfaces.checklistProjects.project"
+      "surfaces.checklistProjects.project",
+      "surfaces.appIntents.entities.project",
+      "surfaces.appIntents.fields.project"
     ]
   },
   "Project name": {
@@ -6045,6 +6424,21 @@
     "text": "Pure Canvas",
     "paths": [
       "tokens.textures.none.name"
+    ]
+  },
+  "Put a task on Today in {app}": {
+    "text": "Put a task on Today in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.moveToToday.1"
+    ]
+  },
+  "Puts a task on Today.": {
+    "text": "Puts a task on Today.",
+    "paths": [
+      "surfaces.appIntents.intents.moveTaskToTodayDescription"
     ]
   },
   "Questions": {
@@ -6394,6 +6788,12 @@
       "surfaces.reviewRow.history.reopen.title"
     ]
   },
+  "Reopen Task": {
+    "text": "Reopen Task",
+    "paths": [
+      "surfaces.appIntents.intents.widgetReopenTitle"
+    ]
+  },
   "Reopen window ended": {
     "text": "Reopen window ended",
     "paths": [
@@ -6726,6 +7126,27 @@
       "agentAccess.primitives.schedule.title"
     ]
   },
+  "Schedule Task": {
+    "text": "Schedule Task",
+    "paths": [
+      "surfaces.appIntents.intents.scheduleTaskTitle"
+    ]
+  },
+  "Schedule a task in {app}": {
+    "text": "Schedule a task in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.scheduleTask.0"
+    ]
+  },
+  "Scheduled Date": {
+    "text": "Scheduled Date",
+    "paths": [
+      "surfaces.appIntents.fields.scheduledDate"
+    ]
+  },
   "Scheduled “{title}” for tomorrow": {
     "text": "Scheduled “{title}” for tomorrow",
     "placeholders": [
@@ -6733,6 +7154,16 @@
     ],
     "paths": [
       "surfaces.webMessages.scheduledTomorrow.label"
+    ]
+  },
+  "Scheduled “{title}” for {date}.": {
+    "text": "Scheduled “{title}” for {date}.",
+    "placeholders": [
+      "title",
+      "date"
+    ],
+    "paths": [
+      "surfaces.appIntents.dialogs.scheduledFor"
     ]
   },
   "Search": {
@@ -6867,6 +7298,15 @@
       "signIn.email.resend"
     ]
   },
+  "Send a task to Claude in {app}": {
+    "text": "Send a task to Claude in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.assignToClaude.2"
+    ]
+  },
   "Send back": {
     "text": "Send back",
     "paths": [
@@ -6945,6 +7385,7 @@
     "paths": [
       "actions.menuBar.app.title",
       "surfaces.support.copy.fromSeptena.label",
+      "surfaces.appIntents.entities.septena",
       "widgets.copy.symbolTitle"
     ]
   },
@@ -6962,6 +7403,12 @@
       "plans.name",
       "plans.cards.plus.title",
       "plans.cards.pro.title"
+    ]
+  },
+  "Septena Tasks": {
+    "text": "Septena Tasks",
+    "paths": [
+      "surfaces.appIntents.intents.widgetConfigTitle"
     ]
   },
   "Septena Window": {
@@ -6986,6 +7433,12 @@
     "text": "Septena can’t use the camera",
     "paths": [
       "surfaces.prompts.items.cameraUnavailable.title"
+    ]
+  },
+  "Septena could not save that.": {
+    "text": "Septena could not save that.",
+    "paths": [
+      "surfaces.appIntents.errors.notSaved"
     ]
   },
   "Septena couldn’t add this": {
@@ -7213,6 +7666,21 @@
       "actions.actions.app.toggleSidebar.addTitle"
     ]
   },
+  "Show Today": {
+    "text": "Show Today",
+    "paths": [
+      "surfaces.appIntents.intents.showTodayTitle"
+    ]
+  },
+  "Show Today in {app}": {
+    "text": "Show Today in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.showToday.0"
+    ]
+  },
   "Show Welcome Again": {
     "text": "Show Welcome Again",
     "paths": [
@@ -7269,6 +7737,15 @@
     "paths": [
       "surfaces.placeNotes.showMore.title",
       "surfaces.reviewRow.history.more.title"
+    ]
+  },
+  "Show my tasks for today in {app}": {
+    "text": "Show my tasks for today in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.showToday.2"
     ]
   },
   "Show only tasks with this tag.": {
@@ -7499,6 +7976,18 @@
       "tokens.textScale.steps.xSmall.label"
     ]
   },
+  "Snooze 1 hour": {
+    "text": "Snooze 1 hour",
+    "paths": [
+      "surfaces.taskDetail.controls.reminderSnooze1h"
+    ]
+  },
+  "Snooze 15 min": {
+    "text": "Snooze 15 min",
+    "paths": [
+      "surfaces.taskDetail.controls.reminderSnooze15m"
+    ]
+  },
   "Some help is always on your device": {
     "text": "Some help is always on your device",
     "paths": [
@@ -7586,6 +8075,15 @@
       "settings.copy.import_sources.fillStars.label"
     ]
   },
+  "Start a task in {app}": {
+    "text": "Start a task in {app}",
+    "placeholders": [
+      "app"
+    ],
+    "paths": [
+      "surfaces.appIntents.shortcutPhrases.doTask.0"
+    ]
+  },
   "Start fresh next time": {
     "text": "Start fresh next time",
     "paths": [
@@ -7652,6 +8150,18 @@
       "agentAccess.runs.retrying"
     ]
   },
+  "Starts a Do for a task.": {
+    "text": "Starts a Do for a task.",
+    "paths": [
+      "surfaces.appIntents.intents.doTaskDescription"
+    ]
+  },
+  "Step": {
+    "text": "Step",
+    "paths": [
+      "surfaces.appIntents.fields.step"
+    ]
+  },
   "Step {n} of {total}": {
     "text": "Step {n} of {total}",
     "placeholders": [
@@ -7695,6 +8205,12 @@
       "actions.actions.task.conversation.stop.title"
     ]
   },
+  "Stop Doing": {
+    "text": "Stop Doing",
+    "paths": [
+      "surfaces.appIntents.intents.stopDoingTitle"
+    ]
+  },
   "Stop Sharing": {
     "text": "Stop Sharing",
     "paths": [
@@ -7735,6 +8251,18 @@
     "text": "Stopped for now",
     "paths": [
       "surfaces.doing.exits.stopped.label"
+    ]
+  },
+  "Stopped.": {
+    "text": "Stopped.",
+    "paths": [
+      "surfaces.appIntents.dialogs.stopped"
+    ]
+  },
+  "Stops the open Do for now.": {
+    "text": "Stops the open Do for now.",
+    "paths": [
+      "surfaces.appIntents.intents.stopDoingDescription"
     ]
   },
   "Submit": {
@@ -7942,13 +8470,39 @@
     "text": "Task",
     "paths": [
       "actions.menuBar.task.title",
-      "surfaces.taskReferences.kinds.task.label"
+      "surfaces.taskReferences.kinds.task.label",
+      "surfaces.appIntents.entities.task",
+      "surfaces.appIntents.fields.task"
+    ]
+  },
+  "Task Conversation": {
+    "text": "Task Conversation",
+    "paths": [
+      "surfaces.appIntents.shortcuts.taskConversation"
     ]
   },
   "Task Details": {
     "text": "Task Details",
     "paths": [
       "surfaces.taskDetail.title"
+    ]
+  },
+  "Task ID": {
+    "text": "Task ID",
+    "paths": [
+      "surfaces.appIntents.fields.taskId"
+    ]
+  },
+  "Task List": {
+    "text": "Task List",
+    "paths": [
+      "surfaces.appIntents.entities.taskList"
+    ]
+  },
+  "Task Reminder": {
+    "text": "Task Reminder",
+    "paths": [
+      "surfaces.taskDetail.controls.reminderNotificationTitle"
     ]
   },
   "Task conversations with the on-device model": {
@@ -8139,6 +8693,12 @@
     "text": "That sign-in method already belongs to another Septena account.",
     "paths": [
       "signIn.manage.alreadyLinked"
+    ]
+  },
+  "That task could not be found in Septena.": {
+    "text": "That task could not be found in Septena.",
+    "paths": [
+      "surfaces.appIntents.errors.taskNotFound"
     ]
   },
   "That token was not accepted. Copy it again and try again.": {
@@ -8538,6 +9098,7 @@
     "paths": [
       "settings.keys.listSort.options.3.title",
       "surfaces.taskDetail.fields.title",
+      "surfaces.appIntents.fields.title",
       "agentAccess.pending.fields.title"
     ]
   },
@@ -8559,11 +9120,24 @@
       "settings.copy.sign_in_approval.footerNoCamera.label"
     ]
   },
+  "To which project?": {
+    "text": "To which project?",
+    "paths": [
+      "surfaces.appIntents.intents.moveTaskToProjectPrompt"
+    ]
+  },
+  "To which task?": {
+    "text": "To which task?",
+    "paths": [
+      "surfaces.appIntents.intents.addChecklistStepTaskPrompt"
+    ]
+  },
   "Today": {
     "text": "Today",
     "paths": [
       "destinations.destinations.today.title",
       "actions.actions.task.toggleToday.shortTitle",
+      "surfaces.appIntents.fields.today",
       "widgets.controls.today.title"
     ]
   },
@@ -8614,6 +9188,18 @@
     "paths": [
       "actions.actions.task.tomorrow.title",
       "surfaces.taskDateBoard.tomorrow.label"
+    ]
+  },
+  "Tomorrow 09:00": {
+    "text": "Tomorrow 09:00",
+    "paths": [
+      "surfaces.taskDetail.controls.reminderTomorrow"
+    ]
+  },
+  "Tonight 18:00": {
+    "text": "Tonight 18:00",
+    "paths": [
+      "surfaces.taskDetail.controls.reminderTonight"
     ]
   },
   "Too many messages. Try again later.": {
@@ -9193,6 +9779,18 @@
       "settings.pages.agents.sections.personal_brief.items.0.detail"
     ]
   },
+  "What's the step?": {
+    "text": "What's the step?",
+    "paths": [
+      "surfaces.appIntents.intents.addChecklistStepPrompt"
+    ]
+  },
+  "What's the task?": {
+    "text": "What's the task?",
+    "paths": [
+      "surfaces.appIntents.intents.addTaskTitlePrompt"
+    ]
+  },
   "What’s the first step?": {
     "text": "What’s the first step?",
     "paths": [
@@ -9264,6 +9862,30 @@
     "text": "Where you stopped",
     "paths": [
       "surfaces.doing.screen.lastTime.title"
+    ]
+  },
+  "Which task conversation would you like to open?": {
+    "text": "Which task conversation would you like to open?",
+    "paths": [
+      "surfaces.appIntents.intents.openTaskConversationPrompt"
+    ]
+  },
+  "Which task should be assigned to Claude?": {
+    "text": "Which task should be assigned to Claude?",
+    "paths": [
+      "surfaces.appIntents.intents.assignTaskToClaudePrompt"
+    ]
+  },
+  "Which task would you like to complete?": {
+    "text": "Which task would you like to complete?",
+    "paths": [
+      "surfaces.appIntents.intents.completeTaskPrompt"
+    ]
+  },
+  "Which task?": {
+    "text": "Which task?",
+    "paths": [
+      "surfaces.appIntents.intents.whichTaskPrompt"
     ]
   },
   "While paused, no agent can start or work on a task.": {
@@ -10438,6 +11060,24 @@
     ],
     "paths": [
       "surfaces.toasts.templates.deletedSingle.format"
+    ]
+  },
+  "“{title}” is already completed.": {
+    "text": "“{title}” is already completed.",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.appIntents.dialogs.alreadyCompleted"
+    ]
+  },
+  "“{title}” is on Today.": {
+    "text": "“{title}” is on Today.",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.appIntents.dialogs.onToday"
     ]
   },
   "€0": {

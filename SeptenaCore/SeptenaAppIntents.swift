@@ -22,11 +22,11 @@ enum SeptenaIntentError: Error, CustomLocalizedStringResourceConvertible {
   var localizedStringResource: LocalizedStringResource {
     switch self {
     case .emptyTitle:
-      return "Please provide a task title."
+      return LocalizedStringResource("\(RegistryAppIntents.errorEmptyTitle)")
     case .taskNotFound:
-      return "That task could not be found in Septena."
+      return LocalizedStringResource("\(RegistryAppIntents.errorTaskNotFound)")
     case .notSaved:
-      return "Septena could not save that."
+      return LocalizedStringResource("\(RegistryAppIntents.errorNotSaved)")
     }
   }
 }
@@ -103,11 +103,11 @@ public struct SeptenaTaskEntity: AppEntity, Identifiable, Hashable, Sendable {
     projectName: String? = nil,
     areaName: String? = nil,
     subtitleText: String? = nil,
-    symbolName: String = "circle"
+    symbolName: String? = nil
   ) {
     self.id = id
     self.subtitleText = subtitleText
-    self.symbolName = symbolName
+    self.symbolName = symbolName ?? RegistryIcons.sfSymbol(for: "selection.mark")
     self.title = title
     self.notes = notes
     self.isToday = isToday
@@ -137,24 +137,24 @@ public struct SeptenaTaskEntity: AppEntity, Identifiable, Hashable, Sendable {
       parts.append(areaTitle)
     }
     if completed {
-      parts.append("Completed")
+      parts.append(RegistrySurfaces.quickFindCompletedLabel)
     } else if assignedToClaude {
-      parts.append("Claude")
+      parts.append(RegistryAppIntents.entityClaude)
     } else if onToday {
-      parts.append("Today")
+      parts.append(RegistryDestinations.byId[.today]?.title ?? RegistryAppIntents.fieldToday)
     } else if let scheduled = task.scheduled, !scheduled.isEmpty {
       parts.append(scheduled)
     }
 
     let symbol: String
     if completed {
-      symbol = "checkmark.circle.fill"
+      symbol = RegistryIcons.sfSymbol(for: "selection.mark", on: true)
     } else if assignedToClaude {
       symbol = RegistryIcons.sfSymbol(for: "list.agent")
     } else if onToday {
       symbol = RegistryIcons.sfSymbol(for: "list.today")
     } else {
-      symbol = "circle"
+      symbol = RegistryIcons.sfSymbol(for: "selection.mark")
     }
 
     self.init(
@@ -560,28 +560,20 @@ public struct AddTaskIntent: AppIntent {
     let saved = LocalCache.liveTasks(ids: [created.id], in: context).first ?? created
     let entity = SeptenaTaskEntity.from(task: saved, in: context)
 
-    let dialog: IntentDialog
-    if shouldAssign {
-      if let project {
-        dialog = "Added “\(saved.title)” to \(project.title) and assigned it to Claude."
-      } else if let area {
-        dialog = "Added “\(saved.title)” to \(area.title) and assigned it to Claude."
-      } else if effectiveToday {
-        dialog = "Added “\(saved.title)” to Today and assigned it to Claude."
-      } else {
-        dialog = "Added “\(saved.title)” to Septena and assigned it to Claude."
-      }
+    let destination: String
+    if let project {
+      destination = project.title
+    } else if let area {
+      destination = area.title
+    } else if effectiveToday {
+      destination = RegistryDestinations.byId[.today]?.title ?? RegistryAppIntents.fieldToday
     } else {
-      if let project {
-        dialog = "Added “\(saved.title)” to \(project.title)."
-      } else if let area {
-        dialog = "Added “\(saved.title)” to \(area.title)."
-      } else if effectiveToday {
-        dialog = "Added “\(saved.title)” to Today."
-      } else {
-        dialog = "Added “\(saved.title)” to Septena."
-      }
+      destination = RegistryAppIntents.entitySeptena
     }
+    let message = shouldAssign
+      ? RegistryAppIntents.dialogAddedToAndAssigned(title: saved.title, destination: destination)
+      : RegistryAppIntents.dialogAddedTo(title: saved.title, destination: destination)
+    let dialog = IntentDialog("\(message)")
 
     return .result(value: entity, dialog: dialog)
   }
@@ -617,7 +609,7 @@ public struct CompleteTaskIntent: AppIntent {
     // A checked Checklist row is finished too: completing it again is a no-op.
     if current.status.isFinished {
       let existing = SeptenaTaskEntity.from(task: current, in: context)
-      return .result(value: existing, dialog: "“\(current.title)” is already completed.")
+      return .result(value: existing, dialog: IntentDialog("\(RegistryAppIntents.dialogAlreadyCompleted(title: current.title))"))
     }
 
     SeptenaServices.shared.taskMutator.complete(id: current.id)
@@ -626,7 +618,7 @@ public struct CompleteTaskIntent: AppIntent {
 
     let updated = LocalCache.liveTasks(ids: [current.id], in: context).first ?? current
     let entity = SeptenaTaskEntity.from(task: updated, in: context)
-    return .result(value: entity, dialog: "Completed “\(current.title)”.")
+    return .result(value: entity, dialog: IntentDialog("\(RegistryAppIntents.dialogCompleted(title: current.title))"))
   }
 }
 
@@ -732,7 +724,7 @@ public struct AssignTaskToAgentIntent: AppIntent {
 
     let updated = LocalCache.liveTasks(ids: [current.id], in: context).first ?? current
     let entity = SeptenaTaskEntity.from(task: updated, in: context)
-    return .result(value: entity, dialog: "Assigned “\(current.title)” to Claude.")
+    return .result(value: entity, dialog: IntentDialog("\(RegistryAppIntents.dialogAssignedToClaude(title: current.title))"))
   }
 }
 
@@ -772,7 +764,7 @@ public struct SeptenaAppShortcuts: AppShortcutsProvider {
         "Show my tasks for today in \(.applicationName)",
       ],
       shortTitle: "Show Today",
-      systemImageName: "star.fill"
+      systemImageName: "sun.max.fill"
     )
     AppShortcut(
       intent: MoveTaskToTodayIntent(),
@@ -781,7 +773,7 @@ public struct SeptenaAppShortcuts: AppShortcutsProvider {
         "Put a task on Today in \(.applicationName)",
       ],
       shortTitle: "Move to Today",
-      systemImageName: "sun.max"
+      systemImageName: "sun.max.fill"
     )
     AppShortcut(
       intent: ScheduleTaskIntent(),

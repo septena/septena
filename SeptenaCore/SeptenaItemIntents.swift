@@ -80,7 +80,7 @@ public struct MoveTaskToTodayIntent: AppIntent {
     let current = try liveTask(task.id)
     SeptenaServices.shared.taskMutator.apply(.putOnToday, to: current.id)
     await publishChange()
-    return .result(dialog: "“\(current.title)” is on Today.")
+    return .result(dialog: IntentDialog("\(RegistryAppIntents.dialogOnToday(title: current.title))"))
   }
 }
 
@@ -107,7 +107,7 @@ public struct ScheduleTaskIntent: AppIntent {
     SeptenaServices.shared.taskMutator.apply(.scheduleFor(date), to: current.id)
     await publishChange()
     let day = date.formatted(date: .abbreviated, time: .omitted)
-    return .result(dialog: "Scheduled “\(current.title)” for \(day).")
+    return .result(dialog: IntentDialog("\(RegistryAppIntents.dialogScheduledFor(title: current.title, date: day))"))
   }
 }
 
@@ -133,7 +133,7 @@ public struct MoveTaskIntent: AppIntent {
     let current = try liveTask(task.id)
     SeptenaServices.shared.taskMutator.moveToList(ids: [current.id], area: nil, project: project.id)
     await publishChange()
-    return .result(dialog: "Moved “\(current.title)” to \(project.title).")
+    return .result(dialog: IntentDialog("\(RegistryAppIntents.dialogMovedToProject(title: current.title, project: project.title))"))
   }
 }
 
@@ -162,7 +162,7 @@ public struct AddChecklistStepIntent: AppIntent {
     guard SeptenaServices.shared.taskMutator.addChecklistItem(taskID: current.id, title: title) != nil
     else { throw SeptenaIntentError.notSaved }
     await publishChange()
-    return .result(dialog: "Added a step to “\(current.title)”.")
+    return .result(dialog: IntentDialog("\(RegistryAppIntents.dialogAddedChecklistStep(title: current.title))"))
   }
 }
 
@@ -189,7 +189,7 @@ public struct StartDoIntent: AppIntent {
     DoStore.shared.begin(taskID: current.id)
     await publishChange()
     guard DoStore.shared.isDoing(current.id) else { throw SeptenaIntentError.notSaved }
-    return .result(dialog: "Doing “\(current.title)”.")
+    return .result(dialog: IntentDialog("\(RegistryAppIntents.dialogDoing(title: current.title))"))
   }
 }
 
@@ -203,11 +203,11 @@ public struct StopDoIntent: AppIntent {
   public func perform() async throws -> some IntentResult & ProvidesDialog {
     await SeptenaServices.shared.start()
     guard let current = DoStore.shared.current else {
-      return .result(dialog: "No Do is open.")
+      return .result(dialog: IntentDialog("\(RegistryAppIntents.dialogNoDoOpen)"))
     }
     DoStore.shared.stop(sessionID: current.sessionID)
     await publishChange()
-    return .result(dialog: "Stopped.")
+    return .result(dialog: IntentDialog("\(RegistryAppIntents.dialogStopped)"))
   }
 }
 

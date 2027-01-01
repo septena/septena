@@ -3033,5 +3033,147 @@
     "calendarEventFallback": { "label": "Event" },
     "calendarSourceLoadError": { "label": "Could not load {calendar}." },
     "setTimeUndo": { "label": "Set time" }
+  },
+  "appIntents": {
+    "description": "Siri, Shortcuts and widget App Intents copy and icons (#1607). Runtime errors and dialogs read the generated constants directly; compile-time App Intents metadata literals stay in Swift and are parity-tested against these entries in SeptenaCoreTests/AppIntentsCopyParityTests.swift.",
+    "errors": {
+      "emptyTitle": "Please provide a task title.",
+      "taskNotFound": "That task could not be found in Septena.",
+      "notSaved": "Septena could not save that."
+    },
+    "entities": {
+      "task": "Task",
+      "area": "Area",
+      "project": "Project",
+      "taskList": "Task List",
+      "claude": "Claude",
+      "septena": "Septena"
+    },
+    "fields": {
+      "title": "Title",
+      "notes": "Notes",
+      "today": "Today",
+      "completed": "Completed",
+      "assignedToClaude": "Assigned to Claude",
+      "scheduledDate": "Scheduled Date",
+      "project": "Project",
+      "area": "Area",
+      "emoji": "Emoji",
+      "assignToClaude": "Assign to Claude",
+      "noteForClaude": "Note for Claude",
+      "task": "Task",
+      "note": "Note",
+      "date": "Date",
+      "step": "Step",
+      "taskId": "Task ID"
+    },
+    "intents": {
+      "addTaskTitle": "Add Task",
+      "addTaskDescription": "Creates a new task in Septena, optionally filed in an area or project, scheduled for Today or a specific date, or assigned directly to Claude.",
+      "addTaskTitlePrompt": "What's the task?",
+      "completeTaskTitle": "Complete Task",
+      "completeTaskDescription": "Marks a task as completed in Septena.",
+      "completeTaskPrompt": "Which task would you like to complete?",
+      "showTodayTitle": "Show Today",
+      "showTodayDescription": "Opens Septena to your Today task list.",
+      "openTaskConversationTitle": "Open Task Conversation",
+      "openTaskConversationDescription": "Opens a task and its conversation in Septena.",
+      "openTaskConversationPrompt": "Which task conversation would you like to open?",
+      "assignTaskToClaudeTitle": "Assign Task to Claude",
+      "assignTaskToClaudeDescription": "Assigns a task to Claude so your connected agent can pick it up.",
+      "assignTaskToClaudePrompt": "Which task should be assigned to Claude?",
+      "openTaskTitle": "Open Task",
+      "openProjectTitle": "Open Project",
+      "openAreaTitle": "Open Area",
+      "moveTaskToTodayTitle": "Move Task to Today",
+      "moveTaskToTodayDescription": "Puts a task on Today.",
+      "scheduleTaskTitle": "Schedule Task",
+      "scheduleTaskDescription": "Plans a task for a day.",
+      "scheduleTaskDatePrompt": "For which day?",
+      "moveTaskToProjectTitle": "Move Task to Project",
+      "moveTaskToProjectDescription": "Files a task in a project.",
+      "moveTaskToProjectPrompt": "To which project?",
+      "addChecklistStepTitle": "Add Checklist Step",
+      "addChecklistStepDescription": "Adds a step to a task's checklist.",
+      "addChecklistStepPrompt": "What's the step?",
+      "addChecklistStepTaskPrompt": "To which task?",
+      "doTaskTitle": "Do Task",
+      "doTaskDescription": "Starts a Do for a task.",
+      "stopDoingTitle": "Stop Doing",
+      "stopDoingDescription": "Stops the open Do for now.",
+      "whichTaskPrompt": "Which task?",
+      "widgetConfigTitle": "Septena Tasks",
+      "widgetConfigDescription": "Choose which list to show in the widget. Defaults to Today.",
+      "widgetCompleteDescription": "Marks a task done from a Septena widget.",
+      "widgetReopenTitle": "Reopen Task",
+      "widgetReopenDescription": "Opens a task again from a Septena widget."
+    },
+    "shortcuts": {
+      "moveToToday": "Move to Today",
+      "taskConversation": "Task Conversation",
+      "assignToClaude": "Assign to Claude"
+    },
+    "shortcutPhrases": {
+      "addTask": [
+        "Add a task in {app}",
+        "Add task to {app}",
+        "Create a task in {app}"
+      ],
+      "completeTask": [
+        "Complete a task in {app}",
+        "Mark a task done in {app}",
+        "Finish a task in {app}"
+      ],
+      "showToday": [
+        "Show Today in {app}",
+        "Open Today in {app}",
+        "Show my tasks for today in {app}"
+      ],
+      "moveToToday": [
+        "Move a task to Today in {app}",
+        "Put a task on Today in {app}"
+      ],
+      "scheduleTask": [
+        "Schedule a task in {app}",
+        "Defer a task in {app}"
+      ],
+      "doTask": [
+        "Start a task in {app}",
+        "Do a task in {app}"
+      ],
+      "taskConversation": [
+        "Open a task conversation in {app}",
+        "Open task chat in {app}"
+      ],
+      "assignToClaude": [
+        "Assign a task to Claude in {app}",
+        "Hand a task to Claude in {app}",
+        "Send a task to Claude in {app}"
+      ]
+    },
+    "shortcutIcons": {
+      "addTask": "action.add_circle",
+      "completeTask": "action.complete",
+      "showToday": "list.today",
+      "moveToToday": "action.today_add",
+      "scheduleTask": "action.schedule",
+      "doTask": "action.do",
+      "taskConversation": "settings.claude",
+      "assignToClaude": "list.agent"
+    },
+    "dialogs": {
+      "addedTo": "Added “{title}” to {destination}.",
+      "addedToAndAssigned": "Added “{title}” to {destination} and assigned it to Claude.",
+      "alreadyCompleted": "“{title}” is already completed.",
+      "completed": "Completed “{title}”.",
+      "assignedToClaude": "Assigned “{title}” to Claude.",
+      "onToday": "“{title}” is on Today.",
+      "scheduledFor": "Scheduled “{title}” for {date}.",
+      "movedToProject": "Moved “{title}” to {project}.",
+      "addedChecklistStep": "Added a step to “{title}”.",
+      "doing": "Doing “{title}”.",
+      "noDoOpen": "No Do is open.",
+      "stopped": "Stopped."
+    }
   }
 }

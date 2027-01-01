@@ -44,6 +44,136 @@
       "file": "web/src/components/SeptenaApp.tsx",
       "literal": "Plan preview preset",
       "reason": "Developer plan preview bar, shown only after ?previewPlan= in the URL. Not shipped copy, like SystemPreview.tsx."
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Area",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Assign to Claude",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Assigned to Claude",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Completed",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Emoji",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Note",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Note for Claude",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Notes",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Project",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Scheduled Date",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Task",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Title",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaAppIntents.swift",
+      "literal": "Today",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaItemIntents.swift",
+      "literal": "Area",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaItemIntents.swift",
+      "literal": "Date",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaItemIntents.swift",
+      "literal": "Project",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaItemIntents.swift",
+      "literal": "Step",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/SeptenaItemIntents.swift",
+      "literal": "Task",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Compact",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Density",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Hide area and project",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "List",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Roomy",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Show completed today",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Tag",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
+    },
+    {
+      "file": "SeptenaCore/TasksWidgetIntents.swift",
+      "literal": "Task ID",
+      "reason": "App Intents compile-time literal; parity tested in SeptenaCoreTests/AppIntentsCopyParityTests.swift"
     }
   ]
 }

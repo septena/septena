@@ -504,6 +504,36 @@
       "literal": "Time",
       "reason": "Fallback literal in RegistryCatalog.localizedString(\"Time\", languageTag) ?: \"Time\"; now owned by taskDateBoard.time (#1604).",
       "issue": "#367"
+    },
+    {
+      "file": "Septena/Shell/Tasks/DoFlow.swift",
+      "literal": "Schedule Task",
+      "reason": "Undo action name; now owned by appIntents.intents.scheduleTaskTitle (#1607). Moves to the registry with DoFlow.",
+      "issue": "#1608"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskListView.swift",
+      "literal": "Schedule Task",
+      "reason": "Undo action name; now owned by appIntents.intents.scheduleTaskTitle (#1607). Moves to the registry with TaskListView.",
+      "issue": "#1608"
+    },
+    {
+      "file": "Septena/App/SeptenaKitComposer.swift",
+      "literal": "Step",
+      "reason": "Mac checklist VoiceOver fallback; now owned by appIntents.fields.step (#1607). Moves to the registry with SeptenaKitComposer.",
+      "issue": "#1606"
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Complete Task",
+      "reason": "Undo action name; now owned by appIntents.intents.completeTaskTitle (#1607). Moves to the registry with SeptenaKitTaskList.",
+      "issue": "#1608"
+    },
+    {
+      "file": "Septena/App/SeptenaKitTaskList.swift",
+      "literal": "Reopen Task",
+      "reason": "Undo action name; now owned by appIntents.intents.widgetReopenTitle (#1607). Moves to the registry with SeptenaKitTaskList.",
+      "issue": "#1608"
     }
   ]
 }

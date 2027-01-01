@@ -249,7 +249,7 @@ final class TaskReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
     for item in desired where !unchangedIDs.contains(item.id) {
       let content = UNMutableNotificationContent()
       content.title = item.title.isEmpty
-        ? String(localized: "Task Reminder", comment: "Fallback reminder notification title")
+        ? RegistryTaskPickers.reminderNotificationTitle
         : item.title
       content.sound = .default
       content.categoryIdentifier = Self.categoryID
@@ -334,22 +334,22 @@ final class TaskReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
   private func registerCategory(on center: UNUserNotificationCenter) {
     let complete = UNNotificationAction(
       identifier: ActionID.complete,
-      title: String(localized: "Complete", comment: "Reminder notification action"),
+      title: RegistryTaskPickers.reminderComplete,
       options: []
     )
     let snooze15 = UNNotificationAction(
       identifier: ActionID.snooze15m,
-      title: String(localized: "Snooze 15 min", comment: "Reminder notification action"),
+      title: RegistryTaskPickers.reminderSnooze15m,
       options: []
     )
     let snooze1h = UNNotificationAction(
       identifier: ActionID.snooze1h,
-      title: String(localized: "Snooze 1 hour", comment: "Reminder notification action"),
+      title: RegistryTaskPickers.reminderSnooze1h,
       options: []
     )
     let snoozeTomorrow = UNNotificationAction(
       identifier: ActionID.snoozeTomorrow,
-      title: String(localized: "Tomorrow 9:00", comment: "Reminder notification action"),
+      title: RegistryTaskPickers.reminderTomorrow,
       options: []
     )
     let category = UNNotificationCategory(
@@ -531,7 +531,7 @@ extension TaskReminder {
       var comps = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: oneHour)
       comps.second = 0
       if let clean = calendar.date(from: comps) {
-        result.append((String(localized: "In 1 hour", comment: "Reminder quick preset"), clean))
+        result.append((RegistryTaskPickers.reminderInOneHour, clean))
       }
     }
 
@@ -541,7 +541,7 @@ extension TaskReminder {
     tonightComps.minute = 0
     tonightComps.second = 0
     if let tonight = calendar.date(from: tonightComps), tonight > now.addingTimeInterval(15 * 60) {
-      result.append((String(localized: "Tonight 18:00", comment: "Reminder quick preset"), tonight))
+      result.append((RegistryTaskPickers.reminderTonight, tonight))
     }
 
     // 3. Tomorrow 09:00
@@ -551,7 +551,7 @@ extension TaskReminder {
       comps.minute = 0
       comps.second = 0
       if let tmw9 = calendar.date(from: comps) {
-        result.append((String(localized: "Tomorrow 09:00", comment: "Reminder quick preset"), tmw9))
+        result.append((RegistryTaskPickers.reminderTomorrow, tmw9))
       }
     }
 

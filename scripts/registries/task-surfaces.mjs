@@ -218,6 +218,31 @@ export function validateTaskReferences(surfaces, icons, caps, entities) {
   for (const [p, v] of stringsOf(t, "taskReferences")) assert(!/[–—]/.test(v), `surfaces.json: ${p} contains an em or en dash`);
 }
 
+// Siri, Shortcuts and widget App Intents copy and icons (`surfaces.json` `appIntents`, #1607).
+export function validateAppIntents(surfaces, icons) {
+  const ai = surfaces.appIntents;
+  assert(ai && typeof ai === "object", "surfaces.json: appIntents is required");
+  for (const section of ["errors", "entities", "fields", "intents", "shortcuts", "dialogs"]) {
+    assert(ai[section] && typeof ai[section] === "object" && Object.keys(ai[section]).length > 0, `surfaces.json: appIntents.${section} is required`);
+    for (const [k, v] of Object.entries(ai[section])) {
+      assert(typeof v === "string" && v.length > 0, `surfaces.json: appIntents.${section}.${k} must be a non-empty string`);
+    }
+  }
+  assert(ai.shortcutPhrases && typeof ai.shortcutPhrases === "object", "surfaces.json: appIntents.shortcutPhrases is required");
+  assert(ai.shortcutIcons && typeof ai.shortcutIcons === "object", "surfaces.json: appIntents.shortcutIcons is required");
+  for (const [k, phrases] of Object.entries(ai.shortcutPhrases)) {
+    assert(Array.isArray(phrases) && phrases.length > 0, `surfaces.json: appIntents.shortcutPhrases.${k} must be a non-empty array`);
+    for (const phrase of phrases) {
+      assert(typeof phrase === "string" && phrase.includes("{app}"), `surfaces.json: appIntents.shortcutPhrases.${k} phrase "${phrase}" needs {app}`);
+    }
+    assert(k in ai.shortcutIcons, `surfaces.json: appIntents.shortcutIcons missing "${k}"`);
+  }
+  for (const [k, iconId] of Object.entries(ai.shortcutIcons)) {
+    assert(iconId in icons.icons, `surfaces.json: appIntents.shortcutIcons.${k} unknown icon "${iconId}"`);
+  }
+  for (const [p, v] of stringsOf(ai, "appIntents")) assert(!/[–—]/.test(v), `surfaces.json: ${p} contains an em or en dash`);
+}
+
 // The date board (docs/TASK_ROW_MENU_SPEC.md): the rows under the day strip of
 // the When and Deadline pickers, from a closed set of kinds in one order. Each
 // row names its group; a group is contiguous and the groups keep the order of
@@ -602,6 +627,13 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
   lines.push(`  static let reminderClear: String = ${L(tdc.reminderClear, tdc, "reminderClear")}`);
   lines.push(`  static let reminderCustomLabel: String = ${L(db.reminder.customLabel, db.reminder, "customLabel")}`);
   lines.push(`  static let reminderSet: String = ${L(tdc.reminderSet, tdc, "reminderSet")}`);
+  lines.push(`  static let reminderInOneHour: String = ${L(tdc.reminderInOneHour, tdc, "reminderInOneHour")}`);
+  lines.push(`  static let reminderTonight: String = ${L(tdc.reminderTonight, tdc, "reminderTonight")}`);
+  lines.push(`  static let reminderTomorrow: String = ${L(tdc.reminderTomorrow, tdc, "reminderTomorrow")}`);
+  lines.push(`  static let reminderNotificationTitle: String = ${L(tdc.reminderNotificationTitle, tdc, "reminderNotificationTitle")}`);
+  lines.push(`  static let reminderComplete: String = ${L(tdc.reminderComplete, tdc, "reminderComplete")}`);
+  lines.push(`  static let reminderSnooze15m: String = ${L(tdc.reminderSnooze15m, tdc, "reminderSnooze15m")}`);
+  lines.push(`  static let reminderSnooze1h: String = ${L(tdc.reminderSnooze1h, tdc, "reminderSnooze1h")}`);
   lines.push(`  static let repeatDaily: String = ${L(db.repeat.daily, db.repeat, "daily")}`);
   lines.push(`  static let repeatWeekdaysChip: String = ${L(db.repeat.weekdaysChip, db.repeat, "weekdaysChip")}`);
   lines.push(`  static let repeatWeekdaysPreset: String = ${L(tdc.weekdays, tdc, "weekdays")}`);
@@ -697,6 +729,46 @@ export function swiftTaskSurfaces(lines, bundle, ctx) {
   }
   emitPickerTmpl("create", tp, "createFormat");
   emitPickerTmpl("actionsForTag", tp, "actionsForTag");
+  lines.push("}");
+  lines.push("");
+
+  // 8d. Siri, Shortcuts and widget App Intents (`surfaces.json` `appIntents`, #1607)
+  const ai = surfaces.appIntents;
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  lines.push("/// Siri, Shortcuts and widget App Intents copy and icon IDs (`registry/surfaces.json` `appIntents`, #1607).");
+  lines.push("enum RegistryAppIntents {");
+  for (const [k, v] of Object.entries(ai.errors)) {
+    lines.push(`  static let error${cap(k)}: String = ${L(v, ai.errors, k)}`);
+  }
+  for (const [k, v] of Object.entries(ai.entities)) {
+    lines.push(`  static let entity${cap(k)}: String = ${L(v, ai.entities, k)}`);
+  }
+  for (const [k, v] of Object.entries(ai.fields)) {
+    lines.push(`  static let field${cap(k)}: String = ${L(v, ai.fields, k)}`);
+  }
+  for (const [k, v] of Object.entries(ai.intents)) {
+    lines.push(`  static let intent${cap(k)}: String = ${L(v, ai.intents, k)}`);
+  }
+  for (const [k, v] of Object.entries(ai.shortcuts)) {
+    lines.push(`  static let shortcut${cap(k)}: String = ${L(v, ai.shortcuts, k)}`);
+  }
+  lines.push("  static let shortcutPhrases: [String: [String]] = [");
+  for (const [k, phrases] of Object.entries(ai.shortcutPhrases)) {
+    lines.push(`    ${swiftStr(k)}: [${phrases.map((p) => swiftStr(p)).join(", ")}],`);
+  }
+  lines.push("  ]");
+  lines.push("  static let shortcutIcons: [String: String] = [");
+  for (const [k, iconId] of Object.entries(ai.shortcutIcons)) {
+    lines.push(`    ${swiftStr(k)}: ${swiftStr(iconId)},`);
+  }
+  lines.push("  ]");
+  for (const [k, v] of Object.entries(ai.dialogs)) {
+    if (L10N.placeholdersOf(v).length > 0) {
+      emitPickerTmpl(`dialog${cap(k)}`, ai.dialogs, k);
+    } else {
+      lines.push(`  static let dialog${cap(k)}: String = ${L(v, ai.dialogs, k)}`);
+    }
+  }
   lines.push("}");
   lines.push("");
 }
