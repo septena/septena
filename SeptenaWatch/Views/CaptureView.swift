@@ -30,6 +30,7 @@ struct QuickAddSheet: View {
 
   var body: some View {
     CaptureButton { title in
+      // `create` plays the success haptic, for this sheet and the + on Today.
       WatchStore.shared.create(title: title, when: .inbox)
       onDone()
     }
