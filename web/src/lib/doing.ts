@@ -2,8 +2,13 @@
 // core (`resolveDoSessions`). This file reads the rows of the local store for
 // the core and for the Do screen and the notice. It holds no Do rule.
 
-import { resolveDoSessions, type CoreDoResolution, type CoreDoSessionInput } from "./core/index.ts";
-import type { ChecklistItemRow, DoSessionRow, StoreSnapshot, TaskRow } from "./types.ts";
+import {
+  resolveDoSessions,
+  type CoreConversationState,
+  type CoreDoResolution,
+  type CoreDoSessionInput,
+} from "./core/index.ts";
+import type { ChecklistItemRow, ConvoRow, DoSessionRow, StoreSnapshot, TaskRow, TurnRow } from "./types.ts";
 
 /** The open Do, as a surface draws it. The title is a copy, so the notice needs no other read. */
 export interface DoState {
@@ -15,6 +20,12 @@ export interface DoState {
   plannedEndMs: number | null;
   staleAtMs: number;
   isStale: boolean;
+}
+
+/** A Do that just ended here: `startedMs` is the cutoff for agent requests that came in during it (§4). */
+export interface DoEnded {
+  startedMs: number;
+  endedMs: number;
 }
 
 function liveRows(rows: readonly DoSessionRow[]): DoSessionRow[] {
@@ -157,4 +168,58 @@ export function writeFullSession(sessionId: string | null): void {
   } catch {
     // Private mode: the choice lasts for this page only.
   }
+}
+
+/**
+ * Updates the post-Do-exit window across transitions of the open Do (docs/DO_SPEC.md §4).
+ * Any open Do clears it; an active Do transitioning to none records its start and end
+ * unless an explicit exit already did. A stale Do lapsing silently does not raise the notice.
+ */
+export function nextDoEnded(
+  previous: DoState | null,
+  current: DoState | null,
+  existing: DoEnded | null,
+  nowMs: number,
+): DoEnded | null {
+  if (current !== null) return null;
+  if (previous !== null && !previous.isStale) {
+    return existing ?? { startedMs: previous.startedMs, endedMs: nowMs };
+  }
+  return existing;
+}
+
+/**
+ * Timestamp (epoch ms) when an open task's agent request arrived, or null if it is not
+ * waiting on a human decision in Review. Matches Android `TaskHomeViewModel.agentRequestTimes`.
+ */
+export function agentRequestTimeMs(
+  task: Pick<TaskRow, "status" | "deletedAt" | "kind">,
+  convoState: Pick<CoreConversationState, "needsHumanReview" | "awaitsHuman"> | null,
+  convo: Pick<ConvoRow, "endStateAt"> | null,
+  turns: readonly Pick<TurnRow, "seq" | "ts">[],
+): number | null {
+  if (task.deletedAt || task.kind === "heading" || task.status !== "open" || !convoState) return null;
+  let stamp: string | null | undefined = null;
+  if (convoState.needsHumanReview) {
+    stamp = convo?.endStateAt;
+  } else if (convoState.awaitsHuman) {
+    let latest: Pick<TurnRow, "seq" | "ts"> | null = null;
+    for (const turn of turns) {
+      if (!latest || turn.seq > latest.seq) latest = turn;
+    }
+    stamp = latest?.ts;
+  }
+  if (!stamp) return null;
+  const ms = Date.parse(stamp);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/** Counts open agent requests that arrived at or after `ended.startedMs`. */
+export function countAgentRequestsSince(requestTimesMs: readonly number[], ended: DoEnded | null): number {
+  if (!ended) return 0;
+  let count = 0;
+  for (const ms of requestTimesMs) {
+    if (ms >= ended.startedMs) count++;
+  }
+  return count;
 }

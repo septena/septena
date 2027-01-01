@@ -1,6 +1,7 @@
 package app.septena.desktop
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
+import app.septena.core.ConversationTurn
 import app.septena.core.DayClock
 import app.septena.core.DoSessionMutator
 import app.septena.core.JsonValue
@@ -10,6 +11,7 @@ import app.septena.core.SyncOperationResult
 import app.septena.core.SyncResultStatus
 import app.septena.core.SyncedSettings
 import app.septena.core.SyncedSettingsMutator
+import app.septena.core.TaskConversation
 import app.septena.core.TaskMutator
 import app.septena.core.TaskSnapshot
 import app.septena.core.TaskStatus
@@ -230,6 +232,78 @@ class DesktopListsParityTest {
         )
         assertEquals("next", DesktopDoScreenRules.nextTodayTask(rows, snapshots, exceptId = "done")?.id)
         assertNull(DesktopDoScreenRules.nextTodayTask(rows.take(3), snapshots, exceptId = "done"))
+    }
+
+    @Test
+    fun doNeedsYouTransitionsCountsAndRegistryCopy() = runBlocking {
+        val start = Instant.parse("2026-12-09T10:00:00Z")
+        val end = Instant.parse("2026-12-09T10:20:00Z")
+        val active = DesktopDoState("s1", "t1", "Draft", start, null, null, start.plusSeconds(4 * 3600), false)
+        val stale = active.copy(isStale = true)
+        val next = active.copy(sessionId = "s2", taskId = "t2", startedAt = end)
+        val explicit = DesktopDoEnded(startedAt = start, endedAt = start.plusSeconds(900))
+
+        // Transition rules: record on active exit, preserve explicit exit, ignore silent stale lapse, clear on open Do.
+        assertNull(DesktopDoScreenRules.nextEnded(null, null, null, end))
+        assertEquals(DesktopDoEnded(start, end), DesktopDoScreenRules.nextEnded(active, null, null, end))
+        assertEquals(explicit, DesktopDoScreenRules.nextEnded(active, null, explicit, end))
+        assertEquals(explicit, DesktopDoScreenRules.nextEnded(stale, null, explicit, end))
+        assertNull(DesktopDoScreenRules.nextEnded(stale, null, null, end))
+        assertNull(DesktopDoScreenRules.nextEnded(null, active, explicit, end))
+        assertNull(DesktopDoScreenRules.nextEnded(active, next, explicit, end))
+
+        // Registry copy for doing.needsYou.
+        val copy = DesktopDoCopy("en")
+        assertEquals("1 thing needs you", copy.needsYou(1))
+        assertEquals("3 things need you", copy.needsYou(3))
+
+        // End-to-end count through desktopTaskLists: Review items arriving at or after Do start are counted.
+        newHarness(initialNow = end).use { h ->
+            val finishedTask = h.tasks.create("Finished work")
+            val questionTask = h.tasks.create("Needs answer")
+            val earlierTask = h.tasks.create("Before Do")
+            val doneTask = h.tasks.create("Already done")
+            h.tasks.complete(doneTask.id)
+
+            val records = h.store.records(RegistryEntityNames.TASK)
+            val conversations = mapOf(
+                finishedTask.id to TaskConversation(
+                    assignee = RegistryEntityEnums.ConvoAssignee.CLAUDE,
+                    endState = RegistryEntityEnums.ConvoEndState.NEEDS_VERIFY,
+                    endStateAt = "2026-12-09T10:15:00Z",
+                ),
+                questionTask.id to TaskConversation(
+                    assignee = RegistryEntityEnums.ConvoAssignee.CLAUDE,
+                    thread = listOf(
+                        ConversationTurn(
+                            sequence = 1L,
+                            role = RegistryEntityEnums.ConvoTurnRole.PROVIDER,
+                            options = listOf("Yes", "No"),
+                        ),
+                    ),
+                    lastTurnAt = "2026-12-09T10:00:00Z",
+                ),
+                earlierTask.id to TaskConversation(
+                    assignee = RegistryEntityEnums.ConvoAssignee.CLAUDE,
+                    endState = RegistryEntityEnums.ConvoEndState.NEEDS_VERIFY,
+                    endStateAt = "2026-12-09T09:59:59Z",
+                ),
+                doneTask.id to TaskConversation(
+                    assignee = RegistryEntityEnums.ConvoAssignee.CLAUDE,
+                    endState = RegistryEntityEnums.ConvoEndState.NEEDS_VERIFY,
+                    endStateAt = "2026-12-09T10:18:00Z",
+                ),
+            )
+            val lists = desktopTaskLists(
+                records = records,
+                places = DesktopPlaces(),
+                clock = h.clock,
+                languageTag = "en",
+                conversations = conversations,
+            )
+            assertEquals(0, DesktopDoScreenRules.needsYouCount(lists.agentRequestTimes, null))
+            assertEquals(2, DesktopDoScreenRules.needsYouCount(lists.agentRequestTimes, DesktopDoEnded(start, end)))
+        }
     }
 
     @Test

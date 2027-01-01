@@ -262,8 +262,17 @@ import {
 import { BootSplash } from "./BootSplash";
 import { SignInScreen, oidcReturnCard } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
-import { DoAfterDone, DoNotice, DoScreen, DoStopNote } from "./DoScreen";
-import { currentDo, readFullSession, writeFullSession } from "@/lib/doing";
+import { DoAfterDone, DoNeedsYouNotice, DoNotice, DoScreen, DoStopNote } from "./DoScreen";
+import {
+  agentRequestTimeMs,
+  countAgentRequestsSince,
+  currentDo,
+  nextDoEnded,
+  readFullSession,
+  writeFullSession,
+  type DoEnded,
+  type DoState,
+} from "@/lib/doing";
 import { WaitingOnDialog } from "./WaitingOnDialog";
 import { ReviewRow } from "./ReviewRow";
 import { LevelOfferGroup, useShownLevelOffers } from "./LevelOfferGroup";
@@ -752,6 +761,7 @@ export function SeptenaApp() {
     anchor: DateBoardAnchor;
     /** Later on a Do: a saved date ends this Do (docs/DO_SPEC.md §2.3). */
     doSessionId?: string;
+    doStartedMs?: number;
   } | null>(null);
 
   // Inline creation & container notes
@@ -2793,6 +2803,8 @@ export function SeptenaApp() {
   const [doPanel, setDoPanel] = useState<
     { kind: "afterDone"; nextTaskId: string | null } | { kind: "stopNote"; sessionId: string } | null
   >(null);
+  const [doEnded, setDoEnded] = useState<DoEnded | null>(null);
+  const prevDoingRef = useRef<DoState | null>(null);
   // Stale is a read rule (§2.2): read the rows again as the clock passes.
   const [doClock, setDoClock] = useState(() => Date.now());
   useEffect(() => {
@@ -2804,6 +2816,31 @@ export function SeptenaApp() {
     [appOpen, syncState.snapshot.doSessions, syncState.snapshot.tasks, doClock],
   );
   const doFullHere = Boolean(doing && !doing.isStale && doing.sessionId === fullDoSession);
+  // Track any Do exit (local or remote) so "N need you" shows when agent requests came in (§4).
+  useEffect(() => {
+    if (!appOpen) {
+      prevDoingRef.current = null;
+      setDoEnded(null);
+      return;
+    }
+    const prev = prevDoingRef.current;
+    prevDoingRef.current = doing;
+    setDoEnded((existing) => nextDoEnded(prev, doing, existing, Date.now()));
+  }, [appOpen, doing]);
+  const doNeedsYouCount = useMemo(() => {
+    if (!doEnded || doing) return 0;
+    const times: number[] = [];
+    for (const { task, convoState } of evaluatedTasks) {
+      const ms = agentRequestTimeMs(
+        task,
+        convoState,
+        convoByTask.get(task.id) ?? null,
+        turnsByTask.get(task.id) ?? [],
+      );
+      if (ms !== null) times.push(ms);
+    }
+    return countAgentRequestsSince(times, doEnded);
+  }, [convoByTask, doEnded, doing, evaluatedTasks, turnsByTask]);
   // A Do that ended anywhere takes the screen with it.
   useEffect(() => {
     if (fullDoSession && doing?.sessionId !== fullDoSession && syncState.snapshot.doSessions.length > 0) {
@@ -2817,6 +2854,7 @@ export function SeptenaApp() {
     async (task: TaskRow) => {
       if (task.status !== "open" || task.kind === "heading") return;
       setDoPanel(null);
+      setDoEnded(null);
       if (doing && doing.taskId === task.id && !doing.isStale) {
         setFullDoSession(doing.sessionId);
         return;
@@ -2840,12 +2878,13 @@ export function SeptenaApp() {
 
   /** Done is the existing complete action; the Do ends as `done` (§2.1 rule 5). */
   const doDone = useCallback(
-    async (state: { sessionId: string; taskId: string }, fromScreen: boolean) => {
+    async (state: Pick<DoState, "sessionId" | "taskId" | "startedMs">, fromScreen: boolean) => {
       const task = syncState.snapshot.tasks.find((t) => t.id === state.taskId);
       const nextTaskId = nextTodayTaskId(state.taskId);
       await engine.endDo(state.sessionId, "done");
       if (task && task.status === "open") await toggleDone(task);
       setFullDoSession(null);
+      setDoEnded({ startedMs: state.startedMs, endedMs: Date.now() });
       if (fromScreen) setDoPanel({ kind: "afterDone", nextTaskId });
     },
     [engine, nextTodayTaskId, setFullDoSession, syncState.snapshot.tasks, toggleDone],
@@ -2853,10 +2892,11 @@ export function SeptenaApp() {
 
   /** Stop for now: ends this Do by its id and offers "Where did you stop?". */
   const doStop = useCallback(
-    async (sessionId: string) => {
-      if (!(await engine.endDo(sessionId, "stopped"))) return;
+    async (state: Pick<DoState, "sessionId" | "startedMs">) => {
+      if (!(await engine.endDo(state.sessionId, "stopped"))) return;
       setFullDoSession(null);
-      setDoPanel({ kind: "stopNote", sessionId });
+      setDoEnded({ startedMs: state.startedMs, endedMs: Date.now() });
+      setDoPanel({ kind: "stopNote", sessionId: state.sessionId });
     },
     [engine, setFullDoSession],
   );
@@ -7766,7 +7806,7 @@ export function SeptenaApp() {
         >
           <div className="mx-auto max-w-2xl pb-16">
             {/* The Do notice (docs/DO_SPEC.md §5): one line at the top of every list. */}
-            {doing && !doFullHere && (
+            {doing && !doFullHere ? (
               <Arrival live={arrivalsLive}>
                 <DoNotice
                   doing={doing}
@@ -7783,7 +7823,7 @@ export function SeptenaApp() {
                     });
                     // surface-part: doing.noticeDone doing.noticeStop
                     const done = item("do.done", () => void doDone(state, false));
-                    const stop = item("do.stop", () => void doStop(state.sessionId));
+                    const stop = item("do.stop", () => void doStop(state));
                     setContextMenu({
                       x: e.clientX,
                       y: e.clientY,
@@ -7794,7 +7834,13 @@ export function SeptenaApp() {
                             stop,
                             // surface-part: doing.noticeLater
                             item("do.later", () =>
-                              setDatePicker({ attribute: "when", taskIds: [state.taskId], anchor: laterAnchor, doSessionId: state.sessionId }),
+                              setDatePicker({
+                                attribute: "when",
+                                taskIds: [state.taskId],
+                                anchor: laterAnchor,
+                                doSessionId: state.sessionId,
+                                doStartedMs: state.startedMs,
+                              }),
                             ),
                             { kind: "divider" },
                             // surface-part: doing.noticeDoHere
@@ -7804,7 +7850,19 @@ export function SeptenaApp() {
                   }}
                 />
               </Arrival>
-            )}
+            ) : !doing && doNeedsYouCount > 0 ? (
+              <Arrival live={arrivalsLive}>
+                <DoNeedsYouNotice
+                  count={doNeedsYouCount}
+                  lang={lang}
+                  onOpenReview={() => {
+                    setDoEnded(null);
+                    navigateTo({ kind: "smart", id: "review" });
+                  }}
+                  onDismiss={() => setDoEnded(null)}
+                />
+              </Arrival>
+            ) : null}
             {/* The Weekly Reflection on the Logbook; a tap opens the Logbook Rhythm (docs/USER_STATS_SPEC.md §6). */}
             {reflection && destination.kind === "smart" && destination.id === "logbook" && logbookTab === "completed" && (
               <LogbookRhythmCard reflection={reflection} statDays={statDays} today={todayYMD} language={lang} />
@@ -9055,6 +9113,9 @@ export function SeptenaApp() {
             if (datePicker.doSessionId) {
               void engine.endDo(datePicker.doSessionId, "later");
               setFullDoSession(null);
+              if (datePicker.doStartedMs !== undefined) {
+                setDoEnded({ startedMs: datePicker.doStartedMs, endedMs: Date.now() });
+              }
             }
           }}
           onClear={() => void setTaskDay(datePicker.attribute, datePicker.taskIds, null)}
@@ -9090,8 +9151,16 @@ export function SeptenaApp() {
           checklistItems={syncState.snapshot.checklistItems}
           doSessions={syncState.snapshot.doSessions}
           onDone={() => void doDone(doing, true)}
-          onStop={() => void doStop(doing.sessionId)}
-          onLater={(anchor) => setDatePicker({ attribute: "when", taskIds: [doing.taskId], anchor, doSessionId: doing.sessionId })}
+          onStop={() => void doStop(doing)}
+          onLater={(anchor) =>
+            setDatePicker({
+              attribute: "when",
+              taskIds: [doing.taskId],
+              anchor,
+              doSessionId: doing.sessionId,
+              doStartedMs: doing.startedMs,
+            })
+          }
           onShowList={() => setFullDoSession(null)}
           onSetLength={(minutes) => void engine.setDoLength(doing.sessionId, minutes)}
           onAddStep={(title) => void engine.addChecklistItem(doing.taskId, title)}

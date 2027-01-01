@@ -44,6 +44,7 @@ import app.septena.core.TaskRecord
 import app.septena.core.TaskSnapshot
 import app.septena.core.TaskStore
 import app.septena.core.generated.RegistryActionIds
+import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityLimits
@@ -100,6 +101,12 @@ internal data class DesktopDoState(
         return Math.floorMod(Duration.between(startedAt, now).toMillis(), hour).toFloat() / hour
     }
 }
+
+/** A Do that just ended here: [startedAt] is the cutoff for agent requests that came in during it. */
+internal data class DesktopDoEnded(
+    val startedAt: Instant,
+    val endedAt: Instant,
+)
 
 /** What the Do screen reads beside the Do itself: the task's checklist, its Do rows and its own duration. */
 internal data class DesktopDoScreenData(
@@ -163,6 +170,28 @@ internal object DesktopDoScreenRules {
      */
     fun keptFullSession(stored: String?, loaded: Boolean, currentSessionId: String?): String? =
         if (stored != null && loaded && currentSessionId != stored) null else stored
+
+    /**
+     * Updates the post-Do-exit window across transitions of the open Do (docs/DO_SPEC.md §4).
+     * Any open Do clears it; an active Do transitioning to none records its start and end unless
+     * an explicit exit already did. A stale Do lapsing silently does not raise the notice.
+     */
+    fun nextEnded(
+        previous: DesktopDoState?,
+        current: DesktopDoState?,
+        existing: DesktopDoEnded?,
+        now: Instant,
+    ): DesktopDoEnded? = when {
+        current != null -> null
+        previous != null && !previous.isStale -> existing ?: DesktopDoEnded(previous.startedAt, now)
+        else -> existing
+    }
+
+    /** Counts open agent requests that arrived at or after [ended]'s start. */
+    fun needsYouCount(requestTimes: List<Instant>, ended: DesktopDoEnded?): Int {
+        val since = ended?.startedAt ?: return 0
+        return requestTimes.count { !it.isBefore(since) }
+    }
 }
 
 /**
@@ -225,6 +254,8 @@ internal class DesktopDoCopy(private val languageTag: String) {
         text("screen", "length", "option", "format").replace("{count}", minutes.toString())
 
     fun plannedEnd(minutes: Int): String = plural("plannedEnd", minutes)
+
+    fun needsYou(count: Int): String = plural("needsYou", count)
 
     fun exit(exit: String): String = text("exits", exit, "label")
 
@@ -499,6 +530,56 @@ internal fun DesktopDoBar(
                         Text(doActionLabel(RegistryActionIds.DO_LATER, languageTag))
                     }
                 }
+            }
+        }
+    }
+}
+
+// surface-part: doing.needsYou
+/**
+ * Post-Do-exit notice shown when agent requests arrived during the Do (docs/DO_SPEC.md §4).
+ * Clicking the line or Review opens Review; Dismiss closes the notice.
+ */
+@Composable
+internal fun DesktopDoNeedsYouBar(
+    count: Int,
+    languageTag: String,
+    onOpenReview: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (count <= 0) return
+    val copy = remember(languageTag) { DesktopDoCopy(languageTag) }
+    val message = remember(languageTag, count) { copy.needsYou(count) }
+    val reviewLabel = remember(languageTag) {
+        RegistryCatalog.destinationTitle(RegistryDestinationIds.REVIEW, languageTag).orEmpty()
+    }
+    val dismissLabel = remember(languageTag) { noticeDismissTitle(languageTag) }
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        tonalElevation = 1.dp,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .clickable(onClickLabel = reviewLabel, onClick = onOpenReview),
+            )
+            TextButton(onClick = onDismiss) {
+                Text(dismissLabel)
+            }
+            Button(onClick = onOpenReview) {
+                Text(reviewLabel)
             }
         }
     }

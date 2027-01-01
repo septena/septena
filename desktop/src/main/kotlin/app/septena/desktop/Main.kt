@@ -841,6 +841,18 @@ private class DesktopTasksModalState {
     /** After Done: the id of the next open task on Today, or null for the empty line. */
     var doAfterDone by mutableStateOf<DesktopDoAfterDonePanel?>(null)
     var doLaterFor by mutableStateOf<DesktopDoState?>(null)
+    /** Post-Do-exit window for the "N need you" notice (docs/DO_SPEC.md §4). */
+    var doEnded by mutableStateOf<DesktopDoEnded?>(null)
+    private var lastDoing: DesktopDoState? = null
+
+    fun noteDoTransition(current: DesktopDoState?, now: Instant) {
+        doEnded = DesktopDoScreenRules.nextEnded(lastDoing, current, doEnded, now)
+        lastDoing = current
+    }
+
+    fun noteDoExit(doing: DesktopDoState, now: Instant) {
+        doEnded = DesktopDoEnded(startedAt = doing.startedAt, endedAt = now)
+    }
     var showNewProjectDialog by mutableStateOf(false)
     var newProjectInitialAreaId by mutableStateOf<String?>(null)
     var newProjectInitialChecklistMode by mutableStateOf<String?>(null)
@@ -1451,6 +1463,7 @@ private fun DesktopTasksContent(
                         // A start shows the Do screen here (docs/DO_SPEC.md §4).
                         if (!started.isStale) fullDoSession = started.sessionId
                         modals.doAfterDone = null
+                        modals.doEnded = null
                     }
                     status = savedStatus
                 }
@@ -1667,6 +1680,7 @@ private fun DesktopTasksContent(
     LaunchedEffect(loaded, doing?.sessionId, fullDoSession) {
         fullDoSession = DesktopDoScreenRules.keptFullSession(fullDoSession, loaded, doing?.sessionId)
     }
+    LaunchedEffect(doing) { modals.noteDoTransition(doing, workspace.now()) }
     LaunchedEffect(fullDoSession) { fullDoSessionStore.write(fullDoSession) }
     // The Do screen's checklist, Do rows and length, read again after every write and pull.
     LaunchedEffect(doFullHere, doing?.taskId, lists) {
@@ -2302,11 +2316,17 @@ private fun DesktopTasksMainColumn(
             onConfirm = { active -> actions.work.run({ workspace.confirmDo(active.sessionId) }) { actions.onDoingChange(it) } },
             onComplete = { active ->
                 input.leaveStore.noteLocal(listOf(active.taskId))
-                actions.work.run({ workspace.completeDo(active) }) { actions.onStatusChange(savedStatus) }
+                actions.work.run({ workspace.completeDo(active) }) { completed ->
+                    if (completed != null) modals.noteDoExit(active, workspace.now())
+                    actions.onStatusChange(savedStatus)
+                }
             },
             onStop = { active ->
                 actions.work.run({ workspace.stopDo(active.sessionId) }) { stopped ->
-                    if (stopped) modals.stopNoteSessionId = active.sessionId
+                    if (stopped) {
+                        modals.noteDoExit(active, workspace.now())
+                        modals.stopNoteSessionId = active.sessionId
+                    }
                 }
             },
             onLater = { active -> modals.doLaterFor = active },
@@ -2321,6 +2341,17 @@ private fun DesktopTasksMainColumn(
                 }
             },
         )
+        if (input.doing == null) {
+            DesktopDoNeedsYouBar(
+                count = DesktopDoScreenRules.needsYouCount(lists.agentRequestTimes, modals.doEnded),
+                languageTag = languageTag,
+                onOpenReview = {
+                    modals.doEnded = null
+                    actions.onDestinationChange(DesktopLocation.Smart(RegistryDestinationIds.REVIEW))
+                },
+                onDismiss = { modals.doEnded = null },
+            )
+        }
         if (sweepDue) {
             DesktopFadeSweepBanner(
                 count = lists.fadedSweepItems.size,
@@ -2735,7 +2766,8 @@ private fun DesktopDoOverlay(
             onDone = {
                 val next = DesktopDoScreenRules.nextTodayTask(lists.rows(today), lists.snapshotsById, doing.taskId)
                 leaveStore.noteLocal(listOf(doing.taskId))
-                actions.work.run({ workspace.completeDo(doing) }) {
+                actions.work.run({ workspace.completeDo(doing) }) { completed ->
+                    if (completed != null) modals.noteDoExit(doing, workspace.now())
                     actions.onFullDoSessionChange(null)
                     modals.doAfterDone = DesktopDoAfterDonePanel(next?.id)
                     actions.onStatusChange(savedStatus)
@@ -2744,6 +2776,7 @@ private fun DesktopDoOverlay(
             onStop = {
                 actions.work.run({ workspace.stopDo(doing.sessionId) }) { stopped ->
                     if (stopped) {
+                        modals.noteDoExit(doing, workspace.now())
                         actions.onFullDoSessionChange(null)
                         modals.stopNoteSessionId = doing.sessionId
                     }
@@ -2940,7 +2973,10 @@ private fun DesktopTaskDialogs(
                 leaveStore.noteLocal(listOf(active.taskId))
                 actions.work.run({ workspace.laterDo(active, day) }) { saved ->
                     modals.doLaterFor = null
-                    if (saved && DesktopDoScreenRules.laterEndsDo(day)) actions.onFullDoSessionChange(null)
+                    if (saved && DesktopDoScreenRules.laterEndsDo(day)) {
+                        modals.noteDoExit(active, workspace.now())
+                        actions.onFullDoSessionChange(null)
+                    }
                     actions.onStatusChange(savedStatus)
                 }
             },
