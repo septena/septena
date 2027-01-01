@@ -283,7 +283,14 @@ import {
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { weeklyReflection, type WeeklyReflection } from "@/lib/reflection";
 import { LogbookRhythmCard } from "./LogbookRhythmCard";
-import { claudeConnected, taskPageBlockText } from "@/lib/taskPage";
+import {
+  WIDE_TASK_PANE_MEDIA_QUERY,
+  claudeConnected,
+  followTaskPageSelection,
+  taskPageBlockText,
+  toggleTaskPageInfo,
+  type TaskPageHostMode,
+} from "@/lib/taskPage";
 import type { InlineReveal } from "./TaskRowItem";
 import { AnswerHold, answerTurnInput, quickQuestionOf, tapAnswers, turnQuestions, turnsWithHeldAnswer, type HeldAnswer } from "@/lib/agentQuestions";
 
@@ -516,6 +523,8 @@ export function SeptenaApp() {
   }, [leaveAnnouncement]);
   const [prefs, setPrefs] = useState<WebDisplayPrefs>(() => loadWebPrefs());
   const [systemDark, setSystemDark] = useState<boolean>(false);
+  const [wideTaskPane, setWideTaskPane] = useState<boolean>(false);
+  const taskPageMode: TaskPageHostMode = wideTaskPane ? "pane" : "drawer";
 
   const [destination, setDestination] = useState<ActiveDestination>({ kind: "smart", id: "today" });
   const [logbookTab, setLogbookTab] = useState<LogbookTab>("completed");
@@ -869,6 +878,16 @@ export function SeptenaApp() {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     setSystemDark(mq.matches);
     const handler = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+
+  // Track wide-window breakpoint for the docked trailing task page pane (docs/TASK_PAGE_SPEC.md §2).
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia(WIDE_TASK_PANE_MEDIA_QUERY);
+    setWideTaskPane(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setWideTaskPane(e.matches);
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
   }, []);
@@ -2898,12 +2917,15 @@ export function SeptenaApp() {
       // Edit Details… (docs/AGENT_QUESTIONS_SPEC.md §2).
       const hasOpenQuestion = Boolean(evaluateTask(task).convoState?.hasOpenProviderQuestion);
       if (surface === "page" || (faded && onReview) || hasOpenQuestion) {
+        if (expandedTaskId !== null) collapseInlineTask();
+        setSelectedTaskId(task.id);
+        setSelectedIds(new Set([task.id]));
         setTaskPageId(task.id);
       } else {
         setExpandedTaskId(task.id);
       }
     },
-    [destination, evaluateTask, keepFaded],
+    [collapseInlineTask, destination, evaluateTask, expandedTaskId, keepFaded],
   );
 
   useEffect(() => {
@@ -2919,7 +2941,11 @@ export function SeptenaApp() {
           if (!active) return;
           window.focus();
           setDestination({ kind: "smart", id: "review" });
-          if (id) setTaskPageId(id);
+          if (id) {
+            setSelectedTaskId(id);
+            setSelectedIds(new Set([id]));
+            setTaskPageId(id);
+          }
         };
       } catch { /* Notification support varies by browser. Review keeps the item. */ }
     };
@@ -3017,6 +3043,47 @@ export function SeptenaApp() {
     | { kind: "toggleToday"; tasks: TaskRow[]; bulkPutOnToday?: boolean }
     | null
   >(null);
+  // On a wide window, the docked task page follows single-row selection changes
+  // in the list (docs/TASK_PAGE_SPEC.md §2). Tracking the prior single-selection
+  // ID ensures direct taskPageId opens (deep links, notifications, popstate)
+  // are never overwritten.
+  const singleSelectionId = selectedIds.size === 1 ? selectedTaskId : null;
+  const prevSingleSelectionRef = useRef<string | null>(singleSelectionId);
+  useEffect(() => {
+    const prev = prevSingleSelectionRef.current;
+    prevSingleSelectionRef.current = singleSelectionId;
+    if (prev === singleSelectionId) return;
+    const nextId = followTaskPageSelection({
+      mode: taskPageMode,
+      openTaskPageId: taskPageId,
+      selectedTaskId,
+      selectedCount: selectedIds.size,
+    });
+    if (nextId !== taskPageId) setTaskPageId(nextId);
+  }, [selectedIds.size, selectedTaskId, singleSelectionId, taskPageId, taskPageMode]);
+
+  const toggleTaskInfo = useCallback(() => {
+    const selected =
+      activeSelectedTasks.find((t) => t.id === selectedTaskId) ??
+      activeSelectedTasks[0] ??
+      (expandedTaskId ? evaluatedTasks.find((e) => e.task.id === expandedTaskId)?.task ?? null : null);
+    const nextId = toggleTaskPageInfo({
+      openTaskPageId: taskPageId,
+      selectedTaskId: selected?.id ?? null,
+    });
+    if (nextId === null) {
+      if (taskPageId !== null) {
+        const active = typeof document !== "undefined" ? document.activeElement : null;
+        if (active instanceof HTMLElement && active.closest("[data-task-page-host]")) {
+          active.blur();
+        }
+        setTaskPageId(null);
+      }
+      return;
+    }
+    if (selected) openTask(selected, "page");
+  }, [activeSelectedTasks, evaluatedTasks, expandedTaskId, openTask, selectedTaskId, taskPageId]);
+
   // Escape closes the reschedule prompt and the phone sidebar drawer like any modal.
   useEscapeToClose(pendingReschedule !== null, () => setPendingReschedule(null));
   useEscapeToClose(mobileMenuOpen, () => setMobileMenuOpen(false));
@@ -3875,6 +3942,15 @@ export function SeptenaApp() {
         doPanel !== null;
       if (anyModalOpen) return;
 
+      // task.toggleInfo (⌥⌘I / Ctrl+Alt+I): toggles the task page pane/drawer
+      // open for the selected task, or hides it when open — even while focus is
+      // inside the pane's fields. e.code handles Option remapping on Mac.
+      if (primary && e.altKey && !e.shiftKey && (key === "i" || e.code === "KeyI")) {
+        e.preventDefault();
+        toggleTaskInfo();
+        return;
+      }
+
       if (primary && !e.altKey && key === "z" && !typing) {
         e.preventDefault();
         if (e.shiftKey) void undoStack.redo();
@@ -4020,12 +4096,6 @@ export function SeptenaApp() {
           }
           return;
         }
-        if (primary && e.altKey && key === "i") {
-          e.preventDefault();
-          if (taskPageId === single.id) setTaskPageId(null);
-          else openTask(single, "page");
-          return;
-        }
         if (primary && !e.shiftKey && !e.altKey && key === "r") {
           e.preventDefault();
           openTask(single);
@@ -4041,6 +4111,9 @@ export function SeptenaApp() {
           e.preventDefault();
           noteInboxGesture(activeSelectedTasks.map((t) => t.id));
           void engine.bulkDeleteTasks(activeSelectedTasks);
+          if (taskPageId && activeSelectedTasks.some((t) => t.id === taskPageId)) {
+            setTaskPageId(null);
+          }
           setSelectedIds(new Set());
           setSelectedTaskId(null);
           setExpandedTaskId(null);
@@ -4184,6 +4257,7 @@ export function SeptenaApp() {
     taskPageId,
     toggleDone,
     toggleExpanded,
+    toggleTaskInfo,
     undoStack,
     selectableTasks,
     areaNavRowIds,
@@ -6053,23 +6127,21 @@ export function SeptenaApp() {
                 ),
               ]
             : []),
-          makeCmd(
-            "task.toggleInfo",
-            () => {
-              if (taskPageId === single.id) setTaskPageId(null);
-              else openTask(single, "page");
-            },
-            {
-              title: registryText(
-                taskPageId === single.id
-                  ? actionsMap["task.toggleInfo"].activeTitle ?? actionsMap["task.toggleInfo"].title
-                  : actionsMap["task.toggleInfo"].title,
-                lang,
-              ),
-              keywords: ["inspector", "details", "page", "notes"],
-              contextual: true,
-            },
-          ),
+        );
+      }
+
+      if (taskPageId !== null || singleOnly) {
+        items.push(
+          makeCmd("task.toggleInfo", toggleTaskInfo, {
+            title: registryText(
+              taskPageId !== null
+                ? actionsMap["task.toggleInfo"].activeTitle ?? actionsMap["task.toggleInfo"].title
+                : actionsMap["task.toggleInfo"].title,
+              lang,
+            ),
+            keywords: ["inspector", "details", "page", "notes"],
+            contextual: true,
+          }),
         );
       }
 
@@ -6221,6 +6293,19 @@ export function SeptenaApp() {
       );
     }
 
+    if (activeSelectedTasks.length === 0 && taskPageId !== null) {
+      items.push(
+        makeCmd("task.toggleInfo", toggleTaskInfo, {
+          title: registryText(
+            actionsMap["task.toggleInfo"].activeTitle ?? actionsMap["task.toggleInfo"].title,
+            lang,
+          ),
+          keywords: ["inspector", "details", "page", "notes"],
+          contextual: true,
+        }),
+      );
+    }
+
     return items;
   }, [
     activeSelectedTasks,
@@ -6242,6 +6327,7 @@ export function SeptenaApp() {
     startNewTask,
     taskPageId,
     toggleDone,
+    toggleTaskInfo,
     undoSnap.canUndo,
     undoStack,
   ]);
@@ -8921,6 +9007,14 @@ export function SeptenaApp() {
         )}
       </main>
 
+      <TaskPageDrawer
+        open={Boolean(taskPageItem)}
+        mode={taskPageMode}
+        itemProps={taskPageItem ? buildTaskRowProps(taskPageItem) : null}
+        language={prefs.language}
+        onClose={() => setTaskPageId(null)}
+      />
+
       <ContextMenu menu={contextMenu} onClose={() => setContextMenu(null)} />
 
       {datePicker && pickerTask && (
@@ -9020,13 +9114,6 @@ export function SeptenaApp() {
           }}
         />
       )}
-
-      <TaskPageDrawer
-        open={Boolean(taskPageItem)}
-        itemProps={taskPageItem ? buildTaskRowProps(taskPageItem) : null}
-        language={prefs.language}
-        onClose={() => setTaskPageId(null)}
-      />
 
       <QuickAddModal
         open={quickAddOpen}

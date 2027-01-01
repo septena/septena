@@ -1093,15 +1093,12 @@
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
-      "web": "partial",
+      "web": "ships",
       "android": "ships",
       "windows": "partial",
       "linux": "partial",
       "watchos": "partial",
       "gaps": {
-        "web": [
-          "septena#1557"
-        ],
         "windows": [
           "septena#1523",
           "septena#1524"
@@ -1117,7 +1114,6 @@
       "refs": [
         "septena#1523",
         "septena#1524",
-        "septena#1557",
         "septena#1559"
       ]
     },

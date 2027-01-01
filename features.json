@@ -807,7 +807,7 @@
         "ios": "ships",
         "ipad": "ships",
         "mac": "ships",
-        "web": "partial",
+        "web": "ships",
         "android": "ships",
         "windows": "partial",
         "linux": "partial",
@@ -816,7 +816,6 @@
       "refs": [
         "septena#1523",
         "septena#1524",
-        "septena#1557",
         "septena#1559"
       ]
     },
