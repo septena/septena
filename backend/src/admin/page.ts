@@ -9,6 +9,12 @@ import {
 } from "./metrics.js";
 import type { Row as TrafficRow, TrafficResult } from "./plausible.js";
 import type { MacRelease } from "./releases.js";
+import {
+  AGENT_INDEX_ANSWER_BUCKETS,
+  agentClientLabel,
+  type AgentIndexAnswerBuckets,
+  type AgentIndexResult,
+} from "./agentIndex.js";
 import { BETA_CHECKLIST, DESIGN_TOKENS, PLAN_LIMITS, SETTINGS_REGISTRY } from "../generated/registries.js";
 import { BETA_ANSWERS, shownName, type BetaAnswer, type BetaCode, type BetaStory } from "../store/betaInvites.js";
 import type { BetaTesterStats } from "../store/AccountStore.js";
@@ -92,6 +98,9 @@ export interface AdminView {
   funnel?: FunnelCount[];
   /// The one support queue (docs/SUPPORT_SPEC.md §11.5).
   feedback?: { items: QueueItem[]; counts: Record<QueueStatus, number>; status: QueueStatus | null };
+  /// Opt-in, content-free agent index counts for the last 30 days
+  /// (ADR 0091 §6, docs/AGENT_INDEX_SPEC.md), on the Product page.
+  agentIndex?: AgentIndexResult;
 }
 
 const CSS = `
@@ -538,10 +547,70 @@ export function signupsBySourceSection(rows: FunnelCount[]): string {
   return bySource + perDay;
 }
 
+/// Inline SVG bar chart for the 5 answer-time buckets (no script; hover text
+/// lives in SVG `<title>`).
+function answerBucketChart(buckets: AgentIndexAnswerBuckets): string {
+  const entries = AGENT_INDEX_ANSWER_BUCKETS.map((b) => ({ label: b.label, n: buckets[b.id] }));
+  const sum = entries.reduce((t, e) => t + e.n, 0);
+  const max = Math.max(1, ...entries.map((e) => e.n));
+  const w = 100 / entries.length;
+  const rects = entries.map((e, i) => {
+    const h = (e.n / max) * 82;
+    const share = pct(ratio(e.n, sum));
+    return `<rect x="${(i * w + 3).toFixed(2)}" y="${(86 - h).toFixed(2)}" width="${(w - 6).toFixed(2)}" height="${Math.max(h, e.n ? 1.5 : 0).toFixed(2)}" rx="1.2" fill="currentColor"><title>${esc(e.label)}: ${fmt(e.n)} (${share})</title></rect>`;
+  }).join("");
+  const labels = entries.map((e) => `<span>${esc(e.label)}</span>`).join("");
+  return `<div class="chart"><b>Time from hand-off to answer, 30 days</b>
+    <svg viewBox="0 0 100 90" preserveAspectRatio="none" role="img" aria-label="Answer-time distribution across five buckets">${rects}<line x1="0" x2="100" y1="86.5" y2="86.5" stroke="currentColor" stroke-width="0.4" opacity=".5"/></svg>
+    <div class="bar dim" style="font-size:12px">${labels}</div></div>`;
+}
+
+/// Opt-in, content-free agent index counts (docs/AGENT_INDEX_SPEC.md §6,
+/// ADR 0091 §6) for the trailing 30 UTC days.
+export function agentIndexSection(result: AgentIndexResult | undefined): string {
+  if (!result || result.state === "unbound") {
+    return `<p class="note">The <code>AGENT_INDEX</code> D1 database is not bound. Create <code>septena-agent-index</code>, apply <code>backend/migrations/agent-index/0001_init.sql</code>, and bind <code>AGENT_INDEX</code> in <code>backend/wrangler.toml</code>.</p>`;
+  }
+  if (result.state === "off") {
+    return `<p class="note">Agent index collection is paused (<code>AGENT_INDEX_COLLECT</code> is off). Set <code>AGENT_INDEX_COLLECT = "true"</code> in <code>backend/wrangler.toml</code> once the privacy policy line on <code>septena.app/privacy</code> is live.</p>`;
+  }
+  if (result.state === "error") {
+    return `<p class="note warn">The agent index database does not answer. The rest of the page is current.</p>`;
+  }
+  const v = result.view;
+  const t = v.totals;
+  if (t.totalEvents === 0 && t.answerBucketTotal === 0) {
+    return `<p class="note">No opt-in agent index counts in the last ${v.windowDays} days (${esc(v.since)} to ${esc(v.until)} UTC). Counts appear once signed-in accounts turn on Settings ▸ Privacy &amp; Data ▸ Add my counts to the agent index.</p>`;
+  }
+  const bucketHeaders = AGENT_INDEX_ANSWER_BUCKETS.map((b) => b.label);
+  const clientRows = v.clients.map((c) => {
+    const label = agentClientLabel(c.client);
+    const bucketCells = AGENT_INDEX_ANSWER_BUCKETS.map((b) => `<td class="n">${fmt(c.answerBuckets[b.id])}</td>`).join("");
+    return `<tr><td>${esc(label)}</td><td class="n">${fmt(c.claimed)}</td><td class="n">${fmt(c.handedOff)}</td><td class="n">${fmt(c.accepted)}</td><td class="n">${fmt(c.sentBack)}</td><td class="n">${pct(c.acceptanceRate)}</td>${bucketCells}</tr>`;
+  });
+  const bucketTally = AGENT_INDEX_ANSWER_BUCKETS.map((b) => ({ name: b.label, n: t.answerBuckets[b.id] }));
+  return `<div class="tiles">
+    ${tile(fmt(t.assigned), "assigned to an agent, 30 days")}
+    ${tile(fmt(t.claimed), "claimed, 30 days")}
+    ${tile(fmt(t.handedOff), "handed off to Review, 30 days")}
+    ${tile(fmt(t.accepted), "accepted in Review, 30 days")}
+    ${tile(fmt(t.sentBack), "sent back from Review, 30 days")}
+    ${tile(pct(t.acceptanceRate), "acceptance rate, 30 days")}
+  </div>
+  <h3>Per client, ${v.windowDays} days</h3>
+  ${table(["Client", "Claimed", "Handed off", "Accepted", "Sent back", "Acceptance", ...bucketHeaders], clientRows, "No per-client events in the last 30 days.")}
+  <div class="grid2" style="margin-top:12px">
+    ${answerBucketChart(t.answerBuckets)}
+    ${tallyList("Answer time, 30 days", bucketTally)}
+  </div>
+  <p class="dim" style="margin-bottom:0">Window: ${esc(v.since)} to ${esc(v.until)} (UTC). Assignments use sentinel <code>any</code> and stay separate from per-client rows. Clients with fewer than ${v.minClientCount} events in the ${v.windowDays}-day window roll into Other. No task content or account identifiers are stored.</p>`;
+}
+
 function productPage(v: AdminView): string {
   const o = overview(v.accounts, v.now);
   return card("Retention by week", retentionSection(v), "The accounts that started each week (Monday, UTC), as they are now.")
     + card("Clients and agents", clientsSection(v), "Devices and versions seen in the last 30 days.")
+    + card("Agent index", agentIndexSection(v.agentIndex), "Opt-in, content-free counts of agent work per client, last 30 days (UTC). Clients below the threshold roll into Other.")
     + card("Appearance", appearanceSection(v), "Accent color and texture of the signed-in accounts seen in the last 30 days.")
     + card("Usage", `<div class="tiles">${tile(o.openTasks, "open tasks")}${tile(o.closedTasks, "closed tasks")}${tile(o.files, `files (${size(o.fileBytes)})`)}${tile(o.agentChangesWeek, "agent changes, 7 days")}</div>
 <div class="tiles" style="margin-top:8px">${tile(o.agentLoops7d, "agent loops done, 7 days")}${tile(o.userTasksAdded7d, "tasks people added, 7 days")}${tile(o.userTasksDone7d, "tasks people completed, 7 days")}${tile(o.userMovedToday7d, "moved to Today, 7 days")}</div>`,

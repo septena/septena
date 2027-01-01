@@ -23,6 +23,13 @@ const {
 const { AGENT_KEY_CLIENT } = await import("../src/store/sessions.ts");
 const { STORE_REVIEWER_ACCOUNT_ID } = await import("../src/api/storeReviewer.ts");
 const { SETTING_VALUES } = await import("../src/store/columns.ts");
+const {
+  AGENT_INDEX_ANSWER_BUCKETS,
+  agentClientLabel,
+  agentIndexView,
+  summarizeAgentIndex,
+} = await import("../src/admin/agentIndex.ts");
+const { PAGE_HEADERS, agentIndexSection, renderAdmin } = await import("../src/admin/page.ts");
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIGRATIONS_DIR = resolve(HERE, "../migrations/agent-index");
@@ -538,5 +545,294 @@ describe("agent index: TaskStore gates & write points", () => {
     assert.ok(!logged[0].includes("u_secret"));
     assert.ok(!logged[0].includes("SecretTitle"));
     assert.ok(!logged[0].includes("claude-code"));
+  });
+});
+
+describe("agent index: admin counts view (AI3)", () => {
+  const NOW = Date.UTC(2027, 0, 1, 12, 0, 0); // 2027-01-01T12:00:00Z -> trailing 30d: 2026-12-03..2027-01-01
+
+  function insertCount(
+    db: DatabaseSync,
+    day: string,
+    metric: string,
+    agentClient: string,
+    count: number,
+  ) {
+    db.prepare("INSERT INTO agent_index_days (day, metric, agent_client, count) VALUES (?, ?, ?, ?)").run(
+      day,
+      metric,
+      agentClient,
+      count,
+    );
+  }
+
+  it("returns unbound / off / error / empty states cleanly without throwing", async () => {
+    // 1. Unbound D1.
+    const unbound = await agentIndexView({ AGENT_INDEX: undefined, AGENT_INDEX_COLLECT: "true" }, NOW);
+    assert.deepEqual(unbound, { state: "unbound" });
+
+    // 2. Collection paused (`AGENT_INDEX_COLLECT` false or unset).
+    const mock = createMockAgentIndexD1();
+    insertCount(mock.db, "2027-01-01", "agent_claimed", "claude-code", 200);
+    assert.deepEqual(
+      await agentIndexView({ AGENT_INDEX: mock.d1, AGENT_INDEX_COLLECT: "false" }, NOW),
+      { state: "off" },
+    );
+    assert.deepEqual(
+      await agentIndexView({ AGENT_INDEX: mock.d1, AGENT_INDEX_COLLECT: undefined }, NOW),
+      { state: "off" },
+    );
+
+    // 3. Bound and collecting, but zero rows in the 30-day window.
+    const emptyMock = createMockAgentIndexD1();
+    const emptyRes = await agentIndexView({ AGENT_INDEX: emptyMock.d1, AGENT_INDEX_COLLECT: "true" }, NOW);
+    assert.equal(emptyRes.state, "ok");
+    if (emptyRes.state === "ok") {
+      assert.equal(emptyRes.view.since, "2026-12-03");
+      assert.equal(emptyRes.view.until, "2027-01-01");
+      assert.equal(emptyRes.view.totals.totalEvents, 0);
+      assert.equal(emptyRes.view.totals.assigned, 0);
+      assert.equal(emptyRes.view.totals.acceptanceRate, null);
+      assert.deepEqual(emptyRes.view.clients, []);
+    }
+
+    // 4. D1 read failure is swallowed cleanly and logs content-free error code only.
+    const logged: string[] = [];
+    const origLog = console.log;
+    console.log = (msg?: unknown) => { logged.push(String(msg ?? "")); };
+    let errRes;
+    try {
+      const brokenDb = {
+        prepare() {
+          return {
+            bind() {
+              return {
+                async all() {
+                  const err = new Error("D1_READ_FAILED secret_detail=xyz");
+                  (err as Error & { code: string }).code = "D1_READ_ERR";
+                  throw err;
+                },
+              };
+            },
+          };
+        },
+      } as unknown as D1Database;
+      errRes = await agentIndexView({ AGENT_INDEX: brokenDb, AGENT_INDEX_COLLECT: "true" }, NOW);
+    } finally {
+      console.log = origLog;
+    }
+    assert.deepEqual(errRes, { state: "error" });
+    assert.equal(logged.length, 1);
+    const parsed = JSON.parse(logged[0]) as Record<string, unknown>;
+    assert.equal(parsed.evt, "agent_index_read_failed");
+    assert.equal(parsed.code, "D1_READ_ERR");
+    assert.ok(!logged[0].includes("secret_detail"));
+  });
+
+  it("queries only the trailing 30 UTC days, separates 'any', applies minClientCount roll-up, and aggregates answer buckets", async () => {
+    const mock = createMockAgentIndexD1();
+
+    // Outside trailing 30-day window (must be excluded):
+    insertCount(mock.db, "2026-12-02", "agent_assigned", AGENT_INDEX_ANY_CLIENT, 999);
+    insertCount(mock.db, "2026-12-02", "agent_claimed", "claude-code", 500);
+    insertCount(mock.db, "2027-01-02", "agent_claimed", "claude-code", 500);
+
+    // Generic assignment sentinel `"any"` (below 100, yet MUST stay separate from per-client rows and `"other"`):
+    insertCount(mock.db, "2026-12-03", "agent_assigned", AGENT_INDEX_ANY_CLIENT, 15);
+    insertCount(mock.db, "2027-01-01", "agent_assigned", AGENT_INDEX_ANY_CLIENT, 27);
+
+    // Named client above threshold: claude-code (totalEvents = 100 + 80 + 60 + 20 = 260 >= 100).
+    insertCount(mock.db, "2026-12-03", "agent_claimed", "claude-code", 40);
+    insertCount(mock.db, "2026-12-20", "agent_claimed", "claude-code", 60);
+    insertCount(mock.db, "2026-12-20", "agent_handed_off", "claude-code", 80);
+    insertCount(mock.db, "2026-12-25", "agent_accepted", "claude-code", 60);
+    insertCount(mock.db, "2026-12-25", "agent_sent_back", "claude-code", 20);
+    insertCount(mock.db, "2026-12-25", "agent_answer_under_5m", "claude-code", 30);
+    insertCount(mock.db, "2026-12-25", "agent_answer_5m_to_1h", "claude-code", 25);
+    insertCount(mock.db, "2026-12-25", "agent_answer_1h_to_24h", "claude-code", 15);
+    insertCount(mock.db, "2026-12-25", "agent_answer_1d_to_7d", "claude-code", 7);
+    insertCount(mock.db, "2026-12-25", "agent_answer_over_7d", "claude-code", 3);
+
+    // Exact threshold boundary: codex (totalEvents = 50 + 30 + 15 + 5 = 100 === minClientCount -> kept).
+    insertCount(mock.db, "2026-12-28", "agent_claimed", "codex", 50);
+    insertCount(mock.db, "2026-12-28", "agent_handed_off", "codex", 30);
+    insertCount(mock.db, "2026-12-28", "agent_accepted", "codex", 15);
+    insertCount(mock.db, "2026-12-28", "agent_sent_back", "codex", 5);
+    insertCount(mock.db, "2026-12-28", "agent_answer_under_5m", "codex", 12);
+    insertCount(mock.db, "2026-12-28", "agent_answer_1h_to_24h", "codex", 8);
+
+    // Just below threshold: cursor (totalEvents = 40 + 30 + 20 + 9 = 99 < 100 -> rolled into "other",
+    // even though adding its 29 answer-bucket rows would exceed 100).
+    insertCount(mock.db, "2026-12-29", "agent_claimed", "cursor", 40);
+    insertCount(mock.db, "2026-12-29", "agent_handed_off", "cursor", 30);
+    insertCount(mock.db, "2026-12-29", "agent_accepted", "cursor", 20);
+    insertCount(mock.db, "2026-12-29", "agent_sent_back", "cursor", 9);
+    insertCount(mock.db, "2026-12-29", "agent_answer_5m_to_1h", "cursor", 19);
+    insertCount(mock.db, "2026-12-29", "agent_answer_over_7d", "cursor", 10);
+
+    // Small client: windsurf (totalEvents = 10 + 5 + 4 + 1 = 20 < 100 -> rolled into "other").
+    insertCount(mock.db, "2026-12-30", "agent_claimed", "windsurf", 10);
+    insertCount(mock.db, "2026-12-30", "agent_handed_off", "windsurf", 5);
+    insertCount(mock.db, "2026-12-30", "agent_accepted", "windsurf", 4);
+    insertCount(mock.db, "2026-12-30", "agent_sent_back", "windsurf", 1);
+    insertCount(mock.db, "2026-12-30", "agent_answer_1d_to_7d", "windsurf", 5);
+
+    const res = await agentIndexView({ AGENT_INDEX: mock.d1, AGENT_INDEX_COLLECT: "true" }, NOW);
+    assert.equal(res.state, "ok");
+    if (res.state !== "ok") return;
+    const { view } = res;
+
+    assert.equal(view.since, "2026-12-03");
+    assert.equal(view.until, "2027-01-01");
+    assert.equal(view.minClientCount, 100);
+    assert.equal(view.rolledUpClients, 2);
+
+    // Clients: claude-code (260), codex (100), other (99 + 20 = 119, always last).
+    // Neither "any", "cursor", nor "windsurf" appears as a client row.
+    assert.deepEqual(view.clients.map((c) => c.client), ["claude-code", "codex", "other"]);
+
+    const claude = view.clients[0];
+    assert.equal(claude.claimed, 100);
+    assert.equal(claude.handedOff, 80);
+    assert.equal(claude.accepted, 60);
+    assert.equal(claude.sentBack, 20);
+    assert.equal(claude.totalEvents, 260);
+    assert.equal(claude.acceptanceRate, 0.75);
+    assert.equal(claude.isOther, false);
+
+    const codex = view.clients[1];
+    assert.equal(codex.totalEvents, 100);
+    assert.equal(codex.acceptanceRate, 0.75);
+    assert.equal(codex.isOther, false);
+
+    const other = view.clients[2];
+    assert.equal(other.isOther, true);
+    assert.equal(other.claimed, 50);
+    assert.equal(other.handedOff, 35);
+    assert.equal(other.accepted, 24);
+    assert.equal(other.sentBack, 10);
+    assert.equal(other.totalEvents, 119);
+    assert.equal(other.acceptanceRate, 24 / 34);
+    assert.deepEqual(other.answerBuckets, {
+      agent_answer_under_5m: 0,
+      agent_answer_5m_to_1h: 19,
+      agent_answer_1h_to_24h: 0,
+      agent_answer_1d_to_7d: 5,
+      agent_answer_over_7d: 10,
+    });
+
+    // Overall window totals:
+    assert.equal(view.totals.assigned, 42);
+    assert.equal(view.totals.claimed, 200);
+    assert.equal(view.totals.handedOff, 145);
+    assert.equal(view.totals.accepted, 99);
+    assert.equal(view.totals.sentBack, 35);
+    assert.equal(view.totals.answers, 134);
+    assert.equal(view.totals.acceptanceRate, 99 / 134);
+    assert.deepEqual(view.totals.answerBuckets, {
+      agent_answer_under_5m: 42,
+      agent_answer_5m_to_1h: 44,
+      agent_answer_1h_to_24h: 23,
+      agent_answer_1d_to_7d: 12,
+      agent_answer_over_7d: 13,
+    });
+    assert.equal(view.totals.answerBucketTotal, 134);
+  });
+
+  it("keeps 'any' out of 'other' even when no per-client rows exist", () => {
+    const view = summarizeAgentIndex(
+      [{ agent_client: AGENT_INDEX_ANY_CLIENT, metric: "agent_assigned", total: 12 }],
+      { since: "2026-12-03", until: "2027-01-01" },
+    );
+    assert.equal(view.totals.assigned, 12);
+    assert.equal(view.totals.totalEvents, 12);
+    assert.deepEqual(view.clients, []);
+    assert.equal(view.rolledUpClients, 0);
+  });
+
+  it("renders the Agent index card on /admin/product with empty states, SVG chart, escaped slugs, and zero JS", () => {
+    const baseView = {
+      admin: "mz@example.com",
+      accounts: [],
+      links: [],
+      uses: [],
+      signups: null,
+      query: "",
+      emailSignups: [],
+      emailUserId: null,
+      history: [],
+      traffic: { state: "off" as const },
+      releases: [],
+      now: NOW,
+    };
+
+    // Unbound state.
+    const unboundHtml = renderAdmin("product", { ...baseView, agentIndex: { state: "unbound" } });
+    assert.match(unboundHtml, /<h2>Agent index<\/h2>/);
+    assert.match(unboundHtml, /AGENT_INDEX/);
+    assert.match(unboundHtml, /not bound/);
+    assert.doesNotMatch(unboundHtml, /<script/i);
+
+    // Paused (AGENT_INDEX_COLLECT off) state.
+    const offHtml = renderAdmin("product", { ...baseView, agentIndex: { state: "off" } });
+    assert.match(offHtml, /AGENT_INDEX_COLLECT/);
+    assert.match(offHtml, /paused/);
+    assert.doesNotMatch(offHtml, /<script/i);
+
+    // Error state renders warning note without breaking /admin/product.
+    const errHtml = renderAdmin("product", { ...baseView, agentIndex: { state: "error" } });
+    assert.match(errHtml, /class="note warn"/);
+    assert.match(errHtml, /does not answer/);
+    assert.match(errHtml, /<h2>Appearance<\/h2>/);
+
+    // Empty ok state.
+    const emptyView = summarizeAgentIndex([], { since: "2026-12-03", until: "2027-01-01" });
+    const emptyHtml = renderAdmin("product", { ...baseView, agentIndex: { state: "ok", view: emptyView } });
+    assert.match(emptyHtml, /No opt-in agent index counts in the last 30 days/);
+
+    // Populated view with a hostile client slug above threshold and a small client rolled into Other.
+    const populated = summarizeAgentIndex(
+      [
+        { agent_client: AGENT_INDEX_ANY_CLIENT, metric: "agent_assigned", total: 320 },
+        { agent_client: "claude-code", metric: "agent_claimed", total: 120 },
+        { agent_client: "claude-code", metric: "agent_handed_off", total: 90 },
+        { agent_client: "claude-code", metric: "agent_accepted", total: 60 },
+        { agent_client: "claude-code", metric: "agent_sent_back", total: 20 },
+        { agent_client: "claude-code", metric: "agent_answer_under_5m", total: 35 },
+        { agent_client: "claude-code", metric: "agent_answer_5m_to_1h", total: 20 },
+        { agent_client: "claude-code", metric: "agent_answer_1h_to_24h", total: 15 },
+        { agent_client: "claude-code", metric: "agent_answer_1d_to_7d", total: 6 },
+        { agent_client: "claude-code", metric: "agent_answer_over_7d", total: 4 },
+        { agent_client: "<script>alert(1)</script>", metric: "agent_claimed", total: 150 },
+        { agent_client: "tiny-private-client", metric: "agent_claimed", total: 12 },
+      ],
+      { since: "2026-12-03", until: "2027-01-01" },
+    );
+
+    const html = renderAdmin("product", { ...baseView, agentIndex: { state: "ok", view: populated } });
+    assert.match(html, /<h2>Agent index<\/h2>/);
+    assert.match(html, /320.*assigned to an agent, 30 days/s);
+    assert.match(html, /Claude Code/);
+    assert.match(html, />Other<\/td>/);
+    assert.ok(!html.includes("tiny-private-client"), "below-threshold client slug must never appear in rendered HTML");
+    assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"), "client slugs must be HTML-escaped");
+    assert.doesNotMatch(html, /<script/i, "admin page must remain strictly script-free");
+    assert.match(PAGE_HEADERS["Content-Security-Policy"], /default-src 'none'/);
+
+    // Inline SVG chart with <title> tooltips and all 5 bucket labels.
+    const sectionHtml = agentIndexSection({ state: "ok", view: populated });
+    assert.match(sectionHtml, /<svg[^>]+role="img"/);
+    assert.match(sectionHtml, /<title>&lt;5m: 35 \(44%\)<\/title>/);
+    for (const bucket of AGENT_INDEX_ANSWER_BUCKETS) {
+      assert.ok(sectionHtml.includes(bucket.label.replace("<", "&lt;")), `expected bucket label ${bucket.label}`);
+    }
+
+    // Label helper maps canonical logos and sentinels.
+    assert.equal(agentClientLabel("claude-code"), "Claude Code");
+    assert.equal(agentClientLabel("openai"), "ChatGPT");
+    assert.equal(agentClientLabel("agent-key"), "Agent key");
+    assert.equal(agentClientLabel("other"), "Other");
+    assert.equal(agentClientLabel("unknown"), "Unknown");
+    assert.equal(agentClientLabel("custom-mcp"), "custom-mcp");
   });
 });
