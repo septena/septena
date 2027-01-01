@@ -39,7 +39,8 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate,
   // surface-part: doing.detailsBlocks (the task page's own Kit views, in `RegistryDoing.detailsBlocks` order)
   private let checklistView = KitChecklistView()
   private let notesScroll = NSScrollView()
-  private let notesView = NSTextView()
+  private let notesView = KitNotesTextView()
+  private let notesCodeStrip = KitFencedCodeBlocksStrip()
   private let attachmentsView = KitAttachmentsView()
   private let attachFileButton = NSButton()
   private let referencesView = KitReferencesView()
@@ -274,8 +275,9 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate,
         notesScroll.documentView = notesView
         notesScroll.heightAnchor.constraint(equalToConstant: Self.notesHeight).isActive = true
         detailsStack.addArrangedSubview(notesScroll)
-        fills.append(notesScroll)
-        last = notesScroll
+        detailsStack.addArrangedSubview(notesCodeStrip)
+        fills += [notesScroll, notesCodeStrip]
+        last = notesCodeStrip
       case .attachments:
         attachmentsView.onChanged = { [weak self] in
           self?.refreshDetailsHeight()
@@ -423,6 +425,7 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate,
     let fontSize = SeptenaKitTheme.notesFontSize
     notesView.textStorage?.setAttributedString(MarkdownNotesStyle.attributed(notes, fontSize: fontSize))
     notesView.typingAttributes = MarkdownNotesStyle.baseAttributes(fontSize: fontSize)
+    notesCodeStrip.configure(text: notes)
   }
 
   /// Writes the notes when they changed, as the inspector does: one update,
@@ -591,6 +594,9 @@ final class SeptenaKitDoScreenController: NSViewController, NSTextFieldDelegate,
   func textDidChange(_ notification: Notification) {
     guard let textView = notification.object as? NSTextView, textView === notesView else { return }
     MarkdownNotesStyle.restyle(textView, fontSize: SeptenaKitTheme.notesFontSize)
+    if notesCodeStrip.configure(text: textView.string) {
+      refreshDetailsHeight()
+    }
   }
 
   func textDidEndEditing(_ notification: Notification) {

@@ -86,6 +86,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   private let titleScroll = KitNestedScrollView()
   private let notesView = KitComposerTextView()
   private let notesScroll = KitNestedScrollView()
+  private let notesCodeStrip = KitFencedCodeBlocksStrip()
   private let checklistView = KitChecklistView()
   private let attachmentsView = KitAttachmentsView()
   private let referencesView = KitReferencesView(style: .chips)
@@ -277,11 +278,13 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// centered exactly as `SeptenaKitTaskCell`), any extra title lines, then
   /// notes, optional checklist, attachments and references, and pills hanging below.
   private static func height(titleHeight: CGFloat, notesHeight: CGFloat?,
+                             notesCodeHeight: CGFloat = 0,
                              checklistHeight: CGFloat, attachmentsHeight: CGFloat,
                              referencesHeight: CGFloat, conversationHeight: CGFloat = 0,
                              suggestionsHeight: CGFloat = 0) -> CGFloat {
     var height = SeptenaKitTheme.rowHeight + max(0, titleHeight - titleLineHeight) + interRowGap
     if let notesHeight { height += notesHeight + interRowGap }
+    if notesCodeHeight > 0 { height += notesCodeHeight + interRowGap }
     if checklistHeight > 0 { height += checklistHeight + interRowGap }
     if attachmentsHeight > 0 { height += attachmentsHeight + interRowGap }
     if referencesHeight > 0 { height += referencesHeight + interRowGap }
@@ -294,8 +297,12 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     recomputeContentHeights(notify: false)
     let checklistH = checklistView.isHidden ? 0 : checklistView.preferredHeight
     let attachH = attachmentsView.isHidden ? 0 : attachmentsView.preferredHeight(width: textColumnWidth)
+    let codeH = notesCodeStrip.isHidden
+      ? 0
+      : KitFencedCodeBlocksStrip.measuredHeight(for: notesView.string, width: textColumnWidth ?? 320)
     return Self.height(titleHeight: measuredTitleHeight,
                        notesHeight: notesShown ? measuredNotesHeight : nil,
+                       notesCodeHeight: codeH,
                        checklistHeight: checklistH,
                        attachmentsHeight: attachH,
                        referencesHeight: referencesView.preferredHeight,
@@ -416,6 +423,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     column.translatesAutoresizingMaskIntoConstraints = false
     column.addArrangedSubview(titleScroll)
     column.addArrangedSubview(notesScroll)
+    column.addArrangedSubview(notesCodeStrip)
     column.addArrangedSubview(checklistView)
     column.addArrangedSubview(attachmentsView)
     referencesView.onTakeSuggestion = { [weak self] offer in
@@ -492,6 +500,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       titleHeightConstraint,
       notesScroll.widthAnchor.constraint(equalTo: column.widthAnchor),
       notesHeightConstraint,
+      notesCodeStrip.widthAnchor.constraint(equalTo: column.widthAnchor),
       checklistView.widthAnchor.constraint(equalTo: column.widthAnchor),
       checklistHeightConstraint,
       attachmentsView.widthAnchor.constraint(equalTo: column.widthAnchor),
@@ -648,6 +657,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     notesView.textStorage?.setAttributedString(
       MarkdownNotesStyle.attributed(notes, fontSize: fontSize))
     notesView.typingAttributes = MarkdownNotesStyle.baseAttributes(fontSize: fontSize)
+    notesCodeStrip.configure(text: notes)
     notesScroll.contentView.scroll(to: .zero)
     // An open row ALWAYS shows its notes field, empty or not: the open row is
     // the task's whole document, and a field that appears only once it has
@@ -1276,6 +1286,9 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       flattenTitleLineBreaks()
     } else if textView === notesView {
       MarkdownNotesStyle.restyle(notesView, fontSize: SeptenaKitTheme.notesFontSize)
+      if notesCodeStrip.configure(text: notesView.string) {
+        onContentHeightChanged?()
+      }
     }
     recomputeContentHeights(notify: true, changedView: textView)
     scheduleReferencesRefresh()
@@ -1390,6 +1403,14 @@ extension NSTextView {
 final class KitComposerTextView: NSTextView {
   var placeholder = "" {
     didSet { needsDisplay = true }
+  }
+
+  override func menu(for event: NSEvent) -> NSMenu? {
+    let menu = super.menu(for: event) ?? NSMenu()
+    if !isSingleLine {
+      KitCodeContextMenu.appendInlineCodeItems(to: menu, for: string)
+    }
+    return menu
   }
 
   /// A task title is one line. A break in it isn't a formatting choice, it's

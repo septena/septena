@@ -41,11 +41,11 @@ struct AgentPromptCard: View {
             .font(.septenaMeta)
             .foregroundStyle(Theme.inkSecondary)
         }
-        Text(question)
-          .font(.septenaTaskTitle)
-          .foregroundStyle(Theme.inkPrimary)
-          .fixedSize(horizontal: false, vertical: true)
-          .textSelection(.enabled)
+        CodeAwareText(
+          text: question,
+          font: .septenaTaskTitle,
+          foreground: Theme.inkPrimary
+        )
       }
 
       if let preview {

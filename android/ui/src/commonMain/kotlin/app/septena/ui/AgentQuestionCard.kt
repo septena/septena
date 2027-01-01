@@ -101,6 +101,8 @@ fun AgentQuestionCard(
     heldAnswer: QuestionCardAnswer?,
     onAnswer: (answers: List<QuestionCardAnswer>, held: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    languageTag: String = "en",
+    onCopyCode: ((String) -> Unit)? = null,
 ) {
     if (questions.isEmpty()) return
     val count = questions.size
@@ -172,7 +174,16 @@ fun AgentQuestionCard(
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }
-            Text(question.text, style = MaterialTheme.typography.titleMedium)
+            if (onCopyCode != null) {
+                CodeRichText(
+                    text = question.text,
+                    languageTag = languageTag,
+                    onCopy = onCopyCode,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            } else {
+                Text(question.text, style = MaterialTheme.typography.titleMedium)
+            }
             question.options.forEach { option ->
                 val current = if (oneTap) heldAnswer else picks[index]
                 val selected = current?.chosen?.contains(option.label) == true

@@ -151,7 +151,9 @@ enum KitContainerNotes {
 
   static func height(text: String, placeholder: String, rowWidth: CGFloat, expanded: Bool) -> CGFloat {
     let layout = layout(text: text, placeholder: placeholder, rowWidth: rowWidth, expanded: expanded)
-    return topPad + layout.textHeight + (layout.hasToggle ? toggleGap + toggleHeight : 0) + bottomPad
+    let codeHeight = KitFencedCodeBlocksStrip.measuredHeight(for: text, width: textWidth(rowWidth: rowWidth))
+    let codeGap: CGFloat = codeHeight > 0 ? 6 : 0
+    return topPad + layout.textHeight + codeGap + codeHeight + (layout.hasToggle ? toggleGap + toggleHeight : 0) + bottomPad
   }
 }
 
@@ -168,10 +170,14 @@ enum KitContainerNotes {
 final class KitContainerNotesCell: NSTableCellView {
   private var hitPin: KitContentColumnPin!
   private let label = NSTextField(wrappingLabelWithString: "")
+  private let codeStrip = KitFencedCodeBlocksStrip()
   private let hit = NSButton()
   private let toggle = NSButton()
   private var leadingConstraint: NSLayoutConstraint!
   private var trailingConstraint: NSLayoutConstraint!
+  private var codeStripTopConstraint: NSLayoutConstraint!
+  private var toggleTopToLabel: NSLayoutConstraint!
+  private var toggleTopToCodeStrip: NSLayoutConstraint!
   private var text = ""
   private var placeholder = ""
   private var expanded = false
@@ -212,8 +218,9 @@ final class KitContainerNotesCell: NSTableCellView {
     hit.kitA11yIgnore()
 
     addSubview(label)
-    // Above the text, so it takes every click in the row but the toggle's.
+    // Above the text, so it takes every click in the row but the toggle's and code Copy buttons'.
     addSubview(hit)
+    addSubview(codeStrip)
 
     toggle.translatesAutoresizingMaskIntoConstraints = false
     toggle.isBordered = false
@@ -231,12 +238,18 @@ final class KitContainerNotesCell: NSTableCellView {
       equalTo: leadingAnchor, constant: KitCardRowView.horizontalInset + SeptenaKitLayout.taskTitleLeading)
     trailingConstraint = label.trailingAnchor.constraint(
       lessThanOrEqualTo: trailingAnchor, constant: -(KitCardRowView.horizontalInset + 8))
+    codeStripTopConstraint = codeStrip.topAnchor.constraint(equalTo: label.bottomAnchor, constant: 6)
+    toggleTopToLabel = toggle.topAnchor.constraint(equalTo: label.bottomAnchor, constant: KitContainerNotes.toggleGap)
+    toggleTopToCodeStrip = toggle.topAnchor.constraint(equalTo: codeStrip.bottomAnchor, constant: KitContainerNotes.toggleGap)
     hitPin = KitContentColumnPin(hit, in: self)
     NSLayoutConstraint.activate([
       leadingConstraint,
       trailingConstraint,
       label.topAnchor.constraint(equalTo: topAnchor, constant: KitContainerNotes.topPad),
-      toggle.topAnchor.constraint(equalTo: label.bottomAnchor, constant: KitContainerNotes.toggleGap),
+      codeStripTopConstraint,
+      codeStrip.leadingAnchor.constraint(equalTo: label.leadingAnchor),
+      codeStrip.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -(KitCardRowView.horizontalInset + 8)),
+      toggleTopToLabel,
       toggle.leadingAnchor.constraint(equalTo: label.leadingAnchor),
       hit.topAnchor.constraint(equalTo: topAnchor),
       hit.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -256,6 +269,10 @@ final class KitContainerNotesCell: NSTableCellView {
       .withSymbolConfiguration(.init(pointSize: 9, weight: .semibold))
     needsLayout = true
     label.attributedStringValue = KitContainerNotes.attributed(text, placeholder: placeholder)
+    codeStrip.configure(text: text)
+    let hasCode = codeStrip.hasBlocks
+    toggleTopToLabel.isActive = !hasCode
+    toggleTopToCodeStrip.isActive = hasCode
     let a11y = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? placeholder : text
     kitA11yButton(label: String(localized: "Notes: \(a11y)",
                                 comment: "SeptenaKit: accessibility label of project or area notes"))
@@ -314,6 +331,8 @@ final class KitContainerNotesCell: NSTableCellView {
 
   override func menu(for event: NSEvent) -> NSMenu? {
     let menu = NSMenu()
+    KitCodeContextMenu.appendInlineCodeItems(to: menu, for: text)
+    if !menu.items.isEmpty { menu.addItem(.separator()) }
     let editItem = NSMenuItem(title: ContainerNotesCopy.editNotesMenuTitle,
                               action: #selector(fire), keyEquivalent: "")
     editItem.target = self
@@ -606,8 +625,9 @@ final class KitNotesProposalCell: NSTableCellView {
 /// headings with the cursor under the first one; a template nobody typed
 /// into is not saved.
 @MainActor
-final class KitContainerNotesPopover: NSObject {
-  private let textView = NSTextView()
+final class KitContainerNotesPopover: NSObject, NSTextViewDelegate {
+  private let textView = KitNotesTextView()
+  private let codeStrip = KitFencedCodeBlocksStrip()
   private let handle = KitPopoverHandle()
   private let original: String
   private let onCommit: (String) -> Void
@@ -637,7 +657,8 @@ final class KitContainerNotesPopover: NSObject {
     headerRow.alignment = .centerY
     headerRow.spacing = 8
 
-    textView.isRichText = false
+    textView.delegate = self
+    textView.isRichText = true
     textView.importsGraphics = false
     textView.allowsUndo = true
     textView.drawsBackground = false
@@ -657,8 +678,11 @@ final class KitContainerNotesPopover: NSObject {
 
     let startText = original
     let cursor = (original as NSString).length
-    textView.string = startText
+    textView.textStorage?.setAttributedString(
+      MarkdownNotesStyle.attributed(startText, fontSize: SeptenaKitTheme.pageNotesFontSize))
+    textView.typingAttributes = MarkdownNotesStyle.baseAttributes(fontSize: SeptenaKitTheme.pageNotesFontSize)
     textView.setSelectedRange(NSRange(location: min(cursor, (startText as NSString).length), length: 0))
+    codeStrip.configure(text: startText)
 
     let scroll = NSScrollView()
     scroll.borderType = .noBorder
@@ -667,14 +691,16 @@ final class KitContainerNotesPopover: NSObject {
     scroll.documentView = textView
     scroll.translatesAutoresizingMaskIntoConstraints = false
 
-    let stack = NSStackView(views: [headerRow, scroll])
+    let stack = NSStackView(views: [headerRow, scroll, codeStrip])
     stack.orientation = .vertical
     stack.alignment = .leading
     stack.spacing = 6
+    stack.detachesHiddenViews = true
     stack.edgeInsets = NSEdgeInsets(top: 12, left: 12, bottom: 12, right: 12)
     NSLayoutConstraint.activate([
       headerRow.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -24),
       scroll.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -24),
+      codeStrip.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -24),
       scroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 220),
     ])
 
@@ -686,6 +712,12 @@ final class KitContainerNotesPopover: NSObject {
                        focus: textView,
                        handle: handle,
                        onClose: { [self] in commit() })
+  }
+
+  func textDidChange(_ notification: Notification) {
+    guard (notification.object as? NSTextView) === textView else { return }
+    MarkdownNotesStyle.restyle(textView, fontSize: SeptenaKitTheme.pageNotesFontSize)
+    codeStrip.configure(text: textView.string)
   }
 
   private func commit() {

@@ -35,6 +35,7 @@ import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.stringValue
+import app.septena.ui.CodeRichText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -122,7 +123,11 @@ internal suspend fun appendUserTurn(graph: AndroidAppGraph, taskId: String, fiel
 
 /** What the agent produced (`convo.artifact`): its title, its text and its references. */
 @Composable
-internal fun ConversationArtifact(record: SyncRecord) {
+internal fun ConversationArtifact(
+    record: SyncRecord,
+    languageTag: String = "en",
+    onCopyCode: ((String) -> Unit)? = null,
+) {
     val artifact = record.fields[RegistryEntityFields.Convo.ARTIFACT] as? JsonValue.ObjectValue ?: return
     val title = artifact.fields["title"].stringValue() ?: return
     val body = artifact.fields["body"].stringValue().orEmpty()
@@ -131,7 +136,18 @@ internal fun ConversationArtifact(record: SyncRecord) {
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = MaterialTheme.typography.labelLarge)
-            if (body.isNotBlank()) Text(body, style = MaterialTheme.typography.bodySmall)
+            if (body.isNotBlank()) {
+                if (onCopyCode != null) {
+                    CodeRichText(
+                        text = body,
+                        languageTag = languageTag,
+                        onCopy = onCopyCode,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                } else {
+                    Text(body, style = MaterialTheme.typography.bodySmall)
+                }
+            }
             refs.forEach { ref ->
                 val link = isWebLink(ref)
                 Text(

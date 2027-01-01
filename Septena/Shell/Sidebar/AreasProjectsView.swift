@@ -111,41 +111,70 @@ struct ContainerNotesField: View {
           .allowsHitTesting(!showRender)
 
         if showRender {
-          let rendered = markdownAttributed(text)
-          Text(rendered)
-            .font(.septenaNotes)
-            .foregroundStyle(Theme.inkSecondary)
-            .lineLimit(expanded ? nil : RegistryPlaceNotes.previewLines)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-              clampedHeight = $0
-            }
-            // The same text at full height, invisible: its height tells
-            // whether the clamp cut anything off.
-            .background(alignment: .topLeading) {
-              Text(rendered)
-                .font(.septenaNotes)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .hidden()
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                  fullHeight = $0
+          if CodeBlocks.hasFencedBlocks(in: text) {
+            let segments = CodeBlocks.parseBlocks(text)
+            VStack(alignment: .leading, spacing: 6) {
+              ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
+                switch segment {
+                case .text(let prose):
+                  let rendered = markdownAttributed(prose)
+                  if !rendered.characters.isEmpty {
+                    Text(rendered)
+                      .font(.septenaNotes)
+                      .foregroundStyle(Theme.inkSecondary)
+                      .frame(maxWidth: .infinity, alignment: .leading)
+                      .textSelection(.enabled)
+                      .contentShape(Rectangle())
+                      .septenaEditableTitleCursor()
+                      .onTapGesture { focused.wrappedValue = true }
+                  }
+                case .fenced(let block):
+                  FencedCodeBlockView(block: block)
                 }
-            }
-            .textSelection(.enabled)
-            .contentShape(Rectangle())
-            .septenaEditableTitleCursor()
-            .onTapGesture {
-              if isClamped {
-                a11yAnimate { expanded = true }
-              } else {
-                focused.wrappedValue = true
               }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+          } else {
+            let rendered = markdownAttributed(text)
+            Text(rendered)
+              .font(.septenaNotes)
+              .foregroundStyle(Theme.inkSecondary)
+              .lineLimit(expanded ? nil : RegistryPlaceNotes.previewLines)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                clampedHeight = $0
+              }
+              // The same text at full height, invisible: its height tells
+              // whether the clamp cut anything off.
+              .background(alignment: .topLeading) {
+                Text(rendered)
+                  .font(.septenaNotes)
+                  .fixedSize(horizontal: false, vertical: true)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .hidden()
+                  .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
+                    fullHeight = $0
+                  }
+              }
+              .textSelection(.enabled)
+              .contentShape(Rectangle())
+              .septenaEditableTitleCursor()
+              .onTapGesture {
+                if isClamped {
+                  a11yAnimate { expanded = true }
+                } else {
+                  focused.wrappedValue = true
+                }
+              }
+          }
         }
       }
 
-      if showRender && (isClamped || expanded) {
+      if !showRender {
+        FencedCodeBlocksStrip(text: text)
+      }
+
+      if showRender && !CodeBlocks.hasFencedBlocks(in: text) && (isClamped || expanded) {
         Button {
           a11yAnimate { expanded.toggle() }
         } label: {
@@ -162,6 +191,7 @@ struct ContainerNotesField: View {
       }
     }
     .contextMenu {
+      InlineCodeContextMenuItems(codes: CodeBlocks.uniqueInlineCodes(in: text))
       if let onShowHistory {
         Button(action: onShowHistory) {
           Label(ContainerNotesCopy.historyMenuTitle, systemImage: "clock.arrow.circlepath")

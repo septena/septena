@@ -65,6 +65,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -103,6 +105,7 @@ import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.stringValue
+import app.septena.ui.FencedCodeBlocksStrip
 import app.septena.ui.NotesStepFocus
 import app.septena.ui.AgentSparkleBubbleGlyph
 import app.septena.ui.BellSmallGlyph
@@ -1173,7 +1176,7 @@ fun TaskDetailScreen(
                                         isDark = isDark,
                                         hasActiveTexture = hasActiveTexture,
                                     ) {
-                                        Box(
+                                        Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(
@@ -1183,39 +1186,48 @@ fun TaskDetailScreen(
                                                     bottom = 14.dp,
                                                 ),
                                         ) {
-                                            if (notesDraft.isEmpty()) {
-                                                Text(
-                                                    text = notesLabel,
-                                                    fontSize = 15.sp,
-                                                    lineHeight = 21.sp,
-                                                    color = mutedInk.copy(alpha = 0.55f),
+                                            val notesContext = LocalContext.current
+                                            val notesView = LocalView.current
+                                            Box(modifier = Modifier.fillMaxWidth()) {
+                                                if (notesDraft.isEmpty()) {
+                                                    Text(
+                                                        text = notesLabel,
+                                                        fontSize = 15.sp,
+                                                        lineHeight = 21.sp,
+                                                        color = mutedInk.copy(alpha = 0.55f),
+                                                    )
+                                                }
+                                                BasicTextField(
+                                                    value = stepFocus.value(notesDraft),
+                                                    onValueChange = {
+                                                        stepFocus.field = it
+                                                        if (it.text != notesDraft) {
+                                                            notesDraft = it.text.take(RegistryEntityLimits.NOTES_MAX.toInt())
+                                                            textIsDirty = true
+                                                            saveFailed = false
+                                                        }
+                                                    },
+                                                    onTextLayout = { stepFocus.layout = it },
+                                                    enabled = textEditable,
+                                                    textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                                        fontSize = 15.sp,
+                                                        lineHeight = 21.sp,
+                                                        color = MaterialTheme.colorScheme.onSurface,
+                                                    ),
+                                                    cursorBrush = SolidColor(accent),
+                                                    minLines = 3,
+                                                    maxLines = 12,
+                                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .semantics { contentDescription = notesLabel }
+                                                        .then(stepFocus.notesModifier(hasSteps = data?.checklist.orEmpty().isNotEmpty())),
                                                 )
                                             }
-                                            BasicTextField(
-                                                value = stepFocus.value(notesDraft),
-                                                onValueChange = {
-                                                    stepFocus.field = it
-                                                    if (it.text != notesDraft) {
-                                                        notesDraft = it.text.take(RegistryEntityLimits.NOTES_MAX.toInt())
-                                                        textIsDirty = true
-                                                        saveFailed = false
-                                                    }
-                                                },
-                                                onTextLayout = { stepFocus.layout = it },
-                                                enabled = textEditable,
-                                                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                                    fontSize = 15.sp,
-                                                    lineHeight = 21.sp,
-                                                    color = MaterialTheme.colorScheme.onSurface,
-                                                ),
-                                                cursorBrush = SolidColor(accent),
-                                                minLines = 3,
-                                                maxLines = 12,
-                                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .semantics { contentDescription = notesLabel }
-                                                    .then(stepFocus.notesModifier(hasSteps = data?.checklist.orEmpty().isNotEmpty())),
+                                            FencedCodeBlocksStrip(
+                                                text = notesDraft,
+                                                languageTag = languageTag,
+                                                onCopy = { code -> copyCodeToClipboard(notesContext, notesView, code, languageTag) },
                                             )
                                         }
                                     }

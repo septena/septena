@@ -58,45 +58,49 @@ struct TaskMarkdownNotesEditor: View {
   }
 
   var body: some View {
-    ZStack(alignment: .topLeading) {
-      PlatformMarkdownNotesTextView(
-        text: $text,
-        isFocused: Binding(
-          get: { focus == .notes },
-          set: { focused in
-            if focused { focus = .notes }
-            else if focus == .notes { focus = nil }
+    VStack(alignment: .leading, spacing: 0) {
+      ZStack(alignment: .topLeading) {
+        PlatformMarkdownNotesTextView(
+          text: $text,
+          isFocused: Binding(
+            get: { focus == .notes },
+            set: { focused in
+              if focused { focus = .notes }
+              else if focus == .notes { focus = nil }
+            }
+          ),
+          showBottomFade: $showBottomFade,
+          fontSize: bodyFontSize,
+          minHeight: minHeight,
+          maxHeight: maxHeight,
+          onDone: onDone,
+          onDownFromLastLine: onDownFromLastLine
+        )
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .clipped()
+        .mask {
+          VStack(spacing: 0) {
+            Color.black
+            LinearGradient(
+              colors: [.black, .black.opacity(showBottomFade ? 0 : 1)],
+              startPoint: .top,
+              endPoint: .bottom
+            )
+            .frame(height: 24)
           }
-        ),
-        showBottomFade: $showBottomFade,
-        fontSize: bodyFontSize,
-        minHeight: minHeight,
-        maxHeight: maxHeight,
-        onDone: onDone,
-        onDownFromLastLine: onDownFromLastLine
-      )
-      .frame(maxWidth: .infinity, alignment: .topLeading)
-      .clipped()
-      .mask {
-        VStack(spacing: 0) {
-          Color.black
-          LinearGradient(
-            colors: [.black, .black.opacity(showBottomFade ? 0 : 1)],
-            startPoint: .top,
-            endPoint: .bottom
-          )
-          .frame(height: 24)
+        }
+
+        if text.isEmpty {
+          Text(verbatim: RegistrySurfaces.taskAttribute(.notes).label)
+            .font(.septenaTaskTitle)
+            .foregroundStyle(.tertiary)
+            .allowsHitTesting(false)
         }
       }
+      .frame(minHeight: minHeight, alignment: .topLeading)
 
-      if text.isEmpty {
-        Text(verbatim: RegistrySurfaces.taskAttribute(.notes).label)
-          .font(.septenaTaskTitle)
-          .foregroundStyle(.tertiary)
-          .allowsHitTesting(false)
-      }
+      FencedCodeBlocksStrip(text: text)
     }
-    .frame(minHeight: minHeight, alignment: .topLeading)
   }
 }
 
@@ -136,6 +140,20 @@ private final class NotesTextView: UITextView {
   override func layoutSubviews() {
     super.layoutSubviews()
     syncScrollState()
+  }
+
+  override func editMenu(for textRange: UITextRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
+    let codes = CodeBlocks.uniqueInlineCodes(in: text ?? "")
+    guard !codes.isEmpty else { return super.editMenu(for: textRange, suggestedActions: suggestedActions) }
+    let copyActions: [UIMenuElement] = codes.map { code in
+      UIAction(
+        title: CodeCopyFeedback.inlineMenuTitle(for: code, totalCount: codes.count),
+        image: UIImage(systemName: CodeCopyFeedback.copySymbol)
+      ) { _ in
+        CodeCopyFeedback.copy(code)
+      }
+    }
+    return UIMenu(children: copyActions + suggestedActions)
   }
 
   func measuredHeight(forWidth width: CGFloat) -> CGFloat {
@@ -375,7 +393,7 @@ private struct PlatformMarkdownNotesTextView: NSViewRepresentable {
     scrollView.autohidesScrollers = true
     scrollView.contentView.postsBoundsChangedNotifications = true
 
-    let textView = NSTextView()
+    let textView = KitNotesTextView()
     textView.delegate = context.coordinator
     textView.drawsBackground = false
     textView.isRichText = true
@@ -659,6 +677,31 @@ enum MarkdownNotesStyle {
         .underlineStyle: NSUnderlineStyle.single.rawValue
       ], range: label)
       attributed.addAttributes([.foregroundColor: secondaryColor], range: target)
+    }
+
+    // Fenced code blocks win over inline markdown rules inside them: code lines
+    // render in monospace on the code background and fence markers dim quietly.
+    let fencedMono = monoFont(size: fontSize * 0.92)
+    for fenced in CodeBlocks.fencedBlockRanges(in: raw) {
+      guard fenced.fullRange.location + fenced.fullRange.length <= full.length else { continue }
+      attributed.setAttributes(baseAttributes(fontSize: fontSize), range: fenced.fullRange)
+      attributed.addAttributes([
+        .font: fencedMono,
+        .foregroundColor: secondaryColor,
+        .backgroundColor: codeBackgroundColor,
+      ], range: fenced.openingFenceRange)
+      if fenced.codeRange.length > 0 {
+        attributed.addAttributes([
+          .font: fencedMono,
+          .foregroundColor: primaryColor,
+          .backgroundColor: codeBackgroundColor,
+        ], range: fenced.codeRange)
+      }
+      attributed.addAttributes([
+        .font: fencedMono,
+        .foregroundColor: secondaryColor,
+        .backgroundColor: codeBackgroundColor,
+      ], range: fenced.closingFenceRange)
     }
   }
 

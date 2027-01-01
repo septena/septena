@@ -9,6 +9,7 @@ import { SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
 import { answerText, isAnswered, tapAnswers, turnQuestions } from "@/lib/agentQuestions";
 import { taskPageBlockText } from "@/lib/taskPage";
 import type { AgentAnswer, TurnRow } from "@/lib/types";
+import { CodeRichText } from "./CodeText";
 
 const OTHER_PROMPT = SURFACES_CATALOG.prompts.text.find((p) => p.id === "conversationOther");
 const MAX_NUMBERED = 4;
@@ -190,9 +191,11 @@ export function QuestionCard({ turn, lang, age, held, autoFocus = false, onAnswe
       {current && (
         <>
           {current.question && (
-            <p className="text-[15px] font-medium whitespace-pre-wrap text-[var(--text-primary)] select-text">
-              {current.question}
-            </p>
+            <CodeRichText
+              text={current.question}
+              lang={lang}
+              className="text-[15px] font-medium whitespace-pre-wrap text-[var(--text-primary)] select-text"
+            />
           )}
 
           <div className="space-y-1.5" role={current.multiSelect ? "group" : "radiogroup"}>

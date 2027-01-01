@@ -32,10 +32,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.septena.core.CodeBlockSegment
+import app.septena.core.CodeBlocks
 import app.septena.core.DayClock
 import app.septena.core.JsonValue
 import app.septena.core.NotesBase
@@ -62,6 +67,10 @@ import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.longValue
 import app.septena.core.stringValue
 import app.septena.ui.CheckmarkGlyph
+import app.septena.ui.CodeCopyLabels
+import app.septena.ui.CopySmallGlyph
+import app.septena.ui.FencedCodeBlockCard
+import app.septena.ui.FencedCodeBlocksStrip
 import app.septena.ui.NotesSmallGlyph
 import app.septena.ui.countPhrase
 
@@ -463,11 +472,14 @@ internal fun DesktopPlaceNotesCard(
     onEditClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val hasFenced = remember(notes) { CodeBlocks.hasFencedBlocks(notes) }
+    val inlineCodes = remember(notes) { CodeBlocks.uniqueInlineCodes(notes) }
     val lines = remember(notes) { PlaceNotes.previewLines(notes) }
     val limit = remember { DesktopPlaceNotes.previewLineLimit() }
     var expanded by remember(notes) { mutableStateOf(false) }
+    var inlineMenuOpen by remember(notes) { mutableStateOf(false) }
     val shown = if (expanded || lines.size <= limit) lines else lines.take(limit)
-    val canExpand = lines.size > limit
+    val canExpand = !hasFenced && lines.size > limit
     val headerLabel = remember(isArea, languageTag) {
         placeLocalized(if (isArea) "Area notes" else "Project notes and agent brief", languageTag)
     }
@@ -479,42 +491,90 @@ internal fun DesktopPlaceNotesCard(
         placeLocalized(raw, languageTag)
     }
 
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        tonalElevation = 1.dp,
-        modifier = modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onEditClick),
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+    Box(modifier = modifier.fillMaxWidth()) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            tonalElevation = 1.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = enabled, onClick = onEditClick)
+                .then(
+                    if (inlineCodes.isNotEmpty()) {
+                        Modifier.pointerInput(notes) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                                        inlineMenuOpen = true
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.fillMaxWidth(),
+            Column(
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                NotesSmallGlyph(tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 14.dp)
-                Text(
-                    text = headerLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                if (canExpand) {
-                    TextButton(onClick = { expanded = !expanded }) {
-                        Text(showToggleLabel)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    NotesSmallGlyph(tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 14.dp)
+                    Text(
+                        text = headerLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (canExpand) {
+                        TextButton(onClick = { expanded = !expanded }) {
+                            Text(showToggleLabel)
+                        }
+                    }
+                }
+                if (hasFenced) {
+                    val segments = remember(notes) { CodeBlocks.parseBlocks(notes) }
+                    segments.forEach { segment ->
+                        when (segment) {
+                            is CodeBlockSegment.Fenced -> FencedCodeBlockCard(
+                                block = segment.block,
+                                languageTag = languageTag,
+                                onCopy = { DesktopAwtActions.copyToClipboard(it) },
+                            )
+                            is CodeBlockSegment.Text -> PlaceNotes.previewLines(segment.text).forEach { line ->
+                                PlaceNotesPreviewLineRow(line)
+                            }
+                        }
+                    }
+                } else if (shown.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    shown.forEach { line ->
+                        PlaceNotesPreviewLineRow(line)
                     }
                 }
             }
-            if (shown.isEmpty()) {
-                Text(
-                    text = placeholder,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                shown.forEach { line ->
-                    PlaceNotesPreviewLineRow(line)
+        }
+        if (inlineCodes.isNotEmpty()) {
+            DropdownMenu(expanded = inlineMenuOpen, onDismissRequest = { inlineMenuOpen = false }) {
+                inlineCodes.forEach { code ->
+                    DropdownMenuItem(
+                        text = { Text(CodeCopyLabels.inlineMenuTitle(code, inlineCodes.size, languageTag)) },
+                        leadingIcon = { CopySmallGlyph(tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 14.dp) },
+                        onClick = {
+                            inlineMenuOpen = false
+                            DesktopAwtActions.copyToClipboard(code)
+                        },
+                    )
                 }
             }
         }
@@ -592,6 +652,11 @@ internal fun DesktopPlaceNotesDialog(
                     maxLines = 12,
                     placeholder = { Text(placeholder) },
                     modifier = Modifier.fillMaxWidth(),
+                )
+                FencedCodeBlocksStrip(
+                    text = draft,
+                    languageTag = languageTag,
+                    onCopy = { DesktopAwtActions.copyToClipboard(it) },
                 )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }

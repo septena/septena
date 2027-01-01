@@ -59,6 +59,7 @@ object ConformanceTestRunner {
             limitComesFromTheRegistry()
         }
         TaskLeaveTest().conformanceVectors()
+        CodeBlocksTest().conformanceVectors()
         UserStatsTest().run {
             applyVectors()
             summarizeVectors()
