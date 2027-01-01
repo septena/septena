@@ -1331,20 +1331,9 @@
       "macos": "ships",
       "web": "ships",
       "android": "ships",
-      "windows": "planned",
-      "linux": "planned",
-      "watchos": "not_applicable",
-      "gaps": {
-        "windows": [
-          "septena#1531"
-        ],
-        "linux": [
-          "septena#1531"
-        ]
-      },
-      "refs": [
-        "septena#1531"
-      ]
+      "windows": "ships",
+      "linux": "ships",
+      "watchos": "not_applicable"
     },
     "agents.connector": {
       "title": "Official MCP connector at api.septena.app/mcp",

@@ -142,7 +142,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | Discuss: conversation on one task | ✓ | ✓ | ✓ | ✓ | ◐ | ◐ | ◐ | – | septena#1384, septena#1530 |
-| Where AI runs | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#1531 |
+| Where AI runs | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |  |
 
 ## Agents
 
