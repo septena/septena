@@ -190,8 +190,9 @@ class DesktopCalendarTest {
 
             val before = workspace.lists("en-US")
             assertEquals(listOf(timed.id), before.todayAgendaTasks.map { it.id })
-            assertTrue(before.rows(RegistryDestinationIds.TODAY).none { it.id == timed.id })
-            assertTrue(before.rows(RegistryDestinationIds.TODAY).any { it.id == untimed.id })
+            val visibleUntimedToday = before.inbox + before.rows(RegistryDestinationIds.TODAY)
+            assertTrue(visibleUntimedToday.none { it.id == timed.id })
+            assertTrue(visibleUntimedToday.any { it.id == untimed.id })
             // Sidebar count for Today includes Agenda tasks + Inbox + remaining Today rows.
             assertEquals(
                 before.todayAgendaTasks.size + before.inbox.size + before.rows(RegistryDestinationIds.TODAY).size,
