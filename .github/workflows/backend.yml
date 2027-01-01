@@ -191,6 +191,7 @@ jobs:
           exit 1
 
       - name: Health check
+        id: health
         if: steps.token.outputs.ok == 'true'
         run: |
           for i in 1 2 3 4 5; do
@@ -199,3 +200,20 @@ jobs:
           done
           echo "::error::https://api.septena.app/health did not answer after the deploy."
           exit 1
+
+      # #1926: a real write through the public MCP endpoint. Without the
+      # SMOKE_AGENT_KEY secret the script warns and skips.
+      - name: MCP smoke check
+        id: smoke
+        if: steps.token.outputs.ok == 'true'
+        env:
+          SMOKE_AGENT_KEY: ${{ secrets.SMOKE_AGENT_KEY }}
+          SMOKE_FORCE_FAIL: ${{ vars.SMOKE_FORCE_FAIL }}
+        run: node scripts/smoke-mcp.mjs
+
+      - name: Alert mail
+        if: failure() && (steps.health.outcome == 'failure' || steps.smoke.outcome == 'failure')
+        env:
+          ALERT_MAIL_TO: ${{ secrets.ALERT_MAIL_TO }}
+          FAILED_STEP: ${{ steps.health.outcome == 'failure' && 'Health check' || 'MCP smoke check' }}
+        run: node scripts/alert-mail.mjs
