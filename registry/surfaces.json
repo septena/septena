@@ -2932,6 +2932,11 @@
     "skillBrief": { "label": "Agent skill brief (skill.md)" },
     "noSyncIssues": { "label": "No sync issues." },
     "signOutAndClear": { "label": "Sign out and clear local browser data" },
-    "chooseFile": { "label": "Choose file" }
+    "chooseFile": { "label": "Choose file" },
+    "agenda": { "label": "Agenda" },
+    "allDay": { "label": "All day" },
+    "calendarEventFallback": { "label": "Event" },
+    "calendarSourceLoadError": { "label": "Could not load {calendar}." },
+    "setTimeUndo": { "label": "Set time" }
   }
 }

@@ -11,6 +11,9 @@ import {
   zCreatedAgentKey,
   zEmailStartResponse,
   zLinkedIdentitiesResponse,
+  zCalendarEventsResponse,
+  zCalendarSource,
+  zCalendarSourcesResponse,
   zChangesResponse,
   zDeviceStartResponse,
   zIcalFeedSettings,
@@ -25,6 +28,8 @@ import {
   zWsTicketResponse,
   type AccessSummary,
   type AuthMethodEntry,
+  type CalendarEventsResponse,
+  type CalendarSource,
   type ChangesPage,
   type DeviceStartResponse,
   type EmailStartResponse,
@@ -937,6 +942,55 @@ export class SeptenaApiClient {
       throw new ApiError(res.status, err.error ?? "ical_update_failed", err.message, raw);
     }
     return zIcalFeedSettings.parse(await res.json());
+  }
+
+  // ---- Subscribed calendar sources (docs/TASK_TIMES_AND_ICAL_SPEC.md §5.2, #253, #1538) ----
+
+  async listCalendarSources(): Promise<CalendarSource[]> {
+    const res = await this.authedFetch("/v1/calendar/sources", { method: "GET" });
+    if (!res.ok) throw await apiError(res, "calendar_sources_failed");
+    return zCalendarSourcesResponse.parse(await res.json()).sources;
+  }
+
+  async createCalendarSource(body: {
+    url: string;
+    title?: string;
+    color?: string | null;
+  }): Promise<CalendarSource> {
+    const res = await this.authedFetch("/v1/calendar/sources", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw await apiError(res, "calendar_source_create_failed");
+    return zCalendarSource.parse(await res.json());
+  }
+
+  async updateCalendarSource(
+    id: string,
+    body: { title?: string; color?: string | null },
+  ): Promise<CalendarSource> {
+    const res = await this.authedFetch(`/v1/calendar/sources/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw await apiError(res, "calendar_source_update_failed");
+    return zCalendarSource.parse(await res.json());
+  }
+
+  async deleteCalendarSource(id: string): Promise<void> {
+    const res = await this.authedFetch(`/v1/calendar/sources/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (!res.ok && res.status !== 204) throw await apiError(res, "calendar_source_delete_failed");
+  }
+
+  async getCalendarEvents(from: string, to: string): Promise<CalendarEventsResponse> {
+    const qs = new URLSearchParams({ from, to });
+    const res = await this.authedFetch(`/v1/calendar/events?${qs.toString()}`, { method: "GET" });
+    if (!res.ok) throw await apiError(res, "calendar_events_failed");
+    return zCalendarEventsResponse.parse(await res.json());
   }
 
   async deleteAccount(): Promise<void> {

@@ -11,6 +11,8 @@ export interface WebDisplayPrefs {
   reviewTrackedExpanded: boolean;
   /** Settings ▸ "Suggest where to file": the Inbox filing pill and menu pick (lib/filingSuggestions). */
   tasksFilingSuggestions: boolean;
+  /** Settings ▸ Calendar: show read-only calendar events in Today and Upcoming. */
+  tasksShowCalendarEvents: boolean;
   aiMode: "onDeviceOnly" | "auto" | "useMyClaude";
   /** The floating beta feedback button (SUPPORT_SPEC §11.2), shown only for a beta tester. */
   betaFeedbackButton: boolean;
@@ -24,6 +26,7 @@ export const DEFAULT_WEB_PREFS: WebDisplayPrefs = {
   reviewFadedExpanded: false,
   reviewTrackedExpanded: false,
   tasksFilingSuggestions: SETTINGS_REGISTRY.keys.tasksFilingSuggestions.default,
+  tasksShowCalendarEvents: SETTINGS_REGISTRY.keys.tasksShowCalendarEvents.default,
   aiMode: "auto",
   betaFeedbackButton: SETTINGS_REGISTRY.keys.betaFeedbackButton.default,
 };
@@ -36,6 +39,7 @@ const KEYS = {
   reviewFadedExpanded: "septena.web.reviewFadedExpanded",
   reviewTrackedExpanded: "septena.web.reviewTrackedExpanded",
   tasksFilingSuggestions: SETTINGS_REGISTRY.keys.tasksFilingSuggestions.storageKey,
+  tasksShowCalendarEvents: SETTINGS_REGISTRY.keys.tasksShowCalendarEvents.storageKey,
   aiMode: "septena.ai.mode",
   betaFeedbackButton: SETTINGS_REGISTRY.keys.betaFeedbackButton.storageKey,
 } as const;
@@ -71,6 +75,7 @@ export function loadWebPrefs(): WebDisplayPrefs {
       reviewFadedExpanded: readBool(KEYS.reviewFadedExpanded, false),
       reviewTrackedExpanded: readBool(KEYS.reviewTrackedExpanded, false),
       tasksFilingSuggestions: readBool(KEYS.tasksFilingSuggestions, DEFAULT_WEB_PREFS.tasksFilingSuggestions),
+      tasksShowCalendarEvents: readBool(KEYS.tasksShowCalendarEvents, DEFAULT_WEB_PREFS.tasksShowCalendarEvents),
       aiMode: ai === "onDeviceOnly" || ai === "auto" || ai === "useMyClaude" ? ai : "auto",
       betaFeedbackButton: readBool(KEYS.betaFeedbackButton, DEFAULT_WEB_PREFS.betaFeedbackButton),
     };

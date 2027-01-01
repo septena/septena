@@ -89,6 +89,7 @@ import { accountPlan, currentTier, planBrandHex, seePlanLabel, statusLine, tierB
 import type { WebSyncEngine } from "@/lib/sync/engine";
 import type {
   AccessSummary,
+  CalendarSource,
   Entitlement,
   IcalFeedSettings,
   NotSyncedItem,
@@ -148,6 +149,8 @@ interface SettingsModalProps {
   localMode?: boolean;
   /** Local mode: open the account step ("createAccount" or "account"). */
   onOpenAccount?: (card: "createAccount" | "account") => void;
+  /** Called whenever subscribed calendar sources or hidden titles change so Agenda refreshes immediately. */
+  onCalendarChanged?: () => void;
 }
 
 interface RegistryItem {
@@ -346,6 +349,7 @@ export function SettingsModal({
   planPreview = null,
   localMode = false,
   onOpenAccount,
+  onCalendarChanged,
 }: SettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>("general");
   const [avatarEditorOpen, setAvatarEditorOpen] = useState(false);
@@ -381,6 +385,15 @@ export function SettingsModal({
   const [ical, setIcal] = useState<IcalFeedSettings | null>(null);
   const [icalBusy, setIcalBusy] = useState(false);
   const [icalError, setIcalError] = useState<string | null>(null);
+  const [calendarSources, setCalendarSources] = useState<CalendarSource[]>([]);
+  const [calendarSourcesLoaded, setCalendarSourcesLoaded] = useState(false);
+  const [calendarSourcesError, setCalendarSourcesError] = useState<string | null>(null);
+  const [sourceUrlDraft, setSourceUrlDraft] = useState("");
+  const [sourceAdding, setSourceAdding] = useState(false);
+  const [sourceAddError, setSourceAddError] = useState<string | null>(null);
+  const [editingSourceId, setEditingSourceId] = useState<string | null>(null);
+  const [editingSourceTitle, setEditingSourceTitle] = useState("");
+  const [sourceBusyId, setSourceBusyId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copyFailedId, setCopyFailedId] = useState<string | null>(null);
   const [confirmRotateIcal, setConfirmRotateIcal] = useState(false);
@@ -524,6 +537,20 @@ export function SettingsModal({
     }
   }, [api, prefs.language]);
 
+  const loadCalendarSources = useCallback(async () => {
+    setCalendarSourcesError(null);
+    try {
+      const list = await api.listCalendarSources();
+      setCalendarSources(list);
+      setCalendarSourcesLoaded(true);
+    } catch (err) {
+      setCalendarSourcesLoaded(true);
+      setCalendarSourcesError(
+        err instanceof Error ? err.message : settingsCopy("calendar_detail", "loadSourcesFailed", prefs.language),
+      );
+    }
+  }, [api, prefs.language]);
+
   const activePageId = pageStack[pageStack.length - 1] ?? null;
 
   useEffect(() => {
@@ -536,8 +563,9 @@ export function SettingsModal({
     if (tab === "account") void accountAvatar.store.refresh();
     if (tab === "connections" || activePageId === "calendar") {
       void loadIcal();
+      void loadCalendarSources();
     }
-  }, [accountAvatar.store, activePageId, loadAccess, loadEntitlement, loadIcal, localMode, open, tab]);
+  }, [accountAvatar.store, activePageId, loadAccess, loadCalendarSources, loadEntitlement, loadIcal, localMode, open, tab]);
 
   // Escape closes an open confirmation first, then Settings. The avatar editor
   // and the plan sheet register their own layer on top.
@@ -731,6 +759,104 @@ export function SettingsModal({
     }
   };
 
+  const calendarHiddenTitles: string[] = Array.isArray(snapshot.settings.calendarHiddenTitles)
+    ? (snapshot.settings.calendarHiddenTitles as string[])
+    : [];
+  const hiddenCalendarSet = new Set(calendarHiddenTitles);
+
+  const handleAddCalendarSource = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const url = sourceUrlDraft.trim();
+    if (!url || sourceAdding) return;
+    setSourceAdding(true);
+    setSourceAddError(null);
+    try {
+      const created = await api.createCalendarSource({ url });
+      setCalendarSources((prev) => [...prev, created]);
+      setSourceUrlDraft("");
+      onCalendarChanged?.();
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "duplicate_calendar_source") {
+        setSourceAddError(settingsCopy("calendar_detail", "duplicateSource", lang));
+      } else if (err instanceof ApiError && err.code === "calendar_source_limit_reached") {
+        let max = "10";
+        try {
+          const parsed = JSON.parse(err.rawBody) as { max?: unknown };
+          if (typeof parsed.max === "number") max = String(parsed.max);
+        } catch {
+          // Default to 10.
+        }
+        setSourceAddError(settingsCopy("calendar_detail", "sourceLimitReached", lang, { max }));
+      } else if (err instanceof ApiError && err.message) {
+        setSourceAddError(err.message);
+      } else {
+        setSourceAddError(settingsCopy("calendar_detail", "addSourceFailed", lang));
+      }
+    } finally {
+      setSourceAdding(false);
+    }
+  };
+
+  const handleToggleCalendarHidden = async (title: string) => {
+    const next = new Set(calendarHiddenTitles);
+    if (next.has(title)) next.delete(title);
+    else next.add(title);
+    await engine.setSetting("calendarHiddenTitles", Array.from(next));
+    onCalendarChanged?.();
+  };
+
+  const handleSaveCalendarRename = async (source: CalendarSource) => {
+    const nextTitle = editingSourceTitle.trim();
+    if (!nextTitle || nextTitle === source.title) {
+      setEditingSourceId(null);
+      return;
+    }
+    setSourceBusyId(source.id);
+    setCalendarSourcesError(null);
+    try {
+      const updated = await api.updateCalendarSource(source.id, { title: nextTitle });
+      setCalendarSources((prev) => prev.map((s) => (s.id === source.id ? updated : s)));
+      if (hiddenCalendarSet.has(source.title)) {
+        const nextHidden = Array.from(
+          new Set(calendarHiddenTitles.map((t) => (t === source.title ? updated.title : t))),
+        );
+        await engine.setSetting("calendarHiddenTitles", nextHidden);
+      }
+      setEditingSourceId(null);
+      onCalendarChanged?.();
+    } catch (err) {
+      setCalendarSourcesError(
+        err instanceof Error ? err.message : settingsCopy("calendar_detail", "updateSourceFailed", lang),
+      );
+    } finally {
+      setSourceBusyId(null);
+    }
+  };
+
+  const handleRemoveCalendarSource = async (source: CalendarSource) => {
+    setSourceBusyId(source.id);
+    setCalendarSourcesError(null);
+    try {
+      await api.deleteCalendarSource(source.id);
+      const remaining = calendarSources.filter((s) => s.id !== source.id);
+      setCalendarSources(remaining);
+      if (editingSourceId === source.id) setEditingSourceId(null);
+      if (hiddenCalendarSet.has(source.title) && !remaining.some((s) => s.title === source.title)) {
+        await engine.setSetting(
+          "calendarHiddenTitles",
+          calendarHiddenTitles.filter((t) => t !== source.title),
+        );
+      }
+      onCalendarChanged?.();
+    } catch (err) {
+      setCalendarSourcesError(
+        err instanceof Error ? err.message : settingsCopy("calendar_detail", "removeSourceFailed", lang),
+      );
+    } finally {
+      setSourceBusyId(null);
+    }
+  };
+
   const handlePickImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -853,9 +979,14 @@ export function SettingsModal({
         const match = opts.find((o) => o.value === prefs.aiMode);
         return match ? registryText(match.title, lang) : null;
       }
-      case "calendarStatus":
-        if (!ical) return null;
-        return ical.enabled ? registryText("On", lang) : registryText("Off", lang);
+      case "calendarStatus": {
+        const hasVisibleSources =
+          prefs.tasksShowCalendarEvents &&
+          calendarSources.some((s) => !hiddenCalendarSet.has(s.title));
+        if (hasVisibleSources || ical?.enabled) return registryText("On", lang);
+        if (!ical && !calendarSourcesLoaded) return null;
+        return registryText("Off", lang);
+      }
       default:
         return null;
     }
@@ -2276,7 +2407,193 @@ export function SettingsModal({
 
       case "calendar_detail":
         return (
-          <div className="space-y-3 py-2 text-xs">
+          <div className="space-y-4 py-2 text-xs">
+            {/* Show calendar events toggle + subscribed calendar addresses */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4 text-[var(--accent)]" />
+                  <div>
+                    <p className="font-semibold text-[var(--text-primary)]">
+                      {settingsCopy("calendar_detail", "deviceToggle", lang)}
+                    </p>
+                    <p className="text-[11px] text-[var(--text-secondary)]">
+                      {settingsCopy("calendar_detail", "deviceToggleDetail", lang)}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onChangePref("tasksShowCalendarEvents", !prefs.tasksShowCalendarEvents)}
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                    prefs.tasksShowCalendarEvents ? "bg-[var(--accent)]" : "bg-[var(--border-subtle)]"
+                  }`}
+                  role="switch"
+                  aria-checked={prefs.tasksShowCalendarEvents}
+                >
+                  <span
+                    className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
+                      prefs.tasksShowCalendarEvents ? "translate-x-4.5" : "translate-x-0.5"
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-3">
+                <p className="font-semibold text-[var(--text-primary)]">
+                  {settingsCopy("calendar_detail", "sourcesHeader", lang)}
+                </p>
+
+                {signedIn && !localMode ? (
+                  <>
+                    <form onSubmit={(e) => void handleAddCalendarSource(e)} className="flex gap-2">
+                      <input
+                        type="url"
+                        value={sourceUrlDraft}
+                        onChange={(e) => {
+                          setSourceUrlDraft(e.target.value);
+                          if (sourceAddError) setSourceAddError(null);
+                        }}
+                        placeholder={settingsCopy("calendar_detail", "sourceUrlPlaceholder", lang)}
+                        disabled={sourceAdding}
+                        className="min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-transparent px-3 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)] disabled:opacity-50"
+                      />
+                      <button
+                        type="submit"
+                        disabled={!sourceUrlDraft.trim() || sourceAdding}
+                        className="shrink-0 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium hover:opacity-90 disabled:opacity-40"
+                        style={{ color: "var(--accent-check)" }}
+                      >
+                        {sourceAdding
+                          ? settingsCopy("calendar_detail", "addingSource", lang)
+                          : settingsCopy("calendar_detail", "addSource", lang)}
+                      </button>
+                    </form>
+
+                    {sourceAddError && <p className="text-[var(--overdue-red)]">{sourceAddError}</p>}
+                    {calendarSourcesError && <p className="text-[var(--overdue-red)]">{calendarSourcesError}</p>}
+
+                    {calendarSources.length > 0 ? (
+                      <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)]">
+                        {calendarSources.map((source) => {
+                          const isHidden = hiddenCalendarSet.has(source.title);
+                          const isEditing = editingSourceId === source.id;
+                          const isBusy = sourceBusyId === source.id;
+                          return (
+                            <div
+                              key={source.id}
+                              className="flex items-center gap-2 px-2.5 py-2"
+                            >
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => void handleToggleCalendarHidden(source.title)}
+                                aria-label={registryText(isHidden ? "Show" : "Hide", lang)}
+                                title={registryText(isHidden ? "Show" : "Hide", lang)}
+                                className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:opacity-40"
+                              >
+                                {isHidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                              </button>
+                              <span
+                                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                style={{
+                                  backgroundColor: source.color ?? "var(--text-secondary)",
+                                  opacity: isHidden ? 0.35 : 0.85,
+                                }}
+                              />
+                              {isEditing ? (
+                                <form
+                                  onSubmit={(e) => {
+                                    e.preventDefault();
+                                    void handleSaveCalendarRename(source);
+                                  }}
+                                  className="flex min-w-0 flex-1 items-center gap-1.5"
+                                >
+                                  <input
+                                    type="text"
+                                    autoFocus
+                                    value={editingSourceTitle}
+                                    onChange={(e) => setEditingSourceTitle(e.target.value)}
+                                    placeholder={settingsCopy("calendar_detail", "sourceTitlePlaceholder", lang)}
+                                    className="min-w-0 flex-1 rounded border border-[var(--accent)] bg-transparent px-2 py-0.5 text-xs text-[var(--text-primary)] outline-none"
+                                  />
+                                  <button
+                                    type="submit"
+                                    disabled={isBusy || !editingSourceTitle.trim()}
+                                    aria-label={settingsCopy("calendar_detail", "saveSource", lang)}
+                                    className="rounded p-1 text-[var(--accent)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
+                                  >
+                                    <Check className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingSourceId(null)}
+                                    aria-label={registryText(SURFACES_CATALOG.prompts.cancelTitle, lang)}
+                                    className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                  </button>
+                                </form>
+                              ) : (
+                                <>
+                                  <span
+                                    className={`min-w-0 flex-1 truncate font-medium ${
+                                      isHidden
+                                        ? "text-[var(--text-secondary)] line-through opacity-60"
+                                        : "text-[var(--text-primary)]"
+                                    }`}
+                                  >
+                                    {source.title}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => {
+                                      setEditingSourceId(source.id);
+                                      setEditingSourceTitle(source.title);
+                                    }}
+                                    aria-label={settingsCopy("calendar_detail", "renameSource", lang)}
+                                    className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] disabled:opacity-40"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => void handleRemoveCalendarSource(source)}
+                                    aria-label={settingsCopy("calendar_detail", "removeSource", lang)}
+                                    className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--overdue-red)]/10 hover:text-[var(--overdue-red)] disabled:opacity-40"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      calendarSourcesLoaded && (
+                        <p className="text-[11px] text-[var(--text-secondary)]">
+                          {settingsCopy("calendar_detail", "sourcesEmpty", lang)}
+                        </p>
+                      )
+                    )}
+
+                    <p className="text-[11px] text-[var(--text-secondary)]">
+                      {settingsCopy("calendar_detail", "sourcesPrivacy", lang)}
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    {settingsCopy("calendar_detail", "sourcesSignIn", lang)}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Outbound private iCal feed */}
+            <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-[var(--accent)]" />
@@ -2400,6 +2717,7 @@ export function SettingsModal({
             <p className="text-[11px] text-[var(--text-secondary)]">
               {settingsCopy("calendar_detail", "feedFooter", lang)}
             </p>
+            </div>
           </div>
         );
 

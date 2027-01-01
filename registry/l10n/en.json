@@ -324,6 +324,7 @@
   "Add": {
     "text": "Add",
     "paths": [
+      "settings.copy.calendar_detail.addSource.label",
       "actions.actions.app.quickAdd.addTitle",
       "actions.actions.app.shareCapture.add.title",
       "surfaces.prompts.text.newSection.confirmTitle",
@@ -504,6 +505,12 @@
       "surfaces.taskPage.blocks.taskPage.provenance.label"
     ]
   },
+  "Adding…": {
+    "text": "Adding…",
+    "paths": [
+      "settings.copy.calendar_detail.addingSource.label"
+    ]
+  },
   "Adds your device, Septena version and sync status. It never includes your tasks.": {
     "text": "Adds your device, Septena version and sync status. It never includes your tasks.",
     "paths": [
@@ -527,6 +534,12 @@
     "text": "After completion",
     "paths": [
       "surfaces.webMessages.repeatAfterCompletion.label"
+    ]
+  },
+  "Agenda": {
+    "text": "Agenda",
+    "paths": [
+      "surfaces.webMessages.agenda.label"
     ]
   },
   "Agent": {
@@ -634,6 +647,12 @@
     "text": "All dated tasks",
     "paths": [
       "settings.copy.calendar_detail.scopeAll.label"
+    ]
+  },
+  "All day": {
+    "text": "All day",
+    "paths": [
+      "surfaces.webMessages.allDay.label"
     ]
   },
   "All done": {
@@ -1182,10 +1201,22 @@
       "settings.copy.calendar_detail.feedHeader.label"
     ]
   },
+  "Calendar addresses": {
+    "text": "Calendar addresses",
+    "paths": [
+      "settings.copy.calendar_detail.sourcesHeader.label"
+    ]
+  },
   "Calendar event": {
     "text": "Calendar event",
     "paths": [
       "surfaces.taskReferences.kinds.event.label"
+    ]
+  },
+  "Calendar name": {
+    "text": "Calendar name",
+    "paths": [
+      "settings.copy.calendar_detail.sourceTitlePlaceholder.label"
     ]
   },
   "Can't reach Septena. Check your connection and try again.": {
@@ -1911,6 +1942,12 @@
       "signIn.manage.addFailed"
     ]
   },
+  "Could not add that calendar address.": {
+    "text": "Could not add that calendar address.",
+    "paths": [
+      "settings.copy.calendar_detail.addSourceFailed.label"
+    ]
+  },
   "Could not copy task": {
     "text": "Could not copy task",
     "paths": [
@@ -1923,6 +1960,12 @@
       "surfaces.webMessages.loadCalendarFeedFailed.label"
     ]
   },
+  "Could not load calendars.": {
+    "text": "Could not load calendars.",
+    "paths": [
+      "settings.copy.calendar_detail.loadSourcesFailed.label"
+    ]
+  },
   "Could not load devices and agents": {
     "text": "Could not load devices and agents",
     "paths": [
@@ -1933,6 +1976,15 @@
     "text": "Could not load sign-in methods.",
     "paths": [
       "signIn.manage.loadFailed"
+    ]
+  },
+  "Could not load {calendar}.": {
+    "text": "Could not load {calendar}.",
+    "placeholders": [
+      "calendar"
+    ],
+    "paths": [
+      "surfaces.webMessages.calendarSourceLoadError.label"
     ]
   },
   "Could not open the tasks on this device.": {
@@ -1966,10 +2018,22 @@
       "signIn.manage.removeFailed"
     ]
   },
+  "Could not remove that calendar.": {
+    "text": "Could not remove that calendar.",
+    "paths": [
+      "settings.copy.calendar_detail.removeSourceFailed.label"
+    ]
+  },
   "Could not update calendar feed": {
     "text": "Could not update calendar feed",
     "paths": [
       "surfaces.webMessages.updateCalendarFeedFailed.label"
+    ]
+  },
+  "Could not update that calendar.": {
+    "text": "Could not update that calendar.",
+    "paths": [
+      "settings.copy.calendar_detail.updateSourceFailed.label"
     ]
   },
   "Couldn't load the version history.": {
@@ -2647,6 +2711,12 @@
     "text": "Error",
     "paths": [
       "surfaces.prompts.error.title"
+    ]
+  },
+  "Event": {
+    "text": "Event",
+    "paths": [
+      "surfaces.webMessages.calendarEventFallback.label"
     ]
   },
   "Every change this agent made, and every change Septena refused, newest first. Undo puts a change back while nothing has changed it since.": {
@@ -4380,6 +4450,12 @@
       "destinations.destinations.agent.emptyState.title"
     ]
   },
+  "No calendars added yet.": {
+    "text": "No calendars added yet.",
+    "paths": [
+      "settings.copy.calendar_detail.sourcesEmpty.label"
+    ]
+  },
   "No changes to the brief.": {
     "text": "No changes to the brief.",
     "paths": [
@@ -4976,6 +5052,12 @@
       "surfaces.taskReferences.add.placeholder"
     ]
   },
+  "Paste a private calendar address": {
+    "text": "Paste a private calendar address",
+    "paths": [
+      "settings.copy.calendar_detail.sourceUrlPlaceholder.label"
+    ]
+  },
   "Paste into a model's context to teach it the task tools without connecting MCP.": {
     "text": "Paste into a model's context to teach it the task tools without connecting MCP.",
     "paths": [
@@ -5466,6 +5548,7 @@
   "Remove": {
     "text": "Remove",
     "paths": [
+      "settings.copy.calendar_detail.removeSource.label",
       "actions.actions.task.reference.remove.title",
       "surfaces.sharing.copy.remove.label",
       "signIn.manage.remove"
@@ -5525,6 +5608,7 @@
   "Rename": {
     "text": "Rename",
     "paths": [
+      "settings.copy.calendar_detail.renameSource.label",
       "actions.actions.task.editDetails.desktopTitle",
       "actions.actions.area.rename.title",
       "actions.actions.project.rename.title",
@@ -5767,6 +5851,7 @@
   "Save": {
     "text": "Save",
     "paths": [
+      "settings.copy.calendar_detail.saveSource.label",
       "actions.actions.task.detail.save.title",
       "actions.actions.settings.save.title",
       "surfaces.prompts.text.nameAgent.confirmTitle",
@@ -6103,11 +6188,23 @@
       "settings.pages.shortcuts.sections.actions.items.0.detail"
     ]
   },
+  "Septena’s server reads this calendar to show your events here. Events are never saved on the server, and you can remove a calendar at any time.": {
+    "text": "Septena’s server reads this calendar to show your events here. Events are never saved on the server, and you can remove a calendar at any time.",
+    "paths": [
+      "settings.copy.calendar_detail.sourcesPrivacy.label"
+    ]
+  },
   "Set": {
     "text": "Set",
     "paths": [
       "actions.contextMenus.task.row.set.title",
       "actions.contextMenus.task.editorMore.set.title"
+    ]
+  },
+  "Set time": {
+    "text": "Set time",
+    "paths": [
+      "surfaces.webMessages.setTimeUndo.label"
     ]
   },
   "Set up Septena for me using https://septena.app/agents.md": {
@@ -6392,6 +6489,12 @@
     "text": "Sign in to Septena sync to create a private calendar feed URL for Apple Calendar, Google Calendar, or Outlook.",
     "paths": [
       "settings.copy.calendar_detail.feedSignIn.label"
+    ]
+  },
+  "Sign in to add a calendar address.": {
+    "text": "Sign in to add a calendar address.",
+    "paths": [
+      "settings.copy.calendar_detail.sourcesSignIn.label"
     ]
   },
   "Sign in to connect an agent": {
@@ -7036,6 +7139,12 @@
     "text": "That .zip has no septena-tasks.json.",
     "paths": [
       "settings.copy.backup_import.noTasksFile.label"
+    ]
+  },
+  "That calendar is already added.": {
+    "text": "That calendar is already added.",
+    "paths": [
+      "settings.copy.calendar_detail.duplicateSource.label"
     ]
   },
   "That code is wrong or has expired.": {
@@ -8109,6 +8218,15 @@
     "text": "You and your agents see all your finished work, changes and conversations on every plan.",
     "paths": [
       "plans.outcomes.nothing_lost.detail"
+    ]
+  },
+  "You can add up to {max} calendars.": {
+    "text": "You can add up to {max} calendars.",
+    "placeholders": [
+      "max"
+    ],
+    "paths": [
+      "settings.copy.calendar_detail.sourceLimitReached.label"
     ]
   },
   "You can cancel at any time in Settings.": {

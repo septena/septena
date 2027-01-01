@@ -1078,6 +1078,92 @@ export class WebSyncEngine {
     });
   }
 
+  /**
+   * Schedules one or more tasks into an Agenda gap on `day` (`YYYY-MM-DD`,
+   * `docs/AGENDA_SCHEDULING_SPEC.md` §5), applying both the day move (when needed)
+   * and the time slot cleanly through `applyDateAction`.
+   */
+  async applyAgendaDrop(
+    items: readonly {
+      task: TaskRow;
+      day: string;
+      isToday: boolean;
+      startTime: string;
+      durationMinutes: number;
+    }[],
+  ): Promise<void> {
+    await ensureCoreReady();
+    const now = new Date().toISOString();
+    const todayYMD = localTodayYMD();
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    for (const item of items) {
+      const live = this.liveTask(item.task.id) ?? item.task;
+      let merged: Record<string, unknown> = {};
+      let working: TaskRow = live;
+      if (item.isToday) {
+        if ((live.scheduled != null && live.scheduled !== item.day) || !live.today) {
+          const dayPatch = this.taskDatePatch(working, { type: "putOnToday", mode: "makeException" }, todayYMD, now);
+          merged = { ...merged, ...dayPatch };
+          working = { ...working, ...dayPatch };
+        }
+      } else if (live.scheduled !== item.day) {
+        const dayPatch = this.taskDatePatch(
+          working,
+          { type: "scheduleFor", day: item.day, mode: "makeException" },
+          todayYMD,
+          now,
+        );
+        merged = { ...merged, ...dayPatch };
+        working = { ...working, ...dayPatch };
+      }
+      const timePatch = this.taskDatePatch(
+        working,
+        {
+          type: "setTimeSlot",
+          startTime: item.startTime,
+          durationMinutes: item.durationMinutes,
+          timeZone: live.timeZone ?? timeZone,
+        },
+        todayYMD,
+        now,
+      );
+      merged = { ...merged, ...timePatch };
+      await this.patchTask(live, {
+        ...merged,
+        touchedAt: now,
+        ...(live.source === "mcp" && !live.acknowledgedAt ? { acknowledgedAt: now } : {}),
+      });
+    }
+  }
+
+  /** Restores scheduling & time-slot fields captured before an Agenda drop (undo). */
+  async restoreAgendaSchedules(
+    snapshots: readonly {
+      id: string;
+      scheduled: string | null;
+      today: boolean;
+      todaySetOn: string | null;
+      startTime: string | null;
+      durationMinutes: number | null;
+      timeZone: string | null;
+    }[],
+  ): Promise<void> {
+    const now = new Date().toISOString();
+    for (const snap of snapshots) {
+      const live = this.liveTask(snap.id);
+      if (!live) continue;
+      await this.patchTask(live, {
+        scheduled: snap.scheduled,
+        today: snap.today,
+        todaySetOn: snap.todaySetOn,
+        startTime: snap.startTime,
+        durationMinutes: snap.durationMinutes,
+        timeZone: snap.timeZone,
+        touchedAt: now,
+      });
+    }
+  }
+
   async setTaskRecurrence(
     task: TaskRow,
     rule: {
