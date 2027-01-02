@@ -5,7 +5,7 @@ milestone has a matching GitHub milestone on `septena/septena`; each phase
 is one issue there. Update this file when the order changes. Rules:
 `docs/README.md`.
 
-**Last updated:** 2026-12-22 (Purpose: Personal Layer goes first after Launch).
+**Last updated:** 2027-01-02 (M1 delivery recorded; #108 not planned).
 
 **Public roadmap.** An issue labelled `roadmap` appears on
 `septena.app/roadmap`. Its public copy and feature ID live in the site repo,
@@ -45,17 +45,11 @@ token), #344 Android conformance and launch guard, #345 protected `main`
 Everything after M1 depends on M1. Inside a milestone, items can run in
 parallel unless an arrow says otherwise.
 
-### M1 — Backend cutover (`Now`)
+### M1 — Backend cutover (delivered)
 
-Split into M1.1–M1.10 (issues on GitHub, 2026-11-19). Phase 0 deployed,
-phase 1 importer and phase 2 preview connector written.
-
-- M1.1 (mz) first import · M1.2 (mz) shadow week
-- M1.3 rollback writer · M1.4 TaskSyncClient → M1.5 route writes ·
-  M1.6 live nudge · M1.7 Sign in with Apple at launch · M1.8 gateway on the DO
-- M1.9 (mz) cutover → M1.10 cleanup
-
-Exit: all task data on `api.septena.app`, apps and MCP on the backend.
+The work is delivered and every issue is closed. One step remains: mz does the
+exit test and closes the GitHub milestone. See
+[Delivered milestones](#delivered-milestones).
 
 ### Launch — Septena on iPhone, iPad and Mac (`Now`)
 
@@ -74,8 +68,7 @@ The task app ships as **Septena** (ADR 0007). Needs M1. Runs before M2
 - #46 P1 StoreKit purchase, paywall, lapsed state; tip jar out of the task app
   (needs #44, #39)
 - #47 P2 free mode works with no account and no network
-- #108 annual signup-rate protection (cohort price lock on Apple + Stripe;
-  gates checkout guarantee copy on `/pricing`)
+- #108 annual signup-rate protection: closed as not planned.
 - #31 / #48 rename pass: user-facing "Septask" → "Septena", life OS →
   "Septena Life", in the apps, the MCP skill text and the App Store copy.
   Code identifiers stay.
@@ -93,7 +86,7 @@ The task app ships as **Septena** (ADR 0007). Needs M1. Runs before M2
 - Widgets v2 (`docs/WIDGETS_V2_SPEC.md`, ADR 0073): WV0–WV4 and WV8 shipped; remaining in Launch are `#1111` WV5 (Apple widget push/refresh), `#1112` WV6 (Apple Quick Add & Do widgets/controls), `#1113` WV7 (Watch complications), `#1116` WV11 (close-out), and `#1119` WV12 (Devices & Access folding).
 - `#118` done (2026-12-03): dedicated Cloudflare account move complete.
 
-Exit: a sandbox purchase turns on sync with protected annual renewal pricing,
+Exit: a sandbox purchase turns on sync,
 the stores and the site say "Septena", and the trademark search is clear.
 
 **Septena Life** (the life OS) is on the back burner: fixes only, no new
@@ -320,6 +313,25 @@ M5 breadth items ahead of Launch and switcher readiness:
    mz's device check. Unblocked housekeeping (`#276`) can run any time; it
    touches only `core/` and CI. Every core change is gated by `core.yml`;
    agents never install Rust (`AGENTS.md`).
+
+## Delivered milestones
+
+### Backend cutover (M1)
+
+The work is delivered: all task data is on `api.septena.app`. The apps and MCP
+use the backend. The CloudKit task path is removed. Every issue is closed.
+
+- Issues: #2 (tracking), #33–#42 (M1.1–M1.10), #63 (an account switch does not
+  carry queued edits), #64 and #547 (rows that the first import skipped and
+  tasks that never synced). M1.1 and M1.9 were hand steps by mz.
+- Not done as planned: #34 (M1.2 shadow week) was skipped, because mz cut over
+  directly. #35 (M1.3 rollback writer) is "won't do": there is no copy back to
+  iCloud.
+- Pull requests: #1189 (#38), #1455 (#547).
+
+One step remains: mz does the exit test (all task data on `api.septena.app`,
+apps and MCP on the backend) and closes the GitHub milestone
+"M1 Backend cutover".
 
 ## Decisions waiting for mz
 
