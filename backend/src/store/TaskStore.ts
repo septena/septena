@@ -281,7 +281,7 @@ export interface Doing {
 /// order through this feed.
 export interface AgentEvent {
   rev: number;
-  kind: "assigned" | "user_turn" | "stopped" | "resumed" | "paused" | "unpaused" | "do_started" | "do_ended";
+  kind: "assigned" | "user_turn" | "stopped" | "resumed" | "paused" | "unpaused" | "do_started" | "do_ended" | "faded";
   taskId: string | null;
   at: string;
 }
@@ -3715,6 +3715,8 @@ export class TaskStore extends DurableObject<Env> {
           const turn = this.sql.exec<{ role: string }>("SELECT role FROM turns WHERE taskId = ? AND seq = ?", taskId, Number(seq)).toArray()[0];
           if (turn?.role === "user") push("user_turn", taskId);
         }
+        // Null to a value only: a fade that moves or ends is not news.
+        else if (r.entity === "task" && diff.fadedAt && !diff.fadedAt[0] && diff.fadedAt[1]) push("faded", r.id);
         else if (r.entity === "convo" && diff.assignee?.[1] === "claude") push("assigned", r.id);
         else if (r.entity === "convo" && diff.stoppedAt) push(diff.stoppedAt[1] ? "stopped" : "resumed", r.id);
         else if (r.entity === "doSession" && (diff.taskId || diff.endedAt)) {
@@ -3933,14 +3935,17 @@ export class TaskStore extends DurableObject<Env> {
   /// Open tasks (every one: the view filters need the whole open set), or
   /// done tasks newest first, capped. Headings are never tasks and are left
   /// out. `total` counts every matching row, not only the returned ones.
-  readTasks(status: "open" | "done", limit: number): { rows: Row[]; total: number } {
+  readTasks(status: "open" | "done" | "dropped", limit: number): { rows: Row[]; total: number } {
     const spec: EntitySpec = ENTITIES.task;
-    const where = "deletedAt IS NULL AND status = ? AND (kind IS NULL OR kind != 'heading')";
-    const total = this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM tasks WHERE ${where}`, status).one().n;
-    const order = status === "done"
+    // "dropped" is the let-go tasks: cancelled with a `dropReason`.
+    const where = "deletedAt IS NULL AND status = ? AND (kind IS NULL OR kind != 'heading')"
+      + (status === "dropped" ? " AND dropReason IS NOT NULL" : "");
+    const stored = status === "dropped" ? "cancelled" : status;
+    const total = this.sql.exec<{ n: number }>(`SELECT COUNT(*) AS n FROM tasks WHERE ${where}`, stored).one().n;
+    const order = status !== "open"
       ? "ORDER BY completedAt IS NULL, completedAt DESC, rev DESC LIMIT ?"
       : "ORDER BY scheduled IS NULL, scheduled, position IS NULL, position, rev";
-    const args: unknown[] = status === "done" ? [status, Math.min(Math.max(limit, 1), 500)] : [status];
+    const args: unknown[] = status !== "open" ? [stored, Math.min(Math.max(limit, 1), 500)] : [stored];
     const rows = this.sql.exec(`SELECT * FROM tasks WHERE ${where} ${order}`, ...args).toArray().map((r) => decodeRow(spec, r) as Row);
     return { rows, total };
   }

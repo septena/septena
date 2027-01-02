@@ -408,7 +408,7 @@ a year).
 | P4 | §7 stuck question. | P1 |
 | P5 | §8 done-first view. | P2 |
 | P6 | §9 capture cleanup + effort, §9.1 readiness Next. | P1 |
-| P7 | §9.2 fade note, resurfacing, agent search and `faded` event. | P2 |
+| P7 | §9.2 fade note, resurfacing, agent search and `faded` event. Agent search, `faded` event and the note rule shipped (#1975); resurfacing and client UI are open (#91). | P2 |
 
 P1 must land on the backend schema first if the cutover (M1) has happened,
 else on the local model with the backend fields specified for the cutover.
