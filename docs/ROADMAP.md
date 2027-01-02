@@ -5,7 +5,7 @@ milestone has a matching GitHub milestone on `septena/septena`; each phase
 is one issue there. Update this file when the order changes. Rules:
 `docs/README.md`.
 
-**Last updated:** 2026-12-22 (Purpose: Personal Layer goes first after Launch).
+**Last updated:** 2027-01-02 (M1 recorded as closed; Launch and Personal Layer status).
 
 **Public roadmap.** An issue labelled `roadmap` appears on
 `septena.app/roadmap`. Its public copy and feature ID live in the site repo,
@@ -45,17 +45,9 @@ token), #344 Android conformance and launch guard, #345 protected `main`
 Everything after M1 depends on M1. Inside a milestone, items can run in
 parallel unless an arrow says otherwise.
 
-### M1 — Backend cutover (`Now`)
+### M1 — Backend cutover (closed)
 
-Split into M1.1–M1.10 (issues on GitHub, 2026-11-19). Phase 0 deployed,
-phase 1 importer and phase 2 preview connector written.
-
-- M1.1 (mz) first import · M1.2 (mz) shadow week
-- M1.3 rollback writer · M1.4 TaskSyncClient → M1.5 route writes ·
-  M1.6 live nudge · M1.7 Sign in with Apple at launch · M1.8 gateway on the DO
-- M1.9 (mz) cutover → M1.10 cleanup
-
-Exit: all task data on `api.septena.app`, apps and MCP on the backend.
+All issues are complete. See [Closed milestones](#closed-milestones).
 
 ### Launch — Septena on iPhone, iPad and Mac (`Now`)
 
@@ -69,28 +61,25 @@ The task app ships as **Septena** (ADR 0007). Needs M1. Runs before M2
 - #32 done: App Store records "Septena" (`com.septena.tasks`) and
   "Septena Life" (`com.septena.cloud`) exist (ADR 0007).
 - #80, #81, #82 done: faster cold launch (Today draws first).
-- #45 (mz) create the two sync products in App Store Connect
-- #44 P0 entitlement on the backend (needs M1 phase 0 auth)
-- #46 P1 StoreKit purchase, paywall, lapsed state; tip jar out of the task app
-  (needs #44, #39)
-- #47 P2 free mode works with no account and no network
-- #108 annual signup-rate protection (cohort price lock on Apple + Stripe;
-  gates checkout guarantee copy on `/pricing`)
-- #31 / #48 rename pass: user-facing "Septask" → "Septena", life OS →
-  "Septena Life", in the apps, the MCP skill text and the App Store copy.
+- Sync and billing: #44 (entitlement on the backend), #45 (App Store Connect
+  products), #47 (use with no account and no network) and #43 (web checkout)
+  done. #46 StoreKit purchase, paywall and lapsed state: built, hand steps
+  remain. Open: #726 store purchases, #727 work before checkout opens, #266 Mac
+  App Store build, #267 free-limit enforcement.
+- #108 annual signup-rate protection: closed as not planned.
+- #31 / #48 done: user-facing "Septask" → "Septena", life OS → "Septena Life".
   Code identifiers stay.
-- #50 / #107 site rewrite around the task app and pricing page (private site repo).
-  Website expansion #105 with #106, #109–#113 (all in this milestone). Live on
-  2026-11-21: footer, features and workflow pages, platform pages, help,
-  pricing (marked planned), moving-in hub, comparison registry, `/llms.txt`.
-  Open: per-agent guides (#112), source moving-in pages (#111, #135), footer
-  update card (#106). #95 done: `/changelog` shows task-app updates.
+- Site rewrite around the task app and pricing page (#50 / #107, #105, #106,
+  #109–#113, private site repo): live on 2026-11-21 were the footer, features
+  and workflow pages, platform pages, help, pricing (marked planned), moving-in
+  hub, comparison registry and `/llms.txt`. #95 done: `/changelog` shows
+  task-app updates.
 - #49 (mz) trademark search for "Septena" (classes 9 and 42)
-- #3 privacy copy for the iCloud exit
-- #43 P3 Stripe for the web client waits for the web client (M3)
-- User stats & foundations (`docs/USER_STATS_SPEC.md`, ADR 0063): `#817` ST0, `#820` ST1, `#56` ST2 (Weekly Reflection), and `#818` ST3 (Logbook Rhythm) shipped on `main` (2026-12-01–02); `#819` open defaults expire 2026-12-04.
-- Backend scale (`docs/adr/0074-backend-scales-by-sharding-global-objects.md`): `#1170` S1 (`IdentityStore` shards), `#1171` S2 (avatars in `TaskStore`), `#1172` S3 (DO IP limits & per-account budget), `#1173` S4 (scalable sweep), `#1174` S5 (`BACKEND_CAPACITY.md` + load script), `#1175` S6 (observability & alerts), `#1176` S7 (`SupportStore`).
-- Widgets v2 (`docs/WIDGETS_V2_SPEC.md`, ADR 0073): WV0–WV4 and WV8 shipped; remaining in Launch are `#1111` WV5 (Apple widget push/refresh), `#1112` WV6 (Apple Quick Add & Do widgets/controls), `#1113` WV7 (Watch complications), `#1116` WV11 (close-out), and `#1119` WV12 (Devices & Access folding).
+- #3 done: privacy copy for the iCloud exit
+- User stats & foundations (`docs/USER_STATS_SPEC.md`, ADR 0063): done
+  (`#817`–`#820`, `#56`).
+- Backend scale (`docs/adr/0074-backend-scales-by-sharding-global-objects.md`): `#1171` S2, `#1172` S3 and `#1173` S4 done. `#1170` S1 and `#1174`–`#1176` S5–S7 are open in M5.
+- Widgets v2 (`docs/WIDGETS_V2_SPEC.md`, ADR 0073): WV0–WV4, `#1112` WV6, `#1113` WV7 and WV8 done. `#1111` WV5, `#1116` WV11 and `#1119` WV12 are open in M5.
 - `#118` done (2026-12-03): dedicated Cloudflare account move complete.
 
 Exit: a sandbox purchase turns on sync with protected annual renewal pricing,
@@ -105,9 +94,9 @@ GitHub milestone: `"Purpose: Personal Layer"`. Decided by mz on 2026-12-22:
 code is cheap to copy, so the work that gains value with use goes before
 breadth. Export and open standards stay; nobody is locked in.
 
-1. #1751 Personal Brief (ADR 0094)
-2. #1748 area and project notes as context for every agent
-3. #1037 learn from the answers → #1826 agent trust offers (ADR 0098), one record
+1. #1751 Personal Brief (ADR 0094): done
+2. #1748 area and project notes as context for every agent: done
+3. #1037 learn from the answers → #1826 agent trust offers (ADR 0098), one record: done
 4. Week chapters (`docs/WEEK_CHAPTER_SPEC.md`, ADR 0070): #1003 WC0 review day →
    #1004 WC1 Someday · #1005 WC2 weekly journal → #1006 WC3 Logbook by chapter
 5. #91 the agent remembers what the list forgets
@@ -320,6 +309,22 @@ M5 breadth items ahead of Launch and switcher readiness:
    mz's device check. Unblocked housekeeping (`#276`) can run any time; it
    touches only `core/` and CI. Every core change is gated by `core.yml`;
    agents never install Rust (`AGENTS.md`).
+
+## Closed milestones
+
+### Backend cutover (M1)
+
+Delivered: all task data is on `api.septena.app`. The apps and MCP use the
+backend. The CloudKit task path is removed.
+
+- Issues: #2 (tracking), #33–#42 (M1.1–M1.10; M1.1, M1.2 and M1.9 were hand
+  steps by mz), #63 (an account switch does not carry queued edits), #64 and
+  #547 (rows that the first import skipped and tasks that never synced).
+- Pull requests: #1189 (#38), #1455 (#547).
+- Left open: nothing.
+
+mz closes the GitHub milestone "M1 Backend cutover" after the exit test: all
+task data on `api.septena.app`, apps and MCP on the backend.
 
 ## Decisions waiting for mz
 
