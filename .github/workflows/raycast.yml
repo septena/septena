@@ -1,0 +1,61 @@
+name: Raycast and Client
+
+# Shared MCP client (tools/septena-client/), CLI (tools/cli/) and Raycast
+# extension (tools/raycast/) — docs/RAYCAST_EXTENSION_SPEC.md, issue #667.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/septena-client/**"
+      - "tools/cli/**"
+      - "tools/raycast/**"
+      - "registry/actions.json"
+      - "registry/destinations.json"
+      - ".github/workflows/raycast.yml"
+  pull_request:
+    paths:
+      - "tools/septena-client/**"
+      - "tools/cli/**"
+      - "tools/raycast/**"
+      - "registry/actions.json"
+      - "registry/destinations.json"
+      - ".github/workflows/raycast.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: raycast-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Client tests, CLI tests, Raycast lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: tools/raycast/package-lock.json
+
+      - name: Test @septena/client
+        working-directory: tools/septena-client
+        run: node --test
+
+      - name: Test CLI
+        working-directory: tools/cli
+        run: pnpm install --frozen-lockfile && node --test
+
+      - name: Lint and build Raycast extension
+        working-directory: tools/raycast
+        run: npm ci && npx ray lint && npx ray build -e dist

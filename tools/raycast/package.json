@@ -1,0 +1,106 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "septena",
+  "title": "Septena",
+  "description": "Manage your Septena tasks from Raycast.",
+  "icon": "icon.png",
+  "author": "michell_zappa",
+  "categories": [
+    "Productivity"
+  ],
+  "license": "MIT",
+  "platforms": [
+    "macOS",
+    "Windows"
+  ],
+  "preferences": [
+    {
+      "name": "agentKey",
+      "type": "password",
+      "required": true,
+      "title": "Agent Key",
+      "description": "Create an agent key in Septena: Settings > Agents > New Agent Key.",
+      "placeholder": "sk1.…"
+    },
+    {
+      "name": "apiUrl",
+      "type": "textfield",
+      "required": false,
+      "default": "https://api.septena.app",
+      "title": "API URL",
+      "description": "Septena API base URL (default: https://api.septena.app)."
+    }
+  ],
+  "commands": [
+    {
+      "name": "add-task",
+      "title": "Add Task",
+      "description": "Create a task in Septena",
+      "mode": "view",
+      "arguments": [
+        {
+          "name": "title",
+          "placeholder": "Task title (optional)",
+          "type": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "today",
+      "title": "Today",
+      "description": "View Today tasks and the Inbox band",
+      "mode": "view"
+    },
+    {
+      "name": "inbox",
+      "title": "Inbox",
+      "description": "View your Septena Inbox",
+      "mode": "view"
+    },
+    {
+      "name": "upcoming",
+      "title": "Upcoming",
+      "description": "View scheduled tasks by date",
+      "mode": "view"
+    },
+    {
+      "name": "review",
+      "title": "Review",
+      "description": "Accept or send back tasks waiting for review",
+      "mode": "view"
+    },
+    {
+      "name": "search-tasks",
+      "title": "Search Tasks",
+      "description": "Search tasks in Septena",
+      "mode": "view"
+    },
+    {
+      "name": "menu-bar",
+      "title": "Septena Menu Bar",
+      "description": "Show Today task count and quick actions in the menu bar",
+      "mode": "menu-bar",
+      "interval": "10m"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.18.1",
+    "@raycast/utils": "^2.3.3",
+    "@septena/client": "file:../septena-client"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.4.0",
+    "typescript": "^5.7.0"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "fix-lint": "ray lint --fix",
+    "lint": "ray lint"
+  }
+}
