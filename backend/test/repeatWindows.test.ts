@@ -98,4 +98,29 @@ describe("Missed recurrence windows", () => {
     store.push([{ clientOpId: "reopen", op: "upsert", entity: "task", id: slotId, fields: { status: "open" } }], "app:test");
     assert.equal(store.readTask(slotId)?.task.status, "open");
   });
+
+  it("finds each series by index, never by reading the task history (every pull runs it)", async () => {
+    const { store, db } = await createTestTaskStore();
+    const prepare = db.prepare.bind(db);
+    const queries: string[] = [];
+    db.prepare = (query: string) => { queries.push(query); return prepare(query); };
+    store.push([{
+      clientOpId: "create_indexed_series", op: "upsert", entity: "task", id: "indexed",
+      fields: {
+        title: "indexed", status: "open", scheduled: "2026-11-06", recurrenceUnit: "week",
+        recurrenceSeriesID: "indexed", recurrenceAnchorDate: "2026-11-06",
+        recurrenceMissed: "startFresh", recurrenceMissedFrom: "2026-11-06",
+      },
+    }], "app:test");
+    queries.length = 0;
+    store.reconcileRepeats(Date.parse("2026-11-20T12:00:00Z"));
+    const reads = queries.filter((query) => query.includes("p.checklistMode IS NULL"));
+    assert.equal(reads.length, 2); // the series templates, then one series' stale rows
+    for (const query of reads) {
+      const args = Array<string>(query.split("?").length - 1).fill("");
+      const plan = prepare(`EXPLAIN QUERY PLAN ${query}`).all(...args).map((row) => String(row.detail));
+      assert.ok(plan.some((step) => step.includes("tasks_repeat_")), plan.join("\n"));
+      assert.deepEqual(plan.filter((step) => /^SCAN (t|tasks)\b/.test(step)), []);
+    }
+  });
 });

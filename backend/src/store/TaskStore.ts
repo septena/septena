@@ -93,7 +93,7 @@ import {
   type ShareValue,
   type SharedEntity,
 } from "./shares.js";
-import { advancesBySchedule, repeatOccurrence, repeatWindow, scheduledSlot } from "./repeatWindows.js";
+import { advancesBySchedule, repeatOccurrence, repeatWindow, type RepeatClocks } from "./repeatWindows.js";
 import { mergeNotes } from "./mergeText.js";
 import { StatBook } from "./stats.js";
 import { LevelOffers, type OfferAnswer } from "./levelOffers.js";
@@ -429,6 +429,15 @@ function isClipped(v: unknown): boolean {
   return typeof v === "string" && v.length === LOG_TEXT_MAX + 1 && v.endsWith("…");
 }
 
+// A calendar repeat's rows, as `reconcileRepeats` reads them (alias `t`). The
+// `tasks_repeat_*` indexes hold exactly these, so the text must stay the same.
+const REPEAT_SERIES = "COALESCE(t.recurrenceSeriesID, t.id)";
+const REPEAT_SLOT = "COALESCE(t.recurrenceAnchorDate, t.scheduled)";
+const REPEAT_ROW = "t.deletedAt IS NULL AND t.recurrenceMissed IS NOT NULL AND t.recurrenceUnit IS NOT NULL "
+  + `AND COALESCE(t.kind, '') != 'heading' AND ${REPEAT_SLOT} IS NOT NULL`;
+const REPEAT_INDEXES = [["tasks_repeat_series", REPEAT_ROW], ["tasks_repeat_open", `${REPEAT_ROW} AND t.status = 'open'`]]
+  .map(([name, where]) => `CREATE INDEX IF NOT EXISTS ${name} ON tasks(${REPEAT_SERIES}, ${REPEAT_SLOT}, t.id) WHERE ${where};`)
+  .join("\n").replaceAll("t.", "");
 /// The rows an agent's change can be undone on (ADR 0097). A conversation
 /// turn and a setting are not: a turn is a message, and settings stay the
 /// person's.
@@ -1242,6 +1251,7 @@ export class TaskStore extends DurableObject<Env> {
       CREATE INDEX IF NOT EXISTS task_refs_task ON task_refs(taskId);
       CREATE INDEX IF NOT EXISTS task_refs_key ON task_refs(key);
       CREATE INDEX IF NOT EXISTS tags_name_ci ON tags(lower(name));
+      ${REPEAT_INDEXES}
       CREATE TABLE IF NOT EXISTS devices (
         sid TEXT PRIMARY KEY, client TEXT, firstSeen INTEGER NOT NULL,
         lastSeen INTEGER NOT NULL, slotAt INTEGER
@@ -3734,29 +3744,29 @@ export class TaskStore extends DurableObject<Env> {
   /// Advance calendar-driven series before the client reads their window.
   /// Existing ids, including tombstones, win over generation.
   reconcileRepeats(at = Date.now()): void {
-    const rows = this.sql.exec(`
-      SELECT t.* FROM tasks t
-      LEFT JOIN projects p ON p.id = t.project
-      WHERE t.deletedAt IS NULL AND t.recurrenceMissed IS NOT NULL
-        AND t.recurrenceUnit IS NOT NULL AND p.checklistMode IS NULL
-        AND COALESCE(t.kind, '') != 'heading'
-        AND COALESCE(t.recurrenceAnchorDate, t.scheduled) IS NOT NULL
-      ORDER BY COALESCE(t.recurrenceAnchorDate, t.scheduled) DESC, t.id DESC`).toArray()
+    // One template per series: its latest row. Every pull runs this, so it
+    // seeks series by series (`tasks_repeat_series`) and never reads history.
+    const templates = this.sql.exec(`
+      WITH RECURSIVE s(series) AS (
+        SELECT MIN(${REPEAT_SERIES}) FROM tasks t WHERE ${REPEAT_ROW}
+        UNION ALL
+        SELECT (SELECT MIN(${REPEAT_SERIES}) FROM tasks t WHERE ${REPEAT_ROW} AND ${REPEAT_SERIES} > s.series)
+        FROM s WHERE s.series IS NOT NULL
+      )
+      SELECT h.* FROM s JOIN tasks h ON h.id = (
+        SELECT t.id FROM tasks t LEFT JOIN projects p ON p.id = t.project
+        WHERE ${REPEAT_ROW} AND ${REPEAT_SERIES} = s.series AND p.checklistMode IS NULL
+        ORDER BY ${REPEAT_SLOT} DESC, t.id DESC LIMIT 1)
+      ORDER BY COALESCE(h.recurrenceAnchorDate, h.scheduled) DESC, h.id DESC`).toArray()
       .map((row) => decodeRow(ENTITIES.task, row) as Row);
-    const bySeries = new Map<string, Row[]>();
-    for (const row of rows) {
-      const seriesId = String(row.recurrenceSeriesID ?? row.id);
-      const existing = bySeries.get(seriesId);
-      if (existing) existing.push(row);
-      else bySeries.set(seriesId, [row]);
-    }
     const now = new Date(at);
     const iso = now.toISOString();
     const operations: Op[] = [];
-    for (const [seriesId, members] of bySeries) {
-      const template = members[0];
+    const clocks: RepeatClocks = new Map();
+    for (const template of templates) {
+      const seriesId = String(template.recurrenceSeriesID ?? template.id);
       if (!advancesBySchedule(template) || template.recurrencePaused === true || template.status === "cancelled") continue;
-      const plan = repeatWindow(template, now);
+      const plan = repeatWindow(template, now, clocks);
       const starts = String(template.recurrenceMissedFrom ?? "");
       for (const scheduled of plan.create) {
         const id = occurrenceId(seriesId, scheduled);
@@ -3784,9 +3794,12 @@ export class TaskStore extends DurableObject<Env> {
         }
       }
       if (plan.expireBefore) {
-        for (const row of members) {
-          const day = scheduledSlot(row);
-          if (typeof row.id !== "string" || row.status !== "open" || day < starts || day >= plan.expireBefore) continue;
+        const stale = this.sql.exec<{ id: string }>(`
+          SELECT t.id FROM tasks t LEFT JOIN projects p ON p.id = t.project
+          WHERE ${REPEAT_ROW} AND t.status = 'open' AND ${REPEAT_SERIES} = ?
+            AND ${REPEAT_SLOT} >= ? AND ${REPEAT_SLOT} < ? AND p.checklistMode IS NULL
+          ORDER BY ${REPEAT_SLOT} DESC, t.id DESC`, seriesId, starts, plan.expireBefore).toArray();
+        for (const row of stale) {
           operations.push({
             clientOpId: randomId(), op: "upsert", entity: "task", id: row.id,
             fields: { status: "repeatExpired" },

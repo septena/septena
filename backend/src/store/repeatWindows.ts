@@ -23,11 +23,20 @@ export function advancesBySchedule(task: Record<string, unknown>): boolean {
     (task.recurrenceMissed === "startFresh" || task.recurrenceMissed === "keepEach");
 }
 
-export function repeatWindow(task: Task, now: Date): Window {
-  const zone = typeof task.timeZone === "string" && isValidTz(task.timeZone) ? task.timeZone : "UTC";
-  const clock = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: zone, dateStyle: "short", timeStyle: "short", hourCycle: "h23",
-  }).formatToParts(now);
+/// The wall clock per stored zone, for one `now`. Building an
+/// `Intl.DateTimeFormat` costs more than the rest of a series' plan, so one
+/// pass over many series builds one per zone.
+export type RepeatClocks = Map<unknown, Intl.DateTimeFormatPart[]>;
+
+export function repeatWindow(task: Task, now: Date, clocks: RepeatClocks = new Map()): Window {
+  let clock = clocks.get(task.timeZone);
+  if (!clock) {
+    const zone = typeof task.timeZone === "string" && isValidTz(task.timeZone) ? task.timeZone : "UTC";
+    clock = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: zone, dateStyle: "short", timeStyle: "short", hourCycle: "h23",
+    }).formatToParts(now);
+    clocks.set(task.timeZone, clock);
+  }
   const part = (kind: Intl.DateTimeFormatPartTypes) => clock.find((item) => item.type === kind)?.value;
   return callCore<Window>("recurrenceWindow", {
     mode: task.recurrenceMissed,
