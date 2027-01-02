@@ -95,6 +95,8 @@ internal data class DesktopPreferences(
     val betaFeedbackButton: Boolean = true,
     /** `tasksShowCalendarEvents` (device setting, default on): show calendar events in Today and Upcoming. */
     val showCalendarEvents: Boolean = true,
+    /** `aiMode` (`septena.ai.mode`, device setting, default `auto`): where AI may run (#1531). */
+    val aiMode: DesktopAiMode = DesktopAiMode.Default,
 ) {
     /** Clamps [textSizeStep] into `-2..4`. */
     fun clampedTextSizeStep(): Int = textSizeStep.coerceIn(MIN_TEXT_SIZE_STEP, MAX_TEXT_SIZE_STEP)
@@ -138,6 +140,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
             ?: 0
         val betaFeedbackButton = properties.getProperty(KEY_BETA_FEEDBACK_BUTTON)?.trim()?.toBooleanStrictOrNull() ?: true
         val showCalendarEvents = properties.getProperty(KEY_SHOW_CALENDAR_EVENTS)?.trim()?.toBooleanStrictOrNull() ?: true
+        val aiMode = DesktopAiMode.fromWire(properties.getProperty(desktopAiModeStorageKey()))
         return DesktopPreferences(
             appearanceMode = mode,
             accentId = accentId,
@@ -145,6 +148,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
             welcomeSeenAt = properties.getProperty(KEY_WELCOME_SEEN_AT)?.trim()?.takeIf { it.isNotEmpty() },
             betaFeedbackButton = betaFeedbackButton,
             showCalendarEvents = showCalendarEvents,
+            aiMode = aiMode,
         )
     }
 
@@ -157,6 +161,7 @@ internal class DesktopPreferencesStore(private val path: Path) {
             preferences.welcomeSeenAt?.let { setProperty(KEY_WELCOME_SEEN_AT, it) }
             setProperty(KEY_BETA_FEEDBACK_BUTTON, preferences.betaFeedbackButton.toString())
             setProperty(KEY_SHOW_CALENDAR_EVENTS, preferences.showCalendarEvents.toString())
+            setProperty(desktopAiModeStorageKey(), preferences.aiMode.wire)
         }
         val absolute = path.toAbsolutePath()
         val parent = absolute.parent
@@ -248,9 +253,14 @@ internal fun DesktopSettingsDialog(
 ) {
     val scrollState = rememberScrollState()
     var agentsSectionTop by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(initialPage, agentsSectionTop) {
-        val top = agentsSectionTop
-        if (initialPage == AGENTS_PAGE_ID && top != null) scrollState.animateScrollTo(top)
+    var aiPreferencesSectionTop by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(initialPage, agentsSectionTop, aiPreferencesSectionTop) {
+        val target = when (initialPage) {
+            AGENTS_PAGE_ID -> agentsSectionTop
+            AI_PREFERENCES_PAGE_ID -> aiPreferencesSectionTop
+            else -> null
+        }
+        if (target != null) scrollState.animateScrollTo(target)
     }
     val dialogTitle = remember(languageTag) {
         RegistryCatalog.actionTitle(RegistryActionIds.APP_SETTINGS, languageTag = languageTag)
@@ -484,6 +494,18 @@ internal fun DesktopSettingsDialog(
                             Text(resetLabel)
                         }
                     }
+                }
+
+                HorizontalDivider()
+                SettingsSection(
+                    desktopSettingsPageTitle(AI_PREFERENCES_PAGE_ID, "", languageTag),
+                    modifier = Modifier.onGloballyPositioned { aiPreferencesSectionTop = it.positionInParent().y.toInt() },
+                ) {
+                    DesktopAiPreferencesSection(
+                        mode = preferences.aiMode,
+                        languageTag = languageTag,
+                        onSelectMode = { next -> onPreferencesChange(preferences.copy(aiMode = next)) },
+                    )
                 }
 
                 if (onToggleAgentsPaused != null || accessClient != null) {
@@ -820,16 +842,22 @@ private fun appearanceModeOptions(languageTag: String): List<Pair<DesktopAppeara
     }
 }
 
-private fun settingSectionHeader(pageId: String, sectionId: String, languageTag: String): String? {
+internal fun settingSectionHeader(pageId: String, sectionId: String, languageTag: String): String? =
+    settingSectionField(pageId, sectionId, "header", languageTag)
+
+internal fun settingSectionFooter(pageId: String, sectionId: String, languageTag: String): String? =
+    settingSectionField(pageId, sectionId, "footer", languageTag)
+
+private fun settingSectionField(pageId: String, sectionId: String, field: String, languageTag: String): String? {
     val pages = (RegistryCatalog.document("settings").fields["pages"] as? JsonValue.ArrayValue)
         ?.values.orEmpty().mapNotNull { it as? JsonValue.ObjectValue }
     val page = pages.firstOrNull { it.fields["id"].stringValue() == pageId } ?: return null
     val sections = (page.fields["sections"] as? JsonValue.ArrayValue)
         ?.values.orEmpty().mapNotNull { it as? JsonValue.ObjectValue }
-    val header = sections.firstOrNull { it.fields["id"].stringValue() == sectionId }
-        ?.fields?.get("header")?.stringValue()
+    val value = sections.firstOrNull { it.fields["id"].stringValue() == sectionId }
+        ?.fields?.get(field)?.stringValue()
         ?: return null
-    return localized(header, languageTag)
+    return localized(value, languageTag)
 }
 
 private fun settingItemObject(pageId: String, key: String): JsonValue.ObjectValue? {
@@ -847,12 +875,12 @@ private fun settingItemObject(pageId: String, key: String): JsonValue.ObjectValu
     return null
 }
 
-private fun settingItemLabel(pageId: String, key: String, languageTag: String): String {
+internal fun settingItemLabel(pageId: String, key: String, languageTag: String): String {
     val raw = settingItemObject(pageId, key)?.fields?.get("label")?.stringValue() ?: key
     return localized(raw, languageTag)
 }
 
-private fun settingItemDetail(pageId: String, key: String, languageTag: String): String? =
+internal fun settingItemDetail(pageId: String, key: String, languageTag: String): String? =
     settingItemObject(pageId, key)?.fields?.get("detail")?.stringValue()?.let { localized(it, languageTag) }
 
 @Composable

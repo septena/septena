@@ -984,13 +984,10 @@
         "mac": "ships",
         "web": "ships",
         "android": "ships",
-        "windows": "planned",
-        "linux": "planned",
+        "windows": "ships",
+        "linux": "ships",
         "watch": "no"
-      },
-      "refs": [
-        "septena#1531"
-      ]
+      }
     },
     {
       "id": "agents-connector",
