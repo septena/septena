@@ -80,7 +80,7 @@ export const searchTasksJsonSchema = {
     query: { type: "string", minLength: 1, description: "Words to find in task titles and notes. Case and accents are ignored; a word also matches longer words that start with it." },
     area: { type: "string", description: "Only tasks in this area (as tasks_list shows it)." },
     project: { type: "string", description: "Only tasks in this project (as tasks_list shows it)." },
-    status: { type: "string", enum: ["open", "completed", "all"], default: "open", description: "open (default), completed, or all." },
+    status: { type: "string", enum: ["open", "completed", "faded", "all"], default: "open", description: "open (default), completed, faded (faded open tasks and tasks the user let go), or all (open and completed)." },
     limit: { type: "integer", minimum: 1, maximum: 100, default: 20 },
   },
   required: ["query"],

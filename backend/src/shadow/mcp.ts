@@ -196,7 +196,7 @@ const zArgs = {
     query: z.string().min(1),
     area: z.string().min(1).optional(),
     project: z.string().min(1).optional(),
-    status: z.enum(["open", "completed", "all"]).optional(),
+    status: z.enum(["open", "completed", "faded", "all"]).optional(),
     limit: zLimit(100).optional(),
   }),
   tasks_find_by_ref: z.object({ key: z.string().min(1).max(MAX_REF_INPUT), limit: zLimit(200).optional() }),
@@ -919,18 +919,23 @@ export function orientation(
   };
 }
 
-interface SearchArgs { query: string; area?: string; project?: string; status?: "open" | "completed" | "all"; limit?: number }
+interface SearchArgs { query: string; area?: string; project?: string; status?: "open" | "completed" | "faded" | "all"; limit?: number }
 
 /// `tasks_search`: open tasks (all of them) and/or the newest 500 done ones,
-/// filtered by area and project, ranked by `searchMatch`.
+/// or (`faded`) the faded open tasks and the newest 500 let-go ones, filtered by area and project, ranked by `searchMatch`.
 export async function searchTasks(store: StoreRpc, timeZone: string, a: SearchArgs) {
   const status = a.status ?? "open";
   const limit = a.limit ?? 20;
   const [tagRows, links] = await Promise.all([store.readTags(), taskLinkMap(store)]);
   const tagMap = tagNameMap(tagRows);
   const rows: Row[] = [];
-  if (status !== "completed") rows.push(...(await store.readTasks("open", 500)).rows);
-  if (status !== "open") rows.push(...(await store.readTasks("done", 500)).rows);
+  if (status === "faded") {
+    rows.push(...(await store.readTasks("open", 500)).rows.filter((r) => !!str(r.fadedAt)));
+    rows.push(...(await store.readTasks("dropped", 500)).rows);
+  } else {
+    if (status !== "completed") rows.push(...(await store.readTasks("open", 500)).rows);
+    if (status !== "open") rows.push(...(await store.readTasks("done", 500)).rows);
+  }
   const same = (have: string | undefined, want: string | undefined) =>
     want === undefined || (have ?? "").toLowerCase() === want.toLowerCase();
   const today = todayYMD(timeZone);
